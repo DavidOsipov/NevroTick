@@ -35,3 +35,20 @@ stale-dependency control feeds this retained preimage to the actual receiver
 after rebinding the outer candidate and requires refusal. The historical
 fixture supplies no approval for the changed live product, execution credit,
 mutation score or new campaign authority.
+
+## Phase and Step inputs shared by two review families
+
+The four automatic reviews and the 22 nine-owner reviews both depend on
+these exact files from commit `1b52ee4f7d3ff232aaac2ddd1b38fb17f3fce736`.
+Their earlier counterparts in the `crates/` fixture tree have different
+bytes. These inert copies preserve the original licence notices and line
+positions for both review families.
+
+| Source under `crates/time-core/src/reference_input/rate_delivery/` | Fixture | SHA-256 |
+| --- | --- | --- |
+| `phase_plan.rs` | `phase_plan-06e86faf.rs.txt` | `06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9` |
+| `phase_plan/step.rs` | `step-48121db9.rs.txt` | `48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694` |
+
+Only the synthetic equivalence tests use these files. The reader still
+checks each review against its exact source and dependencies. Changes to
+either live file require fresh review before any exclusions can apply.

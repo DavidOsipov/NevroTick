@@ -1287,11 +1287,7 @@ fn combine_records(
         return Err(FixtureCombinationError::CapacityExceeded);
     }
     let kind = decision.kind();
-    let selected_kind = matches!(
-        kind,
-        FixturePrincipalOutcomeKind::ReferenceReady
-            | FixturePrincipalOutcomeKind::RetainedWithoutNewEstimate
-    );
+    let selected_kind: bool = kind.has_principal();
     let Some(principal) = decision.principal_entry() else {
         if records.len() != 0 {
             return Err(FixtureCombinationError::MetadataCountMismatch);

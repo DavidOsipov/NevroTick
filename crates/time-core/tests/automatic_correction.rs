@@ -12,22 +12,22 @@ use time_core::{
     ArithmeticIssue, ArithmeticOperation, ArithmeticStage, FitError, FixtureAdaptiveChartView,
     FixtureAdaptiveHistory, FixtureAdaptiveHorizonProfile, FixtureAffineChart,
     FixtureAutomaticCorrectionProfile, FixtureAutomaticError, FixtureAutomaticProposal,
-    FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection, FixtureBaselineError,
-    FixtureChartBatch, FixtureChartDomain, FixtureChartFrames, FixtureChartInterval,
-    FixtureChartOutcome, FixtureChartProjection, FixtureCombinationParameters,
-    FixtureCombinationState, FixtureContext, FixtureControllerClockMap,
-    FixtureControllerClockMapInput, FixtureFrequencyClockAssociation, FixtureFrequencyNumericError,
-    FixtureFrequencyProfile, FixtureMinimum, FixtureObservation, FixturePhaseBaseline,
-    FixturePhaseError, FixturePhaseNow, FixturePhaseNumericError, FixturePhaseNumericStep,
-    FixturePhasePlanOwner, FixturePhaseProfile, FixturePhaseReferenceAdmission,
-    FixturePhaseResidualPermission, FixturePhaseRetirement, FixturePhaseSettlement,
-    FixturePrincipalParameters, FixturePrincipalStratum, FixtureProjectedBatch,
-    FixtureProjectedInterval, FixtureProjectionTerms, FixtureRateClockContext,
-    FixtureRateCursorStatus, FixtureRateSettlement, FixtureRateSettlementCursor, FixtureRateSpan,
-    FixtureReferenceInputError, FixtureSettledRateInterval, FixtureStepCompletion,
-    FixtureStepDirections, FixtureStepError, FixtureStepFeedback, FixtureStepLimits,
-    FixtureStepSettlement, FixtureStepUpdateWindow, enclose_fixture_chart_projection,
-    enclose_fixture_projection,
+    FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection, FixtureBaselineCompletion,
+    FixtureBaselineError, FixtureBaselineFeedback, FixtureBaselineSettlement, FixtureChartBatch,
+    FixtureChartDomain, FixtureChartFrames, FixtureChartInterval, FixtureChartOutcome,
+    FixtureChartProjection, FixtureCombinationParameters, FixtureCombinationState, FixtureContext,
+    FixtureControllerClockMap, FixtureControllerClockMapInput, FixtureFrequencyClockAssociation,
+    FixtureFrequencyNumericError, FixtureFrequencyProfile, FixtureMinimum, FixtureObservation,
+    FixturePhaseBaseline, FixturePhaseError, FixturePhaseNow, FixturePhaseNumericError,
+    FixturePhaseNumericStep, FixturePhasePlanOwner, FixturePhaseProfile,
+    FixturePhaseReferenceAdmission, FixturePhaseResidualPermission, FixturePhaseRetirement,
+    FixturePhaseSettlement, FixturePrincipalParameters, FixturePrincipalStratum,
+    FixtureProjectedBatch, FixtureProjectedInterval, FixtureProjectionTerms,
+    FixtureRateClockContext, FixtureRateCursorStatus, FixtureRateSettlement,
+    FixtureRateSettlementCursor, FixtureRateSpan, FixtureReferenceInputError,
+    FixtureSettledRateInterval, FixtureStepCompletion, FixtureStepDirections, FixtureStepError,
+    FixtureStepFeedback, FixtureStepLimits, FixtureStepRetirement, FixtureStepSettlement,
+    FixtureStepUpdateWindow, enclose_fixture_chart_projection, enclose_fixture_projection,
 };
 use time_domain::{
     ActiveAwakeDurationNs, ActiveAwakeNs, ExchangeArithmetic, MonotonicNs, UtcCoordinateQ32,
@@ -1095,6 +1095,36 @@ fn foreign_map_at_automatic_receiving_preserves_round_and_first_update() -> Test
     )
 }
 
+/// Refuse an inconsistent Step publication before consuming the same receipt once.
+/// # Errors
+/// Preserve bad fixture readings and missing pending or known custody.
+/// # Panics
+/// Require the exact clock refusal and an unspent cursor before coherent retry.
+fn settle_step_after_bad_publication<'producer>(
+    owner: FixturePhasePlanOwner<'producer, '_>,
+    receipt: FixtureStepCompletion,
+) -> TestResult<FixtureStepRetirement<'producer>> {
+    let inconsistent: FixtureStepSettlement<'_, '_> =
+        owner.settle_step(FixtureStepFeedback::Known(receipt), at(4, 7)?);
+    let FixtureStepSettlement::OuterRejected { owner, error } = inconsistent else {
+        return Err(io::Error::other("inconsistent publication consumed Step").into());
+    };
+    assert!(matches!(
+        error,
+        FixtureStepError::Phase {
+            source: FixturePhaseError::AutomaticClockRelation
+        }
+    ));
+    assert_eq!(owner.cursor().next_ordinal(), Some(label(1)?));
+    let result: FixtureStepSettlement<'_, '_> =
+        owner.settle_step(FixtureStepFeedback::Known(receipt), at(3, 6)?);
+    assert!(matches!(&result, FixtureStepSettlement::Known(_)));
+    let FixtureStepSettlement::Known(retired) = result else {
+        return Err(io::Error::other("expected Known automatic Step").into());
+    };
+    Ok(retired)
+}
+
 /// The last positive window update is eligible before its count becomes zero.
 /// # Errors
 /// Preserve real history, profile, selected issue and completion admission.
@@ -1150,12 +1180,8 @@ fn first_update_one_steps_in_both_signs_and_known_step_retains_separate_intent()
                         label(43)?,
                     ))?,
                 ))?;
-                let result: FixtureStepSettlement<'_, '_> =
-                    owner.settle_step(FixtureStepFeedback::Known(receipt), at(3, 6)?);
-                assert!(matches!(&result, FixtureStepSettlement::Known(_)));
-                let FixtureStepSettlement::Known(mut retired) = result else {
-                    return Err(io::Error::other("expected Known automatic Step").into());
-                };
+                let mut retired: FixtureStepRetirement<'_> =
+                    settle_step_after_bad_publication(owner, receipt)?;
                 assert_eq!(retired.achieved_step_seconds(), f64::from(sign) / 8.0);
                 assert_eq!(
                     retired
@@ -1175,6 +1201,12 @@ fn first_update_one_steps_in_both_signs_and_known_step_retains_separate_intent()
                         .and_then(FixtureRateSettlementCursor::next_ordinal),
                     Some(label(2)?)
                 );
+                assert!(matches!(
+                    retired.resume_fresh(at(4, 7)?),
+                    Err(FixtureStepError::Phase {
+                        source: FixturePhaseError::AutomaticClockRelation
+                    })
+                ));
                 let mut next: FixturePhasePlanOwner<'_, '_> =
                     product_ok(retired.resume_fresh(at(3, 6)?))?;
                 let rebound: FixtureControllerClockMap =
@@ -2097,6 +2129,14 @@ fn known_residual_uses_remaining_intent_and_original_reference_deadlines() -> Te
                     .and_then(|status| status.predicted_point()),
                 Some(1.0 / 4.0)
             );
+            assert!(matches!(
+                retired.resume(at(4, 7)?, FixturePhaseResidualPermission::Allow),
+                Err(FixturePhaseError::AutomaticClockRelation)
+            ));
+            assert_eq!(
+                retired.current_time().map(|value| value.monotonic()),
+                Some(MonotonicNs::new(6 * SECOND))
+            );
             let mut next: FixturePhasePlanOwner<'_, '_> =
                 product_ok(retired.resume(at(3, 6)?, FixturePhaseResidualPermission::Allow))?;
             let map: FixtureControllerClockMap = rebound_map(next.chart(), 1, 1.0 / 2.0)?;
@@ -2657,75 +2697,92 @@ fn selected_step_losing_current_threshold_support_never_falls_back_to_phase() ->
 }
 
 /// An out-of-contract Step aggregate remains Known before baseline refusal.
+/// A map ending at six monotonic seconds covers delivery. A five-second map expires first.
 /// # Errors
 /// Preserve actual Step/interval construction and consuming settlement.
 /// # Panics
-/// Reject erased effects, chart-based intent classification or a useful continuation.
+/// Reject erased effects, hidden prediction failures or a useful continuation.
 #[test]
 fn known_step_baseline_mismatch_retains_actual_intent_and_prediction_before_refusal() -> TestResult
 {
-    with_owner(
-        1,
-        1_i128 << 25,
-        1.0 / 4.0,
-        FixtureStepUpdateWindow::Unlimited,
-        |mut owner, map, source| {
-            accepted(
-                receive(&mut owner, source, 3, at(2, 4)?, &map)?,
-                1,
-                FixtureAutomaticSelection::Step,
-            )?;
-            let issued: Request = request(&mut owner, &map, at(2, 4)?, true, 3.0 / 8.0)?;
-            let delivery: FixtureSettledRateInterval =
-                interval(owner.chart(), issued.ordinal, 1.0 / 4.0)?;
-            let receipt: FixtureStepCompletion = product_ok(FixtureStepCompletion::new(
-                delivery,
-                1.0 / 16.0,
-                product_ok(FixtureChartFrames::new(
-                    label(31)?,
-                    label(37)?,
-                    label(41)?,
-                    label(43)?,
-                ))?,
-            ))?;
-            let result: FixtureStepSettlement<'_, '_> =
-                owner.settle_step(FixtureStepFeedback::Known(receipt), at(3, 6)?);
-            assert!(matches!(&result, FixtureStepSettlement::Known(_)));
-            let FixtureStepSettlement::Known(mut retired) = result else {
-                return Err(io::Error::other("missing Known mismatched Step").into());
-            };
-            assert_eq!(retired.achieved_step_seconds(), 1.0 / 16.0);
-            assert_eq!(
-                retired
-                    .automatic_status()
-                    .and_then(|status| status.intent_point()),
-                Some(1.0 / 8.0)
-            );
-            assert_eq!(
-                retired
-                    .automatic_status()
-                    .and_then(|status| status.predicted_point()),
-                Some(5.0 / 64.0)
-            );
-            assert!(matches!(
-                retired.continuation_error(),
-                Some(FixtureStepError::Phase {
-                    source: FixturePhaseError::BaselineChanged
-                })
-            ));
-            assert_eq!(
-                retired
-                    .cursor()
-                    .and_then(FixtureRateSettlementCursor::next_ordinal),
-                Some(label(2)?)
-            );
-            assert!(matches!(
-                retired.resume_fresh(at(3, 6)?),
-                Err(FixtureStepError::Receipt)
-            ));
-            Ok(())
-        },
-    )
+    let cases: [(u64, Option<f64>); 3] = [(64, Some(5.0 / 64.0)), (6, Some(5.0 / 64.0)), (5, None)];
+    for (valid_until, expected_prediction) in cases {
+        let expired: bool = expected_prediction.is_none();
+        with_owner(
+            1,
+            1_i128 << 25,
+            1.0 / 4.0,
+            FixtureStepUpdateWindow::Unlimited,
+            |mut owner, _ordinary, source| {
+                let map: FixtureControllerClockMap =
+                    diagnostic_map_until(owner.chart(), MonotonicNs::new(valid_until * SECOND))?;
+                accepted(
+                    receive(&mut owner, source, 3, at(2, 4)?, &map)?,
+                    1,
+                    FixtureAutomaticSelection::Step,
+                )?;
+                let issued: Request = request(&mut owner, &map, at(2, 4)?, true, 3.0 / 8.0)?;
+                let delivery: FixtureSettledRateInterval =
+                    interval(owner.chart(), issued.ordinal, 1.0 / 4.0)?;
+                let receipt: FixtureStepCompletion = product_ok(FixtureStepCompletion::new(
+                    delivery,
+                    1.0 / 16.0,
+                    product_ok(FixtureChartFrames::new(
+                        label(31)?,
+                        label(37)?,
+                        label(41)?,
+                        label(43)?,
+                    ))?,
+                ))?;
+                let result: FixtureStepSettlement<'_, '_> =
+                    owner.settle_step(FixtureStepFeedback::Known(receipt), at(3, 6)?);
+                assert!(matches!(&result, FixtureStepSettlement::Known(_)));
+                let mut retired: FixtureStepRetirement<'_> = match result {
+                    FixtureStepSettlement::Known(value) => value,
+                    FixtureStepSettlement::OuterRejected { error, owner: _ } => {
+                        return Err(error.into());
+                    }
+                    FixtureStepSettlement::ProvenNoEffect(_)
+                    | FixtureStepSettlement::Unknown(_) => {
+                        return Err(io::Error::other("missing Known mismatched Step").into());
+                    }
+                };
+                assert_eq!(retired.achieved_step_seconds(), 1.0 / 16.0);
+                assert_eq!(
+                    retired
+                        .automatic_status()
+                        .and_then(|status| status.intent_point()),
+                    Some(1.0 / 8.0)
+                );
+                assert_eq!(
+                    retired
+                        .automatic_status()
+                        .and_then(|status| status.predicted_point()),
+                    expected_prediction
+                );
+                assert_map_failure(retired.automatic_prediction_failure(), expired);
+                assert!(matches!(
+                    retired.continuation_error(),
+                    Some(FixtureStepError::Phase {
+                        source: FixturePhaseError::BaselineChanged
+                    })
+                ));
+                assert_eq!(
+                    retired
+                        .cursor()
+                        .and_then(FixtureRateSettlementCursor::next_ordinal),
+                    Some(label(2)?)
+                );
+                assert!(matches!(
+                    retired.resume_fresh(at(3, 6)?),
+                    Err(FixtureStepError::Receipt)
+                ));
+                assert_map_failure(retired.automatic_prediction_failure(), expired);
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
 }
 
 /// Current-map identity and expiry are rechecked at the automatic issuing entry.
@@ -3006,10 +3063,20 @@ fn automatic_phase_receipt_checks_both_clock_pairs_before_consuming() -> TestRes
             ));
             let healthy: FixtureSettledRateInterval =
                 interval(owner.chart(), issued.ordinal, 1.0 / 16.0)?;
+            let inconsistent: FixturePhaseSettlement<'_, '_> = owner.settle(
+                FixtureRateSettlement::Completed(healthy),
+                Some(product_ok(FixturePhaseBaseline::new(1.0 / 16.0))?),
+                at(4, 7)?,
+            );
+            let FixturePhaseSettlement::OuterRejected { owner, error } = inconsistent else {
+                return Err(io::Error::other("inconsistent publication consumed Phase").into());
+            };
+            assert!(matches!(error, FixturePhaseError::AutomaticClockRelation));
+            assert_eq!(owner.cursor().next_ordinal(), Some(label(1)?));
             let retired: FixturePhaseRetirement<'_> = known(owner.settle(
                 FixtureRateSettlement::Completed(healthy),
                 Some(product_ok(FixturePhaseBaseline::new(1.0 / 16.0))?),
-                at(3, 6)?,
+                at(4, 8)?,
             ))?;
             assert_eq!(
                 retired
@@ -3149,4 +3216,103 @@ fn witnessless_issue_map(chart: &FixtureAffineChart) -> TestResult<FixtureContro
         },
     ))?;
     Ok(map)
+}
+
+/// A frequency-enabled automatic owner retains the original prediction cause
+/// even if the achieved baseline cannot provide a future chart or transfer.
+/// # Errors
+/// Preserve actual fitted-source, frequency, cursor and receipt setup failures.
+/// # Panics
+/// Reject a hidden map failure, lost physical intent or refunded ordinal.
+#[test]
+fn known_automatic_baseline_keeps_prediction_cause_across_map_expiry() -> TestResult {
+    for valid_until in [5_u64, 64] {
+        let source: Source = Source::new(0, 5_i128 << 29, 0)?;
+        let chart: FixtureAffineChart = chart(1)?;
+        let mut producer: FixtureCombinationState = seed(&source.entry(&chart, 3)?, 3)?;
+        let map: FixtureControllerClockMap =
+            diagnostic_map_until(&chart, MonotonicNs::new(valid_until * SECOND))?;
+        let frequency: FixtureFrequencyProfile = product_ok(FixtureFrequencyProfile::new(
+            1.0,
+            0.0,
+            4.0,
+            MonotonicNs::new(64 * SECOND).duration_since(MonotonicNs::new(0))?,
+        ))?;
+        let baseline: FixturePhaseBaseline = product_ok(FixturePhaseBaseline::new(1.0 / 16.0))?;
+        let mut owner: FixturePhasePlanOwner<'_, '_> =
+            product_ok(FixturePhasePlanOwner::new_with_frequency(
+                &mut producer,
+                &chart,
+                FixtureRateSettlementCursor::new(&chart, clocks()?, label(1)?),
+                at(2, 4)?,
+                profile(1.0, FixtureStepUpdateWindow::Disabled)?,
+                baseline,
+                frequency,
+                FixtureFrequencyClockAssociation::new(
+                    label(17)?,
+                    label(23)?,
+                    label(101)?,
+                    label(107)?,
+                ),
+            ))?;
+        accepted(
+            receive(&mut owner, &source, 3, at(2, 4)?, &map)?,
+            1,
+            FixtureAutomaticSelection::Phase,
+        )?;
+        let intent: Option<f64> = owner
+            .automatic_status()
+            .and_then(|value| value.intent_point());
+        assert_eq!(intent, Some(3.0 / 8.0));
+        let ordinal: NonZeroU64 = product_ok(owner.issue_baseline(map, at(2, 4)?))?.ordinal();
+        let receipt: FixtureBaselineCompletion = product_ok(FixtureBaselineCompletion::new(
+            interval(&chart, ordinal, baseline.rate())?,
+            baseline,
+            product_ok(FixtureChartFrames::new(
+                label(31)?,
+                label(37)?,
+                label(41)?,
+                label(43)?,
+            ))?,
+        ))?;
+        let result: FixtureBaselineSettlement<'_, '_> =
+            owner.settle_baseline(FixtureBaselineFeedback::Known(receipt), at(3, 6)?);
+        let FixtureBaselineSettlement::Known(mut retired) = result else {
+            return Err(io::Error::other("lost known automatic baseline").into());
+        };
+        assert_eq!(retired.achieved_baseline().rate(), baseline.rate());
+        assert_eq!(
+            retired
+                .cursor()
+                .and_then(FixtureRateSettlementCursor::next_ordinal),
+            Some(label(2)?)
+        );
+        assert_eq!(
+            retired
+                .automatic_status()
+                .and_then(|value| value.intent_point()),
+            intent
+        );
+        assert_map_failure(retired.automatic_prediction_failure(), valid_until == 5);
+        if valid_until == 5 {
+            assert!(matches!(
+                retired.continuation_error(),
+                Some(FixturePhaseError::Expired)
+            ));
+            assert!(matches!(
+                retired.resume_fresh(at(3, 6)?),
+                Err(FixtureBaselineError::Receipt)
+            ));
+            assert_map_failure(retired.automatic_prediction_failure(), true);
+        } else {
+            assert!(
+                retired
+                    .automatic_status()
+                    .and_then(|value| value.predicted_point())
+                    .is_some()
+            );
+            product_ok(retired.resume_fresh(at(3, 6)?))?;
+        }
+    }
+    Ok(())
 }

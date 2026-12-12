@@ -1474,9 +1474,12 @@ fn checked_controller_map_keeps_nonunit_ratio_and_inclusive_chart_end() -> TestR
 /// Reject an admitted context mismatch, regression or lost healthy observation.
 #[test]
 fn private_clock_relation_rejects_each_order_fault_before_subtraction() -> TestResult {
-    let relation = ControllerClockRelation {
+    let relation: ControllerClockRelation = ControllerClockRelation {
         reference: controller_clock_point(10, 10)?,
         witness: None,
+        valid_until: MonotonicNs::new(30 * SECOND),
+        ratio: 1.0,
+        ratio_error: 0.0,
     };
     let healthy = controller_clock_point(20, 20)?;
     assert!(relation.observe(healthy, 1.0, 0.0).is_ok());

@@ -882,6 +882,22 @@ fn finite_only_constructor_stays_disabled_without_projection_time_effects() -> T
         owner.project_model(at(1, 6)?).err(),
         Some(FixtureFrequencyError::Disabled)
     );
+    let trace: BaseTrace = BaseTrace {
+        raw_gradient: 0,
+        chart_rate: 0.0,
+        baseline: 1.0 / 1024.0,
+        actual_rate: 0.0,
+        ratio: 0.5,
+        cap: 1.0 / 64.0,
+    };
+    let map: FixtureControllerClockMap = base_map(&chart, &trace, at(0, 4)?)?;
+    assert!(matches!(
+        owner.issue_baseline(map, at(1, 6)?),
+        Err(FixtureBaselineError::Frequency {
+            source: FixtureFrequencyError::Disabled
+        })
+    ));
+    assert!(owner.baseline_proposal().is_none());
     assert_eq!(owner.current_time().active(), ActiveAwakeNs::new(0));
     assert_eq!(
         owner.current_time().monotonic(),
@@ -2419,10 +2435,56 @@ fn known_unchanged_base_keeps_original_phase_deadlines_and_consumes_emission_cre
         next.issue_baseline(map, at(3, 6)?),
         Err(FixtureBaselineError::ReusedEmission)
     ));
+    let limits: time_core::FixtureStepLimits = product_ok(time_core::FixtureStepLimits::new(
+        1.0,
+        time_core::FixtureStepDirections::Both,
+    ))?;
+    assert!(matches!(
+        next.issue_step(at(4, 7)?, FixturePhaseResidualPermission::Allow, limits),
+        Err(time_core::FixtureStepError::Phase {
+            source: FixturePhaseError::Frequency {
+                source: FixtureFrequencyError::ClockAssociationMismatch
+            }
+        })
+    ));
+    // A valid transfer must not let the next manual issue bypass the same line.
+    assert!(matches!(
+        next.issue(at(4, 7)?, FixturePhaseResidualPermission::Allow),
+        Err(FixturePhaseError::Frequency {
+            source: FixtureFrequencyError::ClockAssociationMismatch
+        })
+    ));
+    assert!(next.proposal().is_none());
+    assert_eq!(next.cursor().next_ordinal(), Some(label(2)?));
     assert_eq!(
         product_ok(next.issue(at(3, 6)?, FixturePhaseResidualPermission::Allow))?.ordinal(),
         label(2)?
     );
+    let bad: FixtureSettledRateInterval =
+        interval(next.chart(), 2, (3, 4), (6, 7), trace.baseline)?;
+    let result: FixturePhaseSettlement<'_, '_> = next.settle(
+        FixtureRateSettlement::Completed(bad),
+        Some(product_ok(FixturePhaseBaseline::new(trace.baseline))?),
+        at(4, 8)?,
+    );
+    let FixturePhaseSettlement::OuterRejected { owner, error } = result else {
+        return Err(io::Error::other("inconsistent manual delivery spent ordinal two").into());
+    };
+    assert!(matches!(
+        error,
+        FixturePhaseError::Frequency {
+            source: FixtureFrequencyError::ClockAssociationMismatch
+        }
+    ));
+    assert_eq!(owner.cursor().next_ordinal(), Some(label(2)?));
+    let good: FixtureSettledRateInterval =
+        interval(owner.chart(), 2, (3, 4), (6, 8), trace.baseline)?;
+    let completed: FixturePhaseSettlement<'_, '_> = owner.settle(
+        FixtureRateSettlement::Completed(good),
+        Some(product_ok(FixturePhaseBaseline::new(trace.baseline))?),
+        at(4, 8)?,
+    );
+    assert!(matches!(completed, FixturePhaseSettlement::Known(_)));
     Ok(())
 }
 
@@ -3681,6 +3743,23 @@ fn baseline_issue_future_map_origin_does_not_extrapolate_older_reading() -> Test
         owner.active_deadline(),
         owner.monotonic_deadline(),
     );
+    // This origin is later in monotonic time but predates the last active reading.
+    let reversed: FixtureControllerClockMap = base_map(&chart, &trace, at(1, 6)?)?;
+    assert!(matches!(
+        owner.issue_baseline(reversed, at(2, 8)?),
+        Err(FixtureBaselineError::Map)
+    ));
+    assert!(owner.baseline_proposal().is_none());
+    assert_eq!(
+        owner.current_time().active(),
+        ActiveAwakeNs::new(2 * SECOND)
+    );
+    assert_eq!(
+        owner.current_time().monotonic(),
+        MonotonicNs::new(4 * SECOND)
+    );
+    assert_eq!(owner.cursor().next_ordinal(), Some(label(1)?));
+    assert_eq!(snapshot(&history(&owner)?), before);
     let map = base_map(&chart, &trace, at(3, 6)?)?;
     assert_eq!(map.reference().active(), ActiveAwakeNs::new(3 * SECOND));
     assert_eq!(map.reference().monotonic(), MonotonicNs::new(6 * SECOND));
@@ -3710,5 +3789,270 @@ fn baseline_issue_future_map_origin_does_not_extrapolate_older_reading() -> Test
             source: FixturePhaseError::OutstandingOperation
         })
     ));
+    Ok(())
+}
+
+/// Recheck the short map after timely publication, for both kinds of transfer.
+/// # Errors
+/// Preserve fixture setup, genuine receipt and last valid transfer failures.
+/// # Panics
+/// Reject any credit on expiry or rewind, including after a baseline change.
+#[test]
+fn baseline_transfer_requires_remaining_map_lifetime() -> TestResult {
+    let trace: BaseTrace = nonunit_trace();
+    let chart: FixtureAffineChart = base_chart(trace.chart_rate)?;
+    let source: Source = Source::new(0, INITIAL_PHASE, trace.raw_gradient, 1 << 20)?;
+    let last: FixturePhaseNow = FixturePhaseNow::new(
+        clocks()?,
+        ActiveAwakeNs::new(4 * SECOND - 1),
+        MonotonicNs::new(8 * SECOND - 2),
+    );
+    for (achieved, now) in [
+        (trace.baseline, last),
+        (trace.baseline, at(4, 8)?),
+        (trace.baseline, at(5, 10)?),
+        (3.0 / 64.0, at(5, 10)?),
+    ] {
+        let mut producer: FixtureCombinationState = seed(&source.entry(&chart, 4, 1.0 / 32.0)?, 4)?;
+        let (owner, _): (FixturePhasePlanOwner<'_, '_>, HistorySnapshot) =
+            prepare_base_map_expiry(&mut producer, &chart, &source, &trace)?;
+        let event: FixtureBaselineFeedback = base_receipt(
+            &chart,
+            1,
+            ((2, 3), (4, 6)),
+            (trace.baseline, achieved),
+            (37, 9),
+        )?;
+        let mut retired: FixtureBaselineRetirement<'_> =
+            base_known(owner.settle_baseline(event, at(3, 6)?))?;
+        assert!(retired.continuation_error().is_none());
+        if now.monotonic() == last.monotonic() {
+            let next: FixturePhasePlanOwner<'_, '_> =
+                product_ok(retired.resume(now, FixturePhaseResidualPermission::Allow))?;
+            assert_eq!(next.cursor().next_ordinal(), Some(label(2)?));
+            assert!(matches!(
+                retired.resume_fresh(now),
+                Err(FixtureBaselineError::Phase {
+                    source: FixturePhaseError::TransferConsumed
+                })
+            ));
+        } else {
+            let refused: Result<FixturePhasePlanOwner<'_, '_>, FixtureBaselineError> =
+                if achieved.to_bits() == trace.baseline.to_bits() {
+                    retired.resume(now, FixturePhaseResidualPermission::Allow)
+                } else {
+                    retired.resume_fresh(now)
+                };
+            assert!(matches!(
+                refused,
+                Err(FixtureBaselineError::Phase {
+                    source: FixturePhaseError::Expired
+                })
+            ));
+            assert!(matches!(
+                retired.continuation_error(),
+                Some(FixturePhaseError::Expired)
+            ));
+            assert!(retired.resume_fresh(last).is_err());
+            assert!(
+                retired
+                    .resume(last, FixturePhaseResidualPermission::Allow)
+                    .is_err()
+            );
+            assert_eq!(
+                retired
+                    .cursor()
+                    .and_then(FixtureRateSettlementCursor::next_ordinal),
+                Some(label(2)?)
+            );
+        }
+        assert_eq!(retired.achieved_baseline().rate(), achieved);
+    }
+    Ok(())
+}
+
+/// A consistent endpoint cannot excuse a contradictory current reading.
+/// # Errors
+/// Preserve genuine fixture failure or loss of the pending owner.
+/// # Panics
+/// Require refusal before consumption or transfer and a coherent retry.
+#[test]
+fn baseline_publication_and_transfer_both_require_consistent_current_clocks() -> TestResult {
+    let trace: BaseTrace = nonunit_trace();
+    let chart: FixtureAffineChart = base_chart(trace.chart_rate)?;
+    let source: Source = Source::new(0, INITIAL_PHASE, trace.raw_gradient, 1 << 20)?;
+    let mut producer: FixtureCombinationState = seed(&source.entry(&chart, 4, 1.0 / 32.0)?, 4)?;
+    let mut owner: FixturePhasePlanOwner<'_, '_> = base_owner(&mut producer, &chart, &trace)?;
+    let admitted: FixturePhaseReferenceAdmission =
+        receive(&mut owner, &source, 4, 1.0 / 32.0, at(2, 4)?)?;
+    accepted(&owner, &admitted, 1);
+    product_ok(owner.issue_baseline(base_map(&chart, &trace, at(2, 4)?)?, at(2, 4)?))?;
+    // A refused projection cannot commit an impossible active reading.
+    assert!(matches!(
+        owner.project_model(at(10, 7)?),
+        Err(FixtureFrequencyError::ClockAssociationMismatch)
+    ));
+    assert_eq!(
+        owner.current_time().active(),
+        ActiveAwakeNs::new(2 * SECOND)
+    );
+    assert_eq!(
+        owner.current_time().monotonic(),
+        MonotonicNs::new(4 * SECOND)
+    );
+    assert!(matches!(
+        owner.project_model(at(3, 6)?),
+        Err(FixtureFrequencyError::OutstandingOperation)
+    ));
+    assert_eq!(
+        owner.current_time().active(),
+        ActiveAwakeNs::new(3 * SECOND)
+    );
+    assert_eq!(
+        owner.current_time().monotonic(),
+        MonotonicNs::new(6 * SECOND)
+    );
+    let event: FixtureBaselineFeedback = base_receipt(
+        &chart,
+        1,
+        ((2, 3), (4, 6)),
+        (trace.baseline, trace.baseline),
+        (37, 9),
+    )?;
+    let rejected: FixtureBaselineSettlement<'_, '_> = owner.settle_baseline(event, at(4, 7)?);
+    assert!(matches!(
+        &rejected,
+        FixtureBaselineSettlement::OuterRejected {
+            error: FixtureBaselineError::Map | FixtureBaselineError::Numeric { .. },
+            ..
+        }
+    ));
+    let FixtureBaselineSettlement::OuterRejected { owner, .. } = rejected else {
+        return Err(io::Error::other("lost original baseline request").into());
+    };
+    assert_eq!(
+        owner.baseline_proposal().map(|p| p.ordinal()),
+        Some(label(1)?)
+    );
+    let mut retired: FixtureBaselineRetirement<'_> =
+        base_known(owner.settle_baseline(event, at(3, 6)?))?;
+    assert!(matches!(
+        retired.resume(at(4, 7)?, FixturePhaseResidualPermission::Allow),
+        Err(FixtureBaselineError::Map | FixtureBaselineError::Numeric { .. })
+    ));
+    assert!(matches!(
+        retired.resume_fresh(at(4, 7)?),
+        Err(FixtureBaselineError::Map | FixtureBaselineError::Numeric { .. })
+    ));
+    // An impossible active cutoff must not latch expiry on the valid slot.
+    assert!(matches!(
+        retired.resume_fresh(at(10, 7)?),
+        Err(FixtureBaselineError::Map | FixtureBaselineError::Numeric { .. })
+    ));
+    assert!(retired.continuation_error().is_none());
+    let next: FixturePhasePlanOwner<'_, '_> =
+        product_ok(retired.resume(at(4, 8)?, FixturePhaseResidualPermission::Allow))?;
+    assert_eq!(next.cursor().next_ordinal(), Some(label(2)?));
+    Ok(())
+}
+
+/// The first nonzero span fixes the slope even if residual permission is denied.
+/// # Errors
+/// Preserve setup and coherent fresh transfer failures.
+/// # Panics
+/// Reject a slope change inside the uncertainty interval after publication or denial.
+#[test]
+fn baseline_transfer_retains_first_exact_clock_witness() -> TestResult {
+    let trace: BaseTrace = BaseTrace {
+        raw_gradient: 0,
+        chart_rate: 0.0,
+        baseline: 0.0,
+        actual_rate: 0.0,
+        ratio: 1.0,
+        cap: 0.125,
+    };
+    let chart: FixtureAffineChart = base_chart(0.0)?;
+    let source: Source = Source::new(0, INITIAL_PHASE, 0, 1 << 20)?;
+    for publication in [at(8, 8)?, at(10, 10)?] {
+        let mut producer: FixtureCombinationState = seed(&source.entry(&chart, 8, 1.0 / 32.0)?, 8)?;
+        let mut owner: FixturePhasePlanOwner<'_, '_> =
+            base_owner_at(&mut producer, &chart, &trace, at(0, 0)?)?;
+        let admitted: FixturePhaseReferenceAdmission =
+            receive(&mut owner, &source, 8, 1.0 / 32.0, at(8, 8)?)?;
+        accepted(&owner, &admitted, 1);
+        product_ok(owner.issue_baseline(uncertain_map(&chart, at(8, 8)?)?, at(8, 8)?))?;
+        let event: FixtureBaselineFeedback =
+            base_receipt(&chart, 1, ((8, 8), (8, 8)), (0.0, 0.0), (37, 9))?;
+        let mut retired: FixtureBaselineRetirement<'_> =
+            base_known(owner.settle_baseline(event, publication))?;
+        if publication.active() == ActiveAwakeNs::new(8 * SECOND) {
+            assert!(matches!(
+                retired.resume(at(10, 10)?, FixturePhaseResidualPermission::Deny),
+                Err(FixtureBaselineError::Phase {
+                    source: FixturePhaseError::ResidualPermission
+                })
+            ));
+        }
+        let changed: FixturePhaseNow = FixturePhaseNow::new(
+            clocks()?,
+            ActiveAwakeNs::new(12 * SECOND + 1),
+            MonotonicNs::new(12 * SECOND),
+        );
+        assert!(matches!(
+            retired.resume_fresh(changed),
+            Err(FixtureBaselineError::Map)
+        ));
+        product_ok(retired.resume_fresh(at(12, 12)?))?;
+    }
+    Ok(())
+}
+
+/// The baseline's original deadlines apply independently of longer map validity.
+/// # Errors
+/// Preserve real fit, map, issuance and timely receipt failures.
+/// # Panics
+/// Reject fresh transfer when either clock alone reaches its operation cutoff.
+#[test]
+fn baseline_transfer_rechecks_each_original_operation_cutoff() -> TestResult {
+    // From A2/M4 the request expires at A10 or M20. Both maps extend to M32.
+    let cases: [(f64, u64, FixturePhaseNow); 2] = [(1.0, 5, at(10, 12)?), (0.25, 8, at(6, 20)?)];
+    for (ratio, end, cutoff) in cases {
+        let mut trace: BaseTrace = nonunit_trace();
+        trace.ratio = ratio;
+        let chart: FixtureAffineChart = base_chart(trace.chart_rate)?;
+        let source: Source = Source::new(0, INITIAL_PHASE, trace.raw_gradient, 1 << 20)?;
+        let mut producer: FixtureCombinationState = seed(&source.entry(&chart, 4, 1.0 / 32.0)?, 4)?;
+        let mut owner: FixturePhasePlanOwner<'_, '_> = base_owner(&mut producer, &chart, &trace)?;
+        let admitted: FixturePhaseReferenceAdmission =
+            receive(&mut owner, &source, 4, 1.0 / 32.0, at(2, 4)?)?;
+        accepted(&owner, &admitted, 1);
+        product_ok(owner.issue_baseline(base_map(&chart, &trace, at(2, 4)?)?, at(2, 4)?))?;
+        let event: FixtureBaselineFeedback = base_receipt(
+            &chart,
+            1,
+            ((2, 3), (4, end)),
+            (trace.baseline, trace.baseline),
+            (37, 9),
+        )?;
+        let mut retired: FixtureBaselineRetirement<'_> =
+            base_known(owner.settle_baseline(event, at(3, end)?))?;
+        assert!(retired.continuation_error().is_none());
+        assert!(matches!(
+            retired.resume_fresh(cutoff),
+            Err(FixtureBaselineError::Phase {
+                source: FixturePhaseError::Expired
+            })
+        ));
+        assert!(matches!(
+            retired.continuation_error(),
+            Some(FixturePhaseError::Expired)
+        ));
+        assert_eq!(
+            retired
+                .cursor()
+                .and_then(FixtureRateSettlementCursor::next_ordinal),
+            Some(label(2)?)
+        );
+    }
     Ok(())
 }

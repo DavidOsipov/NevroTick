@@ -1,7 +1,7 @@
 {
   "baseline_wall_seconds": 300,
   "campaigns_admitted": false,
-  "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
+  "candidate_sha256": "7a76441309eb6c78fbb779fba0b6d06cdc4af15e711502a5212401cc9cc934bf",
   "contracts_admitted": true,
   "contracts_wall_seconds": 300,
   "coverage_minimum_line_percent": 90,
@@ -32,25 +32,25 @@
     "crates/time-core/src/lib.rs": "b5b936843c538c3dbbf698b2d839d9c77807e04f6a8619b997718c5f9d4e606f",
     "crates/time-core/src/reference_input.rs": "70cfe28b318bc4830153286cd1337c7509d26634a412cf4035944340ec11d60e",
     "crates/time-core/src/reference_input/rate_delivery.rs": "517a9d3d91af14eabb02efc1f6621a246447fe8df2b232b6e8e23d746281c407",
-    "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs": "06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs": "8f826d48b059c275009d7ef61f4d8db6f942989851d8d762f284d80d8c4d81b7",
     "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs": "e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0",
     "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs": "541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf",
-    "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs": "1b2570ab324449a81abb5ef0a1cecbacf587f0e27f4cdf5d4b8c1f2361e3b9a1",
     "crates/time-core/src/regression.rs": "79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d",
     "crates/time-core/src/regression/chart.rs": "0fc742078c64188420acd27e1d52682201e35650d1b8d76e4b150b68660e7332",
     "crates/time-core/src/regression/chart/roundoff.rs": "ed13456f7b0573cc54c55a12fcc17ebafdb65cb0ea976a93c5de5890ad79d3cc",
     "crates/time-core/src/regression/chart/roundoff/automatic.rs": "377030d4bc68970e3c6090d604504bd4e75a9b6f5b30bfa5178a671b08253ecf",
     "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8",
     "crates/time-core/src/regression/chart/roundoff/phase_plan.rs": "74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa",
-    "crates/time-core/tests/automatic_correction.rs": "a4be7e92bff41e8756dcdd23dc7c4416fe44238ea37bcd21031d4a9c42a0196d",
-    "crates/time-core/tests/frequency_prior.rs": "b8f393263c4127382adcbce4eb3090e4a32320dbfb506e1e4fcdf013c249f133",
+    "crates/time-core/tests/automatic_correction.rs": "4b974d8e7ab18de42bb8041f3ae57e9581384831364feecd8d45b176eec8bcea",
+    "crates/time-core/tests/frequency_prior.rs": "659d263b128c349843b7502d58aa17bd962c4330b4d2387aef2dc33fdebdf53f",
     "crates/time-core/tests/integration.rs": "7206d91758fe3bfa18c69c466c556743e3eb891e9d1bb1d3617ece11156d0257",
     "crates/time-core/tests/phase_plan.rs": "eeb6b73478d89a69ca5f62cd3415a2828873f4e26e2141e5df8e3a342bbd1b83",
     "crates/time-core/tests/private/adaptive_horizon.rs": "40a2ef6e91b4fc546877f26d4db29e59d3712ea0689ed521a58671475b5370ab",
     "crates/time-core/tests/private/automatic_comparison.rs": "56eab882e929b57d237a4f07d27de09fd9c3f7acae98e304ed9a3496e5d8f1eb",
     "crates/time-core/tests/private/automatic_numeric.rs": "0c585b42dcafc762347e73f458166085c05ddbb229c09ac7f9a9bd44da983b16",
     "crates/time-core/tests/private/frequency_prior_numeric.rs": "48d3575475bc325784a50bacd30ff2b0f4f2324c3fd5079afe1aeb6a0e15400a",
-    "crates/time-core/tests/private/phase_plan_lifecycle.rs": "3e43d9a9b59607b5760303827ab23c39859099d0abfa39fd16bf1b61ccbb06f7",
+    "crates/time-core/tests/private/phase_plan_lifecycle.rs": "cbd92ed6b3d7cd03dc04689e503916fb6553a5cea0f1ceaa213d14145085c0f5",
     "crates/time-core/tests/private/phase_plan_numeric.rs": "693cba0f4671ed9b4cac39e36d4e86da51015ce836b203f39188214944663c60",
     "crates/time-core/tests/private/reference_input_readiness.rs": "8dc34c4ac39c09302cd18d0633c0edc2a0aefb7d66cbf157110fbf0c17e3b58c",
     "crates/time-core/tests/private/step_contracts.rs": "b4dc9b1269dcd6f3ae0d650f89e15dd6567363068e5dc2e5b430011552cee6b2",
@@ -89,10 +89,10 @@
     "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
     "scripts/tests/test_core_test_layout.py": "c66ebab044fe5ef5cfba94e776422e4efbd053813aa2a68d88bfd07fb66467ba",
     "scripts/tests/test_phase_plan_analysis.py": "26e9d8cc5a79f76688c3eb9b8edf4287e99445f0a8963e4dc11d8328f0bea527",
-    "scripts/tests/test_phase_step_analysis.py": "5230f574a4150229778d1a69f15933dccba649d1132e4434dbaabc8f49b8bd84",
+    "scripts/tests/test_phase_step_analysis.py": "f6dd3150aa002a762345ac67ea1d36dcce3f7a1ff4b7e3e7360b45203f548435",
     "scripts/tests/test_phase_step_contracts.py": "9077467169c98368c172396e577b389101f8f3540798d39d3fb474de449b4b25",
     "scripts/tests/test_portable_analysis.py": "c452a13cf5f66be24b498852c635f957d1d6895067ab714f821249dcf564488b",
-    "scripts/verify-core-analysis.py": "8881330dba224c688313334490745b6e89726b9ce29dedd426fb073faf9a3b49",
+    "scripts/verify-core-analysis.py": "4f8e788254c30094ea5921e193eaa5c62b0ea77dcfaaa571524c836ceafe44e2",
     "scripts/verify-time-domain-analysis.py": "9d9fd6f24da6f0f2e9074206b994325c22e4bbd66b0359b44163ae962ac7de48",
     "scripts/verify.py": "15892306ca1bec5ce22aa7c046054260017c22a5574b92d6cc7386dd93be5de5",
     "tasks/s0.1-chrony-ledger.json": "062074e63412fdc3fa343acc7198d049d3809f2f006282daf16166d1fb4c8db5",
@@ -104,998 +104,7 @@
   "maximum_mutants": 512,
   "mutation_build_seconds": 90,
   "mutation_debug_info": 0,
-  "mutation_equivalences": [
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "AUTOMATIC-PROFILE-NORMAL-POSITIVE",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
-        "function": {
-          "function_name": "profile_valid",
-          "return_type": "-> bool",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 114
-            },
-            "start": {
-              "column": 1,
-              "line": 109
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:113:47: replace > with >= in profile_valid",
-        "package": "time-core",
-        "replacement": ">=",
-        "span": {
-          "end": {
-            "column": 48,
-            "line": 113
-          },
-          "start": {
-            "column": 47,
-            "line": 113
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "AUTOMATIC-PROFILE-NORMAL-POSITIVE",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The raw profile may contain any threshold, but its immutable private FixtureStepLimits is already checked by its sole constructor: mandatory Garde and limits_rule require a strictly positive normal maximum. Its copying getter therefore makes both >0 and >=0 true. Threshold rejection, normality, evaluation order, outputs, errors and effects are unchanged over the profile boundary domain. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "AUTOMATIC-SIGNIFICAND-HIDDEN-BIT",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
-        "function": {
-          "function_name": "binary_parts",
-          "return_type": "-> Option<(u64, i32)>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 1311
-            },
-            "start": {
-              "column": 1,
-              "line": 1301
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:1310:42: replace | with ^ in binary_parts",
-        "package": "time-core",
-        "replacement": "^",
-        "span": {
-          "end": {
-            "column": 43,
-            "line": 1310
-          },
-          "start": {
-            "column": 42,
-            "line": 1310
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "AUTOMATIC-SIGNIFICAND-HIDDEN-BIT",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The fraction mask retains only bits 0 through 51, while 1_u64<<52 sets only bit 52. Their disjoint operands give identical u64 results under OR and XOR for every bit pattern reaching the expression. No overflow or rounding is introduced; raw-input refusal, checked exponent, outputs, errors and effects are unchanged. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "AUTOMATIC-SOURCE-CONTEXT-IDENTITY",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
-        "function": {
-          "function_name": "SourceLine::predict",
-          "return_type": "-> Result<AutomaticPrediction, FixtureAutomaticError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 414
-            },
-            "start": {
-              "column": 5,
-              "line": 373
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs:383:13: replace || with && in SourceLine::predict",
-        "package": "time-core",
-        "replacement": "&&",
-        "span": {
-          "end": {
-            "column": 15,
-            "line": 383
-          },
-          "start": {
-            "column": 13,
-            "line": 383
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "AUTOMATIC-SOURCE-CONTEXT-IDENTITY",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "SourceLine has private immutable fields and its sole construction copies the actual combined estimate source context and ControllerBasis from its chart. Mandatory complete_chart_outcome checks both source frame and generation before estimate publication; history_error also enforces the source projection mapping. Thus both leading context mismatch operands are false for every admitted SourceLine, and || and && agree. The pure total getters add no short-circuit effects; remaining map/domain guards, numerical work, refusals and lifecycle behavior are unchanged. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/automatic.rs",
-        "function": {
-          "function_name": "subtract",
-          "return_type": "-> Result<AutomaticPhysicalPrediction, FixtureChartError>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 372
-            },
-            "start": {
-              "column": 1,
-              "line": 362
-            }
-          }
-        },
-        "genre": "UnaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/automatic.rs:370:73: delete - in subtract",
-        "package": "time-core",
-        "replacement": "",
-        "span": {
-          "end": {
-            "column": 74,
-            "line": 370
-          },
-          "start": {
-            "column": 73,
-            "line": 370
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "AUTOMATIC-SUBTRACTION-BOUND-ABS-SIGN",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Only the right point passed to coefficient_addition_error loses its unary negation. That helper observes this operand solely through abs, so every admitted finite binary64 value, including both signed zeros and normal endpoints, supplies identical magnitude bits. Point subtraction, inherited errors, outward operations, first failure and checked output are unchanged; there are no state or lifecycle effects. This independently reviewed equivalence grants zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "377030d4bc68970e3c6090d604504bd4e75a9b6f5b30bfa5178a671b08253ecf"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs",
-        "function": {
-          "function_name": "adaptive_ceil_nanoseconds",
-          "return_type": "-> Result<u64, FixturePhaseError>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 289
-            },
-            "start": {
-              "column": 1,
-              "line": 251
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs:263:49: replace | with ^ in adaptive_ceil_nanoseconds",
-        "package": "time-core",
-        "replacement": "^",
-        "span": {
-          "end": {
-            "column": 50,
-            "line": 263
-          },
-          "start": {
-            "column": 49,
-            "line": 263
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-ADAPTIVE-DISJOINT-MANTISSA",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The fraction mask retains bits 0 through 51; the implicit bit occupies only bit 52. Disjoint operands have the same OR and XOR result for every bit pattern. The identical significand feeds the same checked exact ceiling, errors and outputs. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-ADAPTIVE-NORMAL-POSITIVE",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs",
-        "function": {
-          "function_name": "adaptive_profile_valid",
-          "return_type": "-> bool",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 101
-            },
-            "start": {
-              "column": 1,
-              "line": 92
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs:95:40: replace > with >= in adaptive_profile_valid",
-        "package": "time-core",
-        "replacement": ">=",
-        "span": {
-          "end": {
-            "column": 41,
-            "line": 95
-          },
-          "start": {
-            "column": 40,
-            "line": 95
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-ADAPTIVE-NORMAL-POSITIVE",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Unchanged is_normal short-circuits before the changed >0 versus >=0 comparison. It excludes signed zeros, subnormals, infinities and NaNs; positive normals satisfy both comparisons and negative normals neither. Whole-profile acceptance, errors and effects are identical over raw fields. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-ADAPTIVE-UNREACHABLE-CEILING",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs",
-        "function": {
-          "function_name": "adaptive_ceil_nanoseconds",
-          "return_type": "-> Result<u64, FixturePhaseError>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 289
-            },
-            "start": {
-              "column": 1,
-              "line": 251
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs:285:32: replace > with >= in adaptive_ceil_nanoseconds",
-        "package": "time-core",
-        "replacement": ">=",
-        "span": {
-          "end": {
-            "column": 33,
-            "line": 285
-          },
-          "start": {
-            "column": 32,
-            "line": 285
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-ADAPTIVE-UNREACHABLE-CEILING",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Changing ceiling>2^53 to >=2^53 differs only at exact integer ceiling 2^53, which no positive binary64 seconds input reaches. Consecutive seconds encodings 0x41612e0be826d694 and 0x41612e0be826d695 have exact scaled values 2^53-341223/262144 and 2^53+588233/1048576; they straddle the entire candidate interval. Outputs/errors/effects agree. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "e530725ed2b122af12e11f3a01ade69f11fa92547c4a091fc5f86a7cb6544ba0"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-ANCHOR-ABS-SIGN",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
-        "function": {
-          "function_name": "FrequencyAnchor::rebase",
-          "return_type": "-> Result<Self, FixtureFrequencyNumericError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 987
-            },
-            "start": {
-              "column": 5,
-              "line": 960
-            }
-          }
-        },
-        "genre": "UnaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs:980:64: delete - in FrequencyAnchor::rebase",
-        "package": "time-core",
-        "replacement": "",
-        "span": {
-          "end": {
-            "column": 65,
-            "line": 980
-          },
-          "start": {
-            "column": 64,
-            "line": 980
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-ANCHOR-ABS-SIGN",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Only the coefficient-bound operand loses unary negation. The current coefficient_addition_error immediately takes right.abs(); abs(-x) and abs(x) have identical bits for every admitted finite x, including both signed zeros. Earlier effect admission, actual phase subtraction, zero-effect shortcut and every later checked bound/output remain identical. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-CLOCK-ORDER-RECHECK",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs",
-        "function": {
-          "function_name": "ControllerClockRelation::observe",
-          "return_type": "-> Result<Self, FixtureBaselineError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 2413
-            },
-            "start": {
-              "column": 5,
-              "line": 2377
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs:2388:13: replace || with && in ControllerClockRelation::observe",
-        "package": "time-core",
-        "replacement": "&&",
-        "span": {
-          "end": {
-            "column": 15,
-            "line": 2388
-          },
-          "start": {
-            "column": 13,
-            "line": 2388
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-CLOCK-ORDER-RECHECK",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The exact second || changes C||A||B to C||(A&&B): C is context mismatch, A/B the backwards-clock predicates. Context mismatch and both-backwards still reject immediately. A single backwards clock rejects via checked duration_since with the same Map error before numerical checks or witness mutation. Neither-backwards paths agree. Checked subtraction is pure and total; allocation, panic, Drop, state and custody effects do not differ. Extra bounded local arithmetic changes no existing worst-case work bound; no timing equality or kill is claimed.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-DURATION-MIN-EQUALITY",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs",
-        "function": {
-          "function_name": "FixturePhasePlanOwner<'producer, 'chart>::prepare_phase",
-          "return_type": "-> Result<(), FixturePhaseError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 1544
-            },
-            "start": {
-              "column": 5,
-              "line": 1465
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs:1515:49: replace < with <= in FixturePhasePlanOwner<'producer, 'chart>::prepare_phase",
-        "package": "time-core",
-        "replacement": "<=",
-        "span": {
-          "end": {
-            "column": 50,
-            "line": 1515
-          },
-          "start": {
-            "column": 49,
-            "line": 1515
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-DURATION-MIN-EQUALITY",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The comparison changes branch only when nanosecond counts are equal. ActiveAwakeDurationNs is Copy with one private u64 field, so either branch yields the identical complete typed representation. Requested duration/deadline, checked-add errors, pending state and later effects agree. The separate correction_horizon used for rate arithmetic is unchanged. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-INTERVAL-ZERO-PRODUCT",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
-        "function": {
-          "function_name": "Interval::multiply",
-          "return_type": "-> Result<Self, FixtureFrequencyNumericError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 1576
-            },
-            "start": {
-              "column": 5,
-              "line": 1543
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs:1551:27: replace || with && in Interval::multiply",
-        "package": "time-core",
-        "replacement": "&&",
-        "span": {
-          "end": {
-            "column": 29,
-            "line": 1551
-          },
-          "start": {
-            "column": 27,
-            "line": 1551
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-INTERVAL-ZERO-PRODUCT",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "For both whole-zero operands the same ZERO shortcut executes; for neither the same loop executes. With exactly one whole-zero operand every endpoint pair meets the unchanged inner zero OR and returns literal +0 bounds, so reduction produces canonical ZERO without products/outward failures. Extra work is bounded to four pure pairs. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-ISSUED-NEGATIVE-DIRECTION",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
-        "function": {
-          "function_name": "operation_refusal",
-          "return_type": "-> Option<FixtureStepError>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 755
-            },
-            "start": {
-              "column": 1,
-              "line": 709
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs:731:38: replace < with <= in operation_refusal",
-        "package": "time-core",
-        "replacement": "<=",
-        "span": {
-          "end": {
-            "column": 39,
-            "line": 731
-          },
-          "start": {
-            "column": 38,
-            "line": 731
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-ISSUED-NEGATIVE-DIRECTION",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Mandatory shared request admission requires abs(requested)>error>=0 for Chart and Intent construction, excluding both signed zeros. Requested <0 and <=0 therefore agree for every admitted StepIssued. Actual achieved-step predicates, earlier refusal priority and every later recorded effect remain unchanged. This approval covers only the requested-debt operand. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
-        "function": {
-          "function_name": "operation_refusal",
-          "return_type": "-> Option<FixtureStepError>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 755
-            },
-            "start": {
-              "column": 1,
-              "line": 709
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs:737:42: replace < with <= in operation_refusal",
-        "package": "time-core",
-        "replacement": "<=",
-        "span": {
-          "end": {
-            "column": 43,
-            "line": 737
-          },
-          "start": {
-            "column": 42,
-            "line": 737
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-ISSUED-NEGATIVE-OVERSHOOT",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Mandatory shared request admission excludes both signed-zero requested debts for Chart and Intent roles. Requested <0 and <=0 agree for every admitted StepIssued, independently of supplied Ok next-debt sign or Err debt result. Actual next-debt comparison, envelope/authority/deadline checks and all recorded effects remain unchanged. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-ISSUED-POSITIVE-DIRECTION",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
-        "function": {
-          "function_name": "operation_refusal",
-          "return_type": "-> Option<FixtureStepError>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 755
-            },
-            "start": {
-              "column": 1,
-              "line": 709
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs:730:38: replace > with >= in operation_refusal",
-        "package": "time-core",
-        "replacement": ">=",
-        "span": {
-          "end": {
-            "column": 39,
-            "line": 730
-          },
-          "start": {
-            "column": 38,
-            "line": 730
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-ISSUED-POSITIVE-DIRECTION",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Mandatory shared prepare_step construction requires abs(requested)>error>=0 in both manual Chart and automatic Intent roles. Neither signed zero is admitted to immutable issued debt, so requested >0 and >=0 agree over operation_refusal full admitted domain. Actual achieved-step predicates, short-circuit order, refusal priority and all historical/cursor/chart/frequency/retirement effects are unchanged. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
-        "function": {
-          "function_name": "operation_refusal",
-          "return_type": "-> Option<FixtureStepError>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 755
-            },
-            "start": {
-              "column": 1,
-              "line": 709
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs:736:38: replace > with >= in operation_refusal",
-        "package": "time-core",
-        "replacement": ">=",
-        "span": {
-          "end": {
-            "column": 39,
-            "line": 736
-          },
-          "start": {
-            "column": 38,
-            "line": 736
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-ISSUED-POSITIVE-OVERSHOOT",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Shared mandatory issuance excludes both signed-zero requested debts in manual Chart and automatic Intent roles. Requested >0 and >=0 therefore agree in every Ok(next-debt) branch; Err debt behavior is identical. No association between supplied next debt and request is assumed. Actual next-debt predicate, refusal priority and historical/cursor/chart/frequency/retirement effects remain unchanged. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "48121db9e5ea85e0518cd9ce7313538049eb30fad3e74daa95ba4b96529da694"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-NEGATIVE-CLAMP-EQUALITY",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
-        "function": {
-          "function_name": "PhaseDebt::proposal",
-          "return_type": "-> Result<PhaseRates, FixturePhaseNumericError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 574
-            },
-            "start": {
-              "column": 5,
-              "line": 492
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs:542:28: replace < with <= in PhaseDebt::proposal",
-        "package": "time-core",
-        "replacement": "<=",
-        "span": {
-          "end": {
-            "column": 29,
-            "line": 542
-          },
-          "start": {
-            "column": 28,
-            "line": 542
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-NEGATIVE-CLAMP-EQUALITY",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The sole changed case is quotient exactly equal to negative transient cap. Positive finite normal cap admission makes its negation finite, nonzero and uniquely encoded; quotient then has identical negative-cap bits. Selecting bound or quotient yields identical subsequent requests, bounds, errors and effects. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-POSITIVE-CLAMP-EQUALITY",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
-        "function": {
-          "function_name": "PhaseDebt::proposal",
-          "return_type": "-> Result<PhaseRates, FixturePhaseNumericError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 574
-            },
-            "start": {
-              "column": 5,
-              "line": 492
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs:540:37: replace > with >= in PhaseDebt::proposal",
-        "package": "time-core",
-        "replacement": ">=",
-        "span": {
-          "end": {
-            "column": 38,
-            "line": 540
-          },
-          "start": {
-            "column": 37,
-            "line": 540
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-POSITIVE-CLAMP-EQUALITY",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The sole changed case is quotient exactly equal to the positive normal transient cap. A positive finite nonzero binary64 has one encoding per value, so selecting the cap instead of the equal quotient returns identical bits. Negative-branch order, aggregate/error arithmetic, output admission and effects agree. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-PROFILE-NORMAL-POSITIVE",
-      "mutant": {
-        "file": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs",
-        "function": {
-          "function_name": "profile_valid",
-          "return_type": "-> bool",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 245
-            },
-            "start": {
-              "column": 1,
-              "line": 232
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs:239:42: replace > with >= in profile_valid",
-        "package": "time-core",
-        "replacement": ">=",
-        "span": {
-          "end": {
-            "column": 43,
-            "line": 239
-          },
-          "start": {
-            "column": 42,
-            "line": 239
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-PROFILE-NORMAL-POSITIVE",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Only the normal-cap predicate changes from >0 to >=0. The unchanged preceding is_normal rejects both signed zeros, subnormals, infinities and every NaN. Positive and negative normals therefore have identical predicates. Array iteration/short-circuit order, later adaptive/automatic callbacks, complete profile admission, errors and effects agree for every raw f64 cap input. Zero additional kills.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "06e86faf562e874c8c5d9170242f79ead9ddb4481733b7784cee4011fe1e78a9"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-RATIO-DISJOINT-MANTISSA",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
-        "function": {
-          "function_name": "ClockSpanTerm::scaled",
-          "return_type": "-> Result<Self, FixtureFrequencyNumericError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 2157
-            },
-            "start": {
-              "column": 5,
-              "line": 2138
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs:2148:27: replace | with ^ in ClockSpanTerm::scaled",
-        "package": "time-core",
-        "replacement": "^",
-        "span": {
-          "end": {
-            "column": 28,
-            "line": 2148
-          },
-          "start": {
-            "column": 27,
-            "line": 2148
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-RATIO-DISJOINT-MANTISSA",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Hidden bit52 and the masked low52fraction bits are disjoint, so OR and XOR yield identical significands. The signed-zero shortcut, checked product, exponent, later exact comparisons, errors and effects are unchanged. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-RATIO-OUTWARD-REFUSAL",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
-        "function": {
-          "function_name": "check_active_ratio_span",
-          "return_type": "-> Result<(), FixtureFrequencyNumericError>",
-          "span": {
-            "end": {
-              "column": 2,
-              "line": 2262
-            },
-            "start": {
-              "column": 1,
-              "line": 2220
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs:2247:27: replace || with && in check_active_ratio_span",
-        "package": "time-core",
-        "replacement": "&&",
-        "span": {
-          "end": {
-            "column": 29,
-            "line": 2247
-          },
-          "start": {
-            "column": 27,
-            "line": 2247
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-RATIO-OUTWARD-REFUSAL",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The weakened outer refusal cannot accept a bad span: unchanged exact endpoint inequalities reject every observation outside the conservative outward range with the same ActiveRatioMismatch. Exact terms are at most106bits; nearby alignment needs at most107bits, so extra exact work cannot introduce a new error. Signed-zero/zero-span, raw admission, representability, outputs and effects agree. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-SETTLED-BOUND-ABS-SIGN",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
-        "function": {
-          "function_name": "PhaseDebt::settled",
-          "return_type": "-> Result<Self, FixturePhaseNumericError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 460
-            },
-            "start": {
-              "column": 5,
-              "line": 392
-            }
-          }
-        },
-        "genre": "UnaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs:448:13: delete - in PhaseDebt::settled",
-        "package": "time-core",
-        "replacement": "",
-        "span": {
-          "end": {
-            "column": 14,
-            "line": 448
-          },
-          "start": {
-            "column": 13,
-            "line": 448
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-SETTLED-BOUND-ABS-SIGN",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "The mutation changes only the sign of total passed to the addition-error bound. Current parent coefficient_addition_error first takes its magnitude, so bound operands and bits are identical. Actual RN aggregate/base products, debt subtraction/addition, ordered failures and final checked debt are untouched, including manual chart and automatic intent callers. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa"
-    },
-    {
-      "candidate_sha256": "e25904c9bf3fb59c800fa7ba4412b675346935412972bd475cc18cc63f484ab6",
-      "id": "PHASE-STEP-STEPPED-BOUND-ABS-SIGN",
-      "mutant": {
-        "file": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
-        "function": {
-          "function_name": "PhaseDebt::stepped",
-          "return_type": "-> Result<Self, FixturePhaseNumericError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 490
-            },
-            "start": {
-              "column": 5,
-              "line": 462
-            }
-          }
-        },
-        "genre": "UnaryOperator",
-        "name": "crates/time-core/src/regression/chart/roundoff/phase_plan.rs:485:13: delete - in PhaseDebt::stepped",
-        "package": "time-core",
-        "replacement": "",
-        "span": {
-          "end": {
-            "column": 14,
-            "line": 485
-          },
-          "start": {
-            "column": 13,
-            "line": 485
-          }
-        }
-      },
-      "proof": {
-        "path": "tasks/s1.3-source-selection-readiness.md",
-        "reviewer": "/root/current_nine_equivalence_adjudication",
-        "section": "PHASE-STEP-STEPPED-BOUND-ABS-SIGN",
-        "sha256": "a79240bc5546d5c1b0516c164f4d6af5eb2889e62b4324dde7b3caf808c36b03",
-        "verdict": "independently-justified-equivalent"
-      },
-      "rationale": "Only unary sign in the bound-helper operand changes. The actual step subtraction and admission remain unchanged; current coefficient_addition_error immediately takes abs, so both signs give identical bounds, errors and checked debt bits over the full method domain. Manual and automatic intent callers agree. No kill credit.",
-      "requirement": "REQ-8/10/11/14/15; CHECK-7/8/10/11/14/25; AC-19",
-      "source_sha256": "74ec64ca5a5a285bc8f7d09ea91b163d5b85899891d3839f5ea0be0b20c502fa"
-    }
-  ],
+  "mutation_equivalences": [],
   "mutation_inventories": {
     "adaptive_horizon": {
       "count": 104,
@@ -1144,7 +153,7 @@
   "mutation_wall_seconds": 1200,
   "package": "time-core",
   "schema_version": 1,
-  "scope": "CLOSED grouped Core current source binding:861 product/72 protected,675 ordinary+118 doctests. Historical nine-file 1,531-descriptor listing retained; exact22 source arguments and descriptor/diff/proof bindings retain zero inferred kills/exclusions. The fourth full-owner phase_plan attempt timed out at473/509 raw outcomes before the post-campaign reader, with no accepted leaf/union. Private process-observer source review stopped incomplete after a zombie-root false-complete case; no instrumented campaign ran. The historical proof test remains unresolved under the post-V1 deferral. Separate method and campaign admission required. Campaigns false; unchanged90/95,1200/90/60 and resource/custody/native/module/sanitizer/product/package/release gates.",
+  "scope": "CLOSED. Core clock consistency and diagnostics. 861 product and 72 protected inputs. 680 ordinary cases plus 119 doctests. The 1,531 descriptors are historical comparison data. The 22 reviews in 1b52ee4 cover prior source. No equivalence exclusions are admitted for this candidate. The fourth full-owner phase_plan attempt timed out at 473/509 raw outcomes before the post-campaign reader, with no accepted leaf or union. Private process-observer source review stopped incomplete after a zombie-root false-complete case. No instrumented campaign ran. The historical proof test remains unresolved under the post-V1 deferral. Separate method and campaign admission required. Campaigns remain closed. Unchanged 90/95, 1200/90/60 and resource, custody, native, module, sanitizer, product, package and release gates.",
   "source_file_count": 861,
   "test_inventories": {
     "baseline": [
@@ -1173,6 +182,7 @@
       "automatic_correction::first_update_one_steps_in_both_signs_and_known_step_retains_separate_intent",
       "automatic_correction::foreign_and_expired_current_maps_refuse_without_spending_operation_credit",
       "automatic_correction::foreign_map_at_automatic_receiving_preserves_round_and_first_update",
+      "automatic_correction::known_automatic_baseline_keeps_prediction_cause_across_map_expiry",
       "automatic_correction::known_map_failure_survives_retirement_residual_owner_and_next_unknown",
       "automatic_correction::known_phase_baseline_failures_retain_exact_automatic_diagnostic_after_consumption",
       "automatic_correction::known_phase_full_and_partial_delivery_keep_three_distinct_quantities",
@@ -1423,17 +433,18 @@
       "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs - reference_input::rate_delivery::frequency_prior::FixtureFrequencyHistory (line 408) - compile fail",
       "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs - reference_input::rate_delivery::frequency_prior::FixtureFrequencyProfile (line 136)",
       "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs - reference_input::rate_delivery::frequency_prior::FixtureFrequencyProfile (line 147) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureBaselineCompletion (line 2682) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureBaselineProposal (line 2616) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureControllerClockMap (line 2439) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureControllerClockMap (line 2443) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureControllerClockMapInput (line 2268) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureBaselineCompletion (line 2816) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureBaselineProposal (line 2750) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureControllerClockMap (line 2573) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureControllerClockMap (line 2577) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixtureControllerClockMapInput (line 2345) - compile fail",
       "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhaseBaseline (line 161)",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner (line 845) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner (line 862) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner<'producer,'chart>::project_model (line 1133) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner<'producer,'chart>::project_model (line 1143) - compile fail",
-      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhaseRetirement (line 1624) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner (line 856) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner (line 873) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner<'producer,'chart>::project_model (line 1144) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner<'producer,'chart>::project_model (line 1154) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhaseReferenceAdmission (line 694) - compile fail",
+      "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs - reference_input::rate_delivery::phase_plan::FixturePhaseRetirement (line 1653) - compile fail",
       "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs - reference_input::rate_delivery::phase_plan::adaptive::FixtureAdaptiveHorizonProfile (line 49)",
       "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs - reference_input::rate_delivery::phase_plan::adaptive::FixtureAdaptiveHorizonProfile (line 60) - compile fail",
       "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs - reference_input::rate_delivery::phase_plan::adaptive::FixtureAdaptiveHorizonProfile (line 74) - compile fail",
@@ -1474,6 +485,10 @@
       "frequency_prior::base_no_effect_checks_exact_ratio_before_consuming_credit",
       "frequency_prior::baseline_issue_future_map_origin_does_not_extrapolate_older_reading",
       "frequency_prior::baseline_issue_rechecks_retained_current_reading_before_reserving_credit",
+      "frequency_prior::baseline_publication_and_transfer_both_require_consistent_current_clocks",
+      "frequency_prior::baseline_transfer_rechecks_each_original_operation_cutoff",
+      "frequency_prior::baseline_transfer_requires_remaining_map_lifetime",
+      "frequency_prior::baseline_transfer_retains_first_exact_clock_witness",
       "frequency_prior::clock_context_and_each_time_order_guard_preserve_the_model",
       "frequency_prior::conflict_then_generation_or_stop_blocks_models_without_erasing_history",
       "frequency_prior::constructor_coordinate_refusals_keep_cursor_and_exact_cause",
@@ -1968,6 +983,7 @@
       "automatic_correction::first_update_one_steps_in_both_signs_and_known_step_retains_separate_intent",
       "automatic_correction::foreign_and_expired_current_maps_refuse_without_spending_operation_credit",
       "automatic_correction::foreign_map_at_automatic_receiving_preserves_round_and_first_update",
+      "automatic_correction::known_automatic_baseline_keeps_prediction_cause_across_map_expiry",
       "automatic_correction::known_map_failure_survives_retirement_residual_owner_and_next_unknown",
       "automatic_correction::known_phase_baseline_failures_retain_exact_automatic_diagnostic_after_consumption",
       "automatic_correction::known_phase_full_and_partial_delivery_keep_three_distinct_quantities",
@@ -2151,6 +1167,10 @@
       "frequency_prior::base_no_effect_checks_exact_ratio_before_consuming_credit",
       "frequency_prior::baseline_issue_future_map_origin_does_not_extrapolate_older_reading",
       "frequency_prior::baseline_issue_rechecks_retained_current_reading_before_reserving_credit",
+      "frequency_prior::baseline_publication_and_transfer_both_require_consistent_current_clocks",
+      "frequency_prior::baseline_transfer_rechecks_each_original_operation_cutoff",
+      "frequency_prior::baseline_transfer_requires_remaining_map_lifetime",
+      "frequency_prior::baseline_transfer_retains_first_exact_clock_witness",
       "frequency_prior::clock_context_and_each_time_order_guard_preserve_the_model",
       "frequency_prior::conflict_then_generation_or_stop_blocks_models_without_erasing_history",
       "frequency_prior::constructor_coordinate_refusals_keep_cursor_and_exact_cause",

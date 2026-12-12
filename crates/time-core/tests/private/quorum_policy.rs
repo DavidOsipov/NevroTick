@@ -19,13 +19,16 @@ fn configured_quorum_uses_strict_working_and_majority_table() -> Result<(), Quor
     // Three required witnesses leaves two agreeing groups insufficient at W=3.
     assert_eq!(default.threshold_for_count(Some(3))?.required(), 3);
 
-    let cases: [(u8, u8, u8); 9] = [
+    let cases: [(u8, u8, u8); 12] = [
         (2, 2, 2),
         (3, 3, 3),
         (15, 15, 15),
         (3, 4, 3),
+        (3, 5, 3),
+        (3, 6, 4),
         (3, 8, 5),
         (1, 2, 2),
+        (1, 3, 2),
         (1, 4, 3),
         (15, 16, 15),
         (4, 5, 4),

@@ -12,10 +12,7 @@ use std::num::NonZeroU64;
 
 use garde::Validate;
 
-use crate::{
-    FixtureAnchorProjection, FixturePrincipalDecision, FixturePrincipalOutcomeKind,
-    FixtureProjectedInterval,
-};
+use crate::{FixtureAnchorProjection, FixturePrincipalDecision, FixtureProjectedInterval};
 
 use super::{
     FixtureCombinationError, FixtureCombinedEstimate, FixtureSupporterUncertainty, MAX_SUPPORTERS,
@@ -225,11 +222,7 @@ pub(super) fn admit_lifecycle_source<'input, 'entry>(
     if records.len() > MAX_SUPPORTERS {
         return Err(FixtureCombinationError::CapacityExceeded);
     }
-    let selected = matches!(
-        decision.kind(),
-        FixturePrincipalOutcomeKind::ReferenceReady
-            | FixturePrincipalOutcomeKind::RetainedWithoutNewEstimate
-    );
+    let selected: bool = decision.kind().has_principal();
     let Some(principal) = decision.principal_entry() else {
         if records.len() != 0 {
             return Err(FixtureCombinationError::MetadataCountMismatch);

@@ -353,7 +353,7 @@ pub enum FixturePhaseError {
     InvalidProfile,
     /// This opted-in owner requires the current physical-map entry point.
     AutomaticInputsRequired,
-    /// The actual automatic terminal interval contradicts its admitted map relation.
+    /// An automatic receipt or continuation contradicts its admitted clock relation.
     AutomaticClockRelation,
     /// Mandatory validation disagreed with its shared typed rule.
     ValidationInvariant,
@@ -690,6 +690,17 @@ impl fmt::Debug for FixturePhaseProposal<'_> {
 }
 
 /// Producer admission committed independently of useful phase-plan admission.
+/// Propagating an outer error alone does not handle a committed refusal.
+/// ```compile_fail
+/// #![deny(unused_must_use)]
+/// use time_core::{FixturePhaseError, FixturePhaseReferenceAdmission};
+/// fn forward(value: FixturePhaseReferenceAdmission) -> FixturePhaseReferenceAdmission { value }
+/// fn discard(result: Result<FixturePhaseReferenceAdmission, FixturePhaseError>) -> Result<(), FixturePhaseError> {
+///     forward(result?);
+///     Ok(())
+/// }
+/// ```
+#[must_use = "distinguish a useful phase plan from a committed admission without one"]
 pub enum FixturePhaseReferenceAdmission {
     /// A genuine new emission supplied a checked finite obligation.
     Accepted {
@@ -1126,7 +1137,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
     /// rejection, so an earlier query cannot revive quality. This creates no
     /// fresh source, phase obligation, baseline acknowledgement or clock effect.
     /// # Errors
-    /// Disabled/context/order failures change no state. Later refusals retain
+    /// Disabled, inconsistent and regressing clocks change no state. Later refusals retain
     /// the valid time high-water and all issued-operation/history custody.
     ///
     /// Prediction is not a fresh-reference admission path:
@@ -1160,6 +1171,11 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
             }
             _ => FixtureFrequencyError::ValidationInvariant,
         })?;
+        self.clock_relation = self
+            .clock_relation
+            .map(|relation| relation.observe_current(now))
+            .transpose()
+            .map_err(|_| FixtureFrequencyError::ClockAssociationMismatch)?;
         self.last_now = now;
         self.frequency.project(
             self.readiness.chart,
@@ -1339,6 +1355,8 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
             });
         }
         check_now(self.last_now, &self.cursor, now)?;
+        let relation: Option<ControllerClockRelation> =
+            ControllerClockRelation::stage(self.clock_relation, now, self.automatic.as_ref())?;
         if batch.projected_at() > now.monotonic {
             return Err(FixturePhaseError::ReferenceInFuture);
         }
@@ -1349,6 +1367,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
             .advance_chart(self.readiness.chart, batch, strata)
             .map_err(|source| FixturePhaseError::Combination { source })?;
         self.last_now = now;
+        self.clock_relation = relation;
         self.obligation = None;
         if let Some(state) = self.automatic.as_mut() {
             state.invalidate();
@@ -1445,6 +1464,17 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         Ok(())
     }
 
+    /// Commit the current clocks before either Phase or Step can reserve an ordinal.
+    /// # Errors
+    /// Leave both readings and the exact witness unchanged on invalid input.
+    fn admit_issue_time(&mut self, now: FixturePhaseNow) -> Result<(), FixturePhaseError> {
+        check_now(self.last_now, &self.cursor, now)?;
+        self.clock_relation =
+            ControllerClockRelation::stage(self.clock_relation, now, self.automatic.as_ref())?;
+        self.last_now = now;
+        Ok(())
+    }
+
     /// Issue at most one operation through the original remaining active allowance.
     /// # Errors
     /// Reject absent/retired/expired debt, missing residual permission, duplicate
@@ -1475,8 +1505,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         if self.issued.is_some() {
             return Err(FixturePhaseError::OutstandingOperation);
         }
-        check_now(self.last_now, &self.cursor, now)?;
-        self.last_now = now;
+        self.admit_issue_time(now)?;
         let obligation: &mut Obligation = self
             .obligation
             .as_mut()
@@ -1862,6 +1891,42 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         }
     }
 
+    /// Check the issued interval and its separate publication as one transaction.
+    /// Unknown delivery must still consume the cursor. An out-of-segment current
+    /// pair cannot erase supported historical endpoint evidence.
+    /// # Errors
+    /// Preserve the pending owner on an inconsistent in-segment publication.
+    fn terminal_relation(
+        &self,
+        event: FixtureRateSettlement,
+        now: FixturePhaseNow,
+    ) -> Result<Option<ControllerClockRelation>, FixturePhaseError> {
+        let mut relation: Option<ControllerClockRelation> =
+            self.check_automatic_terminal(event, now)?;
+        match event {
+            // Neither event declares a delivered span. Keep the original automatic
+            // NoEffect check and the manual owner's independent expiry latches.
+            FixtureRateSettlement::Unknown { .. }
+            | FixtureRateSettlement::ProvenNoEffect { .. } => return Ok(relation),
+            FixtureRateSettlement::Completed(interval)
+            | FixtureRateSettlement::Cancelled(interval) => {
+                // Automatic settlement already checks both ends against the issuing
+                // map. A manual operation can inherit a segment from a prior baseline.
+                if self.automatic.is_none() && relation.is_some() {
+                    for (active, monotonic) in [
+                        (interval.span.active.0, interval.span.effective.0),
+                        (interval.span.active.1, interval.span.effective.1),
+                    ] {
+                        let point: FixturePhaseNow =
+                            FixturePhaseNow::new(interval.context, active, monotonic);
+                        relation = ControllerClockRelation::stage(relation, point, None)?;
+                    }
+                }
+            }
+        }
+        ControllerClockRelation::stage(relation, now, self.automatic.as_ref())
+    }
+
     /// Consume one issued operation through the existing total-rate receiver once.
     ///
     /// Stop/expiry does not prevent historical admission of a matching terminal.
@@ -1884,7 +1949,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         let preflight: Result<Option<ControllerClockRelation>, FixturePhaseError> =
             check_now(self.last_now, &self.cursor, now)
                 .and_then(|()| check_terminal(issued, event, now))
-                .and_then(|()| self.check_automatic_terminal(event, now));
+                .and_then(|()| self.terminal_relation(event, now));
         let relation: Option<ControllerClockRelation> = match preflight {
             Ok(value) => value,
             Err(error) => return FixturePhaseSettlement::OuterRejected { owner: self, error },
@@ -2062,16 +2127,18 @@ impl<'producer> FixturePhaseRetirement<'producer> {
         self.continuation.as_ref().map(|v| v.last_now)
     }
 
-    /// Admit current transfer eligibility before taking producer or cursor custody.
-    /// Valid current readings and expiry facts are retained even when a later
-    /// resume condition rejects, preventing a caller from rewinding those facts.
+    /// Check the occupied transfer slot without yet recording either reading.
+    /// A baseline transfer also has to establish clock consistency before commit.
     /// # Errors
     /// Reject chart failure, consumed custody, retired authority, terminal cursor
     /// or invalid context/order. Invalid context or regressed clocks mutate nothing.
-    fn admit_transfer(&mut self, now: FixturePhaseNow) -> Result<(), FixturePhaseError> {
+    fn checked_transfer(
+        &mut self,
+        now: FixturePhaseNow,
+    ) -> Result<&mut Continuation<'producer>, FixturePhaseError> {
         self.replacement()
             .map_err(|source| FixturePhaseError::Chart { source })?;
-        let value = self
+        let value: &mut Continuation<'producer> = self
             .continuation
             .as_mut()
             .ok_or(FixturePhaseError::TransferConsumed)?;
@@ -2082,6 +2149,16 @@ impl<'producer> FixturePhaseRetirement<'producer> {
             return Err(FixturePhaseError::CursorUnavailable);
         }
         check_now(value.last_now, &value.cursor, now)?;
+        Ok(value)
+    }
+
+    /// Retain valid current readings and expiry even if a later resume check fails.
+    /// # Errors
+    /// Refuse unavailable custody or invalid clocks before changing either fact.
+    fn admit_transfer(&mut self, now: FixturePhaseNow) -> Result<(), FixturePhaseError> {
+        let value: &mut Continuation<'producer> = self.checked_transfer(now)?;
+        value.clock_relation =
+            ControllerClockRelation::stage(value.clock_relation, now, value.automatic.as_ref())?;
         value.last_now = now;
         if let Some(old) = self.original.as_mut() {
             old.expired |=
@@ -2372,8 +2449,58 @@ struct ControllerClockRelation {
     reference: FixturePhaseNow,
     /// Compatible exact ratio learned only from admitted nonzero spans.
     witness: Option<ControllerRatioWitness>,
+    /// End of the latest admitted segment. Never extrapolate later observations.
+    valid_until: MonotonicNs,
+    /// Checked active-awake seconds per monotonic second for that segment.
+    ratio: f64,
+    /// Checked absolute error in the segment's declared ratio.
+    ratio_error: f64,
 }
 impl ControllerClockRelation {
+    /// Keep only the clock bounds from a checked map, without its chart or baseline.
+    fn from_map(map: &FixtureControllerClockMap) -> Self {
+        Self {
+            reference: map.reference,
+            witness: map.witness,
+            valid_until: map.valid_until,
+            ratio: map.numbers.ratio(),
+            ratio_error: map.numbers.ratio_error(),
+        }
+    }
+
+    /// Stage current evidence against the retained segment, even after settlement.
+    /// # Errors
+    /// Refuse contradictions before publishing a reading or spending custody.
+    fn observe_current(self, now: FixturePhaseNow) -> Result<Self, FixtureBaselineError> {
+        if now.monotonic > self.valid_until {
+            return Ok(self);
+        }
+        self.observe(now, self.ratio, self.ratio_error)
+    }
+
+    /// Stage a current pair when an owner already has a declared clock segment.
+    /// Manual owners without a frequency map retain independent clock ordering.
+    /// # Errors
+    /// Keep the relevant automatic or frequency association refusal at the caller.
+    fn stage(
+        relation: Option<Self>,
+        now: FixturePhaseNow,
+        automatic: Option<&AutomaticState>,
+    ) -> Result<Option<Self>, FixturePhaseError> {
+        relation
+            .map(|value| value.observe_current(now))
+            .transpose()
+            .map_err(|_| {
+                if automatic.is_some() {
+                    FixturePhaseError::AutomaticClockRelation
+                } else {
+                    FixturePhaseError::Frequency {
+                        source: FixtureFrequencyError::ClockAssociationMismatch,
+                    }
+                }
+            })
+    }
+
     /// Check an observation against the same fixed origin and coefficient bounds.
     /// # Errors
     /// Refuse context/order, ratio-enclosure or exact affine inconsistency.
@@ -2419,7 +2546,7 @@ impl ControllerClockRelation {
         mut map: FixtureControllerClockMap,
         now: FixturePhaseNow,
     ) -> Result<(Self, FixtureControllerClockMap), FixtureBaselineError> {
-        let observed = self
+        let observed: Self = self
             .observe(
                 map.reference,
                 map.numbers.ratio(),
@@ -2430,7 +2557,14 @@ impl ControllerClockRelation {
             old.admits(new.active, new.monotonic)?;
         }
         map.witness = observed.witness;
-        Ok((observed, map.observe(now)?))
+        let current: Self = Self {
+            reference: observed.reference,
+            witness: observed.witness,
+            valid_until: map.valid_until,
+            ratio: map.numbers.ratio(),
+            ratio_error: map.numbers.ratio_error(),
+        };
+        Ok((current, map.observe(now)?))
     }
 }
 
@@ -2833,6 +2967,10 @@ pub struct FixtureBaselineRetirement<'producer> {
     changed: bool,
     /// Original post-consumption transform refusal, retained independently of custody.
     failure: Option<FixtureBaselineError>,
+    /// Original active-awake cutoff for the issued baseline operation.
+    active_deadline: ActiveAwakeNs,
+    /// Original monotonic cutoff, already limited by the issuing map.
+    monotonic_deadline: MonotonicNs,
     /// Base-operation deadline/cap refusal, distinct from retired old phase debt.
     operation_refusal: Option<FixturePhaseError>,
 }
@@ -2879,6 +3017,16 @@ impl<'producer> FixtureBaselineRetirement<'producer> {
     pub fn cursor(&self) -> Option<&FixtureRateSettlementCursor> {
         self.inner.cursor()
     }
+    /// Observe the original automatic correction history without restoring credit.
+    #[must_use]
+    pub fn automatic_status(&self) -> Option<FixtureAutomaticStatus> {
+        self.inner.automatic_status()
+    }
+    /// Borrow the separate prediction cause while this retirement owns the slot.
+    #[must_use]
+    pub fn automatic_prediction_failure(&self) -> Option<&FixtureAutomaticError> {
+        self.inner.automatic_prediction_failure()
+    }
     /// Known achieved fact survives numeric/profile failure and continuation consumption.
     #[must_use]
     pub const fn achieved_baseline(&self) -> FixturePhaseBaseline {
@@ -2903,7 +3051,7 @@ impl<'producer> FixtureBaselineRetirement<'producer> {
         now: FixturePhaseNow,
         permission: FixturePhaseResidualPermission,
     ) -> Result<FixturePhasePlanOwner<'producer, 'a>, FixtureBaselineError> {
-        self.transfer_ready()?;
+        self.transfer_ready(now)?;
         let owner = if self.changed || self.inner.original.is_none() {
             self.inner.resume_fresh(now, self.achieved)
         } else {
@@ -2919,17 +3067,41 @@ impl<'producer> FixtureBaselineRetirement<'producer> {
         &'a mut self,
         now: FixturePhaseNow,
     ) -> Result<FixturePhasePlanOwner<'producer, 'a>, FixtureBaselineError> {
-        self.transfer_ready()?;
+        self.transfer_ready(now)?;
         self.inner
             .resume_fresh(now, self.achieved)
             .map_err(|source| FixtureBaselineError::Phase { source })
     }
-    /// Require all post-consumption numeric/map/base-operation gates before transfer.
+    /// Recheck both original cutoffs and the current pair before either transfer.
+    /// Keep admitted clock evidence even when residual permission is later denied.
     /// # Errors
-    /// Refuse useful continuation while retaining exact historical failure getters.
-    fn transfer_ready(&self) -> Result<(), FixtureBaselineError> {
-        if self.failure.is_some() || self.map.is_err() || self.operation_refusal.is_some() {
+    /// Latch expiry without extrapolating the map. Invalid clocks and unavailable
+    /// custody leave the last admitted readings and the historical delivery intact.
+    fn transfer_ready(&mut self, now: FixturePhaseNow) -> Result<(), FixtureBaselineError> {
+        if self.failure.is_some() || self.operation_refusal.is_some() {
             return Err(FixtureBaselineError::Receipt);
+        }
+        let map: &mut FixtureControllerClockMap = self
+            .map
+            .as_mut()
+            .map_err(|_| FixtureBaselineError::Receipt)?;
+        let value: &mut Continuation<'producer> = self
+            .inner
+            .checked_transfer(now)
+            .map_err(|source| FixtureBaselineError::Phase { source })?;
+        if now.monotonic <= map.valid_until {
+            let relation: ControllerClockRelation =
+                value.clock_relation.ok_or(FixtureBaselineError::Map)?;
+            let (updated, observed): (ControllerClockRelation, FixtureControllerClockMap) =
+                relation.admit_map(*map, now)?;
+            value.clock_relation = Some(updated);
+            *map = observed;
+        }
+        if now.active >= self.active_deadline || now.monotonic >= self.monotonic_deadline {
+            self.operation_refusal = Some(FixturePhaseError::Expired);
+            return Err(FixtureBaselineError::Phase {
+                source: FixturePhaseError::Expired,
+            });
         }
         Ok(())
     }
@@ -2956,6 +3128,11 @@ impl FixturePhasePlanOwner<'_, '_> {
             .map_err(|source| FixtureBaselineError::Phase { source })?;
         check_now(self.last_now, &self.cursor, now)
             .map_err(|source| FixtureBaselineError::Phase { source })?;
+        if !self.frequency.is_enabled() {
+            return Err(FixtureBaselineError::Frequency {
+                source: FixtureFrequencyError::Disabled,
+            });
+        }
         let (relation, map): (ControllerClockRelation, FixtureControllerClockMap) =
             self.prepare_controller_map(map, now)?;
         self.clock_relation = Some(relation);
@@ -3016,14 +3193,16 @@ impl FixturePhasePlanOwner<'_, '_> {
         if !map.basis.matches(self.chart())
             || map.baseline != self.baseline.rate.to_bits()
             || now.monotonic >= map.valid_until
+            // An origin after the previous reading need not extend its segment
+            // backwards, but neither clock may run backwards across the gap.
+            || (map.reference.monotonic > self.last_now.monotonic
+                && map.reference.active < self.last_now.active)
         {
             return Err(FixtureBaselineError::Map);
         }
-        let relation: ControllerClockRelation =
-            self.clock_relation.unwrap_or(ControllerClockRelation {
-                reference: map.reference,
-                witness: map.witness,
-            });
+        let relation: ControllerClockRelation = self
+            .clock_relation
+            .unwrap_or_else(|| ControllerClockRelation::from_map(&map));
         // A newly declared segment cannot contradict already admitted current
         // readings that lie inside it, even before the first base request.
         let relation: ControllerClockRelation = if self.last_now.monotonic
@@ -3197,6 +3376,7 @@ fn rebound_baseline_map(
     issued: &BaselineIssued,
     receipt: FixtureBaselineCompletion,
     replacement: &FixtureAffineChart,
+    relation: Option<ControllerClockRelation>,
 ) -> Result<FixtureControllerClockMap, FixtureBaselineError> {
     let observed = issued.map.observe(FixturePhaseNow::new(
         receipt.delivery.context,
@@ -3230,7 +3410,10 @@ fn rebound_baseline_map(
         valid_until: issued.map.valid_until,
         baseline: receipt.achieved.rate.to_bits(),
         numbers,
-        witness: observed.witness,
+        // Publication may supply the first nonzero span after a point receipt.
+        witness: relation
+            .and_then(|value| value.witness)
+            .or(observed.witness),
     })
 }
 
@@ -3331,33 +3514,27 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         event: FixtureBaselineFeedback,
         now: FixturePhaseNow,
     ) -> Result<Option<ControllerClockRelation>, FixtureBaselineError> {
-        let observed = match event {
-            FixtureBaselineFeedback::Known(receipt)
-                if receipt.delivery.span.effective.1 <= issued.map.valid_until =>
-            {
-                Some(FixturePhaseNow::new(
-                    receipt.delivery.context,
-                    receipt.delivery.span.active.1,
-                    receipt.delivery.span.effective.1,
-                ))
-            }
-            FixtureBaselineFeedback::ProvenNoEffect { .. }
-                if now.monotonic <= issued.map.valid_until =>
-            {
-                Some(now)
-            }
-            _ => None,
+        let endpoint: Option<FixturePhaseNow> = match event {
+            FixtureBaselineFeedback::Known(receipt) => Some(FixturePhaseNow::new(
+                receipt.delivery.context,
+                receipt.delivery.span.active.1,
+                receipt.delivery.span.effective.1,
+            )),
+            FixtureBaselineFeedback::ProvenNoEffect { .. } => None,
+            FixtureBaselineFeedback::Unknown { .. } => return Ok(self.clock_relation),
         };
-        match (self.clock_relation, observed) {
-            (Some(relation), Some(now)) => relation
-                .observe(
-                    now,
+        let mut relation: ControllerClockRelation =
+            self.clock_relation.ok_or(FixtureBaselineError::Map)?;
+        for observed in [endpoint, Some(now)].into_iter().flatten() {
+            if observed.monotonic <= issued.map.valid_until {
+                relation = relation.observe(
+                    observed,
                     issued.map.numbers.ratio(),
                     issued.map.numbers.ratio_error(),
-                )
-                .map(Some),
-            _ => Ok(self.clock_relation),
+                )?;
+            }
         }
+        Ok(Some(relation))
     }
 
     /// Finish post-consumption arithmetic; no outer rejection or refund is possible.
@@ -3382,7 +3559,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                 {
                     failure = Some(FixtureBaselineError::Frequency { source });
                 }
-                rebound = rebound_baseline_map(issued, receipt, &replacement);
+                rebound = rebound_baseline_map(issued, receipt, &replacement, self.clock_relation);
                 Ok(replacement)
             }
             Err(error) => {
@@ -3453,6 +3630,8 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
             map: rebound,
             changed,
             failure,
+            active_deadline: issued.active_deadline,
+            monotonic_deadline: issued.monotonic_deadline,
             operation_refusal,
         })
     }

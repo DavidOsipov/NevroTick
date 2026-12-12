@@ -111,13 +111,13 @@ impl ReceivingEvidence<'_> {
     fn prepare_context(
         &self,
         mut receiving: ManagedReceivingContext,
-        receiving_at: Option<Instant>,
+        receiving_at: Option<[Instant; 2]>,
     ) -> ManagedReceivingContext {
         if let Self::Mapping(mapping) = self {
             receiving = receiving.with_fixture_mapping(mapping);
         }
         match receiving_at {
-            Some(now) => receiving.with_observed_at(now),
+            Some(readings) => receiving.with_observed_pair(readings),
             None => receiving,
         }
     }
@@ -137,8 +137,8 @@ struct ReceivingCase<'a> {
     evidence: ReceivingEvidence<'a>,
     /// Exclusive cutoff shared by the peer and the actual prepared job.
     cutoff: Instant,
-    /// Optional controlled monotonic coordinate for the guarded final sample.
-    receiving_at: Option<Instant>,
+    /// Optional controlled monotonic coordinates for the two guarded final samples.
+    receiving_at: Option<[Instant; 2]>,
     /// Select another genuine prepared invocation for the identity control.
     foreign_context: Option<ManagedReceivingContext>,
     /// Optional change delivered after packet commit, before worker retirement.
@@ -1380,6 +1380,168 @@ fn managed_joined_receiving_refuses_an_unobservable_power_binding() -> Result<()
     check_receiving_gates(ReceivingGateCheck::PowerUnavailable, &SLOT, &ADMISSION)
 }
 
+/// Supply increasing native capture triples without granting a mapping lease.
+const fn ordered_native_evidence() -> ReceivingEvidence<'static> {
+    ReceivingEvidence::NativeOrder {
+        captures: [
+            FixtureNativeCapture {
+                qpc: 1,
+                filetime: [1, 2, 3],
+            },
+            FixtureNativeCapture {
+                qpc: 2,
+                filetime: [4, 5, 6],
+            },
+        ],
+        job_brackets: None,
+        chart: None,
+        #[cfg(windows)]
+        clock_reads: None,
+    }
+}
+
+/// Monotonic read pairs relative to the same original exclusive job cutoff.
+#[derive(Clone, Copy)]
+enum JoinedReadOrder {
+    /// Equal readings preserve both observations.
+    Equal,
+    /// Both readings advance inside the original deadline.
+    Forward,
+    /// Each reading alone is timely, but the second precedes the first.
+    Backward,
+    /// A timely-looking successor cannot revive an already expired job.
+    AfterExpiry,
+}
+
+/// Compare the same two genuine ordinary completions with independent final reads.
+/// # Errors
+/// Preserve source, arithmetic, acquisition, joined take or projection failures.
+/// # Panics
+/// Fail if a read predates either commit, changes spent work or admits a reversal.
+fn check_joined_read_order(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    order: JoinedReadOrder,
+    with_lease: bool,
+) -> Result<(), Failure> {
+    use ProtectedReceiptAdmission::{Deadline, FixtureHandoff, MappingUnavailable};
+
+    let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+    let mut peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+    peer.expected = authority
+        .replace_source_scale(&peer.expected, SourceScale::UnsmearedUtc)
+        .map_err(Failure::SourcePolicy)?;
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start.checked_add(WINDOW).ok_or(Failure::Deadline)?;
+    let earlier: Instant = cutoff
+        .checked_sub(Duration::from_nanos(2))
+        .ok_or(Failure::Deadline)?;
+    let last: Instant = cutoff
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(Failure::Deadline)?;
+    let owner: Arc<FixtureMappingOwner>;
+    let (evidence, timely): (ReceivingEvidence<'_>, ProtectedReceiptAdmission) = if with_lease {
+        owner = Arc::new(FixtureMappingOwner::new(
+            NonZeroU64::MIN,
+            FixtureMapping::new(
+                peer.expected.clone(),
+                start..cutoff,
+                UNCERTAINTY_LIMIT,
+                UNCERTAINTY_LIMIT,
+                WINDOW,
+            ),
+        ));
+        (ReceivingEvidence::Mapping(&owner), FixtureHandoff)
+    } else {
+        (ordered_native_evidence(), MappingUnavailable)
+    };
+    let (readings, expected): ([Instant; 2], [ProtectedReceiptAdmission; 2]) = match order {
+        JoinedReadOrder::Equal => ([last, last], [timely, timely]),
+        JoinedReadOrder::Forward => ([earlier, last], [timely, timely]),
+        JoinedReadOrder::Backward => ([last, earlier], [timely, Deadline]),
+        JoinedReadOrder::AfterExpiry => ([cutoff, last], [Deadline, Deadline]),
+    };
+    let (report, originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
+        &authority,
+        admission,
+        ReceivingCase {
+            worker: &ManagedWorker::new(slot),
+            power: &PowerTarget::new(),
+            peer: &peer,
+            sends_nak: false,
+            evidence,
+            cutoff,
+            receiving_at: Some(readings),
+            foreign_context: None,
+            hooks: Hooks::none(),
+            gate_control: None,
+        },
+    )?;
+    originals.assert_report(&report)?;
+    let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+    let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    assert!(!first.same_exchange(terminal));
+    assert!(first.committed_at() <= earlier && terminal.committed_at() <= earlier);
+    assert_eq!([first.admission(), terminal.admission()], expected);
+    Ok(())
+}
+
+/// Exercise both clock consumers using separate worker slots and real receipts.
+/// # Errors
+/// Preserve the first incomplete acquisition or missing receipt.
+fn check_joined_reads(
+    order: JoinedReadOrder,
+    slots: &'static [WorkerSlot; 2],
+    admissions: &'static [ProcessAdmission; 2],
+) -> Result<(), Failure> {
+    for ((slot, admission), with_lease) in slots.iter().zip(admissions).zip([false, true]) {
+        check_joined_read_order(slot, admission, order, with_lease)?;
+    }
+    Ok(())
+}
+
+/// The original joined receiving guards must admit equal consecutive readings.
+/// # Errors
+/// Preserve the original peer, job or projection refusal.
+#[test]
+fn managed_joined_read_order_equal() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    check_joined_reads(JoinedReadOrder::Equal, &SLOTS, &ADMISSIONS)
+}
+
+/// The original joined receiving guards must admit an advance ending one nanosecond before cutoff.
+/// # Errors
+/// Preserve the original peer, job or projection refusal.
+#[test]
+fn managed_joined_read_order_forward() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    check_joined_reads(JoinedReadOrder::Forward, &SLOTS, &ADMISSIONS)
+}
+
+/// The original joined receiving guards must refuse a one-nanosecond reversal inside the deadline.
+/// # Errors
+/// Preserve the original peer, job or projection refusal.
+#[test]
+fn managed_joined_read_order_backward() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    check_joined_reads(JoinedReadOrder::Backward, &SLOTS, &ADMISSIONS)
+}
+
+/// The original joined receiving guards must keep the original cutoff expired on a later backward read.
+/// # Errors
+/// Preserve the original peer, job or projection refusal.
+#[test]
+fn managed_joined_read_order_after_expiry() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    check_joined_reads(JoinedReadOrder::AfterExpiry, &SLOTS, &ADMISSIONS)
+}
+
 /// Independently observe one decision for each actual joined ordinary receipt.
 /// # Errors
 /// Refuse missing first or ordinary terminal history.
@@ -1595,7 +1757,7 @@ fn check_receiving_fault(
             sends_nak: false,
             evidence: ReceivingEvidence::Mapping(&mapping),
             cutoff,
-            receiving_at,
+            receiving_at: receiving_at.map(|at: Instant| [at; 2]),
             foreign_context,
             hooks,
             gate_control: None,
@@ -1821,22 +1983,7 @@ fn check_joined_rollover_receipts(
     let owner: Arc<FixtureMappingOwner>;
     let (evidence, expected): (ReceivingEvidence<'_>, ProtectedReceiptAdmission) = match input {
         RolloverAdmission::WithoutMapping => (
-            ReceivingEvidence::NativeOrder {
-                captures: [
-                    FixtureNativeCapture {
-                        qpc: 1,
-                        filetime: [1, 2, 3],
-                    },
-                    FixtureNativeCapture {
-                        qpc: 2,
-                        filetime: [4, 5, 6],
-                    },
-                ],
-                job_brackets: None,
-                chart: None,
-                #[cfg(windows)]
-                clock_reads: None,
-            },
+            ordered_native_evidence(),
             ProtectedReceiptAdmission::MappingUnavailable,
         ),
         RolloverAdmission::LeapLease => {
@@ -2111,7 +2258,7 @@ fn check_joined_leap_claim(
                 sends_nak: false,
                 evidence: ReceivingEvidence::Mapping(&mapping),
                 cutoff,
-                receiving_at: matches!(extent, ClaimExtent::AtCutoff).then_some(cutoff),
+                receiving_at: matches!(extent, ClaimExtent::AtCutoff).then_some([cutoff; 2]),
                 foreign_context: None,
                 hooks: Hooks::none(),
                 gate_control: None,

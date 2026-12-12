@@ -5,6 +5,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
 import io
 import json
+import os
 from pathlib import Path
 import sys
 from unittest.mock import patch
@@ -12,16 +13,19 @@ from xml.etree import ElementTree as ET
 
 import check_artwork_pri_lab as lab
 import prepare_artwork_payload as producer
-from test_prepare_artwork_payload import ArtworkPayloadInputs
+import test_artwork_pri_controller as controller
+import test_check_artwork_package as archive
+from test_prepare_artwork_payload import ArtworkPayloadInputs, FOUNDATION, TRUSTED_LAUNCH, UAP10
 
-RUN_ID: str = "9d5959d9-0860-4c31-938e-1ac88431c23a"
-SCRIPT_PIN: str = "8" * 64
+RUN_ID: str = controller.RUN_ID
+SCRIPT_PIN: str = sha256(controller.SOURCE.with_name("artwork-pri-lab.ps1").read_bytes()).hexdigest()
 OMITTED: str = r"Assets\Square44x44Logo.targetsize-16_altform-unplated.png"
 
 
 class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
     def setUp(self) -> None:
         super().setUp()
+        self.bundle: Path = self.root / "checked"
         self.guest_output: Path = self.root / "guest-output"
         self.guest_output.mkdir(mode=0o700)
         self.expected_dump: bytes = (self.pri_dir / "complete.xml").read_bytes()
@@ -70,21 +74,30 @@ class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
         self.assertEqual(removed, 1)
         return ET.tostring(tree, encoding="utf-8", xml_declaration=True)
 
-    def invoke(self, *, run_id: str = RUN_ID) -> tuple[int, str, str]:
-        name: str
-        data: bytes
-        for name, data in self.files.items():
-            (self.guest_output / name).write_bytes(data)
+    def guest_files(self) -> dict[str, bytes]:
+        """Build the exact guest export independently of the receiving code."""
         self.report["artifacts"] = {
             name: {"bytes": len(data), "sha256": sha256(data).hexdigest()} for name, data in self.files.items()
         }
-        raw: bytes = json.dumps(self.report).encode("utf-8")
-        (self.guest_output / "guest.json").write_bytes(raw)
+        return {**self.files, "guest.json": json.dumps(self.report).encode("utf-8")}
+
+    def invoke(self, *, run_id: str = RUN_ID, output: Path | None = None) -> tuple[int, str, str]:
+        export: dict[str, bytes] = self.guest_files()
+        for name, data in export.items():
+            (self.guest_output / name).write_bytes(data)
+        return self.read_export(self.guest_output, sha256(export["guest.json"]).hexdigest(), run_id, output)
+
+    def read_export(
+        self, directory: Path, report_pin: str, run_id: str, output: Path | None,
+    ) -> tuple[int, str, str]:
+        """Exercise the real CLI with only the external handoff inspection supplied."""
         args: list[str] = [
             "check_artwork_pri_lab", "--run-id", run_id, "--guest-script-sha256", SCRIPT_PIN,
             "--handoff", str(self.handoff), "--handoff-receipt-sha256", self.handoff_pin,
-            "--guest-output", str(self.guest_output), "--guest-report-sha256", sha256(raw).hexdigest(),
+            "--guest-output", str(directory), "--guest-report-sha256", report_pin,
         ]
+        if output is not None:
+            args.extend(("--output", str(output)))
         stdout: io.StringIO = io.StringIO()
         stderr: io.StringIO = io.StringIO()
         with (
@@ -100,9 +113,10 @@ class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
         status: int
         output: str
         error: str
-        status, output, error = self.invoke(run_id=run_id)
+        status, output, error = self.invoke(run_id=run_id, output=self.bundle)
         self.assertEqual((status, output), (1, ""), error)
         self.assertIn(message, error)
+        self.assertFalse(self.bundle.exists())
 
     def test_completed_exact_omission_yields_the_existing_complete_receipt(self) -> None:
         status: int
@@ -111,6 +125,185 @@ class ArtworkPriLabReadbackTests(ArtworkPayloadInputs):
         status, output, error = self.invoke()
         self.assertEqual((status, error), (0, ""))
         self.assertEqual(json.loads(output), self.pri_report)
+        self.assertEqual({p.name: p.read_bytes() for p in self.guest_output.iterdir()}, self.guest_files())
+        self.assertFalse(self.bundle.exists())
+
+    def assert_bundle(self) -> bytes:
+        raw: bytes = (json.dumps(self.pri_report, sort_keys=True) + "\n").encode("utf-8")
+        self.assertEqual({p.name: p.read_bytes() for p in self.bundle.iterdir()}, {
+            "complete.pri": self.pri, "complete.xml": self.expected_dump, "readback.json": raw,
+        })
+        return raw
+
+    def test_publish_only_the_original_complete_pair_and_matching_receipt(self) -> None:
+        status, output, error = self.invoke(output=self.bundle)
+        self.assertEqual((status, error), (0, ""))
+        self.assertEqual(self.assert_bundle(), output.encode("utf-8"))
+        self.assertEqual({p.name: p.read_bytes() for p in self.guest_output.iterdir()}, self.guest_files())
+        pin: str = sha256(output.encode("utf-8")).hexdigest()
+        self.assertEqual(producer.pri_snapshot(self.bundle, pin, self.artwork), self.pri)
+
+    def test_publish_uses_checked_bytes_after_original_files_change(self) -> None:
+        inspect = lab.inspect_pri_omission
+
+        def replace_pair(dump: bytes, artwork: dict[str, bytes]) -> dict[str, dict[str, str]]:
+            observed = inspect(dump, artwork)
+            for leaf in ("complete.pri", "complete.xml"):
+                (self.guest_output / leaf).write_bytes(b"changed after collection")
+            return observed
+
+        with patch.object(lab, "inspect_pri_omission", side_effect=replace_pair):
+            status, output, error = self.invoke(output=self.bundle)
+        self.assertEqual((status, error), (0, ""))
+        self.assertEqual((self.guest_output / "complete.pri").read_bytes(), b"changed after collection")
+        self.assertEqual(self.assert_bundle(), output.encode("utf-8"))
+
+    def test_publication_refuses_source_overlap_and_existing_tree(self) -> None:
+        self.bundle.mkdir()
+        (self.bundle / "prior").write_bytes(b"preserve")
+        for target in (self.guest_output / "new", self.handoff / "new", self.bundle):
+            with self.subTest(target=target):
+                status, output, error = self.invoke(output=target)
+                self.assertEqual((status, output), (1, ""), error)
+                self.assertFalse((self.handoff / "new").exists())
+                self.assertEqual({p.name: p.read_bytes() for p in self.guest_output.iterdir()}, self.guest_files())
+                self.assertEqual({p.name: p.read_bytes() for p in self.bundle.iterdir()}, {"prior": b"preserve"})
+
+    def test_write_failure_removes_private_staging_and_refuses_receipt(self) -> None:
+        before: set[Path] = set(self.root.iterdir())
+        write = lab.stage._write_payload
+
+        def fail_receipt(directory: int, name: str, data: bytes) -> None:
+            if name == "readback.json":
+                raise OSError("fixture receipt write failed")
+            write(directory, name, data)
+
+        with patch.object(lab.stage, "_write_payload", side_effect=fail_receipt):
+            status, output, error = self.invoke(output=self.bundle)
+        self.assertEqual((status, output), (1, ""), error)
+        self.assertEqual(set(self.root.iterdir()), before)
+
+    def test_parent_flush_after_rename_preserves_bundle_without_success(self) -> None:
+        flush = os.fsync
+
+        def fail_after_rename(descriptor: int) -> None:
+            if self.bundle.exists() and os.path.samestat(os.fstat(descriptor), self.root.stat()):
+                raise OSError("fixture parent flush failed")
+            flush(descriptor)
+
+        with patch.object(os, "fsync", side_effect=fail_after_rename):
+            status, output, error = self.invoke(output=self.bundle)
+        self.assertEqual((status, output), (3, ""), error)
+        self.assertIn("unconfirmed", error)
+        self.assert_bundle()
+        status, output, error = self.invoke(output=self.bundle)
+        self.assertEqual((status, output), (1, ""), error)
+        self.assert_bundle()
+
+    def test_lost_receipt_stream_after_publication_preserves_the_pair(self) -> None:
+        class FailedStream(io.StringIO):
+            def write(self, text: str) -> int:
+                raise BrokenPipeError("receipt consumer closed")
+
+        with patch.object(io, "StringIO", side_effect=[FailedStream(), io.StringIO()]):
+            status, output, error = self.invoke(output=self.bundle)
+        self.assertEqual((status, output), (3, ""), error)
+        self.assertIn("unconfirmed", error)
+        self.assert_bundle()
+
+    def collect_and_retire(self) -> tuple[Path, str]:
+        """Supply controlled guest bytes through the actual controller and retire the share."""
+        receipt: Path = self.root / "host"
+        receipt.mkdir(mode=0o700)
+        self.guest_output.chmod(0o777)
+        expected: dict[str, bytes] = self.guest_files()
+        cli = controller.FakeCli(self.guest_output, export=False)
+
+        def dispatch(path: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+            result = cli(path, args, timeout)
+            if args[0] == "exec" and "-File " in args[6]:
+                for name, data in expected.items():
+                    (self.guest_output / name).write_bytes(data)
+            return result
+
+        with patch.object(controller.host, "input_fingerprint", return_value="a" * 64):
+            report = controller.host.run(
+                Path("/unused/wsb.exe"), self.root / "inputs", self.guest_output,
+                receipt, RUN_ID, b"fixture configuration", "a" * 64, invoke=dispatch,
+            )
+        self.assertEqual(report["status"], "native-dispatch-observed", report)
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertEqual(report["guest_script_sha256"], SCRIPT_PIN)
+        pin: str = sha256(expected["guest.json"]).hexdigest()
+        self.assertEqual(report["guest_report_sha256"], pin)
+        private: Path = receipt / "guest-output"
+        self.guest_output.rename(self.root / "retired")
+        self.assertEqual({p.name: p.read_bytes() for p in private.iterdir()}, expected)
+        return private, pin
+
+    def prepare_combined_handoff(self, data: dict[str, bytes]) -> None:
+        """Use archive-compatible art and Properties before any receipt is generated."""
+        properties: bytes = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            f'<Properties xmlns="{FOUNDATION}" xmlns:uap10="{UAP10}" xmlns:trustedlaunch="{TRUSTED_LAUNCH}">\n'
+            '<DisplayName>NevroTick</DisplayName><PublisherDisplayName>David Osipov</PublisherDisplayName>\n'
+            '<Description>A Windows time synchronization client under development.</Description>\n'
+            '<Logo>Assets\\PackageLogo.png</Logo>\n'
+            '<uap10:PackageIntegrity><uap10:Content Enforcement="on"/></uap10:PackageIntegrity>\n'
+            '<trustedlaunch:TrustedLaunch>true</trustedlaunch:TrustedLaunch>\n</Properties>\n'
+        ).encode("utf-8")
+        leaves: dict[str, bytes] = {producer.PROPERTIES: properties, archive.UI: data[archive.UI]}
+        for name in self.artwork:
+            leaves["msix-inputs/" + name] = data[name]
+            self.pri_report["rows"][name].update(bytes=len(data[name]), sha256=sha256(data[name]).hexdigest())
+        files: dict = self.handoff_report["files"]
+        files[archive.UI] = {"disposition": "unadmitted-ui-image"}
+        for name, leaf in leaves.items():
+            (self.handoff / name).write_bytes(leaf)
+            files[name]["sha256"] = sha256(leaf).hexdigest()
+
+    def test_retired_share_to_combined_pack_inputs_and_archive(self) -> None:
+        """Carry one receipt through both consumers without recreating the checked pair."""
+        package = archive.CombinedPackageTests()
+        self.addCleanup(package.doCleanups)
+        package.setUp()
+        self.prepare_combined_handoff(package.data)
+        private, report_pin = self.collect_and_retire()
+        status, output, error = self.read_export(private, report_pin, RUN_ID, self.bundle)
+        self.assertEqual((status, error), (0, ""))
+        self.assertEqual(self.assert_bundle(), output.encode("utf-8"))
+        pin: str = sha256(output.encode("utf-8")).hexdigest()
+        roles: dict[str, bytes] = {name: package.data[name] for name in (archive.ENGINE, archive.BROKER)}
+        args: list[str] = [
+            "prepare_artwork_payload", "--handoff", str(self.handoff), "--handoff-receipt-sha256", self.handoff_pin,
+            "--pri-dir", str(self.bundle), "--pri-receipt-sha256", pin,
+            "--role-link-receipt", str(self.root / "roles" / "link.json"), "--role-link-receipt-sha256", "6" * 64,
+            "--output", str(self.output),
+        ]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (
+            patch.object(sys, "argv", args),
+            patch.object(producer.verify, "inspect_msix_handoff", return_value=self.handoff_report),
+            patch.object(producer.stage, "role_images", return_value=roles),
+            redirect_stdout(stdout), redirect_stderr(stderr),
+        ):
+            status = producer.main()
+        self.assertEqual((status, stderr.getvalue()), (0, ""))
+        self.assertEqual(json.loads(stdout.getvalue())["pri_readback_sha256"], pin)
+        staged = {str(p.relative_to(self.output)): p.read_bytes() for p in self.output.rglob("*") if p.is_file()}
+        self.assertEqual(staged.keys(), package.data.keys())
+        self.assertEqual(staged[archive.PRI], self.pri)
+        for name in self.artwork:
+            self.assertEqual(staged[name], package.data[name])
+
+        package.data = staged
+        pair = ("--pri-readback", str(self.bundle), "--pri-receipt-sha256", pin)
+        outcome = package.run_reader(pack_inputs=package.current_pack_args(), pri_readback=pair)
+        self.assertEqual((outcome.returncode, outcome.stderr), (0, b""))
+        self.assertEqual(json.loads(outcome.stdout)["pri_readback_sha256"], pin)
+        package.data[archive.PRI] = self.files["omitted.pri"]
+        changed = package.run_reader(pack_inputs=package.current_pack_args(), pri_readback=pair)
+        package.assert_refusal(changed, b"archived PRI differs from the complete PRI readback")
 
     def test_crossed_binary_refuses_even_with_matching_artifact_digest(self) -> None:
         self.files["complete.pri"] = self.files["omitted.pri"]

@@ -1220,11 +1220,7 @@ fn decision_index(
     principal_label: Option<NonZeroU64>,
     kind: FixturePrincipalOutcomeKind,
 ) -> Result<Option<usize>, FixturePrincipalError> {
-    let selected_kind = matches!(
-        kind,
-        FixturePrincipalOutcomeKind::ReferenceReady
-            | FixturePrincipalOutcomeKind::RetainedWithoutNewEstimate
-    );
+    let selected_kind: bool = kind.has_principal();
     if selected_kind != principal_label.is_some()
         || (kind == FixturePrincipalOutcomeKind::Unavailable
             && selection.outcome() == FixtureOutcomeKind::WitnessedFixture)
@@ -1437,6 +1433,26 @@ pub enum FixturePrincipalOutcomeKind {
     ReferenceReady,
 }
 
+impl FixturePrincipalOutcomeKind {
+    /// Require a selected entry for either retained or newly ready decisions.
+    #[must_use]
+    pub(crate) const fn has_principal(self) -> bool {
+        match self {
+            Self::ReferenceReady | Self::RetainedWithoutNewEstimate => true,
+            Self::Unavailable | Self::WaitingForUpdate => false,
+        }
+    }
+
+    /// Only a new estimate consumes emission credit. Retention alone cannot emit.
+    #[must_use]
+    pub(crate) const fn reference_ready(self) -> bool {
+        match self {
+            Self::ReferenceReady => true,
+            Self::RetainedWithoutNewEstimate | Self::Unavailable | Self::WaitingForUpdate => false,
+        }
+    }
+}
+
 /// Immutable result bound to original batch entries and its actual selection.
 ///
 /// Only the principal transition may construct a completed result. Its optional
@@ -1500,7 +1516,7 @@ impl FixturePrincipalDecision<'_> {
     /// Observe pure emitted-estimate credit without implying an applied effect.
     #[must_use]
     pub const fn reference_ready(&self) -> bool {
-        matches!(self.kind, FixturePrincipalOutcomeKind::ReferenceReady)
+        self.kind.reference_ready()
     }
 
     /// Copy the sole derived observed source, without manufacturing an observation.

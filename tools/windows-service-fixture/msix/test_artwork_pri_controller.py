@@ -21,6 +21,8 @@ from unittest.mock import MagicMock, patch
 from contextlib import redirect_stderr, redirect_stdout
 from xml.etree import ElementTree as ET
 
+import prepare_payload as stage
+
 
 SOURCE: Path = Path(__file__).resolve().parents[2] / "windows-sandbox" / "artwork_pri_controller.py"
 SPEC: ModuleSpec | None = importlib.util.spec_from_file_location("artwork_pri_controller", SOURCE)
@@ -130,10 +132,14 @@ class ControllerTests(unittest.TestCase):
         self.root: Path = Path(self.temporary.name)
         self.output: Path = self.root / "output"
         self.receipt: Path = self.root / "receipt"
+        self.export: Path = self.receipt / "guest-output"
         self.output.mkdir()
         self.receipt.mkdir()
 
-    def run_fake(self, fake: FakeCli, *, closing_pin: str = "a" * 64) -> host.HostReport:
+    def run_fake(
+        self, fake: Callable[[Path, tuple[str, ...], float], tuple[int, bytes, bytes]],
+        *, closing_pin: str = "a" * 64,
+    ) -> host.HostReport:
         with patch.object(host, "input_fingerprint", return_value=closing_pin):
             return host.run(Path("/unused/wsb.exe"), self.root / "input", self.output,
                             self.receipt, RUN_ID, b"fixed configuration", "a" * 64, invoke=fake)
@@ -259,6 +265,8 @@ class ControllerTests(unittest.TestCase):
         safe.mkdir()
         host.receipt_parent(safe / "run", input_root, self.output)
         with self.assertRaisesRegex(host.Refusal, "receipt-parent"):
+            host.receipt_parent(stage.ROOT / "run", input_root, self.output)
+        with self.assertRaisesRegex(host.Refusal, "receipt-parent"):
             host.receipt_parent(self.output / "run", input_root, self.output)
         linked: Path = self.root / "linked"
         linked.symlink_to(self.output, target_is_directory=True)
@@ -338,6 +346,180 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue((self.receipt / "preflight.txt").exists())
         self.assertEqual(report["guest_report_sha256"], sha256((self.output / "guest.json").read_bytes()).hexdigest())
 
+    def test_private_export_preserves_original_bytes_only_after_retirement(self) -> None:
+        """The consumer can still read all 15 exact files after disposal of a writable share."""
+        expected: dict[str, bytes] = {
+            f"{prefix}.{suffix}": f"{prefix}:{suffix}".encode("ascii") + b"\x00\xff"
+            for prefix in ("complete", "omitted") for suffix in ("pri", "xml", "index.xml")
+        }
+        for label in ("complete-new", "complete-dump", "omitted-new", "omitted-dump"):
+            expected[label + ".stdout"] = label.encode("ascii")
+            expected[label + ".stderr"] = b""
+        expected["guest.json"] = json.dumps({"status": "passed", "run_id": RUN_ID}, indent=2).encode() + b"\n"
+        self.output.chmod(0o777)
+        fake: FakeCli = FakeCli(self.output)
+        original_close: Callable[[int], None] = host.close_output
+
+        def invoke(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+            self.assertFalse(self.export.exists())
+            result: tuple[int, bytes, bytes] = fake(cli, args, timeout)
+            if args[0] == "exec" and "-File" in args[6]:
+                for name, data in expected.items():
+                    (self.output / name).write_bytes(data)
+            return result
+
+        def check_close(descriptor: int) -> None:
+            original_close(descriptor)
+            self.assertFalse(self.export.exists())
+            self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
+            for path in self.output.iterdir():
+                path.unlink()
+            self.output.rmdir()
+
+        with patch.object(host, "close_output", side_effect=check_close):
+            report: host.HostReport = self.run_fake(invoke)
+        self.assertEqual(report["status"], "native-dispatch-observed")
+        self.assertEqual(report["guest_report_sha256"], sha256(expected["guest.json"]).hexdigest())
+        self.assertTrue(self.export.is_dir())
+        self.assertEqual(self.export.stat().st_mode & 0o077, 0)
+        self.assertEqual({leaf.name: leaf.read_bytes() for leaf in self.export.iterdir()}, expected)
+
+    def test_late_leaf_change_in_same_directory_withholds_entire_export(self) -> None:
+        """A terminal report pin alone cannot confirm the other leaves through cleanup."""
+        for when, leaf, replacement in (
+            ("stop", "complete.pri", b"changed"),
+            ("list", "omitted-dump.stdout", b"changed"),
+            ("list", "guest.json", json.dumps({"status": "passed", "run_id": RUN_ID}).encode()),
+        ):
+            with self.subTest(when=when, leaf=leaf):
+                fake: LifecycleCli = LifecycleCli(self.output)
+
+                def invoke(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                    result: tuple[int, bytes, bytes] = fake(cli, args, timeout)
+                    if fake.stop_attempted and args[0] == when:
+                        (self.output / leaf).write_bytes(replacement)
+                    return result
+
+                try:
+                    report: host.HostReport = self.run_fake(invoke)
+                    self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+                    self.assertEqual(report["status"], "incomplete")
+                    self.assertEqual(report["failure"], "guest-output-changed")
+                    self.assertFalse(self.export.exists())
+                finally:
+                    for path in self.output.iterdir():
+                        path.unlink()
+
+    def test_preexisting_private_export_is_never_replaced(self) -> None:
+        self.export.mkdir()
+        marker: Path = self.export / "existing"
+        marker.write_bytes(b"prior run")
+        report: host.HostReport = self.run_fake(FakeCli(self.output))
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "guest-output-publication-failed")
+        self.assertNotIn("guest_output_cleanup_failure", report)
+        self.assertEqual(list(self.export.iterdir()), [marker])
+        self.assertEqual(marker.read_bytes(), b"prior run")
+
+    def test_failed_write_and_failed_cleanup_are_both_recorded_without_paths(self) -> None:
+        """The failed publication has no final name, but a private sibling may remain."""
+        with (
+            patch.object(stage, "_write_payload", side_effect=OSError("private-write-marker")),
+            patch.object(stage, "_remove_staging", side_effect=OSError("private-cleanup-marker")),
+        ):
+            report: host.HostReport = self.run_main(FakeCli(self.output), 1)
+        receipt: Path = self.root / "fresh-receipt"
+        self.assertFalse((receipt / "guest-output").exists())
+        self.assertEqual(len([p for p in receipt.iterdir() if p.is_dir()]), 1)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "guest-output-publication-failed")
+        self.assertEqual(report.get("guest_output_cleanup_failure"), "guest-output-cleanup-unconfirmed")
+        self.assertNotIn("private-write-marker", json.dumps(report))
+        self.assertNotIn("private-cleanup-marker", json.dumps(report))
+
+    def test_close_failure_after_export_keeps_uncertainty_and_cleanup_warning(self) -> None:
+        original = os.close
+
+        def close_with_fault(descriptor: int) -> None:
+            committed: bool = self.export.exists() and os.path.samestat(os.fstat(descriptor), self.export.stat())
+            original(descriptor)
+            if committed:
+                raise OSError("private-close-marker")
+
+        with patch.object(os, "close", close_with_fault):
+            report: host.HostReport = self.run_fake(FakeCli(self.output))
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "guest-output-publication-uncertain")
+        self.assertEqual(report.get("guest_output_cleanup_failure"), "guest-output-cleanup-unconfirmed")
+        self.assertNotIn("private-close-marker", json.dumps(report))
+        self.assertEqual({p.name: p.read_bytes() for p in self.export.iterdir()},
+                         {p.name: p.read_bytes() for p in self.output.iterdir()})
+
+    def test_uncertain_export_after_rename_keeps_tree_for_reconciliation(self) -> None:
+        """Fail the actual publisher's final parent check after the private tree is visible."""
+        with patch.object(stage, "_parent_unchanged", side_effect=[None, OSError("final bookend")]):
+            report: host.HostReport = self.run_main(FakeCli(self.output), 3)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "guest-output-publication-uncertain")
+        export: Path = self.root / "fresh-receipt" / "guest-output"
+        self.assertEqual({leaf.name: leaf.read_bytes() for leaf in export.iterdir()},
+                         {leaf.name: leaf.read_bytes() for leaf in self.output.iterdir()})
+
+    def test_failed_host_record_after_export_requires_reconciliation(self) -> None:
+        """A missing host record must not make a published export look safe to retry."""
+        fake: FakeCli = FakeCli(self.output)
+        original = Path.write_text
+
+        def fail_host(path: Path, text: str, *, encoding: str) -> int:
+            if path.name == "host.json":
+                raise OSError("failed host record")
+            return original(path, text, encoding=encoding)
+
+        error = StringIO()
+        with patch.object(Path, "write_text", fail_host), redirect_stderr(error):
+            self.invoke_main(fake, 3)
+        self.assertIn("unconfirmed", error.getvalue())
+        directory: Path = self.root / "fresh-receipt"
+        self.assertFalse((directory / "host.json").exists())
+        self.assertEqual({p.name: p.read_bytes() for p in (directory / "guest-output").iterdir()},
+                         {p.name: p.read_bytes() for p in self.output.iterdir()})
+
+    def test_ambiguous_guest_report_cannot_publish_a_private_copy(self) -> None:
+        fake: FakeCli = FakeCli(self.output)
+
+        def invoke(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+            result: tuple[int, bytes, bytes] = fake(cli, args, timeout)
+            if args[0] == "exec" and "-File" in args[6]:
+                (self.output / "guest.json").write_bytes(
+                    b'{"run_id":"' + RUN_ID.encode() + b'","status":"incomplete","status":"passed"}'
+                )
+            return result
+
+        report: host.HostReport = self.run_fake(invoke)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "delivery-duplicate-json-key")
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertFalse(self.export.exists())
+
+    def test_retirement_deadline_precedes_publication(self) -> None:
+        timeline: list[float] = [0.0]
+        original_close: Callable[[int], None] = host.close_output
+
+        def late_close(descriptor: int) -> None:
+            original_close(descriptor)
+            timeline[0] = 240.0
+
+        with (patch.object(host, "close_output", side_effect=late_close),
+              patch.object(host, "input_fingerprint", return_value="a" * 64)):
+            report: host.HostReport = host.run(
+                Path("/unused/wsb.exe"), self.root / "input", self.output, self.receipt, RUN_ID,
+                b"fixed configuration", "a" * 64, invoke=FakeCli(self.output), clock=lambda: timeline[0],
+            )
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "whole-run-deadline")
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertFalse(self.export.exists())
+
     def test_busy_inventory_never_starts_or_stops_foreign_guest(self) -> None:
         fake: FakeCli = FakeCli(self.output, busy=True)
         report: dict = self.run_fake(fake)
@@ -373,6 +555,7 @@ class ControllerTests(unittest.TestCase):
                 self.assertEqual(report["status"], "incomplete")
                 self.assertIsNone(report["failure"])
                 self.assertFalse(report["stop_confirmed"])
+                self.assertFalse(self.export.exists())
                 self.assertEqual(report["final_inventory_empty"], not final_ids)
                 self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
                 self.assertIn("control-exit" if fault == "exit" else "timed out",
@@ -396,6 +579,7 @@ class ControllerTests(unittest.TestCase):
                 self.assertIsNone(report["failure"])
                 self.assertTrue(report["stop_confirmed"])
                 self.assertFalse(report["final_inventory_empty"])
+                self.assertFalse(self.export.exists())
                 self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
                 if variant == "malformed":
                     self.assertIn("inventory_failure", report)
@@ -422,6 +606,7 @@ class ControllerTests(unittest.TestCase):
         report: host.HostReport = self.run_fake(fake, closing_pin="b" * 64)
         self.assertEqual(report["status"], "incomplete")
         self.assertEqual(report["failure"], "input-bookend")
+        self.assertFalse(self.export.exists())
         self.assertEqual(report["guest_report_sha256"],
                          sha256((self.output / "guest.json").read_bytes()).hexdigest())
         self.assertEqual([args[0] for args in fake.calls][-4:], ["exec", "exec", "stop", "list"])
@@ -481,6 +666,7 @@ class ControllerTests(unittest.TestCase):
                 self.assertEqual(report["status"], "incomplete")
                 self.assertEqual(report["failure"], None if guest_exit == 0 else "guest-exit")
                 self.assertEqual(report["output_mapping_failure"], "output-mapping-changed")
+                self.assertFalse(self.export.exists())
                 self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
                 self.output.unlink()
                 moved.rename(self.output)
@@ -501,6 +687,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(report["status"], "incomplete")
         self.assertIsNone(report["failure"])
         self.assertEqual(report["output_close_failure"], "synthetic-output-close-failure")
+        self.assertFalse(self.export.exists())
         self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
 
     def test_native_primary_and_cleanup_failure_both_reach_host_report(self) -> None:
@@ -519,9 +706,9 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(report["control_cleanup_failure"], "control-cleanup-unconfirmed")
         self.assertFalse(report["stop_confirmed"])
 
-    def test_symlinked_or_oversized_guest_leaf_refuses_before_readback(self) -> None:
+    def test_linked_or_oversized_guest_leaf_refuses_before_readback(self) -> None:
         changed: str
-        for changed in ("symlink", "oversize"):
+        for changed in ("symlink", "oversize", "hardlink"):
             with self.subTest(changed=changed):
                 class ChangedLeafCli(FakeCli):
                     def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
@@ -531,6 +718,8 @@ class ControllerTests(unittest.TestCase):
                             leaf.unlink()
                             if changed == "symlink":
                                 leaf.symlink_to("omitted.pri")
+                            elif changed == "hardlink":
+                                leaf.hardlink_to(self.output / "omitted.pri")
                             else:
                                 leaf.write_bytes(b"x" * (host.ARTIFACT_LIMITS["complete.pri"] + 1))
                         return result
@@ -541,6 +730,7 @@ class ControllerTests(unittest.TestCase):
                 self.assertEqual(report["failure"],
                                  "output-member-kind" if changed == "symlink" else "file-kind-or-size")
                 self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+                self.assertFalse(self.export.exists())
                 path: Path
                 for path in self.output.iterdir():
                     path.unlink()
@@ -628,7 +818,18 @@ class ControllerTests(unittest.TestCase):
                     return 0, deep, b""
                 return super().__call__(cli, args, timeout)
 
-        fake: DeepGuestCli = DeepGuestCli(self.output)
+        report: host.HostReport = self.run_main(DeepGuestCli(self.output), 1)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertIn("maximum recursion depth", str(report["failure"]))
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+
+    def run_main(self, fake: FakeCli, expected_exit: int) -> host.HostReport:
+        """Drive the real CLI with a synthetic control channel and inspect its persisted report."""
+        self.invoke_main(fake, expected_exit)
+        return json.loads((self.root / "fresh-receipt" / "host.json").read_bytes())
+
+    def invoke_main(self, fake: FakeCli, expected_exit: int) -> None:
+        """Exercise the host CLI through owned retirement even if the host record cannot be written."""
         argv: list[str] = [
             "artwork_pri_controller.py", "--wsb-cli", "/unused/wsb.exe",
             "--host-input", str(self.root / "input"), "--host-output", str(self.output),
@@ -641,11 +842,7 @@ class ControllerTests(unittest.TestCase):
               patch.object(host, "config_xml", return_value=b"fixed configuration"),
               patch.object(host, "native", fake),
               redirect_stdout(StringIO())):
-            self.assertEqual(host.main(), 1)
-        report: dict = json.loads((self.root / "fresh-receipt" / "host.json").read_bytes())
-        self.assertEqual(report["status"], "incomplete")
-        self.assertIn("maximum recursion depth", report["failure"])
-        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+            self.assertEqual(host.main(), expected_exit)
         self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
 
     def test_host_cli_output_cap_kills_and_reaps_the_child(self) -> None:

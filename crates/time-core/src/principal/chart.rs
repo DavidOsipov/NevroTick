@@ -229,7 +229,7 @@ impl<'batch, 'entries, 'chart> FixtureChartPrincipalDecision<'batch, 'entries, '
     /// Observe consumed fixture estimate credit without implying an applied effect.
     #[must_use]
     pub const fn reference_ready(&self) -> bool {
-        matches!(self.kind, FixturePrincipalOutcomeKind::ReferenceReady)
+        self.kind.reference_ready()
     }
 
     /// Copy the derived original-source event, without treating chart time as one.

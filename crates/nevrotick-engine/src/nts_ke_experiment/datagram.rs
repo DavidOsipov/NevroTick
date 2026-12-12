@@ -876,7 +876,7 @@ mod reached {
         }
 
         /// Consume this original receipt through the collector's live input, when supplied.
-        fn receive(self, receiving: Option<&GuardedReceiving<'_>>) -> ReceivedOrdinaryReceipt {
+        fn receive(self, receiving: Option<&mut GuardedReceiving<'_>>) -> ReceivedOrdinaryReceipt {
             match receiving {
                 Some(context) => context.receive(self),
                 None => ReceivedOrdinaryReceipt::without_context(self),
@@ -910,7 +910,7 @@ mod reached {
             terminal: ManagedSuccessorTerminal,
             profile: Option<ExperimentalProfile>,
             work: JoinedDatagramWork,
-            receiving: Option<&GuardedReceiving<'_>>,
+            mut receiving: Option<GuardedReceiving<'_>>,
             #[cfg(windows)] clock_reads: Option<[super::super::ManagedClockRead; 2]>,
         ) -> Self {
             use super::super::ManagedSuccessorEffect;
@@ -922,12 +922,12 @@ mod reached {
             }: ManagedSuccessorTerminal = terminal;
             let first: Option<ReceivedOrdinaryReceipt> =
                 first.map(|history: Arc<ManagedProtectedHistory>| {
-                    PendingJoinedOrdinary(history).receive(receiving)
+                    PendingJoinedOrdinary(history).receive(receiving.as_mut())
                 });
             let result: Result<ManagedSuccessorEffect<ReceivedOrdinaryReceipt>, Failed> = result
                 .map(|effect: ManagedSuccessorEffect| match effect {
                     ManagedSuccessorEffect::Ordinary(history) => ManagedSuccessorEffect::Ordinary(
-                        PendingJoinedOrdinary(history).receive(receiving),
+                        PendingJoinedOrdinary(history).receive(receiving.as_mut()),
                     ),
                     ManagedSuccessorEffect::Restriction(restriction) => {
                         ManagedSuccessorEffect::Restriction(restriction)
@@ -1244,7 +1244,7 @@ mod reached {
             };
             #[cfg(windows)]
             let clock_reads: Option<[super::super::ManagedClockRead; 2]> = closing_reads();
-            let receive = |guard: Option<&GuardedReceiving<'_>>| {
+            let receive = |guard: Option<GuardedReceiving<'_>>| {
                 ReceivedManagedSuccessor::from_joined(
                     first_receipt,
                     terminal,
@@ -1259,7 +1259,7 @@ mod reached {
                 Some(context) => context.while_observed(
                     #[cfg(windows)]
                     clock_reads,
-                    |guard: GuardedReceiving<'_>| receive(Some(&guard)),
+                    |guard: GuardedReceiving<'_>| receive(Some(guard)),
                 ),
                 None => receive(None),
             };

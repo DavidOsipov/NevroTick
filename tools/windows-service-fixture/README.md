@@ -119,7 +119,7 @@ an existing prepared guest must retain its own owner and is never adopted or
 stopped by this route. Stage the exact 55 files into a new directory on a
 mounted Windows `C:` or `D:` drive using the stager above. Prepare a separate,
 empty mounted output directory and a new private WSL receipt directory whose
-existing nonlinked parent is outside both shares and `/mnt`. Mapped paths must
+existing nonlinked parent is outside both shares, the checkout and `/mnt`. Mapped paths must
 use unambiguous Windows components and a single direct C: or D: DrvFS mount
 with no covering nested mount. The portable admission check does not establish
 which native objects Sandbox ultimately maps; observe those objects before
@@ -155,10 +155,18 @@ planned CLI window is 240 seconds, with a bounded owned-stop attempt after
 a host filesystem bookend overruns it. Host filesystem calls lack a hard
 wall-clock watchdog. It treats
 the host CLI exit and guest `ExitCode` separately, stops only the requested
-owned ID, and requires a final empty inventory. Its `native-dispatch-observed`
-status is not PRI qualification. Use the separately pinned `guest.json` and
-the unchanged reader below for the complete/omitted raw PRI and Detailed
-dump checks. A timeout, unknown CLI output, unexpected guest, incomplete
+owned ID, and requires a final empty inventory. It collects all 15 output
+files before stopping the guest and compares them byte for byte after stop
+and the final inventory. Only after closing the held share successfully
+does it publish those bytes in `guest-output/` under the private receipt
+directory. This preserves even empty captures without relying on mapped
+directory permissions during later inspection.
+
+Require controller exit zero, a retained `host.json` for this run with
+`native-dispatch-observed`, and the independent guest report and script
+digests before continuing. A guest report hash in an incomplete host
+record is diagnostic only. Dispatch evidence alone cannot qualify the PRI.
+A timeout, unknown CLI output, unexpected guest, incomplete
 stop or missing output leaves an incomplete host receipt. Host CLI reaping
 does not prove aggregate Windows descendant custody, and source path shape
 does not prove native alias registration. The source route is preparatory;
@@ -169,18 +177,30 @@ until an admitted native run supplies those observations.
 ```sh
 python3 -I -B tools/windows-service-fixture/msix/check_artwork_pri_lab.py \
   --handoff "$handoff" --handoff-receipt-sha256 "$handoff_pin" \
-  --guest-output "$owned_guest_output" --run-id "$run_id" \
-  --guest-report-sha256 "$guest_report_pin" --guest-script-sha256 "$guest_script_pin"
+  --guest-output "$new_private_receipt/guest-output" --run-id "$run_id" \
+  --guest-report-sha256 "$guest_report_pin" --guest-script-sha256 "$guest_script_pin" \
+  --output "$pri_dir"
 ```
 
 This reader checks the complete map and the precise one-asset omission,
 the paired raw files, and the recorded successful child and cleanup
-observations. It emits the same complete staging receipt as the single-pair
-reader below. After exit zero, retain its output separately before staging
-the pinned complete pair and receipt.
+observations. Choose a new `$pri_dir` in a private WSL parent outside the
+checkout, handoff and guest export. The reader publishes only the checked
+`complete.pri`, Detailed `complete.xml` and `readback.json` together. Omitting
+`--output` keeps the read-only check. After exit zero, independently retain
+the SHA-256 of stdout including the final newline. These bytes must match
+`readback.json`. Pass the directory and digest to the stager as
+`--pri-dir "$pri_dir" --pri-receipt-sha256 "$pri_receipt_pin"` and to the
+archive reader as described below. Keep the omission artifacts private.
 
-After native indexing, place the independently retained `complete.pri`
-and Detailed `complete.xml` together. Run the
+Both publishers refuse an occupied directory. Exit 3 indicates uncertain
+publication after rename. Preserve the visible files for reconciliation,
+withhold the handoff and avoid retrying into that directory.
+If the controller also reports `guest-output-cleanup-unconfirmed`, check the
+private receipt directory for unfinished cleanup even when no export appeared.
+
+For a separately retained original pair, place `complete.pri` and Detailed
+`complete.xml` together. Run the
 [PRI reader](msix/check_artwork_pri.py) against that pair, the original
 artwork handoff and all three pins from their evidence owners.
 

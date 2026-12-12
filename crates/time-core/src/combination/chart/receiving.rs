@@ -13,7 +13,7 @@ use garde::Validate;
 
 use crate::{
     FixtureAnchorProjection, FixtureChartInterval, FixtureChartPrincipalDecision,
-    FixtureChartTracking, FixturePrincipalOutcomeKind, FixtureSelection,
+    FixtureChartTracking, FixtureSelection,
 };
 
 use crate::combination::{
@@ -298,11 +298,7 @@ pub(in crate::combination) fn admit_chart_source<'input, 'entries, 'chart>(
         if records.count > MAX_SUPPORTERS || decision.entries().len() > MAX_SUPPORTERS {
             return Err(FixtureCombinationError::CapacityExceeded);
         }
-        let selected = matches!(
-            decision.kind(),
-            FixturePrincipalOutcomeKind::ReferenceReady
-                | FixturePrincipalOutcomeKind::RetainedWithoutNewEstimate
-        );
+        let selected: bool = decision.kind().has_principal();
         let Some(principal) = decision.principal_entry() else {
             if records.count != 0 {
                 return Err(FixtureCombinationError::MetadataCountMismatch);

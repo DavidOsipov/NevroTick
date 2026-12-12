@@ -964,7 +964,7 @@ fn prepare_contributors(
     admitted: Option<&AdmittedOriginals<'_, '_>>,
 ) -> Result<PreparedRound, FixtureCombinationLifecycleError> {
     let mut statuses = prepare_scoring(inner, decision.selection)?;
-    let mask = if decision.kind == FixturePrincipalOutcomeKind::ReferenceReady {
+    let mask: Option<[bool; MAX_SUPPORTERS]> = if decision.kind.reference_ready() {
         if decision.principal_label != previous_principal {
             clear_penalties(inner)?;
         }
@@ -1152,7 +1152,7 @@ fn outcome_valid(value: &OutcomeInput<'_, '_>) -> bool {
 
 /// Check roster, witness, status and emission relationships under one owner.
 fn shared_outcome_valid<E: CheckedEstimateView>(value: &SharedOutcomeInput<'_, E>) -> bool {
-    let ready = value.principal.kind == FixturePrincipalOutcomeKind::ReferenceReady;
+    let ready: bool = value.principal.kind.reference_ready();
     let inner = value.inner;
     if inner.len > MAX_SUPPORTERS
         || inner.len != inner.principal.roster_len()

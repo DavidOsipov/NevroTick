@@ -1417,6 +1417,25 @@ class PhaseStepAnalysisControls(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.Incomplete, "no admitted grouped test layout"):
             MODULE._conditioned_required_test_names(ROLE._replace(test_layout="policy-selected"))
 
+    def test_clock_controls_are_required_in_both_rosters(self) -> None:
+        names: tuple[str, ...] = (
+            "automatic_correction::known_automatic_baseline_keeps_prediction_cause_across_map_expiry",
+            "frequency_prior::baseline_publication_and_transfer_both_require_consistent_current_clocks",
+            "frequency_prior::baseline_transfer_rechecks_each_original_operation_cutoff",
+            "frequency_prior::baseline_transfer_requires_remaining_map_lifetime",
+            "frequency_prior::baseline_transfer_retains_first_exact_clock_witness",
+        )
+        for name in names:
+            with self.subTest(control=name):
+                policy: dict = campaign_policy()
+                MODULE._conditioned_test_inventories(policy, ROLE)
+                for roster in policy["test_inventories"].values():
+                    roster.remove(name)
+                with self.assertRaisesRegex(MODULE.Incomplete, "omit selected ordinary/private controls"):
+                    MODULE._conditioned_test_inventories(policy, ROLE)
+        self.assertIn((OWNERS["phase_plan"], "reference_input::rate_delivery::phase_plan::FixturePhaseReferenceAdmission",
+                       True, 1), ROLE.required_doctests)
+
     def test_current_policy_and_captured_layout_must_agree_before_session(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root, policy, identity = bound_fixture(directory, pending=False)
@@ -3428,6 +3447,22 @@ _AUTOMATIC_SELECTOR_SPECIMENS: dict[str, dict] = {'AUTOMATIC-PROFILE-NORMAL-POSI
                                               '         &mut self,\n'}}
 
 
+def equivalence_source_bytes(name: str) -> bytes:
+    """Read the exact Phase/Step preimages for the four- and 22-review fixtures.
+
+    Both setups verify each retained source against its review hash before
+    admission. Other inputs keep their existing checkout or fixture owners.
+    """
+    retained: dict[str, str] = {
+        "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs": "phase_plan-06e86faf.rs.txt",
+        "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs": "step-48121db9.rs.txt",
+    }
+    if name in retained:
+        path: Path = ROOT / "scripts/tests/fixtures/phase-step-equivalences" / retained[name]
+        return MODULE.COMMON.read_analysis_bytes(path, maximum=256 * 1024)
+    return (ROOT / name).read_bytes()
+
+
 class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
     """Retained four-review custody through real readers, without a Rust campaign."""
 
@@ -3460,9 +3495,11 @@ class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
         for name in self.product_names:
             path: Path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            source: Path = (ROOT / "scripts/tests/fixtures/phase-step-equivalences/regression-fdc2fce3.rs.txt"
-                            if name == "crates/time-core/src/regression.rs" else ROOT / name)
-            path.write_bytes(source.read_bytes())
+            if name == "crates/time-core/src/regression.rs":
+                source: Path = ROOT / "scripts/tests/fixtures/phase-step-equivalences/regression-fdc2fce3.rs.txt"
+                path.write_bytes(source.read_bytes())
+            else:
+                path.write_bytes(equivalence_source_bytes(name))
         self.proof: Path = self.root / self.common.PHASE_STEP_EQUIVALENCE_PROOF
         self.proof.parent.mkdir(parents=True, exist_ok=True)
         self.proof.write_text("".join("#### " + identifier + "\nSynthetic proof-byte custody control.\n"
@@ -5789,8 +5826,7 @@ class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
         for name in self.product_names:
             path: Path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            raw: bytes = (ROOT / name).read_bytes()
-            path.write_bytes(raw)
+            path.write_bytes(equivalence_source_bytes(name))
         self.proof: Path = self.root / self.common.PHASE_STEP_EQUIVALENCE_PROOF
         self.proof.parent.mkdir(parents=True, exist_ok=True)
         self.proof.write_text("".join("#### " + identifier + "\nSynthetic current proof custody.\n"

@@ -26,7 +26,9 @@ from xml.etree import ElementTree as ET
 MSIX: Path = Path(__file__).resolve().parents[1] / "windows-service-fixture" / "msix"
 sys.path.insert(0, str(MSIX))
 from check_artwork_pri_lab import ARTIFACT_LIMITS  # noqa: E402
+from check_package import require_directory_roster  # noqa: E402
 from prepare_artwork_pri import CONFIG_SHA256, INPUT_SET_SHA256, MAKEPRI_SHA256  # noqa: E402
+import prepare_payload as stage  # noqa: E402
 
 SCRIPT_SHA256: str = "15ae5785935dc98e75a929c5227d44d2d1958b40776753cbab0bbfa389d99c34"
 TEMPLATE: Path = Path(__file__).with_name("artwork-pri-offline.wsb")
@@ -70,6 +72,7 @@ class HostReport(TypedDict):
     inventory_failure: NotRequired[str]
     output_mapping_failure: NotRequired[str]
     output_close_failure: NotRequired[str]
+    guest_output_cleanup_failure: NotRequired[Literal["guest-output-cleanup-unconfirmed"]]
 
 
 class Refusal(ValueError):
@@ -113,13 +116,16 @@ def sha(data: bytes) -> str:
 
 
 def roster(path: Path, expected: set[str]) -> None:
-    """Require only plain, directly named children."""
+    """Stop enumeration on the first unexpected, repeated or linked child."""
     if not stat.S_ISDIR(path.lstat().st_mode):
         raise Refusal("directory-kind")
-    children: list[Path] = list(path.iterdir())
-    if {entry.name for entry in children} != expected or len(children) != len(expected) or (
-        any(entry.is_symlink() for entry in children)
-    ):
+    remaining: set[str] = expected.copy()
+    with os.scandir(path) as entries:
+        for entry in entries:
+            if entry.name not in remaining or entry.is_symlink():
+                raise Refusal("directory-roster")
+            remaining.remove(entry.name)
+    if remaining:
         raise Refusal("directory-roster")
 
 
@@ -136,24 +142,22 @@ def output_identity(path: Path, descriptor: int) -> None:
 def output_roster(path: Path, descriptor: int, expected: set[str]) -> None:
     """Check exact regular leaves relative to the held mapped directory."""
     output_identity(path, descriptor)
-    names: list[str] = os.listdir(descriptor)
-    if len(names) != len(expected) or set(names) != expected:
-        raise Refusal("output-roster")
+    require_directory_roster(descriptor, expected, "output-roster")
     name: str
-    for name in names:
+    for name in expected:
         if not stat.S_ISREG(os.stat(name, dir_fd=descriptor, follow_symlinks=False).st_mode):
             raise Refusal("output-member-kind")
     output_identity(path, descriptor)
 
 
 def read_output_member(descriptor: int, name: str, limit: int) -> bytes:
-    """Read a fixed output leaf without resolving a replacement parent path."""
-    fd: int = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC,
-                      dir_fd=descriptor)
+    """Keep the reader's single-link, size and held-name checks during collection."""
     try:
-        return read_opened(fd, limit)
-    finally:
-        os.close(fd)
+        return stage._read_regular(descriptor, name, limit)
+    except stage.MetadataError as error:
+        if str(error) == "output-file-custody":
+            raise Refusal("file-kind-or-size") from error
+        raise Refusal("file-changed") from error
 
 
 def close_output(descriptor: int) -> None:
@@ -271,8 +275,11 @@ def windows_path(path: Path, *, mounts: Path = Path("/mnt"),
 
 def receipt_parent(path: Path, source: Path, output: Path,
                    *, mounted_root: Path = Path("/mnt")) -> None:
-    """Require an existing nonlinked parent outside either mapped share."""
-    parent: Path = path.absolute().parent
+    """Admit the eventual private export location before creating any host files."""
+    try:
+        parent: Path = stage._outside_source(stage.ROOT, path).parent
+    except stage.MetadataError as error:
+        raise Refusal("receipt-parent") from error
     if not stat.S_ISDIR(parent.lstat().st_mode) or parent.resolve(strict=True) != parent or (
         parent == source or parent == output or source in parent.parents or output in parent.parents
     ):
@@ -432,9 +439,10 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
                 raise Refusal("control-cleanup-unconfirmed") from cleanup[0]
 
 
-def output_pin(output: Path, descriptor: int, run_id: str) -> str:
-    """Bound the exact guest export before handing it to the semantic reader."""
+def output_snapshot(output: Path, descriptor: int, run_id: str) -> dict[str, bytes]:
+    """Collect the exact bounded export for one run. The lab reader owns PRI semantics."""
     names: set[str] = {"guest.json", *ARTIFACT_LIMITS}
+    before: tuple[int, ...] = stage.file_version(os.fstat(descriptor))
     output_roster(output, descriptor, names)
     total: int = 0
     files: dict[str, bytes] = {}
@@ -446,11 +454,12 @@ def output_pin(output: Path, descriptor: int, run_id: str) -> str:
             raise Refusal("output-limit")
         files[name] = data
     output_roster(output, descriptor, names)
-    report: bytes = files["guest.json"]
-    document: Any = json.loads(report)
+    if stage.file_version(os.fstat(descriptor)) != before:
+        raise Refusal("guest-output-changed")
+    document: object = stage._json(files["guest.json"])
     if type(document) is not dict or document.get("run_id") != run_id or document.get("status") != "passed":
         raise Refusal("guest-terminal")
-    return sha(report)
+    return files
 
 
 def guest_exit(raw: bytes) -> int:
@@ -465,7 +474,7 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         xml: bytes, input_pin: str,
         *, invoke: Callable[[Path, tuple[str, ...], float], tuple[int, bytes, bytes]] = native,
         clock: Callable[[], float] = monotonic) -> HostReport:
-    """Own one fresh ID through dispatch, retirement, and inventory bookend."""
+    """Publish the original export privately only after owned retirement and stable readback."""
     end: float = clock() + TOTAL_SECONDS
     main_end: float = end - CLEANUP_SECONDS
     cleanup_end: float = end
@@ -479,6 +488,8 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
     }
     started: bool = False
     output_fd: int | None = None
+    collected: dict[str, bytes] | None = None
+    verified: dict[str, bytes] | None = None
 
     def call(args: tuple[str, ...], seconds: float, *, cleanup: bool = False) -> bytes:
         remaining: float = (cleanup_end if cleanup else main_end) - clock()
@@ -548,7 +559,9 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
                                  "--command", command, "--raw"), 100)
         if guest_exit(completed) != 0:
             raise Refusal("guest-exit")
-        report["guest_report_sha256"] = output_pin(output, output_fd, run_id)
+        collected = output_snapshot(output, output_fd, run_id)
+        # Retain this observation even if retirement or publication later fails.
+        report["guest_report_sha256"] = sha(collected["guest.json"])
         if input_fingerprint(input_root) != input_pin:
             raise Refusal("input-bookend")
     except (Refusal, OSError, ValueError, TypeError, RecursionError,
@@ -580,13 +593,37 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
                 output_identity(output, output_fd)
             except (Refusal, OSError) as error:
                 report["output_mapping_failure"] = str(error)
-            try:
-                close_output(output_fd)
-            except OSError as error:
-                report["output_close_failure"] = str(error)
-        if report["failure"] is None and report["stop_confirmed"] and report["final_inventory_empty"] and (
-            "output_mapping_failure" not in report and "output_close_failure" not in report
-        ):
+            else:
+                if (collected is not None and report["failure"] is None
+                        and report["stop_confirmed"] and report["final_inventory_empty"]):
+                    try:
+                        if output_snapshot(output, output_fd, run_id) != collected:
+                            raise Refusal("guest-output-changed")
+                        verified = collected
+                    except (OSError, ValueError, RecursionError) as error:
+                        report["failure"] = str(error)
+            finally:
+                try:
+                    close_output(output_fd)
+                except OSError as error:
+                    report["output_close_failure"] = str(error)
+    if verified is not None and "output_close_failure" not in report:
+        if clock() >= end:
+            report["failure"] = "whole-run-deadline"
+            return report
+        try:
+            stage.stage_payload(receipt / "guest-output", verified, None)
+        except (OSError, ValueError) as error:
+            # The complete tree may already be visible. Never retry or remove it.
+            report["failure"] = (
+                "guest-output-publication-uncertain"
+                if isinstance(error, stage.PublicationUncertainError)
+                else "guest-output-publication-failed"
+            )
+            # stage_payload notes secondary staging/close failures with private details.
+            if getattr(error, "__notes__", ()):
+                report["guest_output_cleanup_failure"] = "guest-output-cleanup-unconfirmed"
+        else:
             report["status"] = "native-dispatch-observed"
     return report
 
@@ -622,8 +659,17 @@ def main() -> int:
         (receipt / "config.wsb").write_bytes(xml)
         result: HostReport = run(cli, source, output, receipt, args.run_id, xml, input_pin,
                                  invoke=native)
-        (receipt / "host.json").write_text(json.dumps(result, sort_keys=True) + "\n", encoding="utf-8")
-        print(json.dumps({"status": result["status"], "receipt_dir": str(receipt)}, sort_keys=True))
+        uncertain: bool = result["failure"] == "guest-output-publication-uncertain"
+        try:
+            (receipt / "host.json").write_text(json.dumps(result, sort_keys=True) + "\n", encoding="utf-8")
+            print(json.dumps({"status": result["status"], "receipt_dir": str(receipt)}, sort_keys=True), flush=True)
+        except OSError:
+            if not uncertain and result["status"] != "native-dispatch-observed":
+                raise
+            print("ArtworkLab PRI export may be visible. Host acknowledgement unconfirmed.", file=sys.stderr)
+            return 3
+        if uncertain:
+            return 3
         return 0 if result["status"] == "native-dispatch-observed" else 1
     except (Refusal, OSError, ValueError, KeyError, TypeError, RecursionError) as error:
         print("ArtworkLab PRI controller refused: " + str(error), file=sys.stderr)

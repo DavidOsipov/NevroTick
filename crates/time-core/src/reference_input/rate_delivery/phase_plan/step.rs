@@ -41,12 +41,12 @@ use time_domain::{ActiveAwakeNs, MonotonicNs};
 
 use super::super::{FixtureRateSettlementCompletion, FixtureSettledRateInterval};
 use super::{
-    FixtureAffineChart, FixtureAutomaticStatus, FixtureChartError, FixtureChartFrames,
-    FixtureFrequencyHistory, FixturePhaseBaseline, FixturePhaseBlocked, FixturePhaseError,
-    FixturePhaseNow, FixturePhasePlanOwner, FixturePhaseProvenance, FixturePhaseResidualPermission,
-    FixturePhaseRetirement, FixtureRateClockContext, FixtureRateSettlement,
-    FixtureRateSettlementCursor, PendingOperation, PhaseDebt, automatic::CorrectionDebt, check_now,
-    cursor_mapping, settled_debt,
+    FixtureAffineChart, FixtureAutomaticError, FixtureAutomaticStatus, FixtureChartError,
+    FixtureChartFrames, FixtureFrequencyHistory, FixturePhaseBaseline, FixturePhaseBlocked,
+    FixturePhaseError, FixturePhaseNow, FixturePhasePlanOwner, FixturePhaseProvenance,
+    FixturePhaseResidualPermission, FixturePhaseRetirement, FixtureRateClockContext,
+    FixtureRateSettlement, FixtureRateSettlementCursor, PendingOperation, PhaseDebt,
+    automatic::CorrectionDebt, check_now, cursor_mapping, settled_debt,
 };
 
 /// Explicit allowed sign of one modeled step; no production policy is implied.
@@ -516,8 +516,7 @@ impl FixturePhasePlanOwner<'_, '_> {
             return Err(phase_error(FixturePhaseError::OutstandingOperation));
         }
         cursor_mapping(&self.cursor, self.chart()).map_err(phase_error)?;
-        check_now(self.last_now, &self.cursor, now).map_err(phase_error)?;
-        self.last_now = now;
+        self.admit_issue_time(now).map_err(phase_error)?;
         let old: &mut super::Obligation = self
             .obligation
             .as_mut()
@@ -776,7 +775,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                 .map_err(phase_error)
                 .and_then(|()| check_terminal(StepTerminal { issued, event, now }))
                 .and_then(|()| {
-                    self.check_automatic_terminal(event.terminal(), now)
+                    self.terminal_relation(event.terminal(), now)
                         .map_err(phase_error)
                 });
         let relation: Option<super::ControllerClockRelation> = match preflight {
@@ -933,6 +932,13 @@ impl<'producer> FixtureStepRetirement<'producer> {
     #[must_use]
     pub fn automatic_status(&self) -> Option<FixtureAutomaticStatus> {
         self.inner.automatic_status()
+    }
+
+    /// Borrow the automatic cause separately from any refusal to continue.
+    /// The cause follows the sole continuation on successful transfer.
+    #[must_use]
+    pub fn automatic_prediction_failure(&self) -> Option<&FixtureAutomaticError> {
+        self.inner.automatic_prediction_failure()
     }
 
     /// Original consumed shared identity remains inspectable after sole transfer.

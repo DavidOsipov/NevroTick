@@ -30600,3 +30600,89 @@ original PRI/XML/receipt set or a fresh admitted offline 51/50 case under the
 existing mapping, output and descendant-lifetime conditions. Production CRT
 servicing, native loading, the four product role inputs, signing and installed
 qualification remain open.
+
+#### Preserve the original PRI pair from collection to pack inputs — 12 December 2026
+
+W11-W10/P6, MD-P4, CHECK-18/20/26/27. The preceding P2 turn made
+progress. On `1b52ee4`, the Core and Engine patches still match
+`a6d619ed` and `ac91acf0`. No changes to those owners or the index.
+Qualified Engine mapping and final withdrawal remain subject to §7.
+Continue independent direct-MSIX source preparation under OD-05.
+
+The guest export belongs to the controller until confirmed retirement.
+The lab reader requires a private directory. The downstream pack stager
+and archive reader require the complete PRI, Detailed XML and pinned
+receipt separately. Preserve every checked byte across these transitions.
+Keep all Windows dispatch, effective mapping, descendant, native quota,
+actual 51/50 MakePRI, signing and installed gates. Do not regenerate the
+missing historical pair from an archive.
+
+| Stage and skills | Concrete action and evidence sought | Owner and limits |
+| --- | --- | --- |
+| Scope, plan-code-change, plan-architecture, plan-threat-model, qa-context-checkpoint, qa-subagent-dispatch | Trace dispatch through original guest leaves to the exact staging and archive consumers. | Separate read-only controller and pack route inspections. One coordinator owns interfaces, integration, archive controls and this entry. |
+| P6, maintain-windows-metadata, security-build-deployment, manage-windows-sandbox, dependency-updates, security-local-ipc, security-windows-privileges, security-crypto-secrets | Publish the 15 original leaves privately only after the held snapshot matches after successful retirement. Emit only the three original pack inputs from an accepted complete and precise omission pair. | Separate controller worker in a sparse worktree. Coordinator owns reader, consumer checks and documentation. No new dependencies, IPC, elevation, credentials, service, signing, version or migration work. |
+| QA, qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-integration-tests, qa-contract-tests, qa-security-boundaries, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-performance-resources, qa-static-checks, qa-package-artifacts, qa-black-box-acceptance, qa-e2e-tests | Check stable bytes, removal of original share, changed final export, incorrect pair, output overlap, no-replace and uncertain publication. Compare actual archive and staging inputs. Run isolated portable MSIX tests after integration. | Up to two focused Python jobs with separate scratch, one final suite. 20 minutes total and two corrective cycles per gate. Guest and archive inputs are controlled fixtures. Actual installed E2E still requires native admission. |
+| Review, qa-independent-review, qa-final-qualification, qa-context-checkpoint | Inspect integrated handoffs, effects, receipts and unresolved holds. | Fresh read-only review, coordinator reconciles evidence and cleanup. No qualification or publication authority. |
+
+**Portable handoff result.** The five-file `git diff -- tools` at that base
+has SHA-256 `80cee7b471904868ba18e7bc123c5e04c1703064db7751caf0b42829e734323a`.
+The [controller](../tools/windows-sandbox/artwork_pri_controller.py) compares
+the complete bounded roster before and after retirement. Only successful
+stop, empty inventory, stable files, mapping, close and deadline checks
+permit private export. Require exit zero and the corresponding complete
+host record. The [reader](../tools/windows-service-fixture/msix/check_artwork_pri_lab.py)
+can now publish the admitted PRI, Detailed XML and exact stdout receipt
+together. Its default remains read-only. The [operator procedure](../tools/windows-service-fixture/README.md)
+retains independent pins and explains reconciliation after uncertain rename.
+
+Evidence under `~/.local/share/nevrotick/p6-pri-handoff-20261212.lnuLIbNg`
+includes both patches, the worker's `controller.patch` (`5449e907`), command
+wrappers, snapshots by digest, failure logs and a 90-file checksum list.
+
+- Both route reviews completed. The sparse worker first lacked an import,
+  then needed a fixture cleanup repair. Three late changes had wrongly
+  succeeded beside a healthy control. All 36 worker tests passed after
+  correction. Coordinator inspected and applied the patch, then reconciled
+  and removed the owned worktree. No worker jobs or staging remain.
+- The coordinator restored a missing custody import in the initial runner.
+  The former CLI rejected the new option. The host accepted an overlapping
+  parent and lost publication uncertainty on a failed host record. A failed
+  receipt stream escaped. Focused tests now check those cases, no replacement,
+  original bytes after share retirement, the 51/50 omission, the actual
+  stager and an archive subprocess refusing a substituted PRI with refreshed
+  outer pins. `pipe-run.py pipe` also observed exit 3 with a closed stdout
+  pipe and intact three-file output. Dispatch, handoff authority, images
+  and MakePRI inputs are controlled fixtures.
+- The first full run passed 367 cases and had eight setup errors. Restoring
+  seven manifest and leap inputs produced 375 passes on unchanged source.
+  Fresh review found P6-PRI-1. The host discarded the publisher's secondary
+  cleanup notes. Two failures and one healthy refusal in `cleanup-red`
+  became three passes in `cleanup-green`. The host retains its primary
+  failure and a bounded secondary warning. Review follow-up confirmed both
+  cases, including absence of raw error details. Recheck if the publisher's
+  cleanup reporting changes.
+- `python3 -I -B suite.py final3` (external script invoked from the checkout)
+  ran Python 3.12.3 isolated unittest discovery on a read-only copy with
+  no external network. The 522 input hashes held (`ed8358f0`). All 377
+  distinct tests passed, including the prior 375, with zero skips in
+  46.817 seconds (`coordinator/final3/run.log`, SHA-256 `34bb645f` prefix).
+  Scratch retired. One full-suite setup correction and one review repair
+  within the 20-minute budget. The combined 861-file product admission,
+  prior Core and Engine diffs, six pending fixtures and index matched.
+
+**Remaining conditions.** W11-W10 still needs the original evidence or a
+fresh admitted native pair. Keep `windows-descendant-custody-unavailable`
+before dispatch, effective mapping, actual descendant retirement, resource
+and watchdog limits. The delivery owner can continue supported CRT servicing
+and runtime inventory across all four roles. No native, installed, signed,
+TUF or release result. P2 supplier and physical reference holds remain.
+
+**Publication checkpoint.** David requested staging, commit and push of the
+verified changes. Apply qa-pre-commit, qa-contract-tests, qa-static-checks
+and qa-context-checkpoint to the combined Core, Engine, historical verifier
+fixtures, policy, PRI tools and both task records. Reconcile the full index
+tree with the Rust and portable receipts, run the configured candidate
+checks and verify the signed commit and remote ref. Coordinator owns Git
+and `~/.local/share/nevrotick/publish-verified-20261212.AYMlOIiK`.
+Keep the private recovery refs and other worktrees local. This authorizes
+source publication only.

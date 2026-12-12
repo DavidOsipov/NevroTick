@@ -8380,6 +8380,11 @@ PHASE_STEP_REQUIRED_TESTS = (PHASE_PLAN_REQUIRED_TESTS | frozenset(
 ) | frozenset({
     "regression::chart::roundoff::frequency_prior::tests::active_ratio_span_signature_preserves_distinct_clock_duration_types",
     "regression::chart::roundoff::frequency_prior::tests::active_ratio_span_checks_nonunit_zero_and_exact_integer_boundaries",
+    "baseline_publication_and_transfer_both_require_consistent_current_clocks",
+    "baseline_transfer_rechecks_each_original_operation_cutoff",
+    "baseline_transfer_requires_remaining_map_lifetime",
+    "baseline_transfer_retains_first_exact_clock_witness",
+    "known_automatic_baseline_keeps_prediction_cause_across_map_expiry",
     "matched_step_accounts_actual_effect_and_requires_fresh_evidence_for_both_signs",
     "matched_step_accounts_unexpected_actual_rate_before_refusing_continuation",
     "matched_known_zero_step_accounts_elapsed_baseline_and_final_target",
@@ -8430,6 +8435,7 @@ PHASE_STEP_REQUIRED_TESTS = (PHASE_PLAN_REQUIRED_TESTS | frozenset(
     "reference_input::rate_delivery::phase_plan::tests::step_counter::known_step_frequency_history_remains_historical_after_fresh_owner_is_dropped",
 })) | PHASE_STEP_AUTOMATIC_REQUIRED_TESTS
 PHASE_STEP_REQUIRED_DOCTESTS = (
+    (PHASE_PLAN_FILE, "reference_input::rate_delivery::phase_plan::FixturePhaseReferenceAdmission", True, 1),
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile", False, 1),
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile", True, 2),
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticProposal", True, 1),
@@ -8462,6 +8468,7 @@ _PHASE_STEP_GROUPED_REQUIRED_ROOTS: tuple[tuple[str, tuple[str, ...]], ...] = (
         'delayed_issue_refuses_shrink_zero_and_opposition_without_retargeting_intent',
         'first_update_one_steps_in_both_signs_and_known_step_retains_separate_intent',
         'foreign_and_expired_current_maps_refuse_without_spending_operation_credit',
+        'known_automatic_baseline_keeps_prediction_cause_across_map_expiry',
         'known_phase_full_and_partial_delivery_keep_three_distinct_quantities',
         'known_residual_uses_remaining_intent_and_original_reference_deadlines',
         'known_step_baseline_mismatch_retains_actual_intent_and_prediction_before_refusal',
@@ -8473,6 +8480,12 @@ _PHASE_STEP_GROUPED_REQUIRED_ROOTS: tuple[tuple[str, tuple[str, ...]], ...] = (
         'selected_step_losing_current_threshold_support_never_falls_back_to_phase',
         'threshold_point_equality_is_explicit_ambiguity_with_consumed_reference_credit',
         'unknown_phase_and_step_keep_historical_intent_and_terminal_cursor',
+    )),
+    ('frequency_prior', (
+        'baseline_publication_and_transfer_both_require_consistent_current_clocks',
+        'baseline_transfer_rechecks_each_original_operation_cutoff',
+        'baseline_transfer_requires_remaining_map_lifetime',
+        'baseline_transfer_retains_first_exact_clock_witness',
     )),
     ('phase_plan', (
         'active_delivery_is_independent_of_monotonic_elapsed_and_utc_mapping',
@@ -9805,7 +9818,7 @@ _PHASE_STEP_COUNTER_SOURCE = (
 )
 _PHASE_STEP_COUNTER_GUARD_PARENT = (
     "crates/time-core/tests/private/phase_plan_lifecycle.rs",
-    "3e43d9a9b59607b5760303827ab23c39859099d0abfa39fd16bf1b61ccbb06f7",
+    "cbd92ed6b3d7cd03dc04689e503916fb6553a5cea0f1ceaa213d14145085c0f5",
 )
 _PHASE_STEP_INTEGRATION_GUARD_CHILDREN = frozenset({
     "crates/time-core/tests/private/step_contracts.rs",
@@ -10541,7 +10554,7 @@ _BASELINE_CHART_RESULT_SOURCES = {
 # these bindings admit only zero-credit diagnostics in a fresh captured candidate.
 _PHASE_STEP_AUTOMATIC_RESULT_SOURCE: tuple[str, str] = (
     "crates/time-core/tests/automatic_correction.rs",
-    "a4be7e92bff41e8756dcdd23dc7c4416fe44238ea37bcd21031d4a9c42a0196d",
+    "4b974d8e7ab18de42bb8041f3ae57e9581384831364feecd8d45b176eec8bcea",
 )
 _PHASE_STEP_AUTOMATIC_COMPARISON_RESULT_SOURCE: tuple[str, str] = (
     "crates/time-core/tests/private/automatic_comparison.rs",

@@ -43131,3 +43131,238 @@ failures, with all prior cost included. No automatic successor is scheduled.
 Core production remains assigned to the parallel owner. Current §7 integration,
 physical-mapping and production-sample holds,90% line coverage,95% per-file
 mutation and post-V1 formal deferral remain unchanged.
+
+### Core controller clock review and repair — 12 December 2026
+
+P1 S1.3/S1.4, CHECK-7/10/25, starting at clean `1b52ee4`. AUD15 is integrated.
+The audited Core tree `bc092268ca715b922c130f9f131aed9f64cea6ee` is unchanged.
+Use the [fixed clock relationship](s1.3-source-selection-readiness.md#technical-freeze-candidate--actual-coordinate-conversion-and-base-feedback)
+and the existing baseline and Step owners. Caller-declared fixture clocks
+can be inconsistent even in a matching context. Keep real mapping, withdrawal,
+trust, history identity and once-only production admission with the §7 owners.
+The storage, physical, native, fuzz, signing and post-V1 formal holds stand.
+
+| Stage and skill | Action and expected evidence | Disposition |
+| --- | --- | --- |
+| Scope and ownership, plan-code-change, plan-architecture, plan-threat-model, qa-subagent-dispatch, qa-context-checkpoint | Check real callers and existing receipts. Independent read-only clock and policy reviews, separate Step patch, coordinator alone integrates and builds. | Ready for pure owner repair. No installed effects. |
+| Rust, implement-rust, implement-rust-contracts, evolve-data-contracts, security-protocol-inputs, security-build-deployment | Preserve valid segment changes, observed delivery, spent ordinal and expired phase recovery. Refuse reversed map origins before issuance, contradicting current clocks and expired transfers. Preserve the independent automatic Step cause. No storage, graph, wire or coefficient change. | Planned in the existing fixture owner and public consumers. |
+| Development checks, qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-state-concurrency-lifecycle, qa-integration-tests, qa-unit-tests, qa-static-checks, qa-failure-triage | Use grouped integration tests with actual fitted observations. Compare a timely M6 receipt followed by transfer at M10 with a late publication for the same M8 cutoff. Pair A4/M7 with A4/M8 at ratio 1/2, and a reversed origin with a legal later origin. Check consumption, refusal and retry. Run focused failures before repair, then compiler, lint, ordinary, optimized, documentation and applicable policy controls. | One offline GNU build owner, 30 minutes and two corrective cycles per gate. No new algorithm, parser, conversion or fuzz target. |
+| Evidence, qa-independent-review, qa-coverage-gap-analysis, qa-mutation-testing, qa-sanitizer-qualification, qa-final-qualification | Reconcile actual source, roster, guard status and review before handoff. | Development only. Preserve invalidated metrics as historical. The closed Phase/Step campaign, previous 473/509 stop, 90%/95% gates and OD-22 module qualification stay separate. |
+
+**Review update within this slice.** Initial frequency controls produced four
+expected failures beside 38 passes. The first repair passed 71 focused cases.
+The first combined lint pass caught an exact test comparison, now expressed
+with the existing bit-identity rule. The interim candidate passed check, Clippy,
+274 unit, 405 grouped integration and 119 documentation cases, the ordinary
+roster also in release mode. The independent reviewer traced the same current
+reading omission through automatic Phase and Step settlement and the hidden
+automatic cause through frequency-enabled baseline settlement. Apply the same
+Rust, contract, integration and lifecycle checks above to those shared owners,
+including refusal before consumption, coherent retry, in-domain transfer and
+late Known history. Retain these intermediate results as development evidence
+and rerun changed scope after freeze. Use qa-static-checks and the
+rust-compiler-errors reference for the intended lint and closed enum controls.
+No change to execution holds, total slice or repair budgets.
+
+#### Clock evidence at publication, transfer and next issue
+
+**Candidate and owners.** On top of `1b52ee4`, the twelve Rust file diff
+(`git diff -- crates/time-core`) has SHA-256
+`a6d619eda0767f7b23033691b4a1b6ac59bdcc716fd4720ede801fa8c16cc58a`.
+The whole product identity is
+`9e83ebbececd2a48605f0341a1ac3f15ba1e312a679752d14d69e0c87d731758`.
+The coordinator integrated the isolated Step patch (`38481722`) and
+historical fixture patch (`6165aa40`), then added the adjacent controls.
+The initial reviewer identified first-witness retention across refused
+permission. The integration reviewer traced projection, automatic receipt
+and disabled-frequency paths. A fresh final source review on the above Rust
+diff found no blocking regression. Workers made no shared checkout edits
+and ran no builds. The coordinator owns the results below.
+
+| Finding | Production of fixture evidence and actual consumer | Development disposition |
+| --- | --- | --- |
+| CORE-CLOCK-1 | A known baseline endpoint at active 3 and monotonic 6 seconds can be published promptly and transferred later. | Both transfers now recheck the operation's original active and monotonic cutoffs, including the earlier map end. The last coherent instant before M8 transfers once. Equality, later use, and rewind after expiry cannot take the slot. The known baseline and next ordinal 2 survive refusal. A separately expired old phase still permits eligible fresh-source recovery. |
+| CORE-CLOCK-2 | A half-rate map contradicts A4/M7 at publication or transfer even after a coherent A3/M6 delivery. A4/M8 agrees. | Known baseline, Phase and Step check current readings before cursor consumption. Invalid projection, transfer or later manual issue cannot change the admitted readings. A zero-duration receipt followed by a first nonzero span at publication or denied resume retains its exact slope against a one-nanosecond change. Historical effects beyond the segment remain observable without extrapolation. |
+| CORE-CLOCK-3 | From A2/M4 a later A1/M6 map origin runs backwards in active time. | Refuse before reserving the operation. A3/M6 then A4/M8 still works. A disabled baseline attempt installs neither readings nor clock relation. |
+| CORE-DIAG-1 | Automatic Step and baseline retirement can retain a prediction failure independently of the continuation refusal. | Step prediction at M6 survives an inclusive M6 end. An M5 end retains the map failure alongside baseline mismatch, actual Step and spent cursor. Frequency-enabled automatic baseline retirement also exposes the independent cause through a refused transfer. |
+| CORE-CONTRACT-1 | The real frequency test wrapper propagates the outer error and may return a committed refusal. Principal consumers need separate selection and emission decisions. | A discarded wrapper result failed under the workspace `unused_must_use` lint. Adding a temporary principal variant produced exactly two E0004 errors in the exhaustive helpers. Ordinary consumers pass. OD-23 now pairs q3 W5 and W6 requiring 3 and 4, plus q1 W3 requiring 2. |
+
+**Limits and retained evidence.** The latest admitted clock segment can
+precede a later reused-emission refusal. This grants no operation. Manual
+`ProvenNoEffect` keeps independent deadline latches and consumes its ordinal
+without delivery endpoints. `Unknown` still blocks. Fixture labels do not
+establish physical clock identity or trusted observation provenance. Before
+production, the P2 receiving owner still needs sample revision binding,
+qualified full-span mapping and withdrawal, independent trust and quality
+evidence, and once-only consumption. Forward recovery from a history gap
+beyond the bounded regression window needs explicit retirement and warmup.
+No failed window was silently trimmed. Ordinary Engine admission still ends
+at `MappingUnavailable` after the earlier checks.
+
+**GNU development checks.** Receipts are in
+`~/.local/share/nevrotick/core-clock-guards-20261212.sShHs7Zs/`.
+Rust 1.100.0 ran offline in a read-only Bubblewrap snapshot with a private
+temporary target, two Cargo jobs and one test thread. The 827 source inputs
+are identical across final debug and optimized runs. The policy reader
+separately covers 861 product inputs and 72 protected inputs.
+
+- `red.log` retained four failures beside 38 passes. The automatic extension
+  reproduced three failures beside 26 passes, the projection case failed
+  alone, and the manual issue case failed beside the new diagnostic control.
+  Applying a delivery check to manual Step NoEffect first failed the existing
+  independent-expiry test. Restoring the endpoint-free path preserved the
+  original oracle. The final focused set passed 117 unit and 147 integration
+  cases. Clippy required exact test rate bits and extracting a Step receipt
+  helper. Both repairs retained the checks and lint levels.
+- `final.log` covers `cargo check` and `cargo clippy --all-targets -- -D warnings`
+  with all targets for both, `cargo test --lib --test integration`,
+  `cargo test --doc` and `cargo doc --no-deps`. All commands used
+  `--frozen --package time-core@0.0.0`. The 274 unit and 406 grouped
+  integration identities also passed with `--release` in `release.log`.
+  The 20 legal and 99 compile-fail doctests passed. The 675 earlier ordinary
+  and 118 earlier doctest names remain, with ten line shifts, five new ordinary
+  controls and one additional compile-fail case. `guards.log` identifies the
+  exact isolated diagnostic deltas and their primary locations.
+- The [Phase/Step policy](../policy/phase-step-analysis.json) now admits the
+  changed source and seven updated protected hashes. The prior policy at
+  `1b52ee4` retains all 22 reviews. Twenty conflict directly or through
+  dependencies. The reader only admits complete review families or none.
+  Rebinding the old reviews to the new identity failed. Current exclusions
+  are empty. Two licensed inert preimages preserve the earlier reader tests.
+  The nine mutation listings remain historical comparison data. The actual
+  campaign guard still refuses. No coverage, mutant, formal, sanitizer,
+  native, hosted, package or release result transfers to this candidate.
+- Python 3.12.3 development controls passed 154 layout, Phase/Step and
+  compiler-registry tests. The supplementary combined run hit the actual
+  2 GiB scratch refusal in portable analysis and timed out at 180 seconds.
+  The repository's isolated 3 GiB scratch profile passed all 198 portable
+  tests. For the other five suites, 144 completed identities were retained
+  and the remaining 283 were divided among four isolated workers. Two
+  S158 historical controls found changed live combination files. Both now
+  reject those live bytes and use three [exact historical inputs](../scripts/tests/fixtures/s158-equivalences/README.md)
+  for the positive and altered-pin checks. All 12 affected controls passed.
+  `review.log` reconciles 427 distinct passing names across the five suites,
+  counting the two repairs once. The interrupted combined invocation remains
+  incomplete. These are source and verifier controls only.
+- The development slice finished within 30 minutes with two lint repairs,
+  one independent-deadline integration repair and two supplemental verifier
+  recovery steps. Raw failures are retained. No shared build, staged files
+  or publication. Next, P2 retains the §7 supplier conditions above. For
+  Core metrics the QA owner must readmit current resources and inventories
+  before a separately approved whole-owner campaign. Existing stops stand.
+
+### Order the original joined receiving reads — 12 December 2026
+
+P2 S2.1/S2.2, REQ-8, BND-1 and CHECK-6/7/11/25/27. Preceding work
+made progress. The twelve-file Core diff at `1b52ee4` still hashes to
+`a6d619eda0767f7b23033691b4a1b6ac59bdcc716fd4720ede801fa8c16cc58a`.
+The index is empty. WSL retirement removed older raw outputs, including
+Engine and Core replays. Consult the external
+`~/.local/share/nevrotick/wsl-retirement-20261212.8zfGTXbD/README.md`
+before reuse. Existing references retain historical attribution only.
+
+[The receiving transaction](#receiving-transaction-reconciliation--7-november-2026)
+requires nondecreasing trusted readings. Two ordinary receipts can cross
+the same normal joined take in order. Each final processing read checks
+its own original commit and the job cutoff. There is no comparison with
+the prior final processing read. Bind this comparison to the one existing
+observed transfer, including a first sample at expiry. No new sample-age
+threshold, cross-job clock, retry, trust input or Core dependency.
+
+| Stage and skills | Action and expected evidence | State and owner |
+| --- | --- | --- |
+| Scope, plan-code-change, plan-architecture, plan-threat-model, qa-context-checkpoint, qa-subagent-dispatch | Trace actual original receipt and numerical dependencies. | Fresh read-only router and numerics reviews completed within five and four minutes respectively. Coordinator owns all writes and checks. Genuine mapping, withdrawal, trust, independent scale, quality and exact statistical suppliers remain held. |
+| P2, implement-rust, implement-rust-contracts, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, dependency-updates | Use exclusive custody of the joined turn. Keep cancellation and policy precedence. A backward sample must refuse even after a prior cutoff failure. | Ready in the Engine. No packet, secret handling, log, lockfile or public format change. |
+| Verification, qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-unit-tests, qa-component-tests, qa-integration-tests, qa-contract-tests, qa-state-concurrency-lifecycle, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-failure-triage, qa-static-checks | Exercise the actual loopback worker pair with both commits before the final two nanoseconds. Expect equality and forward progress to preserve each decision, backward movement to refuse the second and a return from cutoff to refuse both. Keep receipt identities, work and ages. | Focused failure and repair, then format and freeze. GNU KE and Windows MSVC static checks. One build owner, 20 minutes, two corrective cycles per gate. |
+| Review, qa-independent-review, qa-final-qualification, qa-context-checkpoint | Review both ordinary and controlled paths, record exact checks and outstanding suppliers. | Development only. New framing, conversion, fuzz targets and native effects are absent. Per-file 90% line and 95% mutation obligations, OD-22, physical, fuzz and OD-10 holds remain. |
+
+No observed Windows clock reversal is claimed. The prepared fixture history
+does not own corrected half-nanosecond exact observations or current
+whole-population divisors. Keep the production insertion and graph holds.
+
+#### Review and candidate binding
+
+The first four-file Engine diff (`7d40754a`) passed the seven focused GNU
+cases after a repair. Two cases had failed against the old decision. The
+first integrated run passed 759 ordinary and 103 documentation tests and
+both static target checks. The independent review found a test weakness
+(P2-ORDER-1). The clock script selected its second sample using the very
+state whose retention it was testing. A dropped expired read could repeat
+the first scripted sample and go undetected.
+
+Use qa-failure-triage, qa-contract-tests, qa-regression-selection and
+qa-mutation-testing within the existing budget. Advance the scripted input
+independently, check both receiving consumers and the joined callers, then
+verify an isolated copy that records only timely reads. Only the expiry
+case should fail in that copy. Repeat affected checks on the frozen
+source. This focused fault gives no campaign or score credit.
+
+Use security-build-deployment, qa-static-checks and qa-final-qualification
+for the affected Phase/Step binding. The reader refused the whole-product
+identity after the Engine changes. Reconcile all 861 product entries and
+72 protected pins against the prior Core run before changing only the
+candidate digest. Keep the former result with its tested identity, all
+exclusions empty and the campaign closed. Coordinator owns both gates.
+
+#### Joined read results and continuation
+
+The four-file Engine diff on `1b52ee4` has SHA-256
+`ac91acf0017ef9de843749358730e69eeb5ce3954881b59e5e823c64d6977b71`.
+The combined product identity is
+`7a76441309eb6c78fbb779fba0b6d06cdc4af15e711502a5212401cc9cc934bf`.
+Commands, source maps, patches, first stops, reports and hashes are in
+`~/.local/share/nevrotick/p2-joined-order-20261212.6Y2WM0zf`.
+
+- **P2-ORDER-1 and product outcome.** The prior rule reached
+  `MappingUnavailable` on the second receipt after both a one-nanosecond
+  reversal and a first reading at cutoff. One [guarded transfer](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs)
+  now retains the first final read before checking expiry. Both paths
+  through the [joined take](../crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs)
+  use that guard, including [fixture mapping](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs)
+  under its original lease. An earlier second read returns `Deadline`.
+  Equality is valid before cutoff. Power, Stop, source and association
+  checks retain precedence. The bounded search located the old lifetime
+  test at line 525, both calls to `receiving_time`, both ordinary transfers,
+  both guard constructors and the single joined caller. It covered this
+  transaction only. No cross-job state or freshness update was added.
+- **Reproduction.** The initial read-only nextest store refused setup
+  (exit 96, no tests). Using the verifier's output-store configuration,
+  `red2` failed the two decision assertions and passed five controls.
+  `green` and then `cursor` passed all seven, with 752 others filtered.
+  Four [read-order cases](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs)
+  use independent real loopback pairs with modeled timestamps and a
+  controlled lease in separate runs. They check both original commits,
+  allocation identities, work and results. An independent test iterator
+  fixed JR-1 (P2-ORDER-1). In `expiry-fault` only, moving retention past
+  the lifetime check made the expiry case fail at the unleased assertion
+  with `[Deadline, MappingUnavailable]`. Six controls passed. The negative
+  runs stopped before the leased branch. Both branches ran on success.
+- **Frozen verification.** `python3 -I -B final-runner.py final2` from the
+  checkout with the external runner used the admitted 595-package vendor,
+  Rust 1.100.0, isolated loopback and the KE association prototype.
+  All 14 command logs passed, including isolation, workspace format,
+  GNU and MSVC graph checks, Engine all-target check and Clippy with
+  warnings denied for both targets, GNU nextest discovery and execution,
+  doctests and rustdoc. Discovery matched 759 unique executions with
+  zero skips. All 23 legal and 80 compile-fail doctests passed. The fresh
+  reviewer and follow-up inspected both frozen patches, physical logs and
+  isolated fault. JR-1 closed. No reviewer edits, builds or pending work.
+- **Binding.** `rebind.py` reconstructed the preceding Core identity
+  from the four original Engine files. Those were the only changes among
+  the 827 prior Core inputs and 861 product inputs. All 72 protected
+  pins matched. The reader refused the stale whole-product digest, then
+  accepted the new one. Only that field changed relative to the preceding
+  Core checkpoint. Mutation admission still refused. `controls.sh` passed
+  114 Phase/Step, 13 Engine receiving and one portable registration
+  control with Python unittest. The earlier Core execution stays attached
+  to its original identity. The Engine metric roster still needs separate
+  readmission.
+- **Handoff.** Within the 20-minute window, one setup correction, one
+  product repair and one fixture repair. Two integrated runs, the latter
+  after JR-1. No staged changes, native runs, clock writes, publication
+  or release credit. The P2 and OPEN-4 owners still need channel-loss
+  and withdrawal ordering through actual service identities and final
+  history consumption. W11-W01 physical reference, mapping, trust,
+  date/era/scale, quality and exact sample suppliers retain their §7
+  conditions. No acceptance of coverage, mutation, sanitizers, fuzzing,
+  installed behavior or packaging. OD-10 formal work stays post-V1.

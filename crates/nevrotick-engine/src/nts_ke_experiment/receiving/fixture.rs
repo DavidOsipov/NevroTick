@@ -14,9 +14,8 @@ use time_domain::{
 
 use super::super::datagram::ProtectedHistory;
 use super::{
-    FixtureLeapWarning, ManagedProtectedHistory, ManagedReceivingContext,
-    ProtectedReceiptAdmission, ReceivedOrdinaryReceipt, peer_timestamp_refusal,
-    source_scale_refusal,
+    FixtureLeapWarning, GuardedReceiving, ManagedProtectedHistory, ProtectedReceiptAdmission,
+    ReceivedOrdinaryReceipt, peer_timestamp_refusal, source_scale_refusal,
 };
 use crate::{SoftwareClock, SourceConfigurationSnapshot};
 
@@ -334,7 +333,7 @@ impl FixtureMappingLease {
     /// Consume the exact history under this issuer's gate and the caller's live gates.
     pub(super) fn receive(
         &self,
-        receiving: &ManagedReceivingContext,
+        receiving: &mut GuardedReceiving<'_>,
         history: Arc<ManagedProtectedHistory>,
     ) -> ReceivedOrdinaryReceipt {
         let Ok(state): Result<

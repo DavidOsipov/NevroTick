@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Check the fixed MakePRI lab outputs and print the complete staging receipt."""
+"""Check both MakePRI outputs and optionally publish the complete pack inputs."""
 
 import argparse
 import json
@@ -129,16 +129,27 @@ def check_commands_and_pairs(report: dict, artifacts: dict[str, bytes]) -> None:
         )
 
 
+def receipt_line(receipt: dict[str, object]) -> str:
+    """Use the same sorted JSON and final newline for stdout and the pinned file."""
+    return json.dumps(receipt, sort_keys=True) + "\n"
+
+
 def readback(
         handoff: Path, handoff_pin: str, output: Path, *, run_id: str, report_pin: str, script_pin: str,
+        publish_to: Path | None = None,
 ) -> dict[str, object]:
     """Bind host-selected report identity and raw leaves, then check both resource maps.
 
     The host owner separately observes the actual dispatch result and approved guest.
-    This reader checks the recorded observations, file custody and resource contents.
+    Only a successful complete and omission comparison can publish a fresh
+    directory. Use the held bytes even if the original export later disappears.
+    A post-rename failure preserves the tree and reports publication uncertainty.
     """
     identity: UUID = UUID(run_id)
     stage.require(identity.int != 0 and str(identity) == run_id, "Invalid ArtworkLab PRI run identifier.")
+    if publish_to is not None:
+        stage._outside_source(handoff, publish_to)
+        stage._outside_source(output, publish_to)
     artwork: dict[str, bytes]
     artwork, _, _, _ = handoff_snapshot(handoff, handoff_pin)
     descriptor: int
@@ -160,6 +171,12 @@ def readback(
     stage.require(type(complete) is dict and surviving == {
         name: row["qualifiers"] for name, row in complete.items() if name != OMITTED_ARTWORK
     }, "ArtworkLab PRI omission changed a retained variant.")
+    if publish_to is not None:
+        stage.stage_payload(publish_to, {
+            "complete.pri": artifacts["complete.pri"],
+            "complete.xml": artifacts["complete.xml"],
+            "readback.json": receipt_line(receipt).encode("utf-8"),
+        }, sdk_source=None)
     return receipt
 
 
@@ -172,6 +189,7 @@ def main() -> int:
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--guest-report-sha256", required=True)
     parser.add_argument("--guest-script-sha256", required=True)
+    parser.add_argument("--output", type=Path, help="publish the complete pair and receipt in a new private directory")
     args: argparse.Namespace = parser.parse_args()
     if not all(is_sha256(pin) for pin in
                (args.handoff_receipt_sha256, args.guest_report_sha256, args.guest_script_sha256)):
@@ -180,11 +198,22 @@ def main() -> int:
         receipt: dict[str, object] = readback(
             args.handoff.absolute(), args.handoff_receipt_sha256, args.guest_output.absolute(),
             run_id=args.run_id, report_pin=args.guest_report_sha256, script_pin=args.guest_script_sha256,
+            publish_to=args.output.absolute() if args.output is not None else None,
         )
+    except stage.PublicationUncertainError as error:
+        print("ArtworkLab PRI publication unconfirmed after rename.", *getattr(error, "__notes__", ()),
+              sep="\n", file=sys.stderr)
+        return 3
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
-        print("ArtworkLab PRI lab readback refused: " + str(error), file=sys.stderr)
+        print("ArtworkLab PRI lab readback refused: " + str(error), *getattr(error, "__notes__", ()),
+              sep="\n", file=sys.stderr)
         return 1
-    print(json.dumps(receipt, sort_keys=True))
+    try:
+        sys.stdout.write(receipt_line(receipt))
+        sys.stdout.flush()
+    except OSError:
+        print("ArtworkLab PRI receipt delivery unconfirmed.", file=sys.stderr)
+        return 3 if args.output is not None else 1
     return 0
 
 

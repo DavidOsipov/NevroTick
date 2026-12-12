@@ -8159,6 +8159,28 @@ class S157CurrentFloorEquivalenceControls(HistoricalS14cTestCase):
         self.assertFalse(result['gate_passed'])
 
 
+def historical_s158_root(case: unittest.TestCase, rows: list[dict]) -> Path:
+    """Prepare the original subject and review bytes until the current test ends."""
+    retained: dict[str, str] = {
+        S158_SUBJECTS['combination']: 'combination-d33493ba.rs.txt',
+        S158_SUBJECTS['combination_admission']: 'admission-7519a3ff.rs.txt',
+        S158_SUBJECTS['chart_combination_receiving']: 'receiving-4e0687bd.rs.txt',
+    }
+    subjects: set[str] = {row['mutant']['file'] for row in rows}
+    case.assertLessEqual(subjects, set(S158_SUBJECTS.values()))
+    fixtures: Path = ROOT / 'scripts/tests/fixtures/s158-equivalences'
+    root: Path = Path(case.enterContext(tempfile.TemporaryDirectory())).resolve()
+    proof: str = 'tasks/s1.3-chart-combination-equivalence.md'
+    (root / 'tasks').mkdir()
+    (root / proof).write_bytes((ROOT / proof).read_bytes())
+    for name in subjects:
+        path: Path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        original: Path = fixtures / retained[name] if name in retained else ROOT / name
+        path.write_bytes(original.read_bytes())
+    return root
+
+
 class S158ReceivingEquivalenceControls(HistoricalS14cTestCase):
     """Exact reviewed receiving descriptors, independently copied from native MISS.
 
@@ -8318,6 +8340,7 @@ class S158ReceivingEquivalenceControls(HistoricalS14cTestCase):
 
     def test_common_admission_reads_real_current_candidate_source_and_proof(self):
         records = self.records()
+        root: Path = historical_s158_root(self, records)
         policy = {'maximum_mutants': 512, 'mutation_equivalences': records}
         self.admit_records(records)
         scope = MODULE.COMMON.Scope('time-core', tuple(S158_SUBJECTS.items()), MODULE.POLICY)
@@ -8325,15 +8348,17 @@ class S158ReceivingEquivalenceControls(HistoricalS14cTestCase):
             MODULE.COMMON.admit_mutation_equivalences(ROOT, scope, policy)
         with patch.object(MODULE.COMMON.PRODUCT, 'admit_product',
                           return_value=({}, S158_POLICY_FIXTURE['inputs_sha256'])):
-            admitted = MODULE.COMMON.admit_mutation_equivalences(ROOT, scope, policy)
+            with self.assertRaisesRegex(MODULE.COMMON.Incomplete, 'Equivalence source or complete candidate'):
+                MODULE.COMMON.admit_mutation_equivalences(ROOT, scope, policy)
+            admitted = MODULE.COMMON.admit_mutation_equivalences(root, scope, policy)
         self.assertEqual(admitted, records)
         self.assertIsNot(admitted, records)
         self.assertIsNot(admitted[0]['mutant'], records[0]['mutant'])
-        proof = ROOT / 'tasks/s1.3-chart-combination-equivalence.md'
+        proof = root / 'tasks/s1.3-chart-combination-equivalence.md'
         self.assertEqual(hashlib.sha256(proof.read_bytes()).hexdigest(), self.PROOF)
         self.assertEqual(MODULE.COMMON.canonical_sha256(S158_POLICY_FIXTURE['inputs_sha256']), self.CANDIDATE)
         self.assertNotEqual(MODULE.COMMON.canonical_sha256(MODULE.PRODUCT.admit_product(ROOT)[1]), self.CANDIDATE)
-        self.assertEqual(hashlib.sha256((ROOT / self.FILE).read_bytes()).hexdigest(), self.SOURCE)
+        self.assertEqual(hashlib.sha256((root / self.FILE).read_bytes()).hexdigest(), self.SOURCE)
         for record in records:
             self.assertIn('\n## ' + record['id'] + '\n', proof.read_text())
         for key in ('candidate_sha256', 'source_sha256'):
@@ -8341,7 +8366,7 @@ class S158ReceivingEquivalenceControls(HistoricalS14cTestCase):
             with patch.object(MODULE.COMMON.PRODUCT, 'admit_product',
                               return_value=({}, S158_POLICY_FIXTURE['inputs_sha256'])), \
                     self.subTest(pin=key), self.assertRaises(MODULE.Incomplete):
-                MODULE.COMMON.admit_mutation_equivalences(ROOT, MODULE.COMMON.Scope('time-core', tuple(S158_SUBJECTS.items()), MODULE.POLICY),
+                MODULE.COMMON.admit_mutation_equivalences(root, MODULE.COMMON.Scope('time-core', tuple(S158_SUBJECTS.items()), MODULE.POLICY),
                     {**policy, 'mutation_equivalences': changed})
         for key, value in (('sha256', '0' * 64), ('section', 'S158-R-E-999'),
                            ('path', 'tasks/../s1.3-chart-combination-equivalence.md')):
@@ -8349,7 +8374,7 @@ class S158ReceivingEquivalenceControls(HistoricalS14cTestCase):
             with patch.object(MODULE.COMMON.PRODUCT, 'admit_product',
                               return_value=({}, S158_POLICY_FIXTURE['inputs_sha256'])), \
                     self.subTest(proof=key), self.assertRaises(MODULE.Incomplete):
-                MODULE.COMMON.admit_mutation_equivalences(ROOT, MODULE.COMMON.Scope('time-core', tuple(S158_SUBJECTS.items()), MODULE.POLICY),
+                MODULE.COMMON.admit_mutation_equivalences(root, MODULE.COMMON.Scope('time-core', tuple(S158_SUBJECTS.items()), MODULE.POLICY),
                     {**policy, 'mutation_equivalences': changed})
 
     def synthetic_current_misses(self):
@@ -8481,21 +8506,24 @@ class S158ConsolidatedEquivalenceControls(HistoricalS14cTestCase):
         rows = self.records()
         scope = MODULE.COMMON.Scope('time-core', tuple(S158_SUBJECTS.items()), MODULE.POLICY)
         policy = {'maximum_mutants': 512, 'mutation_equivalences': rows}
-        # The real current154-input candidate must reject historical152-input E.
+        # Refuse the live product, then isolate product identity from source
+        # custody. Even with the historical identity the current bytes must fail.
         with self.assertRaises(MODULE.COMMON.Incomplete):
             MODULE.COMMON.admit_mutation_equivalences(ROOT, scope, policy)
-        # Isolate that adjacent historical product admission; actual subject/proof
-        # bytes and all strict equivalence relationship checks still run here.
+        root: Path = historical_s158_root(self, rows)
+        proof: str = 'tasks/s1.3-chart-combination-equivalence.md'
         with patch.object(MODULE.COMMON.PRODUCT, 'admit_product',
                           return_value=({}, S158_POLICY_FIXTURE['inputs_sha256'])):
-            admitted = MODULE.COMMON.admit_mutation_equivalences(ROOT, scope, policy)
-        self.assertEqual(admitted, rows)
-        self.assertIsNot(admitted, rows)
-        for row in rows:
-            self.assertEqual(hashlib.sha256((ROOT / row['mutant']['file']).read_bytes()).hexdigest(),
-                             row['source_sha256'])
-            self.assertIn('\n## ' + row['id'] + '\n',
-                          (ROOT / row['proof']['path']).read_text())
+            with self.assertRaisesRegex(MODULE.COMMON.Incomplete, 'Equivalence source or complete candidate'):
+                MODULE.COMMON.admit_mutation_equivalences(ROOT, scope, policy)
+            admitted = MODULE.COMMON.admit_mutation_equivalences(root, scope, policy)
+            self.assertEqual(admitted, rows)
+            self.assertIsNot(admitted, rows)
+            for row in rows:
+                self.assertEqual(hashlib.sha256((root / row['mutant']['file']).read_bytes()).hexdigest(),
+                                 row['source_sha256'])
+                self.assertEqual(row['proof']['path'], proof)
+                self.assertIn('\n## ' + row['id'] + '\n', (root / proof).read_text())
 
     def test_per_file_exact_misses_retain_native_exit_and_raw_outcomes(self):
         rows = self.records()
