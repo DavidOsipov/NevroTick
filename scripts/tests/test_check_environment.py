@@ -325,6 +325,17 @@ class CargoContextTests(unittest.TestCase):
 
 
 class ProcessTests(unittest.TestCase):
+    def test_protocol_stdout_excludes_diagnostics_and_retains_exit(self) -> None:
+        """Run real pipe writes and confirm default merged output remains available."""
+        command: list[str] = [sys.executable, "-I", "-B", "-c",
+                              "import os; os.write(2, b'wrong'); os.write(1, b'right'); raise SystemExit(4)"]
+        with tempfile.TemporaryDirectory() as temporary:
+            for options, wanted in (({}, "wrongright"), ({"stdout_only": True}, "right")):
+                record: dict = ENV.run(command, cwd=Path(temporary), timeout=5, **options)
+                self.assertEqual((record["output"], record["failure"], record["exit_code"]), (wanted, None, 4))
+            with self.assertRaises(ENV.Incomplete):
+                ENV.run(command, cwd=Path(temporary), stdout_only=1)
+
     def test_resource_guard_stops_only_owned_command_and_retains_reason(self):
         with tempfile.TemporaryDirectory() as temporary:
             marker = Path(temporary) / "owned-child-ready"

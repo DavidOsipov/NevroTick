@@ -909,9 +909,16 @@ the parent. Release each outstanding descriptor independently. A failed
 close can follow a successful release. Retrying the same number risks
 closing a different file. Keep the first error and attach bounded notes
 for secondary close failures. The [13 December checkpoint](../../tasks/windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
-covers the source tool. MD-P4 still requires the build caller to preserve
-valid UTF-8 provenance and retain an initial failed check separately from
-any subsequent reconciliation.
+covers the source tool. The [C44 build caller](../../tasks/windows11-integration.md#c44-bind-generated-metadata-to-the-resource-build--13-december-2026)
+matches the complete resolved payload inventory, including field coverage,
+before accepting the generation and check reports. Provenance and reasons
+stay on their original rows, including valid UTF-8. The build retains the
+first check outcome independently of a recovery check. Even successful
+reconciliation leaves a failed build incomplete. The
+[operator procedure](../../TOOLING.md#windows-metadata-and-resource-verification)
+covers private receipt recovery.
+MD-P4 still requires actual compiler, link, rebuild and artifact readback
+evidence for the affected inputs.
 
 Acceptance retains the prior audit counterexamples: an isolated omission of the
 final generator-identity comparison must be caught through actual publication

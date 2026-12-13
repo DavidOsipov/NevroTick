@@ -2039,9 +2039,10 @@ service identities and a channel-loss observation that remains valid
 through publication without the laboratory acknowledgement.
 
 **Independent verification and delivery.** The [AUD20 record](windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
-retains the first Windows caller failures. MD-P4 still needs compatible
-readback of the original metadata, retention of the first check failure
-and verified recovery without regenerating. Keep the separate
+retains the first Windows caller failures. The [C44 caller](windows11-integration.md#c44-bind-generated-metadata-to-the-resource-build--13-december-2026)
+checks the frozen metadata and keeps the failed first check separate
+from recovery. MD-P4 needs a fresh Windows build, warm and clean
+rebuild comparisons and independent resource readback. Keep the separate
 [event DLL and receipt](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 after an uncertain publication or failed report. Verify the original
 compiler export and actual linked resources before package admission. The

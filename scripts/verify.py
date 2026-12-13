@@ -20,6 +20,7 @@ import re
 import shutil
 import socket
 import stat
+import subprocess
 import sys
 import tempfile
 import time
@@ -2643,13 +2644,183 @@ def windows_tool_mounts(tools: dict[str, tuple[Path, str]], *destinations: str) 
                  for argument in ("--ro-bind", str(tools[destination][0]), destination))
 
 
-def generate_windows_metadata(generation: Path, run) -> None:
-    """Generate one checked source tree shared by both version-resource rows."""
-    generation.mkdir(mode=0o700)
-    cli = ["python3", "-I", "-B", "metadata/pipeline/__main__.py"]
-    args = ["--output", "/metadata-output/tree"]
-    run("ui-metadata-generate", [*cli, "generate", *args], extra=("--bind", str(generation), "/metadata-output"))
-    run("ui-metadata-check", [*cli, "check", *args], extra=("--ro-bind", str(generation), "/metadata-output"))
+METADATA_EXPECTATION: str = "windows-metadata-expectation"
+METADATA_GENERATE: str = "ui-metadata-generate"
+METADATA_CHECK: str = "ui-metadata-check"
+METADATA_RECONCILE: str = "ui-metadata-reconcile"
+METADATA_REPORT_LANES: tuple[str, ...] = (
+    METADATA_EXPECTATION, METADATA_GENERATE, METADATA_CHECK, METADATA_RECONCILE)
+METADATA_SOURCES: tuple[str, ...] = (
+    "Cargo.toml", "crates/nevrotick-engine/Cargo.toml", "crates/nevrotick-ui/Cargo.toml", "metadata/product.toml")
+METADATA_MODULES: tuple[str, ...] = tuple(name for name in WINDOWS_UI_INPUT_FILES
+                                         if name.startswith("metadata/") and name.endswith(".py"))
+METADATA_PREDICTOR: str = "scripts/windows_versioninfo_expectation.py"
+
+
+def require_metadata_sources(source: Path, frozen: dict[str, str]) -> None:
+    """Refuse a changed projection, authoring input or tool before accepting its results."""
+    for name in (*METADATA_SOURCES, *METADATA_MODULES, METADATA_PREDICTOR, "scripts/protected_json.py"):
+        if sha256(source / name) != frozen[name]:
+            raise ENV.Incomplete("Frozen Windows metadata inputs changed.")
+
+
+def metadata_reference(source: Path, frozen: dict[str, str], run, report: dict) -> tuple[ModuleType, dict]:
+    """Obtain a bounded expectation from the isolated source snapshot before generation.
+
+    Reject incomplete, ambiguous and non-canonical responses. The expected
+    inventory covers whole files, so no field text enters the engineering
+    JSON parser or needs exceptions to its character policy.
+    """
+    require_metadata_sources(source, frozen)
+    spec: importlib.machinery.ModuleSpec | None = importlib.util.spec_from_file_location(
+        "metadata_json", source / "scripts/protected_json.py")
+    if spec is None or spec.loader is None:
+        raise ENV.Incomplete("Metadata report reader is unavailable.")
+    reader: ModuleType = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reader)
+    output: str = run(METADATA_EXPECTATION, ["python3", "-I", "-B", METADATA_PREDICTOR, "generation"],
+                      extra=("--remount-ro", "/work"))
+    try:
+        require_metadata_sources(source, frozen)
+        result: dict = reader.read(output.encode("ascii"))
+        counts: tuple[str, ...] = ("file_count", "pending_count", "field_count", "unresolved_field_count")
+        if (type(result) is not dict or set(result) != {*counts, "files_sha256"}
+                or any(type(result[key]) is not int for key in counts)
+                or not 1 < result["file_count"] <= 64
+                or not 0 <= result["unresolved_field_count"] <= result["field_count"]
+                or type(result["files_sha256"]) is not str
+                or not re.fullmatch(r"[0-9a-f]{64}", result["files_sha256"])
+                or output != json.dumps(result, sort_keys=True) + "\n"):
+            raise ValueError("metadata expectation shape")
+        return reader, result
+    except (ENV.Incomplete, OSError, ValueError, TypeError, KeyError, RecursionError) as error:
+        report["lanes"][-1]["failure"] = "metadata expectation refused"
+        raise ENV.Incomplete("Invalid Windows metadata expectation.") from error
+
+
+def metadata_inventory(rows: object, names: tuple[str, ...], frozen: dict[str, str]) -> bool:
+    """Match each consumed source or tool once, independent of record order."""
+    if type(rows) is not list or len(rows) != len(names):
+        return False
+    expected: list[dict[str, str]] = [{"path": name, "sha256": frozen[name]} for name in names]
+    return all(row in rows for row in expected)
+
+
+def metadata_report(tree: Path, source: Path, frozen: dict[str, str], output: str,
+                    status: str, reader: ModuleType, reference: dict) -> dict[str, str]:
+    """Require the complete CLI line, its actual counts and the frozen receipt before use."""
+    invalid: str = "Windows metadata report differs from the frozen generation."
+    try:
+        require_metadata_sources(source, frozen)
+        raw: bytes = _read_msix_leaf_bytes(tree / "receipt.json", maximum=64 * 1024)
+        receipt: dict = reader.read(raw)
+        if (type(receipt) is not dict or set(receipt) != {"schema_version", "stage", "inputs", "tools", "files"}
+                or type(receipt["schema_version"]) is not int or receipt["schema_version"] != 1
+                or receipt["stage"] != "source" or type(receipt["files"]) is not list
+                or not 0 < len(receipt["files"]) < 64
+                or not metadata_inventory(receipt["inputs"], METADATA_SOURCES, frozen)
+                or not metadata_inventory(receipt["tools"], METADATA_MODULES, frozen)):
+            raise ENV.Incomplete(invalid)
+        files: dict[str, str] = {}
+        for item in receipt["files"]:
+            if (type(item) is not dict or set(item) != {"path", "bytes", "sha256"}
+                    or type(item["path"]) is not str or item["path"] in files or item["path"] == "receipt.json"
+                    or type(item["bytes"]) is not int or not 0 < item["bytes"] <= 1024 * 1024
+                    or type(item["sha256"]) is not str or not re.fullmatch(r"[0-9a-f]{64}", item["sha256"])):
+                raise ENV.Incomplete(invalid)
+            files[item["path"]] = item["sha256"]
+        inventory: bytes = json.dumps(receipt["files"], sort_keys=True, separators=(",", ":")).encode("ascii")
+        if hashlib.sha256(inventory).hexdigest() != reference["files_sha256"]:
+            raise ENV.Incomplete(invalid)
+        # Every source, reason, resolved alias and delivery field belongs
+        # to its exact row. Never open a path selected by the report.
+        read_bound_msix_leaf(tree / "field-coverage.json", files["field-coverage.json"], maximum=1024 * 1024)
+        product: dict = tomllib.loads(read_bound_msix_leaf(
+            source / "metadata/product.toml", frozen["metadata/product.toml"], maximum=256 * 1024).decode())
+        expected: dict = {key: value for key, value in reference.items() if key != "files_sha256"}
+        expected["status"] = status
+        # Exact canonical output also excludes duplicate keys, bool/int aliases, extra
+        # diagnostics, a truncated final write and replacement decoding of invalid bytes.
+        if (len(files) + 1 != expected["file_count"] or len(product["pending"]) != expected["pending_count"]
+                or len(product["fields"]) != expected["field_count"]
+                or output != json.dumps(expected, sort_keys=True) + "\n"):
+            raise ENV.Incomplete(invalid)
+        return {"receipt.json": hashlib.sha256(raw).hexdigest(),
+                "rc/ui.rc": files["rc/ui.rc"], "rc/observe.rc": files["rc/observe.rc"]}
+    except (OSError, ValueError, TypeError, KeyError, RecursionError) as error:
+        raise ENV.Incomplete(invalid) from error
+
+
+def metadata_recovery_summary(state: dict[str, str]) -> str:
+    """Keep the original publication and recovery ID across outer cleanup and receipt failures."""
+    return (f"Windows metadata {state['publication']}, first check {state.get('first_check', 'not-run')}, "
+            f"read-only reconciliation {state['readback']}. "
+            f"Preserved recovery ID {state['recovery_id']}.")
+
+
+def generate_windows_metadata(directory: Path, run, source: Path, frozen: dict[str, str],
+                              report: dict, reader: ModuleType, reference: dict) -> dict[str, str]:
+    """Publish once. Keep the original outcome and preserve any possible publication on failure."""
+    generation: Path = directory / "generation"
+    tree: Path = generation / "tree"
+    pins: dict[str, str] | None = None
+    state: dict[str, str] = {"publication": "unknown", "first_check": "not-run", "readback": "not-run"}
+    report["windows_metadata"] = state
+
+    def observe(lane: str) -> dict[str, str]:
+        """Check one bounded original stdout report against the same private tree."""
+        publish: bool = lane == METADATA_GENERATE
+        operation: str = "generate" if publish else "check"
+        require_metadata_sources(source, frozen)
+        command: list[str] = ["python3", "-I", "-B", "metadata/pipeline/__main__.py",
+                              operation, "--output", "/metadata-output/tree"]
+        mount: str = "--bind" if publish else "--ro-bind"
+        output: str = run(lane, command, extra=(mount, str(generation), "/metadata-output", "--remount-ro", "/work"))
+        try:
+            observed: dict[str, str] = metadata_report(
+                tree, source, frozen, output, "generated-source" if publish else "checked-source", reader, reference)
+            if pins is not None and observed != pins:
+                raise ENV.Incomplete("Windows metadata changed between generation and check.")
+        except ENV.Incomplete:
+            report["lanes"][-1]["failure"] = "metadata report refused"
+            raise
+        return observed
+
+    try:
+        generation.mkdir(mode=0o700)
+        pins = observe(METADATA_GENERATE)
+        state["publication"] = "acknowledged"
+        state["first_check"] = "failed"
+        observe(METADATA_CHECK)
+        state["first_check"] = "passed"
+        state["readback"] = "passed"
+        print(f"PASSED: {METADATA_GENERATE}\nPASSED: {METADATA_CHECK}", flush=True)
+        return pins
+    except (ENV.Incomplete, OSError, ValueError, KeyError, TypeError, RuntimeError) as primary:
+        # No TemporaryDirectory finalizer owns a possibly visible tree. Remove
+        # only empty, unpublished scratch. A failed cleanup cannot erase the cause.
+        try:
+            tree.lstat()
+        except FileNotFoundError:
+            if state["publication"] == "unknown":
+                try:
+                    generation.rmdir()
+                    directory.rmdir()
+                except OSError:
+                    state["cleanup"] = "unconfirmed"
+                else:
+                    state["publication"] = "absent"
+                    raise ENV.Incomplete("Windows metadata generation failed without a visible tree.") from primary
+        except OSError:
+            pass
+        state["recovery_id"] = directory.name
+        try:
+            observe(METADATA_RECONCILE)
+        except (ENV.Incomplete, OSError, ValueError, KeyError, TypeError, RuntimeError):
+            state["readback"] = "failed"
+        else:
+            state["readback"] = "passed"
+        raise ENV.Incomplete(metadata_recovery_summary(state)) from primary
 
 
 def inspect_windows_msix(metadata_dir: Path, generation_sha256: str, run, *, source: Path,
@@ -2787,6 +2958,14 @@ def read_bound_msix_leaf(path: Path, expected_sha256: str, *,
                          staging_descriptor: int | None = None,
                          maximum: int = MSIX_AUTHORING_MAX_BYTES) -> bytes:
     """Hold one bounded single-link leaf and confirm its original path and bytes."""
+    raw: bytes = _read_msix_leaf_bytes(path, staging_descriptor=staging_descriptor, maximum=maximum)
+    if hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ENV.Incomplete("Windows MSIX authoring differs from the checked generation.")
+    return raw
+
+
+def _read_msix_leaf_bytes(path: Path, *, maximum: int, staging_descriptor: int | None = None) -> bytes:
+    """Read a bounded stable regular leaf. Its caller must establish content identity."""
     custody_error = "Windows MSIX authoring differs from the checked generation."
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     try:
@@ -2802,7 +2981,7 @@ def read_bound_msix_leaf(path: Path, expected_sha256: str, *,
                 raise ENV.Incomplete(custody_error)
             raw = stream.read(maximum + 1)
             identity = _artwork_identity(before)
-            if (len(raw) != before.st_size or hashlib.sha256(raw).hexdigest() != expected_sha256
+            if (len(raw) != before.st_size
                     or _artwork_identity(os.fstat(stream.fileno())) != identity
                     or _artwork_identity(path.stat(follow_symlinks=False)) != identity):
                 raise ENV.Incomplete(custody_error)
@@ -3480,7 +3659,8 @@ def inspect_msix_handoff(source: Path, directory: Path, receipt_sha256: str) -> 
         os.close(descriptor)
 
 
-def compile_windows_versioninfo(directory: Path, role: str, tools: dict, run) -> tuple[Path, dict, dict]:
+def compile_windows_versioninfo(directory: Path, role: str, tools: dict, run,
+                                pins: dict[str, str]) -> tuple[Path, dict, dict]:
     """Compile the fixed role's checked input with an isolated output directory."""
     if role not in {"ui", "observe"}:
         raise ENV.Incomplete("Unsupported Windows version resource role.")
@@ -3492,7 +3672,9 @@ def compile_windows_versioninfo(directory: Path, role: str, tools: dict, run) ->
     rc = generation / f"tree/rc/{role}.rc"
     if rc.is_symlink() or not rc.is_file() or not 0 < rc.stat().st_size <= 64 * 1024:
         raise ENV.Incomplete(f"Missing or oversized checked {role} resource source.")
-    inputs = {"rc_sha256": sha256(rc), "generation_sha256": sha256(generation / "tree/receipt.json")}
+    inputs: dict[str, str] = {"rc_sha256": pins[f"rc/{role}.rc"], "generation_sha256": pins["receipt.json"]}
+    read_bound_msix_leaf(rc, inputs["rc_sha256"], maximum=64 * 1024)
+    read_bound_msix_leaf(generation / "tree/receipt.json", inputs["generation_sha256"], maximum=64 * 1024)
     mounts = ("--ro-bind", str(rc), "/metadata-input/version.rc", "--bind", str(compiled), "/metadata-build",
               "--remount-ro", "/work", *windows_tool_mounts(tools, RC_COMPILER, RC_LIBRARY))
     run(f"{role}-versioninfo-compile", [RC_COMPILER, "/no-preprocess", "/C", "65001", "/FO",
@@ -3742,6 +3924,8 @@ def execute(root: Path, args, report: dict) -> None:
                              if policy["schema_version"] == 3 and label.startswith("dependency-metadata-") else {})
             if label == MSIX_INSPECTION_LANE:
                 output_budget = {"max_output": MSIX_INSPECTION_MAX_OUTPUT}
+            if label in METADATA_REPORT_LANES:
+                output_budget = {"max_output": 1024, "stdout_only": True}
             resources = command_resources(args.lane, label, command, profile=profile)
             invocation = sandbox(toolchain, work, source, vendor, command, extension, libraries,
                                  "cargo-deny" if args.lane == "dependencies" else "cargo-nextest", sdk_directory,
@@ -3764,9 +3948,19 @@ def execute(root: Path, args, report: dict) -> None:
                 result = {"command": invocation, "exit_code": None, "output": "",
                           "failure": "shared Engine EP1 release wall budget expired before launch"}
             else:
-                result = ENV.run(invocation, cwd=root, timeout=timeout,
-                                 environment={"PATH": "/usr/bin:/bin", "NEVROTICK_SYNTHETIC_CREDENTIAL": "synthetic-control"},
-                                 **output_budget)
+                try:
+                    result = ENV.run(invocation, cwd=root, timeout=timeout,
+                                     environment={"PATH": "/usr/bin:/bin", "NEVROTICK_SYNTHETIC_CREDENTIAL": "synthetic-control"},
+                                     **output_budget)
+                except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as error:
+                    if label not in METADATA_REPORT_LANES:
+                        raise
+                    # A lost first check must remain observable even when
+                    # the following read-only reconciliation succeeds.
+                    report["lanes"].append({"lane": label, "command": command, "exit_code": None,
+                                            "failure": "metadata process completion unconfirmed",
+                                            "resource_profile": resources})
+                    raise ENV.Incomplete(f"Windows metadata command incomplete at {label}.") from error
                 if shared_deadline is not None and result["failure"] is None and shared_wall_guard():
                     result["failure"] = "shared Engine EP1 release wall budget expired"
                 if result["failure"] is None and result["exit_code"] == 0 and label == ENGINE_EP1_RELEASE_BUILD_ROW:
@@ -3781,6 +3975,17 @@ def execute(root: Path, args, report: dict) -> None:
                       "failure": result["failure"], "output": result["output"], "resource_profile": resources}
             if shared_deadline is not None:
                 record["wall_timeout_seconds"] = timeout
+            if label in METADATA_REPORT_LANES:
+                # No unvalidated payload or host mount path in shared diagnostics.
+                del record["output"]
+                report["lanes"].append(record)
+                if result["failure"] or result["exit_code"] != 0:
+                    if label == METADATA_GENERATE:
+                        report["windows_metadata"]["publication"] = {
+                            3: "uncertain", 4: "acknowledged-report-lost",
+                        }.get(result["exit_code"], "unknown")
+                    raise ENV.Incomplete(f"Windows metadata command failed at {label}.")
+                return result["output"]
             if label == MSIX_INSPECTION_LANE:
                 # The final receipt contains the checked structured projection.
                 del record["output"]
@@ -3898,13 +4103,18 @@ def execute(root: Path, args, report: dict) -> None:
                 run(label, command)
                 continue
             if metadata_dir is None:
+                metadata_reader: ModuleType
+                metadata_reference_data: dict
+                metadata_reader, metadata_reference_data = metadata_reference(source, source_identity, run, report)
                 # The metadata producer requires an owner-private POSIX parent.
                 # The Cargo scratch may be a separately admitted DrvFS location.
-                metadata_dir = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="nevrotick-versioninfo-", dir="/tmp")))
-                generate_windows_metadata(metadata_dir / "generation", run)
+                metadata_dir = Path(tempfile.mkdtemp(prefix="nevrotick-versioninfo-", dir="/tmp"))
+                metadata_pins: dict[str, str] = generate_windows_metadata(
+                    metadata_dir, run, source, source_identity, report, metadata_reader, metadata_reference_data)
+                stack.callback(shutil.rmtree, metadata_dir)
                 (work / "metadata").mkdir()
             role = version_roles[label]
-            resource, expected, inputs = compile_windows_versioninfo(metadata_dir, role, staged_tools, run)
+            resource, expected, inputs = compile_windows_versioninfo(metadata_dir, role, staged_tools, run, metadata_pins)
             receipt = report[f"{role}_versioninfo"]
             receipt.update(inputs)
             digest = inputs["res_sha256"]
@@ -4087,6 +4297,11 @@ def main(argv=None) -> int:
     except (ENV.Incomplete, OSError, ValueError, KeyError, TypeError, StopIteration, ET.ParseError) as error:
         if report["status"] == "publication-uncertain":
             report["error"] += f" Verification cleanup failed ({type(error).__name__})."
+        elif "recovery_id" in report.get("windows_metadata", {}):
+            summary: str = metadata_recovery_summary(report["windows_metadata"])
+            report["status"], report["error"] = "incomplete", summary
+            if str(error) != summary:
+                report["error"] += f" Verification cleanup failed ({type(error).__name__})."
         else:
             report["status"] = "incomplete"
             report["error"] = str(error)
@@ -4098,7 +4313,8 @@ def main(argv=None) -> int:
                 raise ENV.Incomplete("Verification receipt destination changed during execution.")
             receipt.write_text(json.dumps(report, indent=2) + "\n")
         except (ENV.Incomplete, OSError) as error:
-            if report["status"] == "publication-uncertain":
+            if (report["status"] == "publication-uncertain"
+                    or "recovery_id" in report.get("windows_metadata", {})):
                 report["error"] += f" External JSON receipt failed ({type(error).__name__})."
             else:
                 report["status"], report["error"] = "incomplete", str(error)

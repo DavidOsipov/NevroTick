@@ -86,10 +86,12 @@ def overridden_names(environment: dict[str, str]) -> list[str]:
 
 
 def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None, stdin=None,
-        max_output: int = MAX_OUTPUT,
+        max_output: int = MAX_OUTPUT, stdout_only: bool = False,
         resource_guard: Callable[[], str | None] | None = None,
         wall_deadline: float | None = None) -> dict:
     """Bound wall time/output and reject surviving children of the owned group."""
+    if type(stdout_only) is not bool:
+        raise Incomplete("Command stdout selection must be explicit.")
     if type(max_output) is not int or not 0 < max_output <= MAX_REQUESTED_OUTPUT:
         raise Incomplete("Unadmitted command-output budget.")
     if resource_guard is not None and not callable(resource_guard):
@@ -102,7 +104,8 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
         deadline: float = min(wall_deadline, started + timeout)
     process = subprocess.Popen(
         command, cwd=cwd, env=environment, stdin=stdin, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, start_new_session=True,
+        # A structured stdout protocol cannot accept bytes from the diagnostic stream.
+        stderr=subprocess.DEVNULL if stdout_only else subprocess.STDOUT, start_new_session=True,
     )
     output = bytearray()
     failure = None

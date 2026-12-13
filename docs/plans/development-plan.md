@@ -1511,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, signed source `17eed3fb` and local development receipts.** Use this routing with the
+**13 December 2026, signed source `26c63ebd` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1602,9 +1602,12 @@ The [AUD20 selection](../../tasks/windows11-integration.md#integrated-metadata-r
 keeps those 864 product inputs unchanged. It repairs standalone
 metadata delivery and descriptor cleanup and restores historical
 reader tests. That selection excluded both the Windows caller and
-the proposed compiler diagnostic reader. The caller still needs a
-compatible coverage reader and separate evidence of the first failed
-check.
+the proposed compiler diagnostic reader. The [C44 build caller](../../tasks/windows11-integration.md#c44-bind-generated-metadata-to-the-resource-build--13-december-2026)
+now checks the full resolved metadata inventory, preserves the first
+failed check and withholds both resource compilers after a report
+failure. Keep private readback separate from build admission. Next
+verify the actual UI and Observe links and emitted resources against
+the same generation under the MD-P4 tool and rebuild controls.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.
@@ -1674,7 +1677,9 @@ passed on `3dd389c7`. The PR41 service checkpoint was skipped.
 All four hosted workflows passed on signed `17eed3fb`, including
 [the product run](https://github.com/DavidOsipov/NevroTick/actions/runs/49117846464).
 Its PR41 service checkpoint was again skipped. Keep those runs
-separate from the C43 source and compiler checks.
+separate from the [C43 product run](https://github.com/DavidOsipov/NevroTick/actions/runs/49121472688)
+on signed `26c63ebd`. The C44 caller changes the product and service
+inputs again. Check its own receipts before relying on those inputs.
 
 The [AUD17 Engine checks](../../tasks/engine-transport-pilot.md#aud17-receive-chronology-and-publication-outcomes--12-december-2026)
 extend that local run to 769 cases per profile. Each consumed datagram

@@ -3083,12 +3083,36 @@ python3 -B scripts/verify.py
 | `--lane dependencies --advisory-receipt /path/to/current-receipt.json` | Frozen Linux and Windows metadata/feature checks followed by target-specific cargo-deny, using a separately acquired RustSec/index snapshot bound to the lockfile and at most 24 hours old. |
 | `--lane windows --llvm-rc /usr/lib/llvm-22/bin/llvm-rc --output-dir /path/to/new-build-output` | Windows-target compiler/Clippy, separate release links for the UI fixture and Observe diagnostic, and inspection of the direct-MSIX source inputs used for both links. Exports both executables and their matching PDBs to new external output. Native execution remains separate. |
 
+### Windows metadata and resource verification
+
 The Windows release links select the admitted LLVM 22.1.8 `llvm-rc` and its
 matching sibling `lib/libLLVM.so.22.1`. Use the regular installation layout
 or its executable symlink. The runner checks both files and the Rust-bundled
-reader and LLVM library against exact pins. The metadata CLI generates and
-checks a frozen source-mode tree in an owner-private Linux directory. The
-resource compiler uses UTF-8 code page 65001 with preprocessing disabled.
+reader and LLVM library against exact pins. Before generation the isolated
+[expectation reader](scripts/windows_versioninfo_expectation.py) resolves
+the frozen source fields and computes counts and a digest of the complete
+payload inventory. The [Windows build](scripts/verify.py) requires one
+acknowledged generation and a matching read-only check. Each command must
+exit successfully and deliver the complete canonical stdout line within
+1,024 bytes. Diagnostics cannot supply report bytes. Both role compilers
+check their own RC and the same generation receipt before and after use.
+
+On a missing acknowledgement or a failed first check, inspect the
+`windows_metadata` fields `publication`, `first_check` and `readback`.
+Exit 3 from generation means publication is uncertain. Exit 4 means
+publication succeeded but report delivery failed. When a tree may exist,
+the verifier attempts one read-only reconciliation against the frozen
+inputs, stops the build and reports a private `recovery_id`. Keep
+`/tmp/<recovery_id>/generation/tree` for the build owner. Verify custody
+and the original inputs before further inspection. Never regenerate into
+that directory or use recovery to authorize the failed build. Request a
+private `--json` receipt as well. A failed final console write can
+prevent the verifier from displaying the recovery ID.
+The [caller tests](scripts/tests/test_verify.py) exercise both compiler
+boundaries with controlled tools. Run them with
+`python3 -X dev -Werror -B -m unittest -v scripts.tests.test_verify.WindowsMetadataRecoveryTests`.
+
+The resource compiler uses UTF-8 code page 65001 with preprocessing disabled.
 Each link receives only its own read-only resource. The UI build script
 uses its existing digest input. The Observe release row passes the digest
 in the resource filename to the final executable's `cargo rustc` invocation.

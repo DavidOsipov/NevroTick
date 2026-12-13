@@ -32795,3 +32795,275 @@ through Clippy. No Windows service executable was linked here.
 Keep W11-W05 OPEN-4 open for service identities, rights and channel
 loss through publication. No installed or native trial ran. The
 physical, SDK, MD-P4, package, signing and release holds stand.
+
+### C44 bind generated metadata to the resource build — 13 December 2026
+
+**Entry 14:30 UTC.** C43 progressed to signed 26c63ebd, tree
+19f9ec2d. Main, origin, all 2,725 index entries and 16 worktrees
+matched. Checked the 11 publication, 13 closing and 360 adoption
+hashes separately. The joint checksum command failed on mixed
+separators before push. Independent readback matched every entry.
+GitHub reported two pending checks bypassed on the push. All four
+runs started. No local job or worker remained. C43 consumed both
+source corrections and its three fault launches. Preserve C34,
+C36, MD-P4, W11-W01/W05 OPEN-4, the imported queue, restricted
+fuzz, storage, native, signing and OD-10 holds. No changed service
+actor, loss ordering or reference evidence. Keep production
+receipt admission held under §7. No Windows dispatch or signing.
+
+W11-W10, P6, MD-P4, ST-W07, CHECK-18/20/23/26/27. Apply the full
+§5 P6, investigation, integration and QA routes from the
+[earlier caller record](#integrated-metadata-reconciliation-and-aud20--13-december-2026),
+including maintain-windows-metadata, plan-independent-review,
+qa-context-checkpoint and qa-subagent-dispatch. Preserve both
+spent corrections on ad072d1d and all earlier failure evidence.
+The admissible change in approach for this integrated checkpoint
+is to leave the shared protected JSON profile untouched and bind
+the complete generated coverage to the original authored rows.
+No exception by membership in a set of strings. Keep generation,
+first check and recovery outcomes separately even on process loss.
+No regeneration. Exercise the real verify.execute and both resource
+consumers with the real portable CLI and controlled compiler effects.
+Require Unicode provenance and reasons on their exact rows to pass.
+Truncated, crossed and lost reports must reach neither compiler.
+Recovery cannot authorize use. Preserve the private published tree.
+
+Coordinator owns shared code, receipts and final disposition. Fresh
+read-only c44_plan checks the new approach and c44_inputs checks
+the affected verification and binding consumers by 14:36 UTC.
+Up to two light workers and one heavy job. Minimum 5 GiB disk and
+1 GiB memory free or stricter. One new method, one integrated
+candidate, no retry of the old design. One pass per changed input
+and no repeated campaigns. Stop by 15:10 UTC. Keep all prior
+limits and hold the affected source if it fails. Private evidence
+/home/david_osipov/.local/share/nevrotick/p6-coverage-20261213.38kQ61aq
+
+**Chosen method.** c44_plan reviewed task blob 15abef70 and
+26c63ebd in fresh context. Ready for this distinct source method.
+The producer already resolves aliases and verifies the entire
+on-disk generation. The build currently ignores both success reports.
+The excluded reader admitted a reason by string membership and
+could overwrite the first check failure on recovery.
+
+Use the isolated windows_versioninfo_expectation.py source reader
+in generation mode before publication. Obtain the resolved model
+and its complete in-memory payload from load_metadata and build_outputs.
+Compare the canonical file inventory, including lengths and hashes,
+and complete counts with the two CLI reports and held bytes.
+No second authoring schema, free-text exception, new dependency or
+write from the expectation. Retain the shared engineering reader
+and bind both resource inputs. Use one separate read-only recovery
+check where needed. Require zero compiles after any report refusal.
+
+c44_cases owns scripts/tests/test_verify.py only under tests in the
+C44 directory until 14:44 UTC, using the earlier test draft as input.
+No executions by that worker. Coordinator owns the source,
+environment runner, tests for that runner and assembled execution.
+Apply §5 P6 and the listed implementation and test skills before
+integration. Keep old failures and one new source method within
+the aggregate stop. No additional old-method repair.
+
+**Source preflight.** Review confirmed the in-memory reference
+and sole CLI publication. c44_inputs compared the unchanged 18
+typing inputs, 1,341 checker files, 24 metadata test inputs and
+the C43 maps. Preserve prior typing and pipeline test scope.
+Neither typing owner covers these caller scripts. SocratiCode
+1.16.2 lists 13 dependents of generate.py in two hops, two files
+skipped and 75.6% unresolved symbol edges. Its empty caller list
+for generate_windows_metadata misses the direct call in execute.
+The actual schema-3 link rows consume one UI and one Observe RC.
+Test an actual isolated GNU process chain with the same sandbox
+factory, frozen files and mounts, retaining every exit and digest.
+The separate integration cases control the compilers and process
+loss. No native resource or new source-pipeline qualification.
+
+Use the C44 aggregate deadline for one 60-second isolated chain,
+focused caller and process tests before freeze, strict workspace
+and fixtures, affected Python readers, active input checks, GNU
+service graph and privilege checkpoint, and four serial external
+compiler roles after admission. Preserve all C43 historical gates.
+The 5 GiB reserve is above the repository 2 GiB contract-workspace
+precondition. Check headroom against measured per-role use, retain
+inputs and receipts and retire only verified disposable outputs.
+No new Rust source or dependency. No full Core or Engine runtime
+rerun on unchanged code. Changed build scripts still need the
+corresponding actual Windows build before artifact credit.
+
+**C44 frozen-check entry, 14:42 UTC.** On resume HEAD, origin/main,
+index and registered worktrees still matched the entry. c44_cases
+returned only test_verify.py at patch c78a15b3, applied and compared
+byte for byte. No worker jobs remain there. Five-script diff f391e98d
+under materialized. Isolated expectation, generation and check exited
+0/0/0, 14 files, 734 fields, six pending decisions, 193 unresolved
+fields. Coverage and complete inventory are distinct checks.
+All 12 WindowsMetadataRecoveryTests including the 30 caller scenarios
+and one process-stream test passed with Python dev warnings fatal.
+
+Apply §5 P6 as above, qa-context-checkpoint and qa-independent-review
+for the frozen implementation (fresh read-only c44_review by 14:48),
+qa-regression-selection, qa-static-checks, qa-contract-tests,
+qa-integration-tests and qa-failure-triage for changed caller and
+binding readers. Recompute active source hashes only. Accept unchanged
+rosters, require stale and substituted inputs to stop before tools.
+Use qa-pre-commit with the existing documentation and task owners
+for the complete index, attributes, secret review, signature and
+origin/main under David's request. Continue to hold runtime evidence,
+native effects and release. Same 15:10 UTC aggregate stop.
+
+**Combined review, 14:46 UTC.** Frozen C44 patch c25be2d6 adds
+only active binding edits to the reviewed scripts. No inventory or
+campaign changes. The independent reviewer distinguished a changed
+payload with a matching new receipt from damage to a held coverage
+file alone. Use the isolated successful check as the fixed control.
+In one additional read-only consumer exercise on a private copy
+change only field-coverage.json after check. Require refusal with
+the original receipt and stdout and unchanged source and a passed
+neighbor. One 15-second probe. No new producer or compiler attempt.
+The parent verifier's own final console delivery has separate limits.
+Use the private JSON destination as well as the process outcome.
+
+**C44 execution and evidence review.** The test worker's 30 caller
+scenarios include three successful generations with the current
+record, a Unicode source path and a Unicode reason. The controls
+inspect exact resource bytes and the role's OriginalFilename at
+each compiler boundary. They change one operation or observation
+at a time, including an incomplete exit-zero report, missing process
+result, crossed counts, a Boolean, an escaped duplicate and a
+lost check. Recovery never grants the failed build a second chance
+to compile. An Observe-only change after UI compilation blocks
+Observe and leaves the UI invocation visible.
+
+The isolated chain in isolate.py used the real sandbox, 14 frozen
+inputs, three 12-second command limits, /work read-only, a single
+writable generation mount followed by read-only check and no compiler.
+Verified the three exact exits, SHA-256 and length of all 13 payload
+entries and the two resource sources. Receipt under isolated/receipt.json
+`624bc01418db59d29f10d2f84156eee60d89e25507495cb9e6b4f43a4e1945c8`.
+In the private held.py control, the original check and receipt passed.
+The sole same-length coverage alteration failed the actual caller
+reader. Original bytes passed again. This probe supplements the four
+committed cases which recalculate the receipt after changing coverage.
+
+Fresh c44_review matched all five script blobs and completed the
+source review. The prior caller discarded the two reports and retired
+the directory even when publication needed reconciliation. The new
+one checks exact stdout, records uncertainty and only reaches the
+two RC consumers on ordinary success. Scope limit at the outer
+verifier, separate from its metadata child commands. If the parent
+cannot print its own final status, stderr may never carry the recovery
+ID. The Windows build owner should preserve the private JSON receipt
+and address simultaneous loss of that channel and stdout in the
+parent's reporting work. No console-failure guarantee for that path.
+
+The coordinator checked the admission rules against signed
+26c63ebd. c44_custody owns independent read-only comparison of
+the six binding edits and service evidence by 14:53 UTC. No source
+or execution ownership. One serial reader and one compiler at most
+alongside that inspection. Use the exact role map before accepting
+any compiler result.
+
+| Surface | Previous requirement | C44 observation |
+| --- | --- | --- |
+| MD-P4 | One checked generation, complete reports and preserved uncertainty | Prediction and both CLI reports agree on the frozen source. Failed first checks stay failed through recovery. |
+| External contracts | Complete path and byte identity | The 864 product inputs change only in verify.py and check-environment.py. Old role, missing path and different bytes refused before tool execution in both roles. |
+| Core analysis | Exact policy inputs, 729 coverage and 878 baseline identities | Same identities and counts. Three script pins each in the 73/34/25 input sets. No new exception, mutation admission or threshold change. |
+| Service source | Same graph, fixture and platform selection in both profiles | GNU graph and privilege-checkpoint passed 6 and 12 commands respectively. Both profiles matched 245 fixture and 107 platform identities in the existing cross-link source reader. |
+
+Frozen code and controls, full-index SHA-256
+`c25be2d6e09a6f4645e4e02a88fb8fa371db168dbcae2f4cf41bf1b8f8028564`.
+Product
+`f3f416e3767561cfb361df056b594654db56dfcf631b7ca2b84143220c8f3e70`.
+Service source (1,015 entries)
+`9f69f17902fb769a83a49a783eb351be6c771dbdfc83a9d35b711b1c460dd5d8`.
+The privilege receipt
+`04155e7a413883589c6e83f14b3672c263267554f0e5a248c742c747a20c64c0`
+binds graph receipt
+`391f9822a5d57e5cdebda35ca9e21319652340db033a178e98c612666f79f541`.
+Exact outputs remain beside service-c.sh, lab.sh, roster.log and
+cross-read.log. Copies matched. Retired the owned target and scratch
+after comparison. No Windows runtime or linked package credit.
+
+**Verification results.** Strict workspace adoption and bootstrap
+fixtures passed under check-strict.py with -X dev -Werror -B and
+the selected 1.100.0 toolchain. py.sh and extra-readers.sh ran
+Python unittest discovery from the complete candidate with the same
+interpreter flags. All 1,292 distinct identities across 22 selections
+passed, including 267 verifier and 42 environment cases, 23 Windows
+version cases and the historical window and phase readers. The 13
+focused cases recur in those totals. The full roster and durations
+are in control-summary.log. The Core analysis selection comprises
+three compiler diagnostics only. No new Core runtime or metadata
+pipeline qualification follows from this check.
+
+compile-pair.sh used the reviewed core-phase vendor under stable-core.
+verify-prepared-history-development.py with --conditioned and its
+default selection passed 4 and 9 commands in 34.28 and 42.10 seconds.
+Both 875-input maps matched
+`aacfc538725cb17f2fa1d114ec1bc4c93fb219e1f43533a1b764cffdda6f02e8`.
+Each legal consumer ran and both forwarded unused_must_use controls
+were attributed. The default selection additionally rejected five
+illegal consumers with the expected compiler errors. Development only.
+
+The Engine external contract role ran with --lane contracts
+--profile legacy --subject library. Its 924-input map matched
+`95c432af695e9f7bb3a27394159a192ea856fb639af4993d08236819564d2529`.
+All 15 commands completed in 55.04 seconds, one legal execution and
+12 expected compiler refusals. Check each frontend exit, exact case
+roster, immutable inputs and final receipt together. Preserve the
+corresponding .command, .start, .stop and receipt logs.
+
+c44_custody reconstructed the six digest-only changes against the
+base and compared both raw service records, index, graph and rosters.
+The service selections include 39 platform doc cases. Zero fixture
+doc cases are defined for that role. The recorded service paths
+and index are specific to materialized. Keep that checkout and
+receipts. A later live link needs an admitted source checkpoint
+on its own path and index. The ordinary working directory also
+has four pre-existing ignored bytecode files under the service
+fixture. They remain outside the tracked candidate.
+
+**Publication check.** qa-context-checkpoint, qa-pre-commit,
+qa-independent-review and qa-final-qualification for scoped
+disposition. Compare the six documentation and task files with
+the changed contract, then validate the local plan and task links.
+They are disjoint from all six source maps. Require the 11-path
+patch plus only these six documents in a fresh private clone
+on the WSL memory filesystem. Check all 2,725 blobs, modes,
+attributes, six source maps, policies and exact staged tree against
+local main. Run the pinned secret review on the candidate and
+its retained branch history. Keep signing and push conditional on
+those checks. Retire only the verified staging copy. Retain the
+exact signed Git and hosted results separately from development
+evidence. Commit signing grants no artifact signing or release
+approval.
+
+**C44 scoped closeout at 14:54 UTC.** The Time Domain
+--lane contracts --subject all result matched its 924-input map
+`bd796c22a842d98d5a668f861eb5ab4bab9493bcda19ff71e6cf3514547edbb4`.
+All 83 commands completed in 158.60 seconds. Two legal consumers ran.
+The other 78 cases produced their intended compiler errors. Both
+external roles passed only their compiler contracts. Four serial
+compiler selections completed once each. The coordinator compared
+progress, frozen inputs, legal executions, refusal diagnostics and
+receipt hashes before retiring each disposable target. All five
+worker assignments returned. No pending worker, compilation or
+Windows process. No spend on a new mutation campaign.
+
+Source and controlled caller results address the MD-P4 reporting
+finding in AUD20. The Windows build owner still needs the admitted
+resource compiler and linker with SDK and original configuration,
+warm and clean rebuilds and actual artifact observations. Use a fresh
+service source checkpoint before linking. Preserve MD-P5, installed
+service, signing and release gates. No runtime Garde, dependency,
+wire schema, unsafe code or numerical algorithm changed. The 90%
+security-primitive coverage and 95% per-critical-file mutation
+requirements remain open on the current candidate. No new fuzz,
+sanitizer, physical timing or package credit. Keep OD-10 formal
+work after V1. P2 remains gated on W11-W05 and OPEN-4 through the
+original Core commit. Preserve all §7 holds and the historical
+unsuccessful caller attempt.
+
+For signed base 26c63ebd, GitHub reported repository security,
+Rust correctness and [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/49121472688)
+successful at this checkpoint. PR41 skipped. The general analysis
+was still running. No hosted result transfers to the C44 change.

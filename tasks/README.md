@@ -216,7 +216,10 @@ records the separate Domain compiler result and remaining actor and
 channel prerequisites.
 The [AUD20 follow-up](windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
 separates the standalone metadata and historical fixture repairs from
-the incomplete build caller and its private compiler experiment.
+the excluded build caller and its private compiler experiment.
+The [C44 caller](windows11-integration.md#c44-bind-generated-metadata-to-the-resource-build--13-december-2026)
+binds the full payload inventory to both resource inputs and preserves
+failed publication and check outcomes through read-only recovery.
 The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 tracks input and output cleanup failures and the actual process exit
 after report loss.

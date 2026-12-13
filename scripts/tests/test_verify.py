@@ -2635,6 +2635,356 @@ class MsixCalendarSourceControls(unittest.TestCase):
         self.assertEqual(VERIFY.windows_ui_source_identity(self.source), original)
 
 
+class WindowsMetadataRecoveryTests(unittest.TestCase):
+    """Exercise the Windows build caller with real CLI bytes and controlled link tools."""
+
+    def alter_coverage(self, tree: Path, fault: str) -> None:
+        """Keep the receipt consistent with a wrong payload, leaving the real CLI report intact."""
+        path: Path = tree / "field-coverage.json"
+        coverage: dict = json.loads(path.read_bytes())
+        pending: dict[str, dict] = {row["key"]: row for row in coverage["pending"]}
+        support: dict = pending["project.urls.support"]
+        privacy: dict = pending["project.urls.privacy"]
+        if fault in ("coverage-source", "coverage-reason"):
+            field: str = fault.removeprefix("coverage-")
+            self.assertNotEqual(support[field], privacy[field])
+            support[field], privacy[field] = privacy[field], support[field]
+        elif fault == "coverage-omitted":
+            coverage["pending"].remove(support)
+        else:
+            self.assertEqual(fault, "coverage-native")
+            self.assertEqual(coverage["native_readback"], "not-run")
+            coverage["native_readback"] = "passed"
+        raw: bytes = (json.dumps(coverage, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode()
+        path.write_bytes(raw)
+        receipt_path: Path = tree / "receipt.json"
+        receipt: dict = json.loads(receipt_path.read_bytes())
+        entry, = [row for row in receipt["files"] if row["path"] == path.name]
+        entry.update({"bytes": len(raw), "sha256": digest(raw)})
+        receipt_path.write_bytes((json.dumps(receipt, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode())
+
+    def exercise(self, fault: str) -> None:
+        """Observe each handoff after the real product cleanup stack unwinds."""
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root: Path = Path(temporary.name)
+        inventory: Path = root / "inventory"
+        inventory.touch()
+        args: argparse.Namespace = argparse.Namespace(
+            lane="windows", scratch_root=root, vendor_dir=root, toolchain_dir=root,
+            xwin_inventory=inventory, xwin_config=inventory, output_dir=None)
+        names: tuple[str, ...] = (
+            "Cargo.toml", "Cargo.lock", "deny.toml", ".config/nextest.toml",
+            "crates/nevrotick-ui/Cargo.toml", "crates/nevrotick-engine/Cargo.toml",
+            *VERIFY.CHECKER_FILES, *VERIFY.UI_TEXT_CHECKER_FILES, *VERIFY.UI_NATIVE_INPUT_CHECKER_FILES)
+        inputs: Path = ROOT
+        if fault in ("utf8-source", "utf8-reason", "coverage-source", "coverage-reason"):
+            inputs = root / "admitted"
+            for name in set((*names, *VERIFY.WINDOWS_PE_INPUT_FILES, *VERIFY.WINDOWS_UI_INPUT_FILES)):
+                (inputs / name).parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(ROOT / name, inputs / name)
+            product: Path = inputs / "metadata/product.toml"
+            lines: list[str] = product.read_text(encoding="utf-8").splitlines(keepends=True)
+            index, = [i for i, line in enumerate(lines) if line.startswith('"project.urls.support"')]
+            field: str = fault.split("-")[1]
+            original: str = tomllib.loads(lines[index])["project.urls.support"][field]
+            updated: str = "docs/étude.md" if field == "source" else "À vérifier."
+            lines[index] = lines[index].replace(f'{field} = "{original}"', f'{field} = "{updated}"')
+            self.assertEqual(tomllib.loads(lines[index])["project.urls.support"][field], updated)
+            product.write_text("".join(lines), encoding="utf-8")
+        authored: dict = tomllib.loads((inputs / "metadata/product.toml").read_text(encoding="utf-8"))
+        identity: dict[str, str] = {name: digest((inputs / name).read_bytes()) for name in names}
+        healthy: bool = fault in ("healthy", "utf8-source", "utf8-reason")
+        links: list[tuple[str, list[str]]] = [
+            (label, command) for label, command in VERIFY.commands("windows", schema_version=3)
+            if label in ("windows-link", "windows-engine-link")]
+        self.assertEqual([label for label, _ in links], ["windows-link", "windows-engine-link"])
+        report: dict = {}
+        expectation: dict = {}
+        generated: dict[str, bytes] = {}
+        launches: list[str] = []
+        compilers: list[str] = []
+        locations: list[Path] = []
+        mkdtemp = tempfile.mkdtemp
+        real_run = VERIFY.ENV.run
+
+        def private_directory(*args, **kwargs) -> str:
+            """Confine this case's retained version directory, including negative controls."""
+            if kwargs.get("prefix") == "nevrotick-versioninfo-":
+                kwargs["dir"] = root
+            return mkdtemp(*args, **kwargs)
+
+        def snapshot(tree: Path) -> dict[str, bytes]:
+            return {str(path.relative_to(tree)): path.read_bytes() for path in tree.rglob("*") if path.is_file()}
+
+        def inspect_generation(tree: Path) -> None:
+            """Compare the pre-publication expectation to the actual files before any fault."""
+            files: dict[str, bytes] = snapshot(tree)
+            self.assertEqual(len(files), 14)
+            inventory_rows: list[dict] = [
+                {"path": name, "bytes": len(data), "sha256": digest(data)}
+                for name, data in sorted(files.items()) if name != "receipt.json"]
+            self.assertEqual(json.loads(files["receipt.json"])["files"], inventory_rows)
+            coverage: dict = json.loads(files["field-coverage.json"])
+            support, = [row for row in coverage["pending"] if row["key"] == "project.urls.support"]
+            for field in ("source", "reason"):
+                self.assertEqual(support[field], authored["fields"]["project.urls.support"][field])
+            self.assertEqual(expectation, {
+                "pending_count": len(authored["pending"]),
+                "field_count": len(authored["fields"]),
+                "file_count": len(files),
+                "unresolved_field_count": len(coverage["pending"]) + len(coverage["unobserved_derived"]),
+                "files_sha256": digest(json.dumps(inventory_rows, sort_keys=True, separators=(",", ":")).encode()),
+            })
+            if fault.startswith("coverage-"):
+                self.alter_coverage(tree, fault)
+                files = snapshot(tree)
+            generated.update(files)
+
+        def dispatch(invocation: list[str], **options) -> dict:
+            """Run the actual metadata entry point, then vary one observed result or effect."""
+            label, source = invocation[:2]
+            result: dict = {"command": invocation, "exit_code": 0, "failure": None, "output": ""}
+            if label == "windows-metadata-expectation" or label.startswith("ui-metadata-"):
+                self.assertIs(options["stdout_only"], True)
+                self.assertEqual(options["max_output"], 1024)
+                command: list[str] = invocation[invocation.index("--") + 1:]
+                if label == "windows-metadata-expectation":
+                    self.assertEqual((expectation, launches), ({}, []))
+                    self.assertEqual(command, ["python3", "-I", "-B", "scripts/windows_versioninfo_expectation.py",
+                                               "generation"])
+                    self.assertEqual(invocation[2:4], ["--remount-ro", "/work"])
+                    result = real_run(command, cwd=Path(source), timeout=10, max_output=1024, stdout_only=True)
+                    self.assertEqual((result["exit_code"], result["failure"]), (0, None))
+                    self.assertTrue(result["output"].endswith("\n"))
+                    expectation.update(json.loads(result["output"]))
+                    if fault == "expectation-short":
+                        result["output"] = result["output"][:-1]
+                    return result
+                self.assertTrue(expectation)
+                self.assertEqual(command[:4], ["python3", "-I", "-B", "metadata/pipeline/__main__.py"])
+                operation: str = command[4]
+                self.assertEqual(operation, "generate" if label == "ui-metadata-generate" else "check")
+                launches.append(label)
+                pos: int = invocation.index("/metadata-output")
+                parent: Path = Path(invocation[pos - 1])
+                self.assertEqual(invocation[pos - 2], "--bind" if operation == "generate" else "--ro-bind")
+                self.assertEqual(command[-2:], ["--output", "/metadata-output/tree"])
+                tree: Path = parent / "tree"
+                if operation == "generate":
+                    locations.append(parent)
+                    if fault == "precommit":
+                        return {**result, "exit_code": 1}
+                else:
+                    self.assertEqual(locations, [parent])
+                if fault == "reap" and operation == "check":
+                    raise subprocess.TimeoutExpired(["PRIVATE-INVALID-REPORT"], 5)
+                result = real_run([*command[:-1], str(tree)], cwd=Path(source), timeout=10,
+                                  max_output=1024, stdout_only=True)
+                refused: bool = fault.startswith("coverage-") and operation == "check"
+                self.assertEqual((result["exit_code"], result["failure"]), (1 if refused else 0, None))
+                if operation == "generate":
+                    inspect_generation(tree)
+                if fault == "check-timeout" and len(launches) == 2:
+                    self.assertEqual(label, "ui-metadata-check")
+                    raise subprocess.TimeoutExpired(["PRIVATE-INVALID-REPORT"], 5)
+                out: str = result["output"]
+                if fault == "crossed-counts" or (fault == operation + "-wrong-count" and len(launches) <= 2):
+                    out = out.replace('"file_count": 14', '"file_count": 13')
+                if len(launches) == 1:
+                    if fault in ("uncertain", "double", "lost", "unexpected", "reap"):
+                        return {**result, "exit_code": {"lost": 4, "unexpected": 17}.get(fault, 3),
+                                "output": "PRIVATE-INVALID-REPORT"}
+                    if fault == "wrong-status":
+                        out = out.replace("generated-source", "checked-source")
+                    if fault == "wrong-unresolved":
+                        wrong: dict = json.loads(out)
+                        wrong["unresolved_field_count"] += 1
+                        out = json.dumps(wrong, sort_keys=True) + "\n"
+                    if fault == "duplicate":
+                        out = '{"statu\\u0073": "checked-source", ' + out[1:]
+                    if fault == "boolean":
+                        out = out.replace('"file_count": 14', '"file_count": true')
+                    if fault == "extra":
+                        out = out[:-2] + ', "spare": 0}\n'
+                if (fault == "check-lost" and len(launches) == 2) or (fault == "double" and operation == "check"):
+                    return {**result, "exit_code": 1, "output": "PRIVATE-INVALID-REPORT"}
+                if fault == operation + "-short" and len(launches) <= 2:
+                    out = out[:-2]
+                if fault == "no-newline" and operation == "generate":
+                    out = out[:-1]
+                return {**result, "output": out}
+            if label in ("windows-pe-controls", "ui-versioninfo-controls"):
+                result["output"] = "Ran 1 test in 0.001s\n\nOK\n"
+            if label.endswith("-versioninfo-expectation"):
+                result["output"] = "{}"
+                role: str = label.split("-")[0]
+                if role == "ui" and fault == "receipt-drift":
+                    (locations[0] / "tree/receipt.json").write_bytes(b"changed after check")
+                if fault == role + "-drift":
+                    (locations[0] / "tree/rc" / (role + ".rc")).write_bytes(b"changed after check")
+            if label.endswith("-versioninfo-compile"):
+                role = label.split("-")[0]
+                compilers.append(role)
+                mount: int = invocation.index("/metadata-input/version.rc")
+                self.assertEqual(invocation[mount - 2], "--ro-bind")
+                self.assertEqual(invocation[-1], "/metadata-input/version.rc")
+                mounted: bytes = Path(invocation[mount - 1]).read_bytes()
+                self.assertEqual(mounted, generated[f"rc/{role}.rc"])
+                binary: str = authored["components"][role]["binary_name"]
+                self.assertIn(f'VALUE "OriginalFilename", "{binary}.exe\\0"'.encode(), mounted)
+                compiled: Path = Path(invocation[invocation.index("/metadata-build") - 1])
+                (compiled / "version.res").write_bytes(b"simulated")
+            return result
+
+        def boundary(_tools, _work, source, _vendor, command, *_args, label, **_kwargs) -> list[str]:
+            return [label, str(source), "--", *command]
+
+        class ReachedInspection(Exception):
+            """Stop after the two observed role effects, before unrelated package checks."""
+
+        tool: dict = {"selected": (inventory, "fixture")}
+        with patch.object(VERIFY, "admit_product", return_value=({"schema_version": 3}, identity)), \
+                patch.object(VERIFY, "admit_vendor", return_value={}), \
+                patch.object(VERIFY, "admit_tools", return_value={}), \
+                patch.object(VERIFY, "admit_windows_ui_tools", return_value=tool), \
+                patch.object(VERIFY, "prepare_windows_link", return_value=None), \
+                patch.object(VERIFY, "windows_tool_mounts", return_value=()), \
+                patch.object(VERIFY, "commands", return_value=links), \
+                patch.object(VERIFY, "native_input_control_commands", return_value=[]), \
+                patch.object(VERIFY, "text_contract_commands", return_value=[]), \
+                patch.object(VERIFY, "check_msix_calendar_generation"), patch.object(VERIFY, "boundary_control"), \
+                patch.object(VERIFY, "read_windows_versioninfo", return_value={}), \
+                patch.object(VERIFY, "inspect_windows_msix", side_effect=ReachedInspection), \
+                patch.object(VERIFY, "sandbox", side_effect=boundary), \
+                patch.object(VERIFY.ENV, "run", side_effect=dispatch), \
+                patch.object(tempfile, "mkdtemp", side_effect=private_directory), \
+                redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()) as stderr:
+            with self.assertRaises(ReachedInspection if healthy else VERIFY.ENV.Incomplete) as caught:
+                VERIFY.execute(inputs, args, report)
+        self.assertEqual(compilers, ["ui", "observe"] if healthy else
+                         ["ui"] if fault == "observe-drift" else [])
+        diagnostic: str = str(caught.exception) + json.dumps(report) + stdout.getvalue() + stderr.getvalue()
+        self.assertNotIn("PRIVATE-INVALID-REPORT", diagnostic)
+        self.assertTrue(expectation)
+        if fault == "expectation-short":
+            self.assertEqual(launches, [])
+            self.assertNotIn("recovery_id", report.get("windows_metadata", {}))
+            self.assertFalse(list(root.glob("nevrotick-versioninfo-*")))
+            return
+        self.assertEqual(launches.count("ui-metadata-generate"), 1)
+        metadata: dict = report["windows_metadata"]
+        if fault == "precommit":
+            self.assertEqual(launches, ["ui-metadata-generate"])
+            self.assertEqual(metadata["first_check"], "not-run")
+            self.assertFalse(locations[0].exists())
+        elif healthy or fault.endswith("-drift"):
+            self.assertEqual(launches, ["ui-metadata-generate", "ui-metadata-check"])
+            self.assertEqual(metadata["publication"], "acknowledged")
+            self.assertEqual(metadata["first_check"], "passed")
+            self.assertEqual(metadata["readback"], "passed")
+            self.assertFalse(locations[0].exists())
+            for role in compilers:
+                receipt: dict = report[f"{role}_versioninfo"]
+                self.assertEqual(receipt["generation_sha256"], digest(generated["receipt.json"]))
+                self.assertEqual(receipt["rc_sha256"], digest(generated[f"rc/{role}.rc"]))
+        else:
+            first_failed: bool = fault.startswith("check-")
+            expected_lanes: list[str] = ["ui-metadata-generate"]
+            if first_failed:
+                expected_lanes.append("ui-metadata-check")
+            self.assertEqual(launches, [*expected_lanes, "ui-metadata-reconcile"])
+            self.assertEqual(metadata["recovery_id"], locations[0].parent.name)
+            self.assertEqual(metadata["first_check"], "failed" if first_failed else "not-run")
+            checks: list[dict] = [row for row in report["lanes"] if row["lane"] == "ui-metadata-check"]
+            self.assertEqual(len(checks), int(first_failed))
+            if fault == "check-timeout":
+                self.assertIsNone(checks[0]["exit_code"])
+                self.assertIsInstance(checks[0]["failure"], str)
+                self.assertTrue(checks[0]["failure"].strip())
+            if first_failed:
+                self.assertEqual(metadata["publication"], "acknowledged")
+                self.assertNotIn("PASSED: ui-metadata-check\n", stdout.getvalue())
+            else:
+                self.assertEqual(metadata["publication"], {
+                    "uncertain": "uncertain", "double": "uncertain", "reap": "uncertain",
+                    "lost": "acknowledged-report-lost"}.get(fault, "unknown"))
+                self.assertNotIn("PASSED: ui-metadata-generate", stdout.getvalue())
+            failed: bool = fault in ("double", "crossed-counts", "reap") or fault.startswith("coverage-")
+            self.assertEqual(metadata["readback"], "failed" if failed else "passed")
+            self.assertEqual(snapshot(locations[0] / "tree"), generated)
+            self.assertEqual(locations[0].parent.stat().st_mode & 0o777, 0o700)
+            self.assertNotIn(str(locations[0].parent), diagnostic)
+
+    def test_both_roles_share_one_acknowledged_generation(self) -> None:
+        self.exercise("healthy")
+
+    def test_ordinary_protected_json_keeps_its_text_profile(self) -> None:
+        spec = importlib.util.spec_from_file_location("coverage_json", ROOT / "scripts/protected_json.py")
+        reader = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(reader)
+        self.assertEqual(reader.read(b'{"reason":"Pending."}'), {"reason": "Pending."})
+        for raw in ('{"reason":"À vérifier."}', '{"source":"docs/étude.md"}', '{"owner":"À vérifier."}',
+                    '{"reason":"Pending.","reason":"Pending."}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                reader.read(raw.encode())
+
+    def test_review_admitted_utf8_field_reason(self) -> None:
+        self.exercise("utf8-reason")
+
+    def test_review_admitted_utf8_field_source(self) -> None:
+        self.exercise("utf8-source")
+
+    def test_altered_coverage_with_consistent_receipt_fails_before_first_check(self) -> None:
+        for fault in ("coverage-source", "coverage-reason", "coverage-omitted", "coverage-native"):
+            with self.subTest(fault=fault):
+                self.exercise(fault)
+
+    def test_truncated_expectation_stops_before_publication(self) -> None:
+        self.exercise("expectation-short")
+
+    def test_lost_first_check_survives_successful_reconciliation(self) -> None:
+        self.exercise("check-timeout")
+
+    def test_review_reconciliation_process_failure_preserves_outcome(self) -> None:
+        self.exercise("reap")
+
+    def test_review_secondary_cleanup_and_receipt_failure_preserve_recovery(self) -> None:
+        def cleanup_fault(_root, _args, report: dict) -> None:
+            report["windows_metadata"] = {"publication": "uncertain", "first_check": "not-run", "readback": "failed",
+                                          "recovery_id": "nevrotick-versioninfo-held"}
+            raise OSError("PRIVATE-CLEANUP-DETAIL")
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(VERIFY, "execute", cleanup_fault), \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as error:
+            destination: Path = Path(directory) / "missing" / "private.json"
+            self.assertEqual(VERIFY.main(["--lane", "windows", "--vendor-dir", directory,
+                                          "--json", str(destination)]), 1)
+            diagnostic: str = error.getvalue()
+            for text in ("uncertain", "reconciliation failed", "nevrotick-versioninfo-held",
+                         "OSError", "External JSON receipt failed"):
+                self.assertIn(text, diagnostic)
+            self.assertNotIn("PRIVATE-CLEANUP-DETAIL", diagnostic)
+            self.assertNotIn(directory, diagnostic)
+
+    def test_publication_or_report_failure_never_reaches_compilation(self) -> None:
+        for fault in ("precommit", "uncertain", "lost", "unexpected", "check-lost", "double"):
+            with self.subTest(fault=fault):
+                self.exercise(fault)
+
+    def test_exit_zero_still_requires_both_exact_metadata_reports(self) -> None:
+        for fault in ("generate-short", "check-short", "no-newline", "generate-wrong-count",
+                      "check-wrong-count", "crossed-counts", "wrong-status", "wrong-unresolved",
+                      "boolean", "extra", "duplicate"):
+            with self.subTest(fault=fault):
+                self.exercise(fault)
+
+    def test_each_role_uses_its_original_checked_input(self) -> None:
+        for role in ("ui", "observe", "receipt"):
+            with self.subTest(role=role):
+                self.exercise(role + "-drift")
+
+
 class DirectMsixSourceInspectionTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="direct-msix-inspection-control-")
