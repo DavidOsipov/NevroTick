@@ -14,8 +14,9 @@ use time_domain::{
 
 use super::super::datagram::ProtectedHistory;
 use super::{
-    FixtureLeapWarning, GuardedReceiving, ManagedProtectedHistory, ProtectedReceiptAdmission,
-    ReceivedOrdinaryReceipt, peer_timestamp_refusal, source_scale_refusal,
+    FixtureLeapWarning, GuardedReceiving, JoinedRead, ManagedProtectedHistory,
+    ProtectedReceiptAdmission, ReceivedOrdinaryReceipt, ReceivingDecision, ReceivingGuards,
+    peer_timestamp_refusal, source_scale_refusal,
 };
 use crate::{SoftwareClock, SourceConfigurationSnapshot};
 
@@ -150,28 +151,21 @@ impl FixtureMapping {
 
     /// Evaluate the original exchange at the current receiving time under its original lease.
     /// Check every original capture edge and the final reading before error, age or leap use.
-    fn evaluate(
-        &self,
-        original: &ManagedProtectedHistory,
-        now: Instant,
-    ) -> ProtectedReceiptAdmission {
+    fn evaluate(&self, read: &JoinedRead) -> ProtectedReceiptAdmission {
+        let original: &ManagedProtectedHistory = &read.history;
         if !original.configuration().same_configuration(&self.source) {
             return ProtectedReceiptAdmission::ForeignMapping;
         }
         let history: &ProtectedHistory = original.history();
         let captures: [SoftwareClock; 3] = history.captures();
-        if !covers_captures(&self.validity, &captures) || !self.validity.contains(&now) {
+        if !covers_captures(&self.validity, &captures) || !self.validity.contains(&read.observed_at)
+        {
             return ProtectedReceiptAdmission::MappingValidity;
         }
         if self.uncertainty > self.uncertainty_limit {
             return ProtectedReceiptAdmission::MappingUncertainty;
         }
-        let acceptance: Instant = history.receipt().accepted_at();
-        if now < acceptance
-            || now
-                .checked_duration_since(acceptance)
-                .is_none_or(|age: Duration| age > self.age_limit)
-        {
+        if read.since_acceptance > self.age_limit {
             return ProtectedReceiptAdmission::ReceiptAge;
         }
         if self.leap.is_some()
@@ -244,12 +238,20 @@ struct FixtureMappingState {
     mapping: Option<FixtureMapping>,
 }
 
+/// A controlled issuer action outside the per-receipt locks. It receives
+/// neither the pending history nor a way to supply the receiving decision.
+type BeforeReceipt = Box<dyn Fn(&FixtureMappingOwner) + Send + Sync>;
+
 /// The actual issuing and withdrawing owner for joined source controls.
 pub(in super::super) struct FixtureMappingOwner {
     /// Carries current validity through each receiving transfer.
     state: Mutex<FixtureMappingState>,
+    /// Schedule a change before Stop, policy and mapping custody.
+    before_receipt: Option<BeforeReceipt>,
     /// Observe custody only after the actual consumer admits the original history.
     receiving_probe: Option<Box<dyn Fn() + Send + Sync>>,
+    /// Separate controlled two-row decision, never a second per-packet handoff.
+    pair_probe: Option<Box<dyn Fn(ProtectedReceiptAdmission) + Send + Sync>>,
 }
 
 impl FixtureMappingOwner {
@@ -260,8 +262,20 @@ impl FixtureMappingOwner {
                 revision: Some(revision),
                 mapping: Some(mapping),
             }),
+            before_receipt: None,
             receiving_probe: None,
+            pair_probe: None,
         }
+    }
+
+    /// Bind the issuer schedule before acquisition. Each visit must be
+    /// nonblocking because the joined receiver still owns power observation.
+    pub(in super::super) fn with_before_receipt(
+        mut self,
+        action: impl Fn(&Self) + Send + Sync + 'static,
+    ) -> Self {
+        self.before_receipt = Some(Box::new(action));
+        self
     }
 
     /// Inspect the real receiving gates without supplying a decision or history.
@@ -270,6 +284,16 @@ impl FixtureMappingOwner {
         probe: impl Fn() + Send + Sync + 'static,
     ) -> Self {
         self.receiving_probe = Some(Box::new(probe));
+        self
+    }
+
+    /// Observe only the disposition of two originals at the second guarded read.
+    /// A failed prerequisite leaves the observer without a successful pair.
+    pub(in super::super) fn with_pair_probe(
+        mut self,
+        probe: impl Fn(ProtectedReceiptAdmission) + Send + Sync + 'static,
+    ) -> Self {
+        self.pair_probe = Some(Box::new(probe));
         self
     }
 
@@ -315,10 +339,19 @@ pub(super) struct FixtureMappingLease {
 }
 
 impl FixtureMappingLease {
+    /// Visit this lease's original issuer before entering the per-leg gates.
+    /// The lease keeps its original revision even if the issuer replaces it.
+    pub(super) fn before_receipt(&self) {
+        if let Some(action) = &self.owner.before_receipt {
+            action(&self.owner);
+        }
+    }
+
     /// Consume the exact history under this issuer's gate and the caller's live gates.
     pub(super) fn receive(
         &self,
         receiving: &mut GuardedReceiving<'_>,
+        guards: &ReceivingGuards<'_>,
         history: Arc<ManagedProtectedHistory>,
     ) -> ReceivedOrdinaryReceipt {
         let Ok(state): Result<
@@ -333,17 +366,43 @@ impl FixtureMappingLease {
         if let Some(probe) = &self.owner.receiving_probe {
             probe();
         }
-        let admission: ProtectedReceiptAdmission = if state.revision == Some(self.revision) {
-            match &state.mapping {
-                Some(mapping) => match receiving.receiving_time(&history) {
-                    Ok(now) => mapping.evaluate(&history, now),
-                    Err(refusal) => refusal,
-                },
-                None => ProtectedReceiptAdmission::MappingWithdrawn,
-            }
-        } else {
-            ProtectedReceiptAdmission::MappingWithdrawn
+        let Some(mapping): Option<&FixtureMapping> = state
+            .mapping
+            .as_ref()
+            .filter(|_| state.revision == Some(self.revision))
+        else {
+            return ReceivedOrdinaryReceipt::with_admission(
+                history,
+                ProtectedReceiptAdmission::MappingWithdrawn,
+            );
         };
-        ReceivedOrdinaryReceipt::with_admission(history, admission)
+        let read: JoinedRead = match receiving.read_original(history) {
+            Ok(read) => read,
+            Err((history, refusal)) => {
+                return ReceivedOrdinaryReceipt::with_admission(history, refusal);
+            }
+        };
+        let admission: ProtectedReceiptAdmission = mapping.evaluate(&read);
+        if let Some(probe) = &self.owner.pair_probe {
+            if let Some(first) = receiving.retained.take() {
+                // The second leg still owns Stop, policy and the original mapping
+                // revision. A later refusal cannot rewrite either leg's history.
+                let decision: ProtectedReceiptAdmission =
+                    if admission != ProtectedReceiptAdmission::FixtureHandoff {
+                        admission
+                    } else if let Err(refusal) = receiving.context.check_current(guards, &first) {
+                        refusal
+                    } else {
+                        match JoinedRead::at(first, read.observed_at) {
+                            Ok(retained) => mapping.evaluate(&retained),
+                            Err((_, refusal)) => refusal,
+                        }
+                    };
+                probe(decision);
+            } else if admission == ProtectedReceiptAdmission::FixtureHandoff {
+                receiving.retained = Some(Arc::clone(&read.history));
+            }
+        }
+        read.finish(ReceivingDecision::Complete(admission))
     }
 }

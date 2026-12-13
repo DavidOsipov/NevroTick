@@ -55,6 +55,9 @@ mod private_clock_wire;
 mod scm_access_probe;
 #[cfg(all(windows, test))]
 mod scm_observation_tests;
+#[cfg(test)]
+#[forbid(unsafe_code)]
+mod scm_prestart_row;
 #[cfg(any(windows, test))]
 #[forbid(unsafe_code)]
 mod startup;

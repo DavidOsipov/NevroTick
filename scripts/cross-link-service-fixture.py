@@ -92,8 +92,8 @@ METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
 # readback, clock revision, direct correlated-expiry, completed split reply
 # and the running accept's original wake source.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "db56c65436ebe4fcda5b61510b0e54a03276405c73f67602919a7d03c37a3e1d",
-    "platform-test": "2851c9cb6d14e700d3d8e19308a5da98fe93b092c56125d82a9317e2e324b6bb",
+    "fixture-test": "aa667932dc0615c7116ee68307a1505f21c8a69526ca23281b79718a70e94a8d",
+    "platform-test": "59effe24d574c1969994f4eedc966638468203f29a40b25594d6703827a10969",
     "platform-doc": "bdfc7a1395a1518479d5c02ecd61e096b3d4c4673edc94f9b2a7088c3fac4678",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
 }

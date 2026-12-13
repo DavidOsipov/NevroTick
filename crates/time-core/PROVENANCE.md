@@ -143,6 +143,110 @@ This is implementation/provenance preparation. Actual compiler, behavior,
 external-contract, coverage and mutation results belong to the existing S1.3
 task against their executed candidate. Formal work remains post-V1.
 
+## Retained decision rows — 13 December 2026
+
+The search in `src/conditioned_fit.rs` adapts the
+[earlier residuals and stopping test](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L271-L296).
+The [source statistics caller](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/sourcestats.c#L521-L564)
+uses only current rows for the weights. The original GPL-2.0-only
+notices in the search owner and [ledger](../../tasks/s0.1-chrony-ledger.json)
+apply. The Rust adaptation uses at most 64 combined rows and a
+checked, current-only conditioning chart. Earlier observations may
+have larger normalized coordinates. They can affect the decision
+and hence the chosen start, but contribute no fitted terms or
+quality statistics. The [history controls](../../tasks/engine-transport-pilot.md#retained-observations-in-conditioned-history--13-december-2026)
+exercise numerical preparation. A live history update still needs
+its own transaction and authority.
+
+## Conditioned suffix selection — 13 December 2026
+
+The batch selector in `src/conditioned_fit.rs` adapts the
+[search and terminal statistics](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L249-L316)
+of Chrony 4.9. The [ledger](../../tasks/s0.1-chrony-ledger.json)
+records the retained statements, hashes and GPL-2.0-only notices.
+The source preserves the Curnow and Lichvar notices.
+
+Use a single current population with no earlier runs-only samples.
+Each attempted suffix must complete the existing enclosed fit,
+including SSE and unit lifting, before testing its residuals. Chrony
+delays SSE until after the search. Only the final line supplies
+the residual scale and both coefficient errors. The caller supplies
+an effective floor and retains responsibility for configuration,
+warmup and history. The [controls](../../tasks/engine-transport-pilot.md#select-a-suffix-of-the-original-conditioned-observations--13-december-2026)
+distinguish a strict pass from a minimum fallback. No skew policy,
+variance normalization by total weight or live pruning is ported here.
+
+## Residual runs on a conditioned fit — 13 December 2026
+
+The operation in `src/conditioned_fit.rs` adapts the
+[decision window and fit recount](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L271-L289)
+of Chrony 4.9. It shares the existing
+[threshold and strict-sign rules](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L153-L192)
+in `src/regression/runs.rs` through an internal re-export from
+`src/regression.rs`. The [port ledger](../../tasks/s0.1-chrony-ledger.json)
+records the Curnow and Lichvar notices and GPL-2.0-only origin.
+The modified source retains its original notices.
+
+For one already fitted suffix, the full parent limits how many
+earlier observations can enter the decision. Reuse the original
+line and the unweighted, separately rounded residual expression
+from pass five. A computed zero starts a run with either neighbor.
+The [independent controls](../../tasks/engine-transport-pilot.md#residual-runs-on-one-original-conditioned-fit--13-december-2026)
+include a case where the exact and rounded residuals give different
+counts. Arithmetic error bounds still refer to the exact target.
+This port supplies no minimum rule, iterative refit, pruning policy,
+additional historical points or claim of upstream binary parity.
+
+## Original conditioned coefficient errors — 13 December 2026
+
+The standard-error operation on the residual scale in
+`src/conditioned_fit.rs` adapts Chrony 4.9
+[`RGR_FindBestRegression` lines 309–311](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L309-L311).
+The [port ledger](../../tasks/s0.1-chrony-ledger.json) keeps the
+hash and GPL-2.0-only provenance. The file retains the original
+Curnow and Lichvar notices and the modification notice.
+
+Chrony computes both coefficient errors from one selected line.
+Here the exact newest phase stays separate. The Rust fit retains
+its normalized time geometry. Reconstruct the centered time sum
+in seconds squared and the mean in seconds with the parent's
+time scale. Both errors are unchanged by a common sign reversal.
+Use the fitted residual scale before any population-to-weight
+normalization. The additional directed square root bounds in
+`src/conditioned_fit/arithmetic.rs` are original Rust code.
+The [contract and controls](../../tasks/engine-transport-pilot.md#coefficient-standard-errors-on-the-original-conditioned-suffix--13-december-2026)
+distinguish arithmetic error, the coefficient statistics and
+physical uncertainty. This does not select a suffix, apply skew
+policy or establish a confidence level or upstream bit parity.
+
+## Same-fit conditioned residual scale — 13 December 2026
+
+The new operation in `src/conditioned_fit.rs` adapts Chrony 4.9
+[`RGR_FindBestRegression` lines 302–308 and 315](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L302-L315).
+The [port record](../../tasks/s0.1-chrony-ledger.json) retains file
+identities. The GPL-2.0-only notice by Richard P. Curnow (1997–2003)
+and Miroslav Lichvar (2011, 2016–2017) remains in that file.
+The original implementation of the checked interval bridge in
+`src/conditioned_fit/arithmetic.rs` uses the existing Rust arithmetic.
+Corresponding-source and build obligations remain.
+
+[`SST_DoNewRegression`](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/sourcestats.c#L505-L578)
+prepares divisors over the full population. Upstream runs can use
+earlier observations. The statistic divides the fitted suffix sum
+by its own count minus two. This follow-up to N2a takes the existing
+positive-behind fit and lifted weighted sum directly. Squaring removes
+a common sign reversal. Refitting a sliced population can change
+its divisors. Neither a new fit nor auxiliary runs are needed.
+
+The result carries the original fit and checked numerical bounds.
+The caller can still use the fit when this separate operation fails.
+The additional upstream data variance normalization, statistical
+standard errors, skew and history pruning are outside this operation.
+The pinned unit test checked coefficient behavior. The new scale
+controls use independent exact and rounded numerical facts. The last
+reviewed upstream change to regress.c, 342b588e3b, has identical file
+bytes to the pin. No upstream executable or test was imported or run.
+
 ## N2a conditioned fitting authoring — 7 November 2026
 
 The independently reviewed N2a contract in
@@ -1151,3 +1255,20 @@ S1.3 task's “Automatic selector contract candidate — 5 December 2026” chec
 Source authoring supplies no compiler, metric, native or phase qualification;
 results must name their actual candidate and environment. Formal work remains
 post-V1.
+
+## Exclusive conditioned history append — 13 December 2026
+
+David Osipov with AI assistance adapted the chronological append and
+pruning decisions from Chrony 4.9
+[sourcestats.c](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/sourcestats.c#L270-L329),
+lines 270–329 and 556–598, in `src/conditioned_fit/history.rs`.
+The [ledger](../../tasks/s0.1-chrony-ledger.json) pins the original
+bytes and notices. Preserve the GPL-2.0-only grant and disclaimer.
+
+The 64 combined slots hold exact original rows. Incoming order and
+identity are checked before replacement. The history owner stages the
+newest row, uses the existing quality, fitting and selection routines
+once per operation, and publishes only on explicit commit. Refusal
+leaves the prior state intact. Supplied phase already has the Core
+sign. No upstream reset, delay transformation, skew clamp, eligibility
+or native clock behavior is implied.

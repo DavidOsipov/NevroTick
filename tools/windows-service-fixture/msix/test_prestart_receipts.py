@@ -7,8 +7,8 @@ import unittest
 from uuid import UUID
 
 from prestart_receipts import (
-    Capture, DeploymentObservation, DeploymentRun, Member, PrestartProbe, ReceiptRefused, Run,
-    ScmTypeSample, join_prestart, read_deployment, read_prestart,
+    Capture, DeploymentObservation, DeploymentRun, Member, PrestartObservation, PrestartProbe, ReceiptRefused, Run,
+    PrivilegeObservation, PrivilegeProfile, ScmTypeSample, join_prestart, read_deployment, read_prestart,
 )
 
 
@@ -17,6 +17,10 @@ BROKER = "NevroTick-Lab-S02-Broker"
 READ = "scm_observation_tests::native_installed_roles_prestart_observation"
 ACCESS = "scm_access_probe::windows::native_installed_roles_prestart_access"
 ORDINARY = "scm_access_probe::windows::native_standard_user_prestart_change_config_refused"
+EXPECTED_PRIVILEGES: tuple[PrivilegeObservation, PrivilegeObservation] = (
+    PrivilegeObservation(None, PrivilegeProfile.ABSENT),
+    PrivilegeObservation(14, PrivilegeProfile.MISMATCH),
+)
 
 
 def libtest(test, lines):
@@ -46,10 +50,12 @@ class PrestartReceiptTests(unittest.TestCase):
         self.role_rows = [
             f"scm-prestart {ENGINE} configured-type=528 start=4 error=1 before-type=528 before-state=1 "
             "after-type=528 after-state=1 sid-type=0 path-units=Some(135) account-units=Some(24) "
-            "privilege-units=None security-control=32772 owner-bytes=12 dacl=present dacl-bytes=140",
+            "privilege-units=None privilege-profile=absent "
+            "security-control=32772 owner-bytes=12 dacl=present dacl-bytes=140",
             f"scm-prestart {BROKER} configured-type=528 start=4 error=1 before-type=16 before-state=1 "
             "after-type=16 after-state=1 sid-type=0 path-units=Some(135) account-units=Some(24) "
-            "privilege-units=Some(14) security-control=32768 owner-bytes=12 dacl=absent dacl-bytes=0",
+            "privilege-units=Some(14) privilege-profile=mismatch "
+            "security-control=32768 owner-bytes=12 dacl=absent dacl-bytes=0",
             "scm-prestart observed-rows=2",
         ]
         self.access_rows = [*self.role_rows, "scm-prestart-access invoking-pid=303"]
@@ -57,10 +63,12 @@ class PrestartReceiptTests(unittest.TestCase):
             for mask in ("0x4", "0x1", "0x20000", "0x2", "0x10", "0x20"):
                 self.access_rows.append(f"scm-prestart-access {role} mask={mask} opened-and-closed")
         self.access_rows.append("scm-prestart-access observed-rows=12")
-        self.standard_rows = [
+        self.standard_rows: list[str] = [
             "scm-prestart-standard-user invoking-pid=404",
-            f"scm-prestart-standard-user {ENGINE} status-opened-and-closed configuration-denied code=5",
-            f"scm-prestart-standard-user {BROKER} status-opened-and-closed configuration-denied code=5",
+            f"scm-prestart-standard-user {ENGINE} status-type=528 "
+            "status-opened-and-closed configuration-denied code=5",
+            f"scm-prestart-standard-user {BROKER} status-type=16 "
+            "status-opened-and-closed configuration-denied code=5",
             "scm-prestart-standard-user observed-rows=2",
         ]
         self.identity = self.capture(101, self.run.deployment_actor, "4" * 64, self.identity_bytes())
@@ -79,11 +87,25 @@ class PrestartReceiptTests(unittest.TestCase):
                          access=self.access, standard=self.standard)
         return join_prestart(**(arguments | override))
 
-    def test_joins_exact_observations_without_normalizing_raw_service_types(self):
-        result = self.join()
+    def test_joins_exact_observations_without_normalizing_raw_service_types(self) -> None:
+        result: PrestartObservation = self.join()
         self.assertEqual(result.run_id, self.run.id)
         self.assertEqual(result.signed_package_sha256, "1" * 64)
         self.assertEqual(result.service_types, ((528, 528, 528), (528, 16, 16)))
+        self.assertEqual(result.privileges, EXPECTED_PRIVILEGES)
+        # The offline join preserves a changed status but requires the final sample in the Standard row.
+        for status in (0, 4294967295):
+            with self.subTest(engine_after=status):
+                row: str = self.role_rows[0].replace("after-type=528", f"after-type={status}")
+                observation: Capture = replace(self.observation, stdout=libtest(READ, [row, *self.role_rows[1:]]))
+                access: Capture = replace(self.access, stdout=libtest(ACCESS, [row, *self.access_rows[1:]]))
+                with self.assertRaisesRegex(ReceiptRefused, "standard-user access or denial rows differ"):
+                    self.join(observation=observation, access=access)
+                standard: Capture = replace(self.standard, stdout=self.standard.stdout.replace(
+                    b"status-type=528", f"status-type={status}".encode("ascii"),
+                ))
+                joined: PrestartObservation = self.join(observation=observation, access=access, standard=standard)
+                self.assertEqual(joined.service_types, ((528, 528, status), (528, 16, 16)))
 
     def test_malformed_private_identity_bytes_stay_out_of_receipt_exception_chains(self) -> None:
         raw: bytes
@@ -116,7 +138,9 @@ class PrestartReceiptTests(unittest.TestCase):
             return captures[probe]
 
         result: DeploymentObservation = read_deployment(run, collect, baseline)
-        self.assertEqual(result, DeploymentObservation(self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16))))
+        self.assertEqual(result, DeploymentObservation(
+            self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), EXPECTED_PRIVILEGES,
+        ))
         self.assertEqual(order, [PrestartProbe.IDENTITY, PrestartProbe.OBSERVATION])
 
         order.clear()
@@ -214,21 +238,36 @@ class PrestartReceiptTests(unittest.TestCase):
                 self.join(observation=replace(self.observation, stdout=libtest(READ, wrong)))
         self.join()
 
-    def test_access_requires_original_observation_order_and_closes(self):
+    def test_access_requires_original_observation_order_and_closes(self) -> None:
         for index, mutated in (
             (0, self.role_rows[0].replace("sid-type=0", "sid-type=1")),
             (4, self.access_rows[5]),
             (5, self.access_rows[5].replace("opened-and-closed", "close-failed")),
             (16, "scm-prestart-access observed-rows=11"),
         ):
-            wrong = self.access_rows.copy()
+            wrong: list[str] = self.access_rows.copy()
             wrong[index] = mutated
             with self.subTest(index=index), self.assertRaisesRegex(ReceiptRefused, "access rows differ"):
                 self.join(access=replace(self.access, stdout=libtest(ACCESS, wrong)))
-        wrong = self.standard_rows.copy()
-        wrong[2] = wrong[2].replace("code=5", "code=1060")
-        with self.assertRaisesRegex(ReceiptRefused, "standard-user access or denial"):
-            self.join(standard=replace(self.standard, stdout=libtest(ORDINARY, wrong)))
+        pid, engine, broker, count = self.standard_rows
+        for first, second in (
+            (engine, broker.replace("code=5", "code=1060")),
+            (engine.replace("status-opened-and-closed", "close-failed"), broker),
+            (broker, engine),
+            (engine, engine),
+            (engine.replace(" status-type=528", ""), broker.replace(" status-type=16", "")),
+            (engine, broker.replace(" status-type=16", "")),
+            (engine.replace("status-type=528", "status-type=0528"), broker),
+            (engine, broker.replace("status-type=16", "status-type=16 status-type=16")),
+            (engine, broker.replace("status-type=16", "status-type=4294967296")),
+            (engine, broker.replace("status-type=16", "status-type=private-marker")),
+        ):
+            with self.subTest(first=first, second=second):
+                output: bytes = libtest(ORDINARY, [pid, first, second, count])
+                with self.assertRaises(ReceiptRefused) as caught:
+                    self.join(standard=replace(self.standard, stdout=output))
+                self.assertEqual(str(caught.exception), "standard-user access or denial rows differ")
+                self.assertIsNone(caught.exception.__context__)
         self.join()
 
     def test_agreeing_impossible_descriptor_projections_refuse(self):
@@ -259,9 +298,9 @@ class PrestartReceiptTests(unittest.TestCase):
         for before, after in (
             ("path-units=Some(135)", "path-units=Some(4064)"),
             ("account-units=Some(24)", "account-units=Some(4064)"),
-            ("privilege-units=None", "privilege-units=Some(0)"),
-            ("privilege-units=None", "privilege-units=Some(2)"),
-            ("privilege-units=None", "privilege-units=Some(4093)"),
+            ("privilege-units=None privilege-profile=absent", "privilege-units=Some(0) privilege-profile=empty"),
+            ("privilege-units=None privilege-profile=absent", "privilege-units=Some(2) privilege-profile=mismatch"),
+            ("privilege-units=None privilege-profile=absent", "privilege-units=Some(4093) privilege-profile=mismatch"),
         ):
             with self.subTest(field=after), self.assertRaisesRegex(ReceiptRefused, "invalid SCM"):
                 self.join_with_engine_extent(before, after)
@@ -273,10 +312,10 @@ class PrestartReceiptTests(unittest.TestCase):
             ("path-units=Some(135)", "path-units=Some(4063)"),
             ("account-units=Some(24)", "account-units=Some(0)"),
             ("account-units=Some(24)", "account-units=Some(4063)"),
-            ("privilege-units=None", "privilege-units=Some(1)"),
-            ("privilege-units=None", "privilege-units=Some(3)"),
-            ("privilege-units=None", "privilege-units=Some(4091)"),
-            ("privilege-units=None", "privilege-units=Some(4092)"),
+            ("privilege-units=None privilege-profile=absent", "privilege-units=Some(1) privilege-profile=empty"),
+            ("privilege-units=None privilege-profile=absent", "privilege-units=Some(3) privilege-profile=mismatch"),
+            ("privilege-units=None privilege-profile=absent", "privilege-units=Some(4091) privilege-profile=mismatch"),
+            ("privilege-units=None privilege-profile=absent", "privilege-units=Some(4092) privilege-profile=mismatch"),
         ):
             with self.subTest(field=after):
                 self.assertEqual(self.join_with_engine_extent(before, after).service_types,

@@ -3588,7 +3588,9 @@ def equivalence_source_bytes(name: str) -> bytes:
     Both setups verify each retained source against its review hash before
     admission. Other inputs keep their existing checkout or fixture owners.
     """
+    # The four-review owner independently supplies its earlier regression root.
     retained: dict[str, str] = {
+        "crates/time-core/src/regression.rs": "regression-79a86b00.rs.txt",
         "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs": "phase_plan-06e86faf.rs.txt",
         "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs": "automatic-541bab83.rs.txt",
         "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs": "step-48121db9.rs.txt",
@@ -6137,6 +6139,23 @@ class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
                     self.assertFalse(self.common.phase_step_equivalences_valid(changed))
                     with self.assertRaisesRegex(self.common.Incomplete, "closed current-source reviews"):
                         self.admit(changed)
+
+    def test_live_regression_cannot_inherit_retained_equivalences(self) -> None:
+        """Changing only the candidate labels cannot transfer the old dependency review."""
+        name: str = "crates/time-core/src/regression.rs"
+        target: Path = self.root / name
+        live: bytes = (ROOT / name).read_bytes()
+        self.assertNotEqual(target.read_bytes(), live)
+        self.assertEqual(self.admit(self.policy), self.policy["mutation_equivalences"])
+        target.write_bytes(live)
+        changed: dict = copy.deepcopy(self.policy)
+        candidate: str = self.common.canonical_sha256(self.identity())
+        changed["candidate_sha256"] = candidate
+        for entry in changed["mutation_equivalences"]:
+            entry["candidate_sha256"] = candidate
+        self.assertTrue(self.common.phase_step_equivalences_valid(changed))
+        with self.assertRaisesRegex(self.common.Incomplete, "dependency differs from its current product bytes"):
+            self.admit(changed)
 
     def test_changed_product_source_or_dependency_cannot_be_rebound_into_approval(self) -> None:
         subjects: set[str] = {item["mutant"]["file"] for item in self.specimens.values()}

@@ -180,6 +180,17 @@ pub(super) fn point_neg(value: f64) -> Result<f64, ArithmeticError> {
     checked_point(-checked_point(value)?)
 }
 
+/// Round the real nonnegative square root once and canonicalize zero.
+/// # Errors
+/// Refuse nonfinite values or a negative argument before returning a point.
+pub(super) fn point_sqrt(value: f64) -> Result<f64, ArithmeticError> {
+    let value: f64 = checked_point(value)?;
+    if value < 0.0 {
+        return Err(ArithmeticError::InvalidInterval);
+    }
+    checked_point(value.sqrt())
+}
+
 /// Decide finite canonical endpoints in closed ascending order.
 fn valid_interval(endpoints: [f64; 2]) -> bool {
     let [lower, upper] = endpoints;
@@ -420,6 +431,22 @@ impl Interval {
         Self::new(lower, upper)
     }
 
+    /// Enclose the monotone square root independently of the fitted point.
+    ///
+    /// Binary64 sqrt rounds the real root. One neighbor on each outside
+    /// suffices. Positive finite inputs have normal roots, even at bit one.
+    /// Preserve an exact zero endpoint without widening across the origin.
+    /// # Errors
+    /// Reject any negative part or failed point or interval admission.
+    pub(super) fn sqrt(self) -> Result<Self, ArithmeticError> {
+        let lower: f64 = point_sqrt(self.lower)?;
+        let upper: f64 = point_sqrt(self.upper)?;
+        Self::new(
+            if lower == 0.0 { 0.0 } else { lower.next_down() },
+            if upper == 0.0 { 0.0 } else { upper.next_up() },
+        )
+    }
+
     /// Exactly negate checked endpoints and reverse their order, preserving zero.
     /// # Errors
     /// Preserve mandatory transformed scalar/interval validation failure.
@@ -521,6 +548,13 @@ impl ScalarEnclosure {
         publish_scalar(ScalarCandidate {
             values: [point, lower, upper, left.max(right)],
         })
+    }
+
+    /// Revalidate the two stored endpoints without symmetrizing an asymmetric hull.
+    /// # Errors
+    /// Refuse invalid bounds. The immutable scalar and its point remain unchanged.
+    pub(super) fn hull(self) -> Result<Interval, ArithmeticError> {
+        Interval::new(self.lower, self.upper)
     }
 
     /// Return the unchanged computed point, retaining no authority beyond arithmetic.

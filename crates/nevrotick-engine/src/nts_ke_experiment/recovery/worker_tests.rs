@@ -3046,6 +3046,10 @@ enum PairResumeDelivery {
     BetweenJobs,
     /// Deliver after the worker records the operation, before it retires.
     BeforeWorkerRetirement,
+    /// Resume after the first receiving gate opens, before its binding detaches.
+    AfterFirstReads,
+    /// Resume at the equivalent boundary for the second binding.
+    AfterSecondReads,
     /// Deliver inside the presentation reader after the joined take.
     #[cfg(windows)]
     DuringClosingRead,
@@ -3194,6 +3198,16 @@ fn pair_retirement_hooks(
     delivery: PairResumeDelivery,
 ) -> Result<Hooks, SubmitError> {
     let mut hooks: Hooks = Hooks::none();
+    if matches!(
+        (index, delivery),
+        (0, PairResumeDelivery::AfterFirstReads) | (1, PairResumeDelivery::AfterSecondReads)
+    ) {
+        observer
+            .and_then(Weak::upgrade)
+            .ok_or(SubmitError::Control)?
+            .schedule_receiving_resume()
+            .map_err(|_| SubmitError::Control)?;
+    }
     if index == 0 && matches!(delivery, PairResumeDelivery::BeforeWorkerRetirement) {
         let target: Arc<PowerTarget> = observer
             .and_then(Weak::upgrade)
@@ -3465,13 +3479,23 @@ fn assert_pair_timing_observations(
         ProtectedTimingObservationRefusal,
     >; 3] = script.timing;
     let expected: Result<(), ProtectedTimingObservationRefusal> = match resume_delivery {
-        PairResumeDelivery::None | PairResumeDelivery::BetweenJobs => first_timing,
-        PairResumeDelivery::BeforeWorkerRetirement | PairResumeDelivery::DuringClosingRead => {
+        PairResumeDelivery::None
+        | PairResumeDelivery::BetweenJobs
+        | PairResumeDelivery::AfterSecondReads => first_timing,
+        PairResumeDelivery::BeforeWorkerRetirement
+        | PairResumeDelivery::DuringClosingRead
+        | PairResumeDelivery::AfterFirstReads => {
             Err(ProtectedTimingObservationRefusal::PowerInvalidated)
         }
     };
     assert_eq!(pair.first().check_timing_observations(), expected);
-    assert_eq!(second.check_timing_observations(), second_timing);
+    let expected_second: Result<(), ProtectedTimingObservationRefusal> =
+        if matches!(resume_delivery, PairResumeDelivery::AfterSecondReads) {
+            Err(ProtectedTimingObservationRefusal::PowerInvalidated)
+        } else {
+            second_timing
+        };
+    assert_eq!(second.check_timing_observations(), expected_second);
     assert_eq!(pair.clock_observations_between_jobs(), Some(between_timing));
     assert_eq!(reads, 4);
     assert_joined_clock_reads(pair.first(), [first_open, first_close]);
@@ -3602,7 +3626,8 @@ fn assert_pair_native_captures(
 /// # Errors
 /// Preserve a missing report, peer failure or inconsistent receipt.
 /// # Panics
-/// Fail if original work, identity, chronology or the scope of power delivery differs.
+/// Fail if original work, identity, chronology or the scope of power delivery differs,
+/// including the availability of individual and combined receive ages.
 #[cfg(any(windows, target_os = "linux"))]
 fn assert_pair_loopback_reports(
     pair: &ManagedProtectedPairReport,
@@ -3621,13 +3646,21 @@ fn assert_pair_loopback_reports(
         .map_err(|_| Failure::Control)?;
     let clean: ManagedPowerObservation = ManagedPowerObservation::NoEventObserved;
     let invalid: ManagedPowerObservation = ManagedPowerObservation::Invalidated;
-    let [first_power, idle_power]: [ManagedPowerObservation; 2] = match resume_delivery {
-        PairResumeDelivery::None => [clean, clean],
-        PairResumeDelivery::BetweenJobs => [clean, invalid],
-        PairResumeDelivery::BeforeWorkerRetirement => [invalid, clean],
-        #[cfg(windows)]
-        PairResumeDelivery::DuringClosingRead => [invalid, clean],
-    };
+    let [first_power, idle_power, second_power]: [ManagedPowerObservation; 3] =
+        match resume_delivery {
+            PairResumeDelivery::None => [clean, clean, clean],
+            PairResumeDelivery::BetweenJobs => [clean, invalid, clean],
+            PairResumeDelivery::BeforeWorkerRetirement | PairResumeDelivery::AfterFirstReads => {
+                [invalid, clean, clean]
+            }
+            PairResumeDelivery::AfterSecondReads => [clean, clean, invalid],
+            #[cfg(windows)]
+            PairResumeDelivery::DuringClosingRead => [invalid, clean, clean],
+        };
+    let after_reads: bool = matches!(
+        resume_delivery,
+        PairResumeDelivery::AfterFirstReads | PairResumeDelivery::AfterSecondReads
+    );
     assert_eq!(pair.power_observation_between_jobs(), Some(idle_power));
     #[cfg(windows)]
     let [first_admission, second_admission]: [ProtectedReceiptAdmission; 2] = {
@@ -3655,7 +3688,7 @@ fn assert_pair_loopback_reports(
             second,
             second_peer,
             second_expected,
-            ManagedPowerObservation::NoEventObserved,
+            second_power,
             second_admission,
         ),
     ] {
@@ -3664,6 +3697,7 @@ fn assert_pair_loopback_reports(
         assert_pair_loopback_report(report, expected, cutoff, observed)?;
         assert_eq!(report.power_observation(), Some(power));
         let receiving: ProtectedReceiptAdmission = match power {
+            ManagedPowerObservation::Invalidated if after_reads => admission,
             ManagedPowerObservation::NoEventObserved => admission,
             ManagedPowerObservation::Invalidated => ProtectedReceiptAdmission::PowerInvalidated,
             ManagedPowerObservation::Unavailable => return Err(Failure::Control),
@@ -3689,9 +3723,49 @@ fn assert_pair_loopback_reports(
         clock_script,
     );
     assert_pair_invocation_order(first, second, configurations)?;
+    assert_pair_power_ages(pair, second, first_power, idle_power, after_reads);
     assert_pair_nominal_references(pair, second)
 }
 
+/// Compare the joined ages with the scripted delivery and preserve each
+/// unaffected job's own observations, even when the observer close failed.
+/// # Panics
+/// Fail if invalidation crosses a job boundary or permits a combined age.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_power_ages(
+    pair: &ManagedProtectedPairReport,
+    second: &ManagedProtectedReport,
+    first_power: ManagedPowerObservation,
+    idle_power: ManagedPowerObservation,
+    after_reads: bool,
+) {
+    let first_ages: Option<[Duration; 2]> = pair.first().receive_ages_at_terminal_join();
+    let second_ages: Option<[Duration; 2]> = second.receive_ages_at_terminal_join();
+    assert_eq!(
+        first_ages.is_some(),
+        after_reads || first_power == ManagedPowerObservation::NoEventObserved
+    );
+    assert!(second_ages.is_some());
+    let ages: Option<[[Duration; 2]; 2]> = pair.receive_ages_at_pair_join();
+    if idle_power == ManagedPowerObservation::Invalidated {
+        assert!(
+            ages.is_none(),
+            "idle power invalidation must withhold pair ages"
+        );
+    } else if after_reads || first_power == ManagedPowerObservation::Invalidated {
+        assert!(
+            ages.is_none(),
+            "late power invalidation must withhold pair ages"
+        );
+    } else {
+        assert!(
+            ages.is_some_and(|[_, later]| Some(later) == second_ages),
+            "a clean reissue must preserve the second job's terminal ages"
+        );
+    }
+}
+
+/// Compare clean retirement with a resume after each job's guarded reads.
 /// Retain one provider, observer and configuration across both loopback jobs.
 /// # Errors
 /// Preserve admission, worker result and independent peer refusal.
@@ -3701,17 +3775,24 @@ fn assert_pair_loopback_reports(
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn managed_pair_reuses_provider_across_two_joined_loopback_jobs() -> Result<(), Failure> {
-    static SLOT: WorkerSlot = WorkerSlot::new();
-    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
-    assert_managed_pair_reissue(
-        &SLOT,
-        &ADMISSION,
-        PairConfigurations::Shared,
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    for ((slot, admission), delivery) in SLOTS.iter().zip(&ADMISSIONS).zip([
         PairResumeDelivery::None,
-        |_| Ok(()),
-        #[cfg(windows)]
-        PairClockCase::Native(None),
-    )
+        PairResumeDelivery::AfterFirstReads,
+        PairResumeDelivery::AfterSecondReads,
+    ]) {
+        assert_managed_pair_reissue(
+            slot,
+            admission,
+            PairConfigurations::Shared,
+            delivery,
+            |_| Ok(()),
+            #[cfg(windows)]
+            PairClockCase::Native(None),
+        )?;
+    }
+    Ok(())
 }
 
 /// Deliver automatic resume after the first terminal commit and before its join.
@@ -4219,11 +4300,15 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
 fn assert_unjoined_pair_observations(report: &ManagedProtectedPairReport) {
     assert_eq!(report.power_observation_between_jobs(), None);
     assert!(matches!(report.nominal_references(), Ok(None)));
+    assert!(
+        report.receive_ages_at_pair_join().is_none(),
+        "an incomplete join must withhold pair ages"
+    );
     #[cfg(windows)]
     assert_eq!(report.clock_observations_between_jobs(), None);
 }
 
-/// Select the first job's two controlled observations after its actual terminal commit.
+/// Select controlled receiving reads relative to each job's actual terminal commit.
 #[cfg(any(windows, target_os = "linux"))]
 #[derive(Clone, Copy)]
 enum PairReadSequence {
@@ -4231,8 +4316,10 @@ enum PairReadSequence {
     Forward,
     /// The second observation reverses without erasing the higher first observation.
     Reversed,
-    /// The final observation reaches the first receiver's shorter deadline.
-    AtExpiry,
+    /// The first job's final observation reaches its shorter deadline.
+    FirstAtExpiry,
+    /// The first job advances normally, then the second terminal read reaches expiry.
+    SecondAtExpiry,
 }
 
 /// Select which snapshot the second job presents after an equal-valued replacement.
@@ -4260,15 +4347,32 @@ impl PairReplacementRevision {
             // Isolate the commit bound even when both receiving reads precede it.
             Self::AtCommit(Less) => ([-1, -1], None),
             Self::AtCommit(Equal | Greater) => ([0, 0], None),
-            Self::AtReceivingRead(PairReadSequence::Forward, _) => ([1, 2], None),
+            Self::AtReceivingRead(
+                PairReadSequence::Forward | PairReadSequence::SecondAtExpiry,
+                _,
+            ) => ([1, 2], None),
             Self::AtReceivingRead(PairReadSequence::Reversed, _) => ([2, 1], None),
-            Self::AtReceivingRead(PairReadSequence::AtExpiry, _) => ([1, 2], Some(2)),
+            Self::AtReceivingRead(PairReadSequence::FirstAtExpiry, _) => ([1, 2], Some(2)),
         };
         Some(Arc::new(PairReceivingClock {
             offsets_ns,
             expires_after_ns,
             reads: [const { OnceLock::new() }; 2],
         }))
+    }
+
+    /// Issue an independent two-read script for the replacement job alone.
+    /// Only the selected expiry shortens this job's window at its terminal read.
+    fn second_receiving_clock(self) -> Arc<PairReceivingClock> {
+        let expires: bool = matches!(
+            self,
+            Self::AtReceivingRead(PairReadSequence::SecondAtExpiry, _)
+        );
+        Arc::new(PairReceivingClock {
+            offsets_ns: [5, 11],
+            expires_after_ns: expires.then_some(11),
+            reads: [const { OnceLock::new() }; 2],
+        })
     }
 
     /// Select the expected peer and submission count independently of the actual readings.
@@ -4322,22 +4426,27 @@ fn managed_pair_refuses_second_origin_one_tick_before_joined_read() -> Result<()
     )
 }
 
-/// A timely second origin equal to the latest receiving read remains usable.
+/// A second origin equal to the latest receiving read remains usable. Only
+/// the timely second terminal read can supply ages for the whole pair.
 /// # Errors
 /// Preserve the actual preparation, loopback or collection refusal.
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn managed_pair_accepts_second_origin_at_joined_read() -> Result<(), Failure> {
-    static SLOT: WorkerSlot = WorkerSlot::new();
-    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
-    assert_pair_replacement_revision(
-        &SLOT,
-        &ADMISSION,
-        PairReplacementRevision::AtReceivingRead(
-            PairReadSequence::Forward,
-            std::cmp::Ordering::Equal,
-        ),
-    )
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    for ((slot, admission), sequence) in SLOTS
+        .iter()
+        .zip(&ADMISSIONS)
+        .zip([PairReadSequence::Forward, PairReadSequence::SecondAtExpiry])
+    {
+        assert_pair_replacement_revision(
+            slot,
+            admission,
+            PairReplacementRevision::AtReceivingRead(sequence, std::cmp::Ordering::Equal),
+        )?;
+    }
+    Ok(())
 }
 
 /// A second origin just after receiving retains the shared cutoff and provider.
@@ -4377,7 +4486,7 @@ fn managed_pair_uses_greatest_joined_read_after_regression() -> Result<(), Failu
 fn managed_pair_keeps_expired_joined_read_before_shared_cutoff() -> Result<(), Failure> {
     static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
     static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    assert_refused_pair_read(PairReadSequence::AtExpiry, &SLOTS, &ADMISSIONS)
+    assert_refused_pair_read(PairReadSequence::FirstAtExpiry, &SLOTS, &ADMISSIONS)
 }
 
 /// Require a refused receiving read to preserve the boundary and permit equality.
@@ -4458,7 +4567,10 @@ fn pair_fixture_origin(
             } else {
                 commit
             };
-            assert_eq!([first, second], [expected; 2]);
+            assert!(
+                [first, second] == [expected; 2],
+                "first-job reads must match the selected commit boundary"
+            );
             assert_eq!(deadline_refused, order == Less);
             (commit, order)
         }
@@ -4470,13 +4582,21 @@ fn pair_fixture_origin(
                 .checked_add(Duration::from_nanos(2))
                 .ok_or(Failure::Control)?;
             let expected: [Instant; 2] = match sequence {
-                PairReadSequence::Forward | PairReadSequence::AtExpiry => [earlier, later],
+                PairReadSequence::Forward
+                | PairReadSequence::FirstAtExpiry
+                | PairReadSequence::SecondAtExpiry => [earlier, later],
                 PairReadSequence::Reversed => [later, earlier],
             };
-            assert_eq!([first, second], expected);
+            assert!(
+                [first, second] == expected,
+                "first-job reads must follow the selected script"
+            );
             assert_eq!(
                 deadline_refused,
-                !matches!(sequence, PairReadSequence::Forward)
+                matches!(
+                    sequence,
+                    PairReadSequence::Reversed | PairReadSequence::FirstAtExpiry
+                )
             );
             (later, order)
         }
@@ -4548,6 +4668,7 @@ fn assert_pair_replacement_revision(
         pair_loopback_peers(&mut authority, PairConfigurations::Shared)?;
     let mut config: Config = pair_loopback_config(&authority, &first.expected)?;
     let clock: Option<Arc<PairReceivingClock>> = revision.receiving_clock();
+    let second_clock: Arc<PairReceivingClock> = revision.second_receiving_clock();
     config.fixture_pair_clock = clock.as_ref().map(Arc::clone);
     let first_lifetime: Weak<()> = Arc::downgrade(&config.lifetime);
     let observer: OnceCell<Weak<PowerTarget>> = OnceCell::new();
@@ -4582,6 +4703,7 @@ fn assert_pair_replacement_revision(
                 origin = pair_fixture_origin(revision, terminal, clock.as_deref(), cutoff)
                     .map_err(pair_preparation_refusal)?;
                 config.fixture_origin = origin;
+                config.fixture_pair_clock = Some(Arc::clone(&second_clock));
                 Ok(config)
             },
             cutoff,
@@ -4626,6 +4748,7 @@ fn assert_pair_replacement_revision(
             second_peer,
             origin,
             revision,
+            &second_clock,
         )?;
         assert_loopback_custody(
             slot,
@@ -4640,7 +4763,7 @@ fn assert_pair_replacement_revision(
 /// # Errors
 /// Preserve incomplete peer or report custody as a fixture refusal.
 /// # Panics
-/// Fail if the second outcome drifts from the selected policy revision.
+/// Fail if the second outcome or its processing reads drift from the selected case.
 #[cfg(any(windows, target_os = "linux"))]
 fn assert_pair_replacement_outcome(
     pair: &ManagedProtectedPairReport,
@@ -4649,6 +4772,7 @@ fn assert_pair_replacement_outcome(
     peer: Option<PairPeerJoin<'_>>,
     origin: Option<Instant>,
     revision: PairReplacementRevision,
+    second_clock: &PairReceivingClock,
 ) -> Result<(), Failure> {
     let outcome: Result<&ManagedProtectedReport, &SourceProtectedProbeFailure> =
         pair.second().ok_or(Failure::Control)?;
@@ -4671,12 +4795,17 @@ fn assert_pair_replacement_outcome(
         let report: &ManagedProtectedReport = outcome.map_err(|_| Failure::Control)?;
         assert_pair_loopback_report(report, replacement, cutoff, observations)?;
         assert_pair_nominal_references(pair, report)?;
+        assert_pair_replacement_ages(pair, report, revision, second_clock)?;
         if let Some(start) = origin {
             let first: &crate::ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
-            assert_eq!(first.component_authentication_bracket(), Some([start; 2]));
+            assert!(
+                first.component_authentication_bracket() == Some([start; 2]),
+                "replacement authentication must retain the selected origin"
+            );
             assert!(start <= first.application_clock_captures()[0].monotonic());
         }
     } else {
+        assert!(second_clock.reads.iter().all(|read| read.get().is_none()));
         let refused: &SourceProtectedProbeFailure = outcome.err().ok_or(Failure::Control)?;
         if origin.is_some() {
             assert_eq!(refused.labels(), ("currentness", "control"));
@@ -4688,6 +4817,100 @@ fn assert_pair_replacement_outcome(
         }
         assert_unjoined_pair_observations(pair);
     }
+    Ok(())
+}
+
+/// Reconstruct the replacement job's recorded terminal read from each raw
+/// receive tail and its corresponding age, without consulting a live clock.
+/// # Errors
+/// Refuse a missing script observation or incomplete ordinary history.
+/// # Panics
+/// Fail if a refused read supplies ages, an earlier age is reused or a leg is crossed.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_replacement_ages(
+    pair: &ManagedProtectedPairReport,
+    second: &ManagedProtectedReport,
+    revision: PairReplacementRevision,
+    clock: &PairReceivingClock,
+) -> Result<(), Failure> {
+    let [Some(&initial), Some(&closing)] = clock.reads.each_ref().map(OnceLock::get) else {
+        return Err(Failure::Control);
+    };
+    let crate::ManagedProtectedTerminal::Ordinary(terminal) = second.terminal() else {
+        return Err(Failure::Control);
+    };
+    let commit: Instant = terminal.committed_at();
+    assert!(
+        commit.checked_add(Duration::from_nanos(5)) == Some(initial)
+            && commit.checked_add(Duration::from_nanos(11)) == Some(closing),
+        "both replacement reads must follow the second terminal commit"
+    );
+    let first_refused: bool = matches!(
+        revision,
+        PairReplacementRevision::AtReceivingRead(
+            PairReadSequence::Reversed | PairReadSequence::FirstAtExpiry,
+            _
+        )
+    );
+    let second_expired: bool = matches!(
+        revision,
+        PairReplacementRevision::AtReceivingRead(PairReadSequence::SecondAtExpiry, _)
+    );
+    assert_eq!(
+        terminal.admission() == ProtectedReceiptAdmission::Deadline,
+        second_expired
+    );
+    assert_eq!(terminal.age_at_join().is_none(), second_expired);
+    let opening: &crate::ManagedProtectedReceipt = second.first().ok_or(Failure::Control)?;
+    let [_, _, opening_capture]: [SoftwareClock; 3] = opening.application_clock_captures();
+    assert!(
+        opening
+            .age_at_join()
+            .and_then(|age: Duration| opening_capture.monotonic_after().checked_add(age))
+            == Some(initial),
+        "the replacement's first read must stay timely even at terminal expiry"
+    );
+    let prior: Option<[Duration; 2]> = pair.first().receive_ages_at_terminal_join();
+    assert_eq!(prior.is_none(), first_refused);
+    assert_eq!(
+        second.receive_ages_at_terminal_join().is_none(),
+        second_expired
+    );
+    let ages: Option<[[Duration; 2]; 2]> = pair.receive_ages_at_pair_join();
+    if first_refused || second_expired {
+        assert!(
+            ages.is_none(),
+            "a refused terminal read must withhold pair ages"
+        );
+        return Ok(());
+    }
+    assert!(
+        ages.is_some(),
+        "a timely replacement must report all four receive ages"
+    );
+    let rows: [[Duration; 2]; 2] = ages.ok_or(Failure::Control)?;
+    for (report, [first_age, successor_age]) in [pair.first(), second].into_iter().zip(rows) {
+        let first: &crate::ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+        let crate::ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
+            return Err(Failure::Control);
+        };
+        for (receipt, age) in [(first, first_age), (successor, successor_age)] {
+            let [_, _, receive]: [SoftwareClock; 3] = receipt.application_clock_captures();
+            assert!(
+                receive.monotonic_after().checked_add(age) == Some(closing),
+                "pair ages must reach the second guarded terminal read"
+            );
+        }
+    }
+    // The scripted 11 ns ensure distinct endpoints even at coarse host resolution.
+    let previous: [Duration; 2] = prior.ok_or(Failure::Control)?;
+    assert!(
+        rows[0]
+            .into_iter()
+            .zip(previous)
+            .all(|(age, old)| age > old),
+        "both first-job ages must advance through replacement"
+    );
     Ok(())
 }
 
@@ -8117,6 +8340,8 @@ fn managed_joined_quality_keeps_each_leg_on_its_own_era() -> Result<(), Failure>
                 .terminal_quality(&assumptions)
                 .ok_or(Failure::Control)?
                 .map_err(|_| Failure::Control)?;
+            assert_eq!(quality.nominal_phase(), measurement.nominal_phase());
+            assert_eq!(quality.acquisition_age(), measurement.acquisition_age());
             assert_joined_quality(
                 &quality,
                 terminal,

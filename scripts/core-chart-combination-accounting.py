@@ -646,7 +646,7 @@ DELEGATE_FLOORS: dict[str, dict[str, dict[str, int]]] = {'adaptive_work': {'adap
                    'adaptive_stage_init_slots_upper': {'adaptive_appends': 64},
                    'adaptive_stage_retained_copies_upper': {'adaptive_appends': 63},
                    'adaptive_compaction_copies_upper': {'adaptive_appends': 63},
-                   'adaptive_array_transfer_slots_upper': {'adaptive_appends': 256},
+                   'adaptive_array_transfer_slots_upper': {'adaptive_appends': 384},
                    'adaptive_complete_context_checks_upper': {'adaptive_appends': 64},
                    'adaptive_complete_order_checks_upper': {'adaptive_appends': 63}},
  'projection_work': {'charged_fit_work_upper': {'appends': 1},

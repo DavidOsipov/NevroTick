@@ -455,7 +455,7 @@ def leap_contract_examples():
         "let answer = knowledge.interpret(dates, scope)?; "
         "let _ = (&records, history_before, expiry, continuous, identity, dates, scope, &knowledge, answer);"
     )
-    marker = "legal-leap-contracts:checked-history-and-whole-interval"
+    marker = "legal-leap-contracts:checked-history-day-end-and-month-boundary"
     legal = (
         "assert_eq!(knowledge.records(), &[(2_272_060_800, 10)]); "
         "assert_eq!(knowledge.history_before().ntp_seconds(), 2_272_060_802); "
@@ -471,6 +471,19 @@ def leap_contract_examples():
         "assert_eq!(answer.offset(), LeapOffsetKnowledge::Known(10)); "
         "assert_eq!(answer.events(), LeapEventKnowledge::NoEvents); "
         "assert_eq!(answer.known_transition_count(), 0); "
+        "assert!(!answer.crosses_leap_boundary()); "
+        "assert_eq!(answer.first_uncovered_month_boundary(), None); "
+        "assert_eq!(knowledge.event_at_day_end(dates, scope)?, LeapAtDayEnd::NoEvent); "
+        # 1 April 1974 UTC. A possible leap at the opening instant does not
+        # separate two instants in the interval. Moving back one Q32 tick does.
+        "let tick = 2_342_995_200_i128 << 32; "
+        "let sparse = LeapDataIdentity::new(2, [3; 32], [4; 32])?; "
+        "let uncertain = LeapKnowledge::new(&records, history_before, None, None, sparse)?; "
+        "let interval = LeapDateScope::new(EraWindow::new(tick - 1, tick)?)?; "
+        "for (start, crossing) in [(tick, false), (tick - 1, true)] { "
+        "let result = uncertain.interpret(EraWindow::new(start, tick)?, interval)?; "
+        "assert_eq!(result.first_uncovered_month_boundary().map(UtcCoordinateQ32::ticks), Some(tick)); "
+        "assert_eq!(result.crosses_leap_boundary(), crossing); } "
         "let bundled = bundled_leap_knowledge()?; "
         "assert_eq!(bundled.records().last(), Some(&(3_692_217_600, 37))); "
         'println!("' + marker + '");'
@@ -499,6 +512,15 @@ def leap_contract_examples():
         examples[name + "_from"] = {
             "statement": f"let _: {typename} = {raw}.into();",
             "code": "E0277", "tokens": [literal_type, "From"]}
+    examples["leap_crossing_mutation"] = {
+        "statement": "let mut value = answer; value.crosses_leap_boundary = true;",
+        "code": "E0616", "tokens": ["private", "crosses_leap_boundary"]}
+    examples["leap_uncovered_mutation"] = {
+        "statement": "let mut value = answer; value.first_uncovered_month_boundary = Some(dates.earliest());",
+        "code": "E0616", "tokens": ["private", "first_uncovered_month_boundary"]}
+    examples["leap_day_end_scope"] = {
+        "statement": "let _ = knowledge.event_at_day_end(dates, dates);",
+        "code": "E0308", "tokens": ["LeapDateScope", "EraWindow"]}
     examples["leap_metadata_units"] = {
         "statement": "let _ = LeapKnowledge::new(&records, expiry, None, None, identity);",
         "code": "E0308", "tokens": ["LeapHistoryBefore", "LeapFutureExpiry"]}
@@ -520,9 +542,10 @@ def copy_contract_dependencies(session, artifact, *, cargo_output):
         session, cargo_output, {"libtime_domain.rlib": artifact})
 
 
-def contracts(session, policy, report):
+def contracts(session, policy, report, *, deadline: float | None = None):
     """Build the real dependency-bearing library, then inspect external compiler causes."""
-    deadline = time.monotonic() + policy["contracts_wall_seconds"]
+    if deadline is None:
+        deadline = time.monotonic() + policy["contracts_wall_seconds"]
     run = session.run
     output = run("contract-library", [str(session.stable / "bin/cargo"), "build", "--package", "time-domain",
                  "--frozen", "--jobs", str(policy["jobs"]), "--lib", "--message-format=json"], COMMON.remaining_timeout(deadline, 120))
@@ -1008,23 +1031,27 @@ def main_rational_seconds(args):
 
 def execute_contracts(args, report):
     """Run only actual ordinary compiler contracts with fresh full-source custody."""
+    started = time.monotonic()
     if args.subject != "all":
         raise Incomplete("Domain external contracts require their complete nine-owner subject selection.")
     if getattr(args, "tool_admission_profile", "full") != "stable-core":
         raise Incomplete("Analysis admission profile differs from the current policy.")
     policy = read_contract_policy(ROOT)
+    deadline = started + policy["contracts_wall_seconds"]
     COMMON.admission_profile(args, SCOPE, policy)
     report.update(subjects=SCOPE.select("all"), qualification_passed=False,
                   contracts_qualification_passed=False, historical_campaign_bindings_reused=False,
                   fuzz={"status": "not-performed", "subjects": dict(LEGACY_SUBJECTS), "not_fuzzed": dict(LEAP_SUBJECTS)})
-    session = COMMON.Session(ROOT, args, report, SCOPE, policy, CONTRACT_INPUTS)
+    session = COMMON.Session(ROOT, args, report, SCOPE, policy, CONTRACT_INPUTS, wall_deadline=deadline)
     try:
         if read_contract_policy(session.source) != policy:
             raise Incomplete("Captured domain contract policy differs from its admitted current role.")
         report["candidate_sha256"] = COMMON.canonical_sha256(session.product_identity)
-        contracts(session, policy, report)
+        contracts(session, policy, report, deadline=deadline)
     finally:
         session.finish()
+    if time.monotonic() > deadline:
+        raise Incomplete("Domain external contracts exceeded their deadline during verification.")
     report["contracts_qualification_passed"] = True
 
 
@@ -1068,7 +1095,9 @@ def main(argv=None):
         return main_rational_seconds(args)
     if args.tool_admission_profile == "stable-core" and args.lane not in {"contracts", "coverage", "mutation"}:
         parser.error("--tool-admission-profile stable-core requires contracts, coverage or mutation")
-    report = {"status": "incomplete", "scope": "S1.1c/S1.4 pure domain contracts/coverage/mutation; leap fuzzing not performed",
+    scope = ("external compiler contracts" if args.lane == "contracts"
+             else f"{args.lane} lane (leap fuzzing not performed)")
+    report = {"status": "incomplete", "scope": "S1.1c/S1.4 pure domain " + scope,
               "native_qualification": "not performed"}
     try:
         if args.vendor_dir is None:

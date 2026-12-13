@@ -1035,7 +1035,7 @@ pub(super) fn component_protected_receipt(
     protected_receipt(&joined).ok_or(Failure::Control)
 }
 
-/// A missing full-authentication bracket cannot publish a managed association.
+/// A missing, foreign or unfinished handshake cannot publish a managed association.
 /// The same original Control must still permit a checked neighbor and actual send.
 /// # Errors
 /// Preserve the real source, provider, association and closed-adapter refusals.
@@ -1043,6 +1043,9 @@ pub(super) fn component_protected_receipt(
 /// Fail if refusal creates a source endpoint, changes phase or hides a valid send.
 #[test]
 fn managed_protected_requires_original_authentication_before_publication() -> Result<(), Failure> {
+    for delay in [Duration::ZERO, Duration::from_nanos(1)] {
+        check_managed_publication_retry(delay)?;
+    }
     let fixture: Issued = issued(Scenario::ProtectedHealthy)?;
     let config: Config = fixture.transport_config()?;
     let control: Control = Control::new(Instant::now())?;
@@ -1104,6 +1107,64 @@ fn managed_protected_requires_original_authentication_before_publication() -> Re
     )?;
     let mut owner: AssociationOwner<'_> =
         AssociationOwner::receive(&config, &control, &provider, valid)?;
+    let (_completed, _captures): (ProtectedCompletion<'_>, [SoftwareClock; 3]) =
+        managed_component_exchange(&mut owner, &control, None, fixtures::HEALTHY, None, || {
+            Ok(())
+        })?;
+    Ok(())
+}
+
+/// Read one tick before completion, then retry on the same unspent control
+/// at completion or one tick later. Use a fresh source for each sequence.
+/// # Errors
+/// Propagate setup, time arithmetic, admission and component exchange failures.
+/// # Panics
+/// Reject any premature phase transition or endpoint binding, or a missing
+/// binding after the retry. No live transport or certificate is used.
+fn check_managed_publication_retry(delay: Duration) -> Result<(), Failure> {
+    let fixture: Issued = issued(Scenario::ProtectedHealthy)?;
+    let config: Config = fixture.transport_config()?;
+    let origin: Instant = Instant::now()
+        .checked_sub(Duration::from_millis(4))
+        .ok_or(Failure::Control)?;
+    let mut control: Control = Control::new(origin)?;
+    let start: Duration = Duration::from_millis(1);
+    let end: Duration = Duration::from_millis(2);
+    let completion: Instant = origin.checked_add(end).ok_or(Failure::Control)?;
+    let bracket: Scenario = Scenario::ProtectedAuthenticationBracket([start, end]);
+    let admission: ProcessAdmission = ProcessAdmission::new();
+    let provider: ProviderScope<'_> = ProviderScope::component(admission.claim()?);
+    control.publication_read = Some(
+        completion
+            .checked_sub(Duration::from_nanos(1))
+            .ok_or(Failure::Control)?,
+    );
+    let early: AssociationCandidate<'_> =
+        component_candidate(&config, &control, &provider, fixture.allowed, bracket)?;
+    let refused: bool = matches!(
+        AssociationOwner::receive(&config, &control, &provider, early),
+        Err(Failure::TlsProfile)
+    );
+    let open: bool = matches!(
+        *control.phase.lock().map_err(|_| Failure::Control)?,
+        super::Phase::Open
+    );
+    let unbound: bool = matches!(
+        fixture.source.policy_snapshot(fixture.allowed),
+        Err(SourcePolicyError::UnknownEndpoint)
+    );
+    assert_eq!((refused, open, unbound), (true, true, true));
+
+    control.publication_read = Some(completion.checked_add(delay).ok_or(Failure::Control)?);
+    let retry: AssociationCandidate<'_> =
+        component_candidate(&config, &control, &provider, fixture.allowed, bracket)?;
+    let mut owner: AssociationOwner<'_> =
+        AssociationOwner::receive(&config, &control, &provider, retry)?;
+    assert!(matches!(
+        *control.phase.lock().map_err(|_| Failure::Control)?,
+        super::Phase::Published
+    ));
+    assert!(fixture.source.policy_snapshot(fixture.allowed).is_ok());
     let (_completed, _captures): (ProtectedCompletion<'_>, [SoftwareClock; 3]) =
         managed_component_exchange(&mut owner, &control, None, fixtures::HEALTHY, None, || {
             Ok(())

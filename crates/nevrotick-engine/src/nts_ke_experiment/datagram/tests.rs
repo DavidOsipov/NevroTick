@@ -6126,7 +6126,10 @@ fn managed_send_return_and_first_read_require_ordered_observations() -> Result<(
 /// Fail if the protected adapter sends, reads, or releases the archived request.
 #[test]
 fn managed_sender_refuses_authentication_after_final_send_observation() -> Result<(), Failure> {
-    let start: Instant = Instant::now();
+    // Publish after completion, then reverse only the scripted send clock.
+    let start: Instant = Instant::now()
+        .checked_sub(Duration::from_secs(11))
+        .ok_or(Failure::Control)?;
     let (config, source, _authority): (Config, crate::SourceHandle, SourcePolicyAuthority) =
         managed_attempt_config(start, Duration::from_millis(250), Duration::from_secs(2))?;
     let control: Control = Control::new(start)?;

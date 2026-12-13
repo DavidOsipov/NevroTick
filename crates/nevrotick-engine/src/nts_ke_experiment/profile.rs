@@ -77,7 +77,7 @@ impl FullAuthenticationBracket {
         Self::within(started_at, completed_by, origin, deadline).is_some()
     }
 
-    /// Refuse a send observation before the original full handshake completed.
+    /// Refuse a publication or send observation before full handshake completion.
     /// The caller separately checks the original invocation cutoff under its guard.
     pub(super) fn completed_at(self, observed: Instant) -> bool {
         self.0[1] <= observed

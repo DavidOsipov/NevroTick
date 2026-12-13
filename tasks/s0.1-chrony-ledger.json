@@ -2151,6 +2151,229 @@
       "release_or_product_claim": false
     },
     {
+      "task": "S1.2 conditioned residual scale from a borrowed fit",
+      "last_reviewed": "2026-12-13",
+      "destination": "crates/time-core/src/conditioned_fit.rs",
+      "provenance": "crates/time-core/PROVENANCE.md",
+      "task_record": "tasks/engine-transport-pilot.md#same-fit-conditioned-residual-scale--13-december-2026",
+      "selected_source_url": "https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L302-L315",
+      "selected_source_sha256": {
+        "regress.c": "bcd30c41f1a5c6c528adf199b6ef5215f62cc4c9078a82152a86ea90e46453f7"
+      },
+      "selected_statements": [
+        {
+          "function": "RGR_FindBestRegression",
+          "lines": "302-308, 315",
+          "retained": "Use only fitted rows and divide weighted SSE by the fitted count minus two."
+        }
+      ],
+      "caller_context": "sourcestats.c SST_DoNewRegression 505-578, SHA256 9d7f6e04db284fcfde74c1a95a428d01d52d56548244610f75116fac1b0bddf6",
+      "license": "GPL-2.0-only",
+      "copyright_notices": [
+        "Copyright (C) Richard P. Curnow  1997-2003",
+        "Copyright (C) Miroslav Lichvar  2011, 2016-2017"
+      ],
+      "copying_sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+      "deliberate_deviations": [
+        "Borrow the actual N2 fit, use its lifted SSE and retain original-row divisors.",
+        "Enclose the exact-source target separately from the rounded quotient. Reject a nonzero quotient rounded to zero without disturbing the fit.",
+        "No automatic runs selection, n/W normalization, standard errors, confidence, history publication or clock authority."
+      ],
+      "test_provenance": "Original analytical controls. Pinned test/unit/regress.c inspected for context only.",
+      "upstream_execution": false,
+      "code_imported": false,
+      "selected_equations_adapted": true,
+      "release_or_product_claim": false
+    },
+    {
+      "task": "S1.2 coefficient standard errors on the conditioned suffix",
+      "last_reviewed": "2026-12-13",
+      "destination": "crates/time-core/src/conditioned_fit.rs",
+      "provenance": "crates/time-core/PROVENANCE.md",
+      "task_record": "tasks/engine-transport-pilot.md#coefficient-standard-errors-on-the-original-conditioned-suffix--13-december-2026",
+      "selected_source_url": "https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L302-L315",
+      "selected_source_sha256": {
+        "regress.c": "bcd30c41f1a5c6c528adf199b6ef5215f62cc4c9078a82152a86ea90e46453f7"
+      },
+      "selected_statements": [
+        {
+          "function": "RGR_FindBestRegression",
+          "lines": "309-311",
+          "retained": "Compute slope error from the centered sum and intercept error using the same slope error and weighted time mean."
+        }
+      ],
+      "caller_context": "sourcestats.c SST_DoNewRegression 505-578, SHA256 9d7f6e04db284fcfde74c1a95a428d01d52d56548244610f75116fac1b0bddf6",
+      "license": "GPL-2.0-only",
+      "copyright_notices": [
+        "Copyright (C) Richard P. Curnow  1997-2003",
+        "Copyright (C) Miroslav Lichvar  2011, 2016-2017"
+      ],
+      "copying_sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+      "deliberate_deviations": [
+        "Retain the fitted geometry and reconstruct time units from the original normalized chart.",
+        "Propagate original-coordinate bounds through checked square roots. Publish both errors together, leaving the existing scale usable on failure.",
+        "No suffix selection, skew policy, confidence claim, history publication or clock authority."
+      ],
+      "test_provenance": "Original analytical controls. Pinned test/unit/regress.c inspected for context only.",
+      "upstream_execution": false,
+      "code_imported": false,
+      "selected_equations_adapted": true,
+      "release_or_product_claim": false
+    },
+    {
+      "task": "S1.2 residual runs on the original conditioned fit",
+      "last_reviewed": "2026-12-13",
+      "destination": "crates/time-core/src/conditioned_fit.rs",
+      "provenance": "crates/time-core/PROVENANCE.md",
+      "task_record": "tasks/engine-transport-pilot.md#residual-runs-on-one-original-conditioned-fit--13-december-2026",
+      "selected_source_url": "https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L271-L289",
+      "selected_source_sha256": {
+        "regress.c": "bcd30c41f1a5c6c528adf199b6ef5215f62cc4c9078a82152a86ea90e46453f7"
+      },
+      "selected_statements": [
+        {
+          "function": "RGR_FindBestRegression",
+          "lines": "271-289, 316",
+          "retained": "One candidate with m=0. Extend residuals back to at most twice the fitted count. Keep the decision and returned fit-only counts distinct. Compare strictly against the decision threshold."
+        },
+        {
+          "function": "critical_runs and n_runs_from_residuals",
+          "lines": "153-164, 175-192",
+          "retained": "Share the existing three-to-64 thresholds and zero adjacency rule from crates/time-core/src/regression/runs.rs via an internal re-export in regression.rs. No additional table."
+        }
+      ],
+      "caller_context": "sourcestats.c SST_DoNewRegression 521-598, SHA256 9d7f6e04db284fcfde74c1a95a428d01d52d56548244610f75116fac1b0bddf6. Ratio from regress.h 65-67, SHA256 eb48f4cb99d5aee47169146449c0a3efdd8a110db79cb3710c0d09704d7d6fa8.",
+      "license": "GPL-2.0-only",
+      "copyright_notices": [
+        "Copyright (C) Richard P. Curnow  1997-2003",
+        "Copyright (C) Miroslav Lichvar  2011, 2016-2017"
+      ],
+      "copying_sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+      "deliberate_deviations": [
+        "Replay the original checked, unweighted normalized point arithmetic from the fifth pass. Keep the exact-target SSE enclosure independent of the computed signs.",
+        "Return an immutable observation borrowing the same fit, even on an unmet criterion. No minimum fallback, automatic refit, extra history, pruning or clock action."
+      ],
+      "test_provenance": "Independent rational and integer binary64 controls. Existing Chrony test/unit/regress.c pin inspected for context only.",
+      "upstream_execution": false,
+      "code_imported": false,
+      "selected_equations_adapted": true,
+      "release_or_product_claim": false
+    },
+    {
+      "task": "S1.2 select a conditioned suffix of one current population",
+      "last_reviewed": "2026-12-13",
+      "destination": "crates/time-core/src/conditioned_fit.rs",
+      "provenance": "crates/time-core/PROVENANCE.md",
+      "task_record": "tasks/engine-transport-pilot.md#select-a-suffix-of-the-original-conditioned-observations--13-december-2026",
+      "selected_source_url": "https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L249-L316",
+      "selected_source_sha256": {
+        "regress.c": "bcd30c41f1a5c6c528adf199b6ef5215f62cc4c9078a82152a86ea90e46453f7"
+      },
+      "selected_statements": [
+        {
+          "function": "RGR_FindBestRegression",
+          "lines": "249-296, 298-311, 314-316",
+          "retained": "Start with the whole current population. Drop one oldest observation per failed decision down to the effective minimum. Keep the terminal index, fitted count of runs and same-line coefficients and errors. Reuse the earlier conditioned fit, scale and run operations."
+        }
+      ],
+      "caller_context": "sourcestats.c SST_DoNewRegression 521-598, SHA256 9d7f6e04db284fcfde74c1a95a428d01d52d56548244610f75116fac1b0bddf6. Ratio from regress.h 65-67, SHA256 eb48f4cb99d5aee47169146449c0a3efdd8a110db79cb3710c0d09704d7d6fa8.",
+      "license": "GPL-2.0-only",
+      "copyright_notices": [
+        "Copyright (C) Richard P. Curnow  1997-2003",
+        "Copyright (C) Miroslav Lichvar  2011, 2016-2017"
+      ],
+      "copying_sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+      "deliberate_deviations": [
+        "No older runs-only rows. Require a checked effective minimum from three through the actual batch count. A strict pass at that minimum is a pass. Neither a configuration default nor a warmup rule is selected.",
+        "Use the original prepared scales, divisors and newest exact anchor and the existing five-pass arithmetic order. Require checked SSE and lifting for each attempted line, before the decision. Preserve the first refusal with original start.",
+        "Compute the residual scale and standard errors only for the terminal line. No n/W variance, skew, confidence, source admission, clock effect or history pruning."
+      ],
+      "test_provenance": "Independent quadratic projection, integer rounding and original-batch trajectory controls. No upstream executable or parity claim.",
+      "upstream_execution": false,
+      "code_imported": false,
+      "selected_equations_adapted": true,
+      "release_or_product_claim": false
+    },
+    {
+      "task": "S1.2 decision-only prefix in conditioned history",
+      "last_reviewed": "2026-12-13",
+      "destination": "crates/time-core/src/conditioned_fit.rs",
+      "provenance": "crates/time-core/PROVENANCE.md",
+      "task_record": "tasks/engine-transport-pilot.md#retained-observations-in-conditioned-history--13-december-2026",
+      "selected_source_url": "https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/regress.c#L271-L296",
+      "selected_source_sha256": {
+        "regress.c": "bcd30c41f1a5c6c528adf199b6ef5215f62cc4c9078a82152a86ea90e46453f7"
+      },
+      "selected_statements": [
+        {
+          "function": "RGR_FindBestRegression",
+          "lines": "271-296",
+          "retained": "Retain up to one earlier decision row per fitted row. Test the extended residual count and return the fitted count separately. Keep current weights unchanged as the start advances."
+        }
+      ],
+      "caller_context": "sourcestats.c SST_DoNewRegression 521-598, SHA256 9d7f6e04db284fcfde74c1a95a428d01d52d56548244610f75116fac1b0bddf6. Ratio from regress.h 65-67, SHA256 eb48f4cb99d5aee47169146449c0a3efdd8a110db79cb3710c0d09704d7d6fa8.",
+      "license": "GPL-2.0-only",
+      "copyright_notices": [
+        "Copyright (C) Richard P. Curnow  1997-2003",
+        "Copyright (C) Miroslav Lichvar  2011, 2016-2017"
+      ],
+      "copying_sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+      "deliberate_deviations": [
+        "Use at most 64 combined observations and at most as many earlier rows as current rows. Validate exact identities and both exact and rounded reference order across the join.",
+        "Express earlier decision coordinates on the original current-population chart. No divisor or fit weight for an earlier row. Require an explicit configured minimum from 3 through 64 and limit the effective minimum to the current population after warmup.",
+        "Preserve the checked five-pass fit, refusal and same-input diagnostics. No live configuration lookup, history publication, asymmetry correction, clock effect or production authority."
+      ],
+      "test_provenance": "Independent exact pairwise slope and decision-window controls, including the S145 history. No upstream executable or parity claim.",
+      "upstream_execution": false,
+      "code_imported": false,
+      "selected_equations_adapted": true,
+      "release_or_product_claim": false
+    },
+    {
+      "task": "S1.2 exclusive conditioned history append",
+      "last_reviewed": "2026-12-13",
+      "destination": "crates/time-core/src/conditioned_fit/history.rs",
+      "provenance": "crates/time-core/PROVENANCE.md",
+      "task_record": "tasks/engine-transport-pilot.md#exclusive-conditioned-history-append--13-december-2026",
+      "selected_source_url": "https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/sourcestats.c#L270-L329",
+      "selected_source_sha256": {
+        "sourcestats.c": "9d7f6e04db284fcfde74c1a95a428d01d52d56548244610f75116fac1b0bddf6"
+      },
+      "selected_statements": [
+        {
+          "function": "prune_register",
+          "lines": "270-283",
+          "retained": "Keep at most one earlier observation per fitted observation for the subsequent runs decision."
+        },
+        {
+          "function": "SST_AccumulateSample",
+          "lines": "289-329",
+          "retained": "Make room for the newest chronological observation at the capacity boundary."
+        },
+        {
+          "function": "SST_DoNewRegression",
+          "lines": "556-598",
+          "retained": "Use the selected fit and prune the successful history together."
+        }
+      ],
+      "license": "GPL-2.0-only",
+      "copyright_notices": [
+        "Copyright (C) Richard P. Curnow  1997-2003",
+        "Copyright (C) Miroslav Lichvar  2011-2014, 2016-2018, 2021"
+      ],
+      "copying_sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6",
+      "deliberate_deviations": [
+        "Check original context, key and exact half-nanosecond chronology before eviction. Preserve all committed rows on refusal or cancellation.",
+        "Share 64 slots across fitted and earlier rows. Recondition original observations at the current supplied precision. Preserve corrected phase sign and anchor.",
+        "A single exclusive preparation retains the entire decision input until publication. The result carries no source authority or native clock effect."
+      ],
+      "test_provenance": "Independent pairwise and centered rational calculations, staged replacement and refusal trajectories. No upstream execution claim.",
+      "upstream_execution": false,
+      "code_imported": false,
+      "selected_equations_adapted": true,
+      "release_or_product_claim": false
+    },
+    {
       "task": "Q1 producer-bound conditional basic-client quality",
       "status": "source authored; frozen ordinary-v7 passed on 416-input 8c05b4ee candidate; 68 Python controls pass; frozen final qualification session started with reviewed inventory, final outcome and full Q1 exit pending",
       "implementation_candidate": "8c05b4eedd9c3f231e4d809d9cc3ef028a8a9d1d21672ed6ebf045a525a96c29",

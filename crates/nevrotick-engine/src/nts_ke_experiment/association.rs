@@ -140,7 +140,8 @@ impl<'a> AssociationOwner<'a> {
     /// Publish the entire same-owner candidate under a fresh serialized guard.
     /// # Errors
     /// Refuse foreign issuer/provider, endpoint, payload bounds, duplicate KE,
-    /// cancellation or original expiry. No partially live owner is published.
+    /// cancellation or original expiry. Managed publication must also follow
+    /// the original full authentication. No partially live owner is published.
     pub(super) fn receive(
         config: &'a Config,
         control: &'a Control,
@@ -180,7 +181,7 @@ impl<'a> AssociationOwner<'a> {
         }
         let ledger: ledger::LedgerState<'a> = ledger::LedgerState::new()?;
         let protected_endpoint: Option<crate::source_policy::ProtectedEndpoint> =
-            config.publish_ke(control, candidate.udp)?;
+            config.publish_ke(control, candidate.udp, &candidate.profile)?;
         Ok(Self {
             material: candidate,
             protected_endpoint,

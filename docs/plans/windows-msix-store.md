@@ -1414,9 +1414,17 @@ The [configuration identity child](../../tasks/windows11-integration.md#observe-
 adds the stored binary path and start name to the existing query in step 2.
 The [configured privilege child](../../tasks/windows11-integration.md#observe-scm-configured-required-privileges--22-november-2026)
 adds a separate bounded query for the stored required-privilege list. Absent
-and empty lists fail the eventual explicit role-profile check. The paired
-installed observation now reaches this query and reports its bounded shape;
-it does not establish a conforming production privilege list or effective token.
+and empty lists fail the eventual explicit role-profile check. The earlier
+paired installed observation recorded the bounded shape. The
+[updated pre-start observer and reader](../../tasks/windows11-integration.md#configured-service-privilege-observations-before-activation--13-december-2026)
+also preserve a redacted comparison with each exact role list before
+any changes. Carry mismatches as observations. Require the same fields
+at the provisioning access check. The [standard-user probe](../../tasks/windows11-integration.md#original-standard-user-service-types-at-pre-start--13-december-2026)
+must report each original status type alongside the exact access
+denial. Compare with the final observed status for that role.
+Mixed transcript versions fail. Rebuild and admit the paired tools
+before the next installed observation. The later configured readback
+and effective service tokens each require their own evidence.
 The [configured SID-type child](../../tasks/windows11-integration.md#observe-the-configured-scm-service-sid-type--22-november-2026)
 adds the raw configured DWORD through the same query-only handle. Its
 activation follows the documented next system start. Step 2 observes those

@@ -457,3 +457,384 @@ fn local_index_context_rejects_suffix_count_with_last_valid_neighbor() -> TestRe
     }
     Ok(())
 }
+
+/// Exercise impossible private counts and a strictly negative lifted lower
+/// bound at the diagnostic consumer without exposing mutable public access.
+/// # Errors
+/// Propagate unexpected failures preparing the real three-point fit.
+/// # Panics
+/// Require the specific output guard and a healthy neighboring fit.
+#[test]
+fn residual_scale_guards_private_invariants() -> TestResult {
+    let input: [ExactObservationRow; 3] = rows()?;
+    let ConditionedBatchOutcome::Prepared(parent) =
+        prepare_conditioned_batch(input[0].context(), &input, 1.0)?
+    else {
+        return Err("legal parent unexpectedly insufficient".into());
+    };
+    let ConditionedSuffixOutcome::Ready(suffix) = prepare_conditioned_suffix(&parent, 0)? else {
+        return Err("whole parent unexpectedly insufficient".into());
+    };
+    for count in [0, 1, 2, 65, usize::MAX] {
+        let malformed: super::ConditionedSuffix<'_, '_> = super::ConditionedSuffix {
+            view: super::SuffixView {
+                parent: &parent,
+                start: 0,
+                count,
+            },
+        };
+        let mut fit: super::ConditionedFit<'_, '_, '_> = fit_conditioned_suffix(&suffix)?;
+        fit.suffix = &malformed;
+        assert!(matches!(
+            fit.residual_scale(),
+            Err(ConditionedFitError::OutputInvariant)
+        ));
+    }
+    let mut fit: super::ConditionedFit<'_, '_, '_> = fit_conditioned_suffix(&suffix)?;
+    assert_eq!(fit.residual_scale()?.degrees_of_freedom(), 1);
+    fit.weighted_seconds_squared.enclosed =
+        ScalarEnclosure::new(0.0, Interval::exact(-f64::from_bits(1))?)?;
+    assert!(matches!(
+        fit.residual_scale(),
+        Err(ConditionedFitError::OutputInvariant)
+    ));
+    Ok(())
+}
+
+/// Time lifting uses only the original N1 thresholds and their exact doubles.
+/// # Errors
+/// Preserve a refused legal parent, fit or power.
+/// # Panics
+/// Reject invalid exponents under the correct aggregate coefficient context.
+#[test]
+fn coefficient_time_lifts_bind_original_limits() -> TestResult {
+    for (role, stage, low, high, low_bits, high_bits) in [
+        (
+            LiftRole::MeanTime,
+            ConditionedFitStage::PhaseStandardError,
+            -29,
+            35,
+            0x3e20_0000_0000_0000,
+            0x4220_0000_0000_0000,
+        ),
+        (
+            LiftRole::CenteredTimeSquare,
+            ConditionedFitStage::RateStandardError,
+            -58,
+            70,
+            0x3c50_0000_0000_0000,
+            0x4450_0000_0000_0000,
+        ),
+    ] {
+        for (exponent, bits) in [(low, low_bits), (0, 1.0_f64.to_bits()), (high, high_bits)] {
+            assert_eq!(lifting_factor(role, exponent)?.to_bits(), bits);
+        }
+        for exponent in [i32::MIN, low - 1, high + 1, i32::MAX] {
+            assert!(
+                LiftPowerCandidate {
+                    power: (role, exponent)
+                }
+                .validate()
+                .is_err()
+            );
+            assert_eq!(
+                lifting_factor(role, exponent),
+                Err(ConditionedFitError::Arithmetic {
+                    stage,
+                    index: None,
+                    operation: ConditionedFitOperation::PowerOfTwo,
+                    issue: ConditionedFitIssue::TimeExponent,
+                })
+            );
+        }
+    }
+    let input: [ExactObservationRow; 3] = rows()?;
+    let ConditionedBatchOutcome::Prepared(parent) =
+        prepare_conditioned_batch(input[0].context(), &input, 1.0)?
+    else {
+        return Err("legal parent unexpectedly insufficient".into());
+    };
+    let ConditionedSuffixOutcome::Ready(suffix) = prepare_conditioned_suffix(&parent, 0)? else {
+        return Err("whole parent unexpectedly insufficient".into());
+    };
+    let fit: super::ConditionedFit<'_, '_, '_> = fit_conditioned_suffix(&suffix)?;
+    let scale: super::ConditionedResidualScale<'_, '_, '_, '_> = fit.residual_scale()?;
+    for exponent in [i32::MIN, i32::MAX] {
+        assert!(matches!(
+            scale.rate_error(exponent),
+            Err(ConditionedFitError::Arithmetic {
+                stage: ConditionedFitStage::RateStandardError,
+                index: None,
+                operation: ConditionedFitOperation::PowerOfTwo,
+                issue: ConditionedFitIssue::TimeExponent,
+            })
+        ));
+    }
+    assert_eq!(scale.standard_errors()?.rate().value().to_bits(), 0);
+    Ok(())
+}
+
+/// Refuse the offending primitive and any malformed sign input before counting.
+/// # Errors
+/// Preserve unexpected rejection of the healthy conditioned parent or residual.
+/// # Panics
+/// Require the original absolute index, distinct operations and no partial count.
+#[test]
+fn conditioned_runs_reject_invalid_primitives() -> TestResult {
+    let input: [ExactObservationRow; 3] = rows()?;
+    let ConditionedBatchOutcome::Prepared(parent) =
+        prepare_conditioned_batch(input[0].context(), &input, 1.0)?
+    else {
+        return Err("legal parent unexpectedly insufficient".into());
+    };
+    let point: &crate::conditioned_window::PreparedConditionedPoint<'_> =
+        parent.point(1).ok_or("middle position")?;
+    let context: ArithmeticContext = ArithmeticContext {
+        stage: ConditionedFitStage::ResidualRuns,
+        index: Some(1),
+    };
+    for (intercept, rate, operation, issue) in [
+        (
+            f64::NAN,
+            0.0,
+            ConditionedFitOperation::Subtract,
+            ConditionedFitIssue::NonFinite,
+        ),
+        (
+            0.0,
+            f64::INFINITY,
+            ConditionedFitOperation::Multiply,
+            ConditionedFitIssue::NonFinite,
+        ),
+        (
+            0.0,
+            f64::from_bits(1),
+            ConditionedFitOperation::Multiply,
+            ConditionedFitIssue::PointUnderflow,
+        ),
+        (
+            -f64::MAX,
+            f64::MAX,
+            ConditionedFitOperation::Subtract,
+            ConditionedFitIssue::NonFinite,
+        ),
+    ] {
+        assert_eq!(
+            super::residual_point(context, point, intercept, rate),
+            Err(ConditionedFitError::Arithmetic {
+                stage: ConditionedFitStage::ResidualRuns,
+                index: Some(1),
+                operation,
+                issue,
+            })
+        );
+    }
+    let residual: f64 = super::residual_point(context, point, 1.0, 2.0)?;
+    assert_eq!(residual.to_bits(), 0);
+    assert_eq!(
+        crate::regression::count_runs(&[1.0, residual, 1.0]),
+        Some(3)
+    );
+    for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert_eq!(crate::regression::count_runs(&[invalid]), None);
+        assert_eq!(crate::regression::count_runs(&[1.0, 1.0, invalid]), None);
+    }
+    Ok(())
+}
+
+/// Exercise the raw Garde adapter, the public floor guard and the single-candidate
+/// consumer independently. A below-floor candidate must never produce a line.
+/// # Errors
+/// Propagate unexpected rejection of the original three legal rows.
+/// # Panics
+/// Require both bounds, immutable parent identity and the exact typed diagnosis.
+#[test]
+fn conditioned_selection_checks_minimum() -> TestResult {
+    use super::{
+        ConditionedSelectionError, ConditionedSelectionStop, SelectionMinimum, evaluate_suffix,
+    };
+    use std::error::Error;
+
+    for count in [0, 2, 3, 4, 63, 64, 65, usize::MAX] {
+        for minimum in [0, 1, 2, 3, 4, 63, 64, 65, usize::MAX] {
+            let raw: SelectionMinimum = SelectionMinimum {
+                bounds: (minimum, count),
+            };
+            let accepted: bool = minimum >= 3 && minimum <= count && count <= 64;
+            assert_eq!(raw.validate().is_ok(), accepted);
+        }
+    }
+    let input: [ExactObservationRow; 3] = rows()?;
+    let ConditionedBatchOutcome::Prepared(parent): ConditionedBatchOutcome<'_> =
+        prepare_conditioned_batch(input[0].context(), &input, 1.0)?
+    else {
+        return Err("short selection fixture".into());
+    };
+    for minimum in [0, 1, 2, 4, usize::MAX] {
+        let Err(error): Result<super::ConditionedSelection<'_, '_>, ConditionedSelectionError> =
+            parent.select_suffix(minimum)
+        else {
+            return Err("accepted invalid minimum".into());
+        };
+        assert_eq!(error, ConditionedSelectionError::InvalidMinimum);
+        assert!(error.source().is_none());
+        assert_eq!(error.to_string(), "invalid conditioned selection minimum");
+        assert!(matches!(
+            evaluate_suffix(&parent, 0, minimum),
+            Err(ConditionedFitError::OutputInvariant)
+        ));
+    }
+    assert!(matches!(
+        evaluate_suffix(&parent, 1, 3),
+        Err(ConditionedFitError::OutputInvariant)
+    ));
+    assert!(matches!(
+        evaluate_suffix(&parent, usize::MAX, 3),
+        Err(ConditionedFitError::SuffixRange {
+            start: usize::MAX,
+            count: 3
+        })
+    ));
+    let selected: super::ConditionedSelection<'_, '_> = parent.select_suffix(3)?;
+    assert_eq!(selected.stop(), ConditionedSelectionStop::RunsPassed);
+    assert_eq!(selected.suffix().original_start(), 0);
+    assert_eq!(selected.decision_runs(), 3);
+    assert_eq!(selected.critical_runs(), 0);
+    assert!(std::ptr::eq(selected.suffix().parent(), &raw const parent));
+    assert!(std::ptr::eq(parent.newest_row(), &raw const input[2]));
+    Ok(())
+}
+
+/// On a 64-row unit-weight quadratic the exact residuals in phase units
+/// are x² + (k−1)x + (k−1)(k−2)/6 for k fitted observations.
+/// The independent rounded trajectory has at most five runs. At k=7
+/// the two zeros give five against five. At k=5 three tie three.
+/// At k=4 three beat two. No earlier candidate passes.
+/// # Errors
+/// Preserve unexpected checked population, selection or observation failures.
+/// # Panics
+/// Require the original terminal range, adjacent floor fallback and healthy retry.
+#[test]
+fn conditioned_selection_searches_maximum_batch() -> TestResult {
+    use super::{ConditionedSelection, ConditionedSelectionStop};
+    use ConditionedSelectionStop::{MinimumFallback, RunsPassed};
+
+    let context: DeclaredObservationContext = rows()?[0].context();
+    let mut input: Vec<ExactObservationRow> = Vec::with_capacity(64);
+    for index in 0..64_u64 {
+        let distance: i128 = i128::from(63 - index);
+        input.push(ExactObservationRow::new(
+            context,
+            NonZeroU64::new(index + 1).ok_or("nonzero key")?,
+            index * 1_000_000_000,
+            false,
+            distance * distance * (8_589_934_592_000_000_000_i128 / 1024),
+            1.0,
+        )?);
+    }
+    let ConditionedBatchOutcome::Prepared(parent): ConditionedBatchOutcome<'_> =
+        prepare_conditioned_batch(context, &input, 1.0)?
+    else {
+        return Err("short maximum batch".into());
+    };
+    for (minimum, start, count, runs, critical, stop) in [
+        (64, 0, 64, 3, 26, MinimumFallback),
+        (3, 60, 8, 3, 2, RunsPassed),
+        (7, 57, 14, 5, 5, MinimumFallback),
+        (5, 59, 10, 3, 3, MinimumFallback),
+        (4, 60, 8, 3, 2, RunsPassed),
+    ] {
+        let selected: ConditionedSelection<'_, '_> = parent.select_suffix(minimum)?;
+        assert_eq!(selected.minimum(), minimum);
+        assert_eq!(selected.suffix().original_start(), start);
+        assert_eq!(selected.suffix().sample_count(), 64 - start);
+        assert_eq!(selected.decision_start(), 64 - count);
+        assert_eq!(selected.decision_count(), count);
+        assert_eq!(selected.decision_runs(), runs);
+        assert_eq!(selected.fitted_runs(), runs);
+        assert_eq!(selected.critical_runs(), critical);
+        assert_eq!(selected.stop(), stop);
+        assert!(std::ptr::eq(
+            selected
+                .suffix()
+                .original_row(0)
+                .ok_or("oldest fitted row")?,
+            &raw const input[start]
+        ));
+        assert!(std::ptr::eq(parent.original_rows(), input.as_slice()));
+    }
+    Ok(())
+}
+
+/// Carry the actual selected range into the next round of a 13-observation trace.
+/// The independent integer regressions fix all stops before execution. Include
+/// two warmup lengths, a four-row prune and the first append after a tail trim.
+/// # Errors
+/// Propagate real preparation, window resolution or selection failures.
+/// # Panics
+/// Require the original decision and fitted ranges at every transition.
+#[test]
+fn conditioned_history_follows_pruning() -> TestResult {
+    use super::{ConditionedSelection, ConditionedSelectionStop};
+    use crate::prepare_conditioned_history;
+
+    let context: DeclaredObservationContext = rows()?[0].context();
+    for h in [33, 35] {
+        let values: [i128; 13] = [0, 0, h, 49, 42, 43, 25, 16, 9, 4, 1, 0, 0];
+        let mut input: Vec<ExactObservationRow> = Vec::with_capacity(13);
+        for (index, value) in values.into_iter().enumerate() {
+            let second: u64 = u64::try_from(index)?;
+            input.push(ExactObservationRow::new(
+                context,
+                NonZeroU64::new(second + 1).ok_or("nonzero key")?,
+                second * 1_000_000_000,
+                false,
+                value * (8_589_934_592_000_000_000_i128 / 1024),
+                1.0,
+            )?);
+        }
+        for floor in [3, 5] {
+            let mut first: usize = 0;
+            let mut prefix: usize = 0;
+            for end in 0..=13 {
+                let prior: &[ExactObservationRow] =
+                    input.get(first..end).ok_or("lost decision window")?;
+                let outcome: ConditionedBatchOutcome<'_> =
+                    prepare_conditioned_history(context, prior, prefix, 0.25)?;
+                let ConditionedBatchOutcome::Prepared(batch) = outcome else {
+                    assert!(end < 3);
+                    continue;
+                };
+                let selection: ConditionedSelection<'_, '_> = batch.select_history_suffix(floor)?;
+                let (decision, fitted, runs, fallback): (usize, usize, usize, bool) = match end {
+                    3 | 4 | 6..=8 => (0, 0, 3, false),
+                    5 => (0, 0, 4, false),
+                    9..=11 => (0, 4, 4, false),
+                    12 if h == 33 => (2, 7, 4, false),
+                    12 if floor == 5 => (2, 7, 3, true),
+                    12 => (4, 8, 3, false),
+                    13 if floor == 5 => (3, 8, 3, true),
+                    13 => (5, 9, 3, false),
+                    _ => return Err("unexpected fit".into()),
+                };
+                assert_eq!(first + selection.start(), fitted);
+                assert_eq!(first + selection.decision_start(), decision);
+                assert_eq!(selection.decision_runs(), runs);
+                assert_eq!(selection.suffix().sample_count(), end - fitted);
+                assert_eq!(selection.decision_count(), end - decision);
+                assert_eq!(selection.minimum(), floor.min(end - first - prefix));
+                assert_eq!(
+                    selection.stop() == ConditionedSelectionStop::MinimumFallback,
+                    fallback
+                );
+                prefix = selection
+                    .start()
+                    .checked_sub(selection.decision_start())
+                    .ok_or("invalid prefix")?;
+                first += selection.decision_start();
+            }
+            assert_eq!((first, prefix), if floor == 5 { (3, 5) } else { (5, 4) });
+        }
+    }
+    Ok(())
+}

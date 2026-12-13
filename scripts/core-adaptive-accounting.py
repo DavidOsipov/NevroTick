@@ -52,8 +52,9 @@ _CASES = {
     "adaptive_minimum_fallback_commits_full_checked_window": (_ADAPTIVE, (9, 9, 1)),
     "full_history_evicts_retained_auxiliary_first": (_ADAPTIVE, (65, 65, 1)),
     "full_fitted_history_evicts_oldest_fitted_row": (_ADAPTIVE, (65, 65, 1)),
+    # 64 legacy appends plus drop, reissue, exact-span and over-span preparations.
     "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once":
-        (_ADAPTIVE, (66, 66, 1)),
+        (_ADAPTIVE, (68, 68, 1)),
     "prepared_adaptive_append_matches_existing_capacity_and_pruning":
         (_ADAPTIVE, (130, 260, 4)),
     "prepared_adaptive_append_preserves_real_errors_and_old_state":
@@ -225,9 +226,12 @@ def source_work(calls: object, *, include_raw_minimum: bool = False,
         "adaptive_stage_init_slots_upper": 64 * appends,
         "adaptive_stage_retained_copies_upper": 63 * appends,
         "adaptive_compaction_copies_upper": 63 * appends,
-        # Logical fixed-array ownership transfers at stage/finish/commit boundaries;
-        # actual machine moves, elision and physical memory traffic are not measured.
-        "adaptive_array_transfer_slots_upper": 4 * 64 * appends,
+        # Reserve all six handoffs for prepare_append and try_append even on
+        # refusal or drop. Count the stage return, finish input and return,
+        # prepared token return, consuming commit input and live-state assignment.
+        # Exclude Option/Result plumbing and test forwarding. This source bound
+        # does not measure physical memory traffic.
+        "adaptive_array_transfer_slots_upper": 6 * 64 * appends,
         "adaptive_complete_context_checks_upper": 64 * appends,
         "adaptive_complete_order_checks_upper": 63 * appends,
         "adaptive_observation_validations_upper": observations,

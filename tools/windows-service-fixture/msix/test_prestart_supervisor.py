@@ -9,7 +9,7 @@ from uuid import UUID
 
 from prestart_receipts import (
     Capture, DeploymentObservation, DeploymentRun, PrestartObservation, ReceiptRefused, Run, ScmTypeSample,
-    join_prestart,
+    PrivilegeObservation, PrivilegeProfile, join_prestart,
 )
 from prestart_supervisor import supervise_deployment, supervise_prestart
 import test_prestart_receipts as receipts
@@ -105,7 +105,9 @@ class PrestartSupervisorTests(unittest.TestCase):
         window: ScriptedDeploymentWindow[DeploymentRun] = self.deployment_window()
         result: DeploymentObservation = supervise_deployment(window)
         self.assertEqual(
-            result, DeploymentObservation(window.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16))),
+            result, DeploymentObservation(
+                window.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
+            ),
         )
         self.assertEqual([call[0] for call in window.calls], [
             "take", "scm-sample", "current", "identity", "current", "deployment-observation", "current", "retire",
@@ -142,6 +144,7 @@ class PrestartSupervisorTests(unittest.TestCase):
         self.assertEqual(result.run_id, window.run.id)
         self.assertEqual(result.signed_package_sha256, "1" * 64)
         self.assertEqual(result.service_types, ((528, 528, 528), (528, 16, 16)))
+        self.assertEqual(result.privileges, receipts.EXPECTED_PRIVILEGES)
         self.assertEqual([call[0] for call in window.calls], [
             "take", "scm-sample", "current", "identity", "current", "deployment-observation",
             "current", "observer", "current", "observer", "current", "retire",
@@ -191,17 +194,107 @@ class PrestartSupervisorTests(unittest.TestCase):
                 access_rows: list[str] = [fixture.access_rows[0], role_row, *fixture.access_rows[2:]]
                 observation: Capture = replace(fixture.observation, stdout=receipts.libtest(receipts.READ, observation_rows))
                 access: Capture = replace(fixture.access, stdout=receipts.libtest(receipts.ACCESS, access_rows))
+                standard: Capture = replace(fixture.standard, stdout=fixture.standard.stdout.replace(
+                    b"status-type=16", f"status-type={expected[2]}".encode("ascii"),
+                ))
                 offline: PrestartObservation = join_prestart(
-                    window.run, fixture.identity, observation, access, fixture.standard,
+                    window.run, fixture.identity, observation, access, standard,
                 )
                 self.assertEqual(offline.service_types, ((528, 528, 528), expected))
                 window.captures[1] = observation
                 window.captures[2] = access
+                window.captures[3] = standard
                 with self.assertRaisesRegex(ReceiptRefused, "SCM types differ from the original window"):
                     supervise_prestart(window)
                 self.assertEqual(window.capture_count, 2)
                 self.assertEqual(window.checks, 2)
                 self.assert_retired(window)
+
+    def test_privilege_profiles_preserve_only_consistent_role_extents(self) -> None:
+        """Check both roles through collection, including mismatch at the exact policy length."""
+        fixture: receipts.PrestartReceiptTests = self.fixture
+        original: tuple[str, str] = ("privilege-units=None privilege-profile=absent",
+                                     "privilege-units=Some(14) privilege-profile=mismatch")
+        profiles: dict[str, PrivilegeProfile] = {
+            "absent": PrivilegeProfile.ABSENT, "empty": PrivilegeProfile.EMPTY,
+            "match": PrivilegeProfile.MATCH, "mismatch": PrivilegeProfile.MISMATCH,
+        }
+        # Each row lists the only possible profile tags for Engine and Broker.
+        cases: tuple[tuple[int | None, tuple[str, ...], tuple[str, ...]], ...] = (
+            (None, ("absent",), ("absent",)),
+            (0, (), ()),
+            (1, ("empty",), ("empty",)),
+            (2, (), ()),
+            (3, ("mismatch",), ("mismatch",)),
+            (24, ("mismatch",), ("mismatch",)),
+            (25, ("match", "mismatch"), ("mismatch",)),
+            (26, ("mismatch",), ("mismatch",)),
+            (46, ("mismatch",), ("mismatch",)),
+            (47, ("mismatch",), ("match", "mismatch")),
+            (48, ("mismatch",), ("mismatch",)),
+            (4091, ("mismatch",), ("mismatch",)),
+            (4092, ("mismatch",), ("mismatch",)),
+            (4093, (), ()),
+        )
+        for units, engine, broker in cases:
+            extent: str = "None" if units is None else f"Some({units})"
+            for index, allowed in enumerate((engine, broker)):
+                for tag, profile in profiles.items():
+                    with self.subTest(role=index, extent=extent, tag=tag):
+                        window: ScriptedWindow = self.window()
+                        rows: list[str] = fixture.role_rows.copy()
+                        fields: str = f"privilege-units={extent} privilege-profile={tag}"
+                        rows[index] = rows[index].replace(original[index], fields)
+                        self.assertIn(fields, rows[index])
+                        window.captures[1] = replace(fixture.observation, stdout=receipts.libtest(receipts.READ, rows))
+                        access: bytes = receipts.libtest(receipts.ACCESS, [*rows, *fixture.access_rows[3:]])
+                        window.captures[2] = replace(fixture.access, stdout=access)
+                        if tag in allowed:
+                            expected: list[PrivilegeObservation] = list(receipts.EXPECTED_PRIVILEGES)
+                            expected[index] = PrivilegeObservation(units, profile)
+                            self.assertEqual(supervise_prestart(window).privileges, tuple(expected))
+                            self.assertEqual(window.capture_count, 4)
+                        else:
+                            reason: str = "privilege profile" if allowed else "configuration extent"
+                            with self.assertRaisesRegex(ReceiptRefused, f"invalid SCM {reason}"):
+                                supervise_prestart(window)
+                            self.assertEqual(window.capture_count, 2)
+                        self.assert_retired(window)
+
+    def test_legacy_and_malformed_privilege_rows_refuse_before_access(self) -> None:
+        original: bytes = self.fixture.observation.stdout
+        field: bytes = b" privilege-profile=absent"
+        for altered in (
+            original.replace(field, b"").replace(b" privilege-profile=mismatch", b""),
+            original.replace(b" privilege-profile=mismatch", b""),
+            original.replace(field, b" privilege-profile="),
+            original.replace(field, b" privilege-profile=ABSENT"),
+            original.replace(field, b" privilege-profile=private-marker"),
+            original.replace(field, field + field),
+            original.replace(field, b" " + field),
+            original.replace(b"privilege-units=None" + field, b"privilege-profile=absent privilege-units=None"),
+        ):
+            with self.subTest(altered=altered):
+                window: ScriptedWindow = self.window()
+                window.captures[1] = replace(self.fixture.observation, stdout=altered)
+                with self.assertRaisesRegex(ReceiptRefused, "malformed SCM row") as caught:
+                    supervise_prestart(window)
+                self.assertNotIn("private-marker", str(caught.exception))
+                self.assertIsNone(caught.exception.__context__)
+                self.assertEqual(window.capture_count, 2)
+                self.assert_retired(window)
+
+    def test_legacy_access_echo_refuses_before_standard_capture(self) -> None:
+        window: ScriptedWindow = self.window()
+        access: Capture = self.fixture.access
+        legacy: bytes = access.stdout.replace(b" privilege-profile=absent", b"").replace(
+            b" privilege-profile=mismatch", b"",
+        )
+        window.captures[2] = replace(access, stdout=legacy)
+        with self.assertRaisesRegex(ReceiptRefused, "provisioning access rows differ"):
+            supervise_prestart(window)
+        self.assertEqual(window.capture_count, 3)
+        self.assert_retired(window)
 
     def test_swapped_sample_roles_refuse_before_access_and_preserve_retirement_error(self) -> None:
         window: ScriptedWindow = self.window()
@@ -347,6 +440,28 @@ class PrestartSupervisorTests(unittest.TestCase):
                 self.assertEqual(window.checks, index + 1)
                 self.assert_retired(window)
 
+        # Both configured types are 528, but the final Engine and Broker statuses are 528 and 16.
+        fixture: receipts.PrestartReceiptTests = self.fixture
+        pid, engine, broker, count = fixture.standard_rows
+        for engine_type, broker_type in ((16, 16), (528, 528), (16, 528)):
+            with self.subTest(engine=engine_type, broker=broker_type):
+                window = self.window()
+                rows: list[str] = [
+                    pid,
+                    engine.replace("status-type=528", f"status-type={engine_type}"),
+                    broker.replace("status-type=16", f"status-type={broker_type}"),
+                    count,
+                ]
+                standard: Capture = replace(fixture.standard, stdout=receipts.libtest(receipts.ORDINARY, rows))
+                with self.assertRaisesRegex(ReceiptRefused, "standard-user access or denial rows differ"):
+                    join_prestart(window.run, fixture.identity, fixture.observation, fixture.access, standard)
+                window.captures[3] = standard
+                with self.assertRaisesRegex(ReceiptRefused, "standard-user access or denial rows differ"):
+                    supervise_prestart(window)
+                self.assertEqual(window.capture_count, 4)
+                self.assertEqual(window.checks, 4)
+                self.assert_retired(window)
+
     def test_each_interrupted_capture_retires_the_run_then_propagates_the_interrupt(self) -> None:
         for index in range(4):
             with self.subTest(capture=index):
@@ -371,19 +486,26 @@ class PrestartSupervisorTests(unittest.TestCase):
         self.assert_retired(window)
 
     def test_retirement_failure_follows_a_receipt_refusal(self) -> None:
-        window = self.window()
-        window.captures[0] = replace(self.fixture.identity, reaped=False)
-        retirement = ReceiptRefused("scripted SCM close unconfirmed")
-        window.retirement_failure = retirement
-        with self.assertRaises(BaseExceptionGroup) as caught:
-            supervise_prestart(window)
-        first, second = caught.exception.exceptions
-        self.assertIsInstance(first, ReceiptRefused)
-        self.assertEqual(str(first), "child did not exit successfully and reap")
-        self.assertIs(second, retirement)
-        self.assertEqual(window.capture_count, 1)
-        self.assertEqual(window.checks, 1)
-        self.assert_retired(window)
+        standard: Capture = self.fixture.standard
+        legacy: bytes = standard.stdout.replace(b" status-type=528", b"").replace(b" status-type=16", b"")
+        for index, invalid, reason in (
+            (0, replace(self.fixture.identity, reaped=False), "child did not exit successfully and reap"),
+            (3, replace(standard, stdout=legacy), "standard-user access or denial rows differ"),
+        ):
+            with self.subTest(capture=index):
+                window: ScriptedWindow = self.window()
+                window.captures[index] = invalid
+                retirement: ReceiptRefused = ReceiptRefused("scripted SCM close unconfirmed")
+                window.retirement_failure = retirement
+                with self.assertRaises(BaseExceptionGroup) as caught:
+                    supervise_prestart(window)
+                first, second = caught.exception.exceptions
+                self.assertIsInstance(first, ReceiptRefused)
+                self.assertEqual(str(first), reason)
+                self.assertIs(second, retirement)
+                self.assertEqual(window.capture_count, index + 1)
+                self.assertEqual(window.checks, index + 1)
+                self.assert_retired(window)
 
     def test_retirement_failure_follows_the_original_interrupt(self) -> None:
         window = self.window()

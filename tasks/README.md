@@ -23,8 +23,61 @@ adds the latest receiving observation to the next preparation.
 The [joined quality checks](engine-transport-pilot.md#p2-actual-consumer-and-release-prerequisites--13-december-2026)
 bind each measurement to its own receipt. The [split-reply controls](windows11-integration.md#withdrawal-before-split-reply-submission--13-december-2026)
 distinguish withdrawal before an offer from withdrawal with bytes in flight.
+The [Windows transfer test](windows11-integration.md#original-split-reply-through-windows-io-retirement--13-december-2026)
+linked before the first guest refused setup. A [fresh service build and
+offline Windows run](windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026)
+then passed the healthy reply and all four withdrawal cases. The fixture
+used one elevated account. Intended service identities and continuous
+withdrawal through Core publication remain open.
 The [midpoint controls](engine-transport-pilot.md#common-midpoint-and-rate-controls--13-december-2026)
 check the Engine's time labels and the corresponding Core rate estimates.
+The [conditioned residual check](engine-transport-pilot.md#same-fit-conditioned-residual-scale--13-december-2026)
+uses the same rows and weights as that fit. Its failure leaves the fit
+usable. The [coefficient checks](engine-transport-pilot.md#coefficient-standard-errors-on-the-original-conditioned-suffix--13-december-2026)
+follow that fit through both standard errors. The [S1.2 handoff](s1.2-regression-readiness.md#coefficient-standard-errors--13-december-2026)
+distinguishes this numerical result from physical clock uncertainty.
+The [run counts](engine-transport-pilot.md#residual-runs-on-one-original-conditioned-fit--13-december-2026)
+use the same line on two windows. Only the longer window can
+include earlier, unfitted rows. The fit stays available if the
+criterion fails. The [batch selector](engine-transport-pilot.md#select-a-suffix-of-the-original-conditioned-observations--13-december-2026)
+compares the extended count and reports a pass or a minimum fallback on
+one current population. The [history operation](engine-transport-pilot.md#retained-observations-in-conditioned-history--13-december-2026)
+keeps earlier rows for decisions and excludes them from fitting.
+The [exclusive append](engine-transport-pilot.md#exclusive-conditioned-history-append--13-december-2026)
+stages the full numerical decision before pruning or replacement.
+The receiver still owns revalidation at publication.
+The [loopback handoff](engine-transport-pilot.md#controlled-loopback-quality-through-a-conditioned-fit--13-december-2026)
+checked both statistics using the three actual conditional Engine
+observations in a private numerical test. No history entry was made.
+The [permanent Engine check](engine-transport-pilot.md#direct-quality-results-on-each-original-loopback-observation--13-december-2026)
+reconstructs the returned phase, age and relative midpoint for all
+three completions. Both Engine profiles require that integration test.
+The [delayed history cases](engine-transport-pilot.md#preserve-exact-observations-through-delayed-history-work--13-december-2026)
+check an older receipt at a later guarded read and a retained row's
+weight after a change in population. The [full-history case](engine-transport-pilot.md#full-history-at-the-retained-span-limit--13-december-2026)
+checks the fit at the retained span limit and preservation of all
+64 rows on refusal. The [uncertainty checks](engine-transport-pilot.md#verify-uncertainty-at-full-history-eviction--13-december-2026)
+require both standard errors to succeed on the retained fit.
+The [resource checks](engine-transport-pilot.md#charge-preparation-and-report-inspection--13-december-2026)
+cover prepared history transfers and the cost of reading standard errors
+even when the run stops early. The [mapping reissue cases](engine-transport-pilot.md#original-mapping-reissue-between-joined-receipts--13-december-2026)
+check withdrawal before and between decisions and recovery with
+fresh receipts. The [receipt age checks](engine-transport-pilot.md#p2-receiving-and-service-custody-continuation--13-december-2026)
+cover the caller without a measurement profile. The
+[terminal join](engine-transport-pilot.md#both-original-receive-ages-at-the-terminal-join--13-december-2026)
+measures both receive ages at the second processing read. The
+[paired report](engine-transport-pilot.md#four-original-protected-ages-at-the-second-terminal-processing-read--13-december-2026)
+carries elapsed time across two joined jobs and withholds all
+four combined ages on power delivery or a missing guarded read.
+The [managed protected publication check](engine-transport-pilot.md#require-tls-completion-before-managed-protected-publication--13-december-2026)
+refuses a clock reading before TLS completion while the endpoint
+is still unpublished. The [paired timing observer](engine-transport-pilot.md#p2-receiving-prerequisites-after-protected-publication--13-december-2026)
+also checks the original TLS bounds at both sends and across jobs.
+The sender archive checkpoint remains incomplete. The
+[ordinary compiler checks](engine-transport-pilot.md#current-engine-and-time-domain-compiler-admission--13-december-2026)
+exercised the calendar boundary through an external Rust caller.
+Renew service evidence before cross-linking.
+Production history remains open.
 Follow [§7](../docs/plans/development-plan.md#current-v1-continuation)
 for the next clock observation and Core admission work.
 
@@ -179,7 +232,7 @@ separate five-minute default, new task sequence or hold lift follows.
 | Phase / stages | Task and role owner | Readiness, prerequisites and observable exit |
 | --- | --- | --- |
 | P0 S0.1 | [Source readiness](s0.1-source-readiness.md), [protocol comparison](s0.1-protocol-comparison.md), [crypto feasibility](s0.1-crypto-feasibility.md); protocol/dependency/security | Existing bounded source/kernel/provider records. Exact graph/provenance and held native/provider choices remain separate; CHECK-20/26 and S0.1 exit remain scoped. |
-| P0 S0.2 | [W11-W05 source handoff](windows11-integration.md#4358-service-source-handoff-and-integration-prerequisites--8-november-2026), [platform parent](development-backlog.md#p0-platform-and-policy); platform/security | Portable owners and inert SCM host source exist; the [selected platform/caller privilege checkpoint](windows11-integration.md#portable-service-privilege-checkpoint-final-qualification--9-november-2026) completes ordinary and per-file metric gates. Final accounts, native admission and an admitted disposable fixture still precede allowed/denied CHECK-1/27 observations. |
+| P0 S0.2 | [W11-W05 source handoff](windows11-integration.md#4358-service-source-handoff-and-integration-prerequisites--8-november-2026), [platform parent](development-backlog.md#p0-platform-and-policy), platform/security | The [November privilege checkpoint](windows11-integration.md#portable-service-privilege-checkpoint-final-qualification--9-november-2026) closed ordinary and per-file metrics for its recorded source. The [configured-list comparison](windows11-integration.md#configured-service-privilege-observations-before-activation--13-december-2026) needs current metric evidence. The [standard-user status check](windows11-integration.md#original-standard-user-service-types-at-pre-start--13-december-2026) binds both denial rows to the original roles. Final accounts, native admission and an admitted disposable fixture still precede allowed/denied CHECK-1/27 observations. |
 | P0 S0.3 | [Platform parent](development-backlog.md#p0-platform-and-policy); IPC/security | Deferred mutual-identity experiment after token/endpoint contracts; real permitted/denied status/protected calls and fake endpoints establish CHECK-2 subset. |
 | P0 S0.4 | [Platform parent](development-backlog.md#p0-platform-and-policy), [W11-W02](windows11-integration.md#w11-w02-reconcile-sleep-timers-and-clock-presentation); clock/platform | Deferred measured backend experiment; bounded owned guest/reference/recovery precede sign/rate/step/power/cancel CHECK-10/11/12 observations. |
 | P0 S0.5 | [Slint GUI continuation](s0.5-ui-comparison.md#active-goal--finish-the-complete-slint-gui), [handoff](slint-gui-handoff.md); UI/accessibility + dependency/licence | OD-13 selects Slint. The v0.4 fixture GUI, original GUI GPL3 grant and branch portable/capture/source-control evidence are delivered; merged-candidate, backend/native, critical-text approval and hardening work remain open. Full CHECK-22 feasibility retains D1/D3 triggers; historical Win32/toolkit results do not transfer. |

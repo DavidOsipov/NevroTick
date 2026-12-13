@@ -10,12 +10,13 @@ use std::io;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use nevrotick_engine::{
     ConditionalQuality, ControlSchedule, DeclaredFrequencyInterval, DeclaredQualityAssumptions,
-    DeclaredQualityLimits, ExperimentalProfile, MeasurementRefusal, QualityRefusal, SeriesConfig,
-    SeriesEnd, SeriesReport, SlotReport, SoftwareClock, Status, TransportFacts,
+    DeclaredQualityLimits, ExperimentalProfile, ExperimentalReferenceNs,
+    ExperimentalRelativeMeasurement, MeasurementRefusal, NominalPhaseNs, QualityRefusal,
+    SeriesConfig, SeriesEnd, SeriesReport, SlotReport, SoftwareClock, Status, TransportFacts,
     evaluate_conditional_quality, execute_series, prepare_series,
 };
 use time_domain::{RationalSign, RoundedRationalSeconds};
@@ -504,6 +505,61 @@ fn check_quality(
     Ok(())
 }
 
+/// Reconstruct the returned phase, age and same-run reference from the original row.
+/// The fixed peer times sum to eight billion seconds plus five eighths.
+/// # Errors
+/// Preserve capture or arithmetic errors and reject any changed value or owner.
+fn check_quality_row(report: &SeriesReport, result: &ConditionalQuality<'_>) -> Check<()> {
+    let fact: &TransportFacts = result.original_facts();
+    let transmit_ns: i128 = ntp_nanoseconds(fact.send_before().utc())?;
+    let receive_ns: i128 = ntp_nanoseconds(fact.read_return().utc())?;
+    let numerator: i128 = 8_000_000_000_625_000_000_i128
+        .checked_sub(transmit_ns)
+        .and_then(|difference| difference.checked_sub(receive_ns))
+        .and_then(|sum| sum.checked_mul(Q32))
+        .ok_or_else(|| io::Error::other("quality phase reconstruction overflowed"))?;
+    let phase: NominalPhaseNs = result.nominal_phase();
+    check(
+        phase.numerator() == numerator && phase.denominator() == 8_589_934_592,
+        "returned quality phase disagreed with original wall captures",
+    )?;
+    let age: Duration = fact
+        .processing()
+        .checked_duration_since(fact.read_return().monotonic_after())
+        .ok_or_else(|| io::Error::other("quality capture age order changed"))?;
+    check(
+        result.acquisition_age() == age,
+        "returned quality age disagreed with original trailing capture",
+    )?;
+
+    let origin: Instant = report.origin();
+    let send: Instant = fact.send_before().monotonic();
+    let read: Instant = fact.read_return().monotonic();
+    if send < origin || read < send {
+        return Err(io::Error::other("quality leading capture order changed").into());
+    }
+    let first: &TransportFacts = facts(report, 0)?;
+    let view: ExperimentalRelativeMeasurement<'_> = product_ok(
+        fact.relative_to(first),
+        "known same-run quality row lost its relative measurement",
+    )?;
+    check(
+        std::ptr::eq(view.row(), fact) && std::ptr::eq(view.anchor(), first),
+        "relative quality view changed the original row or anchor",
+    )?;
+    // Each Duration is below 2^94 nanoseconds. Doubling the midpoint in
+    // u128 preserves its low bit without rounding either leading capture.
+    let leading_sum: u128 =
+        send.duration_since(origin).as_nanos() + read.duration_since(origin).as_nanos();
+    let reference: ExperimentalReferenceNs = view.row_reference();
+    check(
+        2 * u128::from(reference.whole_nanoseconds()) + u128::from(reference.has_half_nanosecond())
+            == leading_sum,
+        "relative quality midpoint disagreed with original leading captures",
+    )?;
+    Ok(())
+}
+
 /// Three real completions retain actual producer association and exact capture truth.
 /// # Errors
 /// Preserve fixture, application, quality and independently reconstructed failures.
@@ -527,6 +583,7 @@ fn actual_series_quality_retains_signed_intervals_source_and_original_age() -> C
             "known valid actual conditional quality evaluation was refused",
         )?;
         check_quality(&result, fact, &declared)?;
+        check_quality_row(&report, &result)?;
         for other_index in 0..3 {
             check(
                 std::ptr::eq(result.original_facts(), facts(&report, other_index)?)

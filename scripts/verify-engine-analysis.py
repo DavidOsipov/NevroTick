@@ -494,6 +494,8 @@ def contract_examples() -> dict:
         "let excessive = Some(Duration::from_secs(30) + Duration::from_nanos(1)); "
         "assert!(matches!(ControlSchedule::new(excessive, None), Err(PilotError::InvalidTimeout))); "
         "assert!(matches!(ControlSchedule::new(None, excessive), Err(PilotError::InvalidTimeout))); "
+        "let _: fn(&Config) -> Result<(PreparedPilot, ControlHandle), PilotError> = prepare; "
+        "let _: fn(PreparedPilot, ControlSchedule) -> Result<PilotReport, PilotError> = execute; "
         'println!("' + marker + '");'
     )
     examples = {
@@ -589,20 +591,25 @@ def contracts(session, policy: dict, report: dict, *, examples=None, effect_scop
 
 def execute_contracts(args, report: dict) -> None:
     """Qualify only external admission contracts on a separately admitted candidate."""
+    started = time.monotonic()
     policy = read_contract_policy(ROOT)
+    deadline = started + policy["contracts_wall_seconds"]
     if args.subject not in {"library", "all"}:
         raise Incomplete("External engine contracts belong only to the library owner.")
     COMMON.admission_profile(args, CONTRACT_SCOPE, policy)
     report.update(subjects=CONTRACT_SCOPE.select(args.subject), qualification_passed=False,
                   contracts_qualification_passed=False, historical_campaign_bindings_reused=False)
-    session = COMMON.Session(ROOT, args, report, CONTRACT_SCOPE, policy, (WRAPPER, TESTS))
+    session = COMMON.Session(ROOT, args, report, CONTRACT_SCOPE, policy, (WRAPPER, TESTS),
+                             wall_deadline=deadline)
     try:
         if read_contract_policy(session.source) != policy:
             raise Incomplete("Captured engine contract policy differs from its admitted current role.")
         report["candidate_sha256"] = COMMON.canonical_sha256(session.product_identity)
-        contracts(session, policy, report)
+        contracts(session, policy, report, deadline=deadline)
     finally:
         session.finish()
+    if time.monotonic() > deadline:
+        raise Incomplete("Engine external contracts exceeded their deadline during verification.")
     report["contracts_qualification_passed"] = True
 
 

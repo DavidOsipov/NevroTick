@@ -46737,3 +46737,5179 @@ From 21:29 to 21:46 UTC allow one correction per failed development
 check, at most two corrections total. Preserve the earlier failures
 and qualification budgets. No native activation, release or formal
 job. Continue the weighting handoff after publication.
+
+**Publication result.** The previous turn made progress. David's
+[verified signed commit](https://github.com/DavidOsipov/NevroTick/commit/ad9b29b6ab29f2b40cae53e2e65614918d2857ab)
+is on main. GitHub verified the signature and reported both required
+checks pending at push. All three fresh reviewers finished. No release
+or tag. The 158-file private publication manifest 521d4397, 2,720
+index entries edaab986, main, 16 prior trees and empty worktree diff
+were verified on re-entry. Two setup corrections consumed. Created
+the missing private service receipt directory. The all-refs scan
+reported one alert on an archived local worktree commit outside main.
+The same pinned checker passed the entire staged tree and all 533
+published branch and tag ancestors with unchanged rules. No local
+archive ref was pushed. Preserve that separate alert.
+
+Service source 200cb19e passed six graph commands and twelve privilege
+checkpoint commands. The cross-link source reader accepted d9506a95
+and both sets of 244 GNU cases in the staged copy without ignored
+Python caches. The copy and work areas were retired. Recheck current
+prerequisites before a link. Time-domain on the current test runner
+passed 73 ordinary, 74 optimized and 34 documentation cases. The
+publication checks passed 1,284 distinct Python cases including 246
+verification cases in one run. The explicit hosted phase failure
+test was skipped. Retain C4's exact Core and Engine results and
+unmet qualification and production gates. The fixture reviewer
+flagged post-flush close uncertainty in the metadata usage docs.
+The Rust reviewer identified inferred local bindings to make explicit
+when changing their owners.
+
+### Peer distance and current weighting precision — 13 December 2026
+
+**C5 entry, 21:43 UTC.** Base ad9b29b6. One controlled source slice
+for S2.1/S2.2 with S1.2, CHECK-6/7/8/11/19/25/27. Check the C4
+quality vector through original facts, conditional quality and the
+actual Core weight owner. Last divisor 64 at current precision.
+Replacing the precision or using root distance gives 16 or 256.
+Require a below-limit root change to preserve weighting and a claim
+at the limit to withhold the row. No production clock, new authority,
+fixture dependency in Engine, graph bypass or fabricated qualification.
+§7, imported work and W11 holds unchanged. Coordinator owns the plan,
+all builds, current inputs, acceptance, docs and cleanup under
+~/.local/share/nevrotick/p2-weighting-20261213.zUotNWkz.
+Stop by 22:09 UTC with at most two causal repairs and one affected
+replay each, one compiler and one light reader suite. Preserve 5 GiB
+disk and 1 GiB memory floors and stricter tool limits.
+
+| Stage and skills from §5 | Intended action and evidence | Owner and next condition |
+| --- | --- | --- |
+| plan-code-change, plan-architecture, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch, qa-environment-preflight, qa-data-flow-analysis, qa-test-orchestrator, qa-test-planning, qa-regression-selection | Recheck real producers and interfaces. Two fresh read-only proposals by 21:48 UTC. One for a reachable numerical transfer within allowed dependency boundaries, one for an independent owner and fault review. | Coordinator selects after review. Prior work and holds retained. |
+| implement-rust, implement-rust-contracts, dependency-updates, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-build-deployment | Check units, Garde, exact original facts and conditional refusals through the real consumer. Reuse unchanged 218d4854 guidance including Chrony, numerical and enforcement references. | Keep the sanctioned graph and holds. No formal, native, package or crypto implementation. |
+| qa-unit-tests, qa-component-tests, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-property-based-testing, qa-golden-fixture-parity, qa-integration-tests, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-adversarial-inputs, qa-security-boundaries, qa-performance-resources | Independent rational vector and guard neighbors. Directly observe identity, original order and weighting consequences. | C4 weighting.py matched at entry. Apply structured fuzzing at changed decoding or conversion boundaries. |
+| qa-structured-fuzzing, qa-static-checks, qa-coverage-gap-analysis, qa-mutation-testing, qa-failure-triage, qa-independent-review, qa-final-qualification | Focused controls, one directed substitution, fresh review, format, freeze and affected integrated checks. | Preserve 90/95, OD-22 and OD-10, AES and all outstanding qualification holds. |
+
+**C5 implementation, 21:49 UTC.** Both fresh proposals finished read-only.
+Keep phase and acquisition age on the same conditional result as peer
+distance from the original measurement. No new wire shape, IPC, authority,
+effect, history insertion or current-precision default. Preserve checked
+midpoint and age owners. For the plan-threat-model and contract review,
+test cross-leg substitution and a valid but disallowed header using the
+actual quality consumer. Compare the original joined receipts separately
+from the deterministic common-run chart. A controlled transfer between
+test builds will check the exact numeric rows through the fitted slope.
+The two independent proposals agree on the peer and root inputs.
+Use the quarter-second T2 case with nonconstant phase.
+
+Two detached worktrees under the C5 root at the exact base. Fit worker
+owns only time-core/tests/conditioned_fit.rs by 21:54. Selection worker
+owns only verify.py and the two affected discovery and JUnit test files
+by 21:55. Read and edit only, no builds. Coordinator owns Engine, patch
+readback, combined checks, current policy, review and removal of these
+trees. The §5 skills above carry through integration. Use qa-pre-commit
+and qa-context-checkpoint at staging, leave verified changes in local
+main only. David will sign later.
+
+**C5 integration and freeze.** At re-entry the local index still
+matched edaab986, the signed base and 16 earlier worktrees were
+unchanged, no inherited compiler job ran, and 12 GiB disk and 9 GiB
+memory were available. Both workers finished. The reviewed Core patch
+dd804722 and selection patch 82658f05 matched byte for byte after
+integration. Reversed only their matching changes in the two detached
+trees, checked clean and removed both. Coordinator owns the remaining
+changes. No subagent build credit.
+
+The Engine focus passed all three selections. The five focused Core
+cases passed but the coordinator modified the temporary shell launcher
+while it collected the exit after child completion. The shell exited
+2 despite the successful XML, native command record and closing input
+inventory. Keep this failure. First repair consumed, freeze launcher
+8c0ec2ae after syntax check, one focused Core replay only. The separate
+directed root-distance substitution failed the intended Engine case at
+quality/tests.rs line 1181 while its two neighbors passed. The controlled
+transfer completed with a separate exact output marker after the fit.
+Old mandatory roster logic failed both new selection tests with all
+16 intended simultaneous-omission misses.
+
+Use the unchanged §5 and C5 verification skills above for final
+format, freeze, discovery, execution, Windows-target checks, policy
+and reader checks. The same deadline and remaining repair allowance
+apply. Fresh-context review packets for the frozen combined source
+and focused raw evidence are read-only through 22:02 UTC. One checks
+the arithmetic, original age, refusal and actual fit. One checks both
+mandatory selection readers, transferred inputs, resource and evidence
+limits. No builds, other worktrees or native operations by reviewers.
+
+**C5 numerical evidence and limits.** Both fresh reviewers finished
+on patch 5925d22c and eight matching files. They reported no blocking
+functional finding. The arithmetic review independently evaluated the
+four slopes and compared the actual code, focused XML and directed
+variant. The verification review reconstructed the 862 product and
+73 protected inputs, both inventories, discovery and JUnit refusals,
+actual transfer, and completed default profiles. They ran no compiler
+jobs. The coordinator owns subsequent KE execution and staging.
+
+| Requirement | Implementation and observed result | Boundary |
+| --- | --- | --- |
+| Original conditional facts | [ConditionalQuality](../crates/nevrotick-engine/src/quality.rs) retains the checked measurement's typed nominal phase and acquisition age after quality admission. The original facts or joined receipt and assumptions remain borrowed. No new raw constructor or Garde skip. The existing checked intervals, computed quality validation and ordered limit refusals still precede publication. | Two fixed scalar fields. No allocation, clock read, new precision source or renewal. The private measured pair keeps the original receipt with the calculation. The joined mixed-era test compares the terminal result with its original measurement while preserving the first refusal. |
+| Shared chart | The [quality case](../crates/nevrotick-engine/src/quality/tests.rs) uses one allocation, original fixed headers, the checked measurement, quality evaluator and relative reference owner. T2 is T1 plus ¼ s. In units of 1/1024 s, phase is (512 + R − 64)/2. Phases 254, 254, 250 and ages 7, 11, 13 ms survive. Changing only the final root word from 256 to 0 preserves the tuple. Words 257 and 258 refuse before a third result. | The synthetic run declares point captures and bypasses the live transport terminal. No claim of correlated physical UTC. |
+| Real conditional weighting | [Core integration](../crates/time-core/tests/conditioned_fit.rs) supplies its own context, ordinal keys and current precision. Exact row admission, ordered batch, suffix and fitted rate keep original row pointers, newest anchor and unchanged input. Two rows stay insufficient. Reversed order refuses at index 2. | With phases above and divisors [1,1,d], pairwise differences yield −12 / (1024 × (d + 5)). Disjoint enclosures contain −1/5888, −1/1792 and −1/22272 for d = 64, 16 and 256. Moving the largest distance to the middle gives [1,64,1] and −1/512. No fitted point bit equality claimed. |
+| Supplemental transfer | bash case.sh transfer-default 110 then transfer-core 110 in the private root used variant.py 995b5fd8. The first disposable observer emitted the three actual ordered tuples. The second replaced only the test vector with the parsed values and marked completion after the disjoint rate checks. Exactly three fixed-width observations and one completion. transferred.json 91edde4e. The original tests independently pass without instrumentation. | Only numeric whole midpoints, phase numerators and distance bits cross. No live protected producer, chart allocation, date, age, permissions, grant or held graph edge is transferred. No runtime format change. |
+| Detection | bash case.sh focused-engine 90 and focused-core-replay 85 passed 3 and 5. bash case.sh fault 110 changed only the peer getter to return root distance in a disposable copy. Nextest exited 100 at the final distance comparison with two healthy controls. Six disposable runs including initial focus and transfer have no remaining targets. | Directed sensitivity only. No generated mutation credit. |
+| Mandatory test selection | python3 -IB -X dev -Werror old-roster.py used the original planned_test_cases with the current controls. Each same-count substitution in both inventories escaped the previous checks, 16 misses over the ordinary and optimized selectors. Both new controls now pass. bash py.sh ran test_engine_ke_dependency_profile (27), test_phase_step_analysis (119) and test_verify (247), each in one run. | No count-only substitution can remove either named case in the tested package and selector combinations. The Core reader's KE selector exercise is synthetic. |
+
+**C5 current candidate.** Stable Rust 1.100.0 and the configured
+Nextest and reviewed vendor snapshot in the existing isolated runner.
+The read-only copy and exact environment checks bracket each run.
+SocratiCode located the age and projection owners. Source readback
+confirmed the original trailing capture and processing age. No new
+dependency or protocol. After the clean replay, bind.py rejected
+the inherited Phase/Step candidate, reconciled the six changed
+product files, updated only the verify.py protected digest and
+the complete candidate and case inventories. Product 4b0878c2,
+policy 86eeb7f4. No equivalence exclusions, mutation inventories or
+campaign admission. The 689 Core ordinary cases and 119 doctests
+reconstruct 808 baseline names. They provide no executable-line
+coverage result or replacement for the incomplete 473/509 campaign.
+
+**C5 source prerequisites.** python3 -IB admission.py recorded
+the actual shared compiler, journal, KE, prior, feedback, address and
+source-policy refusals. Journal 5/29 and KE 33/60 pins differ or are
+missing. Quality 32/38, fit 18/29 and window 16/22 differ. Stock19
+requires 17,179,869,184 free bytes against 11,947,593,728 observed.
+Keep actual per-file 95% mutation and 90% security-primitive line
+coverage open. Do not transplant historical scores. The publication
+receipt in private storage fails the service record location check.
+An additional comparison wrongly expected 1,011 files in the live
+checkout and stopped at service-candidate.py line 9. Second correction
+consumed. service-scope.py separately checks the 1,015 live inputs
+including four named ignored Python caches and the 1,011 staged
+inputs. The earlier main checkout receipt failed the actual source
+and recipe check. Six tracked inputs differ from the published service
+source. Preserve both failures, all caches and the service link hold.
+No other repair allowance remains in C5.
+
+**C5 current precision feasibility.** S2.1 and W11-W01 still own
+current clock evidence. At each weighting call the selected supplier
+must justify a positive finite precision in seconds, valid for that
+chart and revision throughout use. The [Windows adapter](../crates/windows-platform-native/src/clock_coordinates.rs)
+observes frequency and a QPC bracket around a wall reading.
+Microsoft documents the [UTC read](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getsystemtimepreciseasfiletime)
+and [counter resolution and access time](https://learn.microsoft.com/en-us/windows/win32/sysinfo/acquiring-high-resolution-time-stamps)
+separately. The 100 ns representation, reciprocal QPC frequency and
+one observed bracket each lack a demonstrated bound across that
+window. No production quantum follows. Microsoft Learn MCP lookup
+and source inspection only. No Windows activation, packet observation
+or calibration. David authorized host and Sandbox use where needed.
+Availability and calibration remain unverified. Host access by
+itself supplies no independent reference evidence. W11-W01 remains held under the [existing disposition](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026).
+Resume physical evaluation on a supported changed reference or method
+with documented calibration, access, covered operating conditions and
+a finite valid interval, or a concrete owner decision. A reference
+used for qualification need not ship. The runtime supplier still
+has to detect stale or withdrawn evidence before publication.
+
+**Stage preparation.** The default and KE checks use the existing
+configured commands in the sealed offline test environment. The
+scope is the selected packages and features. Both Rust owners pass
+format, GNU compiler, Clippy, rustdoc and Windows MSVC target
+compiler and Clippy checks. No native execution credit. Core 689 and
+default Engine 352 each passed in ordinary and optimized runs with
+119 and 102 doctests respectively. KE ordinary passed 779 and 103
+doctests, including the mixed-era receipt case. Hosted results apply
+only to the signed base. The §7 and TOOLING updates keep current
+weighting, physical mapping and history authority separate. Imported
+queue, backlog owners and holds are unchanged. No change to formal
+OD-10 scope, structured decoder/fuzz holds, OD-22 sanitizer exits,
+package, signing or release authority.
+
+**C5 staging and continuation.** The 22:03 UTC hosted readback of
+ad9b29b6 reports [repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/49029761123),
+[Rust correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/49029761195)
+and [Push on main](https://github.com/DavidOsipov/NevroTick/actions/runs/49029760279)
+successful and [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/49029761183)
+running. No hosted credit for this local patch. Stage only the 11
+reviewed paths on main after local checks. Use the complete private
+materialization to compare the staged modes, bytes, product inventory,
+configuration, service inputs and prior command records. Check the
+staged contents and the full main history. Retain tree, staged.sha,
+material.log, scan.exit and cleanup.log with the C5 receipts. The
+separate prior workstation archive alert remains outside main.
+
+The next §7 S2.1 dependency is original clock revision withdrawal under
+the intended Engine and Broker service identities, including failure
+and recovery before a history effect. Check the actual provisioning,
+original object rights and channel loss prerequisites before any native
+experiment. Preserve the independent Windows holds. In parallel the
+portable consumer needs to retain each original acceptance age and
+a distinct final processing read through any delayed weighting call.
+A refusal, changed chart or expired age must withhold the new row
+without refunding consumed work. Keep ordinary admission at
+MappingUnavailable until actual
+clock, continuity, date, scale, trust and quality suppliers are present.
+
+**C5 execution, 22:05 UTC.** bash final-check.sh final-default
+final-core final ep1 strict completed. All 779 optimized KE cases
+match ordinary discovery and execution. Four KE archive commands
+completed under the existing limits with archive cea4b22a. The strict
+fixture checkpoint passed at bootstrap scope. python3 -IB results.py
+reconciled 50 command records and hashes, six complete test reports
+and both inventories. Rust patch ecd150d8, scripts 82658f05 and
+policy 594fb743. All worker tasks complete, no running compiler,
+two corrections consumed and no native action. Recheck the private
+C5 tree and closure receipts against the actual index on resume.
+
+### Original receipt age at delayed quality consumption — 13 December 2026
+
+**C6 entry, 22:07 UTC.** C5 made progress. Current main ad9b29b6,
+staged tree 8363e3de with 11 paths, no unstaged work at entry.
+Reconciled 284 private hashes da70dafc, full prior staged diff and
+index, 16 earlier trees, completed local checks and cleanup. No
+compiler inherited. Preserve all C5 results at their original inputs.
+Keep local staging only. The one private C6 evidence root is
+~/.local/share/nevrotick/p2-age-20261213.PdZB3HMu. No C5 repair or
+campaign budget is reopened.
+
+Stage | §5 skills and trigger | Action and evidence | Owner and re-entry
+--- | --- | --- | ---
+P2 S2.1/S2.2 and S1.2, CHECK-6/7/8/11/19/25/27 | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch, qa-data-flow-analysis | Reconcile current §7 and imported queue. Check the actual delayed receipt and downstream age consumption. Two fresh read-only readers by 22:12 UTC. One for original timing obligations and actual consumer, one for intended service readiness. | Coordinator resolves boundaries from source. No native activation or installation. Retain OPEN-4 and W11-W01/W05/W10, OD-07/10/22/23 and current graph holds.
+W11 and P3 prerequisite | implement-windows-service, security-windows-privileges, security-local-ipc, security-privacy-logging, dependency-updates | Reconcile intended accounts, object lifetime, original channel and recovery prerequisites. No identity or role substitution. | Platform and IPC owners, existing service disposition before any native work.
+Portable implementation candidate | implement-rust, implement-rust-contracts, security-protocol-inputs, security-crypto-secrets, security-build-deployment | Use original clock domains, typed fallible contract and Garde at applicable boundaries. Select the actual consumer before edits. | Reuse unchanged 218d4854 guidance and applicable numerical and Rust references. No new physical mapping, trust, precision, history or authorization.
+Checks | qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-test-orchestrator, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-unit-tests, qa-contract-tests, qa-component-tests, qa-integration-tests, qa-property-based-testing, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-adversarial-inputs, qa-security-boundaries, qa-performance-resources, qa-static-checks, qa-coverage-gap-analysis, qa-mutation-testing, qa-failure-triage, qa-independent-review, qa-final-qualification, qa-pre-commit | Original success, reversal, before/equal/after cutoff and no renewed freshness. Require ordinary and optimized consumer readback after focused tests and freeze. | Coordinator owns integration and all execution. One compiler lane, one light suite, 5 GiB disk and 1 GiB available RAM or stricter. Stop 22:35 UTC with at most two total causal repairs and one affected replay per repair. Independent review after freeze. No publication.
+
+**C6 selection.** Both readers finished. Original acceptance follows
+the trailing receive capture and precedes the guarded commit. Use the
+actual delayed, per-leg processing read under the joined gates as the
+sole endpoint here. Require commit ≤ read < original cutoff and
+nondecreasing reads including a retained expiry. Bind acceptance-to-read
+delay to its history, consume it for the existing inclusive fixture
+age limit and add it to the original acquisition age for conditional
+quality. Compare both legs against direct endpoint differences in the
+four mandatory ordered loopback cases, with and without mapping. Missing,
+reversed or expired reads yield no duration. A later mapping refusal
+retains the historical timing. Substitute an acquisition-only value
+in a disposable product copy and require healthy neighbors. Preserve
+work, identity, historical measurement and every admission outcome.
+A separate post-report policy or extra clock read outside custody would
+not establish current freshness. Leave that to the exclusive live
+owner required above. No caller clock or new default declaration.
+
+The continuity reader verified the earlier pending-read record
+9d2b5b12, one historical observation only. Reuse W11-W05/W10 task
+receipts for Engine access denial before Broker, zero Standard enrollment
+and no surviving installed recovery attempt. A supported provisioner,
+original process and channel identities, service isolation and independent
+recovery still precede operation. No new prerequisite input from
+permission to use Windows. No host or Sandbox change.
+
+**C6 checkpoint before integrated gates, 22:20 UTC.** The coordinator
+owns the five Rust changes and whole-product pin. Stage scope and
+skills above continue unchanged. bash case.sh focused 105 passed
+8/779, then focus-age 105 passed 10/779 after the additional two-second
+boundary and missing gate controls. fault 105 discarded the acceptance
+delay in a disposable copy. The equal, forward and backward tests
+failed at the total-age comparison. Seven adjacent cases passed. This
+was before extracting the joined fixture setup into joined_context.
+focus-seam 105 passed 10/779 after extraction. fault-limit 105 changes
+only the inclusive comparison. Require exactly the forward test to
+fail and nine controls to pass. Preserve the actual diagnostic.
+The 22:20 freeze uses product cf5e4ce2, C6 patch e57f83c9 relative
+to 8363e3de and combined 071d2cca. read_phase_step_policy accepted
+the 862 inputs and unchanged 73 pins, campaign admission refused.
+No repair spent. Fresh read-only C6 review of the combined consumer,
+discriminator and unchanged holds due by 22:25 UTC. One light source
+reader, no writes, builds or dispatch. Coordinator handles any finding,
+the offline KE profiles, static and exact-index checks under the same
+budget. The index stays at C5 until checked.
+
+**C6 first integrated stop, 22:21 UTC.** fault-limit 105 exited
+Nextest 100 with only forward failing, ReceiptAge in place of
+FixtureHandoff at receiving_cases.rs line 1682. Nine healthy controls.
+GNU compiler passed. First KE Clippy stopped before tests at lines
+351 and 616 in that test owner. Unnecessary owned timing evidence and
+103 lines in check_receiving_gates. Retain attempt1, Clippy e8f172bc
+and the completed temporary tree cleanup. qa-failure-triage and
+implement-rust apply to the combined fixture correction. Borrow the
+evidence and separate the original receipt assertions. No change to
+the product logic, lint levels, case identities or thresholds. Consume
+one of two corrections. Recheck the ten focused identities and run
+the affected integrated gate once on the refrozen product. The
+directed controls stay attributed to their actual inputs.
+
+**C6 review and second correction.** On 3fce1f07 the ten focused
+cases passed. The first correction passed GNU Clippy. The fresh reader
+confirmed the original hashes and the updated 8051e1a7/74c97da1
+delta. C6-REV-1 identified that [cutoff, cutoff − 1 ns] proves a
+refused equality persists through a rewind but misses a strict
+post-cutoff observation. A deadline equality-only predicate can pass
+that trace. Use qa-boundary-edge-cases, qa-regression-selection,
+qa-state-concurrency-lifecycle and qa-mutation-testing to add
+[cutoff − 1 ns, cutoff + 1 ns] to the same mandatory expiry identity
+with both consumers. Expect a preserved first age and terminal Deadline
+without timing. In a disposable copy change ≥ to equality and require
+that case alone to fail. Retain the in-progress ordinary results in
+attempt2. The coordinator reserved its ep1.log at 22:23 UTC to hold
+optimized dispatch until the final combined candidate. No optimized
+credit on the intervening source. Second and last corrective change.
+Keep the 22:35 UTC stop.
+
+The 3fce1f07 ordinary and Windows target checks passed with 779
+executions and 103 doctests. The wrapper returned 1 at the deliberate
+pre-dispatch hold. No archive started. Final source b1122819,
+C6 e48738ac and combined d122f16e. Coordinator sends the changed
+expiry test and candidate-only pin back to the reviewer for a scoped
+recheck by 22:27 UTC with the earlier read-only limits. No new
+corrective allowance. Preserve actual reviewed hashes and results.
+
+**C6 implementation and controls.**
+
+| Requirement and consumer | Action and result | Remaining limit |
+| --- | --- | --- |
+| Original time and ownership, S2.1 | [GuardedReceiving](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs) moves the original allocation into one private JoinedRead after the existing gates. The clock check retains the greatest observed time even on expiry. Checked subtraction starts at authenticated acceptance. [Controlled mapping](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs) checks the same read and inclusive age allowance. | No extra read, callback, allocation, arm, retry or renewed authority. An early refusal has no delay. A later refusal can retain a valid historical observation. |
+| Receipt projection and conditional calculation | [ManagedProtectedReceipt](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs) replaces the duplicate cached receive timestamp with the optional delay. Its const getter uses the original trailing capture. [ConditionalQuality](../crates/nevrotick-engine/src/quality.rs) adds acquisition age to this same receipt's delay with checked arithmetic. | No new DTO, input validation route or unchecked Garde field. Existing checked assumptions and measurement refusals stay in force. Public accessors are additive. The 512-byte terminal assertion stays enabled. Neither elapsed interval is a statistical midpoint, active-awake time or UTC accuracy. |
+| Independent endpoint and state controls | [Receiving cases](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs) retain both original histories before projection. Compare the direct difference from the trailing capture to the scripted endpoint with the quality result. A separate difference from acceptance checks the delay. Verify original receipt, admissions and spent work. Equality, advance, rewind, exact expiry followed by rewind and an advance past expiry run through controlled mapping and modeled native capture inputs. | Ten focused identities on the final 862-input candidate passed, 769 filtered. Stop and power preclude processing ages. At two seconds the leased first leg succeeds and the terminal at two seconds plus one nanosecond retains its age through ReceiptAge. Controlled loopback only. |
+| C6-REV-1 recheck | The same independent reviewer confirmed the narrow final delta on b1122819. bash case.sh fault-cutoff 105 substituted equality for the exclusive cutoff guard. Nextest returned 100. Only managed_joined_read_order_after_expiry failed at line 1564. The terminal reached MappingUnavailable instead of Deadline. Nine healthy controls. | Three directed substitutions in this sequence. The first two retain their earlier test source identities. None earns generated mutation credit. Both corrections consumed. No open worker or worker cleanup. |
+
+**C6 candidate admission.** An early check found no focus-cutoff.exit
+while the runner was finishing. No dependent dispatch then. With the
+completed receipt, python3 -IB admission.py recorded 11,873,611,776
+free bytes, below the 17,179,869,184 Stock19 floor. The full compiler
+snapshot still differs. Journal differs on 5/29 protected inputs and
+KE on 33/60. KE coverage admission refused and no output was created.
+KE mutation requires reviewed enumeration. Phase/Step retained its
+closed scope, 689 coverage test names and 808 baseline names with
+zero equivalence exclusions. bash py.sh test_phase_step_analysis
+passed all 119. Frequency prior, feedback, source policy, address,
+quality, conditioned fit and window remain bound to earlier inputs.
+Keep full verification, 90% executable-line and 95% per-critical-file
+gates open. Preserve the previous 473/509 incomplete campaign and
+observer prerequisites. No score transfer or threshold change.
+
+The live service reader counts 1,015 inputs including four preexisting
+ignored caches. Ten tracked inputs differ from the published 1,011.
+Retain both the off-root receipt refusal and actual main-root source
+and recipe refusal. No service relink, install or native execution.
+The 22:26 UTC GitHub push readback closes the previous pending
+[product workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/49029761183)
+on ad9b29b6 as successful with the PR41 source job skipped.
+Neither result describes the local candidate.
+
+**C6 scope and stage preparation.** git diff 8363e3de across the
+product shows four changes under nts_ke_experiment plus only the
+protected-receipt implementation in quality.rs. Both that module
+and that implementation require ke-association-prototype and
+Windows or tests. No default-feature code path, Core source, owner
+configuration, public encoding, dependency, feature, licence, package,
+test roster or skill change relative to C5. Use the full combined
+source identity for all new claims. A supplemental reverse text
+splice in private preread.py 0d9d2f7a stopped at line 25. Its
+chosen starting position left the separator newline in place.
+The actual 10-line Git addition and both enclosing feature attributes
+are directly visible at quality.rs line 826 and lib.rs line 28.
+Retain the failed supplementary check without retry or default
+requalification credit. Earlier Core, default, transfer, semantic
+and Python results remain attributed to C5. No native execution,
+physical precision, default policy, production authority, sanitizer,
+module, generated campaign, MSIX, signing or release claim. The
+§7 continuation and TOOLING now name the checked observation and
+later freshness obligation. Imported queue and OD-10, OD-22, W11-W01,
+W05, W10, storage, UI and fuzz holds remain unchanged.
+
+qa-pre-commit and qa-context-checkpoint apply to local main only.
+Require matched ordinary and optimized discovery and execution,
+strict fixtures, unchanged C5 index and retained diff, exact nine
+edited paths and 15 combined paths. Materialize the staged tree
+privately, compare every tracked blob and mode, inventory, attributes,
+links, mandatory cases, static policy and service inputs. Check the
+candidate and full main history with the pinned scanner. Retire only
+the verified private materialization after checking ownership and
+live consumers. Keep all evidence and earlier worktrees. No commit
+or remote write.
+
+**C6 handoff and next dependency.** Preserve b1122819, the source
+inventories, first stops, gate logs and staged tree in the C6 root.
+Recheck its SHA256SUMS, tree, staged.index, staged.patch, material.log,
+scan.exit and cleanup.log against actual main before using the local
+checkpoint. The user authorized staging only. All three readers
+returned, with no files, workers or builds to collect.
+
+Continue §7 with W11-W05/W10 and S2.1. The available pre-start
+readback can compare actual configured RequiredPrivileges units to
+the existing per-role profiles under the original service objects.
+Classify absence and mismatch before redacting to lengths. Keep
+effective startup token and independent recovery checks separate.
+This portable comparison cannot grant service access or unblock
+withdrawal. Before installed work require a supported provisioning
+path, both original objects under the intended identities, an owned
+disposable environment and a surviving recovery invoker. Keep
+W11-W01 held on unchanged physical evidence.
+
+On the Core side preserve FixtureAdaptiveHistory::prepare_append
+and the one consuming commit. The next receiving owner must keep
+each original acceptance and capture in its actual chart, re-evaluate
+every retained row against current time and precision after preparation,
+and drop the stage on withdrawal or expiry without changing prior rows,
+fit, revision or charged work. Neither a historical joined age nor
+a new report timestamp is that final observation. Keep ordinary
+MappingUnavailable and the graph hold until the actual mapping,
+continuity, date, quality, scale and trust suppliers are admitted.
+
+**C6 integrated results before staging, 22:30 UTC.** bash
+final-check.sh final ep1 strict completed. The sealed Rust 1.100.0
+Engine KE selection passed format, GNU graph, compiler, Clippy,
+rustdoc, 103 doctests, Windows target graph, compiler and Clippy.
+No Windows process ran. The ordinary and release archive selections
+each executed all 779 identities with no filtered tests. python3 -IB
+results.py reconciled every JUnit identity, 44 ordinary and 45
+optimized mandatory cases, command exits and log hashes. The four
+mandatory joined read identities ran in both. The ordinary and
+optimized groups took 91.02 and 150.55 seconds. Archive 8f0ad271,
+results e1b148bd. Strict fixture checks passed in their bootstrap
+scope. Use stage.sh, verify-stage.sh, secret.sh, cleanup.py and
+close.sh for the exact local tree and custody evidence in C6.
+The remaining authority and metric holds above still apply.
+
+### Preserve exact observations through delayed history work — 13 December 2026
+
+**C8 entry, 22:58 UTC.** C7 made progress. Verified all 123
+hashes in 599d5782, local main ad9b29b6, staged 5dfacb72, 31
+paths and exact patch, no unstaged edits or live build. The
+[service prerequisite](windows11-integration.md#configured-service-privilege-observations-before-activation--13-december-2026)
+passed its local checkpoint and staged scan. Initial cleanup stopped
+after Git refreshed the disposable first clone's stat cache. C7
+stat-diagnostic.log accounts for all 2,707 refreshed entries and
+both complete 2,721-file trees. Final receipt index unchanged.
+retire.log records retirement of the three verified C7 checkouts
+and scratch, with four inaccessible processes and no visible outside
+use. All 16 original worktrees remain. Keep the two spent C7
+corrections and closed budgets. No native or publication authority.
+
+Stage | Selected §5 skills | Action and acceptance | Owner and next condition
+--- | --- | --- | ---
+P2 S2.1/S2.2 with P1 S1.2, CHECK-6/7/8/11/19/25/27 | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-data-flow-analysis, qa-context-checkpoint, qa-subagent-dispatch | Reconcile §7, imported queue and the exact available Core receipt, weighting and publication owners. Check supplied clocks against the current hold. Assess one causal path preserving current age, identity, exact time and quality through delayed preparation. | Coordinator chooses the actual consumer after investigation. OPEN-4, W11-W01/W05/W10 and the graph hold remain.
+Implementation and contract | implement-rust, implement-rust-contracts, dependency-updates, security-protocol-inputs, security-build-deployment, security-crypto-secrets, security-privacy-logging | Retain exact domains, immutable owners, current checks, typed refusals, explicit Garde obligations, checked arithmetic, bounded work and atomic failure. No release of mapping, calendar, trust, precision, actor or withdrawal holds. | Reuse unchanged skills tree 218d4854 and the applicable numerical, Chrony, contract and execution references. No new graph, schema, live Windows or packet work.
+Verification | qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-test-orchestrator, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-contract-tests, qa-unit-tests, qa-component-tests, qa-integration-tests, qa-property-based-testing, qa-golden-fixture-parity, qa-model-based-testing, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-security-boundaries, qa-adversarial-inputs, qa-structured-fuzzing, qa-performance-resources, qa-static-checks, qa-coverage-gap-analysis, qa-mutation-testing, qa-failure-triage, qa-independent-review, qa-final-qualification, qa-pre-commit | Use an independent chronological example, stale and current neighbors, exact effects, a directed substitution and the actual configured compiler and tests of the selected owners. Preserve first failures. Format and freeze before expensive admission. Independently review the combined result. | One compiler and one light suite. Retain 5 GiB disk, 1 GiB available RAM or stricter. Reserve two causal corrections with one affected replay each. Stop C8 by 23:27 UTC. Keep metrics, sanitizer, fuzz and OD-10 holds and deferrals.
+
+C8 evidence root ~/.local/share/nevrotick/p2-exact-handoff-20261213.Vh4wnzQ7.
+Fresh read-only packets by 23:04 UTC. c8_numeric checks the exact
+conditioned versus adaptive history boundary and approved numerical
+contract. c8_receiving checks the guarded delayed Engine consumer,
+including which time belongs to which receipt and the graph limit.
+No writes, builds, shared outputs, external actions or test overlap.
+Coordinator owns the policy, target, combined seams and staging on
+local main only.
+
+**C8 implementation and test selection, 23:04 UTC.** Both fresh
+packets completed read-only against 5dfacb72 with no output, jobs
+or cleanup. SocratiCode and source confirm independent invocations
+even with one pair configuration. Accept the common-read proposal
+only within the same observed job. Keep per-receipt history. Use
+the original power, Stop, policy and mapping lease at the second
+read, check both originals there and separately observe the
+controlled paired decision. Drive the mandatory Engine forward
+case through genuine loopback originals. At A1 + 2 s both pass,
+one ns later the first alone expires even though both own decisions
+succeeded. Equal, reverse and exclusive expiry remain controls.
+Substitute the younger age at the retained-row check. No third
+clock, recreated receipt, detached current check or runtime supplier.
+For the mandatory Core precision case, use independent half-ns
+rows and exact pairwise slopes. A fourth row changes the retained
+third divisor from 64 to 121/16. Repeated identity, changed context
+and invalid precision must refuse before changing either fit.
+Keep the adaptive fixture representation separate. Use the C6
+isolated runner and pinned cohort for both targets, separate GNU
+profiles and MSVC checks. Native dispatch cannot supply the absent
+current precision or mapping. No new supplier evidence.
+
+**C8 review packet, 23:07 UTC.** Fresh c8_integration reviews
+the actual four-file delta 36ff2ed9 above 5dfacb72, model versus
+runtime scope, causal oracles and remaining authority, by 23:12
+UTC. Read-only, no build or outputs. Coordinator checks integration
+and owns all changes. A subsequent delta requires specific recheck.
+
+**C8 test and freeze, 23:10 UTC.** The implementation, contract
+and verification skills above apply at this transition. All three
+read-only packets finished. c8_integration reviewed 36ff2ed9
+and the final ee39ebda including consolidated commit order and
+the expanded single-pair observer. No material functional finding.
+Loopbacks require distinct acceptances and a terminal commit no later
+than the first scripted read. They use the original worker and peer.
+Ledger commit already refuses reversed acceptance. JoinedRead::at
+now owns the explicit acceptance ≤ commit ≤ processing check.
+The observing guard keeps the exclusive deadline and high-water mark.
+Only the controlled supplier holds a second reference to the first
+original, within one guarded take. No detached input or second transfer.
+Recheck the first source and endpoint under the terminal Stop and policy
+guards and original leased revision. The fixture records at most one
+paired disposition separately from both histories.
+
+In the private C8 root, case.sh focused-core 105 passed 5/689.
+case.sh focused 100 passed 10/779. The isolated fault-retained 100
+substituted the terminal row in the older row check. Only mandatory
+forward failed with FixtureHandoff instead of ReceiptAge. fault-core
+100 reused the prior third divisor after extension. Only mandatory
+precision failed with 64 instead of 121/16. Both native Nextest
+exits 100 retained. These directed observations describe 36ff2ed9.
+For ee39ebda the Engine ordering was consolidated, observing both
+equal and forward pairs and the absence of any pair following a
+clock refusal. focus-ordered 105 passed 10/779. Core source
+unchanged since focused-core. Now run the actual full owners once
+each, including optimized EP1 archive discovery and reuse, ordinary
+and optimized Core identity reconciliation, docs, Clippy, MSVC
+compile and Phase/Step reader. No campaign, native or release claim.
+
+**C8 first stop and correction 1, 23:13 UTC.** qa-failure-triage
+and implement-rust identified a test expression lint. GNU Rust
+1.100.0 Core integration compiled. Clippy denied borrow_as_ptr at
+conditioned_fit.rs:552, exit 101 before discovery. Preserve first/
+with the 19b01dca inventory, frozen patch 503aa442, Engine pass,
+Core stop and 119 reader controls. Use the adjacent explicit
+`&raw const` slice pointer for the same identity assertion. No
+unsafe block, suppression, changed oracle, ownership or lifetime.
+Rebind the one changed input. Repeat the Core owner once. The
+configured EP1 optimized archive requires the ordinary receipt with
+an identical whole-product inventory, so re-admit that pair together.
+Repeat the binding reader for the new policy. Reuse prior directed
+controls at their stated source only. One correction remains.
+
+**C8 affected gates and admission.** Follow-up read-only review
+verified the single slice-pointer correction by reproducing the prior
+delta in memory. No remaining workers or outputs. Product f630ce5d,
+862 files, Rust delta e7629cc2 over 5dfacb72. The phase policy only
+changes candidate_sha256. Its 73 protected inputs remain exact.
+freeze.py read the actual policy and original closed campaign guard.
+py.sh test_phase_step_analysis passed 119 distinct controls after the
+correction. numerical.py independently evaluated weighted pairwise
+differences using exact rational operands and checked the adjacent
+binary64 bounds for −1/23552 and −121/397960. Retaining the third
+divisor alone would give −5483/22197248. The two fits borrow the
+same input, first three and all four rows respectively. The existing
+Garde constructors check precision, count, membership and original
+point associations. The exact coordinates end in alternating whole
+and half nanoseconds. Both fits retain the exact newest numerator,
+close to the top of i128. No normalization through absolute binary64,
+new serialization, graph, policy threshold or validation exemption.
+
+The current admission.py checks the actual shared snapshot, journal
+and affected old analysis inputs before dispatch. The shared compiler
+binding refuses. Journal differs on 5/29 and historical Engine KE
+on 33/60. The Engine readers still refuse coverage and mutation.
+The on-disk space observation of 11,648,081,920 bytes exceeds the
+historical 7 GiB floor but falls short of the 16 GiB stock19 floor.
+Prior, baseline feedback, address round and source policy differ on
+48/58, 44/59, 25/30 and 27/47 respectively. Quality, conditioned
+fit and conditioned window differ on 32/38, 18/29 and 16/22.
+No cross-candidate score, new listing, generated campaign or extra
+observer attempt. Check for material changes to the original
+owner-isolation prerequisite read-only before handing off.
+
+**C8 qualification and local index plan.** qa-final-qualification,
+qa-independent-review, qa-static-checks, qa-pre-commit and
+qa-context-checkpoint now apply on the corrected source and C7
+index. Account for the sole Clippy correction at the first stop.
+The user authorized staging only. The planned nine edited paths
+overlap the 31 preserved paths. Compare the full original tree and
+logical index, literal changes, patch and current branch before
+staging. Materialize all 2,721 blobs, modes, attributes and Git
+history in the owned checkout. Reconcile the actual product and
+mandatory identities again, relative doc links, strict workspace,
+service source epoch and pinned scanner on this exact tree and
+reachable main history. Retire only the verified C8 copy if the
+ownership, mount, handle and inventory checks permit. Preserve
+receipts, prior worktrees and the four ignored service caches.
+
+**Current limits.** accounting-owner.log confirms /non-systemd is
+still root owned and shared. The user manager still offers CPU,
+memory and PID controllers without I/O. The
+[terminal-accounting prerequisite](s1.3-source-selection-readiness.md#docker-terminal-accounting-stop--6-december-2026)
+is unchanged. Keep all earlier work including 473/509, the
+512-per-campaign cap and the 90% executable-line and 95% per-file
+thresholds. Only a qualifying owner and interval method with both
+exit controls can reopen this observation. Neither a quota reset
+nor a relaxed gate is authorized.
+
+For W11-W05/W10 require current service source and index admission
+before any link. service-scope.py used the actual source epoch
+guard on the C7 receipt. Four tracked changes invalidate it, plus
+the known live-only caches. Require separate supported provisioning,
+original objects, intended tokens, independent recovery and
+uninterrupted withdrawal. David's Windows access permission does
+not change those inputs. No new physical reference, timing method,
+calibration or precision evidence. W11-W01 and the C5 precision
+feasibility disposition stand. Neither Windows environment can
+establish the missing conditions from access alone.
+
+This slice changes no external framing, schema, public type,
+feature, dependency, source of trust, secret exposure or runtime
+clock provider. Prior paired compiler controls and the default Engine
+selection retain their historical scope. KE-only receiving and
+Core integration are the changed targets. This stage makes no
+structured parser/fuzz, coherent-module sanitizer, Windows runtime,
+installed, signing, MSIX or V1 claim. Preserve OD-10 after V1, the
+OD-22 checkpoints, all applicable §7 execution holds and the imported
+queue. No new role or delivery choice. The task map, §7 and TOOLING
+now route to these checks.
+
+**C8 corrected checks through 23:17 UTC.** Commands below ran from
+the checkout with private drivers in the C8 root, controlled peers,
+the Rust 1.100.0 toolchain and exact offline vendor under
+`/mnt/wsl/nevrotick-core-phase.3QRQp2KK/vendor`. run.py and ep1.py
+retain the exact Nextest, tool and vendor identifiers and configured
+commands with resource limits. The isolated runner admits the actual
+workspace, checks inputs on entry and exit and removes each private
+build. Per-command JSON and logs, JUnit and discovery records retain
+the individual results.
+
+| Owner | Corrected candidate evidence | Scope |
+| --- | --- | --- |
+| Core | `bash case.sh final-core 205`, 92.77 s. Repeated the failed Clippy command successfully. Ordinary and optimized 689/689 each, 119 doctests. | Both names in the conditioned-fit selection reached the actual integration binary. |
+| Engine KE | `bash case.sh final 175` passed. Ordinary 779/779 and 103 doctests. | The two original commit neighbors, cutoff controls and full ordered receiving cases ran. |
+| Both above | Format, dependency metadata and tree, compiler, Clippy, rustdoc, x86_64-pc-windows-msvc dependency, compile and Clippy checks passed. | GNU execution and Windows cross-checks. Earlier hosted evidence stays on its original commit. |
+| Binding and readback | `python3 -IB id.py`, `freeze.py`, `service-scope.py`, `admission.py` and `numerical.py` in C8. Product inventory 5043a3bf serialized, f630ce5d canonical. Code, tooling scripts and policy delta bbcac738 relative to C7, b089dcf1 relative to main HEAD. | A supplementary shell inspection stopped on an unset variable after comparing the index. No check command or state depended on it. Separate subsequent exact identity and link checks succeeded. |
+
+**Next dependency.** Preserve the exact per-exchange interval and
+receipt allocation in the current owner before projection to
+ManagedProtectedReport. The pair here uses two already committed
+receipts under one controlled lease. No adaptive history is prepared
+in that check. A later numerical operation needs its own closing
+observation after preparation. The independent four-row Core
+population is synthetic. Joining another job on a shared clock chart
+cannot establish a common association. Keep the first two observations
+insufficient for a fit. Never convert a half-nanosecond midpoint to the
+whole-nanosecond adaptive fixture or reuse a prior population's weights.
+
+S2.1/S2.2 still need full-span mapping, independent date, scale and
+calendar support, strict trust, fresh quality and a continuing source
+and clock owner. The [original withdrawal feasibility work](#feasibility-of-an-original-broker-withdrawal-event--11-december-2026)
+requires actual service authority and an independently recoverable
+channel. The next independent receiving case can exercise reissue
+after the first decision and before the second acquires its guards.
+Require zero pair observations under the old lease even on an
+equal-valued reissue. A new job must use new receipts. Do not
+attempt withdrawal while holding the supplier's lock. Keep this
+separate from before-both reissue and the native supplier.
+Production ordinary receiving retains MappingUnavailable after
+earlier checks succeed. Preserve the graph hold, one final
+consume-once transaction and zero history/freshness change on
+refusal. No clock change or release approval.
+
+**C8 integrated exit, 23:19 UTC.** Corrected ordinary Engine
+selection took 88.82 s. `bash case.sh ep1 240` took 143.58 s
+including admission and readback. GNU release archive 19ccf7f5
+produced the same 779 identities with zero omitted, extra or
+filtered tests. `python3 -IB results.py` (results.log 9eaa0980)
+matched 34 command records and raw log hashes, discovery, JUnit
+and the required 44 ordinary and 45 optimized Engine cases plus
+four Core cases in each profile. Core roster 689, 808 with docs.
+These are test inventories only. `bash strict.sh` passed the
+bootstrap fixtures. No additional gate corrections. Retain both
+first-stop and corrected evidence. All three read-only packets
+complete. No compiler, worker or native process to collect.
+
+For the local-only checkpoint use stage.sh, material.py,
+verify-stage.sh, secret.sh, cleanup.py and close.sh in C8.
+Reconcile SHA256SUMS, tree, logical index, patch, command exits,
+scan custody and retired checkout before reuse. The combined
+candidate remains unsigned. No commit, push or release.
+
+### Original mapping reissue between joined receipts — 13 December 2026
+
+**C9 entry, 23:21 UTC.** C8 staged a83fc0f0 on ad9b29b6,
+31 files, patch 877a5d8e. Stage materialization checked all 2,721
+blobs and modes, 31 relative links, strict workspace and source
+identities. Clean service inventory 4b370aab, 1,012 inputs, C7
+refused as expected. Pinned scanner exit zero on tree and reachable
+main history. C8 retired only its owned copy, 122,212,352 allocated
+bytes, three inaccessible processes, no visible outside use.
+Rechecked all 288 C8 hashes under 0d0702bf, logical index, tree,
+staged bytes and 16 worktrees. No unstaged edits or running build.
+C8 closed with the first Clippy correction retained. C9 evidence
+under ~/.local/share/nevrotick/p2-lease-transition-20261213.pW3npz0b.
+Staging only on local main.
+
+Stage | §5 skill selection and guarantee | Action and expected evidence | Owner and next condition
+--- | --- | --- | ---
+P2 S2.1/S2.2, CHECK-6/7/8/11/25/27 | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-data-flow-analysis, qa-subagent-dispatch | Reconcile §7, the imported queue and C8. SocratiCode plus original callers. Preserve the original mapping issuer and revision across a withdrawal and identical reissue while the same guarded job transfers two observations. | Coordinator owns the only edits. Fresh c9_order checks scheduling and observability read-only by 23:25 UTC. No tests, files or live effects by workers.
+Implementation and controls | implement-rust, implement-rust-contracts, dependency-updates, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-build-deployment | Use only controlled inputs. Independent scheduling before acquiring Stop, policy or mapping, under the existing power observation. Preserve the before-both case, add after-first to the actual mandatory reissue test, then require fresh acquisition. | Real loopback original → receiving lease → separate pair observation and original reports. No new product input, authority, API, graph, native operation or wire shape. Reuse unchanged 218d4854 guidance, applicable references and original held suppliers.
+Verification | qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-test-orchestrator, qa-unit-tests, qa-component-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-contract-tests, qa-integration-tests, qa-state-concurrency-lifecycle, qa-model-based-testing, qa-property-based-testing, qa-golden-fixture-parity, qa-fault-recovery, qa-adversarial-inputs, qa-structured-fuzzing, qa-security-boundaries, qa-performance-resources, qa-static-checks, qa-coverage-gap-analysis, qa-mutation-testing, qa-failure-triage, qa-independent-review, qa-final-qualification, qa-pre-commit | Require first historical handoff, second withdrawal with no processing duration, zero pair results and unchanged costs. Fresh job must yield one pair. A terminal-only stale revision substitution must fail. Run focused and directed cases before the frozen KE and EP1 checkpoints. Check closed bindings, exact index and scan. | One compiler and one light suite, 5 GiB disk/1 GiB RAM reserves plus tighter individual limits. Two causal corrections maximum, one affected replay each, stop by 23:40 UTC. Keep C8 numerical, service, other profiles and metric limits in their scopes. No campaign, proof, sanitizer, fuzz, vendor, UI or Windows re-entry.
+
+**C9 receiving and review.** c9_order confirmed the first decision
+completes before the second starts, both inside power observation.
+The test-only issuer visit is outside the three per-leg gates.
+It depends on receipt visits alone. Both replacement operations
+must succeed, giving the next original job a new lease. The shared
+pair observer must remain empty until that job. Count two issuer
+visits at the first report and four after recovery. Check both
+originals and charged work. Start the 12-name focused controls and
+one stale-lease substitution in isolated copies. Fresh c9_exit
+reviews Rust a19d3e89 over a83fc0f0, no edits, builds, external
+actions or files, by 23:28 UTC. Coordinator checks receipts and
+integrates any correction.
+
+**C9 focused exit.** c9_order returned read-only with no outstanding
+work. Confirmed the transfer directly because the SocratiCode graph
+predated the edited lines. On a19d3e89, `bash case.sh focused 105`
+passed 12/779 with 767 filtered. `bash case.sh fault-retained 105`
+substituted the current mapping for one that failed original revision
+equality only when a first history was retained. The real Nextest
+exit 100 and raw report identify the reissue case alone, line 1876,
+FixtureHandoff in place of MappingWithdrawn. Its retirement control
+ran before that assertion. The 11 other selected tests passed.
+This observation discriminates the old terminal outcome. It does
+not infer which unobserved paths the mutation might also have taken.
+No changed numerical expectation. No correction consumed.
+Apply the planned verification skills to the formatted source,
+frozen policy, both complete KE selections, strict controls and
+the actual service reader. Require the original reissue identity
+in discovery and execution for both profiles.
+
+**C9 source and admission.** All three changed Rust inputs belong
+to the KE test build. The new issuer hook is behind cfg(test) and
+receives only the prebound issuer by reference. It has no access
+through its argument to the original packet, guards or admission
+result. Use an independent visit count and the nonblocking
+replacement function. There is no new production path, DTO,
+Garde exception, precision input or change in the arithmetic.
+The actual collector, source and endpoint guards and power
+observation remain in use.
+
+At 23:25 UTC, `python3 -IB id.py` and `freeze.py` admitted
+5568b0a8 across 862 inputs, changing only the closed candidate
+digest. All 73 Phase/Step protected hashes remained exact. Four
+tracked files have changed since the C7 service receipt. The actual source epoch guard refused it in the live
+checkout, including the four existing ignored files. Preserve
+that earlier service qualification scope. Re-admit the current
+sources and index before any Windows link. The 119 Phase/Step
+controls passed on 5568b0a8. The actual shared compiler, journal
+and historical KE readers still refuse. The 5/29, 33/60 and other
+pin discrepancies in C8 remain. Free space 11,745,501,184 bytes
+in admission.log was below the 16 GiB stock19 floor. No new
+campaign or observer. Retain the 90% and 95% per-owner obligations,
+including the original denominator and incomplete 473/509.
+No new source for the approved precision, physical reference,
+ordinary NTS trust or installed actor requirements. Retain
+the earlier C5/C7 feasibility exits, C8 results on their own
+source and the §7 and imported-queue dispositions. All Core
+source, tests, dependencies and toolchain bindings match C8.
+Reuse its two Core runs only for that unchanged scope.
+
+**C9 integrated source review.** c9_exit independently matched
+a19d3e89 over a83fc0f0 and found no material functional defect.
+It confirmed the original Arc, revision changes 1 → 2 → 3, the
+existing blocking order and the two mandatory roster checks at
+discovery and execution. The worker did no runtime verification.
+Both C9 readers are finished, with no written output, cleanup or
+further assignment. The coordinator owns raw result attribution.
+The pair observer sees only one disposition. Delays, original
+allocations and spent work are checked separately. No claim about
+a live service, a physical clock bound or an actual Core insertion.
+
+qa-final-qualification, qa-context-checkpoint and qa-pre-commit
+apply to this local update. The changed guarantee and unchanged
+open conditions are reflected in TOOLING, §7 and the task map.
+Require inventory, command status, roster, JUnit and fault readback
+against the final inputs. Preserve C8's exact staged patch, compare
+the eight literal updated paths within the 31 authorized paths,
+verify active main and 16 worktrees. Materialize the full staged
+tree with history in the private C9 checkout. Compare all modes,
+attributes, hashes, added relative links, workspace policy and
+service inputs. Scan that exact tree and history before retiring
+only the verified C9 checkout. No commit, signature or push.
+
+| Job under test | First receipt | Terminal receipt | Pair and history |
+| --- | --- | --- | --- |
+| Old, reissued at retirement | MappingWithdrawn, no delay | MappingWithdrawn, no delay | No pair. Original work preserved. |
+| Old, reissued between decisions | FixtureHandoff with its own delay | MappingWithdrawn, no delay | No pair. The first delay is unchanged after recovery. |
+| Fresh after either change | FixtureHandoff | FixtureHandoff | One pair under the fresh lease. Same configuration, distinct invocation, association and exchange. |
+
+**Directed control scope.** The visit count comes from the issuer
+callback. The clock control is the retained presence or absence of
+the original processing interval. Neither counts low-level reads.
+The real guarded transfer checks the original revision before
+obtaining an interval. C8 checks interval arithmetic separately.
+The independent pair observer rejects a repeated observation.
+A successful fixture handoff grants no UTC, precision, insertion,
+Tracking or clock authority.
+
+**Re-entry.** Keep the next positive history transaction with
+S2.1/S2.2 and S1.2. Resolve the original cross-process revision
+and channel lifetime with W11-W05/W10. The first installed
+observation needs supported provisioning and independent recovery
+with the actual actors, current service source, original objects
+and effective token evidence. A same-account run would leave that
+question open. W11-W01 requires changed independent calibration,
+access, supported method evidence or a concrete owner disposition.
+No new graph edge or late handoff from the reporting object.
+At the admitted owner recheck every retained observation against
+one final read and current precision after preparation. Reject
+withdrawal at that boundary without changing existing history,
+age, charges or freshness. Only a genuine, qualified new exchange
+may supply the next entry. The native, package, metric and
+signing obligations remain open. Preserve OD-10 post-V1 work.
+
+**C9 verified development exit, 23:30 UTC.** Source 5568b0a8,
+code and policy patch b126c1f6 over C8, combined 8d61f0fb over
+HEAD across crates, scripts, tools and policy. Rust delta
+a19d3e89 unchanged throughout. From the checkout using the
+private C9 drivers and the same admitted C8 tool and vendor
+cohort, `bash case.sh final 175` passed in 100.74 s. The 14
+commands covered the boundary, format, GNU and MSVC-target graphs,
+compilers and Clippy, GNU discovery, execution, 103 doctests
+and rustdoc. `bash case.sh ep1 240` passed in 152.91 s including
+bookends. Four commands covered the boundary, release archive
+efb2c801, discovery and reuse. Each profile executed exactly the
+779 discovered identities, zero filtered. The required 44 ordinary
+and 45 optimized cases include the reissue identity. The before-both
+and between-decisions schedules run inside that one test.
+
+`python3 -IB results.py`, results.log 9c9a502d, matched command
+exits, log hashes, source inputs, JUnit identities, mandatory
+rosters, variant bytes, intended failure, unmodified controls
+and retired targets. `bash strict.sh` passed in its fixture scope.
+No C9 corrective replay, campaign, live Windows dispatch, code
+signing, commit or push. Reconcile C9 tree, staged.patch,
+staged.index, stage.log, scan.exit, scan-custody.log, cleanup.log
+and SHA256SUMS at handoff. These receipts own the exact local
+stage outcome. The service and production admission limits above
+remain controlling.
+
+### P2 receiving and service custody continuation — 13 December 2026
+
+**C10 resume, 23:32 UTC.** The previous goal turn made progress.
+Verified C9 local main HEAD ad9b29b6, stage edce07da, 31 paths,
+staged.patch, logical index and 140 evidence hashes under 3000455b.
+C9 materialized all 2,721 files and modes. Strict workspace, 34
+relative links and scanner on main history and candidate passed.
+C9 retired only its verified copy (122,236,928 bytes, four inaccessible
+processes, no visible outside users). All 16 original worktrees remain.
+No running build, unstaged edit, outstanding worker or C9 repair.
+Preserve all earlier spend and holds. C10 coordinator owns local
+main, policy, consumers and staging only. Evidence root
+~/.local/share/nevrotick/p2-custody-20261213.sEbWPLeI.
+
+Stage | Required §5 skills and trigger | Action and evidence | Owner and next condition
+--- | --- | --- | ---
+S2.1/S2.2, S1.2 and W11-W05/W10, CHECK-1/2/3/6/7/8/11/19/25/27 | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-data-flow-analysis, qa-subagent-dispatch | Reconcile §7, imported queue, C9 and the release decision against actual callers. Seek a real implementation dependency under the existing graph. | c10_chart examines the actual Engine capture, receipt and history supplier. c10_service examines the existing pre-start configured observation and provisioning consumers. Fresh read-only packets by 23:36 UTC, no edits, builds, tests, external calls or shared outputs.
+Design and selection | implement-rust, implement-rust-contracts, implement-windows-service, dependency-updates, security-local-ipc, security-windows-privileges, security-protocol-inputs, security-build-deployment, security-crypto-secrets, security-privacy-logging, qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-test-orchestrator | Reuse the full unchanged 218d4854 guidance with contract, service, Rust/Windows, numerical and configured execution references. Trace the enforcing owner and select one causal implementation with a genuine downstream use. No new authority or supplier assumed. | Coordinator checks the release/activation and withdrawal requirements. No live Windows, signing, mutation dispatch, operator change, new graph or proof. Declare concrete controls before edits.
+Implementation, §7 S2.1 → receipt → conditional quality | implement-rust, implement-rust-contracts with Rust contract, acquisition and numerical references, security-protocol-inputs and security-privacy-logging | Transfer the same original receive-to-join interval to the undeclared caller. Keep the acceptance delay, read custody and all refusal outcomes. No new raw inputs, JSON, IPC, dependencies, unsafe code, runtime validator or persistence. Garde belongs at the actual fixed DTO boundary, absent here. | Coordinator owns receipt, quality and tests. No fixture history promotion or later clock read.
+P2 verification | qa-unit-tests, qa-component-tests, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-integration-tests, qa-security-boundaries, qa-adversarial-inputs, qa-model-based-testing, qa-property-based-testing, qa-golden-fixture-parity, qa-performance-resources, qa-static-checks, qa-failure-triage | Original loopback allocation and work, independent direct subtraction across original legs, accepted equality and advance, reversed, late, unavailable, native bracket refusal and withdrawal before either or between receipts. Exercise the no-profile report and successful conditional quality. No new packet grammar or oracle vectors. | Use existing mandatory identities and original job bounds, serial KE development only. Existing fuzz, sanitizer and native requirements stay open.
+Closeout | qa-coverage-gap-analysis, qa-mutation-testing, qa-structured-fuzzing, qa-state-guided-fuzzing, qa-sanitizer-qualification, qa-independent-review, qa-final-qualification, qa-context-checkpoint, qa-pre-commit | One directed substitution removing capture age, identity readback, GNU and MSVC target checks, independent fresh source review and exact local stage. Re-evaluate protected input drift and preserve refusals. | No change to 90/95, historical campaigns, resource floors, Windows dispatch, signing, storage, or OD-10. No phase exit.
+
+Both independent reports completed without outstanding work. SocratiCode
+and direct reads confirm the managed caller supplies no measurement
+profile. The ledger already orders the trailing receive before acceptance,
+and the joined reader orders acceptance, commit and processing. Reuse
+that checked interval with this receipt's original acquisition duration.
+Keep the existing acceptance-relative policy. Do not duplicate inter-job
+checks already enforced at dispatch. The service report found a separate
+W11-W05/W10 readiness improvement. Carry Standard status types through
+the existing two denial rows to the last deployment observation and
+keep offline raw reporting distinct. Serialize this after the product
+source freeze. Preserve the prior denial and enrollment holds.
+
+**C10 exit and spend.** By 00:02 UTC 13 December. One focused
+selection, one isolated timestamp variant, one formatted final GNU and
+MSVC target checkpoint, one EP1 archive and one Phase/Step reader
+suite. One compiler plus one light reader, 5 GiB free and 1 GiB available
+memory minimum, tighter lane limits apply. Two causal repairs total with
+one affected replay each. Preserve all first failures. One distinct
+source reviewer, one exact stage and scanner, no expanded qualification.
+No other budget renews. Test no-age refusals against zero, check
+individual delays and original terminal endpoint on both legs, and
+require the actual measurement refusal to stay unavailable without a
+declaration. C10 stops on exhausted budget or unmet prerequisites.
+
+**Independent review packet, 23:39 UTC.** c10_age_review has read-only
+custody of the three Rust changes b03226d1 against edce07da and their
+direct call sites through 23:44 UTC. Verify original endpoints,
+unavailability, refusal and release behavior, independent discriminators
+and any product obligation lost. Return source findings and limits
+in chat, no writes, builds, tests, external activity or shared state.
+Coordinator owns private output and combined checks.
+
+**Fresh readback and first bounded correction.** The review finished
+on b03226d1 and confirmed the original ledger span, no-profile caller,
+unchanged policy and release checks. The initial selected 14 passed.
+On variant 4887b737 replacing the start with acceptance, all four
+mandatory read-order cases detected the short age at the direct
+comparison. The other ten passed. Forward reached the undeclared
+case first (9.999155617 s instead of 9.999251297 s). Original
+product b0b6718e, patch 9be9c242, 119 Phase/Step controls passed.
+Preserve all first inputs, outputs and costs in the private evidence
+root. The reviewer found that the native job bracket refusal checked
+decision and charges without checking preservation of the two timing
+observations. Spend one correction on the shared assertion in those
+six scenarios and the adjacent five wall-order cases. One affected
+two-test focused replay, one revised GNU/Windows target checkpoint,
+one affected source reader replay, then the first EP1 and strict run.
+No new test identity, clock, authority, variant or resource allowance.
+Keep the directed test result on its exact initial inputs only.
+
+**First wrapper failure.** The initial GNU and target actions
+reported 779 ordinary and 103 doc tests and ended at Windows Clippy.
+When setting a hold before EP1 for the review change, I rewrote
+the private running case.sh. Bash resumed at a changed offset and
+exited 2 at line 19 without the outer result file. See first/outer.log,
+first/final.log and first/final. No qualified first checkpoint,
+EP1 or strict launch. Restored the original dispatcher from its
+untouched copy, checked all entry points with bash -n and leave them
+unchanged during execution. Count the wrapper fix as the second
+correction under the same deadline. The same affected replay covers
+both changes. No further correction allowance. Review delta 741ebdd8
+only in assert_original_scale, both intervals must survive and age
+must cover at least the full receive-to-commit delay. No worker
+output or cleanup pending. Recheck the final three files d7c76e78,
+including the review delta, against the approved contract.
+
+**C10 revised freeze and evidence.** The same reviewer owns only
+the test correction readback until 23:48 UTC, under the original
+read-only constraints. The two affected controls passed with the
+original job boundaries, clock order, dispositions and charges.
+Input a5dfc5ca, code and policy patch cf170fe1, combined ee00ca4e.
+Changes from C9 affect only managed_preview.rs, quality.rs
+and recovery/receiving_cases.rs. Release calculations use checked
+duration subtraction and addition. The original age remains absent
+on a missing or disordered processing read, and remains historical
+after a mapping refusal. Transfer neither eligibility nor a clock
+reading to the detached caller. Current age, trust, date, precision,
+mapping, withdrawal and authority at Core are still required.
+
+The production graph and all 73 Phase/Step pins are unchanged. Only
+candidate_sha256 advanced on the closed policy. The revised 119
+controls passed in 9.118 s. Actual private admission.py refuses
+the shared external compiler snapshot, journal (five of 29 inputs),
+KE coverage and mutation (33 of 60 KE pins), baseline, prior, source
+policy and address-round paths. Quality, conditioned-fit and
+conditioned-window have respectively 32/38, 18/29 and 16/22 differing
+pins. No old counts qualify. No fresh critical-file coverage or
+generated mutation score. The original 473/509 result is incomplete.
+11,697,799,168 free bytes at readback do not meet stock19's 16 GiB
+minimum. Preserve campaign, cgroup, formal, fuzz and Windows holds.
+Six tracked service inputs now differ from C7. service-scope.py
+also saw the four pre-existing ignored caches in the live checkout
+and the real service source reader refused C7. Leave them untouched.
+Use an exact clean tree for the next service source checkpoint.
+The service privileges policy, installation, Windows identity and
+native holds have not changed.
+
+**Local stage conditions.** Reconcile the two earlier focused
+records to b0b6718e, replay and final to a5dfc5ca. Check results.py
+against raw command logs, JUnit identities, prior roster, EP1 archive
+and scratch retirement. Stage only the reviewed eight paths on top
+of C9. Reconcile 31 combined paths and all 2,721 tracked files and
+modes, attributes, relative links, main history, strict workspace,
+scanner and unchanged index after materialization. Retire only the
+C10 owned checkout after readback. No commit, signature or push.
+
+**W11-W05/W10 handoff for the next service dependency.** Under this
+same task chain, reserve private root w05-standard-20261213.Z8J0Ghkw.
+C11's reader can start in a separate private checkout of edce07da
+while C10 finishes. Its three Python files are identical to C10.
+The producer, qualification and main index remain coordinator-only.
+Reconcile §5 P0/S0.2, P3 and P6, §7 and the imported queue with C7
+and the Windows task before integration. Reuse unchanged guidance,
+including evolve-data-contracts and transitions, strict inputs,
+service, Windows privilege, package, QA and dispatch contracts.
+Do not introduce a new Windows or installation request.
+
+C11 reader packet c11_reader until 23:52 UTC. For the two ordered
+keys, bind each Standard status-opened-and-closed row's new
+`status-type=<decimal DWORD>` immediately after the key to the same
+role's last deployment status. Advance producer and reader together.
+Keep raw offline observation, require the live opening match first.
+Check 528/16 with both configured 528, swaps, stale or absent values,
+prior grammar and retirement in the actual consumer. Only the three
+prestart reader and test paths in the isolated checkout. One light
+Python selection, no other shared resources or effects. Return patch
+and results to coordinator for integration and retirement. Retain
+W11-W01 and other native, release and qualification holds.
+
+**C10 correction review complete.** c10_age_review verified the exact
+test-only delta in memory and both callers. No residual request or
+cleanup. Both revised focused test identities passed. The revised
+ordinary/target wrapper exited zero after all 14 commands. EP1
+is running against the same source.
+
+C11 implementation packet, Windows service task continuation.
+Use unchanged 218d4854 guidance for §5 P0/S0.2, P3 and P6. Coordinator
+prepares only the Rust probe and private output while C10 qualification
+runs. Apply the C7 planning, threat, service, Rust, contract, strict
+boundary, Windows and package guidance, plus evolve-data-contracts
+and version transitions. Observe both retained handles, complete
+both rechecks and close both before publishing the exact two
+observations after the final identity guard. No change to handles,
+access rights, masks, calls or deadlines. No Garde DTO boundary in
+the redacted libtest transcript. Require the real Standard rows,
+exact service denial, no crossed status, prior grammar rejected in both
+directions, no success on close failure, and full retirement. Keep
+raw historical evidence with its old reader, no conversion to new
+authority. Fresh source review before the service evidence exit.
+One C11 graph, one focused Rust pair and swapped control, one Python
+prestart suite, one complete source checkpoint and exact consumer
+readback, local stage only. By 00:18 UTC. One heavy lane, one light
+suite, same or tighter resource floors, at most two causal repairs
+with one affected replay each. No inherited gate restarts.
+
+**C10 development exit, 23:48 UTC.** bash case.sh final and
+bash case.sh ep1 passed on a5dfc5ca. results.py reconciled the
+original command receipts, log hashes, JUnit and required
+identities to C9. Both GNU profiles executed the same 779
+Engine cases including all 44 ordinary and 45 optimized
+requirements. All 103 doctests passed. EP1 archive f389b1cf,
+14 plus four commands, 95.62 and 158.51 s respectively. MSVC
+target checks include compilation and Clippy only. The strict
+fixture pass has bootstrap scope. Both corrections spent, directed
+discrimination on b0b6718e only. The report requires no profile
+to show historical age. The quality refusal remains observable.
+C10 stage and cleanup evidence are tree, staged.patch, staged.index,
+stage.log, scan.exit, scan-custody.log, cleanup.log and SHA256SUMS
+in the private root above. Carry the service dependency under
+W11-W05/W10. No qualified production history insertion, Windows
+operation, hosted check, release or signature.
+
+### Current Engine and time-domain compiler admission — 13 December 2026
+
+**C12 resume, 00:00 UTC.** Previous goal turn made progress. Verified
+main ad9b29b6, index 3af77da2, 32 staged paths, exact patch b161cba1,
+all 88 C11 and 207 C10 receipt hashes, unchanged 16 worktrees.
+All private staging and service copies retired. Strict workspace and
+scanner passed. No other job, unstaged work or worker to inherit.
+Keep C10 and C11 budgets closed. No authoring authority beyond
+local staging. Private root
+~/.local/share/nevrotick/p2-contract-admission-20261213.Ve1c9FEe.
+
+Stage | §5 skills and trigger | Action and evidence | Next owner and condition
+--- | --- | --- | ---
+S1.2, S2.1/S2.2 CHECK-1/6/7/8/11/19/25/27 | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch, qa-data-flow-analysis | Reconcile §7 and imported queue. Review shared external compiler intake, its checked constructors and old product refusal on a5dfc5ca. Carry every earlier hold. | Coordinator owns shared admission, decisions, raw output, verification and stage. Investigate a current admission of the two compiler roles only.
+Feasibility | implement-rust, implement-rust-contracts, dependency-updates, security-build-deployment, security-protocol-inputs, security-privacy-logging, security-crypto-secrets, qa-environment-preflight, qa-test-planning, qa-test-orchestrator, qa-regression-selection, qa-contract-tests, qa-static-checks | Reuse unchanged 218d4854 full guidance including compiler, domain, numerical and protocol truth, configured execution and contract references. Trace positive and independently refused plans, same-count drift and all other bound owners. | Fresh read-only c12_examples reviews current compiler subjects and actual examples. c12_freeze independently reviews the admission and invalidation plan. Both due 00:05 UTC, no edits, builds, tests, campaigns, external calls, shared outputs or worker cleanup. Continue only after concrete controls, prerequisite and budget review.
+
+Keep real Core history insertion behind qualified mapping, current
+precision, original withdrawal and trust/date/scale evidence. The
+W11-W01 reference and W11-W05/W10 installed-service prerequisites
+remain unchanged. No graph or quality threshold changes, Windows
+dispatch, signing, push, solver or inherited campaign reset.
+
+**C12 execution plan, 00:05 UTC.** prereq.py/log shows both real
+readers refusing a5dfc5ca before Session. Rust 1.100.0 stable-core
+and 29,772 vendor inputs admitted, 11,809,107,968 free bytes.
+The 9cbdc24 snapshot predates the current leap boundaries. Accept
+c12_examples' independent day-end and boundary cases and c12_freeze's
+copied-source and Phase/Step objections. Test the second admission
+independently before changing the copy. Ordinary roles only, unchanged
+graph, diagnostic classifier, mandatory thresholds and legacy pins.
+
+Stage | Skill and requirement | Action and evidence to collect | Gap owner and next condition
+--- | --- | --- | ---
+Implementation | implement-rust, implement-rust-contracts, qa-positive-paths, qa-negative-paths, qa-unit-tests, qa-boundary-edge-cases, qa-adversarial-inputs, qa-security-boundaries, qa-failure-triage | Verify that both Sessions admit the same independent path and byte census on the private copy. Refuse a changed copied prerequisite and the previous 595 binding. Check day-end scope and each private answer field independently in the real Rust compiler. Test April 1974 first tick and crossing against independent civil dates. | Coordinator. No DTO, serialization or new Garde route. No configuration, ABI or dependency change.
+Integration | qa-component-tests, qa-integration-tests, qa-contract-tests, qa-data-flow-analysis, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-performance-resources, qa-golden-fixture-parity, qa-regression-selection | Focused red then green. Recheck only affected Phase/Step source hashes under closed policy. Freeze, run portable, Engine, domain and Phase/Step reader suites, both public contracts commands, stable-core with reviewed vendor and fresh outputs. Reconcile actual lanes, diagnostics, legal executions and input closure. | No network, worker or clock launch. Keep all prior incomplete budgets.
+Review and staging | qa-independent-review, qa-coverage-gap-analysis, qa-mutation-testing, qa-static-checks, qa-pre-commit, qa-context-checkpoint | Request a fresh read-only review of frozen changes. Reconcile no new product lines, prior directed controls and held generated denominators. Update §7 and task route. Reconstruct, check strict policy, scan and retire private builds. | Local main only. No qualification transfer. qa-structured-fuzzing and qa-state-guided-fuzzing retain existing holds. No changed protocol, conversion, framing or state search target. OD-22 module checkpoint unchanged, OD-10 proofs deferred. Full release, E2E, sanitizer, stabilization and final qualification remain open at their existing triggers.
+
+Budget ends 00:28 UTC. One cold run per role, each 300 s total
+including preparation and report, outer stop before expiry, six Cargo
+jobs and one test thread, no concurrent compiler. Single reader suite
+at a time, 245 s each, 5 GiB working reserve and 1 GiB available RAM
+before dispatch. One focused red/green cycle, two causal corrections
+maximum with one affected replay apiece. One independent review, one
+stage reconstruction and scan. Preserve partial results, stop on
+unexpected drift or exhaustion and hold affected claims. Exit requires
+the exact frozen product at both admissions with legal executions and
+all individual diagnostic causes, or an explicit incomplete record.
+
+C12 red.log reproduced the missing windows-service-fixture input at
+both copy admissions. The real domain root refused the old snapshot,
+and the legal probes lacked their new checks. green.log passed all four
+after the repair. Separate sparse ledger identity at freeze. Request
+fresh c12_review on final.patch and combined interactions, with no
+earlier reviewer notes, one read-only session due 00:13 UTC, no changes,
+commands beyond source inspection, shared outputs or cleanup.
+
+**C12 review correction budget.** c12_review independently reconstructed
+a5dfc5ca, the 52 extra product checks, 73 Phase/Step pins and April anchor
+at aff92f5d. No new blocking regression. Two inherited issues directly
+affect these executions. Charge one correction for the uncapped gap
+between checking remaining time and dispatch, one for the domain CLI
+claiming coverage/mutation on contracts-only success. The observed
+outer stop remains in force. Preserve first commands and exit even if
+they pass. Do not change the running candidate. After completion,
+require original time through preflight, compiler dispatch and final
+identity checks, at-limit success and late refusal. Require the CLI to
+name its actual lane. Guard the two legal boundary assertions themselves.
+Recheck impacted pins and final controls, once per affected role.
+Keep unaffected suite results and budgets. No extra generated campaign.
+
+**C12 source and execution disposition.** Adopted both plan reviews,
+the API shapes checked against the current definitions and the final
+independent source review of 869e0860 by c12_review. The reviewer
+reconstructed the 862 paths and digest independently from the source
+declarations and file hashes and checked 1 April 1974 by Gregorian day
+count. Review had no remaining blocking source finding. No worker
+wrote files, ran a build or left a job.
+
+- First root and copied checks, red.log, green.log and admit.log.
+  The old and current policies differ only in the two snapshot fields
+  per external role. Each still requires exact subject, manifest,
+  profile and input identity. Both reject the previous role and current
+  same-count path or byte substitutions before tools or output. Each
+  Session retains 922 source hashes including 52 additional strict and
+  dependency prerequisites. The guarded copies refuse changes to the
+  service lock, cross-link helper or standalone manifest. Other scopes
+  keep their prior capture rules. Production inputs and APIs unchanged.
+- First runs at aff92f5d passed in 56.479 and 152.960 seconds. Keep
+  engine and time-domain progress, verification and original CLI
+  output in the private root. The latter announced unrun metrics.
+  repair-red.log reproduces this and both missing deadlines. Three
+  targeted controls passed in repair-green.log. Both corrections spent.
+  Final diff SHA-256
+  869e0860081050522683bc5745d4e8994169f3d431486b610c72cc7e0cf46ac1.
+  Combined crates/scripts/tools/policy diff ab047492. Both scopes
+  now carry one deadline from the first policy read through the
+  Session and compiler launcher. Late bookend checks withhold credit.
+  Controlled finish at 300 s passes, 300.001 s fails. Synchronous reads
+  and report publication need the outer limit. cold.sh used 295 s
+  plus three seconds to kill. No stop fired. Cargo uses six jobs.
+  These are serialized compiler specimens and single program runs,
+  with no libtest invocation. Shared sandbox RUST_TEST_THREADS is six
+  and had no test harness to control.
+- The two final [commands](../TOOLING.md), recorded verbatim as
+  engine-repair.command and time-domain-repair.command, used python3
+  -IBu, frozen Cargo, Linux GNU 1.100.0 stable-core, isolated Rust
+  2024 consumers, the previously admitted vendor and fresh private
+  outputs. Engine ran 15 commands in 55.135 s, one inert legal program
+  and 12 intended refusals. The legal caller typechecks preparation
+  and execution without invoking either. Domain ran 83 commands in
+  156.477 s, two legal programs and 78 intended refusals. Each total
+  includes one library build. The new controls check day-end scope,
+  private crossing and uncovered-month fields, and adjacent Q32 ticks
+  around the possible transition. Both final reports mark contracts
+  passed and broader qualification false. Exact verification.json
+  SHA-256 prefixes a45b7790 and e5527c73. First private receipt reader
+  assumed the Engine selected_lane key on domain and stopped with
+  KeyError. Retained initial-receipt.py. receipt.py instead checks
+  both recorded CLIs, scopes, subjects, lanes, sealed inputs, compiler
+  codes, causal file and line, markers, tool identity and final custody.
+  No compiler replay for the private reader.
+- Reader controls passed with exact names in results.log. First
+  Engine 229, domain 38 and Phase/Step 119 superseded by the affected
+  replay. Final Engine 230, domain 40, Phase/Step 119, prepared-history
+  deadline controls 12 and unchanged portable 202 give 603 distinct
+  cases. py.sh runs python3 -X dev -Werror -B -m unittest discover
+  for each selected module. portable.sh uses the local hosted-style
+  read-only Bubblewrap and resource limits for test_portable_analysis.
+  No hosted job. Real read_phase_step_policy accepts 73 inputs after
+  changing exactly the shared helper, shared tests and domain helper.
+  Zero exclusions and campaigns_admitted false. No historical metric
+  carried forward. The current journal, KE and other bound owner
+  refusals and scoped fuzz holds still apply. No new product coverage
+  denominator. Keep 90% executable security lines and 95% mutation per
+  critical file. Historical Core and Engine product results retain only
+  their original scope.
+- C11's clean service census changed only at scripts/portable-analysis.py.
+  Current 1,012-file source 45d8100c. require_source_epoch refused the
+  earlier 1d86e4f7 receipt. Retain the four pre-existing ignored caches
+  outside the materialized tree. W11-W05/W10 must obtain current graph,
+  source and actual index evidence before the next link. No Windows,
+  package, installation or signing credit. S2.1/S2.2 still need a
+  qualified revision supplier, original withdrawal through publication
+  and full exchange evidence. Keep original history unchanged on refusal.
+- Staging checkpoint uses the prior 32 paths plus reviewed changes,
+  13 edited and 40 combined. Require the exact reconstructed tree,
+  all input and link checks, strict workspace and secret review before
+  handoff. Private files tree, staged.patch, staged.index, material.log,
+  material-results.log, service-materialized.log, scan.exit, cleanup.log
+  and SHA256SUMS identify the actual result. Retire private work and
+  tool copies only after receipt and consumer checks. Preserve reports.
+  No signature, commit or push.
+
+### Both original receive ages at the terminal join — 13 December 2026
+
+**C14 resume 00:51 UTC.** Local main ad9b29b6, clean above staged
+a6ba1355, 44 paths, patch 170cbaff. Matched all 167 C13 private hashes
+in manifest 61778be1, 16 original worktrees and unchanged index. C13
+materialized all 2,722 files and modes, verified 52 links, the strict
+workspace and full retained history and candidate scans. One disposal
+inventory initially named another run's private clone. Before removal
+the corrected check verified all three exact clones, the reconstructed
+tree, seven build copies and retained raw receipts and symbols. Four
+inaccessible processes. No visible other owner, outstanding worker,
+build or guest. C13 native attempt remains incomplete and closed.
+Coordinator owns ~/.local/share/nevrotick/p2-terminal-ages-20261213.q7DCJp3e.
+Keep earlier budgets closed. Local staging only.
+
+Stage | §5 skills, required guarantees | Action and evidence | Limits and next condition
+--- | --- | --- | ---
+S2.1/S2.2, S1.2, W11-W01 and CHECK-1/6/7/8/11/19/25/27 | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-data-flow-analysis, qa-subagent-dispatch, qa-context-checkpoint | Both read-only reviews in the C13 handoff finished without edits. Reconcile §7 and imported queue with architecture §7.2. Use the paired Windows witness as the consumer of historical receiving order. | No new authority, Garde DTO, service, mapping, trust, date, physical, calendar or Core dependency. Preserve each earlier outcome.
+Engine and Windows lab reader | implement-rust, implement-rust-contracts, dependency-updates, security-protocol-inputs, security-privacy-logging, security-crypto-secrets, security-build-deployment, security-windows-privileges | Reapply unchanged 218d4854 guidance, triggered acquisition, clock, platform, numerical, lifecycle and compiler contract references from C10/C12/C13. Return both trailing-capture ages at one job's own terminal processing instant only from two complete, observed, ordered originals. No new parse, I/O, disclosure or clock read. | Preserve the original standalone projections and exact nominal chart independently. The first job closes no later than the next pre-send and the second before the original cutoff.
+Development controls | qa-test-orchestrator, qa-test-planning, qa-environment-preflight, qa-component-tests, qa-unit-tests, qa-integration-tests, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-security-boundaries, qa-adversarial-inputs | Use the real joined job, including no measurement declaration. Subtract both original captures directly from the chosen final instant. Equal, advancing, reversed, expired, absent and withdrawn controls. Preserve originals, debit, terminal results and own ages. | A stale but retained greatest reading alone supplies no terminal endpoint. A missing mapping alone does not erase observed time.
+Checkpoint | qa-static-checks, qa-regression-selection, qa-failure-triage, qa-independent-review, qa-mutation-testing, qa-coverage-gap-analysis, qa-structured-fuzzing, qa-state-guided-fuzzing, qa-sanitizer-qualification, qa-performance-resources, qa-pre-commit, qa-final-qualification | Focused run, semantic fault reusing only the first age, freeze and exact EP1 profiles and MSVC cross-build including actual facade consumer. Recheck affected compiler bindings and Phase/Step source, then staged checks. | No grammar, memory primitive, new concurrency, unsafe code or product history write. Maintain 90/95 and closed campaign requirements. No runtime, hosted, formal or release credit.
+
+c14_receiver initially questioned a first-leg observation before the
+successor commit. The independent counterexample and worker_tests
+own-commit controls support the existing first decision. A later
+refusal must prevent a combined age pair without changing that
+decision. c14_history traced the exact Core representation and
+activation hold. Whole-nanosecond Q33 fixture observations and bounded
+fixture divisors cannot substitute for exact production rows.
+Retain the eventual oldest-only 64-row test with distances
+1, sixty-two 2s and 3 at precision 1/4. Replacing 1 with 2 changes
+the divisor on 3 from 121/16 to 16. Replaying the evicted receipt
+must never spend it twice. No activation until the original
+suppliers and final publication authority are available.
+
+Budget to 01:35 UTC, one build owner. One focused selection, one
+directed replacement and one final GNU KE/EP1 and Windows-target
+checkpoint, one maintained facade build. Two causal corrections
+maximum and only invalidated checks replayed. One current compiler
+checkpoint per affected role and required affected reader suites.
+Check 5 GiB free and 1 GiB available memory plus tool floors before
+actions. Maintain 8 GiB before facade. Preserve original failures.
+No Windows launch, peer, credentials or trust changes. One complete
+staging reconstruction and secret scan. No signature or publication.
+
+**C14 development candidate 00:53 UTC.** Product ecd49b10 changes
+only managed_preview and recovery/receiving_cases in the 862 files.
+With the actual facade the three-file patch is 844a6ad5. One focused
+14-case run now. Independent read-only c14_review due 01:00 UTC on
+these three paths and original controls, plus matching source patch
+only. No tests, output writes, lab or cleanup by reviewer.
+Coordinator owns the readmission, command and stage records.
+
+**C14 control observations, 00:55 UTC.** The 14 genuine focused
+cases passed (765 filtered). The isolated substitution b024b54b
+returned the earlier first age. Only managed_joined_read_order_forward
+failed, 9.999007710 s versus 9.999007711 s. Other 13 passed. Both
+compiler policy readers refused ecd49b10 before re-admission. The
+first draft expanded check_joined_read_order to 105 nonempty body
+lines. Before checkpoint Clippy, move unchanged declaration setup
+to its owner. This is source review, not an observed compiler failure.
+Charge one correction, recheck focused selection on the reformatted
+candidate and retain the earlier semantic control at its exact scope.
+The lab uses no scale declaration. Its mapping-unavailable label is a
+scope statement. SourceScaleUnknown may be the actual earlier refusal.
+No change to the redacted witness or timing writer.
+
+**C14 checkpoint 00:58 UTC.** Original review reconciled revised
+patch 3815b58b and the declaration-only extraction. Same focused
+14 passed, full GNU 779 and 103 doctests passed. Missing first
+history or nonordinary terminal returns None via ordinary_receipts,
+reviewed structurally with no new direct accessor exercise for
+those shapes. No age or detached observation can refresh a source.
+The common endpoint independently requires both original ages and
+the same job's latest observed time. The facade checks the original
+cutoff, successor commit and next send before printing its existing
+order witness. No timing rows or diagnostics added.
+
+Both old contract readers refused the changed product. Rebind the
+same 862-file contract-only product to 09ec7196 and one changed
+helper in the closed Phase/Step policy. Both role and path/byte
+fault controls passed. No threshold, campaign, exception,
+dependency or lock change. Code and verification freeze f16ca9af,
+combined 5b9382e0, 17 facade extras 32e678c2. Source obligations
+under p2-terminal-ages-20261213.q7DCJp3e. admission.log preserves
+refusals for journal (5/29), KE (33/60), coverage, mutation and
+other historical roles. The service census changed at the two
+Engine files and portable-analysis.py. service-scope.py records
+the previous source rejection and four independent ignored caches.
+Recheck on a clean reconstructed index. One source correction left.
+
+**Separate policy review.** c14_roles checks only the four changed
+policy/helper hunks for the already frozen product and the scope of
+the two ordinary roles. Fresh read-only source inspection until
+01:05 UTC. No tests, builds, script execution, Windows, shared
+writes, artifacts or cleanup. The coordinator owns comparison of
+actual compiler and reader receipts. No campaign opened.
+
+**Next dependency review, 01:04 UTC.** During local staging, two
+independent fresh read-only planning packets, through 01:11 UTC on
+ad9b29b6 plus the frozen 5b9382e0 code. S2.1/S2.2, S1.2, W11-W05,
+OPEN-4 and CHECK-6/7/11/19/25/27. c15_channel inspects the original
+channel and service identity prerequisites. c15_population checks
+the existing bounded Core preparation and actual population
+consumer. Apply §5 plan-code-change, plan-architecture,
+qa-data-flow-analysis and qa-context-checkpoint with relevant
+phase and security owners. Supply one concrete ready producer and
+consumer with independent controls, or the actual blocking input.
+No writes, outputs, builds, tests, guests or cleanup. Coordinator
+owns selection, interface, integration and further execution.
+
+**C14 integrated readback.** The independent c14_roles review
+matched patch 379ae869 over the prior index for scripts and policy.
+Five digest changes only. The ordinary Engine library excludes the
+KE module. The common-age guarantee is exercised in the KE profiles.
+The Core fuzz owner pins the separate domain policy as a whole.
+It needs fresh admission before use. All C14 read-only packets
+finished. No shared edits, worktrees or cleanup by reviewers.
+
+The private C14 directory above retains the raw commands and
+results. Rust 1.100.0, controlled GNU x86-64, original offline vendor
+under /mnt/wsl/nevrotick-core-phase.3QRQp2KK/vendor. The
+engine-ke-association runs use case.sh, run.py and ep1.py for
+nevrotick-engine. No live acquisition, Windows dispatch or signing.
+
+| Action | Evidence and limit |
+| --- | --- |
+| final and ep1 on 09ec7196 | 14 commands in 97.25 s, four in 154.63 s. Format, compiler, Clippy, docs and both target graphs passed, including Windows-target compiler and Clippy. The two GNU rosters match by identity, 779 each with 44 and 45 mandatory cases. No skipped cases. 103 separate doctests. Optimized archive 7753e1e7. |
+| py.sh, Python unittest discovery with -X dev -Werror -B | 603 cases across test_verify_engine_analysis (230), test_verify_time_domain_analysis (40), test_portable_analysis (202), test_prepared_history_development (12) and test_phase_step_analysis (119). All passed. strict.sh ran check-strict.py --fixtures successfully within bootstrap scope. |
+| facade.sh facade and read-facade.py | verify-engine-native.py --lane build --facade-consumer --facade-large-pdb --jobs 2 passed 20 commands in 80 s. Verified both source copies, 17 extras, four image and symbol pairs, original commands and receipts. Facade c440fadd, PDB 79a0b9c3, page size 8192. Receipt d3d456c1. Cross-build only. |
+| cold.sh engine and cold.sh time-domain | Each verify-*-analysis.py --lane contracts used stable-core. Engine --profile legacy --subject library passed 15 commands in 49.399 s, one legal execution and 12 intended refusals. Domain --subject all passed 83 commands in 159.395 s, two legal executions and 78 intended refusals. Receipt hashes 61677527 and fc3a5ade. Each source inventory contains 922 files. |
+
+**C14 handoff 01:07 UTC.** results.log 19d966d8 reconciles both
+copies, the legal markers, exact error codes and primary spans, raw
+logs and JUnit identities. The first-receipt one-nanosecond
+substitution remains directed development evidence only. No new
+coverage or generated mutation qualification. Preserve the original
+90% and 95% requirements, denominator and holds. The service inventory
+is now 6fb04fb0 (1,013 paths). service-live.log confirms the earlier
+source receipt is refused. Re-admit before any subsequent link.
+
+Use qa-pre-commit and qa-context-checkpoint with stage.sh, material.py,
+verify-stage.sh, secret.sh, cleanup.py and close.sh for the 11-path
+delta over the C13 index. Keep all 45 paths together. Compare complete
+bytes, executable modes, links, source census, policy, actual receipts,
+workspace and secret scan. Keep tree, staged.index, staged.patch,
+material.log, material-results.log, service-materialized.log, scan.exit,
+cleanup.log and SHA256SUMS under the private C14 owner. Retire only
+the verified materialization and private build and tool copies.
+One of two corrections consumed. No further replay of completed gates
+on this candidate. No change to external framing or service behavior,
+protected rights, dependencies, physical evidence, accepted deferrals,
+MSIX, signing, or release. Keep OD-10 and §7 holds. Next select the
+ready history or original-channel prerequisite above. Production
+mapping, withdrawal, trust, precision and final acceptance remain open.
+
+### Full history at the retained span limit — 13 December 2026
+
+**C15 resume 01:10 UTC.** Local main ad9b29b6, staged 36fe70b1,
+45 paths, patch dc2f99c8. No unstaged or unrelated work at entry.
+C14 closed with 2,722 files and modes, 55 relative links, matching
+receipts, clean service census 6fb04fb0, strict workspace and both
+secret scans passed. Removed its owned reconstruction, contract
+copies and transient facade build after verifying the retained
+exports. Four inaccessible processes. C14 manifest 7ca0fb42, 1,108
+hashes. Same 16 original worktrees. Retain the earlier closed
+budgets and qualification holds. One coordinator directory
+~/.local/share/nevrotick/p2-history-capacity-20261213.Q18pCXFv.
+
+**Dependency disposition.** c15_channel confirmed the inert SCM
+Engine, reserved Broker endpoint, test-only private Boolean response
+and missing installed principals. The earlier pre-start operation
+stopped at Engine SERVICE_CHANGE_CONFIG. Keep W11-W05/W10 and
+OPEN-4 on supported provisioning and independent recovery before
+any protected status activation. A distinct-process read after a
+complete response cannot establish original revision or token
+continuity. No repeat of C13. S2.1/S2.2 and W11-W01 keep the same
+supplier, precision and calibration conditions. The c15_population
+review identified a reachable S1.2 boundary in the existing public
+Core owner. Adaptive fixture divisors stay fixed. N1 separately
+accepts a supplied population. Neither is a production row issuer.
+
+Stage | Skills and obligation | Action, observable result and owner
+--- | --- | ---
+P1 and P2 prerequisite, CHECK-7/20/25/27 | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-data-flow-analysis, qa-context-checkpoint, qa-subagent-dispatch | Reuse unchanged §5 guidance and triggered references at 218d4854. Select the existing full prepared sequence. No change to graph, clock authority, API or acceptance gates. |
+Core | implement-rust, implement-rust-contracts, dependency-updates, security-protocol-inputs, security-build-deployment, security-privacy-logging, security-crypto-secrets | Keep Garde construction, every original observation, drop, commit and assertion. Extend the public integration caller with two checked observations and two preparation attempts. Require exact retained rows, independent nonzero fit, typed refusal and unchanged complete state. |
+Controls | qa-test-orchestrator, qa-test-planning, qa-environment-preflight, qa-unit-tests, qa-component-tests, qa-contract-tests, qa-integration-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-property-based-testing, qa-model-based-testing, qa-golden-fixture-parity, qa-adversarial-inputs, qa-fault-recovery, qa-state-concurrency-lifecycle, qa-security-boundaries | Deterministic trace and pairwise rational normal equations. At minimum 64 the existing rows are seconds 1 through 63 and 65. At 4098 retain 2 through 63 and 65, append phase 1/8. At 4099 plus 1 ns the new earliest would be 3. Require elapsed-range failure at index 0 with no change. Preserve 12/6 error source and downcast counts. |
+Execution | qa-regression-selection, qa-static-checks, qa-failure-triage, qa-mutation-testing, qa-coverage-gap-analysis, qa-independent-review, qa-performance-resources, qa-structured-fuzzing, qa-state-guided-fuzzing, qa-sanitizer-qualification, qa-pre-commit, qa-final-qualification | Actual focused controls and directed fault, exact compiler and metric dispositions, format and freeze before Core integration, combined reader tests, materialization and secret scans. No parser, new concurrency, memory primitive, coherent module exit, protocol vector or native change. Preserve OD-10, OD-22, 90/95 and outstanding campaign holds. |
+
+**Accounting packet.** c15_account owns just scripts/core-adaptive-accounting.py,
+scripts/tests/test_core_adaptive_accounting.py and
+scripts/tests/test_verify_core_analysis.py in the private reader
+checkout of 36fe70b1. Write a binary diff and focused reader evidence
+in readback. Require 68/68/1 and 426/556/20, refuse stale complete
+accounting and preserve the old registry. No other edits or effects.
+Due 01:21 UTC. Coordinator controls Rust, integrated tests, all policy
+and shared edits and retires the private clone after inspection.
+One build owner plus one light reader. 5 GiB disk, 1 GiB memory and
+each tool floor before action. Close by 01:43 UTC. One focused set,
+one causal variant, one Core checkpoint and one external prepared
+control run. One changed-input compiler run per bound role. Two
+causal corrections maximum, only invalidated checks retried.
+One full staged check. No guest, live network, signatures or pushes.
+
+**C15 first control, 01:12 UTC.** Both planning packets completed
+read-only on the matching C14 bytes. Initial Rust patch 498825c2.
+arithmetic.py checks exact fractions over the 2,016 timestamp pairs,
+including the impulse at 4098. Compare with the existing absolute
+2^-40 tolerance. The independent elapsed boundaries are integral.
+A preflight assertion counted all 20 tests in three files instead
+of the 18 counter emitters. No process launched. selection.log
+records the two additional non-marker cases retained in full checks.
+Use only the exact 18 emitting names in the focused and variant
+runs. Charge the local selection correction. Set the isolated
+normalizer ceiling one nanosecond too high and require only the
+new full-window check to fail. No acceptance change.
+Fresh c15_rust review through 01:20 UTC on this patch, source
+and mathematical controls only. Read-only, no execution or output
+ownership. Coordinator owns all combined receipt checks.
+
+**C15 freeze 01:16 UTC.** The focused 18 emitted all 18 markers in
+the 689-case discovery (671 filtered). The isolated a16a5951
+substitution failed only the new typed assertion. A looser elapsed
+predicate may still produce a later Point refusal. The failed
+assertion proves the missing expected diagnosis. It does not
+establish publication. c15_rust independently derived the same
+fractions on 498825c2. Stop reason, run counts and standard errors
+are preserved across refusal without an independent new oracle for
+their success. No change to a production implementation or eligibility.
+No further source corrections so far.
+
+c15_account delivered e49fc7e8 from the isolated checkout. Focused
+RED c45b8825 had three failures, two errors and a healthy historical
+control. GREEN 284f0b4d passed 22. Inspected and matched the three
+changes before and after application. All review and worker packets
+complete. Markers from the original focused execution and the fixed
+one-fit reader input provide development controls. markers-before.log
+refused 68/68 against the old ceiling. markers.log rejects 66/66 as
+complete and reconciles 426/556/20 at both readers. The combined
+stream is modeled. No Nextest summary supplies campaign telemetry.
+No prior resource policy or historical reader is requalified here.
+
+Frozen source e5df6ac2 differs from C14 in one integration test only.
+Patch 893af350, combined 9b5fbc1e. Both old external roles refused
+before the same 862-input compiler scopes were rebound. The 73-input
+Phase/Step policy changes both helper pins and the product only.
+admit.log checks both changed paths and changed bytes. admission.log
+retains the journal, KE and other metric refusals. service-live.log
+shows service input 38e41965 and the old link prerequisite refusal.
+Execute final-core, prepared.sh and both cold.sh roles in sequence.
+One concurrent Python reader owner only, then strict fixtures.
+
+**Integration review.** Fresh c15_integration on 893af350 through
+01:25 UTC. Independent read-only review of the combined consumer,
+reservation arithmetic, compatibility and changed pins. Apply
+qa-independent-review and the C15 planning, resource, contract and
+data-flow skills. No tests, builds, lab, file writes or cleanup.
+Coordinator retains the running GNU, cross, compiler and reader jobs.
+
+**Reader observation, 01:20 UTC.** The broad Python selection has
+entered 157 cases in test_verify_core_analysis with the per-process
+245 s cutoff near. Keep this exact outcome. In the event of a
+timeout, reconcile unittest discovery to the original ordered names.
+Do not restart the suite. Recover the one interrupted method only
+in isolation and run unstarted identities by responsible class.
+Charge the remaining correction. Preserve one reader, the earlier
+limits, the nine-module aggregate allowance, all elapsed work and
+the 01:43 hard stop. At most four additional 245 s processes within
+that remaining wall time. No accepted credit for an incomplete
+command, any new incomplete selection or any unobserved identity.
+Require no missing or repeated successful method before relying on
+the combined development observations. Keep monolithic execution
+distinct. This selects no native or metric run.
+
+**C15 checkpoint, 01:23 UTC.** c15_integration verified the canonical
+product delta, all 73 pins, current and historical roles, count
+propagation and the original 5fb1e2b4 fixture. No blocking finding.
+The review confirmed two open resource questions in the
+[prepared-history census](#receive-the-prepared-history-counter-census--12-december-2026).
+Two added snapshot calls inspect the standard errors on the
+retained fit. The separate seven-test method recipe and the
+32-byte Geometry allowance do not settle that work or the
+prepared-state ownership transfers.
+
+The discovery-based 368-case Core reader stopped at its 245 s
+process cap, exit 124, after 160 passes and one interrupted test.
+The interrupted principal assertion transport case passed alone
+in 0.821 s. Run only the 207 unstarted cases in three selections.
+Both local corrections are spent. Do not repeat this suite.
+
+**Resource review packets.** Preserve the C15 frozen source. Until
+01:32 UTC two read-only observations on 9b5fbc1e, P1/S1.2
+CHECK-7/19/20/25/27. c16_snapshot derives the method-call scope.
+c16_transfer checks the logical array moves and actual consumers.
+Apply §5 plan-code-change, qa-data-flow-analysis, qa-performance-resources,
+Rust implementation/contracts, numerical guidance and qa-context-checkpoint.
+Report concrete recurrences, existing coverage, a discriminating
+consumer or unmet input. No source or policy changes, tests, native
+work, artifacts or cleanup. Coordinator owns synthesis, staged
+verification, and the next implementation decision.
+
+**C15 executed development checks.** On the reformatted, frozen
+Rust consumer with the C14 toolchain, target, vendor and controlled
+environment, bash case.sh focused-core 180 and fault-core 180
+completed as expected. The variant's Nextest exit was 100.
+bash case.sh final-core 485 completed 16 commands in 103.13 s.
+Both GNU profiles contain exactly the same 689 passing names, plus
+119 separate doc cases. Discovery, actual JUnit, previous C8
+rosters and the 689/808 Phase/Step inventories agree. The
+full-history case executed in both profiles. It is present in the
+Phase/Step rosters and outside the four-name general Core minimum.
+Both graphs, GNU and Windows-target compiler, Clippy, format and
+rustdoc passed. The strict bootstrap fixtures passed.
+
+bash prepared.sh ran the TOOLING prepared-history development
+entry on e5df6ac2. Exit 0 and development.json 2e564868, nine
+commands, 39.24 s within 300 s. Matched 873 sources, both
+libraries, the one legal execution, intended E0451/E0499/E0382
+and two E0277 refusals, plus the returned unused_must_use
+diagnostic. The external three-row consumer is separate from
+the full integration history. cold.sh on the same ordinary
+stable-core roles as C14 passed 15 Engine and 83 domain
+commands in 54.43 and 161.86 s respectively (169c2295 and 313e2106).
+Retain all raw compiler records and logs. The only product-input
+difference from C14 is adaptive_history.rs in the Core integration
+target. Do not transfer C14's facade build, claim a fresh KE run,
+or relabel any previous service, metric or hosted receipt.
+
+A private log check initially expected every passing unittest
+status on the original line. One completed synthetic test writes
+its controlled portable mutation message before its own ok.
+The exact case and two-line message are checked explicitly.
+This readback ran no tests, changed no verdict, and supplies no
+mutation execution. Preserve partial-results.log.
+
+**C15 reconciliation 01:27 UTC.** The remaining groups passed
+105/105, 44/44 and 58/58 in 79.76, 79.82 and 48.32 seconds.
+core-methods.json and results.log e83bf5ae match the 368 distinct
+discovered Core reader identities. No successful case ran twice
+in the combined selection. The unsplit command remains incomplete.
+The other eight -X dev -Werror -B Python suites passed 639 cases.
+py.sh, methods.sh and remaining.py retain discovery, timeout, command
+and membership details. The 1,007 distinct development results do
+not include the worker's overlapping checks. No campaign, coverage
+or release credit. Preserve all consumers of the earlier 12/6
+and 9/3 source/downcast scopes. No equivalences added.
+
+**Local-only handoff.** Use qa-pre-commit and qa-context-checkpoint
+on the 12 edited paths, 49 including previous staging. Preserve
+all C14 paths. Private C15 stage.sh checks the previous logical
+index and complete code delta before reconstructing all staged
+inputs. Require the matching materialized results, strict workspace,
+service census and full retained history and working-tree scans.
+Keep tree, staged.patch, staged.index, material.log,
+material-results.log, service-materialized.log, scan.exit and
+cleanup.log with all first results. Retire only registered private
+copies after matching the source and reader patch. Close with the
+receipt manifest. The two resource reviews above supply planning
+inputs for the next owner. No current metric, production, Windows
+runtime, MSIX, signing or release claim. Keep §7, the imported queue,
+OD-10 and OD-22 unchanged. No signature, commit or publication.
+
+### Charge preparation and report inspection — 13 December 2026
+
+**C16 resume 01:31 UTC.** Local main ad9b29b6. C15 tree 8983116f,
+patch 97d1f52c, 49 staged paths, otherwise clean. All 2,722
+materialized files and modes, 59 links, receipt readback, strict
+workspace and both scans passed. Removed C15 private reconstructions
+and work copies only. Four inaccessible processes. 208 retained
+hashes, manifest b14bc1a7. Same 16 original worktrees. No active
+jobs or workers. Preserve all C15 elapsed work and first failures.
+One coordinator directory under ~/.local/share/nevrotick/
+p2-history-work-20261213.XSKuEo1j.
+
+**Dependency and skill checkpoint.** §5, §7 and imported queue
+reconciled against 218d4854, the same full lifecycle, phase and
+triggered references as C15. Apply its planning, Rust/contracts,
+dependency, security, controls, execution and staging rows here to
+the existing P1 S1.2 CHECK-7/19/20/25/27 resource prerequisite.
+qa-performance-resources and qa-data-flow-analysis own the two
+open recurrences from the prepared history census. The source
+boundary, fixed schema, Garde rules, decisions and production holds
+are unchanged. No new runtime, dependency, native, parser, IPC,
+release or MSIX change. No Windows execution. Preserve OD-10,
+OD-22, W11-W01/W05/W10 and OPEN-4, physical and trust conditions,
+production refusal and 90/95 thresholds. All campaigns stay closed.
+
+Both read-only packets completed on 9b5fbc1e. c16_transfer found
+six owner handoffs per prepared publication in Core. c16_snapshot
+found 288 report opportunities, 280 expected calls, independent
+of the seven named tests and of Geometry. No artifact or job left.
+Charge the full bounds for current packages before execution.
+Keep partial evidence partial. Require historical four-transfer
+isolation, no external method charge, valid current delegate and
+ledger acceptance, plus refusal of one-unit discounts. Separate
+follow-up for numerical success at the long-span boundary. No
+change to the C15 Rust input for this verification repair.
+
+**Execution packet.** c16_scale in the exclusive private scale clone
+of 8983116f, two accounting helpers and their two Python unit
+modules only. Reserve 384 slots per append and require it at the
+chart combination delegate, preserving the private raw rows.
+Own scale-out only. One focused failing selection and one healthy
+selection. One repair permitted there. Return patch, tests, limits
+and first results by 01:41 UTC. Coordinator owns shared verifier,
+integration tests, pins, docs and cleanup. One reader and one
+compiler maximum after worker returns. Keep 5 GiB disk, 1 GiB
+memory and stronger tool floors. Finish by 01:56 UTC with at most
+two combined correction cycles, one affected reader selection,
+one changed-input prepared compiler run, one staged reconstruction
+and scan. Recheck unchanged source and compiler bindings before
+reuse. No retries without changed input or discriminating method.
+
+**Changed prerequisite, 01:33 UTC.** The chart combination helper is
+among seven covered by TOOLING's healthy mypy check. The old named
+external venv and v7 admission are absent. c16_typing has a
+read-only feasibility packet through 01:39 UTC. Check current local
+cohort options, policy, admitted checker, alternate receipt and
+exact re-entry. No installs, downloads, source changes, environment
+mutation or tests. Coordinator owns admission and execution.
+
+**First controls and tooling, 01:35 UTC.** red.log reached five real
+combined tests. One passed. Four detected 20 roots, six calls,
+148736 complete and 148224 partial slots against the independently
+chosen bounds. c16_scale delivered ca85d83e on the exact index and
+finished with seven failing and 63 healthy controls then 70 passing.
+Matched and inspected all four paths at integration. The original
+468-field digest is retained with a single test-only historical
+projection after independently requiring today's 71040.
+
+The Nov 22 typing tool has an older interpreter hash and no retained
+full receipt. No execution from that environment. Use dependency-updates
+and the TOOLING checker contract. One bounded fetch of the six
+unchanged policy wheel identities under the existing metadata lock,
+binary only. Verify each hash. Use a fresh private checker copy
+with the current Python 3.12.3, no ambient site or system install.
+Admit exact files, policy, scripts, helpers and fixture closure
+before one isolated healthy check. All inputs are owner-controlled
+and external to Git. No product dependencies or shared tool changes.
+Keep the same resource limits and deadline. Missing pins or failed
+admission withhold this evidence. Tool retrieval is separate from
+all product and native network holds.
+
+**C16 integration freeze 01:37 UTC.** Combined positive, one-short,
+invalid source type, overflow, interrupted and historical isolation
+selection passed 9/9 in 5.278 s on ae415646. C16 final source
+75919268, combined 19cad8c5. Product unchanged e5df6ac2. Read all
+73 current Phase/Step pins after replacing exactly the three changed
+helper hashes. No campaign or equivalence change. c16_typing completed
+read-only. Six binary wheels were recovered and verified under
+the existing policy lock. Admit fresh copied Python, no network
+at setup, before the healthy TOOLING check. Reuse the two external
+C15 contract scopes after checking all 922 inputs each. The prepared
+development receipt has a changed verifier in its 873 inputs and
+requires a new compiler execution.
+
+Fresh c16_integration through 01:46 UTC. Independent read-only
+review on 75919268, current and historical charging, partial and
+aggregate behavior, source identity and campaign preservation.
+Apply qa-independent-review with the checkpoint skills above.
+No execution, file output, lab or cleanup. Coordinator retains all
+artifacts, checks and staged ownership.
+
+**C16 repair 1, 01:39 UTC.** The 21 ledger cases reached 20 successes.
+test_complete_vector_is_additive_and_legal_rate_namespace_is_zero
+retained the pre-preparation 486-axis digest 555a3fb0 and detected
+6465284a. The two original Source::new arrays at
+reference_input_readiness.rs:903–904 each have three observations.
+The asymmetric delta contributes zero appends. Restoring just
+the six-append transfer cost from 2304 to 1536 reproduces the
+original digest. Require the current six and 2304 independently,
+then compare the entire predecessor projection to 555a3fb0.
+No changed production, helper, compiler, setup or policy input.
+Only this affected method needs re-execution. Preserve ledger.log,
+first.patch and both candidate identities. One repair remains.
+
+**C16 results, 01:42 UTC.** Fresh c16_integration completed the
+review on 5c2c72d3 with the combined patch 83734ecc. No blocking
+finding. The direct settled-rate source is rate_delivery.rs:935–948
+and 1171–1173. The two arrays cited above are its shared model.
+The isolated method passed in 0.948 s after the test-only change.
+No other source or compiler input changed between the two runs.
+
+* Project six 64-slot transfers per Core attempt at the stage
+  return, consuming finish argument, finish return, published token
+  return, consuming commit argument and live assignment. This
+  includes the legacy path. Reserve 223104 slots for the full 581
+  attempts, 222336 recorded on the old partial stream and 9600 for
+  the 25 private attempts alone. Prepayment stays full. Keep
+  separate raw 256, legal three-row 1152 and chart-combination
+  80640 slots. The delegated 80639 control fails. No physical byte
+  claim, Option/Result moves, local bindings or test-only forwarding
+  in this Core metric. Profile::prepare can forward another 138
+  tokens or 8832 slots at the test boundary.
+* Count the original 17, then 5, twice 65 for two minima, and
+  6 error inspections. Reserve all 288 including eight warmups.
+  Each snapshot may visit two views of 64 rows with eight accesses
+  each, plus at most 64 fixed projections including bit reads.
+  Include two scalar constructions and two Garde rules with their
+  separate residual checks. With the original seven-case recipe
+  this gives 294 calls, 2368 binary steps, 596 roots and 315392
+  projected accesses. No fit, Geometry or source-outcome credit
+  from inspection. Observed prefixes leave the full 2820-axis
+  reservation in place. Both a short invocation and a short
+  cumulative allowance fail. The prior test-only context restores
+  all owners on both exits. No ambient recipe switch.
+* bash suites.sh and the exact focused and repair unittest selections
+  used python3 -X dev -Werror -B. Retain 70 worker results on the
+  matching eight injected pure helpers, nine combined, 24 historical,
+  21 ledger including the one corrected method, 53 chart and 131
+  Phase/Step plus prepared entry cases. results.log 97cb114c
+  reconciles 308 distinct passing identities. Preserve the earlier
+  failed selection. Strict bootstrap fixtures passed.
+* After policy and tool-manifest verification, download.sh acquired
+  six exact wheels. typing-setup.sh copied Python 3.12.3 in a new
+  isolated checker. Offline bubblewrap setup and pip check passed.
+  type.sh ran the TOOLING command with --json, binding all 1341
+  regular files, 18 sources and policy. Healthy mypy 2.4.1 passed
+  eight files in 5.814 s. Admission 0cd639ef and result 81e111cd.
+  Preserve checker, wheels and admission for reuse on exact matching
+  inputs. The absent old Nov 22 receipt in admission.log is separate.
+  No interface or checker changes requiring the 19 negative controls.
+* bash prepared.sh passed nine real commands in 41.68 s. The reader
+  matched all 873 sources, seven legal and intended negative controls,
+  diagnostic spans, bookends and frontend exit against c7338ce0.
+  results.py also matched all 862 unchanged product inputs, C15
+  receipt manifest, both Core rosters of 689 and 119 doctests,
+  the unchanged Engine and domain 922-input closures, corresponding
+  15 and 83 compiler outcomes and admitted inventories. This is
+  scoped C15 reuse. No new Rust product or KE execution.
+* service-live.log still rejects the four mismatches against C13.
+  Keep the earlier terminal accounting prerequisite, 473/509,
+  M3 listings, journal (5 of 29 changed), KE (33 of 60), all
+  coverage, mutation and other campaign dispositions in admission.log
+  and the existing owners. No expanded resource ceiling or reset.
+
+**Handoff.** qa-pre-commit and qa-context-checkpoint cover 11 edited
+paths and 52 staged including previous work. Verify stage.sh against
+the prior index and committed parent. Match all files, test identities,
+links, service census, result bytes, strict workspace and both scanner
+verdicts from the materialized index. Retire only the registered
+scale and staging clones and prepared work/tool copies after the
+receipt checks. Keep the private manifest. No sign, commit or push.
+
+**Next planning packets.** Until 01:51 UTC two independent read-only
+observations on 83734ecc. Apply the same §5 planning, Rust, contracts,
+security, numerical, lifecycle, QA data-flow and checkpoint references.
+c17_fit derives a discriminating independent success control from
+the exact retained rows including the original weighted fit and
+residual scale. c17_owner checks the next unheld Engine producer
+and original receiving owner for a concrete lifecycle or numerical
+contract that can reach its consumer without new native authority.
+No writes, tests, builds, outside execution, secondary workers or
+cleanup. Coordinator owns next selection. Keep the long-span error
+oracle and production admission open.
+
+### Verify uncertainty at full history eviction — 13 December 2026
+
+**C17 resume 01:45 UTC.** Local main ad9b29b6. C16 staged tree
+1369fb76 and patch 4edb1c88, otherwise clean. Checked the exact
+index against 2722 files, modes, 62 links, identical results,
+service census 38e41965, stale receipt refusal, strict workspace,
+retained history and working-tree scans. Removed the registered
+C16 private clones and prepared copies only, four inaccessible
+processes. Retained 1446 hashes under manifest 4c50f1a7. Same 16
+worktrees. No build active. Two ongoing read-only packets above.
+Private owner ~/.local/share/nevrotick/p2-fit-precision-20261213.rVq24MLK.
+
+**Scope and route.** Unchanged §5 and triggered references at
+218d4854. Apply the planning, Rust implementation and contracts,
+security, dependency, controls and execution rows of C15 for P1
+S1.2 and its P2 S2.1/S2.2 prerequisite. Preserve Garde and all
+original state and ownership checks. Reconciled §7 and imported
+queue. No change to the 90/95 gates, generator or resource ceilings,
+native or packaging prerequisites, continuity, qualification,
+OD-10, OD-22 and owner decisions. No native run, new authority,
+Engine-to-Core dependency or production sample issuance.
+
+CHECK-7/19/20/25/27. Require the real saved 4098-second report
+to return successful phase and rate errors, exact frame, 64 rows
+and 62 residual degrees. Use the inverse normal matrix with unit
+weights, the independently calculated SSE and the existing absolute
+2^-40 tolerance for finite values. A zero or missing error or a
+second normalization of the mean must fail. Keep the stamp, rate,
+eviction, complete rollback and exact error controls. Use the two
+existing snapshots with no re-evaluation or marker change. Select
+the 18 marker cases in the admitted controlled GNU harness. One
+isolated wrong-unit substitution. No fit, producer or Garde change.
+Compare any new dependency from c17_owner before final freeze.
+
+**Budget.** Close by 02:12 UTC. One focused and one variant run,
+one Core checkpoint, one stable-core compiler run per changed
+role and one affected reader selection. One staged reconstruction
+and scan. At most two causal repairs for the combined candidate.
+No duplicate verification on unchanged inputs. One build plus
+one light reader, 5 GiB disk, 1 GiB available RAM and all stronger
+tool limits. Coordinator owns changes and combined acceptance.
+
+**Oracle before execution.** arithmetic.py recovered the two
+coefficient variances by fitting each unit response and summing
+squared influences over the exact timestamps. c17_fit independently
+derived the inverse-matrix values. SSE/62 is 1327/4169421296.
+Phase variance is 345364668345/1086504621471144976. Rate variance
+is 1327/67906538841946561. Round their positive roots from the
+60-digit decimal calculation. Require the existing adaptive 2^-40
+absolute tolerance and the additional S151 positive normal 2^-38
+relative bound for the nonzero errors. The unit-divisor fixture
+has W=64 and cannot distinguish a scale/variance substitution.
+Preserve S151's independent nonuniform cases. The three residual
+runs force a minimum fallback. Isolate the unit error by dividing
+mean_z by the span a second time. The expected phase error then
+drops from 0.0005637975 to 0.0000705194 with the same line and SSE.
+
+**C17 focused result, 01:48 UTC.** On initial Core
+patch 927f59f6, product e44fa195, the 18 original markers ran in
+the 689-case discovery. All passed. The isolated mean-unit variant
+36c9e9b2 failed just the full-window control at its numeric comparison.
+The emitted 67 attempts remain a partial observation. No successful
+completion or generated mutation credit. Retain both logs. c17_fit
+matched the variance derivation and sign changes independently.
+
+### Require TLS completion before managed protected publication — 13 December 2026
+
+**P2-AUTH-2.** Same C17 candidate, budget, evidence and coordinator.
+c17_owner found a concrete earlier publication boundary in the
+[P2-AUTH-1 control](#check-original-tls-completion-before-protected-udp-observation--12-december-2026).
+The existing send control includes a prepared profile completing
+ten seconds after the stated origin. The association checks the
+original TLS bounds against the handshake window. The fresh
+publication observation can precede completion inside that window.
+The observed effect is a Control phase and canonical endpoint
+publication. This is a modeled reversal, no native incident. No
+additional trust lifetime, time source or grant follows.
+
+P2 S2.2, same CHECK and resource limits. Use §5 P2 as well as
+P1, including the unchanged plan, threat, implementation, Garde
+and security contracts, Rust borrowing, logging, protocol and
+crypto boundaries, independent review, static, state, fault,
+integration and qualification controls from the continuing Engine
+work. No cryptographic, root or wire change. Keep the current
+handshake-window refusal early. Require the actual original TLS
+completion by the single fresh clock read under publication
+custody. One tick early must return TlsProfile, phase Open and
+UnknownEndpoint. Equality and forward at that publication edge
+must reach the canonical endpoint and actual managed send. Keep
+distinct pre-send refusal controls effective. No new product
+clock hooks. Test-only clock observations are supplied by the
+fixture at the real consumer. Check both KE profiles and the
+Windows target. No ordinary trust, physical or live-network credit.
+
+**Parallel roster packet.** c17_roster owns exclusively scripts/verify.py
+and scripts/tests/test_engine_ke_dependency_profile.py in private
+roster clone at 1369fb76, plus roster-out. Require the existing
+managed_preview_tests::managed_protected_requires_original_authentication_before_publication
+in discovery and JUnit, including same-count replacement in both
+profiles. One failing and one passing suite by 01:56 UTC. No new
+identity or count in the Rust roster. One repair on this branch.
+Coordinator owns Rust, policy, gates and cleanup. Add one red and
+one green focused KE run, one full KE and EP1 checkpoint within
+the original overall deadline and correction limit. Freeze after
+both consumers. Shared verifier and bound inputs are serialized.
+
+**P2 directed control, 01:51 UTC.** ke-red on f07995f1 put the
+test observation inside the real guard while retaining the old
+effect order. The existing publication test reported false for
+TlsProfile, remaining open and still unbound. Preserve raw JUnit
+and the incomplete runner exit. ke-green on f617f62e supplies
+the original candidate's profile at the effect, after the earlier
+checked window. Keep real cancellation, phase and cutoff precedence.
+The independent sender test moves origin 11 s earlier to ensure
+publication precedes the intentionally reversed send observation.
+c17_roster returned 9db97b5e with three additions. All eight
+intended mismatches against the old reader were detected. 27
+controls passed after repair. Coordinator inspected the patch and
+retains integration and exact inventory checks.
+
+Fresh c17_review through 02:00 UTC on f617f62e. Original managed
+producer to endpoint and sender, diagnostic neighbors and refusal
+effects, Rust contracts, current tests and the Core result.
+Apply qa-independent-review plus C17 skills. One light reader.
+No fixture execution, other worktrees, lab, changes or cleanup.
+
+**C17 freeze 01:52 UTC.** All 13 Engine cases passed on b5fb50fa
+with 766 filtered, including the two positive publication neighbors
+and distinct sender control. After applying the roster delta the
+private preflight detected its input still described that development
+candidate. No compiler work started. Preserve prereq-initial.log
+and charge one correction. Reconstructed the 862 inputs including
+both roster files before admission. Exact delta from e5df6ac2 is
+the six Rust and two Python paths. Both prior role readers refused.
+Rebound ordinary compiler roles after verifying reviewer scope.
+admit.log checks altered paths and bytes. Rechecked the 73 closed
+Phase/Step inputs including verify.py and portable-analysis.py.
+No inventory, exclusion or campaign change. Product 48f51871,
+final source patch 9e335933 and combined 743b61cb. Keep both
+profiles, compiler closures, reader identities and first failures
+separate. One combined repair remains.
+
+**C17 binding review.** Fresh c17_bind read-only until 02:02 UTC,
+9e335933 and 743b61cb. Inspect only the producer inventory changes,
+mandatory roster, protected pins and affected historical/service
+expiry conditions, separate from the Rust correctness packet.
+Apply §5 planning, verification, resource, qa-independent-review,
+qa-contract-tests and qa-context-checkpoint guidance. No runner
+or test execution, private outputs, mutation, native work or
+cleanup. Coordinator owns combined execution, verification and
+all task and project edits.
+
+#### C17 integrated development evidence
+
+At 02:00 UTC the index still matched 1369fb76 and the two final
+patches still matched the freeze. The reviewer and binding reader
+both finished without a blocking issue. The five C17 packets
+returned. Only the roster worker changed files, in the private clone.
+In association.rs and the publication test, “managed” here means
+ManagedProtected. ManagedPreview remains a no-send case. The same
+Control retry is local to AssociationOwner::receive. The real
+worker cancels on TlsProfile. No worker retry or subsequent history
+commit follows from that test. Both reviews are source evidence.
+
+* bash serial.sh final final-core ep1 prepared engine time-domain
+  strict uses the current verify.py actions in run.py and ep1.py.
+  The ordinary GNU KE and Core jobs passed format, graph, compiler,
+  Clippy, Nextest, doctests and rustdoc. Both passed the MSVC
+  target graph, compiler and Clippy. Elapsed 103.88 and 101.62 s.
+  The separate optimized EP1 archive e501a2ee took 153.70 s through
+  readback. Both KE profiles executed the same 779 cases, including
+  45 ordinary and 46 optimized mandatory identities. All 40 KE
+  identities are mandatory in both. The only new requirement
+  versus C14 is the existing publication case. All 103 Engine
+  doctests passed. Core matched the 689 C15 identities and four
+  mandatory cases in each profile. With 119 passing doctests this
+  matches the 808 baseline identities. JUnit and discovery agree.
+* Both directed failures were Nextest exit 100 at the intended
+  case only. Final runs used the healthy sources. The 18 focused
+  records matched their named cases. In markers.py each of the two
+  actual readers refused a modeled short record and accepted the
+  426 observations, 556 appends and 20 constructions with the
+  literal three-point neighbor. These are reader checks only.
+* bash readers.sh uses python3 -X dev -Werror -B -m unittest
+  discover -s scripts/tests -p with one exact file at a time and
+  -v. Read back 997 distinct passes in nine logs, roster ecff8a19.
+  KE profile 27, verify 247, Engine semantic 13, Engine native
+  reader 107, Engine analysis 230, time-domain 40, Phase/Step
+  119, prepared development 12 and portable analysis 202.
+  Count the integrated 27 once. No native observation.
+* bash prepared.sh ran verify-prepared-history-development.py.
+  Stable-core receipt 7a2b0cdb passed nine commands in 38.80 s.
+  Matched all 873 copied inputs, bookends, legal execution, E0451,
+  E0499, E0382, two E0277 and forwarded unused_must_use at the
+  expected primary spans. No change to Garde field ownership, wire
+  format, tool dependencies, platform policy or trust sources.
+
+**Admission limits.** The publication case is mandatory in both KE
+profiles. The full adaptive-history case ran in both Core profiles
+and is in the protected inventories, outside the four general Core
+requirements. Each new standard-error comparison uses an existing
+observation. No marker, eligibility rule or work allowance changed.
+
+The binding reviewer independently matched the eight changed
+product inputs, all 73 Phase/Step pins and both ordinary compiler
+inventories. The historical metric roles still refuse. See
+admission.log, including journal 5/29 and KE 33/60 pin differences.
+The old November typing environment check is separate from the
+C16 isolated checker. No change in that selected helper set.
+No new coverage measurement or mutation campaign. Retain the 90%
+and 95% requirements, the 473/509 stop, the M3 listing, the
+terminal observer prerequisites, OD-10 deferral and OD-22 cadence.
+
+The service census in service-live.log accounts separately for
+four pre-existing ignored Python files in the 1,017-file live
+inventory. Preserve them. The tracked projection is 1,013 entries
+at 1bcb56df, with eleven changed since C13. require_source_epoch
+refused the earlier receipt. Re-admit graph, source and index
+before a new link. C14's paired facade build remains specific to
+its product. No repeat of the C13 guest attempt. First verify both
+pinned setup inputs inside the permitted copy root under a new
+admission. Preserve zero of five native outcomes. No fresh Windows
+runtime, hosted, MSIX, signing or release evidence.
+
+S2.1/S2.2 and W11-W01/W05 retain the §7 prerequisites for a
+production history append. Require the original uninterrupted
+service authority through the effect, a qualified mapping across
+the whole span, current precision, strict trust and independent
+time, era and scale evidence. Keep the physical qualification hold.
+MappingUnavailable still withholds the ordinary sample. The
+protected publication checks grant no clock or history authority.
+
+**C17 local handoff, 02:04 UTC.** Both cold.sh runs used Rust
+1.100.0, x86-64 GNU, the same offline vendor as C14 and stable-core
+with --lane contracts. Engine legacy library passed 15 commands in
+53.982 s with one legal caller and 12 expected refusals. Domain all
+passed 83 commands in 150.788 s with two legal callers and 78
+refusals. Matched both 922-file source copies (1120f230, 35d8b470),
+frozen libraries, expected codes, causes and primary spans. Final
+verification.json receipts aeac5658 and 87cb3e10 pass the compiler
+contracts only. Preserve interim progress.json as incomplete.
+strict.sh passed the bootstrap fixtures, receipt b51675db.
+results.log 457b1b97 reconciles the integrated observations. All
+scheduled children finished. No additional compiler run or repair.
+
+Apply qa-pre-commit and qa-context-checkpoint to the 17 edited paths,
+58 combined, preserving the earlier index. In the C17 directory use
+stage.sh and verify-stage.sh to match all staged blobs, modes, links,
+identities, result bytes, strict workspace and service census.
+Require both secret scans in secret.sh. Keep the complete stage
+and first failure receipts. After matching the worker patch and
+all copied inputs, cleanup.py retires only the registered roster
+clone, reconstructed checkout and three private work/tool copies.
+Retain tree, staged.index, staged.patch, material.log, scan.exit,
+cleanup.log and the close.sh manifest. Local staging only. No
+signing, commit or push.
+
+### P2 receiving prerequisites after protected publication — 13 December 2026
+
+**C18 entry 02:06 UTC.** Previous turn made progress. Verified local
+main ad9b29b6 and index 84a013e8, 58 paths, staged patch d0153d4b,
+C17 manifest 75755d77 with 274 hashes. Matched 2,722 files and
+modes, 69 added links and both scanner verdicts. Retired registered
+copies only. Four processes inaccessible. Same 16 worktrees, no
+inherited C17 job or additional edits. No publication authorization.
+Private owner ~/.local/share/nevrotick/p2-receive-20261213.tekFXdsK.
+
+**Planning, CHECK-1/6/7/8/11/19/25/27.** Reuse unchanged full §5
+P1/P2 and triggered guidance at 218d4854, plan-code-change,
+plan-architecture, plan-threat-model, plan-independent-review,
+qa-context-checkpoint, qa-subagent-dispatch, qa-data-flow-analysis
+and qa-test-orchestrator. Reconciled §7 and imported queue. Keep
+C13, W11-W01/W05/W10, OPEN-4, OD-10/22, mutation and native holds.
+No changes to trust, mapping or the product graph. Through 02:12 UTC
+two fresh read-only readers on the index. c18_fit follows the real
+S1.2 conditioned history owner for a ready operation supporting
+an exact future row. c18_time checks S2.2 trust/time input lifecycle
+between authenticated receipt and deferred use. Identify supported
+effects or concrete re-entry conditions. No outside jobs, builds,
+native work, edits, cleanup or further delegates. Coordinator owns
+the distinct Engine receiving time and original capture path,
+integration, all evidence and choice of implementation.
+
+**P2-AUTH-3 design 02:09 UTC.** At datagram.rs the current sender
+checks full authentication by the leading edge, and separately
+uses the guard at archive and at the trailing edge. The ledger
+retains the archive observation as a lower bound on receipt time.
+An ordered TLS completion, KE publication and archive can therefore
+be followed by a leading send capture between completion and archive.
+That capture cannot describe a current, already published request.
+Existing component tests actually set both edges before the live
+archive. The successful synthetic edge cannot establish such a
+production chronology. Same clock only, no observed native reversal.
+
+Proposed ordered contract under TQ-01/TQ-09 and CHECK-6/9/11/21/25/27.
+Retain the actual guarded publication observation in the association.
+Require the original archive observation at or after publication
+and the previous commit before archiving. Carry that same archive
+observation with the consuming sender to the leading send check,
+keeping original TLS and first-commit guards and refusal precedence.
+Preserve phase, custody, Stop, endpoint, actual cutoff, both policy
+floors and the original work charges on the correct side of each
+effect. Test exactly one tick early, equality and a later reading
+at each new edge. Explicitly stage independent clock values for the
+already fixed-time controls. No injected production clock, authority,
+wire or package change. c18_plan, fresh independent review on 84a013e8
+until 02:15 UTC. Read-only, same restrictions as the entry. Check
+the actual requirement, causal alternatives and discriminating exit
+before changes. Coordinator owns changes and aggregate gates.
+
+**C18 scoped checkpoint by 02:37 UTC.** Both feasibility readers
+completed. S1.2 can later evaluate residual scale from the same
+borrowed N2 suffix using lifted weighted SSE and its own count
+minus two. Reconcile provenance and exact directed rounding before
+that independent numerical change. The S2.2 native authority
+prerequisite is unchanged. Take the original TLS observations
+through the concrete sender and the paired historical witness.
+One aggregate build owner plus one light suite and read-only work.
+Reserve 5 GiB disk and 1 GiB RAM and all stricter tool limits.
+One focused red/green, at most two targeted substitutions, one
+frozen KE GNU and MSVC checkpoint, EP1 archive, prepared history
+and stable-core roles, affected readers, facade cross-build and
+writer, one staged reconstruction and scan. Two aggregate causal
+repairs including fixture changes after execution, no time reset.
+
+Stage | §5 required skills | Real effect, controls and evidence
+--- | --- | ---
+P2-AUTH-3 implementation | implement-rust, implement-rust-contracts including Garde, dependency-updates, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-build-deployment and the C17 planning skills | Private typed guard and binding, no new schema or native source. Preserve pre-archive Prepared and post-archive Invoked, original receipt, floor and debit controls. Equal and forward through final receipt. Include all changed fixed-clock neighbors.
+Execution | qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-unit-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-contract-tests, qa-component-tests, qa-integration-tests, qa-security-boundaries, qa-adversarial-inputs, qa-state-concurrency-lifecycle, qa-model-based-testing, qa-fault-recovery, qa-performance-resources, qa-static-checks, qa-failure-triage, qa-coverage-gap-analysis, qa-mutation-testing, qa-independent-review, qa-final-qualification, qa-pre-commit | Independent endpoint and work comparisons before the configured runs. Check the actual roster, source closures and exact integrated stage. No new decoding, conversion, protocol or allocation; qa-structured-fuzzing and qa-sanitizer-qualification retain P2, OD-22 and existing harness obligations. No native launch or campaign credit.
+
+**Independent implementation packets.** One detached private clone
+per packet at 84a013e8, before the engine edits. c18_roster owns
+only scripts/verify.py and scripts/tests/test_engine_ke_dependency_profile.py
+in roster and roster-out until 02:17. Require the new
+datagram::tests::managed_archive_and_send_follow_original_publication
+in KE discovery and execution with same-count omissions. One
+failing and one passing Python roster suite. c18_witness owns
+only tools/windows-sandbox/engine-facade-consumer.rs in witness
+and witness-out until 02:19. Same job ordinary receipts require
+an identical ordered original TLS bracket ending by pre-send.
+For the next job require prior joined time by TLS start. Neither
+the existing timing output nor authority changes. Keep existing
+observers and add edge controls to the existing portable writer
+selection. Source and rustfmt only. Coordinator owns combined
+test execution, witness cross-link and exact identity, review and
+cleanup. No shared target, Git staging, signing or publication.
+
+**Plan review returned.** c18_plan verified the missing interval
+under architecture §§6.3.1 and 7.4. Use one worker's original
+readings. An early archive preserves Prepared, while a later
+reversal preserves Invoked. Keep the TLS refusal before the new
+leading check. The successor's direct commit comparison becomes
+redundant given both new inequalities. Check actual effects and
+retain the check without claiming separate kill sensitivity.
+The independent roster source check needs the real Rust test.
+Coordinator supplies a matching temporary test file in that clone
+for the positive suite. Keep the two-file transfer separate.
+
+**Environment change, 02:15 UTC.** Rust focused admission stopped
+on red.patch 8501c82d before a compiler ran. Preserve red.log.
+dpkg records the Ubuntu cc change at 06:09 local. Apply
+dependency-updates, security-build-deployment, qa-environment-preflight,
+qa-failure-triage, qa-static-checks and qa-contract-tests before
+continuing. Verify the installed helper through signed Noble main
+amd64 index and exact archive member. At most two official HTTPS
+package attempts, 30 MiB each, no install, tool replacement or
+system policy edits. Require old helper refusal, all other original
+helper pins, exact new hash and version, DEV-01 smoke including
+negative and restored controls. Preserve historical manifest
+fixtures. Count one C18 repair. Stop dependent runs on failed
+admission. Separate fresh c18_tool review of manifest impacts
+and affected controls on 84a013e8 until 02:21 UTC, read only, no
+builds, private receipts or other effects.
+
+**C18 integration 02:22 UTC.** Applied the two returned diffs after
+checking path sets and restored inputs. Product 0dc78a0f, frozen
+code and tooling delta e0b6b509 against 84a013e8. Both compiler
+readers rejected the previous binding. Re-admitted after checking
+source and tool identities. First focused run with the admitted cc
+failed exactly two effect assertions. Healthy repair passed 23.
+One deliberate leading-to-trailing substitution, then the combined
+checkpoint and readers. Next fresh read-only review on this freeze
+until 02:29 UTC. c18_exit covers actual worker through archive,
+ledger, send, retry, costs and test authority. c18_facade covers
+ordinary history and joined pairs through the Windows observer and
+portable writer. Each owns only its independent report. No native
+work, builds, private receipts, writes, external jobs or subworkers.
+Coordinator owns checks, remaining single repair allowance and stage.
+
+**C18 disposition at 02:26 UTC.** Both repair allowances consumed.
+One was the host helper transition. One was the fixture adjustment
+after the first final Clippy. That first failure on 0dc78a0f is
+retained in initial/final/portable-clippy.log. Two controls had
+104 and 110 lines and FirstSend passed by value. Extracted fixture
+setup, gave the oracle Copy and added the independent early-leading
+successor case at the recommendation of c18_exit. The original
+reader queue stopped at its changed-input guard after two suites.
+Re-froze 862 files as c2564f73 and repeated affected admission.
+Only datagram/tests.rs changed in the product between those
+snapshots. The extra inputs reader refused portable-analysis.py
+until the new compiler binding was reconciled. Only that one of
+17 extras changed. Candidate checks in readers.log.
+
+The GNU compiler and format passed. The second final Clippy
+failed on the required Errors headings of send_bracket_expectation,
+commit_neighbor and after_acceptance in datagram/tests.rs.
+Preserve final/portable-clippy.log. **Incomplete.** No additional
+repair or retry in this checkpoint. No credit for subsequent EP1,
+product, Windows Clippy or later expensive gates on that candidate.
+Keep the Rust/roster delta and its candidate bindings out of the
+index. On a separately authorized repair, preserve the error
+conditions already written and add the three required headings.
+Review fixture clarity at the original TLS boundary. Re-admit all
+changed bound inputs before the affected gates.
+
+Continue the independent timing writer and current Windows facade
+cross-link, which use the normal library and omit the failed unit
+fixtures. They have their own input and output admission. No
+product test, native, qualification or release credit from either.
+Reconcile the separate WSL helper prerequisite and staging scope.
+
+**Independent helper and paired observer projection, 02:27 UTC.**
+Use the remaining original allocation. No more C18 sender repairs
+or qualification retries. Isolate these two returned owners from
+the failed Rust and roster edit in a complete materialization of
+84a013e8. The observer uses existing receipt fields. The bootstrap
+pin changes the product hash on its own. Require a matching closed
+Phase/Step policy and admitted compiler roles for this exact subset.
+Preserve the separate worktree bytes and the full prior stage.
+Only the coordinator may stage after checking the actual projection.
+One Windows cross-build, stable compiler roles, prepared, strict,
+affected reader and writer checks and one stage scan remain.
+No new time, build owner, native attempt or repair allowance.
+Check agreement with both former credentials and the new effective
+path and digest. Reconcile source and evidence on both sides.
+
+c18_subset gets read-only review of the exact six non-document
+files under verified/materialized in this C18 directory against
+84a013e8. Until 02:33 UTC. Check independent producer availability
+and binder consistency without modifying source, Git state or
+evidence. No tests, private siblings, network or subworkers.
+
+#### C18 review and evidence split
+
+**Sender, worktree only.** C18 P2-AUTH-3 records the original guarded
+KE reading alongside the endpoint. Check it and the original prior
+commit before consuming the archive. Carry the actual archive reading
+through the held guard into the leading capture check. Keep the
+original TLS, expiry and send-return checks. A refusal before archive
+retains Prepared and after archive retains Invoked. Neither enters
+the adapter or consumes the policy floors. The successor retains the
+original receipt and work already spent. These private Rust types
+do not change Garde ownership, wire inputs or authority.
+
+run.py with the admitted Rust 1.100.0 GNU KE profile selected
+23 of 780 unique identities in each portable-focused.xml.
+On before.patch 21c6d5f6 the publication and successor cases
+failed. The first made one forbidden send. The successor consumed
+(2,2,58) instead of (1,1,60). On green.patch 4710f1b4 all 23
+passed. On 0dc78a0f the directed trailing-for-leading substitution
+in the archive comparison failed only the publication case. No
+second mutation. This is development evidence only. Check the
+two prior Clippy failures above before any continuation.
+
+On c2564f73 the 11 suites in readers.sh reported 1,072 tests,
+one failure. The directed semantic observer for protected send
+return still binds datagram/tests.rs 5993:5. The discriminating
+receive count assertion moved to 6174:5. Reconcile the exact
+assertion, panic context and identity after the fixture edits,
+then run the actual substitution with healthy neighbors. A new
+line number by itself is insufficient. dev/extra.log passed 12.
+writer/verification.json 2391eb9b passed on these separate inputs.
+
+c18_exit reviewed both source versions and the added successor
+case with archive one tick after commit and leading equal to
+commit. Work stays (1,1,60), phase Invoked. Also clarify which
+TLS, publication and archive readings move together and explicitly
+type FirstSend on re-entry. c18_facade found no blocking issue in
+the unchanged observer. Neither review qualifies a runtime.
+c18_roster delivered 7ca6965a, with 13 initial failures among 27
+and a healthy 27 after including the actual new Rust test. Keep
+both roster files together with the excluded fixture. c18_witness
+delivered 53e8bc8c. Both clones retained their original index.
+All named review and implementation packets returned.
+
+**Independent observer and host-tools candidate.** In verified/
+under the same evidence owner, projection.patch 8010a645 changes
+six files from 84a013e8. Normal Engine receipts already expose
+both original bounds, both leading sends and the terminal join.
+The actual observer compares them before projecting either leg
+and before opening the row sink. The paired success decision
+checks the next job's start against the previous join. Missing,
+unequal, reversed and early observations refuse. Four healthy
+histories and nine TLS refusal controls share the three existing
+portable test identities. The legacy diagnostic summary can
+precede refusal and supplies no timing evidence. The portable
+projection omits Windows-only conversion and caller wiring.
+
+c18_tool reviewed the driver update. The existing environment
+and runtime checks rejected the old pin. Host verification used
+the installed Ubuntu archive keyring, Noble security InRelease
+signature F6ECB3762474EDA9D21B7022871920D1991BC93C, amd64 main
+Packages f7e869d6 and one 21,092,894-byte package 47313899.
+The installed cc matches its extracted driver d32b775c. See
+dev/verified.log, verified-member.log, refusal and smoke.json
+31267205. Only the version and digest changed. No installation.
+Other helpers, locks, ceilings and historical policies stay fixed.
+
+c18_subset independently reconstructed 2,722 entries, the six-file
+tree f05f0ef8 and the new product 062f8de5. Only the tool manifest
+changed among 862 files. Both stable-core contract roles rejected
+the prior binding. Re-admission passed both closed-role controls
+and altered-path and altered-byte refusals. Phase/Step has all
+73 inputs, no transferred equivalents or mutation inventories
+and no campaign admission. Preserve 90% executable-line and 95%
+per-critical-file gates and all prior incomplete counts.
+
+verified/facade.sh ran verify-engine-native.py --lane build
+--facade-consumer --facade-large-pdb --jobs 2 on the C17 library
+with the offline vendor, pinned XWin inputs and 17 extras. All
+20 jobs passed in 89 seconds. Matched all four PE/PDB pairs,
+normal libraries and exports. Receipt eb3b4301, observer f5c4d977
+and PDB 3805bca2. No Windows execution. verified/readers.log
+passed 825 cases in ten suites, including all 13 semantic checks
+against the unchanged sender. extra.log passed 40 focused helper,
+resource and advisory controls. Prepared history passed all nine
+commands in 40.69 s with the forwarder diagnostic. Engine legacy
+library passed 15 commands, one legal and 12 intended refusals
+in 56.39 s. Receipts 8362bba5 and 8d950332.
+
+Use verified/series.log and the individual exit files, compiler
+receipts, writer report, staged materialization and scan for final
+disposition. Time-domain, strict and final writer checks were still
+pending at this record. Admit the local index only after reconciling
+all outcomes and exact candidate bytes. Leave the sender and its
+own four policy and helper deltas unstaged. No new hosted, native,
+coverage, mutation, package or release claim. Keep the C17 holds
+and W11 re-entry conditions. Ordinary receiving continues to return
+MappingUnavailable. Next independent numerical work concerns the
+conditioned suffix and residual degrees of freedom under S1.2.
+
+verified/service-scope.log refused the earlier C13 receipt on the
+1,013-file tracked projection 1c293f58. Re-admit the service
+candidate before cross-linking. Six of 29 journal pins and 33 of
+60 historical Engine KE inputs differ. The actual readers refused
+admission. Keep older campaign, journal and physical timing work
+open in their existing owners.
+
+### Same-fit conditioned residual scale — 13 December 2026
+
+**C19 planning, 02:38 UTC.** Previous turn made progress. Reconciled
+C18 at ad9b29b6, main, 59 staged files, 69265b4d, patch 6d96fb62.
+Matched the index, 16 worktrees and all 1,253 hashes under cf2a24dc.
+Time-domain passed 83 commands with two legal callers and 78 intended
+refusals, receipt c7f525f5. Strict workspace and bootstrap controls,
+865 reader controls and writer fde04511 passed on the C18 projection.
+Both secret scans passed. Four private clones and registered work
+copies retired, after the clean materialization corrected a cleanup
+reader's ledger mismatch and the clone list was recovered. Four
+inaccessible processes. No active Cargo, rustc or inherited job.
+Preserve the 12 unstaged paths exactly, patch 14a2319c. The C18
+sender stays incomplete. No repair budget, gate or role transfer
+from it. No signing or publication.
+
+Use §7 P1 S1.2 with S2.1/S2.2, the S1.2 residual owner and N2
+contract in this task. Reconciled §5 and the imported queue.
+Retain OD-10/22, W11-W01/W05/W10, OPEN-4 and native, storage,
+fuzz and production sample holds. Private coordinator owner
+/home/david_osipov/.local/share/nevrotick/p1-suffix-scale-20261213.SdpnHTYN. Independent projection starts at the actual
+69265b4d index. No edit of the pending worktree sender. For planning
+and handoff use plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, qa-context-checkpoint, qa-data-flow-analysis,
+qa-subagent-dispatch and qa-test-orchestrator. Reuse unchanged full
+guidance and triggered references at 218d4854. SocratiCode search
+with direct inspection of current producers and receivers.
+
+Two fresh read-only owners through 02:44 UTC. c19_oracle derives
+independent exact-to-lifted SSE and suffix variance controls with
+unit and non-unit weights, distinguishing wrong count and wrong
+scale. c19_path checks whether the proposed borrowed N2 scale
+operation is authorized and useful, where its intended consumer
+belongs, and role/provenance obligations. No builds, writes, further
+workers, private receipts or outside execution. Coordinator owns
+the design, admission and selection. Existing public controls remain
+the starting point. No production accuracy or authority claim.
+
+**C19 design, 02:41 UTC.** REQ-8/BND-1, AC-19 and CHECK-7/8/11/19/20/25/27.
+Source 062f8de5 in two private copies of 69265b4d. Build on N2a's
+five-pass borrowed conditioned suffix and consume its lifted weighted
+SSE directly. Add a fallible ConditionedFit::residual_scale operation
+and distinct ConditionedResidualScale borrowing the actual fit.
+No raw constructor, detached fit replacement, Default or Decode.
+Expose fit(), degrees_of_freedom() as usize and value(), lower(),
+upper(), absolute_error() in weighted seconds squared. Fixed redacted
+Debug. Preserve every former fit result and failure. This separate
+calculation supplies no confidence, physical uncertainty, statistical
+independence, eligibility or tracking authority.
+
+Use only the actual suffix count (3 through 64) minus two by checked
+subtraction and exact conversion of 1 through 62. Reject a private
+contradiction as OutputInvariant. Single nonfused binary64 division
+of the lifted point with canonical zero, admitting nonzero subnormal
+results. Refuse loss of a nonzero quotient to zero. Direct division
+of the checked lifted lower and upper hull by that exact positive
+integer through the existing outward arithmetic, then freshly checked
+scalar publication. No intermediate reciprocal multiplication,
+reweighting, re-lift or n/W factor. Preserve aggregate typed failures
+at a distinct ResidualScale stage with no row payload. New stage
+requires coordinated recompilation for exhaustive matches. No deployed
+older ABI, records, trust, persistence, protocol or Cargo graph change.
+Fixed additional cost, no pass or allocation on success and no I/O.
+A refused statistic does not alter the fit, suffix or history.
+
+c19_plan independently reviews this design before translation through
+02:46 UTC, read-only, same restrictions as entry. Pinned GPL-2.0-only
+Chrony 4.9 regress.c 302–315 and sourcestats.c 505–578. Coordinator
+owns the additive port record, implementation, integration, review,
+source closure, policy bindings, retained failures and local stage.
+c19_roster gets roster clone only and roster-out until 02:51 UTC after
+design review. Own scripts/verify.py and scripts/tests/test_verify.py
+to require conditioned_fit::conditioned_residual_scale_uses_original_suffix
+and conditioned_fit::conditioned_residual_scale_refuses_positive_zero_loss
+in both Core profiles. Challenge simultaneous same-count losses.
+No other writers. Coordinator runs combined suites. Preserve the
+existing selected guarantees. Include old and new test identities.
+
+**Finite budget through 03:12 UTC.** One aggregate build and one
+light reader with 5 GiB disk and 1 GiB RAM reserves and all stricter
+limits. One focused ordinary selection and up to two targeted variants,
+one frozen Core checkpoint including optimized, docs and Windows checks,
+both stable compiler roles, prepared controls, strict and affected
+readers. One stage scan, exact reconstruction and cleanup. At most
+three causal repairs in aggregate for C19 only, retaining consumption,
+incomplete on exhaustion. No retry of C18 or unrelated campaign.
+Remain within the original authorized local stage. Compare changed
+producer, whole-candidate, roster and policy identities separately.
+Use the prior staged copy for the active projection. Keep the 12
+excluded files and their original live bytes. Service and native
+evidence require subsequent re-admission.
+
+Stage | Required §5 skill routes | Deliverable and exit
+--- | --- | ---
+Numerical implementation | implement-rust, implement-rust-contracts, evolve-data-contracts, security-protocol-inputs, security-build-deployment, security-privacy-logging, dependency-updates and the Chrony and numerical references | Recheck pinned source and GPL notices, exact integer conversion, Garde on every new raw arithmetic boundary, release-active refusal, actual fit lifetime. No installed or stored representation.
+P1 validation and handoff | qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-unit-tests, qa-component-tests, qa-contract-tests, qa-integration-tests, qa-property-based-testing, qa-golden-fixture-parity, qa-adversarial-inputs, qa-security-boundaries, qa-performance-resources, qa-state-concurrency-lifecycle, qa-static-checks, qa-failure-triage, qa-coverage-gap-analysis, qa-mutation-testing, qa-independent-review, qa-final-qualification, qa-pre-commit and planning routes above | Direct public calculation, independent exact and rounded controls, private misuse and refusal atomicity. Deterministic generated inputs with no new dependency. Preserve qa-structured-fuzzing owner and qa-sanitizer-qualification at their separate triggers. No new decoder, writable history transition, OS or native admission.
+
+**Design disposition and oracle freeze.** c19_plan ready on
+69265b4d. N2a already preserves the actual suffix with checked
+lifted SSE. The earlier fixture variance calculation uses different
+point rules. Take the direct hull through its arithmetic owner.
+c19_path confirmed the proposed diagnostic's use immediately before
+future standard errors. No current production standard-error
+receiver exists for this type. It will require same-fit W, mean
+and centered geometry, which N2a does not publish. The existing
+fixture owner stays unchanged. Public stage extension needs a
+new exhaustive arm outside this workspace. No in-tree exhaustive
+consumer was found. C19 does not introduce an Engine dependency.
+
+c19_oracle returned independent exact normal-equation and integer
+ties-even controls. The coordinator checked them with pairwise
+differences, separately rounded N2 primitives, and exact binary64
+bracketing in oracles.py c2edad67, log b1acf6f8. No fitted epsilon.
+Symmetric suffix phases [0,-2,-2,0] seconds over four seconds labels
+give scale 1/2 with divisors four and 2 on fresh unit divisors.
+Using parent count gives 1/3. Using normalized SSE gives 1/8.
+The 5/21 pulse divides to 3fce79e79e79e79f, one bit above the
+rounded reciprocal substitution. A one-unit curvature lost at
+conversion still requires an enclosure for 4/(15D²) where D is
+the exact phase denominator. The 64-row scale is 32/31. Verify
+the new statistic again on the existing changing-population case
+with half-nanosecond gaps and extreme absolute anchor.
+
+At the maximum tested divisor, m times D/2^27 phase pulses give
+pre-rounding lifted points m²/16 in smallest-subnormal units.
+Use m=2 for earlier failure, 4 for failed division on lifted 1,
+5,7,9 for scale bit patterns 1,2,2. Dividing before lifting gives
+3 at m=9. Preserve every original row and same-fit observation
+on refusal. Target the denominator source and reciprocal choice
+independently. Older conditioned-fit role requires a retired
+test layout and new candidate admission. No metric transfer.
+
+**C19 implementation checkpoint after resume, 02:48 UTC.**
+qa-context-checkpoint, qa-subagent-dispatch and the P1 validation
+and numerical routes above. Main ad9b29b6, index 69265b4d and
+before.patch unchanged apart from this entry, 16 worktrees, no
+compilers or external effects. Design and two independent analyses
+returned. c19_roster complete. Reconciled its index, two-file diff
+e15d4866 and individual add/replace controls. Integrated in materialized.
+The old verifier accepted all 24 substitutions. New verifier passed
+12 focused tests. Retain roster-out and defer clone cleanup through
+integration. Existing compiler member check reproduced. No production
+run or causal repair spent. Continue public and private checks against
+the frozen facts, then direct substitutions and independent review.
+
+**C19 focused entry.** b6040060, 862 files after format. The P1
+validation routes above apply. Run six exact identities with guards
+and read back the native status and JUnit. Predict three targeted
+refusals under parent-count substitution (private count, suffix,
+subnormal), one under reciprocal (5/21), all other selected cases
+healthy. Review the candidate before integration. c19_math_exit and
+c19_test_exit get fresh read-only context through 02:56 UTC. First
+owns arithmetic and lifetimes, second public/private oracle and roster.
+Each reads materialized and this record only, no private receipts,
+writes, execution or further dispatch. Return findings and independent
+reasoning on exact files. Coordinator owns any repairs and combined exit.
+
+C19-R1, qa-failure-triage and implement-rust. The first focused
+compile exited 101 before JUnit, no Rust test credit. Two redundant
+qualifiers in tests/private/conditioned_fit.rs:496 collided with
+existing imports under unused-qualifications. Preserve focused-core
+logs, first projection and both contract refusals. Remove only those
+qualifiers, format, recompute identities and repeat the same selection.
+One of three C19 repairs spent. No prior work reclassified.
+
+C19-R2, implement-rust-contracts, qa-independent-review,
+qa-contract-tests and qa-failure-triage. Focused R1 6238bb7d passed
+6/6. Both directed variants raised exactly the predicted failures
+(3 with 3 healthy and 1 with 5 healthy). Preserve these as development
+observations on R1 only. No additional substitutions. At exit review
+c19_test_exit identified inferred concrete test locals contrary to
+architecture §6.3.1 and an imprecise attribution. Both reviewers
+recommended direct private construction, substitution and Default
+specimens. Correct test declarations, label C19 oracle provenance
+and add the direct compiler controls in this repair. No algorithm
+change. Reformat and re-admit before the full checkpoint. Two of three
+C19 repairs spent. Check amended test/contract files with reviewers.
+
+**C19 integration entry, 02:52 UTC.** qa-context-checkpoint,
+qa-environment-preflight, qa-static-checks, qa-coverage-gap-analysis,
+qa-mutation-testing, qa-integration-tests and §5 routes above. Reviewed
+the R2 docs wording about nonzero subnormals and population changes.
+Admit only the new 862-file digest 34068327, after both old compiler
+roles refused, with six changed Phase/Step pins and projected 818/693
+baseline/ordinary identities (four Rust additions and six rustdoc
+additions, 808+10=818 baseline expected). Check the expected counts
+818/693 against executed names. Keep campaign flags and limits fixed.
+Consumers must reject old names, source drift and ineligible roles
+before expensive execution. Reconcile serial checks on the private
+copy with one concurrent light reader. No live machine effects.
+
+Both fresh reviews closed read-only with no outstanding finding
+on ad1b3a34 for crates, b901f850 with ledger, e15d4866 for roster.
+Actual consumed cases remain subject to compiler and execution.
+The earlier stale digests refused before rebind. admit.log passed
+both exact role readers, prior-role and injected path/byte refusals
+and 73-pin closed Phase/Step policy. Coordinator owns all checks.
+Proceed to one frozen checkpoint with the same remaining limits.
+
+**C19 compiler diagnosis and staging route.** qa-contract-tests
+requires the intended cause and a legal caller under the same compiler.
+Rustdoc ran 125 examples. The pass lines alone cannot show each primary
+span. Apply the existing _external_contract_registry and stable-core
+Session to exactly the six new snippets and one legal fit caller
+extracted from the frozen example in this single checkpoint. Require
+E0451 at struct update, E0277 at default, E0616 at each forbidden
+field write, E0515 at returning the local fit borrow, E0308 at sum
+conversion. Execute the legitimate same-fit result. One serial library
+build, nine lanes total, 180 seconds within the aggregate. Preserve
+preparation's own separate 300-second cap. Recheck the timing writer
+because verify.py is an input. qa-final-qualification, qa-pre-commit
+and qa-context-checkpoint apply to exact isolated stage, branch/index
+custody, strict adoption, scan, changed links and retained evidence.
+Hold native and historical metric claims as before.
+
+C19-R3 at 02:58 UTC. The coordinator's first service comparison
+missed crates/time-core/PROVENANCE.md in the expected C13 delta.
+The actual service inventory and the 862-file product inventory
+both cover that tracked file. Retain service-scope-first.log and
+the draft reader. Require exactly that additional file and the
+existing receipt refusal. This consumes the final C19 repair.
+No product, roster, qualification or acceptance gate changed. Stop
+on a subsequent failure and preserve outstanding work.
+
+#### C19 development evidence and limits
+
+**Frozen producer and consumer.** Base ad9b29b6, starting index
+69265b4d. Exact private C19 path above. SHA-256 of the 862-file
+canonical product map is
+`34068327de01a20661897a6b2abfc04d2ada4bda695fff2f2f29eaa985b53af3`.
+The implementation and input policy diff including the ledger is
+`6775b535186f38560f286c933afb0cb06fd2f080966551e97fdfeea27d01cf73`
+over the index, combined diff 7c8c1764 over HEAD for the same paths.
+Eight product changes from 062f8de5. No graph change. The new public
+view follows the numerical and port contracts above. Private count
+and sign guards precede arithmetic. Existing checked points, interval
+and scalar publication validate raw numeric inputs with Garde. The
+fit and degrees are derived immutable fields with no external DTO,
+new skip, independently accepted certificate or parsing surface.
+The diagnostic neither replaces the standard-error path nor accepts
+a sample. Its role ends at the checked result in the Core consumer.
+
+**Executed on WSL, Rust 1.100.0, reviewed vendor and private outputs.**
+All shell and Python drivers below are retained in the C19 directory.
+Use their bound input maps, argv, stdout, diagnostics, exits, wall
+times and source/tool bookends together. No network peers used.
+
+- `bash case.sh focused-core-r1 485` and the fault-count-core and
+  fault-recip-core variants discriminated both substitutions on
+  6238bb7d. The former guard caught three named failures and the
+  latter only the independently rounded trajectory. Both retained
+  native 100 and their successful controls. These are directed
+  observations before the R2 source edits only.
+- `bash case.sh final-core 485` passed all 16 commands in 101.54 s.
+  core-read.log matches discovery and successful JUnit in each profile,
+  277 unit plus 416 integration, four more than the prior roster.
+  Each mandatory subset has six names. All 125 documentation cases
+  passed. Exact baseline 818, ordinary 693, inventory digests 44f6434b
+  and 933f8640. The Phase/Step reader reconciles every name including
+  27 relocated doc lines. Both Rust targets passed dependency, compiler
+  and Clippy checks. Format and rustdoc passed. The MSVC target received
+  no runtime credit.
+- `bash diagnose.sh` used the existing sealed registry in a private
+  development session. Inputs in diagnose.py 97a225e0, report
+  scale.json ff427a1b, 870 source inputs, 38.54 s. All nine lanes
+  observed. One successful fit executed on three real rows. Six
+  negative compile diagnostics were read back with code, meaning
+  and primary line in scale-read.log. Construction E0451 line 3,
+  Default E0277 line 3, replacement E0616 line 4, escape E0515
+  line 4, denominator E0616 line 3 and units E0308 line 3. No
+  metric admission follows from this external development check.
+- `bash finish-checks.sh` passed sequentially. Prepared history
+  e1ce26ca, nine commands including the forwarded must-use loss in
+  42.34 s. Stable-core legacy Engine library 68b7c2d7, 15 commands,
+  one legal and 12 refused in 55.20 s. Time-domain be22f3c0, 83
+  commands, two legal and 78 refused in 156.99 s. The two latter
+  receipts qualify only their exact compiler contracts. Strict
+  fixtures passed at bootstrap scope, 80f432d7. The timing writer
+  and reader passed three tests on 17 files, aed9d1cc. Only verify.py
+  changed in that set. The projection and timing rows matched C18.
+- `bash py.sh` passed 890 distinct test identities, b8a00fe3, read
+  back by py-read.py. In order, test_verify 248, test_verify_engine_analysis
+  230, test_verify_time_domain_analysis 40, test_phase_step_analysis
+  119, test_conditioned_fit_analysis 12, test_prepared_history_development
+  12, test_portable_analysis 202 and test_engine_ke_dependency_profile
+  27. Earlier roster-only results are separate.
+
+**Outstanding.** The historical conditioned-fit role has 21/29 changed
+pins and the retired test layout. Re-admit both complete files and
+current grouped owners before fresh line, denominator and mutation
+work. No current numerical coverage or mutation score. Preserve
+CHECK-25/27 thresholds of 90% and 95% per relevant owner and the
+Phase/Step admission ceiling, incomplete campaigns and consumed work.
+admission.log records the actual held role refusals. Engine KE still
+differs on 33/60 helper inputs. The journal differs on 6/29. Service
+inventory 28cfd397 has 1,013 inputs and 19 changes. The C13 privilege
+receipt refused this source. Re-admit before cross-link or native use.
+The covered work needs no Windows side effects. W11-W01, continuity
+under intended services, production mapping and quality, solver
+work under OD-10, shipping, signing and release retain their holds.
+
+**Local stage only.** qa-pre-commit and qa-context-checkpoint.
+Preview the exact merged index against the retained C18 patch. Require
+blob and mode, changed link, inputs, results, manifest adoption and
+current tree/history scan checks before publishing the local index.
+The final stage and cleanup receipts belong in this same private
+directory. Preserve the original pending sender patch. Keep its four
+policy and helper files unchanged on disk and integrate only the new
+Core roster hunks in the shared verifier. Its 12 paths remain excluded.
+Use the materialized index for the verified digest. Three C19 repairs
+spent. No commit, signature or push. For the next independent numerical
+step, retain weight sum, weighted center and centered geometry from the
+same fit. The P2 owner still needs original clock revision, continuous
+withdrawal and trustworthy current precision through the history effect.
+
+### Coefficient standard errors on the original conditioned suffix — 13 December 2026
+
+**C21 entry at 03:26 UTC.** §7 S1.2 under P2 S2.1/S2.2. Rechecked
+the imported queue, actual Core and Engine callers and prior owners.
+Main ad9b29b6, C20 closed 03:24 UTC with local tree 659a7a4f,
+67 staged paths, patch 0383410c and 159 hashes f72859ba. It
+matched C19's entire product and service source. The fresh guest
+test passed all five scenarios, with post-test desktop timeout
+recorded. Workspace, 2,722 files, 85 links and both secret scans
+passed. Cleanup stopped on a process match, then passed with file
+redirection after process exit. Four processes inaccessible. Five
+private copies removed. No active build or guest. Preserve the
+16 worktrees and exact 12 unstaged sender paths 314fd9e9. C18
+remains incomplete and out of budget. No retry, signing or push.
+
+**Planning.** REQ-8/BND-1, AC-19 and CHECK-7/8/11/19/20/25/27.
+Reuse the full §5 lifecycle, P1 and triggered skill instructions
+and references recorded at C19, tree 218d4854 unchanged. Apply
+plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, qa-context-checkpoint, qa-data-flow-analysis,
+qa-test-planning, qa-test-orchestrator and qa-subagent-dispatch now.
+SocratiCode green, six results for ConditionedFit residual_scale
+and geometry. Direct inspection shows that PreparedGeometry holds
+the normalized weight, center and centered sum in the first two
+passes. Only the older fixture has a standard-error consumer.
+Keep these producers distinct. The intended new consumer borrows
+the actual C19 scale and computes both coefficient standard errors
+on its original fit. The named public Core integration target must
+distinguish preserved parent divisors from repreparing the suffix,
+and withhold both outputs on real arithmetic exhaustion while
+retaining the fit and scale. No history or authority effects.
+Private owner
+/home/david_osipov/.local/share/nevrotick/p1-suffix-errors-20261213.ioi22thf.
+
+One finite C21 allocation through 04:03 UTC. One build plus one
+light reader with 5 GiB disk and 1 GiB available RAM floors and
+all stricter prerequisites. One focused test group, up to two
+directed substitutions, one final Core checkpoint and required
+compiler, dependency, policy, adoption and receipt checks. One
+materialized stage review including scans. Up to three causal
+repairs total, preserve failed checks. No stale metric campaigns,
+no service or native re-entry. Keep W11-W01, OPEN-4, W05/W10,
+storage and fuzz holds, OD-10 formal deferral and OD-22 cadence.
+
+Read-only c21_math derives independent exact targets and control
+examples at the original suffix through 03:32 UTC. c21_range
+checks extreme legal weight and time charts and reachable public
+failure controls independently through 03:32 UTC. Only public
+repository inputs at 659a7a4f and bounded in-memory arithmetic.
+No edits, builds, tests, host, guest, private evidence or further
+delegation. Coordinator owns staged projection, design, decisions,
+Garde, arithmetic, tool inputs and combined verification.
+
+**C21 proposed numerical contract, 03:27 UTC.** Use the exact
+binary64 divisors of the original prepared batch, the suffix's
+unchanged half-tick differences to its newest row and exact local
+phase-numerator differences. Keep the actual fitted sum of weights
+W, normalized weighted reference mean and normalized centered
+sum from PreparedGeometry inside ConditionedFit. Retain three
+private StagedEstimate values. Consume neither scratch nor rows
+again. No new failure on fit or scale success. Expose a separate
+fallible ConditionedResidualScale::standard_errors operation
+borrowing that actual scale. No input for another chart or fit.
+Return a must-use borrowed pair with distinct immutable phase
+(seconds) and rate (seconds per second) error types. Each carries
+a private checked scalar with point, lower, upper and absolute
+arithmetic error. Fixed redacted Debug. No Default, mutable fields
+or authority. The target is a coefficient statistic, with no
+claim of physical accuracy, confidence, skew or tracking readiness.
+
+Follow Chrony 4.9 regress.c 309–311 at 8df4f126 with the existing
+positive-behind convention. Apply the N1 time exponent e, −29
+through 35, by exact powers of two. First lift normalized centered
+geometry to V in seconds squared by multiplying by 2^(2e). Divide
+the C19 residual scale s by V and take the square root to get
+the rate error. Lift the normalized weighted mean by 2^e to u in
+seconds. Multiply u by that rounded rate error, square the product
+and add to s/W before taking the phase square root. No n/W
+normalization of s, refitting, FMA or normal-floor clamping.
+Require finite separately rounded points with positive denominators,
+canonical zero and no nonzero product or quotient rounded to zero.
+Propagate existing directed intervals independently including the
+original coordinate errors. Bound square roots monotonically by
+adjacent outward endpoints, preserving exact zero. Use the
+[documented binary64 square root](https://doc.rust-lang.org/std/primitive.f64.html#method.sqrt).
+Preserve the Garde point, interval, lifting factor and final
+scalar gates. Typed aggregate rate and phase failure with no row,
+including unsupported private exponents, range exhaustion or
+unresolved positive margin. Return no partial pair, keep the
+original scale and fit. New public diagnostic variants require
+recompilation for exhaustive matches. No ABI, graph, serialized
+record, trust, clock or production history change.
+
+c21_plan receives fresh independent design review until 03:33 UTC
+on the index at 659a7a4f with this entry and public sources only.
+No edits, external actions or descendants. Return the enforced
+contract, evidence and limits under plan-independent-review before
+translation. Coordinator owns the common plan and integration.
+After that review c21_roster can use only the private roster clone
+at the same tree and roster-out for scripts/verify.py and
+scripts/tests/test_verify.py, no main writes. Require
+conditioned_fit::conditioned_standard_errors_use_original_geometry
+and conditioned_fit::conditioned_standard_errors_preserve_scale_on_refusal
+in both Core profiles. Challenge simultaneous substitution while
+preserving total counts. One isolated test_verify.py and one
+focused repair allowed before 03:39 UTC within the total budget.
+
+Stage | Required skills and trigger | Action and evidence | Remaining condition
+--- | --- | --- | ---
+P1 Rust | implement-rust, implement-rust-contracts, evolve-data-contracts, security-protocol-inputs, security-build-deployment, security-privacy-logging, dependency-updates, numerical kernels, Chrony, contract, error and Rust references | Original GPL notices and pins, distinct private typed values, immutable fit borrow, scalar Garde on new arithmetic and exact chart bounds. Review consumer and target-specific behavior | No new crate, wire, lifecycle or service boundary
+Verification | qa-environment-preflight, qa-regression-selection, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-unit-tests, qa-component-tests, qa-contract-tests, qa-integration-tests, qa-property-based-testing, qa-golden-fixture-parity, qa-adversarial-inputs, qa-security-boundaries, qa-performance-resources, qa-state-concurrency-lifecycle, qa-static-checks, qa-failure-triage | Freeze rational and rounded oracles before outputs. Check changed reference, original and fresh weights, refusal, adjacent endpoints and retained ownership. Require actual Rust calls and compiler controls | Same pinned compiler and vendor required, separate ordinary and optimized profiles
+Disposition | qa-coverage-gap-analysis, qa-mutation-testing, qa-structured-fuzzing, qa-sanitizer-qualification, qa-independent-review, qa-final-qualification, qa-pre-commit and planning owners above | Verify complete source and roster and current policy admission. Independent review, exact projection, stage only verified changes | No new wire decoder, full module exit or sanitizer trigger. Preserve later numerical conversion and structured fuzz work, 90% executable lines and 95% mutation per affected owner
+
+**Independent C21 facts before translation.** c21_math and the
+coordinator agree on the normal-equation and pairwise-difference
+targets. C21-01 from plan review is valid. Multiplying all weights
+by a constant changes the scale yet leaves both errors invariant.
+Use that C19 case as a healthy invariant. With distances [1,2,2,3]
+and precision 1, the last three rows retain divisors [1,1,4].
+Their own population gives [1,1,1]. For a one-second central pulse
+with x in [−2,−1,0] seconds the respective squared rate and phase
+errors are (36/81,80/81) and (27/81,45/81). Replacing the squared
+product of the rounded rate error with a product of variances
+changes the freshly prepared phase by a bit. Require both outputs
+and both sets of original identities, including after re-use.
+A one-numerator curvature lost to rounding must enclose the two
+strictly positive targets even with two zero point results.
+
+c21_range supplied the adjacent lift and division controls.
+Tiny reciprocal 2^-1024, spacing 9,10,16,17 ns gives respectively
+a lost centered square, insufficient lower margin twice and a
+usable adjacent case. Three tiny reciprocal pulses (c,−2c,c)
+between unit weights have c=m/2^28 seconds. Whole-second spacing
+at m=10,11 loses the quotient before rate square root, m=12
+succeeds. Quarter-second spacing at m=6 loses the phase base
+after rate success. m=7 succeeds. Use the public all-or-nothing
+consumer. No zero or subnormal shortcut.
+
+Coordinator oracles.py 963b993c, frozen-oracles.log 5826afb0.
+Exact rational pair differences and integer binary64 ties-even
+reduction model with adjacent bounds via squared rational
+comparisons. The first scratch table modeled rounded results only.
+Adding the phase guard after a length mismatch removed a spurious
+rounded phase at m=6 before product observation. The original 39
+rows matched. The one-second pulse extension matches c21_math.
+No prior result is used as product evidence.
+
+**C21 translation entry, 03:30 UTC.** Fresh c21_plan reviewed
+659a7a4f and the control amendment. Ready for bounded translation.
+C21-01 addressed in the design. Review requires the original mean
+and centered sum, aggregate time exponent errors, positive upper
+root even at point zero, checked units and a must-use control on
+the bare pair. Three retained estimates add nine f64 values
+(72 logical bytes). No retained array, extra scan, allocation on
+success or async state. The typed pair must hold the actual scale
+reference, not just a matching lifetime. Preserve N1 time range,
+checked double exponent −58 through 70, scalar hull and distinct
+aggregate causes. The change adds no production Engine dependency
+or new Garde exemptions. c21_math and c21_range returned their
+controls. c21_roster owns only the assigned clone and output.
+Coordinator checked upstream source hashes bcd30c41 and 9d7f6e04
+and test 1d2fbc32. Use only the selected equations.
+
+**C21 focused admission.** Applied the two reviewed roster hunks
+from worker.patch 0de3acdd to the isolated coordinator clone
+with all previous identities retained. Grouped checks discriminate
+single and combined substitutions in both result streams. Full
+worker receipt pending. The admission comparison against the
+pre-roster product 0a468d97 refused it. Exactly scripts/verify.py
+changed in the 862 product files. Use the integrated version
+bc293498 and recompute the product before any Rust execution.
+Conservatively charge one C21 repair for correcting the input
+comparison. Two remain. Focus-integrated patch a9793d06.
+Exercise nine named controls at the real Core consumer. Keep
+the original policy roles closed until the product is frozen.
+
+**C21 execution transition at 03:36 UTC.** Focused b0a7fce1
+passed nine of 699 identities, 690 filtered, via bash case.sh
+focused-core 490. The integrated roster patch matched the reviewed
+worker bytes. Its independent test_verify.py reported 249 passes
+in 109.9 s. c21_roster returned, including the correction of its
+multiline log recount. No worker build, product or budget transfer.
+The coordinator spotted a test-only expect_err against the denied
+expect_used policy. Compare the exact optional error to Some of
+the typed refusal. Charge the second repair. Preserve the earlier
+run. Product 35be6c77, patch 9da73498. Verify this changed control
+through the healthy group before both directed substitutions.
+Replace the doubled exponent by the single time exponent and
+separately collapse a positive target at rounded zero. Expect
+four integration failures in the first case and only lost curvature
+in the second, with unchanged neighbors. No metric credit.
+
+Fresh independent review through 03:43 UTC. c21_impl reviews
+the complete arithmetic producer and private contracts, c21_cases
+the independent public controls, including refusal and oracle
+scope. Read only the materialized source, review.patch, C21
+oracles.py and frozen-oracles.log and public guidance. No writes,
+other private inputs, tests, toolchain or native work. Coordinator
+owns recipient identities, execution and disposition.
+
+**C21 review checkpoint.** At 35be6c77 the nine controls passed.
+A single instead of doubled time exponent (c3851a70) failed exactly
+the four standard-error integration cases. Collapsing the target at
+a rounded zero (c9257775) failed only the original-curvature case,
+at its upper bound. Five and eight healthy neighbors respectively.
+Native Nextest exits 100, both cause checks successful. Both
+complete compiler roles refused the unbound candidate as expected.
+The 29,772-entry vendor and stable tool checks passed.
+
+c21_impl returned no blocking numerical or owner finding. Keep
+the task heading in the final materialization. The new pair needs
+an actionable type-level must-use message and an external ignored
+forwarder control. c21_cases agrees the compiler cause requires
+separate inspection. Before the last review correction, check
+the changed tests with the configured GNU Core lint command in
+the focused environment. Collect any additional lint causes in
+the same correction. Keep all earlier failures and the actual
+candidate identities. Neither mutation campaign nor CI credit.
+
+**Final C21 review correction.** The focused configured Core
+Clippy invocation passed in 17.28 s. Both independent source
+reviewers completed on 9da73498. c21_cases confirmed the twelve
+successful public pair calls and six refusals in the new cases.
+The exact model covers those vectors. It does not independently
+simulate every interval or private operand check. Include E0277
+controls for all three new public types, legal use and the
+unannotated forwarder. Extend the refusal snapshot to all four
+reported scale fields and degrees. Give each changed outcome type
+a handling message, including the existing fit and scale. No change
+to arithmetic, expected controls or their assertions. Reuse the
+two directed experiments only for unchanged calculations and
+original checks. Verify the final projections with fresh Rust
+compiler, ordinary, optimized and documentation lanes. Third C21
+repair spent. No replacement campaign. Keep a failed gate open
+and preserve the entire projection if it cannot be staged.
+
+**C21 checkpoint admission, 03:40 UTC.** Final product 3ab9c768,
+862 inputs, projection 44e8619a against C20. Compared every
+changed coefficient source and four related policy paths. Frozen
+combined code, policy and ledger patch addd1c51. The two complete
+compiler roles initially refused this product, then admitted only
+the revised digest. The old roles, missing-path and changed-byte
+faults refused. All 73 Phase/Step inputs match, no campaign
+admission or equivalences. Preserve inventory additions only.
+The historical conditioned-fit profile disagrees on 22/29.
+No numerical metric qualification. Proceed to the one final
+Core profile, stable crossing controls, bootstrap, timing writer,
+separate coefficient compiler controls and affected reader
+suites. Reconcile the test identities, source hashes and staged
+projection before acceptance. No open worker or guest activity.
+
+**C21 integration and handoff.** Reconciled the same 16 worktrees,
+C20 index, all pending sender bytes, the two active serial command
+groups and the completed worker returns. No live guest. Continue
+the unchanged §5 P1 checks above. Apply qa-independent-review,
+qa-context-checkpoint and qa-pre-commit with staged-candidate and
+configured-tooling references. c21_exit independently reviews
+only the final compiler-contract changes and the adequacy of the
+external compiler witnesses through 03:51 UTC. Read-only public
+guidance, materialized source, final-product.patch, review.patch,
+diagnose.py, scale-read.py, compiler-inputs.log, core-read.log and
+the completed scale.json and scale-read.log if available. No edits,
+builds, tests, host, other private evidence or further delegation.
+Coordinator owns execution, findings, links, combined identity,
+index integration, two scans and retirement of registered copies.
+
+#### C21 development evidence and remaining dependencies
+
+**Source and commands.** Local main ad9b29b6 plus the reviewed
+C20 index. Private coordinator evidence under
+`~/.local/share/nevrotick/p1-suffix-errors-20261213.ioi22thf`.
+Verify the source with source.json and the 15 entries in bound.files
+against combined.files. The 15 were extracted from the same frozen
+60 entries before strict execution. The 862-input identity is
+`3ab9c7687914fd335fa74809eed8f74787961fba2c750bfab5e49fe1d9a565f8`.
+See final-product.patch 27d2421a for the eleven implementation,
+ledger and test-selection changes and projection.patch 44e8619a
+for those plus the four policy and helper paths. The reviewed
+worker.patch 0de3acdd is included. The combined HEAD-relative
+code, policy and ledger patch is addd1c51. Keep the staged projection
+separate from the worktree with the pending sender edits.
+
+**Controls on Rust 1.100.0 under WSL.** No installed effects.
+Exact commands, tool identities, selected tests, diagnostics and
+exit codes remain with the private drivers and raw reports.
+
+- `bash case.sh final-core 490` and `python3 -IB core-read.py`
+  passed. Sixteen configured commands in 101.86 s, including GNU
+  format, compiler, Clippy, rustdoc and both GNU and MSVC graph
+  checks. Windows MSVC compiler and Clippy are cross-checks.
+  Ordinary and optimized execution each matched the same 279 unit
+  and 420 integration cases with all eight mandatory identities
+  and no filters. All 132 doctests passed. The Phase/Step baseline
+  inventory has 831 identities (04cb905b), the coverage roster
+  699 (9d45e881). These are lists of cases, not coverage results.
+- `bash finish-checks.sh` passed. The prepared-history runner
+  completed nine lanes including the forwarded outcome in 40.11 s
+  (202db693). Using the stable-core vendor and protected tools,
+  Engine legacy library completed 15 commands in 54.62 s (a9030ed7),
+  one legal caller and twelve intended refusals. Time-domain all
+  completed 83 commands in 156.98 s (9a0d818e), two legal and 78
+  refused. Strict bootstrap fixtures 94216afe and the portable writer
+  and reader f634e216 passed. No application bootstrap or native
+  timing qualification follows.
+- `bash py.sh` used `python3 -X dev -Werror -B -m unittest discover`
+  on the eight modules in py-read.py. The independent identity
+  readback counted 891 distinct successes (fcddc1ef). This includes
+  the 249 verifier controls, with the two new required tests replaced
+  individually and together in discovery and JUnit. Count the worker's
+  earlier standalone verifier run only as development feedback.
+- `bash diagnose.sh` ran the independent consumer series with
+  `diagnose.py` b6b8b497 in the admitted environment. Seventeen
+  commands in 51.47 s (scale.json b5ff304c). Library and legal caller
+  compiled. The caller ran with the original object identities and
+  zero statistics. Nine negative callers reached the exact primary
+  lines for private fields (three E0451), owner substitution (E0616),
+  lifetime escape (E0515), changed units (E0308) and missing Default
+  (three E0277). Five ignored returns through an unannotated generic
+  function reached unused_must_use at line four with the intended
+  type and message. This is a lint obligation. Explicit handling
+  remains the caller's responsibility.
+- c21_exit compared the final eleven files and found no blocking
+  change to the reviewed arithmetic. The general pair privacy matcher
+  would also accept partial privacy. After the review, scale-read.py
+  checked every actual lane and privacy.py checked the original E0451
+  messages. Rust named all of scale, rate and phase on the pair and
+  enclosed on each scalar. Keep those checks with the retained
+  specimens on re-admission. Separate CI enforcement of individual
+  field names remains open.
+
+**Disposition.** All seven worker packets returned. Three C21 repairs
+consumed. This is a checked numerical child. The fixture path stays
+independent. No new physical supplier, Engine history authority or
+native effect. Service-scope.py found ten changed inputs in 1,013,
+digest 6e029fe5. The actual link reader refused C20's earlier privilege
+receipt. Preserve its five guest outcomes only for 28cfd397. Re-admit
+the complete source, graph and index before another link. No Windows
+operation needed for C21. The imported work queue and W11, OPEN-4,
+storage, fuzz, OD-10 and release holds retain their existing owners.
+
+The historical conditioned-fit, journal and Engine KE roles differ
+on 22/29, 6/29 and 33/60 inputs respectively. Before any current
+numerical metric run, restore the exact grouped target, compiler
+controls, tool prerequisites and entire two-file denominator.
+Admission remains closed. No new line coverage, mutation, hosted
+CI, package, signing, release or P0–P7 exit. Keep 90% executable
+lines and 95% mutation per applicable owner. P2 still needs original
+timestamps, a current precision source and an unbroken clock revision
+through the final history consumer. Ordinary receiving still stops at
+MappingUnavailable after preceding checks.
+
+**Local stage.** qa-pre-commit and qa-context-checkpoint. Use the
+19-file material.patch ce66ea45 plus this task. Verify the full tree,
+history, links, role receipts, scans and exact pending sender deltas
+before staging. Keep the four shared policy and helper files unchanged
+on disk and carry only the reviewed Core additions into the shared
+verifier. The sender's twelve paths stay unstaged. Record tree,
+checks and retirement under this same coordinator directory.
+No signing, commit or push.
+
+### Controlled loopback quality through a conditioned fit — 13 December 2026
+
+**C22 entry, 03:54 UTC.** Local main ad9b29b6, C21 staged
+b22709b6 with 68 paths, patch 5c2cda43. All 2,722 blobs and modes,
+93 changed-line links, strict workspace, working tree and retained
+history scans passed. Reconciled 280 receipts under cfbd07b2.
+Three owned clones and eight disposable working and tool copies
+retired. Four process inspections inaccessible. No open build,
+worker or guest. Same 16 worktrees, pending 12 sender paths a5413a10.
+Retain C18 and C21 spending. No retries of their exhausted work.
+
+**§7 S2.1 and S1.2.** Apply REQ-8/BND-1 and CHECK-6/7/8/11/14/25/27
+at the real three-completion loopback consumer and the new numerical
+consumer. C5 supplied synthetic captures. C21 supplied independent
+coefficient arithmetic. The joint question is whether actual
+conditional peer observations in one run retain their exact reference
+including half nanoseconds, phase, precision-dependent distance and
+ages through numerical use. The live dependency and history edge
+remain held. No product API, runtime format or graph change.
+No authentication, physical accuracy, eligibility, insertion or
+clock effect. Imported queue and physical/native conditions unchanged.
+
+Stage | Skills in addition to the unchanged C21 and C5 references | Work and exit
+--- | --- | ---
+Choice and ownership | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-data-flow-analysis, qa-subagent-dispatch, qa-context-checkpoint | SocratiCode and exact sources led to the existing quality series, relative reference and Core fit. Resolve one original run, three checked facts and separate declared context. Independent model before execution.
+Controlled observation | implement-rust, implement-rust-contracts, dependency-updates, security-build-deployment, security-protocol-inputs, security-privacy-logging, security-crypto-secrets | Keep the plain loopback scope, the existing subprocess bound, admitted tools, current Garde checks and all normal assertions. No borrowed request metadata or raw packets in the handoff. No service, credential or authority changes.
+QA | qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-test-orchestrator, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-unit-tests, qa-component-tests, qa-integration-tests, qa-contract-tests, qa-golden-fixture-parity, qa-property-based-testing, qa-adversarial-inputs, qa-state-concurrency-lifecycle, qa-security-boundaries, qa-fault-recovery, qa-performance-resources, qa-static-checks, qa-failure-triage | Execute the actual controlled producer and checked consumer in isolated copies. Validate exact coefficients, scale, both errors and the zero-effect outcomes for withheld or reordered rows. Preserve independent refusal controls. No new parser or protocol.
+Disposition | qa-independent-review, qa-coverage-gap-analysis, qa-mutation-testing, qa-structured-fuzzing, qa-final-qualification, qa-pre-commit and checkpoint | Preserve directed evidence, numerical scope and missing qualifications. Compare the original product and actual overlays separately. Stage verified scope only, no commit or push.
+
+Private coordinator root
+`~/.local/share/nevrotick/p2-quality-fit-20261213.MQUWe1BS`.
+One compiler at once and one light inspection. 5 GiB free disk and
+1 GiB memory minimum plus stricter tool limits. Through 04:19 UTC.
+One current focused producer and consumer, up to two discriminatory
+variants, two total causal corrections with one affected replay per
+correction and one combined stage review. Retain all failures.
+Stop the dependent claim on exhaustion. No native entry, campaign,
+live time source or new product edge.
+
+By 04:01 UTC c22_numeric independently derives exact weighted
+targets and controls for three ordered rows. c22_custody reviews
+the current child and capture interfaces to identify a bounded
+non-destructive observation method and refusal cases. Read-only
+public source at b22709b6 and repository guidance. No private
+inputs, code changes, calls outside the repository, test or build
+invocations or delegation. Coordinator owns design, decisions,
+integration, execution and cleanup.
+
+**C22 implementation boundary.** Reconciled the 862 unmodified
+product files on the full C21 index in materialized. The supervisor
+requires the exact success marker on stderr and checks the selection,
+named outcome and summary on stdout. It requires an empty working
+directory at retirement. Accept c22_custody's independent recommendation.
+Instrument only the test in disposable source copies. Emit at one
+fixed exclusive path in the owned writable target after the full
+series checks, with no changes to the supervisor or request handling.
+Admit exactly three rows only after successful parent, child, XML,
+output, source and tool readback. Reject short, reordered, ambiguous
+or stale rows. Keep the actual age in private evidence and out of
+the Core API. Require same-object identity, signed phase reconstruction
+from the four readings and midpoint reconstruction from the two
+leading captures before transfer. No packet output or ambient authority.
+
+Use the unchanged C21 preflight and sandbox with GNU default profiles.
+The consumer runs the existing mandatory quality fit and C21 neighbors
+and a disposable test using all three observations. Fit with a
+declared 1/16 second precision and independently 2^-32 seconds.
+Both are numerical controls. Check binary64 divisors and original
+anchors. Compare the exact weighted line, SSE, scale and squared
+coefficient errors against the actual enclosures. Preserve Garde
+and context, duplicate, order and insufficient-population refusals.
+No new persistent schema or live calibration. This adds development
+observations, with no credit for a new full-product run.
+
+**Producer receipt.** Both independent readers finished. The original
+dyadic peer fractions permit exact signed subtraction in half
+nanoseconds. c22_numeric supplied the three-row cofactor equations.
+Use actual observations with the original fixed peer rather than
+altering time placement or exact claims. Unequal weights or curvature
+are observations and cannot be assumed from scheduling. c22_custody
+confirmed the original owner and child boundaries. In the test-only
+copy 84e4303f the direct conditional result, its exact reference,
+age and phase matched the original facts. For each exchange the strict
+advertised distance equality refused. Keep the existing tolerance for
+the derived floating peer distance. Preserve its exact returned bits.
+
+From materialized, `bash ../case.sh producer` ran isolated GNU
+default processing with driver 93e5a7e3. Three quality cases passed
+out of 352, 349 filtered, in 27.32 s including tool checks. Four
+configured commands including boundary and graph checks. Copy
+b30e5d81, XML 3afa8cdf, payload a0972f28. The unchanged child
+supervisor required the original exact name and success. No receiver
+input read from failed jobs. `python3 -IB ../read.py` confirmed
+the 168-byte private record with three ordered rows and half bits
+0, 1, 1. It refused deletion, extension, duplication, reversal,
+one changed midpoint bit and one changed phase bit. The separate
+byte digest caught changed distance and age bits. This check binds
+a private transfer and supplies no runtime input validation.
+The Core observer 8c1ccf60 uses those original half ticks, exact
+numerators and peer distance bits, with separate synthetic ordinal
+keys. No age or authority is synthesized in Core.
+
+Before consumer execution, freeze a two-method reference over these
+rows. Check the orthogonal residual identity against exact normal
+equations. For the square roots compare squared nonnegative rational
+endpoints. Preserve the separate exact newest anchor. Challenge
+omitting the half bits and substituting receive times. Use neither
+for an admitted result. c22_join independently reviews the observer,
+model and evidence through 04:11 UTC. Public staged inputs and
+private C22 driver, source overlays, model, logs and receipts only.
+Read only, no execution, writes, native work or further delegation.
+
+**C22 reference freeze.** The initial reference check stopped at
+model-first.py line 71 because the injection script shared the
+snippet and complete formatted source filename. Preserve both
+original scripts and the failure. Separate the snippet and reproduce
+the full test file from the original 76170 bytes, observed tuple
+and Rust 1.100.0 formatter. Exact 8c1ccf60 match, with no Engine or
+Core rerun. First causal repair spent. At 04:00 UTC model.py a3c981ce
+froze exact reference 4e3bf843. The two independent algebraic
+forms agree for both precisions including both displaced timestamp
+controls. These particular observations have nonzero curvature and
+different weights. Require distinct rate enclosures from the wrong
+coordinate targets. c22_join receives that freeze.
+
+#### C22 execution on the C21 product
+
+**Numerical handoff.** The isolated
+[Engine test](../crates/nevrotick-engine/tests/quality.rs)
+ran its existing three-attempt IPv4 loopback series. C22 kept
+the original plain protocol, peer timestamps and declarations.
+It measured no real-world correction or trust. The checks retained
+consumed completion, zero eligibility and unchanged diagnostics.
+For the selected run the independent local oracle subtracted
+the two original wall captures from the two literal peer readings
+before conversion. Reference half ticks were the sum of elapsed
+nanoseconds to the two leading captures. Age used processing less
+the trailing receive reading. The separate rows preserved the
+returned binary64 peer distances. No raw datagrams or tokens entered
+the transfer. The private file contains timing values and stays
+outside the repository.
+
+From the same materialization, `bash ../case.sh consumer` ran the
+[Core integration target](../crates/time-core/tests/conditioned_fit.rs)
+with the added test-only observer. The 31.50 s run passed the
+four selected cases. XML d5cfe438 recorded 696 filtered out of
+700. Effective copied source 87bb48c3. Original product 3ab9c768
+under both observers. Each changed only its named test and the
+standard Nextest projection. Per lane, driver.py retained the
+actual boundary, dependency metadata, tree and Nextest commands,
+resource settings, status, outputs and input hashes. Both private
+compiler targets retired. No Cargo or live trust edge was added.
+
+Both declared precision controls exercised two-row insufficiency,
+a one-row trim, mismatched mapping generation, reversed references,
+a duplicate key on a distinct timestamp and invalid precision.
+Only the complete ordered input fitted. All original snapshots,
+point pointers, newest exact anchor, scale and pair associations
+remained intact. The first declared precision gave unit divisors.
+The second gave approximately 3.788, 2.890 and 1, in original
+order. Observations supply neither precision declaration.
+
+**Truth and limitations.** The 432-byte private output a0ba0fe4
+contains three divisors and six four-field statistics per precision.
+`python3 -IB ../model.py validate` compared these with the frozen
+independent reference using exact rationals. With newest-relative
+time and phase in seconds, the vector (x1, −x0, x0−x1) annihilates
+the constant and time columns. Squaring its dot product with phase
+and dividing by the sum of its squared entries times their variance
+divisors gives the weighted residual sum. The normal equations
+give the same result. Three rows leave one residual degree.
+Both returned hulls and point-error radii covered the rational
+targets for rate, phase correction, residual sum, residual scale
+and both coefficient errors. For each root the check squared its
+nonnegative bounds. At both precisions the rate interval excluded
+the independent answers from dropping the two half ticks or using
+receive coordinates. These are two displaced mathematical targets.
+No Rust substitution or generated mutation was counted here.
+
+The test observers are disposable development probes. They leave
+the default suite unchanged. The byte digest protects this private
+transfer only. Context and keys were supplied by the Core fixture.
+No age, authority, clock revision or authenticated principal was
+transferred to a runtime consumer. Arithmetic checks use the
+returned peer-distance bits and independently evaluated divisors.
+The existing Engine floating tolerance remains separate. There is
+no production history observation, positive admission, new native
+measurement, metric campaign, hosted check or release result here.
+
+**Additional C22 readback.** For each row, extra.py separately
+rejected a processing interval over the one-second fixture limit,
+an otherwise in-range substitution at equality via the original
+digest, and zero, infinite and NaN distance. The private interval
+check supplies no runtime freshness gate. The first supplemental
+reader compared only the lower rate endpoints. That was insufficient
+to prove disjointness. Retain extra-first.py and its output without
+that credit. Second repair charged. Rechecking the same output
+showed an upper endpoint strictly below the other lower endpoint.
+The original reference and Rust results are unchanged.
+
+The fresh numerical review by c22_join independently decoded both
+private records. Pairwise secants, direct residuals and centered
+geometry matched the reference for both precisions and all three
+timestamp choices. It confirmed all twelve arithmetic checks.
+The supervisor wording now distinguishes exact stderr from the
+selected stdout checks. Keep the raw controlled result limited
+to the original observed series.
+
+**Reconciliation.** All three read-only reviews returned their
+findings. c22_join also matched both original indexes, all 862
+product entries, observed test overlays, eight command records,
+selected JUnit names and filtered counts. Capture and age checks
+ran in the successful child. The retained records do not contain
+raw wall clocks for an independent replay of that earlier step.
+Both C22 corrections are spent. No new Rust repair or run due.
+Source and service identities remain 3ab9c768 and 6e029fe5.
+Use unchanged C21 compiler evidence only within its reviewed scope.
+Apply qa-final-qualification, qa-context-checkpoint and qa-pre-commit
+to this documentation-only delta. Require the combined product
+patch addd1c51, reconstructed results 6c3a247b, the complete
+materialized index, strict, links and both scans before staging.
+Retain final tree and checksums in the same evidence directory.
+No change to the unverified sender or any publication authority.
+
+The next P2 boundary is still the supplier of current clock revision
+and uninterrupted withdrawal through final publication. Keep the
+private fixture observations separate from service identities.
+Re-admit the exact service inputs before linking anything new.
+Keep production mapping, current weighting precision, strict NTS,
+calendar and quality prerequisites, physical hold, storage, fuzz,
+OD-10, CHECK-25/27, signing, release and all parent exits open.
+
+### Direct quality results on each original loopback observation — 13 December 2026
+
+**C23 entry, 04:06 UTC.** Reconciled main ad9b29b6, staged
+3192bd05, 68 paths, patch 53bbec12. C22 strict, 97 changed
+links, 2,722 staged modes and blobs, staged tree and retained
+history scans passed. Two owned clones retired, four processes
+inaccessible. All 109 hashes under ef809011 matched. No open
+worker, job or guest. Preserve 16 worktrees and 12 pending sender
+paths a5413a10. All preceding budgets remain consumed.
+
+**§7 S2.1 with S1.2, REQ-8/BND-1, CHECK-6/7/8/11/14/25/27.**
+The existing real quality test checks acquisition age on the
+original measurement. It does not directly reconstruct phase or
+check age on the returned ConditionalQuality. C22 established a
+working observation method. Move those direct checks and the
+original half-tick reference check into the existing supervised
+caller. Preserve all original assertions, fixture setup, zero
+admission, diagnostics and cleanup. No private transfer, file
+output, API change, live endpoint or additional request. Require
+the named case in default and KE discovery and JUnit, ordinary
+and optimized. Healthy exact outputs and identity, changed age
+or phase refused, removal from both rosters at equal counts
+refused. One checked original on the actual loopback path.
+
+Reuse the unchanged §5 skill tree 218d4854, C21/C22 full skills
+and references. Reconciled §7, manifests and imported queue.
+The previous service pre-start Engine SERVICE_CHANGE_CONFIG denial
+and pending recovery owner still hold activation. The separate
+compiler actor still lacks the admitted writable-capacity and
+identity inputs. No re-entry by host access alone. Keep W11-W01,
+W05/W10, OPEN-4, storage and fuzz holds, OD-10 and OD-22.
+
+Stage | Assigned skill routes | Deliverable and exit
+--- | --- | ---
+Plan and isolation | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-data-flow-analysis, qa-subagent-dispatch, qa-test-orchestrator, qa-test-planning, qa-environment-preflight, qa-regression-selection, qa-context-checkpoint | Original explicit declarations, controlled NTP only, retained owner pointers, no production input or journal. One current staging projection and private custody.
+Implementation | implement-rust, implement-rust-contracts, dependency-updates, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-build-deployment | Test-only exact reconstruction in the real supervised caller. Same checked producers and Garde owners, closed diagnostics. No new record, schema, graph or deployment.
+Controls | qa-unit-tests, qa-component-tests, qa-contract-tests, qa-integration-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-property-based-testing, qa-adversarial-inputs, qa-golden-fixture-parity, qa-security-boundaries, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-performance-resources, qa-static-checks, qa-failure-triage | Healthy, original refusal neighbors, controlled wrong field, correct name and owning binary on all four lanes. Run configured tests, Clippy, compiler, graph and policy checks on the combined candidate.
+Exit | qa-coverage-gap-analysis, qa-mutation-testing, qa-structured-fuzzing, qa-independent-review, qa-final-qualification, qa-pre-commit and checkpoint | No new wire, crypto, security primitive or module exit. No mutation or fuzz credit. Require both profiles, exact source receipts, cross-build, scans and materialized stage review. Keep 90% and 95% per relevant owner.
+
+**Finite C23 allocation.** Coordinator only in
+`~/.local/share/nevrotick/p2-original-quality-20261213.FG9Qh938/materialized`.
+Through 04:43 UTC. One compiler plus one light reader, 5 GiB disk
+and 1 GiB RAM reserves plus all stricter limits. Up to two directed
+wrong-value runs, one healthy focus, one gate on each affected
+profile including EP1, one stable compiler and affected reader
+checkpoint, one staged reconstruction. Three causal repairs total
+with one affected replay per correction within this limit.
+Incomplete on exhaustion. Retain first failures. No hosted claim.
+
+c23_plan and c23_numeric review the selection plan and original
+numerical observations respectively through 04:13 UTC, read only
+the staged source and public guidance. No builds, tests, private
+receipts or writes. c23_roster owns only scripts/verify.py,
+scripts/tests/test_verify.py and scripts/tests/test_engine_ke_dependency_profile.py
+in the separate roster clone, returning a binary patch under
+roster-out by 04:19 UTC after the plan review. No other files
+or build. One light focused selection, one repair charged to C23.
+Coordinator owns full tests, integration, shared manifests, final
+review, stage and cleanup. No further delegation by workers.
+
+Plan review ready on 3192bd05. c23_plan confirmed the shared
+discovery/JUnit gate, mandatory binary pair, live digest and
+historical campaigns. c23_numeric confirmed the exact peer sum,
+denominator and both original leading captures. Keep raw setup
+errors separate from fixed semantic diagnostics. Exercise the
+returned age and the half bit under two deterministic faults.
+Test phase directly on every healthy completion. At 04:10 UTC
+the same index, prior patch, remaining work and worktree list
+matched. No active compiler or guest. Roster authorized.
+
+#### C23 integration and freeze
+
+Both read-only plans completed. c23_roster returned 61dd0bb1
+under roster-out. Reviewed the three-file patch and 25 passing
+focused controls with zero corrections. Integrated it against
+the unchanged index. The required integration pair is additional
+to both mandatory unit observers. In the negative controls both
+discovery and JUnit lose the case together while total counts
+stay fixed. The same name in the unit binary cannot replace it.
+
+On e6bae8cf the three focused Linux tests passed. In separate
+private sources age +1 ns and a reversed half bit each produced
+Nextest 100, exactly one named semantic failure at the intended
+fact and both healthy neighbors. Both fault allowances spent.
+Only explicit Instant annotations, their import and more precise
+wall variable names followed in Rust. Keep focused results on
+the original bytes. No third perturbation or metric credit.
+
+The 862-path inventory changed tests/quality.rs, scripts/verify.py
+and scripts/tests/test_engine_ke_dependency_profile.py. Both old
+stable contract guards refused c7f104a4. Rebound those roles,
+the common digest and Phase/Step digest with two changed helper
+pins. Both old roles and all path/byte controls still refused.
+All 73 Phase/Step inputs matched. No campaign opened or roster
+denominator changed. The eight-file projection is eb364291.
+The combined source patch is 0ce64fb7. No repairs spent.
+
+Apply the Controls and Exit rows above. One serial compiler
+chain, one serial reader including the pinned offline workflow
+controls. c23_review owns fresh read-only review of the combined
+eight-file delta and its consumer in materialized through
+04:22 UTC. No tests, branches, builds, external work or further
+delegation. Coordinator owns integration and final evidence.
+
+**C23 review correction at 04:17 UTC.** c23_review independently
+reconstructed the product and all 73 pins. It also found a
+precondition ordering error. Both send and read could be ordered
+inside a row, yet the leading send could predate the run origin.
+A correct ReferenceBeforeOrigin refusal at relative.rs would reach
+the semantic assertion before the raw clock check. Coordinator
+confirmed this at the actual relative consumer and in the fixture
+setup. Reverse these blocks before the final gate. Retain both
+the existing independent preflight and every semantic assertion.
+This is a fixture classification issue and no false pass or actual
+clock regression was observed.
+
+One of three corrections spent. On c7f104a4 final-default and
+final succeeded, 352 ordinary and optimized, 779 ordinary KE,
+102/103 docs, Rust and MSVC-target checks. The dispatch guard
+returned 77 before EP1. Retain that intermediate evidence under
+pre-order. Rebind and repeat the two affected Rust runs and
+digest-dependent reader suites exactly once. Keep both earlier
+faults on their actual bytes. Reuse unchanged synthetic gate
+and substitution tests under exact verifier, fixture and roster
+inputs. No Rust input to the workflow checks changed. Hold the
+single optimized KE run, stable compiler and preview for the
+corrected freeze. Same deadline, resources, skill rows and
+independent review. No additional service or product authority.
+
+**C23 corrected freeze.** The incoming guard rejects both leading
+order violations before relative_to. reorder.diff is one moved
+block. Rechecked identical roster hashes, original and corrected
+source inventory keys. The only changed product input in this
+correction is quality.rs. Both original bindings refused again
+before refreshing the candidate and helper pins. The corrected
+product is ab77ae68, projection d5e5f1dd and combined patch
+e02edb6e. Reuse the 28 KE profile and 13 semantic tests under
+unchanged source fixtures, observers and roster helper. Recheck
+the remaining 864 including policy inputs and original name sets.
+Keep the workflow suite and offline checker with the matching
+unchanged method. One correction spent, two available. Service
+source 6be6f27d differs from C20 on twelve of 1,013 inputs.
+The actual source-epoch reader refused the earlier receipt.
+
+**Next dependency review only, no new implementation or gate.**
+Plan-code-change, plan-architecture, plan-threat-model, qa-data-flow-analysis,
+qa-subagent-dispatch and qa-context-checkpoint. Use the existing
+S1.2/S2.1 transaction at 13461 above and architecture §7.2.1.
+SocratiCode and direct inspection confirm that PreparedFixtureAdaptiveAppend
+requires exclusive history, while the conditioned suffix retains its
+whole parent. Neither grants production context. Through 04:25 UTC
+c23_next_fit may examine only the next conditioned suffix caller
+and c23_next_engine only the protected paired receiving consumer
+in materialized. Read-only source, no private results or writes,
+commands limited to light inspection. No other dispatch. Return
+a specific unimplemented requirement with independent controls or
+an evidenced hold. Coordinator decides after C23. Keep the
+earlier sender, native and qualification budgets unchanged.
+
+**C23 recovery 04:25 UTC.** Previous goal turn made progress.
+The corrected ordinary and optimized default package ran 352
+each, docs 102. The 249 product controls passed. c23_review
+confirmed the ordering repair and exact bindings. Session handles
+52542 and 17162 are absent, active process inspection showed no
+remaining compiler or reader, and the registered temporary target
+has disappeared. Neither interrupted invocation wrote its exit.
+Six KE command records through Clippy and a partial analysis test
+log survive under interrupted. No JUnit or admission bookend,
+so neither partial run passes. Interruption cause unconfirmed.
+Reconciled HEAD, unchanged 3192bd05 index, previous and excluded
+patches, worktrees, 218d4854 full skill set, §5 Controls and Exit
+rows, qa-failure-triage and qa-context-checkpoint, material 097a1703,
+all combined files and vendor availability. The roster, plan,
+numeric and review packets completed. Both next-dependency packets
+gave useful interim findings only. No remaining worker or write.
+C18 and all prior holds unchanged.
+
+Charge the second correction to interrupted execution. Keep
+the same absolute deadline and one compiler plus one light reader.
+Freshly re-admit the original KE inputs in the replacement session
+with a new owned sandbox, preserving the original 480-second outer
+window. Recover the one interrupted reader module separately with
+its original limits. Continue undispatched work. No repeat of the
+completed default, product, roster or workflow lanes.
+
+Corrected default exit 0 in 133.07 s. Corrected KE ordinary
+exit 0 in 91.33 s after readmission, before the original 04:29:10
+cutoff. Both include the compiler, Clippy, rustdoc, graph and
+Windows compiler/Clippy commands. No Windows runtime result.
+The interrupted 230-test module returned 0 on replay.
+
+**Evidence reconciliation.** Apply qa-independent-review and
+qa-final-qualification after the interruption. c23_join reviews
+only the completed profile command, selection and JUnit evidence,
+the two directed variants and independent attribution under this
+same owner through 04:32 UTC. Read only the assigned outputs in
+the C23 directory and source in materialized. No build, test,
+external operation, edit or delegation. Coordinator owns the
+remaining compiler, service reuse, aggregate budget and stage.
+
+**C23 gate detail.** Reconciled 905 distinct successful methods,
+fb542873, with the original names. The seven workflow checks
+passed pinned actionlint, ShellCheck and offline zizmor with two
+healthy and three rejection controls. The default security
+discovery passed 120 and skipped one. Its distinct executable
+route is windows-target.yml lines 46–62. That method runs the
+affected bootstrap verifiers. Under the original QA reader
+allocation, qa-state-concurrency-lifecycle, qa-environment-preflight,
+qa-fault-recovery and security-build-deployment, exercise the
+skipped exit-23 control once with its four mandatory Linux
+retirement prerequisites. Require original child exit, owner
+cleanup, no consumer or continuation. Bounded local mechanism
+only, 120 plus 30 seconds under the same C23 cutoff. No
+downloads, target execution, hosted result or rerun of discovery.
+
+**C23 final correction.** All four namespace controls passed
+including observed cleanup. The explicit phase test stopped
+before report admission with KeyError WINDOWS_JOB_DEADLINE in
+hosted_windows_target.py line 520. The local invocation omitted
+the workflow's boot-time limit. Retain phase/real.log and exit 1.
+Supply the missing deadline under the original 04:28:28 start
+and 150-second combined ceiling. Recheck the same mechanism
+receipt against the host, tool and source. Only the phase test
+is due, no prerequisite rerun. Three corrections spent.
+
+#### C23 combined development evidence
+
+The real Linux phase control passed with the original deadline
+bound. The workflow method admitted its own host and four
+controls, preserved exit 23, reaped the monitor and removed its
+directory with no consumer acknowledgment or continuation.
+Retained phase/windows-target-retirement.json 41b9d205 and
+phase/with-deadline.log 86a7d9e6. This separate local execution
+does not change the skipped row in discovery or establish a
+hosted Windows result.
+
+Run | Observed result on ab77ae68
+--- | ---
+bash case.sh final-default 490 | 16 command logs. GNU ordinary and optimized passed 352 each with 6 and 7 required pairs. All 102 doctests passed. Separate stream and XML run IDs 848993a0 and ec0b2cf3 distinguish the two reports in the shared Nextest directory.
+bash case.sh final 490 | 14 commands. The KE feature retained every default case and added 427. All 779 ordinary and 103 doctests passed. 46 mandatory pairs.
+bash case.sh ep1 490 | The six-job archive 1a02723d was built once. Original extraction discovery matched all 779 successful optimized cases including 47 mandatory pairs. Four commands, 145.73 seconds. No ordinary versus optimized identity difference.
+python3 -IB engine-read.py and schedule.py final-default optimized-default final ep1 | c15f1d6a and 4a52a476. The seven existing serialized series probes were present in each. Maximum reported intersections were 1, 1, 1 and 0 ms respectively at millisecond precision. Retain the existing 1 ms readback limit. No finer ordering claim.
+bash py.sh and python3 -IB py-read.py | 249 product, 230 Engine analysis, 40 time-domain, 119 Phase/Step, 12 conditioned fit, 12 prepared history, 202 portable analysis, 28 KE profile and 13 directed semantic runner controls. Exact successful distinct identity set matches pre-order. The 25 worker checks are a subset.
+
+Fresh c23_join matched both directed failures and healthy
+neighbors, ordinary, optimized and EP1 run IDs, the 34 command
+records, original partial stop and exact selected identities.
+Each of the four profiles requires the quality case in its own
+integration binary. The controlled probe sends no additional
+packet, uses neither a new wall read nor a precision default,
+and admits zero samples. Actual durations may tie. No particular
+age or half bit is required. The product hash uses compact JSON,
+distinct from the whitespace in run.py's saved map 055a9be3.
+No other product path changed in the correction.
+
+**Original history and interface controls.** bash finish-checks.sh
+uses the checked source and tool bookends from this private
+materialization. prepared-read.py verified nine commands over
+873 inputs in 38.29 s. One legal caller, five exact compiler
+refusals and one independently identified forwarded must-use
+lint passed under 9ff9f619. receipt.py engine checked 15 commands
+on the stable library-only scope in 50.69 s, including one legal
+consumer and 12 coded refusals, 306ad10d. No new product Garde
+construction was needed. Existing measurement validation and
+typed owner guards remain in production. The new test checks their
+original result through shared borrows and adds no acquisition,
+new outcome conversion or publication path.
+
+The interrupted c23_next_engine and c23_next_fit assignments
+contributed interim observations. Neither supplies review approval.
+The coordinator verified the paired report's two separate
+receive_ages_at_terminal_join results, the four shared-chart
+midpoints and the actual checked_pair_receipts caller. An earlier
+job's age at its own join omits all elapsed time through the
+second join. Inspect the original observations and power events
+across both at a single evaluation instant next. Healthy paired
+receipts should reconstruct that same instant. Missing, reversed
+or expired observations cannot supply a combined age. Keep
+historical outcomes and MappingUnavailable intact. Do not infer
+a calibrated mapping, production precision or freshness.
+
+For later S1.2 work, the existing fixture run counter treats
+adjacent zeros as separate runs. Conditioned fit pass five
+already computes rounded residuals. An exact residual's sign may
+differ from the computed point near zero. Settle the intended
+decision and retained population before a new suffix-selection
+operation. Neither a repeated median nor a discontinuity reset
+on one stale observation follows from that evidence.
+
+**C23 local stage entry.** The time-domain compiler contract
+6b5185df passed 83 commands in 148.55 s. Two legal consumers
+ran and 78 failed at their intended primary locations and codes.
+The strict fixtures 3649e37f passed within bootstrap scope.
+Portable writer and reader 20c8125a passed. No Windows execution
+is attributed to these runs. The independent execution review
+closed on all four Engine runs. No active worker, guest or build.
+All C23 repair allowances and both directed cases are spent.
+
+Use qa-final-qualification, qa-context-checkpoint and qa-pre-commit
+on 097a1703 plus this task. Reviewed §7 and its imported
+hardening queue, TOOLING.md and the task map. No change to the
+roadmap, installed prerequisites, W11-W01 physical hold, W05/W10,
+OPEN-4, storage, fuzz, OD-10 or OD-22. Use the original platform
+and service evidence on its named inputs only. Journal guards
+refused with six of 29 pins changed. KE coverage refused with 33
+of 60 changed. Full enumeration and current role admission still
+gate generated mutation. Stock19 still requires 16 GiB. No
+coverage, mutation, signing, hosted, package or release pass.
+
+Require the same 16 worktrees, candidate and evidence above.
+preview.sh, separation.py, secret.sh and apply.sh must reconcile
+the candidate with main, all 2,722 entries, modes, links, history
+and policy. Keep both pending sender-only roster lines, six
+source files and four working policy/helper files. The index
+retains the verified versions. Use results.log, material.log,
+tree, staged.patch, excluded.patch, scan.log, cleanup.log and
+SHA256SUMS under the original C23 root for final readback.
+Stage only verified changes on local main. No commit or push.
+
+### Four original protected ages at the second terminal processing read — 13 December 2026
+
+**C24 entry, 04:38 UTC.** On main ad9b29b6, C23 closed 04:37:01
+UTC, staged tree 404b2d59, 69 paths, patch 9e300d5d. Both scans,
+strict workspace, 100 added links, 2,722 entries and all 416
+checksums under 082cf090 matched. Removed three registered clones
+and six disposable compiler directories. Two processes were
+inaccessible. 16 unchanged worktrees. 12 unstaged sender paths
+12b0d5d9 remain outside the candidate. No live worker, compiler
+or owned guest. Prior ceilings, failures and holds stand.
+
+**§7 S2.1/S2.2, REQ-8/BND-1, CHECK-6/8/11/14/21/25/27.**
+Architecture §7.2 freshness requires retaining elapsed time
+through the second independently prepared job. The paired facade
+checks two joins separately. Extend ManagedProtectedPairReport
+with receive_ages_at_pair_join returning Option<[[Duration; 2]; 2]>
+by shared borrow. Each inner pair follows initial and successor
+receive order. Require both original guarded job endpoints,
+ordered second start, all four on the retained chart, no power
+delivery within or between jobs. Use the second terminal read for
+all four checked ages. No new clock read, comparison to a guessed
+freshness limit, eligibility, sample or changed historical result.
+Late, reversed or unavailable reads and power delivery must leave
+the combined result absent. In the actual facade add all four
+ages back to their own receive stamps and require the identical
+second endpoint. Preserve separate native, mapping, adjustment,
+close and setup checks and zero admission.
+
+Stage | Skills and trigger | Work and observation | State and next
+--- | --- | --- | ---
+Entry | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch | Reconciled §5, §7, hardening queue, manifests, SocratiCode and original callers. Use the unchanged full guidance and references on 218d4854 from C15–23. | Independent plan before writes.
+Source | implement-rust, implement-rust-contracts, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-build-deployment, dependency-updates | Private checked timing evidence, typed original ownership, no new raw DTO, schema, credentials or Garde skip. | Check producer and actual caller on the staged projection.
+Controls | qa-test-orchestrator, qa-environment-preflight, qa-test-planning, qa-regression-selection, qa-data-flow-analysis, qa-contract-tests, qa-component-tests, qa-unit-tests, qa-integration-tests, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-security-boundaries, qa-adversarial-inputs, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-property-based-testing, qa-static-checks, qa-performance-resources, qa-failure-triage | Exercise two real controlled jobs. Reconcile raw receive plus age against one endpoint and discriminate stale first ages and power invalidation, retain earlier observations on refusal. | Portable behavior and cross-build separate.
+Exit | qa-coverage-gap-analysis, qa-mutation-testing, qa-golden-fixture-parity, qa-structured-fuzzing, qa-independent-review, qa-final-qualification, qa-pre-commit, qa-context-checkpoint | No changed wire or crypto vectors, conversion format or primitive. No new decoding or module completion. Preserve OD-22, fuzz and OD-10 holds, current 90/95 gates. | Fresh integration review, profiles, compiler guards, fixture build, scans and exact stage reconstruction.
+
+Allocate ~/.local/share/nevrotick/p2-pair-ages-20261213.tT4rKAdn
+through 05:22 UTC. One compiler and one light reader, 5 GiB free
+disk and 1 GiB available memory plus stricter lane floors. One
+healthy focus, two directed controls, one combined checkpoint
+per affected profile, compiler and reader family and one facade
+build. Three causal repairs total with one affected replay each.
+Retain first failures. No rerun of unchanged blocked campaigns.
+W11-W01 physical, service config denial and recovery owner, W05/W10,
+OPEN-4, optional storage and native execution holds unchanged.
+No new external prerequisite or use of host Windows effects.
+
+c24_plan reads staged 404b2d59 through 04:44 UTC, no writes.
+After contract review, separate clones tests and facade-src
+own only recovery/worker_tests.rs and engine-facade-consumer.rs
+respectively. Each returns a patch, source review and format
+check through 04:53 UTC. No shared builds or further delegation.
+Coordinator owns materialized, combined gates, policies, task and
+docs, integration, stage and cleanup. C18 budget remains exhausted.
+
+C24 plan review at 04:41 UTC found no material blocker on
+404b2d59. Use each original timely read, not the retained
+greatest read alone. Require first terminal read at or before the
+second original invocation origin. Keep close status independent.
+Script the second job at its own commit for a noncircular anchor.
+Use the healthy provider reissue and late power case in both KE
+rosters. The baseline clones match all staged paths and modes.
+c24_tests and c24_facade may now proceed under the above limits.
+
+**C24 preparation at 04:46 UTC.** c24_plan completed read-only.
+c24_facade returned 5cc31de5 on the original chart caller.
+Compared independent clone and binary patch, reapplied on the
+coordinator clone, checked result fe71d0fc and rustfmt 1.100.0.
+Before compilation the selection check found that the abnormal
+closing-process case is Windows-only. Require all 15 GNU pair
+and four joined order tests, with a separate Windows obligation.
+No check launched under the initial list. Preserve separate
+runtime and build evidence. Direct faults replace the elapsed
+interval with zero and accept observed idle invalidation in a
+temporary product copy. Require exactly the intended failed
+identity and message alongside two healthy controls in each.
+
+Independent next-step investigation c24_runs reads the unmodified
+Core candidate 404b2d59 through 05:00 UTC. Resolve the open
+S1.2 computed-residual run decision against original upstream
+and accepted local semantics, especially near zero. No builds,
+edits, private artifacts, new dependencies or campaigns. No C24
+source change or review authority follows from this packet.
+
+#### C24 integration and observation plan
+
+c24_tests returned 615cd5f7 (worker_tests.rs blob 33cdf63f),
+including the second terminal expiry at commit plus 11 ns.
+Both isolated workers finished. Inspected both diffs, single
+owners, indices, clean scope and output bytes. Applied with
+git apply --check and git apply. All three Rust files passed
+pinned rustfmt --edition 2024 --config skip_children=true --check
+and git diff --check. c24_runs may read the ledger-pinned public
+C sources in the retained S1.2 snapshot by hash.
+
+Use the above implementation and QA contracts, including
+qa-independent-review, on slice.patch 8ebe5094. c24_review
+owns fresh read-only source and case review through 04:57 UTC.
+No builds, changes, native or network operations. The coordinator
+runs initial.sh and focus.sh with source d8ed4299, then checks the
+old role refusals, exact input and changed helper admissions
+before freeze. First-job ages use the difference between the two
+actual guarded endpoints. The worker independently adds each age
+to its own trailing capture. Reconcile both test inventories,
+including the newly mandatory pair cases in both KE profiles.
+
+**C24-R1, 04:51 UTC.** Fresh c24_review checked all eight
+changes on 8ebe5094. The separate policy work was outside
+review. The 19 healthy GNU controls passed. Each of the two
+directed copies failed only its intended case, Nextest 100,
+with both neighbors healthy. However the existing late power
+test delivers before either read. Both individual observations
+can survive delivery after receiving unlocks and before the same
+binding retires. Test each actual job in that window separately.
+Keep all four individual ages, original admissions and close
+status. Withhold the aggregate. This is the first causal repair
+under qa-failure-triage, qa-state-concurrency-lifecycle,
+qa-fault-recovery, qa-security-boundaries and the above P2
+implementation and verification contracts. Use one cfg(test)
+binding flag in power_target.rs and the existing mandatory
+provider loopback test. No new production trigger or live power
+action. Replay affected focus only. Retain both already spent
+directed outcomes on the earlier source.
+
+The two inert compiler roles rejected the old digest, then
+accepted d8ed4299. The raw policy checks also refused dropped
+paths and changed bytes. Phase/Step remained closed. The earlier
+privilege receipt refused on 8630f80b. Preserve those first
+observations in before-retirement and recheck changed identities
+before the expensive passes. Coordinator alone owns this edit.
+
+C24-R1 implementation 306c5752 on product 986bb004. Exactly
+one test flag in the original binding, set under its own gate,
+allows the normal resume route after the guarded decision
+releases that gate. No production state change in power_target.rs.
+The provider case uses three independent admissions, one clean
+and one resume after each job. The task checks keep existing
+names. Replayed the affected pair selection once. Fresh c24_delta
+reviews R1 and exact integration, including current policy
+differences once bound, read only through 05:05 UTC. No compiler
+or host effects. The original review and fault executions retain
+their earlier scope. All workers except c24_delta finished.
+
+#### C24 development checkpoint entry
+
+The R1 replay passed all 19 selected cases at 04:53:32 UTC.
+Rustfmt and the freeze checks passed. The old roles rejected
+the updated product and the two compiler roles admitted its
+exact 862 files. Unchanged graph. See preparation.log and
+admit.log. Phase/Step retains 73 protected entries, no campaign
+or equivalences. Product 986bb004, projection cb254171, combined
+38129c98, facade extras b33cbf8c and material 1d6ae56d.
+
+Use dispatch.sh for the ordinary KE gate, the six-job optimized
+archive and the default row in both modes. Reconcile discovery,
+execution, mandatory names, archived inventory, Clippy, docs,
+format, graph and GNU/MSVC compilation. Then the facade build
+with original image and PDB readback, and finish-checks.sh for
+the bound compiler paths and strict controls. One light reader
+for the affected gate and workflow regressions. The C23 Linux
+phase control is reusable only on its seven rechecked inputs.
+Retain the scoped holds and qualification requirements above.
+
+**C24-R1 independent review.** c24_delta read the combined
+1d6ae56d, the nine source and doc changes, all 862 product
+files, the four helper and policy edits 2703be80, all 73
+Phase/Step inputs and 42 unique KE names. The control dispatches
+through the original target after receiving, before the selected
+binding detaches. Inspection confirmed the paired history cannot
+use either invalidated job. No build or runtime credit from
+review. The coordinator owns all execution below.
+
+The existing Windows witness prints a fixed
+`measurement=mapping-unavailable` scope label. It does not
+establish the individual receiving decision. In particular,
+an undeclared source scale can produce `SourceScaleUnknown`
+before mapping. Only the original admission field identifies
+that refusal. Keep this distinction in the next native observer
+work. The 1,013-input service identity 70a8f9e0 differs from
+the earlier C20 receipt on 15 paths. service-scope.py confirmed
+the actual admission refusal. No authority to activate or reuse
+that Windows result. The same W11 and recovery owners remain.
+
+**Independent Core continuation.** c24_runs completed the
+read-only S1.2 question. The original S1.2 source directory was
+absent. The retained public regress.c bcd30c41 and sourcestats.c
+9d7f6e04 under p1-suffix-errors-20261213.ioi22thf matched the
+ledger for Chrony 4.9 at 8df4f126. Rechecked regress.c lines
+175–192 and 249–316, sourcestats.c lines 521–598 and N2a's
+fixed pass order. Count strict signs of the unweighted computed
+point from pass five, before multiplication by the reciprocal.
+Each adjacency involving zero starts a run. Use the original
+weight vector, extend only the decision residuals backward,
+and retain the separate suffix-only count. The strict threshold
+comparison is greater than, including a distinct minimum stop.
+Do not use an interval crossing zero to infer a computed zero.
+The SSE enclosure remains about the original exact source.
+
+For the next S1.2 owner the independent rational model used
+nine rows at seconds i = 0 through 8, distances 1, precision
+1/4, D = 8589934592000000000. Set numerator (i−8)D/1024 with
+an additional 40 or 41 units on row zero. The model predicts
+three exact runs for either perturbation. Its ordered binary64
+points predict six versus three runs. At start 1, replacing the
+first phase in [K,49,36,25,16,9,4,1,0]/1024 seconds with K = 49
+or 50 should change decision runs from four to three while
+retaining three fitted runs. These are prospective controls
+only. Verify rounded points independently against the actual
+normalizer before any acceptance. Update the ledger and Core
+provenance before translation. No new pruning policy, minimum,
+clock supplier or history admission follows.
+
+**C24-R2 at 05:00 UTC.** qa-failure-triage and
+qa-regression-selection. The first eight Python families passed.
+test_engine_semantic_controls failed one of 13 at line 32.
+The suspend assertion moved from 413 to 446, and the old line
+is no longer an assertion. Inspecting all five showed two stale
+locations that still point at unrelated assertions. Generation
+moved from 444 to 477 and socket identity from 7501 to 7724.
+The old position check accepted both. Keep the failed exit, log
+and aborted aggregate readback. This is causal repair two. No
+Rust source, test name or expected outcome change.
+
+Use qa-static-checks, qa-contract-tests, qa-mutation-testing,
+qa-negative-paths and qa-independent-review. Coordinator owns
+a separate semantic-src clone based on 1d6ae56d for the two
+Python files. Require the exact source assertion at each pinned
+location and preserve rejection of neighboring panics. Replay
+only the affected 13 controls and reader. TOOLING.md requires
+the existing six-build isolated verification checkpoint for
+these sites. Run its single 480 s allocation after the serialized
+compiler, using one healthy and five designated named failures.
+This is the standard observer checkpoint. The two C24-specific
+wrong-value cases are spent. No other substitutions allowed.
+
+The two observer scripts are absent from the 862 product files,
+17 facade extras and 1,013 service inputs. Require fresh readback
+on the integrated tree of every tested input including compiler
+and runner identities before crediting earlier checks. Preserve
+the original materialization until all active workers close.
+
+c24_sites reviews only the restored sites, observer text and
+their independent controls on semantic.patch 9b9217c2, combined
+b7588e62, through 05:10 UTC read-only. Before the replay I
+matched the entire assertions and preceding lines to 404b2d59.
+Also require the precise suspend check after drop(active),
+separate from the later identical assertion. The accepted source
+location is still exact. No late fallback or location search.
+Finish the initially unrun strict workflow readers and the
+host-only Engine fixture controls under the same light reader.
+
+#### C24 execution and limits
+
+The combined development checks use 986bb004, Rust 1.100.0,
+the retained archive compiler driver d32b775c under its original
+smoke and tool checks, the checked 29,772 vendor entries and the
+configured isolated Nextest lanes. Input and result receipts are
+under the same C24 directory. No new credential, wire schema,
+dependency, API for injected readings, clock effect or service
+operation. The public calculation uses existing checked receipt
+custody and bounded arrays of Duration. It borrows both reports,
+uses checked time arithmetic and requires explicit clean power
+observations and pointer identity for all four receipts. There
+is no new input construction or Garde bypass.
+
+Check | Evidence and disposition
+--- | ---
+bash dispatch.sh final ep1 final-default facade finish | Serialized checkpoint in the original materialized clone. engine-read.py reconciled the original 34 command records, row identities, XML, exit and source hashes on the combined clone. 779 KE ordinary, 779 optimized, 103 documentation tests. 48 and 49 mandatory pairs. EP1 archive 894c3e0f and its extraction passed in 161.93 seconds. Default ordinary and optimized passed 352 each with 6 and 7 mandatory pairs, 102 documentation tests. GNU and MSVC compiler and Clippy, dependency metadata, target trees, format and rustdoc passed.
+python3 -IB schedule.py final-default optimized-default final ep1 | All seven serialized series cases in each row. Maximum observed overlaps at millisecond precision 0/0/0/1 ms. No tighter scheduling claim.
+bash facade.sh facade and python3 -IB read-facade.py facade | WSL build lane with --facade-consumer --facade-large-pdb --jobs 2. All 20 jobs and 17 extra files matched. PE/PDB pairs matched for the four images including the facade's 8,192-byte page PDB. 95 seconds, verification 6cc2bc93. No Windows runtime, host change or installed observation.
+bash prepared.sh and python3 -IB prepared-read.py | Nine commands passed in 38.15 s, 059dfdac. Actual legal consumer, five coded refusals and one forwarded must-use lint.
+bash cold.sh engine and python3 -IB receipt.py engine | Inert Engine library contracts d0620c5d, 15 commands in 53.02 s. One legal consumer and 12 intended primary refusals. KE behavior comes from the separate feature runs.
+bash light.sh and affected replay | First semantic control exit 1 preserved in test_engine_semantic_controls.log 6a6288c2. Only the affected module reran via py.sh test_engine_semantic_controls-r2. All 13 passed. r2-read.py matched the complete 905 distinct successful test identities fb542873. r2.py rejected all three stale locations and the later duplicate suspend check. test_engine_native, test_timing_reference_trial and test_check_environment passed 107, 34 and 41 respectively.
+bash other-checks.sh | 120 passed and one opt-in Linux monitor case skipped. The same seven phase inputs including Python and Bubblewrap match the separately executed C23 phase control, preserved exit 23 and retirement evidence. No fresh run credited to the skipped row. Offline seven-workflow checks passed. No online lint or hosted claim.
+
+c24_sites independently confirmed b7588e62 on 404b2d59.
+The revised observer checks compare the full Rust assertion
+at the retained line and column. The diagnostic recognizer,
+expected failures, selection, panic attribution and runtime
+limits did not change. No use of an arbitrary panic as success.
+All delegated work finished. Only the coordinator owns further
+execution and disposal. Updated projection d6d32c4e and combined
+c7db2bca add exactly 9b9217c2 to cb254171 and 38129c98. The
+original and updated product and image inputs match. Use the
+current observer files for their own checks and re-read every
+bound result against the materialized staged tree.
+
+**Combined handoff review.** c24_receipts uses
+qa-independent-review, qa-final-qualification and
+qa-context-checkpoint for the change from materialized to
+semantic-src and the actual combined Engine profile and facade
+receipts. Read only these C24 inputs through 05:14 UTC.
+Check evidence reuse and execution identities. No new builds,
+changes, network, Windows activity or further delegation. The
+remaining compiler, semantic, staged checks and cleanup are mine.
+
+**C24 final development readback.** At 05:10 UTC c24_receipts
+finished independent review. Removing exactly 9b9217c2 reproduces
+1d6ae56d. Both clones match the same 862 product files, 17 extra
+inputs, 1,013 service files, 10 bound paths and 62 combined paths.
+The reviewer independently reconciled 34 Engine command logs,
+discovery and mandatory names with JUnit and printed results.
+XML fc0eb231, b97238bc, 6fbcecb2 and 1e2f3d69 agree with the four
+rows above. The facade has 147 retained library inputs and four
+matching image and PDB identities. Its large-page PDB does not
+qualify as the default-layout healthy parent for the native fault
+controls. No earlier service credit transfers. All workers have
+returned. No guest, compiler or worker remains active.
+
+bash cold.sh time-domain and python3 -IB receipt.py time-domain
+passed 83 commands in 152.944 s, 6ac11a6b. Two legal callers and
+78 intended primary refusals. bash strict.sh passed the bootstrap
+fixtures d0fc2a35. scripts/verify-timing-writer.py passed three
+portable cases, 4c99e904. bash semantic.sh used the pinned
+scripts/verify_engine_semantics.py 0a72977a on b7588e62.
+python3 -IB semantic-read.py reconciled all six isolated runs,
+their source and XML, 779 reported identities per run, six
+selected cases and the native child exits. Healthy exit 0. Each
+substitution returned 100 with the intended single failure and
+five healthy neighbors. Timestamp at 5993, generation at 477,
+identity at 7724, owner at 139 and lifecycle at 446. Total 151.917 s.
+See semantic.command, semantic.log, semantic-read.log and semantic/.
+No score inferred. Both focused substitutions, two of three
+repairs with their affected replays, and the standard semantic
+checkpoint are spent.
+
+**C24 local stage entry.** Apply plan-code-change,
+qa-context-checkpoint, qa-pre-commit and qa-final-qualification
+with the §5 phase and triggered guidance above. Reconciled §7,
+the imported queue, task map, product documentation and existing
+holds. The 90% executable-line and 95% per-critical-file gates
+remain open. Prior journal 6/29 and KE 33/60 binding discrepancies,
+complete enumeration and the Stock19 16 GiB prerequisite remain
+with their owners. No campaign restart. No hosted, native,
+signing, package, public release or current history qualification.
+The next independent Core step is S1.2 computed residual runs
+above. P2 still needs real withdrawal, scale, quality and clock
+mapping at the final history consumer.
+
+Require preview.sh, separation.py, secret.sh and apply.sh on the
+16 intended paths including this record. Require 72 cumulative
+staged paths, 2,722 matching blobs and modes, links, strict
+workspace, both scans and results.py on that materialization.
+Keep the 16 worktrees and all 12 pending sender paths separate,
+including the two roster additions. Stage locally only. After
+custody checks retire only the five registered C24 clones, six
+disposable compiler directories and transient facade work.
+Use tree, staged.patch, excluded.patch, material.log, scan.log,
+results.log, cleanup.log, closed-at and SHA256SUMS in the original
+C24 directory for final identities and outcome.
+
+### Residual runs on one original conditioned fit — 13 December 2026
+
+**C25 planning at 05:14 UTC.** S1.2 and §7 S2.1/S2.2, REQ-8/BND-1,
+AC-19, CHECK-7/8/11/19/20/25/27. Local main ad9b29b6. The C24
+stage closed 05:12:46 UTC on tree 7e9b7218, patch 1945c07c,
+72 paths. All 2,722 entries and 103 relative links matched.
+Strict workspace and both scans passed, all 1,286 checksums
+matched under 2ce8282c. Five registered clones, six private
+compiler directories and the transient facade work retired.
+Three processes inaccessible. No live worker or owned guest.
+All 16 worktrees and 12 unstaged sender paths aaca3944 preserved.
+Do not retry C18, reset budgets, sign, commit, push or use Windows.
+
+Stage | §5 skills and trigger | Action and observable exit
+--- | --- | ---
+Scope | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch, qa-data-flow-analysis, qa-test-orchestrator, qa-test-planning | Rechecked §7, imported queue, C19–24, manifests, actual Core suffix, fitting and fixture callers. SocratiCode green 58,656 chunks. The decision applies to the computed points of one admitted line. Independent plan and numerical review before translation.
+Numerical owner | implement-rust, implement-rust-contracts, security-protocol-inputs, security-build-deployment, security-privacy-logging, dependency-updates, evolve-data-contracts, Chrony and numerical references | Record translation, prior licence and selected lines first. Fixed-stack checked operations on original checked input. No new dependencies, protocol representation, Garde exemption, persistent or serialized record.
+Execution | qa-environment-preflight, qa-contract-tests, qa-unit-tests, qa-component-tests, qa-integration-tests, qa-property-based-testing, qa-golden-fixture-parity, qa-adversarial-inputs, qa-security-boundaries, qa-state-concurrency-lifecycle, qa-performance-resources, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-static-checks, qa-failure-triage | Observe the actual time-core integration binary, independent exact and computed controls, original row identity, threshold and zero behavior. Reconcile mandatory names. No decoder, live network, history transition or new state search.
+Exit | qa-regression-selection, qa-coverage-gap-analysis, qa-mutation-testing, qa-structured-fuzzing, qa-independent-review, qa-final-qualification, qa-context-checkpoint, qa-pre-commit | Fresh integration review, frozen Core profiles, compiler contracts, strict and affected reader checks, stage readback. Keep 90%/95% qualification, OD-22 and the existing fuzz targets separate. Reuse the full unchanged C19–24 instructions and references at skill tree 218d4854.
+
+**Proposed contract.** Add ConditionedFit::residual_runs() returning
+a fallible private-field report borrowing the exact fit. Replay the
+same checked pass-five unweighted normalized point arithmetic
+through a single shared helper. Preserve the original parent,
+coefficients, newest anchor and divisors. No re-fit or unbounded
+work. For n original rows and k fitted rows compare the final
+min(n, 2k) points with the pinned critical value using strict >.
+Count the last k separately. A zero next to any value starts a
+run. Use the existing threshold under the same range check, with
+no new public raw arguments. Keep the original fit and SSE on
+failure or a nonpassing count. No minimum policy, pruning or new
+history admission. The caller can inspect both counts and the
+distinct threshold result on this exact fit. Require the K=49/50
+and delta=40/41 predictions above to survive independent checking
+of the actual chart. Exercise an exact zero line and bounded
+prefix. Reject equal-to-threshold with an adjacent healthy case.
+
+C25 coordinator owns ~/.local/share/nevrotick/p1-conditioned-runs-20261213.8Fqifmkk
+through 05:55 UTC. One compiler and one light reader maximum,
+5 GiB disk and 1 GiB available memory floor plus stricter limits.
+One focused group, two directed faults, one complete Core
+checkpoint, one required compiler and reader checkpoint per
+affected family, one staged verification. Up to three causal
+repairs total with one affected replay each. Keep first failures.
+No re-entry for W11-W01, W05/W10, OPEN-4, storage, OD-10, native
+or previous blocked metric campaigns without changed prerequisites.
+Read-only c25_plan and c25_math through 05:21 UTC on 7e9b7218.
+Review the proposed contract and independent numerical controls
+respectively. No changes, builds, network or other workers.
+
+**C25 case design.** oracles.py d88d74c8 and frozen-oracles.log
+364cf6a8 use pairwise exact rational differences and integer
+ties-to-even after each prescribed primitive. c25_math and the
+coordinator independently confirm C24's two transition pairs.
+Delta 109 produces three runs. Reassociating the residual
+makes row six zero and gives four. Delta 108 stays at three.
+For eleven rows at seconds 0 through 10 use phases in units
+of D/1024 equal to [0,H,28,28,28,28,16,9,4,1,0], distances one
+except rows six through eight at two, precision 1/4. Start at
+six and keep [16,16,16,1,1]. H=26 and 27 yield four and three
+runs on rows 1 through 10, both three on fitted rows. Including
+row zero or recomputing the divisor chart loses this distinction.
+The independent threshold is three. Equality leaves the full
+report readable with an unmet criterion. Do not simulate a
+public arithmetic failure with an impossible row. Exercise the
+actual defensive scalar guard separately.
+
+c25_roster owns only roster/{scripts/verify.py,scripts/tests/test_verify.py}
+and roster-out under C25. Its clone has exactly the C24 index.
+Require conditioned_fit::conditioned_runs_use_computed_signs and
+conditioned_fit::conditioned_runs_keep_parent_window from
+time-core::integration with both profiles. Preserve healthy and
+substituted discovery and result cases. Through 05:27 UTC,
+one Python module, 120 s, 5 GiB free and 1 GiB available. Return
+a binary patch and result. No main edits, compiler or other
+workers. The coordinator owns the combined verification.
+
+**C25 implementation entry.** Fresh c25_plan ready on
+7e9b7218. One immutable m=0 report on existing normalized
+coefficients, no fixture selector. c25_math finished the independent
+calculation. I verified the stronger 12-row variant in extended.py
+e65f3ed4, result 0fbc8a51. Prepend a zero phase with distance
+one to the eleven-row case. Now n=12, start=7, k=5. Retain the
+last ten for decision. Critical values for 12, 10 and 5 differ.
+H26 passes 4>3 and H27 does not pass 3=3. Both have three
+fitted runs. All 62 eligible suffixes on a constant 64-row
+parent have as many runs as points in each window. Use one
+bounded array, at most 64 checked residuals, shared private
+sign and critical functions, original indices even before the
+fit, and a borrowed report. No externally assignable fields,
+independent scores or caller-owned numeric inputs.
+
+The two original C sources and upstream unit source match
+bcd30c41, 9d7f6e04 and 1d2fbc32. Fetched the pinned regress.h
+by HTTPS from the same commit and verified eb48f4cb. Record
+GPL-2.0-only adaptation before implementation. No C execution.
+c25_cases owns only tests/crates/time-core/tests/conditioned_fit.rs
+and tests-out in the matching C24 clone through 05:28 UTC.
+Implement the two required public cases above and a constant
+64-row case over the admitted suffixes. Apply the same §5
+implementation and test guidance. One isolated file format and
+review only. Coordinator owns private guards, all builds, the
+combined checks, final documentation, staging and disposal.
+
+**C25 focused entry.** The ledger and provenance patch 0bdbf799
+preceded translation. c25_roster returned bfa84ad6. Python
+test_verify.py passed 250 controls in 112.089 s in that clone.
+c25_cases returned b5dd2319. Its three public cases cover 70
+reports. Compared patches, file ownership, worker indices, all
+30 even-length critical entries directly against the C table
+and the expected bit patterns. Integrated with git apply after
+checking both. Both workers returned. Pinned rustfmt and
+whitespace checks passed. Candidate review.patch 616c4b71 on
+7e9b7218, initial 862 product hashes 9b64b1f3. Reuse the original
+checked scalar arithmetic and Garde PointCandidate for each
+residual operand and result. The existing regression helpers are
+shared internally, including finite and length checks before
+counting. No new raw domain constructor. The new public stage
+requires an arm in downstream exhaustive matches.
+
+Fresh c25_review reads this integrated change, public and private
+controls and expected facts on the materialized clone through
+05:32 UTC. No changes, execution, network, Windows or additional
+workers. Verify exact scope before policy edits. Coordinator runs
+the nine selected tests, then two isolated substitutions. Predict
+only the computed-sign case will detect reassociation in replay.
+Only the original-window case should fail when the strict
+decision uses the fitted count. Retain the child outcomes and
+the eight healthy controls each time. No score credit.
+
+**C25-R1.** The prereq.py guard refused both old role
+identities before dispatch. The focused run of case.sh passed
+all nine. fault-order-core gave 4/4 instead of 3/3 at the
+computed-sign assertion, line 2147. fault-count-core lost the
+passing comparison at line 2149. Each exit 100 had exactly the
+intended failure and eight healthy neighbors. See the three
+portable-focused.xml records on 9b64b1f3. Both substitutions
+spent. Fresh c25_review confirmed the formula and flagged an
+important missing below-threshold case. A comparison using
+inequality instead of greater-than would pass the initial
+controls. Also make the private helper's point type visible.
+Use qa-failure-triage, qa-boundary-edge-cases and the same Rust
+contracts on the two test files. Use the already frozen 15-row
+quadratic controls at 3, 4 and 5 runs against critical 4.
+One affected replay in focused-core-r1. Earlier directed results
+retain their prior scope. No production change planned.
+
+**C25 checkpoint entry 05:29 UTC.** c25_review returned on
+616c4b71. No further source issue. R1 affected replay passed all
+nine, adding the three independent comparisons to the 70 reports.
+Only test files changed between focused runs. Pinned format
+and whitespace passed. Frozen product 52dbc976, material 558e9b7a,
+projection a9f28a41, combined 3a017388. Both original compiler
+roles refused the unbound candidate. bind.py and admit.py now
+admit only these 862 files. Held campaigns stay closed, no
+equivalence transfer. Rejected both path and byte substitutions
+at both dispatchers. Phase/Step matches all 73 protected inputs.
+Use qa-regression-selection, qa-static-checks, qa-contract-tests,
+qa-integration-tests, qa-coverage-gap-analysis, qa-mutation-testing,
+qa-independent-review and the C25 verification rows on this scope.
+
+Run case.sh final-core with GNU ordinary and optimized profiles
+and Windows MSVC compiler checks. Reconcile both with discovery,
+mandatory identities, JUnit, prior inventory plus the four new
+tests and all shifted doctests. Then the stable contracts, strict
+and portable checks via finish-checks.sh. diagnose.sh uses the
+separate 180 s external consumer allocation on the same library.
+One light reader for the integrated Python controls. Fresh
+c25_delta reviews only the two test changes, combined bindings
+and inventory identities from review.patch to material.patch
+through 05:37 UTC. Read only. No build, native, network or other
+workers. Coordinator owns executions, stage and disposal.
+
+**P2 continuation review.** c25_supplier takes a read-only
+plan-code-change, plan-architecture and qa-data-flow-analysis
+packet on material 558e9b7a through 05:39 UTC. Review the
+original clock-revision and withdrawal supplier against the
+current receiving and history consumers. Locate a concrete
+executable crossing independent of W11-W01 and service recovery
+or identify its exact re-entry. No new source, files, builds,
+network, Windows, credential use or other workers. The coordinator
+retains implementation and impact decisions.
+
+**C25 evidence and R2.** The C25 final Core lane passed all 16
+commands in 102.49 s. core-read.py reconciled raw logs, prior
+and current identities. GNU ordinary and optimized each passed
+all 280 unit and 423 integration cases. Ten mandatory identities,
+zero skips in each. All 136 doctests passed. The inventory matches
+703 coverage names a88f4e0f and 839 baseline names f154a73a.
+These are inventories only. GNU and MSVC metadata, target trees,
+compilation and Clippy, format and Rustdoc passed on the
+development candidate. No Windows process execution. Rust 1.100.0,
+29,772 vendor entries, driver d32b775c with existing smoke and
+the configured isolated runner. Both directed failures stay on
+their earlier source.
+
+Fresh c25_delta completed. It independently compared the two
+test changes, seven pin updates among the 73 inputs, 41 moved
+examples, four new test identities and four new examples.
+The 15-row control uses x from −5 through 0 in fitted rows.
+The line in numerator units is −5x − 10/3. All six earlier
+predictions lie strictly between 0 and 64. The three decision
+counts distinguish both != and >= from the specified comparison.
+
+The private first causes.py readback expected one printed panic.
+Nextest printed the same failure at execution and after Summary.
+See causes-first.py and causes-first.log. Count one correction
+for this observer. Require exactly one XML failure, the one
+native failing case and both separate log records to agree on
+identity, location and actual and expected values. Readback
+passed on archived output in causes.log. No compiler replay
+or change to scope. C25 has spent two of three repairs.
+
+**C25-R3, 05:35 UTC.** The first integrated Python run had
+eight setup failures out of 119 in test_phase_step_analysis,
+log f7d1b594. The dependent aggregate stopped. All eight at
+line 6001 compared the current regression.rs 8d035106 with
+the earlier 22-review dependency 79a86b00. This happened
+before any of the eight reviewed behaviors ran. Use the
+original reviewed blob 615b030aae12c1891b05b7056efd3aae3868275b
+as a retained source fixture in the separate reviewed clone.
+Keep the four-review fixture fdc2fce3 independently. Preserve
+the two complete older sets and the production refusal. Add
+a direct replacement of the historical dependency with today's
+actual bytes through the existing admission reader. Keep the
+current campaign closed. Rebind only the affected test hash in
+the Phase/Step policy. Require the original Python identities
+plus the new negative control. Retain the original failure.
+Use qa-failure-triage, qa-regression-selection, qa-golden-fixture-parity,
+qa-contract-tests, qa-negative-paths, qa-mutation-testing,
+qa-static-checks and fresh qa-independent-review on this delta.
+This is the third and last correction. Run only the affected
+module and aggregate readback, then the unrun workflow checks.
+Reconcile every source and recipe before reusing prior results.
+The original compiler and fixture lanes remain on their original
+materialization with no concurrent changes.
+
+**C25-R3 integration.** The materialized clone remains on
+558e9b7a. The reviewed clone is c1429501, including an
+intent-to-add entry for the exact old 40,838 byte preimage.
+The seven C25 pins and eighth affected historical-reader pin
+are bound on the current policy. updated-admit.py verified
+both fixed compiler roles, refusal cases and unchanged campaign
+status. The service-scope.py diagnostic correctly rejected a
+call from reviewed at its directory guard before attributing
+any service result. Keep that guard. Compare the original
+materialization and stage from the named directories only.
+c25_history reviews R3's three files, membership and independent
+conditions through 05:42 UTC. Read only, no execution, network,
+Windows or further delegation. The coordinator owns R3's one
+affected run and custody. The accepted source remains the input
+for each separate compiler check. OD-10 still applies.
+
+**C25 results, 05:41 UTC.** All workers have returned. Fresh
+c25_history independently matched the three-file R3 delta, 862
+product files, 73 policy inputs, all three unchanged catalogues
+and 19 dependency pairs in the 22-review set. Thirteen reviews
+depend on the retained regression module. The four automatic
+reviews retain their separate module. The fixture README now
+names both preimages and their provenance (doc.patch 14495d0a).
+
+Command in the C25 evidence directory | Executed scope and result
+--- | ---
+finish-checks.sh, prepared-read.py | Prepared history passed nine commands in 40.07 s, receipt 3d133981.
+finish-checks.sh, receipt.py engine and time-domain | External compiler contracts passed. Engine had 15 commands in 58.405 s, one legal consumer and 12 intended refusals, receipt f96b6a1e. Domain had 83 commands in 158.877 s, two legal and 78 intended refusals, receipt 4ae03612. Both roles stay inert.
+finish-checks.sh | Strict bootstrap 0a4b697e passed. Portable timing writer and reader a520a2c5 passed three cases. No native timing observation.
+diagnose.sh, scale-read.py and privacy.py | 22 commands in 59.11 s, ae841fcd. One legal consumer, 13 intended diagnostic sites including construction, foreign rebinding, escape, units and defaults, six forwarded unused_must_use diagnoses. Retain all 20 inputs under specimens.
+light.sh, r3-py.sh test_phase_step_analysis-r3 and r3-read.py | The eight unaffected modules passed. The integrated test_verify ran 250 in 118.747 s. Discovery replay e235f232 passed 120 in 7.445 s, all 119 prior names and the new live-source refusal. Nine modules total 907 distinct passing identities a1344759. Retain the initial eight setup failures and stopped aggregate. The reader exercised the real dependency check over a synthetic inventory.
+r3-other.sh | 120 security workflow tests passed, one explicit separate case skipped. C23 phase/with-deadline.log 86a7d9e6 covers that Linux process case only on seven unchanged inputs. Preserve the initial missing deadline failure. All seven workflows passed offline checks, two healthy and three refused controls. No hosted result inferred.
+r3-scope.py, updated-admit.py and core-read.py | Reconciled c1429501, combined d2e50c1c and projection 75767048. Product 52dbc976, prepared 873, both external roles 922 each, scale 870, writer 17 and strict 4+6 source bindings unchanged. Both worker patch hashes matched. Only the historical test pin changed in the R3 policy. Core reader output differs solely in the policy digest 0f623177. Campaigns remain closed and exclusions empty.
+
+**Production continuation.** c25_supplier checked 18 source files
+against the C24 index and 558e9b7a after SocratiCode navigation.
+The Broker revokes a local revision on change, discontinuity or
+closure. The ordinary endpoint remains Unarmed. The reply revision
+and host receiver are test-only. The wire reports availability.
+Both originals reach GuardedReceiving before historical projection,
+but no production profile enters this path. Unknown source scale
+can precede MappingUnavailable. A fixture label cannot show which
+guard ran. Raw frequency, FILETIME units and historical quantum do
+not establish current weighting precision.
+
+Keep W05/W10 on the original service objects. The last Engine
+SERVICE_CHANGE_CONFIG request was denied. Broker and Standard
+controls remain unobserved. Re-enter on supported provisioning,
+independent surviving recovery and current identity, process,
+channel and wait rights. OPEN-4 must order withdrawal, signal
+failure, channel loss, replacement and the closing cutoff against
+publication. W11-W01 still needs changed full-span calibration,
+pairing, method and access evidence or an owner decision. Strict
+trust, independent date, era and scale, current quality and
+revision remain required. Expect exactly one append per eligible
+original or fresh reissue and zero for stale, withdrawn, foreign,
+duplicate or expired inputs. Preserve age, charges and retirement.
+No production history append, clock or service effect here.
+
+**C25 stage entry.** Applied qa-context-checkpoint, qa-pre-commit
+and qa-final-qualification for local development. Rechecked §5,
+§7, the imported queue and unchanged skill inputs. All three
+repairs spent. Explicit local staging only. The preview adds
+23 paths to or over the C24 snapshot, including this record and
+the historical fixture README. Require 77 paths against HEAD,
+2,723 exact blobs and modes, relative links, strict workspace,
+both scans and complete raw result comparison. Require byte-level
+separation of all 12 pending C18 paths including the two overlapping
+rosters. Keep the prior index until these checks pass. Retain
+preview.sh, separation.py, secret.sh, apply.sh and their records
+under the C25 root. Read tree, staged.patch, excluded.patch,
+material.log, scan.log and results.log together. After successful
+readback cleanup.py may retire only the five registered disposable
+clones and eight compiler work and tool directories. close.sh
+binds closed-at and SHA256SUMS. Preserve all 16 worktrees.
+
+The C20 service receipt refused this 1,013-file inventory dfa5fb87
+with 17 changed inputs. admission.log retains the six of 29
+journal, 33 of 60 Engine KE and 22 of 29 conditioned-fit pin
+differences. The observed 10,427,895,808 free bytes also missed
+the 16 GiB stock19 floor. Keep 90% executable-line coverage and
+95% mutation per critical file, complete enumeration, current
+qualification, sanitizer, fuzz, native and package duties open.
+No release or signing credit. Next independent S1.2 work is
+suffix selection and minimum policy on original history, retaining
+the distinct fitted and decision counts. Revisit the production
+supplier on the stated changes. No C18 retry or OD-10 work here.
+
+### Select a suffix of the original conditioned observations — 13 December 2026
+
+**C26 planning at 05:46 UTC.** C25 made verified progress and closed
+at 05:43:22 UTC. main ad9b29b6, staged tree 3958be57, 77 paths,
+patch 803ba7ac. Rechecked all 317 receipts under d3d78642. All
+2,723 files and modes, 110 links, strict and both scans passed.
+Five owned clones and eight compiler directories retired. Three
+processes inaccessible. Two CodeQL MCP instances belong to their
+existing clients. No owned test, guest or worker running at entry.
+Keep all 16 worktrees and 12 unstaged C18 paths bdd5126c. Do not
+reset the C18 or C25 budgets. Local staging only.
+
+P1 S1.2 for §7 S2.1/S2.2, REQ-8/BND-1, AC-19 and CHECK-6/7/8/11/14/19/20/25/27.
+Retain the C25 skill rows, full instructions and triggered references
+at unchanged tree 218d4854. Reconciled §5 and §7, imported queue,
+task map, tool access and current holds. SocratiCode completed on
+58,722 chunks. Read the original conditioned batch, suffix, run
+and statistics owners, adaptive fixture, history requirements above
+and pinned Chrony 4.9 regress.c bcd30c41 and sourcestats.c 9d7f6e04
+retained with C21. Apply plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-data-flow-analysis, qa-test-planning, qa-test-orchestrator and
+qa-subagent-dispatch before dependent work. No changes to service
+prerequisites, positive mapping, W11-W01, storage or formal holds.
+
+Proposed operation on PreparedConditionedBatch, all original rows
+current (m=0). Admit explicit pruning minimum in 3 through n via
+private mandatory Garde. Begin at zero. Reuse original divisors
+and chart throughout. Compute one checked fit and residual run
+report per start. Stop on the first strict pass, otherwise at
+minimum, distinguishing the reason even for a pass at minimum.
+Advance exactly one on a failure to pass. Stop at the first
+arithmetic error with the candidate start and original cause.
+Only at terminal compute the checked residual scale and coefficient
+errors. Return a private-field must-use selection owning the
+terminal suffix borrowed from the batch, the minimum, both counts,
+decision range, threshold and stop reason, and same-fit lifted
+phase, rate, weighted SSE and coefficient errors. Never re-fit or
+publish partial statistics. No history mutation, default product
+policy, retained negative indices, physical uncertainty or clock
+authority. Bound 64 original rows, 62 candidates and one live
+scratch set. No public raw weights or separate assignment.
+
+Coordinator owns ~/.local/share/nevrotick/p1-conditioned-select-20261213.aYcRK11c
+until 06:26 UTC. One compiler and one light reader at once with
+5 GiB free and 1 GiB memory floors or stricter existing gates.
+One focused group, two directed substitutions, one combined Core
+checkpoint, applicable compiler and reader gates, one staged
+verification. At most three causal repairs and one affected replay
+per repair. Require independent selection, terminal statistics,
+minimum, failure, prior-input and original-row controls at the
+actual public consumer. Preserve all first failures and prior
+campaign holds. Coordinator owns cleanup, integration and stage.
+
+Fresh c26_plan and c26_math on materialized 3958be57 until 05:53
+UTC, read only. Independently review the proposed contract and
+derive discriminating numerical trajectories respectively. No
+builds, edits, external traffic, native work or other workers.
+
+**C26 roster.** c26_roster owns roster/scripts/verify.py,
+roster/scripts/tests/test_verify.py and roster-out through 05:56 UTC
+on 3958be57. Mandate time-core::integration cases
+conditioned_fit::conditioned_selection_stops_at_first_pass,
+conditioned_fit::conditioned_selection_distinguishes_minimum and
+conditioned_fit::conditioned_selection_preserves_failure in
+ordinary and optimized discovery and execution. Independent names
+and simultaneous substitutions with successful controls required.
+One test_verify.py discovery run, 185 s, 5 GiB free disk and 1 GiB
+available memory. No other builds, dependencies, Windows or shared
+writes. Return exact patch, identities and original log. Coordinator
+owns source integration, numerical cases and combined gates.
+
+**C26 review and implementation entry.** c26_plan returned READY
+on the initial tree. Adopt an explicit effective floor without
+clamping. Trigger fit rejection on SSE or lifting errors even
+before the terminal candidate. The Chrony ledger and provenance
+patch f7990997 preceded translation. The public operation is
+PreparedConditionedBatch::select_suffix(minimum) returning
+Result<ConditionedSelection, ConditionedSelectionError>. Candidate
+errors retain the attempted start and original ConditionedFitError.
+No arbitrary initial start, older runs-only rows or reconstructed
+weights. Adhere to implement-rust, implement-rust-contracts, the
+Chrony and numerical references, security-protocol-inputs,
+security-privacy-logging, security-build-deployment and applicable
+qa-contract-tests and C25 execution skills. Same private range
+predicate at raw Garde validation and direct tests. No dependency,
+feature, persisted, IPC or network representation changes.
+
+c26_math independently supplied the 12-row H26/H27 controls.
+My oracles.py edaad056 and frozen-oracles.log 003c584e verify
+the same signs, terminal row and statistics. Preserve the exploratory
+analytic-first result. Rounding exact 95/56 once predicts a rate
+error one bit above the point. The actual contract rounds each
+contribution and sum, giving geometry 3ffb24924924924a and rate
+error 3f4b0e50e289ce90. Both derivations agree before any Rust
+execution. On the separate 12-row unweighted quadratic, starts
+0 through 4 give three runs against four. Start 5 has five runs,
+two computed zeros, phase -5/1024, rate -6/1024 and SSE 84/1024².
+Floor eight gives fallback at 4, phase and rate -7/1024, SSE
+168/1024². Floor seven passes at 5. Original rows stay available.
+
+c26_cases owns only tests/crates/time-core/tests/conditioned_fit.rs
+and tests-out on 3958be57 through 06:00 UTC. Implement the three
+named public trajectories and acceptance controls. One isolated
+rustfmt and review. No compilation, other workers, network or
+Windows. Coordinator owns implementation, private tests, combined
+verification and cleanup.
+
+**C26 integration preparation.** c26_math returned the independent
+H26/H27 pair. Both select row 7 at minimum 5 with equal fitted
+statistics. The former passes and the latter falls back. At
+minimum 3 they select 7 and 8 respectively. Recomputing the
+median loses the separation. c26_roster returned 7441ef25 on
+the original index. Compared both affected files and the exact
+synthetic substitution controls and applied the patch. All 251
+tests passed in 111.522 s, receipt 4512b431. No worker replay.
+The private documentation edit stopped on a line wrap in TOOLING.
+docs-rest.py resumed at that boundary. No candidate dispatch
+or change of test expectation. The 64-row oracle maximum.py
+935b5985 predicts the first pass at 60 after 60 unmet decisions.
+late.py 13ccb5ff predicts floor nine fallback, but geometry
+underflow at parent row 5 on start 1 for the same batch at
+floor three. The centered product is nonzero before squaring.
+
+c26_retained has one independent read-only S1.2 feasibility
+packet through 06:02 UTC on the frozen 3958be57 tree. Identify
+the concrete minimum owner, runs-only prefix representation,
+divisor and chart constraints and a discriminating next control.
+No source change, builds, Windows, network or additional workers.
+Coordinator retains any decision to extend this contract.
+
+**C26 focused entry at 05:57 UTC.** c26_cases returned 133842b5.
+Compared file ownership, frozen inputs, formatting and independent
+targets. In terminal.py 6902f195 the full five-point outputs also
+match both deltas, both healthy pulses and the nine-row line
+before a failed second fit. Combined patch f7411dbb over 3958be57,
+862 product hashes e2fdad71. Format and whitespace clean. Both
+historical external-contract roles refused prior bindings before
+dispatch. Stable toolchain Rust 1.100.0, isolated configured runner
+and 29,772 vendor entries. One selected group of ten then two
+isolated faults via case.sh. Using fitted runs in place of decision
+runs must stop at 8 instead of 7 for H26 at floor 3. Replacing
+the failed start with zero must misreport the second candidate
+at index 5. Expect one intended failure and nine healthy neighbors
+each. No mutation score credit.
+
+Fresh c26_review checks f7411dbb, associated controls and evidence
+in materialized until 06:06 UTC. No builds, files, native, network
+or additional workers. Apply qa-independent-review and the C26
+scope's implementation, contract and numerical skills. The
+coordinator owns remaining bindings, integration and executions.
+
+**C26-R1.** On e2fdad71 all ten focused cases passed. Both
+substitutions ran with native exit 100 and the nine other cases
+passing. Fault-fitted gave (4,8) instead of (2,10) at 2381:5.
+Fault-start gave start 0 instead of 1 at 2711:5 with the same
+row 5 cause. Both directed allocations spent. Fresh c26_review
+identified missing source-visible local types and a repeated
+diagnosis between Display and Error::source. Confirmed against
+architecture §3 and error-handling §2. Use implement-rust-contracts,
+qa-failure-triage, qa-contract-tests and qa-negative-paths.
+Add the explicit types. Preserve the underlying typed error once
+through the source chain. Check the outer text independently.
+One affected replay and no numerical or threshold change. Retain
+both directed receipts on their original inputs. First of three
+corrections. Compare the final tests and output before staging.
+
+**C26 verification entry at 06:01 UTC.** c26_review completed
+on both original and R1. The first focused replay on R1 passed
+all ten, with no change in numerical logic or expectations.
+Frozen initial work 8b33f08b, product e0e54859, material 87fa8fac,
+projection 4dee19cd, combined 5bd04341. Reused r1-prereq.log
+on those exact product bytes. Both compiler roles then admitted
+only these 862 inputs. Each refused changed paths and changed
+bytes. Phase/Step has 73 matching pins, six affected, all 44
+earlier conditioned examples mapped by source position, four new
+examples and five new tests. No approved equivalences or campaign
+admission. Keep the three and 64 row boundary controls and the
+H26/H27 predictions fixed.
+
+Use C26's selected qa-static-checks, qa-integration-tests,
+qa-regression-selection, qa-contract-tests, qa-coverage-gap-analysis,
+qa-mutation-testing, qa-independent-review and other C25 execution
+rows. Run case.sh final-core then finish-checks.sh and diagnose.sh
+on the admitted inputs. Reconcile discovery and JUnit in each
+profile with the previous case identities, 13 mandatory tests,
+the 708 coverage names and all 848 baseline names. The compiler
+allocation includes seven forwarded must-use controls. Keep one
+light integrated Python reader via light.sh. Separate qualifying
+campaigns require current evidence of admission. No score or
+Windows execution from these portable checks.
+
+**C26-R2.** final-core stopped after 26 s at portable Clippy.
+Two double_must_use errors at conditioned_fit.rs 2221 and 2227.
+The coefficient error types already enforce use. Remove only the
+two redundant method annotations, retaining both original types
+and their must-use messages. Follow the paired statistics API
+at 1747–1755. Confirm the type-level forwarders through the
+selected compiler controls. Retain the full partial report and
+unrun cases. Apply qa-failure-triage and qa-static-checks, repeat
+binding admission on this change and run the affected full Core
+checkpoint as final-core-r2. Only after the combined product
+checks reach execution, run the pending compiler and reader
+families. Second correction of three. R1 and both directed checks
+retain their earlier hashes. No gate changes or diagnosis waiver.
+
+**C26 handoff preparation.** Rechecked §5 and §7, unchanged skills
+218d4854, main, all worktrees and index 3958be57, preserved bdd5126c,
+material 09a2b806. Use plan-code-change, qa-context-checkpoint,
+qa-pre-commit, qa-final-qualification, qa-subagent-dispatch and
+qa-independent-review. Reconcile C26-R2, identities, gates and
+holds. Review the full staged projection separately before updating
+the local index. Fresh c26_delta owns a read-only review of R2
+and corresponding evidence bindings until 06:14 UTC. No edits,
+dispatches, external or Windows activity. Coordinator owns remaining
+jobs and staged candidate verification.
+
+**C26-R3, comparison reader only.** light.sh recorded zero exits
+for all nine modules and 908 distinct tests, then py-read.py
+failed to open the prior semantic controls under a C24 -r2 name.
+C25 r3-read.log names test_engine_semantic_controls, hash 9c5be72f
+for that log in SHA256SUMS d3d78642. Use qa-failure-triage and
+qa-regression-selection. Resolve every name as logged, verify
+the 907 historical names and digest and exact one-test addition
+against the existing C26 logs. Keep first output. No suite
+repetition or source change. Third correction spent. Resume
+pending security and workflow checks only after reconciliation.
+
+**C26 development results, 06:10 UTC.** One changed product
+file from R1. The two method attributes are the complete source
+difference. Rechecked with causes.py, including the original
+focused XML and first compiler stop. R2 source c65eb79e,
+work cfca6505, material 09a2b806, projection 0172f444, combined
+c7cce0ff and Phase/Step ad3d4314. Same 862 product paths.
+Both inert compiler roles re-admitted. Refused old roles, altered
+paths and altered bytes. The 73 Phase/Step inputs match. No
+admitted campaign or equivalence. Rust 1.100.0 on the pinned
+vendor tree. No shared tool, dependency or feature changes.
+
+Commands in the C26 evidence directory | Scope and observations
+--- | ---
+case.sh final-core-r2, core-read.py | All 16 commands passed in 97.35 s. Format, GNU and Windows MSVC target checks, Clippy, trees, rustdoc, ordinary and optimized execution on Linux. Both profiles ran all 708 names including the 13 mandatory controls. 282 unit, 426 integration, 140 doctests. The 708-name coverage inventory 984fbafb and 848-name baseline b3e6863e are selection evidence only.
+finish-checks.sh, prepared-read.py | Nine prepared-history commands, 40.93 s, b1db1787. Legal use, five compiler refusals and the forwarded must-use diagnosis passed.
+finish-checks.sh, receipt.py engine and time-domain | Engine 15 commands, 54.215 s, one legal and 12 refusals, ca581734. Domain 83 commands, 166.291 s, two legal and 78 refusals, 85943c72. Verified the specimen, code, first source span, process exit and legal output on each role.
+finish-checks.sh | Strict bootstrap c8e6e471 passed. Portable writer and reader cc3ce07f passed three controls. No native observation.
+diagnose.sh, scale-read.py and privacy.py | 27 commands in 65.74 s, d9975d7c. The external legal consumer kept the original parent and row, returned the exact-line statistics and refused the wrong minimum. 17 intended compiler refusals, including privacy for all 14 selection fields, replacement, parent escape and default. All seven forwarded unused_must_use controls reached the intended diagnosis including both returned error types. Keep the 25 inputs under specimens.
+light.sh and corrected py-read.py | All nine modules passed. The integrated test_verify ran 251 cases in 119.867 s. Checked 908 distinct passing names bf0f8578 against the 907 from C25 and the single new simultaneous substitution control. The first failed reader and its output remain in py-read-first.py, py-read-first.log and light.log.
+other-checks.sh | 120 security workflow tests passed, one separate Linux process test skipped. Rechecked the seven C23 inputs c95cfbdb for the scoped reuse of phase/with-deadline.log 86a7d9e6. Keep its earlier missing deadline failure. All seven workflows passed offline checks including two healthy and three refusal controls. Hosted execution remains separate.
+
+**S1.2 retained observations.** c26_retained completed a read-only
+review of the existing owner. I independently checked the S145
+two-round example with pairwise rational sums in prefix-oracle.py
+e28d4c60, output 64ad4941. Times zero through 12 seconds use
+the VALUES numerators in tests/adaptive_history.rs divided by
+512. At local precision p = 1/1024 s, give the 12 current rows
+distances 4p eleven times and 5p once. Vary only the earlier row
+between p and 4p. Both must keep current divisors one, 5 decision
+runs versus 4 fitted, 12 fitted rows, 10 degrees of freedom,
+newest anchor 1/16, correction -55/1248, phase 23/1248, rate
+1/416 and weighted SSE 34291/1277952. Counting the low distance
+in the weight calculation gives phase 207/17392 and rate
+27/17392. Deleting the earlier row leaves only eight fitted rows.
+
+The next history step must treat that earlier observation as a
+decision input only. Reuse current anchors and scales. In this
+case the scaled auxiliary phase is 7.5, outside the unit bound
+for fitted points. Check a separate bounded representation,
+context, original association, exact and rounded time order
+and arithmetic across the join. Keep one owner for the floor
+after warmup, the pre-prune population and atomic publication.
+At k remaining fitted rows, inspect at most the last 2k entries
+within the available decision window. Preserve the existing
+fixture's combined 64-row scope separately from the production
+capacity choice above. Require unchanged state on refusal and
+a successful retry. This oracle exercises no new Rust path.
+
+**C26 staging entry.** All workers returned. Fresh c26_delta
+independently reconciled 09a2b806, R1 and R2, both compiler
+diagnoses, the complete product inventory, 73 pins, both sets
+of discovery and JUnit, doctest shifts and d9975d7c. The task
+heading is in this shared file. Verify its incoming links from
+the integrated tree. No outstanding reviewer correction. Three
+repairs, both directed checks and all compiler allocations spent.
+The directed checks retain their original e2fdad71 scope.
+
+Apply the staged-candidate procedure for 18 paths over C25 and
+77 paths against HEAD. Use preview.sh and separation.py to check
+all 2,723 blobs and modes, intended changes, links, strict workspace
+and exact separation of the 12 pending C18 paths. Run secret.sh
+and require both history and working tree results. apply.sh must
+reconcile results.py, the original main index and all worktrees
+before local staging. Keep tree, staged.patch, excluded.patch,
+material.log, scan.log and results.log in the C26 directory.
+After readback cleanup.py may retire only four private clones
+and eight disposable compiler work and tool directories. close.sh
+records closed-at and SHA256SUMS. Preserve the 16 worktrees.
+No commit, signature or push.
+
+**Incomplete gates.** admission.log retains the actual refusals,
+including six of 29 journal, 33 of 60 Engine KE and 22 of 29
+conditioned-fit pin differences. Free space 10,399,080,448 bytes
+at admission missed the 16 GiB stock19 floor. Keep complete
+enumeration, 90% executable-line coverage and 95% per critical
+file mutation, sanitizer and fuzz obligations open. The C20
+service receipt refused the new 1,013-file source 4599507a,
+17 changed inputs. Preserve the C25 production prerequisites
+and re-entry conditions. Ordinary Engine receiving still lacks
+current mapping. No native, package, signing or release credit.
+No retry of C18 or W11-W01. Retain OD-10 post-V1 work.
+
+### Retained observations in conditioned history — 13 December 2026
+
+**C27 planning at 06:14 UTC.** C26 progressed through staging at
+06:12:54 UTC on ad9b29b6, tree b68a7c4e, 77 staged paths, patch
+452aadcb. Verified 349 checksums under 3dfccea7, both scans,
+2,723 entries, strict workspace and 117 links. Four clones and
+eight compiler directories retired, three processes inaccessible.
+No owned build or guest active. Preserve all 16 worktrees and
+12 pending C18 paths ec28800b. No signing, committing or pushing.
+
+P1 S1.2 → §7 S2.1/S2.2, REQ-8/14, BND-1, AC-19 and
+CHECK-6/7/8/11/14/19/20/25/27. Rechecked §5, §7, imported queue,
+architecture and task routing, original manifest, C25–26 and
+the S145/S146 controls. Apply the full C25 skill table across
+scope, numerical implementation, execution and exit, including
+the unchanged Chrony and numerical references at 218d4854.
+Use plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, qa-test-planning, qa-test-orchestrator,
+qa-context-checkpoint, qa-data-flow-analysis, qa-subagent-dispatch
+now. Add qa-model-based-testing and qa-fault-recovery for the
+bounded two-round trajectory. No change in Windows prerequisites
+or imported holds. SocratiCode green 58,772 chunks. File impact
+misses tests of the public selector. Checked actual Rust callers.
+Pinned Chrony 4.9 regress.c bcd30c41 and sourcestats.c 9d7f6e04.
+
+**Proposal.** prepare_conditioned_history(expected_context, rows,
+retained_prefix, current_precision_seconds) takes at most 64
+chronological original rows. Zero prefix preserves the current
+batch and 0–2 warmup. Otherwise m retained rows precede n current
+rows, m <= n and n >= 3. Garde checks dimensions, membership,
+key uniqueness, exact and rounded order across the complete join.
+Only current rows set divisors, chart and fitted statistics.
+Keep a fixed unweighted prefix on that same chart without a
+unit restriction, using exact deltas and checked powers of two.
+Keep original_rows(), sample_count(), suffix.original_start()
+and prepared point access current-relative. decision_rows()
+borrows the entire original input. Both selection and direct run
+counts see the last min(m+n, 2k) rows at fitted length k.
+Selection start(), decision_start() and arithmetic error positions
+use combined indices. select_history_suffix(configured_minimum)
+checks the 3..64 configuration then supplies min(configured,n)
+to the existing effective-floor search. Require original-row
+identity and same-fit statistics from the public Core consumer.
+Use the independent S145 trace above, wrong-context, crossed
+key, colliding time, invalid floor, retained bound, tail and
+retry controls. No history mutation or fabricated supplier.
+Pruning and publication remain with the subsequent exclusive
+history transaction.
+
+Coordinator owns ~/.local/share/nevrotick/p1-conditioned-prefix-20261213.OD8Qt5Pw
+through 06:54 UTC. One compiler and one light reader maximum,
+5 GiB disk and 1 GiB memory floors or stricter configured limits.
+One focused group, two directed substitutions, one full Core,
+one per affected compiler and reader family, one stage verification,
+up to three causal corrections with one affected replay per
+correction. Retain first failures. No re-entry for C18, held
+fuzz/qualification, W11-W01, W05/W10, storage or OD-10 work.
+
+Fresh c27_plan and c27_math review the proposal and derive
+independent discriminators respectively on b68a7c4e until 06:21
+UTC. Read only, no builds, external or Windows effects. c27_roster
+owns only roster/scripts/verify.py, roster/scripts/tests/test_verify.py
+and roster-out on that tree until 06:23 UTC. Add three mandatory
+conditioned_fit integration identities in both profiles including
+simultaneous substitutions. One test_verify run within 185 s.
+Coordinator owns all integration, outputs and cleanup.
+
+**C27 implementation entry.** c27_plan's initial review on
+b68a7c4e confirms the two index domains. Translate at combined
+reporting and arithmetic contexts only. Preserve all local
+suffix accesses. Use the prior S145 exact controls and require
+a nonzero prefix before an indexed numerical refusal. Preserve
+direct select_suffix range semantics. New public admission
+returns ConditionedBatchOutcome with the existing lifetime
+and ConditionedWindowError including InvalidRetainedPrefix.
+The all-current API delegates with m=0. Reconcile the added
+error against current callers. No wire or storage migration.
+Recorded provenance and source lines in ce852cec before
+translation. Apply implement-rust, implement-rust-contracts,
+security-protocol-inputs, security-privacy-logging,
+security-build-deployment, dependency-updates, evolve-data-contracts
+and the C25 execution skills. No dependency change.
+
+c27_cases owns tests/crates/time-core/tests/conditioned_fit.rs
+and tests-out only on b68a7c4e through 06:29 UTC. Three public
+trajectories conditioned_history_retains_decision_rows,
+conditioned_history_truncates_decision_window and
+conditioned_history_rejects_crossed_inputs. Check S145, earlier
+decision coordinates, strict and configured floors, truncated
+windows and malformed joins with healthy neighbors. Rustfmt only.
+No builds, network, native effects or other workers. Coordinator
+owns the internal validation tests and integrated verification.
+
+**C27 focused entry.** c27_plan completed ready on b68a7c4e.
+c27_math independently selected the reachable trajectory with
+phases [0,0,h,49,42,43,25,16,9,4,1,0] in units of 1/1024 s and
+h = 33 or 35. Superseded the hand-supplied 64/47 case before
+execution. My trajectory.py 92908b0b reproduces the four-row
+prefix after the ninth sample and subsequent trimming at the
+twelfth and thirteenth. At k=5 the line predicts 34 at index
+two. 33 passes and 35 reaches the fallback at floor five. At
+floor three the latter continues to k=4. The 13th point at
+zero exercises another pruning decision from the actual returned
+range. See trajectory.log 4086c232. This is a numerical sequence
+with an explicit driver, without a live storage transaction.
+
+Compared both worker patches to their clean staging basis and
+applied 6b8f9482 and 7b007544. c27_roster passed 252 distinct
+tests in 113.197 s, e4350093. c27_cases returned the three
+public trajectories and checked formatting. Roster and public
+case workers complete. Integrated 15-file patch cb6aba9f,
+862-input product df6727c2. Request fresh c27_review on this
+unchanged input through 06:34 UTC. Read-only implementation,
+contract, case and arithmetic review. No builds, other workers,
+external or Windows effects.
+
+Use case.sh focused-core for 14 controls, then fault-weights-core
+and fault-position-core via the configured isolated runner after
+prerequisite admission. The first substitution derives weights
+over all observations and realigns them. Expect failure of the
+low-distance S145 control and the maximum prefix with 32
+extreme distances. The second reports a current-relative
+arithmetic row. Expect the translated second-candidate refusal
+to report five in place of six, all neighbors healthy. Retain
+native child exits and XML. No generated mutation credit.
+
+**C27 next dependency.** c27_history owns one read-only feasibility
+check on b68a7c4e plus cb6aba9f through 06:35 UTC. Compare the
+checked numerical output with the actual next append owner and
+the prior S1.2 capacity and publication decisions. Resolve the
+representation, transactional boundary and a discriminating
+refusal for a subsequent implementation. No source changes,
+dispatches, network, Windows or other workers. Coordinator owns
+all integration and any change of scope.
+
+**C27 verification entry at 06:28 UTC.** c27_review cleared
+the 15-file source delta and independently reconciled the focused
+rosters, pending final arithmetic readback. On df6727c2 all
+14 cases passed in the healthy group. Both directed allocations
+spent. The a6076c77 variant failed only S145 at 3015 with divisor
+nine instead of one, and the maximum prefix at quality Square.
+The 34e9d2a4 variant failed only the translated refusal at 3232
+with original start two but index five instead of six. Both
+child exits 100, all remaining controls healthy. Retain both
+XML files on their own inputs. Preflight 29,772 vendor entries,
+Rust 1.100.0, both prior roles refused before execution.
+
+Apply qa-static-checks, qa-regression-selection, qa-integration-tests,
+qa-contract-tests, qa-mutation-testing, qa-coverage-gap-analysis,
+qa-structured-fuzzing and the remaining C25 execution rows.
+Freeze with the same product inputs. Require 714 names in each
+profile, 16 mandatory controls and 140 doctests. Map all 67
+existing fit/window examples by exact text and position. No
+campaign or equivalence credit. Run case.sh final-core then
+finish-checks.sh and diagnose.sh. The external history controls
+exercise a legal borrowed prefix, private fields, reassignment,
+lifetime escape and both invalid dimensions and floors. Include
+test_conditioned_window_analysis with the prior nine modules.
+No decoder, live state-machine search or approved new structured
+target. Preserve OD-22 and the earlier fuzz and formal scope.
+
+**C27-R1 at 06:31 UTC, next-owner oracle.** The independent
+64-row projection stopped at next-owner-first.py lines 15–16
+with IndexError before computing its first slope. Values use
+time labels 1 through 64. The denominator treated the range
+as a zero-based sequence at label 64. Apply qa-failure-triage.
+Use an identity mapping on the same labels and compare to the
+independent normal equations. Preserve literal targets, the
+original script and empty stdout. One oracle repair and one
+affected replay. No change to source, tests or running jobs.
+
+**C27 resume and triage at 06:36 UTC.** Rechecked §5,
+qa-context-checkpoint, qa-failure-triage, full prior §5 paths
+at 218d4854, the two terminal handles and unchanged C26 index,
+sender, worktrees and 2d38bd17 material patch. No active jobs.
+C27-R1 replay passed. Two additional fixture repairs consume
+the remaining corrections. Keep both original receipts and
+each affected replay. No threshold, production or scope change.
+
+* R2. diagnose.sh stopped on command 21 in 55.956 s, closed
+  incomplete c2804954. The batch construction yielded the
+  expected E0451 at line 3, plus unused_mut outside the
+  allowed lint set. Apply implement-rust, implement-rust-contracts,
+  qa-contract-tests and qa-negative-paths. Remove the irrelevant
+  mutable binding. Use a mutable reference for the independent
+  prefix write. Keep the same line, cause, reader and positive
+  executable. One new complete sealed compiler registry with
+  123 s remaining of 180. The closed session cannot be extended.
+* R3. The first conditioned-window module had eight passes and
+  six errors during copied source admission, log 2ceb7a3b.
+  Strict configuration requires actual role files beyond the
+  product census. Independently, current grouped Core tests
+  cannot satisfy the historical N1 declaration. Apply the C25
+  execution row and qa-regression-selection. Exercise that
+  refusal explicitly through the real policy reader before
+  Session. Confine historical tests to their synthetic legacy
+  product inputs with fresh bytes and independent identity,
+  using the real policy, manifest reader, thresholds, paths,
+  error assertions and per-owner simulated lane ordering.
+  One replay of the affected module. Keep the other nine exact
+  results, run remaining workflow controls. Compare the added
+  fixture delta against all frozen inputs before staging.
+
+c27_fixture owns one fresh read-only check through 06:43 UTC of
+99ea8deb over 2d38bd17. Verify the split between the actual grouped
+refusal and historical synthetic input. Check that the earlier
+mechanics, intended failure causes and neighboring successes remain
+observable. No writes, builds, dispatches, peers, Windows or
+additional workers. Coordinator owns integrated readback.
+
+**C27 evidence and stage entry, 06:41 UTC.** Apply §5 and the
+C25 exit row, qa-context-checkpoint, qa-pre-commit with the
+staged-candidate and configured-tooling references, and
+qa-final-qualification for this development scope. All seven
+workers completed. No outstanding dispatch or guest. Local
+main only. Keep the C18 sender outside every acceptance claim.
+
+* Development source. The reviewed 15-file change cb6aba9f and
+  the four policy/reader files give 2d38bd17 on b68a7c4e.
+  bind.py, map.py and admit.py bound the current external roles,
+  six of 73 Phase/Step inputs and the six new ordinary cases.
+  All 67 prior fit/window examples match by text with updated
+  locations. Product df6727c2 has 862 entries, nine changed.
+  Policy 9196410d has no active equivalences and denies campaign
+  admission. R3 adds exactly the reader test below. overlay.log
+  reconciles material e1cffa66, projection d9799663, combined
+  fe342034 and the pre-r3 hashes. The test file is outside
+  the product, Phase/Step pins, compiler inputs and other nine
+  module inputs. Reuse the unchanged results only at those
+  identities. No roster or expectation removed.
+* Fresh c27_review cleared the numerical and test changes,
+  checked 2,723 entries and all product inputs, reproduced
+  44 rows and 78 candidate fits, the S145 rational line and
+  the alternative weighting, and checked bounds for all
+  32,674 legal prefix/current/fitted triples. Inspected the
+  coordinator's focused and full results. No duplicate builds.
+* case.sh final-core 485, 16 commands in 100.946 s. Format,
+  dependency graphs, GNU compiler, Clippy, rustdoc, Windows
+  MSVC cross checks and Clippy passed. Both actual Linux
+  profiles passed the same 285 unit and 429 integration cases
+  including all 16 mandatory controls. All 140 doctests passed.
+  core-read.py and causes.py reconcile XML, discovery, directed
+  failures and selection identities. The 714 names 43e65f0c and
+  854 names 65b51b22 describe rosters only.
+* finish-checks.sh passed. Prepared history nine commands
+  41.358 s 2b582872, Engine 15 commands 54.926 s 32b7e0f7
+  with one legal and 12 refused, time-domain 83 commands
+  161.890 s 699930de with two legal and 78 refused. Strict
+  fixtures 9c296be1 and portable timing writer/reader cf0814ad
+  with three actual cases passed. No native execution.
+* R2 diagnose-r2.sh, 9237261f. 30 commands in 71.335 s,
+  127.291 s together with the first sealed session. Same 870
+  captured inputs and inventories. One legal use, 20 exact
+  negative causes including E0451 for all ten batch fields,
+  E0616 for replacing the prefix and E0515 for escaping rows,
+  plus seven forwarded unused_must_use failures. Initial
+  readback of the incomplete receipt stopped on status.
+  scale-read.py and privacy.py read the successful R2 receipt
+  separately. Retain both originals and 28 final source inputs.
+* R3 count correction to the triage note. Ten of 14 methods
+  passed on the first run. Six errors occurred in four methods,
+  including three subtests in one method. Applied 99ea8deb to
+  test_conditioned_window_analysis.py. Copy the additional
+  checks' actual dependencies. Current grouped layout now
+  exercises a specific refusal before session construction.
+  Only historical simulations substitute a fixed census,
+  rehashing the real temporary files on each call. Fresh
+  c27_fixture confirmed separation, actual manifest, policy
+  and coverage readers and d56db60c, 15/15 in 11.963 s.
+  Existing invalid argument controls at lines 308–316 establish
+  refusal before a session only. When next touching that role,
+  require its exact argument diagnosis before layout admission.
+* light.sh retained the failed first attempt. py.sh for
+  test_conditioned_window_analysis-r3 and py-read.py give
+  924 distinct final successes fb47885c. In order, test_verify
+  252 in 120.182 s, Engine analysis 230, domain 40, Phase/Step
+  120, fit 12, window 15, prepared 12, portable 202, KE 28
+  and semantic controls 13. other-checks.sh ran 121 security
+  tests with one skip. For the Linux phase exit-23 control
+  alone reuse the independent C23 with-deadline result on all
+  seven matching inputs. Seven offline workflow checks passed,
+  including two healthy and three rejection controls. No
+  current online, hosted, native or package qualification.
+* admission.log and overlay.log. Journal six of 29 changed,
+  KE 33/60, conditioned fit 25/29 and window 18/22 after R3
+  (previously 24 and 17). Preserve old bindings including
+  53a2fda8 for the old fixture. Current fixture 98442ed5.
+  service-scope.py rejects C20 on 1,013 inputs 06b18acf with
+  19 changed. Stock19 requires 16 GiB, 10,323,234,816 bytes
+  available at inquiry. Preserve the current tool, layout,
+  complete inventory and campaign requirements. No current
+  90% line or 95% per-critical-file mutation result. No
+  re-entry for C18, OPEN-4, W11-W01, W05/W10, frozen fuzz,
+  storage, signing, installed package or native work here.
+  OD-22 remains due at its named exits. OD-10 remains post-V1.
+
+**Next owner.** c27_history found the S147 numerical append
+viable. Keep at most 64 combined original observations in this
+bounded Core interface. Check context, key including the potential
+victim, and increasing exact reference before staging eviction.
+At capacity drop the oldest auxiliary first, else the oldest
+current row. Use one scratch image, one preparation and after
+warmup one selection. Carry the original context, associations,
+precision and newest time and phase anchors. Preserve the
+selection's pre-prune positions and all same-fit outputs by
+private extraction during its borrow. Store the decision range
+with start minus decision_start auxiliary rows. Require one
+infallible consuming commit under exclusive access. Dropping
+the preparation or refusing late must leave prior history intact.
+
+R1 next-owner.py 9eb382cf and next-owner.log 85b5c759 agree
+with the independent c27_history calculation. Floor 64, original
+seconds 0..63 inclusive, distances one then 62 twos then three,
+phase 1/1024 s only at 63 and precision 1/4 s. At second 64
+test a maximum-distance refusal and retry with distance two.
+The divisor at 63 changes from 121/16 to 16. Exact newest phase
+217/56382720, rate 61/676592640, SSE 41137/692830863360, four
+runs. Reusing the old divisor gives rate 61/321168960 and
+precision 1/2 gives 61/171101184. next-brackets.py 77d33c67
+and log 57d2a1a5 independently checked adjacent binary64
+bounds on all five statistics. Separately, use zero phase,
+unit distance and precision except 33 s plus 1 ns at distance
+bits 0x5fefffffffffffff. After staged eviction the 96 s append
+should fail in geometry multiplication at index 32. The 97 s
+neighbor retains a positive term. These are model predictions
+for the next Rust transaction.
+
+Keep §7 production receiving and any Cargo edge separate.
+GuardedReceiving still reaches MappingUnavailable. Real trust,
+mapping, current precision, withdrawal and a final observation
+over all contributors including those pruned are outstanding.
+Preserve the genuine age of old evidence and all consumed work.
+No inference of 128 production slots from the fitted bound.
+
+**Stage condition.** All three corrections consumed. No further
+execution repair in this slice. Stage only after preview.sh,
+separation.py, strict workspace, secret.sh and results.py verify
+the actual 2,723-entry tree. Require 21 paths over C26, 80
+cumulative and all 12 C18 paths separate, with 16 worktrees
+unchanged. Use apply.sh with the exact two projections. Compare
+index, sender and working bytes before and after. cleanup.py
+owns four private clones and ten compiler work/tools directories
+only after receipt, ownership and process checks. close.sh
+records terminal tree, timing and checksums under the same C27
+root. Any failed condition leaves the associated exit open.
+No signing, commit or push.
+
+### Exclusive conditioned history append — 13 December 2026
+
+**C28 scope at 06:46 UTC.** C27 made progress. Matched main
+ad9b29b6, staged e50aa964, da29f19b, 80 paths and 12 separate
+C18 changes 527efc4d. The C27 stage matched all 2,723 entries
+and 124 relative links. Strict workspace and both scans passed.
+Results b92b92d7. Four clones and ten compiler directories
+retired, three processes inaccessible. Closed at 06:44 UTC
+with 343 checksums under 81adf945, rechecked now. All 16
+worktrees unchanged. No live jobs or owned guest. No commit,
+push or signing. Preserve C27 attempts and holds.
+
+P1 S1.2 → §7 S2.1/S2.2, REQ-8/14, BND-1, AC-19 and
+CHECK-6/7/8/11/14/19/20/25/27. Rechecked §5, §7, S147, task
+map, imported queue, actual manifests and callers. SocratiCode
+green 58,823 chunks reported no impact on conditioned_fit.rs.
+Actual Rust callers include the public and private tests.
+Reuse full unchanged skill guidance and references at 218d4854
+in the C25 table. Scope uses plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-data-flow-analysis, qa-test-orchestrator, qa-test-planning and
+qa-subagent-dispatch. Add rust-borrow-semantics for exclusive
+ownership, qa-model-based-testing and qa-fault-recovery to the
+C25 execution row. §7 still holds actual receiving, W11-W01,
+OPEN-4, native W05/W10, storage, C18 and restricted fuzz work
+on the unchanged conditions. OD-10 after V1. No new platform
+behavior, package changes or runtime source of authority.
+
+**Proposed API and effect.** Add time_core::ConditionedHistory,
+PreparedConditionedAppend, ConditionedHistoryReport and
+ConditionedHistoryError. ConditionedHistory::new(context, minimum)
+checks 3..=64. prepare_append(&mut self, row, precision) checks
+the incoming context, key including the eviction victim and
+strictly newer half-ns time. Stage the last at most 63 originals
+and the incoming row. Call prepare_conditioned_history once
+and select_history_suffix once when sufficient. Keep originals
+in one fixed 64-row candidate with selected pre-prune indexes.
+The exclusive preparation exposes input_rows() and input_prefix()
+for the whole operation including contributors about to be
+pruned. commit(self) consumes it by one infallible replacement.
+Ordinary drop cancels. Expose only committed context(),
+configured_minimum(), current_precision_seconds() as Option,
+decision_rows(), original_rows(), retained_prefix(),
+sample_count(), newest_row() as Option of shared reference,
+report() as Option of shared reference. Report getters mirror
+the 14 scalar selection getters with original indexes. No
+Default, mutable output, serialization, current supplier or
+clock. Direct error variants ContextMismatch,
+DuplicateObservationKey and NonIncreasingReference or typed
+Window(ConditionedWindowError), Selection(ConditionedSelectionError)
+and Invariant. Preserve explicit warmup, precision, original
+reference and phase. Use C27 trajectory, S147 and next-owner
+discriminators in the actual grouped binary. Require failures
+before publication, cancelled replacement and successful retry.
+
+Coordinator owns ~/.local/share/nevrotick/p1-conditioned-append-20261213.gQlHBj3s
+until 07:27 UTC. One compiler job and one light reader at a time,
+5 GiB disk and 1 GiB memory floors or stricter actual limits.
+One focused group, two directed substitutions, one full Core,
+one each affected compiler/reader family and stage verification.
+Three causal repairs maximum with one affected replay each.
+No qualification budget refresh. c28_plan owns fresh read-only
+review of this proposal on e50aa964 through 06:52 UTC. c28_capacity
+owns independent integration examples and c28_roster owns
+selection only on isolated copies below. Coordinator integrates
+and verifies combined behavior and owns cleanup.
+
+**C28 test assignments.** c28_capacity owns only
+tests/crates/time-core/tests/conditioned_fit.rs, tests-out and
+two public cases conditioned_append_replaces_full_population
+and conditioned_append_preserves_late_failure through 06:57 UTC.
+c28_roster owns only roster/scripts/verify.py,
+roster/scripts/tests/test_verify.py and roster-out through 06:53
+UTC. Require both identities plus coordinator cases
+conditioned_append_prunes_after_commit and
+conditioned_append_refuses_crossed_inputs in both profiles.
+Test simultaneous substitutions with healthy neighbors. One
+test_verify run within 195 s. Both on complete e50aa964
+materializations. No Rust jobs beyond the capacity worker's
+rustfmt, no network, Windows or further delegation. Apply
+implement-rust, implement-rust-contracts, qa-positive-paths,
+qa-negative-paths, qa-boundary-edge-cases, qa-contract-tests,
+qa-regression-selection and applicable C25 rows before cases.
+
+**C28 implementation entry at 06:50 UTC.** c28_plan independently
+reviewed e50aa964 and 15 matching inputs. Ready for this pure
+stage. Retain all operation inputs through the final check,
+including the 12th observation's four earlier rows before
+pruning to eight. Check quality during warmup, true pre-prune
+indexes at the 13th observation, and auxiliary eviction as well
+as 64 fitted rows. The second history varies prior precision.
+eviction.py compared six extensions, initially printing the
+65th observation in the summary. prefix-capacity.py selects
+the 64 alternating extension and lists each exact normal-equation
+result. After the ninth observation use +64 at second nine,
+then alternate signs. Rows 65 through 68 remove the four
+auxiliary rows. Row 69 removes one fitted row. Same 1/1024 s
+units as C27. Keep the actual original conditional Engine
+precision example with both owners.
+
+Pinned Chrony 4.9 sourcestats.c 9d7f6e04, lines 270–329 and
+556–598. Recorded notices and deviations before adaptation,
+d72f2529. Apply implement-rust, implement-rust-contracts,
+rust-borrow-semantics, evolve-data-contracts, security-build-deployment,
+security-protocol-inputs, security-privacy-logging, dependency-updates
+and C25 numerical/check rows. No dependency, persistent field,
+Garde exemption or current trust change. Use the same checked
+selection minimum and actual Garde window admission. The stored
+range is a suffix of the fixed candidate. Erase pruned slots
+by copying the incoming row over them during infallible commit.
+Re-admit the new source file in the exact product census,
+external contracts, service source comparison, critical and
+security inventory. One public case for the auxiliary path in
+addition to the four mandatory cases. Require actual API privacy,
+exclusive borrowing, cancellation and one-shot checks.
+
+**C28 focused verification entry at 06:55 UTC.** c28_plan
+completed fresh and ready. c28_roster completed 9ac803f1 and
+253 test_verify methods in 113.429 s, 9a3cb46c. c28_capacity
+completed 7dba7aee with independent rational, rounded point
+and error-bound checks, two precision histories and formatted
+cases. Inspected and integrated their two patches including
+the unmodified 283-line capacity section. No live workers.
+e9a87fba on e50aa964, 863 product inputs 12571c40. New file
+registered as intent-to-add only in the private source copy.
+Coordinator owns the added precision integration, warmup,
+malformed, guard, pruning and auxiliary eviction controls.
+
+Use the C25 execution row with qa-static-checks,
+qa-contract-tests, qa-regression-selection, qa-integration-tests,
+qa-mutation-testing, qa-model-based-testing, qa-fault-recovery
+and qa-performance-resources. Admit tools and prior-role
+refusals, then case.sh focused-core on 20 named cases.
+Substitute post-prune rows for the pre-prune check and omit
+the would-be victim from key comparison independently.
+Require only the pruning and full replacement cases respectively
+to fail with the actual changed values. One bounded lint pass
+in development before the full gate. Fresh c28_review owns
+read-only integrated implementation, contract and case review
+on e9a87fba through 07:04 UTC. No builds, writes, dispatches,
+Windows or delegation. Coordinator owns subsequent changes.
+
+**C28-R1, 06:56 UTC.** Both previous contract roles refused
+before action. Rust 1.100.0, 29,772 vendor entries. All 20
+focused cases passed on 12571c40. The development Clippy child
+refused only the five single-letter context bindings in
+tests/conditioned_fit.rs:3744, review-lint-core exit 1. Apply
+qa-failure-triage and implement-rust. Rename the bindings to the
+actual context roles. Preserve the original patch, diagnostics,
+source census, all five crossed declarations and assertion order.
+One correction. Replay the affected Clippy invocation before
+the directed checks. Retain the earlier focused results on
+their actual source. The final ordinary and optimized profiles
+must exercise the changed test. No lint suppression.
+
+**C28-R2, 06:59 UTC.** R1 Clippy passed. On 39885b45, each
+directed mutation caused only its intended failure of 20,
+including 19 healthy neighbors. Resumed with main, staged
+patch, separate changes outside this task, worktrees and
+c08a4496 unchanged. No outstanding commands. Preserve the
+first directed inputs. For the review's §6.3 local binding
+finding, make the local types explicit. The independent review
+also confirmed the rational targets and recommended a warmup
+arithmetic control and a wrapper lint. Require threshold and
+median-sum failures through the public history with the empty
+and single-row states respectively intact, then retry. Use the
+external forwarded unused_must_use compiler check with its
+legal neighbor for the append wrapper. Keep all five doctests.
+Apply the same C28 implementation and testing skills. Second
+correction. The full Core gate will recheck implementation,
+lint and both profiles. No new directed substitution allocation.
+
+**C28 integrated verification entry, 07:01 UTC.** c28_review
+completed on e9a87fba. The review verified 11 blobs, checked
+the R1 change and confirmed the statistics, both trajectories,
+six capacity transitions and the 96/97 second distinction after
+correcting its initial spread assumption. R2 implements the type
+and warmup findings. Wrapper misuse still requires an external
+compiler observation. No live workers or pending integrations.
+
+Apply §5 verification, C25 execution and exit skill rows with
+qa-context-checkpoint, qa-contract-tests, qa-regression-selection,
+qa-static-checks, qa-independent-review, qa-final-qualification,
+qa-coverage-gap-analysis, qa-mutation-testing, qa-sanitizer-qualification
+and the preceding C28 additions. Same guidance tree 218d4854.
+Freeze ddf8fcba, combined eb152db3, product be1c14eb (863 paths,
+eight additions or changes). Original external roles refused.
+Bound both library contract roles. Verified path, byte and prior
+role refusals, six protected changes of 73, 719/864 proposed
+inventories and closed campaigns. Rejected the earlier service
+checkpoint on 552fd153, 1,014 inputs. Reconciled §7, task map,
+TOOLING and S1.2 with that change. No imported hold changed.
+
+Run case.sh final-core, core-read.py, finish-checks.sh in order,
+light.sh in the reader slot and actual compiler consumers after
+the cold checks. Require 20 named mandatory cases in each profile,
+all five additions including auxiliary eviction in all 719 and
+the exact 145 doctests. Require the new history, report and
+preparation privacy failures, the four documented compiler causes,
+one forwarded wrapper lint and a legal publication alongside
+the C27 consumers. Match prior Linux-only reader prerequisites
+separately. Keep qualification and development evidence distinct.
+
+**Next dependency investigation during C28 checks, 07:04 UTC.**
+Use the C25 scope row, qa-context-checkpoint, qa-subagent-dispatch
+and C22 controlled observation guidance. c29_route owns a fresh
+read-only decision packet through 07:11 UTC against ddf8fcba in
+the private materialized copy and C22 receipts. Establish the
+shortest viable persistent test of the actual Engine conditional
+observations at the exclusive history consumer with no product
+graph change or new authority. Identify concrete prerequisites,
+what can be reused exactly, and a discriminating negative control.
+No build, write, new worker, network, Windows or heavy operation.
+No qualification budget or approval to change product graphs.
+
+**C28 signature preparation, 07:09 UTC.** David is available
+to sign. Apply §5 and §7, qa-pre-commit, qa-context-checkpoint,
+qa-independent-review, qa-subagent-dispatch, qa-regression-selection,
+qa-environment-preflight and the unchanged stage and configured
+tooling references. Use the existing P0/P1/P2/P3/P6/P7 records
+for component status. No new graph, dependency, platform, licence
+or clock effect. The cumulative scope over ad9b29b6 is the
+materialized candidate plus this task. Fresh read-only reviewers
+c28_publish_rust and c28_publish_checks own cumulative product
+and verification seams respectively through 07:15 UTC. No builds,
+effects, writes, Windows commands, delegation or shared resources.
+Keep the sender out. Coordinator owns full materialization,
+worker reconciliation, exact index, signed development commit
+and after-signature readback. No release, installer signing or tag.
+
+**C28 results and stage entry at 07:10 UTC.** David authorized
+the signed commit and push to origin/main. At the remote check,
+both tips were ad9b29b6. This supersedes the overnight stage-only
+instruction for verified work. No public release or tag. C18
+sender and all twelve overlapping worktree paths stay separate.
+
+* The C28 implementation, integration and verification changes
+  affect 19 files plus this task. The main index still matches
+  e50aa964. No dependency or runtime supplier changed. The
+  64 combined rows have one exclusive owner. Garde's original
+  minimum and window checks run on the actual preparation path.
+  The capacity and cancellation tests assert both inputs and
+  resulting state. A healthy warmup retry at maximum precision
+  has threshold MAX because adding one rounds back to MAX.
+  Earlier refusals retained exactly the empty and singleton state.
+* case.sh final-core 485 and core-read.py passed, 16 commands
+  in 105.218 s on Rust 1.100.0. GNU format, graph, compiler,
+  Clippy, both actual Nextest profiles, rustdoc, doctests,
+  MSVC target graph, cross compiler and Clippy. Matched discovery,
+  JUnit and both execution reports for 285 unit and 434 integration
+  identities each. Four new requirements among 20 mandatory
+  names. All five public cases executed. All 145 doctests
+  passed. Inventories 719 82a14d38 and 864 007ff662 match
+  Phase/Step a5040fe4. These identify selections only.
+* causes.py retained the first Clippy diagnosis, exit 101,
+  and successful correction. R1 directed copies 13930f24 and
+  11583d36 each returned Nextest 100 with one intended failure,
+  19 successes and 699 filtered. Omitting the victim accepted
+  a duplicate. Hiding rows before publication exposed keys
+  5 through 12 instead of 1 through 12. Both locations remain
+  in the current path with explicit types. R2 changed annotations
+  and added warmup controls. Full profiles passed on R2. No
+  transfer of those two R1 substitutions to generated metrics.
+* finish-checks.sh, prepared-read.py and receipt.py passed.
+  Prepared adaptive consumer 12273fa0, 9 commands in 41.084 s.
+  Engine library caf024e3, 15 commands in 54.383 s with one
+  legal and 12 intended refusals. Domain c8854299, 83 commands
+  in 153.477 s with two legal and 78 refused. Strict development
+  fixtures fe1f79b7 and portable timing writer/reader e7d4221e
+  passed. Preserve their fixture and compiler-only scopes.
+* diagnose.sh and scale-read.py, e1869dbb, 38 commands in
+  83.612 s. One legal consumer including cancellation then
+  retry and publication, 27 targeted compiler errors, eight
+  attributed wrapper lints including ignore_append. privacy.py
+  checked the three, fourteen and four private fields of
+  history, report and append. Confirmed E0616 for replacing
+  the minimum, E0382 for repeat commit, E0499 for overlapping
+  preparation and E0515 for returning borrowed inputs. Retain
+  all 36 specimens. Both review controls are now exercised.
+* light.sh and py-read.py, 925 unique passes 099ac728 across
+  ten modules, including 253 verification methods and the new
+  joint roster substitution. Security suite 120 passes with one
+  separately gated case. The C23 Linux phase refusal control's
+  seven pinned inputs c95cfbdb still match. Keep the original
+  missing-deadline error and separate successful explicit-deadline
+  result 86a7d9e6. All seven offline workflow checks passed with
+  two healthy and three negative controls. No hosted-run credit.
+* Re-admission limits in admission.log. Journal 6/29 changed,
+  Engine KE 33/60, baseline 44/59, prior 48/58, address 25/30,
+  source policy 28/47, quality 32/38, fit 25/29 and window 18/22.
+  Service comparison rejects the C20 source. Preserve the
+  stopped campaigns and original denominators. Stock19 needs
+  16 GiB with 10,269,155,328 bytes free at inquiry. Require full
+  current layout, tooling, sources, resources and case admission
+  before those lanes. The new history file joins both security
+  and critical inventories. No current 90% executable-line or
+  95% per-file mutation qualification. OD-22 remains due at
+  module and release checkpoints. All C28 entry holds remain.
+
+**Next dependency.** c29_route completed on ddf8fcba. Both
+the original age and elapsed processing delay are necessary.
+C22 payloads a0972f28 and a0ba0fe4 and model 4e3bf843 match
+their original scope. The recorded offsets cannot establish
+the later age. Preserve the original three checked Engine
+completions and trailing receive and processing offsets in an
+isolated development observation. Check all contributors on
+the third prepared input. Use the oldest receipt's age at T
+as a fixture ceiling and compare T with T plus one nanosecond.
+The late case must retain two rows, the previous precision and
+no report. Select a separately admitted experiment or the
+existing isolated two-pass method. Keep private timing values
+out of Git. No active product graph change. Uninterrupted
+withdrawal through the final operation, valid full-span mapping,
+trusted current quality, date, era, scale and production receipt
+admission remain open. Ordinary receiving still refuses at
+MappingUnavailable. Owner and re-entry remain §7 S2.1/S2.2.
+
+**Stage and signature conditions.** The two cumulative review
+packets remain in progress at this entry. Require their
+disposition, preview.sh and separation.py against all 2,724
+entries, 81 cumulative paths, unchanged attributes and 16
+worktrees. Require strict workspace and both secret scans.
+Revalidate exact artifacts with results.py before applying the
+verified patch. Two of three corrections spent. Keep remaining
+time through 07:27 UTC for this stage, readback and cleanup.
+Retire only four registered private clones and the eight
+disposable compiler work/tools directories after their receipts
+match. Bind the exact stage, remaining worktree and outcomes
+in the C28 private index. Sign only that tree on main, verify
+the signed tree and parent before ordinary fast-forward push,
+then check the remote tip. Preserve any incomplete outcome.

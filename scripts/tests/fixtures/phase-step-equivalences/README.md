@@ -21,7 +21,7 @@ against these historical reviews, even with its outer candidate rebound.
 These original fixtures change neither their retained runtime catalog nor
 campaign admission.
 
-## Additional retained regression module
+## Retained regression modules
 
 `regression-fdc2fce3.rs.txt` is the exact `crates/time-core/src/regression.rs`
 from commit `64a5aaaa81c6347a4153df3c75c77392ba4086bb`, SHA-256
@@ -30,11 +30,16 @@ It preserves the separate four-review automatic fixture after the current
 module gains the prepared adaptive-append re-export. The original ten source
 files and their hashes remain unchanged.
 
-The current 22-review family separately binds the new module bytes. Its
-stale-dependency control feeds this retained preimage to the actual receiver
-after rebinding the outer candidate and requires refusal. The historical
-fixture supplies no approval for the changed live product, execution credit,
-mutation score or new campaign authority.
+`regression-79a86b00.rs.txt` preserves the same path from commit
+`ad9b29b6ab29f2b40cae53e2e65614918d2857ab`, SHA-256
+`79a86b00b991307ecd719df66be3721372875f0bbddba46d17c17746ca4e5c1d`.
+Thirteen of the 22 nine-owner reviews depend on these exact bytes.
+The live module now shares the run helpers with the conditioned fit.
+
+The nine-owner tests require the admission reader to reject both the
+earlier four-review bytes and the changed live module, even when the
+outer candidate identity is updated. Neither fixture grants a mutation
+exclusion, execution credit or authority to start a new campaign.
 
 ## Phase and Step inputs shared by two review families
 

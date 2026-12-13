@@ -22,6 +22,7 @@ from prestart_access_process import (
 from prestart_deployment_owner import RenderedAccessOwner, render_prestart_access_owner
 from prestart_receipts import DeploymentRun, Member, PrestartObservation, PrestartProbe, ReceiptRefused, Run
 import test_prestart_deployment_session as fixtures
+import test_prestart_receipts as receipts
 
 
 # Independent inert producer with the parent's fixed argv and transport. A, U and
@@ -179,7 +180,9 @@ class NativeAccessProcessTests(unittest.TestCase):
                 self.run, access, standard, deployment, self.work, self.retire, captures=captures,
             )
             self.full.deployment.assert_requests(old_window, b"SCICOAUF")
-        self.assertEqual(result, PrestartObservation(self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16))))
+        self.assertEqual(result, PrestartObservation(
+            self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
+        ))
         self.assertEqual(tuple(row.probe for row in captures.records),
                          (PrestartProbe.IDENTITY, PrestartProbe.OBSERVATION, PrestartProbe.ACCESS, PrestartProbe.STANDARD))
         with self.assertRaisesRegex(ReceiptRefused, "already used"):

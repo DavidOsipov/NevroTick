@@ -3,9 +3,65 @@
 
 use windows_platform::privilege_observation::{
     PrivilegeCaptureError, PrivilegeLuid, PrivilegeSnapshot, PrivilegeState, ServicePrivilege,
-    ServicePrivilegeError, ServicePrivilegeIds,
+    ServicePrivilegeError, ServicePrivilegeIds, configured_privileges_match,
 };
 use windows_platform::service::ServiceRole;
+
+/// Independently encode the exact role lists, including both Broker orders.
+///
+/// # Panics
+/// Fails if a legal list is lost or a change to any required unit is accepted.
+#[test]
+fn configured_names_require_the_exact_role_multistring() {
+    for (role, other, names, size) in [
+        (
+            ServiceRole::Engine,
+            ServiceRole::ClockBroker,
+            "SeChangeNotifyPrivilege\0\0",
+            25,
+        ),
+        (
+            ServiceRole::ClockBroker,
+            ServiceRole::Engine,
+            "SeChangeNotifyPrivilege\0SeSystemtimePrivilege\0\0",
+            47,
+        ),
+        (
+            ServiceRole::ClockBroker,
+            ServiceRole::Engine,
+            "SeSystemtimePrivilege\0SeChangeNotifyPrivilege\0\0",
+            47,
+        ),
+    ] {
+        let mut units: Vec<u16> = names.encode_utf16().collect();
+        assert_eq!(units.len(), size);
+        assert!(configured_privileges_match(role, &units));
+        assert!(!configured_privileges_match(other, &units));
+        for position in 0..size {
+            assert!(!configured_privileges_match(role, &units[..position]));
+            let mut changed: Vec<u16> = units.clone();
+            changed[position] = 0xd800;
+            assert!(!configured_privileges_match(role, &changed));
+        }
+        units.push(0);
+        assert!(!configured_privileges_match(role, &units));
+    }
+    for invalid in [
+        "\0",
+        "\0\0",
+        "seChangeNotifyPrivilege\0\0",
+        "SeSystemtimePrivilege\0\0",
+        "SeChangeNotifyPrivilege\0SeChangeNotifyPrivilege\0\0",
+        "SeChangeNotifyPrivilege\0\0SeSystemtimePrivilege\0\0",
+        "SeChangeNotifyPrivilege\0SeSystemtimePrivilege\0SeDebugPrivilege\0\0",
+        "SeChangeNotifyPrivilege\0SeSystemTimePrivilege\0\0",
+    ] {
+        let units: Vec<u16> = invalid.encode_utf16().collect();
+        for role in [ServiceRole::Engine, ServiceRole::ClockBroker] {
+            assert!(!configured_privileges_match(role, &units));
+        }
+    }
+}
 
 /// Construct four fixed, distinct fixture identities.
 ///

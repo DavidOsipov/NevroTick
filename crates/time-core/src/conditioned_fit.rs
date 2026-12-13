@@ -37,20 +37,32 @@
 //! converted to binary64; the exact borrowed anchor remains separate. Successful
 //! work uses fixed storage for at most 64 rows, with no allocation, ambient read,
 //! I/O, history mutation, source authority or clock effect.
+//!
+//! Modified by David Osipov with AI assistance, 13 December 2026. The separate
+//! residual-scale operation adapts the same pinned RGR_FindBestRegression
+//! lines 302–308 and 315. Coefficient standard errors adapt lines 309–311.
+//! Both calculations borrow the original fit without selecting rows.
+//! The optional residual run report adapts lines 271–289 and 316. It uses
+//! the shared critical values and sign rules without invoking the selector.
+//! The batch search adapts lines 249–296 and 314–316 for one current
+//! population with an explicit effective floor. The retained history path
+//! also adapts lines 271–296 for an earlier decision-only prefix. It keeps
+//! current point access separate from combined decision and error indexes.
 
 use std::fmt;
 
 use garde::Validate;
 
 use crate::conditioned_window::{
-    ExactObservationRow, PreparedConditionedBatch, PreparedConditionedPoint,
+    DecisionPoint, ExactObservationRow, PreparedConditionedBatch, PreparedConditionedPoint,
 };
 
 /// Separate finite point and original-target interval arithmetic owner.
 mod arithmetic;
 
 use arithmetic::{
-    ArithmeticError, Interval, ScalarEnclosure, point_add, point_div_positive, point_mul, point_sub,
+    ArithmeticError, Interval, ScalarEnclosure, point_add, point_div_positive, point_mul,
+    point_sqrt, point_sub,
 };
 
 /// N1's complete admitted population and the fixed scratch bound.
@@ -80,6 +92,14 @@ pub enum ConditionedFitStage {
     RateLifting,
     /// Checked weighted seconds-squared lifting.
     SseLifting,
+    /// Optional division of the lifted weighted SSE by fitted residual degrees.
+    ResidualScale,
+    /// Reconstruct centered time geometry and estimate slope error.
+    RateStandardError,
+    /// Reconstruct mean time and estimate intercept error at the newest row.
+    PhaseStandardError,
+    /// Unweighted point residuals in the original parent's decision window.
+    ResidualRuns,
 }
 
 /// Fixed operation family, without operands or computed values.
@@ -95,6 +115,8 @@ pub enum ConditionedFitOperation {
     Divide,
     /// Dedicated outward interval square.
     Square,
+    /// Nonnegative square root with separate directed endpoints.
+    SquareRoot,
     /// Seed an interval from an admitted point and its conversion bound.
     Seed,
     /// Publish a hull and outward absolute arithmetic-error bound.
@@ -116,6 +138,8 @@ pub enum ConditionedFitIssue {
     InvalidInterval,
     /// Outward endpoints or arithmetic-error bounds exhaust the finite range.
     ErrorRange,
+    /// Time reconstruction contradicts the original bounded chart.
+    TimeExponent,
 }
 
 /// Typed, redacted refusal preserving every borrowed input bit.
@@ -132,7 +156,7 @@ pub enum ConditionedFitError {
     Arithmetic {
         /// Fixed algorithm stage.
         stage: ConditionedFitStage,
-        /// Original row index, or no index for an aggregate/output operation.
+        /// Combined decision row index, or none for an aggregate or output operation.
         index: Option<usize>,
         /// Fixed numerical operation.
         operation: ConditionedFitOperation,
@@ -264,7 +288,7 @@ impl<'batch, 'rows> ConditionedSuffix<'batch, 'rows> {
         self.view.parent
     }
 
-    /// Return the original-population start of this complete suffix.
+    /// Return the start within the original current rows, excluding any decision prefix.
     #[must_use]
     pub const fn original_start(&self) -> usize {
         self.view.start
@@ -719,6 +743,7 @@ impl ConditionedWeightedSecondsSquared {
 ///     fit_conditioned_suffix(&suffix)
 /// }
 /// ```
+#[must_use = "inspect the fitted coefficients and their arithmetic bounds"]
 pub struct ConditionedFit<'fit, 'batch, 'rows> {
     /// Actual borrowed suffix; the fit cannot outlive it or its parent/rows.
     suffix: &'fit ConditionedSuffix<'batch, 'rows>,
@@ -734,6 +759,12 @@ pub struct ConditionedFit<'fit, 'batch, 'rows> {
     frequency_ratio: ConditionedRateRatio,
     /// Enclosed inverse-divisor weighted seconds-squared residual sum.
     weighted_seconds_squared: ConditionedWeightedSecondsSquared,
+    /// The three pass-one and pass-two estimates used for this line.
+    total_weight: StagedEstimate,
+    /// Weighted normalized time relative to the original newest reference.
+    reference_mean: StagedEstimate,
+    /// Weighted centered sum of squares in normalized time.
+    centered_time_square: StagedEstimate,
 }
 
 impl fmt::Debug for ConditionedFit<'_, '_, '_> {
@@ -803,6 +834,46 @@ impl<'fit, 'batch, 'rows> ConditionedFit<'fit, 'batch, 'rows> {
     pub const fn weighted_seconds_squared(&self) -> ConditionedWeightedSecondsSquared {
         self.weighted_seconds_squared
     }
+
+    /// Divide this fit's lifted weighted SSE by its fitted count minus two.
+    ///
+    /// The intercept and rate consume two degrees of freedom. The divisor
+    /// excludes earlier rows even though their distances informed the weights.
+    /// Use one binary64 division after lifting and enclose the original target
+    /// separately. No refit, reweighting, history mutation or clock effect.
+    /// # Errors
+    /// Reject an inconsistent private fit or a failed arithmetic operation,
+    /// including a positive quotient rounded to zero. The fit stays usable.
+    pub fn residual_scale(
+        &self,
+    ) -> Result<ConditionedResidualScale<'_, 'fit, 'batch, 'rows>, ConditionedFitError> {
+        use ConditionedFitOperation::{Divide, Publish, Seed};
+
+        let count: usize = self.suffix.sample_count();
+        let degrees: usize = count
+            .checked_sub(2)
+            .filter(|&value| value > 0 && count <= MAX_ROWS)
+            .ok_or(ConditionedFitError::OutputInvariant)?;
+        let divisor: f64 =
+            f64::from(u8::try_from(degrees).map_err(|_| ConditionedFitError::OutputInvariant)?);
+        let sse: ScalarEnclosure = self.weighted_seconds_squared.enclosed;
+        if sse.lower() < 0.0 {
+            return Err(ConditionedFitError::OutputInvariant);
+        }
+        let context: ArithmeticContext =
+            ArithmeticContext::aggregate(ConditionedFitStage::ResidualScale);
+        let point: f64 = context.apply(Divide, point_div_positive(sse.value(), divisor))?;
+        let numerator: Interval = context.apply(Seed, sse.hull())?;
+        let denominator: Interval = context.apply(Seed, Interval::exact(divisor))?;
+        let target: Interval = context.apply(Divide, numerator.div_positive(denominator))?;
+        let enclosed: ScalarEnclosure =
+            context.apply(Publish, ScalarEnclosure::new(point, target))?;
+        Ok(ConditionedResidualScale {
+            fit: self,
+            degrees,
+            enclosed,
+        })
+    }
 }
 
 /// Fixed permitted diagnostic context for one actual numerical operation.
@@ -828,9 +899,10 @@ impl ArithmeticContext {
         suffix: &ConditionedSuffix<'_, '_>,
         local_index: usize,
     ) -> Result<Self, ConditionedFitError> {
-        let index = suffix
+        let index: usize = suffix
             .view
             .original_index(local_index)
+            .and_then(|current: usize| suffix.parent().retained_prefix().checked_add(current))
             .ok_or(ConditionedFitError::OutputInvariant)?;
         Ok(Self {
             stage,
@@ -1125,6 +1197,33 @@ fn prepare_coefficients(
     Ok((intercept, rate))
 }
 
+/// Compute one unweighted normalized residual for SSE or runs without reassociation.
+/// # Errors
+/// Refuse invalid coefficients or a failed primitive at the supplied original row.
+fn residual_point(
+    context: ArithmeticContext,
+    point: &PreparedConditionedPoint<'_>,
+    intercept: f64,
+    rate: f64,
+) -> Result<f64, ConditionedFitError> {
+    decision_residual(context, DecisionPoint::current(point), intercept, rate)
+}
+
+/// Evaluate the original pass-five expression for either part of the same chart.
+/// # Errors
+/// Preserve the first failed primitive at its combined decision row.
+fn decision_residual(
+    context: ArithmeticContext,
+    point: DecisionPoint,
+    intercept: f64,
+    rate: f64,
+) -> Result<f64, ConditionedFitError> {
+    use ConditionedFitOperation::{Multiply, Subtract};
+    let difference: f64 = context.apply(Subtract, point_sub(point.phase(), intercept))?;
+    let prediction: f64 = context.apply(Multiply, point_mul(rate, point.reference()))?;
+    context.apply(Subtract, point_sub(difference, prediction))
+}
+
 /// Complete pass five with the frozen point order and original-target SSE chain.
 /// # Errors
 /// Refuse genuine residual/product/reduction underflow, overflow or enclosure loss.
@@ -1148,15 +1247,7 @@ fn prepare_residual_sum(
     {
         let context = ArithmeticContext::row(ConditionedFitStage::ResidualSum, suffix, local)?;
         let point = retained_point(suffix, local)?;
-        let phase_difference = context.apply(
-            Subtract,
-            point_sub(point.normalized_phase(), intercept.point),
-        )?;
-        let prediction = context.apply(
-            Multiply,
-            point_mul(rate.point, point.normalized_reference()),
-        )?;
-        let residual = context.apply(Subtract, point_sub(phase_difference, prediction))?;
+        let residual: f64 = residual_point(context, point, intercept.point, rate.point)?;
         let weighted_residual = context.apply(Multiply, point_mul(saved.reciprocal, residual))?;
         let contribution = context.apply(Multiply, point_mul(weighted_residual, residual))?;
         sum.point = context.apply(Add, point_add(sum.point, contribution))?;
@@ -1180,6 +1271,10 @@ enum LiftRole {
     Rate,
     /// Weighted seconds squared use twice the original phase scale.
     Sse,
+    /// Original normalized time mean to relative seconds.
+    MeanTime,
+    /// Centered weighted geometry to weighted seconds squared.
+    CenteredTimeSquare,
 }
 
 impl LiftRole {
@@ -1189,6 +1284,8 @@ impl LiftRole {
             Self::Phase => (-62, 66),
             Self::Rate => (-97, 95),
             Self::Sse => (-124, 132),
+            Self::MeanTime => (-29, 35),
+            Self::CenteredTimeSquare => (-58, 70),
         }
     }
 
@@ -1198,6 +1295,8 @@ impl LiftRole {
             Self::Phase => ConditionedFitStage::PhaseLifting,
             Self::Rate => ConditionedFitStage::RateLifting,
             Self::Sse => ConditionedFitStage::SseLifting,
+            Self::MeanTime => ConditionedFitStage::PhaseStandardError,
+            Self::CenteredTimeSquare => ConditionedFitStage::RateStandardError,
         }
     }
 }
@@ -1231,6 +1330,16 @@ fn lift_power_rule(power: &(LiftRole, i32), (): &()) -> garde::Result {
     }
 }
 
+/// Project an invalid chart exponent without exposing the chart or its rows.
+const fn time_exponent_error(role: LiftRole) -> ConditionedFitError {
+    ConditionedFitError::Arithmetic {
+        stage: role.stage(),
+        index: None,
+        operation: ConditionedFitOperation::PowerOfTwo,
+        issue: ConditionedFitIssue::TimeExponent,
+    }
+}
+
 /// Encode an admitted normal exact power of two without floating exponentiation.
 /// # Errors
 /// Refuse raw exponent/range or checked-integer contradictions before lifting.
@@ -1241,6 +1350,8 @@ fn lifting_factor(role: LiftRole, exponent: i32) -> Result<f64, ConditionedFitEr
     candidate.validate().map_err(|_| {
         if valid_lift_power(candidate.power) {
             ConditionedFitError::ValidationInvariant
+        } else if matches!(role, LiftRole::CenteredTimeSquare | LiftRole::MeanTime) {
+            time_exponent_error(role)
         } else {
             ConditionedFitError::OutputInvariant
         }
@@ -1367,8 +1478,934 @@ pub fn fit_conditioned_suffix<'fit, 'batch, 'rows>(
         phase_correction_seconds,
         frequency_ratio,
         weighted_seconds_squared,
+        total_weight: prepared.total_weight,
+        reference_mean: prepared.reference_mean,
+        centered_time_square: prepared.geometry,
     })
 }
+
+/// Weighted residual scale in seconds squared, bound to one completed fit.
+///
+/// The enclosure covers arithmetic and coordinate conversion only. It carries
+/// no physical uncertainty or statistical confidence claim. In particular,
+/// this is the scale before the extra population-to-weight normalization.
+///
+/// The fit cannot be dropped or replaced while the result is in use.
+/// ```compile_fail,E0451
+/// use time_core::ConditionedResidualScale;
+/// fn construct(base: ConditionedResidualScale<'_, '_, '_, '_>) {
+///     let _ = ConditionedResidualScale { ..base };
+/// }
+/// ```
+///
+/// ```compile_fail,E0277
+/// use time_core::ConditionedResidualScale;
+/// let _: ConditionedResidualScale<'_, '_, '_, '_> = Default::default();
+/// ```
+///
+/// ```compile_fail,E0616
+/// use time_core::{ConditionedFit, ConditionedResidualScale};
+/// fn reattach<'a, 'f, 'b, 'r>(scale: &mut ConditionedResidualScale<'a, 'f, 'b, 'r>,
+///     other: &'a ConditionedFit<'f, 'b, 'r>) {
+///     scale.fit = other;
+/// }
+/// ```
+///
+/// ```compile_fail,E0515
+/// use time_core::{ConditionedFit, ConditionedFitError, ConditionedResidualScale};
+/// fn detach<'a, 'b, 'r>(fit: ConditionedFit<'a, 'b, 'r>)
+///     -> Result<ConditionedResidualScale<'a, 'a, 'b, 'r>, ConditionedFitError> {
+///     fit.residual_scale()
+/// }
+/// ```
+/// ```compile_fail,E0616
+/// use time_core::ConditionedResidualScale;
+/// fn substitute(scale: &mut ConditionedResidualScale<'_, '_, '_, '_>) {
+///     scale.degrees = 1;
+/// }
+/// ```
+/// ```compile_fail,E0308
+/// use time_core::{ConditionedResidualScale, ConditionedWeightedSecondsSquared};
+/// fn sum(scale: ConditionedResidualScale<'_, '_, '_, '_>) -> ConditionedWeightedSecondsSquared {
+///     scale
+/// }
+/// ```
+#[must_use = "inspect the residual scale or use it to estimate coefficient errors"]
+pub struct ConditionedResidualScale<'view, 'fit, 'batch, 'rows> {
+    /// The sole owner of both the lifted residual and its fitted population.
+    fit: &'view ConditionedFit<'fit, 'batch, 'rows>,
+    /// Exact positive denominator used in the division.
+    degrees: usize,
+    /// Freshly checked weighted quotient and absolute arithmetic bounds.
+    enclosed: ScalarEnclosure,
+}
+
+impl fmt::Debug for ConditionedResidualScale<'_, '_, '_, '_> {
+    /// Redact the fit, population and arithmetic. Propagate only sink failure.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ConditionedResidualScale { .. }")
+    }
+}
+
+impl<'view, 'fit, 'batch, 'rows> ConditionedResidualScale<'view, 'fit, 'batch, 'rows> {
+    /// Borrow the original fit without copying its population or re-evaluating it.
+    #[must_use]
+    pub const fn fit(&self) -> &'view ConditionedFit<'fit, 'batch, 'rows> {
+        self.fit
+    }
+
+    /// Return the actual residual degrees of freedom, from one through 62.
+    #[must_use]
+    pub const fn degrees_of_freedom(&self) -> usize {
+        self.degrees
+    }
+
+    /// Return the separately rounded scale in weighted seconds squared.
+    #[must_use]
+    pub const fn value(&self) -> f64 {
+        self.enclosed.value()
+    }
+
+    /// Return the nonnegative lower endpoint in weighted seconds squared.
+    #[must_use]
+    pub const fn lower(&self) -> f64 {
+        self.enclosed.lower()
+    }
+
+    /// Return the finite upper endpoint in weighted seconds squared.
+    #[must_use]
+    pub const fn upper(&self) -> f64 {
+        self.enclosed.upper()
+    }
+
+    /// Return the outward absolute arithmetic error in weighted seconds squared.
+    #[must_use]
+    pub const fn absolute_error(&self) -> f64 {
+        self.enclosed.absolute_error()
+    }
+
+    /// Compute both coefficient standard errors from this scale and its line.
+    ///
+    /// The weight sum, weighted mean and centered sum come from the same
+    /// chronological passes as the fitted coefficients. The phase statistic
+    /// is relative to the newest reference. These are numerical diagnostics
+    /// without a confidence, clock or physical-accuracy claim. Work and
+    /// storage are constant. No observation is revisited or changed.
+    /// # Errors
+    /// Refuse unsupported lifts, lost point products or quotients, or any
+    /// failure to enclose both original targets. No partial result escapes.
+    /// This scale and its original fit remain usable on every path.
+    pub fn standard_errors(
+        &self,
+    ) -> Result<ConditionedStandardErrors<'_, 'view, 'fit, 'batch, 'rows>, ConditionedFitError>
+    {
+        let exponent: i32 = self.fit.suffix.parent().time_scale_exponent();
+        let rate: ConditionedRateStandardError = self.rate_error(exponent)?;
+        let phase: ConditionedPhaseStandardError = self.phase_error(exponent, rate)?;
+        Ok(ConditionedStandardErrors {
+            scale: self,
+            rate,
+            phase,
+        })
+    }
+
+    /// Divide the lifted scale by the physical centered sum before rooting.
+    /// # Errors
+    /// Reject a failed lift, missing denominator margin or arithmetic failure.
+    fn rate_error(
+        &self,
+        exponent: i32,
+    ) -> Result<ConditionedRateStandardError, ConditionedFitError> {
+        use ConditionedFitOperation::{Divide, Seed};
+
+        let context: ArithmeticContext =
+            ArithmeticContext::aggregate(ConditionedFitStage::RateStandardError);
+        let doubled: i32 = exponent
+            .checked_mul(2)
+            .ok_or_else(|| time_exponent_error(LiftRole::CenteredTimeSquare))?;
+        let centered: ScalarEnclosure = lift_estimate(
+            self.fit.centered_time_square,
+            LiftRole::CenteredTimeSquare,
+            doubled,
+        )?;
+        let variance: f64 =
+            context.apply(Divide, point_div_positive(self.value(), centered.value()))?;
+        let scale: Interval = context.apply(Seed, self.enclosed.hull())?;
+        let geometry: Interval = context.apply(Seed, centered.hull())?;
+        let target: Interval = context.apply(Divide, scale.div_positive(geometry))?;
+        let enclosed: ScalarEnclosure = context.publish_root(variance, target)?;
+        Ok(ConditionedRateStandardError { enclosed })
+    }
+
+    /// Combine the weight-normalized scale and squared mean-times-rate error.
+    /// The caller supplies the just-completed rate on this same scale.
+    /// # Errors
+    /// Preserve the first failed mean lift, product, base term, sum or root.
+    fn phase_error(
+        &self,
+        exponent: i32,
+        rate: ConditionedRateStandardError,
+    ) -> Result<ConditionedPhaseStandardError, ConditionedFitError> {
+        use ConditionedFitOperation::{Add, Divide, Multiply, Seed, Square};
+
+        let context: ArithmeticContext =
+            ArithmeticContext::aggregate(ConditionedFitStage::PhaseStandardError);
+        let mean: ScalarEnclosure =
+            lift_estimate(self.fit.reference_mean, LiftRole::MeanTime, exponent)?;
+        let product: f64 = context.apply(Multiply, point_mul(mean.value(), rate.value()))?;
+        let square: f64 = context.apply(Multiply, point_mul(product, product))?;
+        let weight: StagedEstimate = self.fit.total_weight;
+        let base: f64 = context.apply(Divide, point_div_positive(self.value(), weight.point))?;
+        let variance: f64 = context.apply(Add, point_add(base, square))?;
+
+        let mean_target: Interval = context.apply(Seed, mean.hull())?;
+        let rate_target: Interval = context.apply(Seed, rate.enclosed.hull())?;
+        let product_target: Interval = context.apply(Multiply, mean_target.mul(rate_target))?;
+        let square_target: Interval = context.apply(Square, product_target.square())?;
+        let scale: Interval = context.apply(Seed, self.enclosed.hull())?;
+        let base_target: Interval = context.apply(Divide, scale.div_positive(weight.target))?;
+        let target: Interval = context.apply(Add, base_target.add(square_target))?;
+        let enclosed: ScalarEnclosure = context.publish_root(variance, target)?;
+        Ok(ConditionedPhaseStandardError { enclosed })
+    }
+}
+
+impl ArithmeticContext {
+    /// Publish a rounded standard error with the original variance's root bounds.
+    /// # Errors
+    /// Attribute invalid operands and failed enclosures to the actual coefficient.
+    fn publish_root(
+        self,
+        variance: f64,
+        target: Interval,
+    ) -> Result<ScalarEnclosure, ConditionedFitError> {
+        use ConditionedFitOperation::{Publish, SquareRoot};
+
+        let point: f64 = self.apply(SquareRoot, point_sqrt(variance))?;
+        let roots: Interval = self.apply(SquareRoot, target.sqrt())?;
+        self.apply(Publish, ScalarEnclosure::new(point, roots))
+    }
+}
+
+/// Coefficient statistics borrowing the exact scale used for both results.
+///
+/// The two values and their association cannot be constructed independently.
+/// ```compile_fail,E0451
+/// use time_core::ConditionedStandardErrors;
+/// fn forge(base: ConditionedStandardErrors<'_, '_, '_, '_, '_>) {
+///     let _ = ConditionedStandardErrors { ..base };
+/// }
+/// ```
+///
+/// ```compile_fail,E0616
+/// use time_core::{ConditionedResidualScale, ConditionedStandardErrors};
+/// fn attach<'a, 'b, 'c, 'd, 'e>(
+///     mut pair: ConditionedStandardErrors<'a, 'b, 'c, 'd, 'e>,
+///     other: &'a ConditionedResidualScale<'b, 'c, 'd, 'e>,
+/// ) {
+///     pair.scale = other;
+/// }
+/// ```
+///
+/// ```compile_fail,E0515
+/// use time_core::{ConditionedFitError, ConditionedResidualScale, ConditionedStandardErrors};
+/// fn detach<'a, 'b, 'c, 'd>(scale: ConditionedResidualScale<'a, 'b, 'c, 'd>)
+///     -> Result<ConditionedStandardErrors<'a, 'a, 'b, 'c, 'd>, ConditionedFitError>
+/// {
+///     scale.standard_errors()
+/// }
+/// ```
+///
+/// ```compile_fail
+/// #![deny(unused_must_use)]
+/// use time_core::{ConditionedFitError, ConditionedResidualScale};
+/// fn discard(scale: &ConditionedResidualScale<'_, '_, '_, '_>) -> Result<(), ConditionedFitError> {
+///     scale.standard_errors()?;
+///     Ok(())
+/// }
+/// ```
+///
+/// ```compile_fail,E0308
+/// use time_core::{ConditionedPhaseStandardError, ConditionedRateStandardError};
+/// fn swap(rate: ConditionedRateStandardError) -> ConditionedPhaseStandardError {
+///     rate
+/// }
+/// ```
+#[must_use = "inspect both coefficient errors on the original fitted scale"]
+pub struct ConditionedStandardErrors<'scale, 'view, 'fit, 'batch, 'rows> {
+    /// Immutable producer and its original fit.
+    scale: &'scale ConditionedResidualScale<'view, 'fit, 'batch, 'rows>,
+    /// Nonnegative slope statistic in seconds per second.
+    rate: ConditionedRateStandardError,
+    /// Nonnegative intercept statistic in seconds.
+    phase: ConditionedPhaseStandardError,
+}
+
+impl fmt::Debug for ConditionedStandardErrors<'_, '_, '_, '_, '_> {
+    /// Redact both statistics and all source fields. Preserve sink failure.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ConditionedStandardErrors { .. }")
+    }
+}
+
+impl<'scale, 'view, 'fit, 'batch, 'rows>
+    ConditionedStandardErrors<'scale, 'view, 'fit, 'batch, 'rows>
+{
+    /// Return the actual borrowed residual scale, preserving the original fit.
+    #[must_use]
+    pub const fn scale(&self) -> &'scale ConditionedResidualScale<'view, 'fit, 'batch, 'rows> {
+        self.scale
+    }
+
+    /// Return the checked slope standard error in seconds per second.
+    pub const fn rate(&self) -> ConditionedRateStandardError {
+        self.rate
+    }
+
+    /// Return the checked intercept standard error at the newest row in seconds.
+    pub const fn phase(&self) -> ConditionedPhaseStandardError {
+        self.phase
+    }
+}
+
+/// Nonnegative slope standard error in seconds per second, with arithmetic bounds.
+///
+/// ```compile_fail,E0451
+/// use time_core::ConditionedRateStandardError;
+/// fn forge(base: ConditionedRateStandardError) {
+///     let _ = ConditionedRateStandardError { ..base };
+/// }
+/// ```
+#[derive(Clone, Copy)]
+#[must_use = "inspect the rate standard error in seconds per second"]
+pub struct ConditionedRateStandardError {
+    /// Admitted square root and its original-target bounds.
+    enclosed: ScalarEnclosure,
+}
+
+impl fmt::Debug for ConditionedRateStandardError {
+    /// Preserve formatter failures without disclosing the statistic.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ConditionedRateStandardError { .. }")
+    }
+}
+
+impl ConditionedRateStandardError {
+    /// Return the rounded estimate in seconds per second.
+    #[must_use]
+    pub const fn value(self) -> f64 {
+        self.enclosed.value()
+    }
+
+    /// Return the closed lower endpoint in seconds per second.
+    #[must_use]
+    pub const fn lower(self) -> f64 {
+        self.enclosed.lower()
+    }
+
+    /// Return the closed upper endpoint in seconds per second.
+    #[must_use]
+    pub const fn upper(self) -> f64 {
+        self.enclosed.upper()
+    }
+
+    /// Return the outward arithmetic-error bound in seconds per second.
+    #[must_use]
+    pub const fn absolute_error(self) -> f64 {
+        self.enclosed.absolute_error()
+    }
+}
+
+/// Nonnegative intercept standard error in seconds, with arithmetic bounds.
+///
+/// ```compile_fail,E0451
+/// use time_core::ConditionedPhaseStandardError;
+/// fn forge(base: ConditionedPhaseStandardError) {
+///     let _ = ConditionedPhaseStandardError { ..base };
+/// }
+/// ```
+#[derive(Clone, Copy)]
+#[must_use = "inspect the phase standard error in seconds"]
+pub struct ConditionedPhaseStandardError {
+    /// Admitted square root and its original-target bounds.
+    enclosed: ScalarEnclosure,
+}
+
+impl fmt::Debug for ConditionedPhaseStandardError {
+    /// Preserve formatter failures without disclosing the statistic.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ConditionedPhaseStandardError { .. }")
+    }
+}
+
+impl ConditionedPhaseStandardError {
+    /// Return the rounded estimate in seconds.
+    #[must_use]
+    pub const fn value(self) -> f64 {
+        self.enclosed.value()
+    }
+
+    /// Return the closed lower endpoint in seconds.
+    #[must_use]
+    pub const fn lower(self) -> f64 {
+        self.enclosed.lower()
+    }
+
+    /// Return the closed upper endpoint in seconds.
+    #[must_use]
+    pub const fn upper(self) -> f64 {
+        self.enclosed.upper()
+    }
+
+    /// Return the outward arithmetic-error bound in seconds.
+    #[must_use]
+    pub const fn absolute_error(self) -> f64 {
+        self.enclosed.absolute_error()
+    }
+}
+
+/// Residual sign runs for one completed conditioned fit.
+///
+/// The longer window is used only for the threshold comparison. A failed
+/// comparison still returns both counts and never selects a different fit.
+///
+/// ```compile_fail,E0451
+/// use time_core::ConditionedResidualRuns;
+/// fn forge(base: ConditionedResidualRuns<'_, '_, '_, '_>) {
+///     let _ = ConditionedResidualRuns { ..base };
+/// }
+/// ```
+///
+/// ```compile_fail,E0616
+/// use time_core::{ConditionedFit, ConditionedResidualRuns};
+/// fn rebind<'a, 'b, 'c, 'd>(
+///     mut report: ConditionedResidualRuns<'a, 'b, 'c, 'd>,
+///     other: &'a ConditionedFit<'b, 'c, 'd>,
+/// ) {
+///     report.fit = other;
+/// }
+/// ```
+///
+/// ```compile_fail,E0515
+/// use time_core::{ConditionedFit, ConditionedFitError, ConditionedResidualRuns};
+/// fn detach<'a, 'b, 'c>(fit: ConditionedFit<'a, 'b, 'c>)
+///     -> Result<ConditionedResidualRuns<'a, 'a, 'b, 'c>, ConditionedFitError>
+/// {
+///     fit.residual_runs()
+/// }
+/// ```
+///
+/// ```compile_fail
+/// #![deny(unused_must_use)]
+/// use time_core::{ConditionedFit, ConditionedFitError};
+/// fn discard(fit: &ConditionedFit<'_, '_, '_>) -> Result<(), ConditionedFitError> {
+///     fit.residual_runs()?;
+///     Ok(())
+/// }
+/// ```
+#[must_use = "inspect the decision and fitted runs on the original conditioned fit"]
+pub struct ConditionedResidualRuns<'view, 'fit, 'batch, 'rows> {
+    /// The sole producer of the coefficients and coordinate chart.
+    fit: &'view ConditionedFit<'fit, 'batch, 'rows>,
+    /// Original parent index of the earliest decision residual.
+    decision_start: usize,
+    /// Number of residuals actually compared against the threshold.
+    decision_count: usize,
+    /// Strict-sign runs over the extended decision window.
+    decision_runs: usize,
+    /// Separate recount over only the fitted suffix.
+    fitted_runs: usize,
+    /// Table entry for the decision length.
+    critical_runs: usize,
+}
+
+impl fmt::Debug for ConditionedResidualRuns<'_, '_, '_, '_> {
+    /// Redact counts, statistics and rows. Propagate sink failure.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ConditionedResidualRuns { .. }")
+    }
+}
+
+impl<'view, 'fit, 'batch, 'rows> ConditionedResidualRuns<'view, 'fit, 'batch, 'rows> {
+    /// Borrow the original fit without altering its row or scale ownership.
+    #[must_use]
+    pub const fn fit(&self) -> &'view ConditionedFit<'fit, 'batch, 'rows> {
+        self.fit
+    }
+
+    /// First included parent index, possibly earlier than the fitted suffix.
+    #[must_use]
+    pub const fn decision_start(&self) -> usize {
+        self.decision_start
+    }
+
+    /// Number of compared points, at most twice the fitted population.
+    #[must_use]
+    pub const fn decision_count(&self) -> usize {
+        self.decision_count
+    }
+
+    /// Run count over the complete decision window, including earlier points.
+    #[must_use]
+    pub const fn decision_runs(&self) -> usize {
+        self.decision_runs
+    }
+
+    /// Run count over exactly the observations that produced the fitted line.
+    #[must_use]
+    pub const fn fitted_runs(&self) -> usize {
+        self.fitted_runs
+    }
+
+    /// Critical value indexed by the complete decision window length.
+    #[must_use]
+    pub const fn critical_runs(&self) -> usize {
+        self.critical_runs
+    }
+
+    /// True only above the critical value. No minimum fallback or admission.
+    #[must_use]
+    pub const fn passes(&self) -> bool {
+        self.decision_runs > self.critical_runs
+    }
+}
+
+impl<'fit, 'batch, 'rows> ConditionedFit<'fit, 'batch, 'rows> {
+    /// Count sign runs using this fit's normalized point coefficients.
+    ///
+    /// Replay the unweighted pass-five expression on the last `min(total, 2k)`
+    /// decision rows including any prefix, with `k` fitted rows. Only two adjacent
+    /// strictly positive or two strictly negative values continue a run.
+    /// Count the fitted part independently. The computed signs make no claim
+    /// about the exact residuals inside the original arithmetic bounds.
+    ///
+    /// Uses at most 64 scratch values. No refit, history update or clock effect.
+    /// # Errors
+    /// Return the first checked point error with its original parent index,
+    /// or a range invariant error, without changing the fit or its parent.
+    pub fn residual_runs(
+        &self,
+    ) -> Result<ConditionedResidualRuns<'_, 'fit, 'batch, 'rows>, ConditionedFitError> {
+        let parent: &PreparedConditionedBatch<'rows> = self.suffix.parent();
+        let fitted: usize = self.suffix.sample_count();
+        let total: usize = parent.decision_rows().len();
+        let count: usize = fitted
+            .checked_mul(2)
+            .ok_or(ConditionedFitError::OutputInvariant)?
+            .min(total);
+        let start: usize = total
+            .checked_sub(count)
+            .ok_or(ConditionedFitError::OutputInvariant)?;
+        let mut scratch: [f64; MAX_ROWS] = [0.0; MAX_ROWS];
+        let window: &mut [f64] = scratch
+            .get_mut(..count)
+            .ok_or(ConditionedFitError::OutputInvariant)?;
+        for (index, slot) in (start..total).zip(window.iter_mut()) {
+            let point: DecisionPoint = parent
+                .decision_point(index)
+                .ok_or(ConditionedFitError::OutputInvariant)?;
+            let context: ArithmeticContext = ArithmeticContext {
+                stage: ConditionedFitStage::ResidualRuns,
+                index: Some(index),
+            };
+            *slot = decision_residual(
+                context,
+                point,
+                self.normalized_intercept.value(),
+                self.normalized_rate.value(),
+            )?;
+        }
+        let offset: usize = count
+            .checked_sub(fitted)
+            .ok_or(ConditionedFitError::OutputInvariant)?;
+        let retained: &[f64] = window
+            .get(offset..)
+            .ok_or(ConditionedFitError::OutputInvariant)?;
+        Ok(ConditionedResidualRuns {
+            fit: self,
+            decision_start: start,
+            decision_count: count,
+            decision_runs: crate::regression::count_runs(window)
+                .ok_or(ConditionedFitError::OutputInvariant)?,
+            fitted_runs: crate::regression::count_runs(retained)
+                .ok_or(ConditionedFitError::OutputInvariant)?,
+            critical_runs: crate::regression::critical_runs(count)
+                .ok_or(ConditionedFitError::OutputInvariant)?,
+        })
+    }
+}
+
+/// Why a search over the current observations stopped. Neither outcome prunes history.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ConditionedSelectionStop {
+    /// The decision count exceeded its threshold, possibly at the minimum.
+    RunsPassed,
+    /// The count did not pass and dropping another row would cross the floor.
+    MinimumFallback,
+}
+
+/// A refused search publishes no partial candidate and preserves its original batch.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ConditionedSelectionError {
+    /// The effective floor was outside three through the current population.
+    InvalidMinimum,
+    /// The first failed candidate, without retrying a shorter suffix.
+    Candidate {
+        /// Absolute index of the oldest attempted fitted row, including any prefix.
+        start: usize,
+        /// Original cause. A decision residual can precede the fitted start.
+        source: ConditionedFitError,
+    },
+    /// The range validator or bounded traversal contradicted its contract.
+    Invariant,
+}
+
+impl fmt::Display for ConditionedSelectionError {
+    /// Emit the original candidate start. The typed cause stays in the error chain.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidMinimum => formatter.write_str("invalid conditioned selection minimum"),
+            Self::Candidate { start, .. } => {
+                write!(formatter, "conditioned suffix {start} failed")
+            }
+            Self::Invariant => formatter.write_str("conditioned selection invariant failed"),
+        }
+    }
+}
+
+impl std::error::Error for ConditionedSelectionError {
+    /// Preserve the original fit diagnosis without exposing rows or coefficients.
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Candidate { source, .. } => Some(source),
+            Self::InvalidMinimum | Self::Invariant => None,
+        }
+    }
+}
+
+/// One terminal line on the original batch, with its own checked statistics.
+///
+/// The suffix retains the exact newest phase anchor through its parent.
+/// Phase correction stays separate from that anchor. The coefficient errors
+/// describe a numerical model and convey no source or clock authority.
+///
+/// ```compile_fail,E0451
+/// use time_core::ConditionedSelection;
+/// fn forge(base: ConditionedSelection<'_, '_>) {
+///     let _ = ConditionedSelection { ..base };
+/// }
+/// ```
+///
+/// ```compile_fail,E0616
+/// use time_core::{ConditionedSelection, ConditionedSuffix};
+/// fn replace<'a, 'b>(mut report: ConditionedSelection<'a, 'b>, other: ConditionedSuffix<'a, 'b>) {
+///     report.suffix = other;
+/// }
+/// ```
+///
+/// ```compile_fail,E0515
+/// use time_core::{ConditionedSelection, ConditionedSelectionError, PreparedConditionedBatch};
+/// fn detach<'a>(parent: PreparedConditionedBatch<'a>)
+///     -> Result<ConditionedSelection<'a, 'a>, ConditionedSelectionError>
+/// {
+///     parent.select_suffix(3)
+/// }
+/// ```
+///
+/// ```compile_fail
+/// #![deny(unused_must_use)]
+/// use time_core::{ConditionedSelectionError, PreparedConditionedBatch};
+/// fn ignore(parent: &PreparedConditionedBatch<'_>) -> Result<(), ConditionedSelectionError> {
+///     parent.select_suffix(3)?;
+///     Ok(())
+/// }
+/// ```
+#[must_use = "inspect the terminal suffix, stop reason and statistics together"]
+pub struct ConditionedSelection<'batch, 'rows> {
+    /// The terminal range on the same immutable parent throughout the search.
+    suffix: ConditionedSuffix<'batch, 'rows>,
+    /// Combined index of the oldest fitted row in the original decision input.
+    start: usize,
+    /// Explicit effective pruning floor for this search.
+    minimum: usize,
+    /// Outcome of the last comparison.
+    stop: ConditionedSelectionStop,
+    /// Absolute index of the first decision residual.
+    decision_start: usize,
+    /// Number of compared residuals.
+    decision_count: usize,
+    /// Runs on the extended decision window.
+    decision_runs: usize,
+    /// Runs on the fitted rows alone.
+    fitted_runs: usize,
+    /// Pinned value for the decision length.
+    critical_runs: usize,
+    /// Number of fitted observations less the two model coefficients.
+    degrees_of_freedom: usize,
+    /// Fitted correction relative to the parent's newest phase.
+    phase: ConditionedPhaseSeconds,
+    /// Fitted change in phase per second.
+    rate: ConditionedRateRatio,
+    /// Weighted squared residuals from the fitted rows alone.
+    sse: ConditionedWeightedSecondsSquared,
+    /// Standard error of the fitted correction.
+    phase_error: ConditionedPhaseStandardError,
+    /// Standard error of the fitted rate.
+    rate_error: ConditionedRateStandardError,
+}
+
+impl fmt::Debug for ConditionedSelection<'_, '_> {
+    /// Keep row, policy and numeric data out of diagnostics. Propagate sink failure.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ConditionedSelection { .. }")
+    }
+}
+
+impl<'batch, 'rows> ConditionedSelection<'batch, 'rows> {
+    /// Borrow the selected suffix with its original observations and weights.
+    #[must_use]
+    pub const fn suffix(&self) -> &ConditionedSuffix<'batch, 'rows> {
+        &self.suffix
+    }
+
+    /// Fitted start in the original combined decision rows, including any prefix.
+    #[must_use]
+    pub const fn start(&self) -> usize {
+        self.start
+    }
+
+    /// Effective minimum supplied for this search.
+    #[must_use]
+    pub const fn minimum(&self) -> usize {
+        self.minimum
+    }
+
+    /// Strict pass or fallback after exhausting the permitted starts.
+    #[must_use]
+    pub const fn stop(&self) -> ConditionedSelectionStop {
+        self.stop
+    }
+
+    /// First parent index evaluated by the terminal run test.
+    #[must_use]
+    pub const fn decision_start(&self) -> usize {
+        self.decision_start
+    }
+
+    /// Length of the terminal decision window.
+    #[must_use]
+    pub const fn decision_count(&self) -> usize {
+        self.decision_count
+    }
+
+    /// Runs used in the terminal comparison.
+    #[must_use]
+    pub const fn decision_runs(&self) -> usize {
+        self.decision_runs
+    }
+
+    /// Runs counted on the selected suffix alone.
+    #[must_use]
+    pub const fn fitted_runs(&self) -> usize {
+        self.fitted_runs
+    }
+
+    /// Critical value for the complete decision window.
+    #[must_use]
+    pub const fn critical_runs(&self) -> usize {
+        self.critical_runs
+    }
+
+    /// Fitted count less two, as used for the terminal residual scale.
+    #[must_use]
+    pub const fn degrees_of_freedom(&self) -> usize {
+        self.degrees_of_freedom
+    }
+
+    /// Enclosed fitted correction to the separate newest phase anchor.
+    #[must_use]
+    pub const fn phase_correction_seconds(&self) -> ConditionedPhaseSeconds {
+        self.phase
+    }
+
+    /// Enclosed fitted phase change in seconds per second.
+    #[must_use]
+    pub const fn frequency_ratio(&self) -> ConditionedRateRatio {
+        self.rate
+    }
+
+    /// Enclosed weighted sum of squared residuals over the selected rows.
+    #[must_use]
+    pub const fn weighted_seconds_squared(&self) -> ConditionedWeightedSecondsSquared {
+        self.sse
+    }
+
+    /// Enclosed phase standard error on the terminal geometry.
+    pub const fn phase_standard_error(&self) -> ConditionedPhaseStandardError {
+        self.phase_error
+    }
+
+    /// Enclosed rate standard error on the terminal geometry.
+    pub const fn rate_standard_error(&self) -> ConditionedRateStandardError {
+        self.rate_error
+    }
+}
+
+/// Admit the effective floor against this batch before computing a suffix.
+#[derive(Validate)]
+struct SelectionMinimum {
+    /// Raw effective minimum paired with the immutable current population.
+    #[garde(custom(selection_minimum_rule))]
+    bounds: (usize, usize),
+}
+
+/// Only an actual fit of at least three observations can stop the search.
+fn valid_selection_minimum((minimum, count): (usize, usize)) -> bool {
+    (3..=MAX_ROWS).contains(&count) && (3..=count).contains(&minimum)
+}
+
+/// Apply the complete minimum predicate at mandatory validation.
+/// # Errors
+/// Reject an unavailable or invalid minimum with fixed diagnostic text.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "Garde custom rules borrow raw tuples and their unit context"
+)]
+fn selection_minimum_rule(bounds: &(usize, usize), (): &()) -> garde::Result {
+    if valid_selection_minimum(*bounds) {
+        Ok(())
+    } else {
+        Err(garde::Error::new("invalid conditioned selection minimum"))
+    }
+}
+
+/// Validate an explicit minimum against its own configured or current limit.
+/// # Errors
+/// Refuse an out-of-range floor or a contradiction of the shared predicate.
+fn check_minimum(minimum: usize, count: usize) -> Result<(), ConditionedSelectionError> {
+    let candidate: SelectionMinimum = SelectionMinimum {
+        bounds: (minimum, count),
+    };
+    candidate.validate().map_err(|_| {
+        if valid_selection_minimum(candidate.bounds) {
+            ConditionedSelectionError::Invariant
+        } else {
+            ConditionedSelectionError::InvalidMinimum
+        }
+    })?;
+    Ok(())
+}
+
+impl<'rows> PreparedConditionedBatch<'rows> {
+    /// Select with the history owner's configured minimum in three through 64.
+    /// Use all available current rows when the configured minimum exceeds their count.
+    /// Earlier decision rows contribute neither fitted terms nor minimum credit.
+    /// No input mutation, pruning or live history acceptance.
+    /// # Errors
+    /// Validate configuration before limiting it to the current count. Preserve
+    /// the first refusal with its original combined candidate and row indexes.
+    pub fn select_history_suffix(
+        &self,
+        configured_minimum: usize,
+    ) -> Result<ConditionedSelection<'_, 'rows>, ConditionedSelectionError> {
+        check_minimum(configured_minimum, MAX_ROWS)?;
+        self.select_suffix(configured_minimum.min(self.sample_count()))
+    }
+
+    /// Select a fitted suffix from one complete current population.
+    ///
+    /// Supply an effective minimum from three through the current count.
+    /// Configuration and warmup belong to the caller. Start with all current
+    /// observations, then advance by one only after an unmet run criterion
+    /// above the floor. A strict pass takes precedence at the floor.
+    ///
+    /// Each candidate uses the original scales, divisors and newest anchor.
+    /// At most 62 fits use fixed scratch, one at a time. Only the terminal fit
+    /// yields coefficient errors. The batch and all history remain unchanged.
+    /// # Errors
+    /// Reject an invalid floor before fitting. Preserve the first failed fit,
+    /// run calculation or terminal statistic with its absolute suffix start.
+    /// Refuse any internal inconsistency without publishing a partial line.
+    pub fn select_suffix(
+        &self,
+        minimum: usize,
+    ) -> Result<ConditionedSelection<'_, 'rows>, ConditionedSelectionError> {
+        let count: usize = self.sample_count();
+        check_minimum(minimum, count)?;
+        let last: usize = count
+            .checked_sub(minimum)
+            .ok_or(ConditionedSelectionError::Invariant)?;
+        for current in 0..=last {
+            let start: usize = self
+                .retained_prefix()
+                .checked_add(current)
+                .ok_or(ConditionedSelectionError::Invariant)?;
+            let outcome: Option<ConditionedSelection<'_, 'rows>> =
+                evaluate_suffix(self, current, minimum)
+                    .map_err(|source| ConditionedSelectionError::Candidate { start, source })?;
+            if let Some(selection) = outcome {
+                return Ok(selection);
+            }
+        }
+        Err(ConditionedSelectionError::Invariant)
+    }
+}
+
+/// Fit one admitted start. Continue only for a valid nonterminal line.
+/// Keep all outputs together until the same fit supplies both errors.
+/// # Errors
+/// Preserve the first original cause, including checked SSE and unit lifting
+/// on intermediate candidates. A short or below-floor suffix is inconsistent.
+fn evaluate_suffix<'batch, 'rows>(
+    parent: &'batch PreparedConditionedBatch<'rows>,
+    start: usize,
+    minimum: usize,
+) -> Result<Option<ConditionedSelection<'batch, 'rows>>, ConditionedFitError> {
+    let ConditionedSuffixOutcome::Ready(suffix): ConditionedSuffixOutcome<'batch, 'rows> =
+        prepare_conditioned_suffix(parent, start)?
+    else {
+        return Err(ConditionedFitError::OutputInvariant);
+    };
+    if !valid_selection_minimum((minimum, suffix.sample_count())) {
+        return Err(ConditionedFitError::OutputInvariant);
+    }
+    let fit: ConditionedFit<'_, '_, '_> = fit_conditioned_suffix(&suffix)?;
+    let runs: ConditionedResidualRuns<'_, '_, '_, '_> = fit.residual_runs()?;
+    let stop: ConditionedSelectionStop = if runs.passes() {
+        ConditionedSelectionStop::RunsPassed
+    } else if suffix.sample_count() == minimum {
+        ConditionedSelectionStop::MinimumFallback
+    } else {
+        return Ok(None);
+    };
+    let scale: ConditionedResidualScale<'_, '_, '_, '_> = fit.residual_scale()?;
+    let errors: ConditionedStandardErrors<'_, '_, '_, '_, '_> = scale.standard_errors()?;
+    let combined_start: usize = parent
+        .decision_rows()
+        .len()
+        .checked_sub(suffix.sample_count())
+        .ok_or(ConditionedFitError::OutputInvariant)?;
+    Ok(Some(ConditionedSelection {
+        start: combined_start,
+        minimum,
+        stop,
+        decision_start: runs.decision_start(),
+        decision_count: runs.decision_count(),
+        decision_runs: runs.decision_runs(),
+        fitted_runs: runs.fitted_runs(),
+        critical_runs: runs.critical_runs(),
+        degrees_of_freedom: scale.degrees_of_freedom(),
+        phase: fit.phase_correction_seconds(),
+        rate: fit.frequency_ratio(),
+        sse: fit.weighted_seconds_squared(),
+        phase_error: errors.phase(),
+        rate_error: errors.rate(),
+        suffix,
+    }))
+}
+
+/// Owned, staged publication of one successful numerical history append.
+pub(crate) mod history;
 
 /// Direct raw-validator, diagnostic and late-lifting controls supplement oracles.
 #[cfg(test)]

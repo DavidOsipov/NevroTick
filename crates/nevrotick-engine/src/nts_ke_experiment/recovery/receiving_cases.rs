@@ -331,10 +331,66 @@ fn receive_originals(
     admission: &'static ProcessAdmission,
     case: ReceivingCase<'_>,
 ) -> Result<(ManagedProtectedReport, OriginalJoinedFacts), Failure> {
-    receive_originals_with_replies(authority, admission, case, None)
+    receive_originals_with_replies(authority, admission, case, None, None)
 }
 
-/// Drive the same independent peer with optional exact sealed ordinary replies.
+/// Choose which genuine acceptance anchors the second controlled read.
+#[derive(Clone, Copy)]
+enum TerminalDelay {
+    /// Offset from the successor's own acceptance.
+    FromTerminal(Duration),
+    /// Offset from the earlier packet, independent of successor latency.
+    FromFirst(Duration),
+}
+
+/// An explicit historical declaration and optional acceptance-relative
+/// processing script for the actual ordinary joined receiver.
+struct QualityCase {
+    /// No default measurement profile is installed on other receiving cases.
+    profile: crate::ExperimentalProfile,
+    /// Independently selected delays for the first and terminal receipt.
+    delays: Option<(Duration, TerminalDelay)>,
+}
+
+/// Bind the modeled native captures and optional relative script to the
+/// genuine retired histories before projecting either receipt.
+/// # Errors
+/// Preserve clock range failure before the joined take.
+fn joined_context(
+    evidence: &ReceivingEvidence<'_>,
+    context: ManagedReceivingContext,
+    originals: &OriginalJoinedFacts,
+    delays: Option<(Duration, TerminalDelay)>,
+) -> Result<ManagedReceivingContext, RunFailed> {
+    let context: ManagedReceivingContext = match evidence {
+        ReceivingEvidence::Mapping(_) => context,
+        ReceivingEvidence::NativeOrder {
+            captures,
+            job_brackets,
+            ..
+        } => context.with_fixture_native_captures(&originals.histories, *captures, *job_brackets),
+    };
+    let Some((early, late)): Option<(Duration, TerminalDelay)> = delays else {
+        return Ok(context);
+    };
+    let at = |original: &ManagedProtectedHistory, delay: Duration| -> Result<Instant, RunFailed> {
+        original
+            .history()
+            .receipt()
+            .accepted_at()
+            .checked_add(delay)
+            .ok_or_else(|| RunFailed::Operation(Failure::Deadline.into()))
+    };
+    let [first, terminal]: &[Arc<ManagedProtectedHistory>; 2] = &originals.histories;
+    let closing: Instant = match late {
+        TerminalDelay::FromTerminal(delay) => at(terminal, delay)?,
+        TerminalDelay::FromFirst(delay) => at(first, delay)?,
+    };
+    Ok(context.with_observed_pair([at(first, early)?, closing]))
+}
+
+/// Drive the independent peer with optional sealed replies and a separately
+/// selected historical measurement declaration for the ordinary join.
 /// # Errors
 /// Preserve the actual source, preparation, peer or receiving fixture failure.
 /// # Panics
@@ -344,6 +400,7 @@ fn receive_originals_with_replies(
     admission: &'static ProcessAdmission,
     case: ReceivingCase<'_>,
     replies: Option<[&'static [u8]; 2]>,
+    quality: Option<QualityCase>,
 ) -> Result<(ManagedProtectedReport, OriginalJoinedFacts), Failure> {
     let ReceivingCase {
         worker,
@@ -357,6 +414,11 @@ fn receive_originals_with_replies(
         hooks,
         gate_control,
     }: ReceivingCase<'_> = case;
+    let delays: Option<(Duration, TerminalDelay)> =
+        quality.as_ref().and_then(|case: &QualityCase| case.delays);
+    let profile: Option<crate::ExperimentalProfile> = quality.map(|case: QualityCase| case.profile);
+    assert!(delays.is_none() || receiving_at.is_none());
+    assert!(profile.is_none() || gate_control.is_none());
     let config: Config = pair_loopback_config(authority, &peer.expected)?;
     let ManagedObservedJob {
         reservation,
@@ -392,16 +454,8 @@ fn receive_originals_with_replies(
                 .map_err(RunFailed::Collection)?;
             let facts: OriginalJoinedFacts = OriginalJoinedFacts::capture(&joined)
                 .map_err(|failure: Failure| RunFailed::Operation(failure.into()))?;
-            let receiving: ManagedReceivingContext = match evidence {
-                ReceivingEvidence::Mapping(_) => receiving,
-                ReceivingEvidence::NativeOrder {
-                    captures,
-                    job_brackets,
-                    ..
-                } => {
-                    receiving.with_fixture_native_captures(&facts.histories, captures, job_brackets)
-                }
-            };
+            let receiving: ManagedReceivingContext =
+                joined_context(&evidence, receiving, &facts, delays)?;
             let receiving: ManagedReceiving<'_> = if observed {
                 ManagedReceiving::Observed {
                     context: &receiving,
@@ -417,7 +471,7 @@ fn receive_originals_with_replies(
                 ),
                 None => receive_joined(
                     joined,
-                    None,
+                    profile,
                     Some(receiving),
                     #[cfg(windows)]
                     || clock_reads,
@@ -662,6 +716,20 @@ fn check_receiving_gates(
         );
     }
     assert_admissions(&report, expected)?;
+    assert_gate_receipts(&report, check)?;
+    assert_eq!(probes.load(Ordering::Acquire), expected_probes);
+    Ok(())
+}
+
+/// Inspect both ordinary histories after a successful or interrupted take.
+/// # Errors
+/// Refuse a missing ordinary receipt.
+/// # Panics
+/// Fail on changed original populations or a clock interval assigned before the gates.
+fn assert_gate_receipts(
+    report: &ManagedProtectedReport,
+    check: ReceivingGateCheck,
+) -> Result<(), Failure> {
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
     let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
         return Err(Failure::Control);
@@ -673,7 +741,16 @@ fn check_receiving_gates(
         ],
         [(1, 12), (2, 24)],
     );
-    assert_eq!(probes.load(Ordering::Acquire), expected_probes);
+    for receipt in [first, terminal] {
+        assert_eq!(
+            receipt.age_at_join().is_some(),
+            matches!(check, ReceivingGateCheck::Healthy)
+        );
+        assert_eq!(
+            receipt.acceptance_to_join_delay().is_some(),
+            matches!(check, ReceivingGateCheck::Healthy)
+        );
+    }
     Ok(())
 }
 
@@ -856,7 +933,8 @@ fn managed_joined_receiving_distinguishes_native_wall_order() -> Result<(), Fail
 /// # Errors
 /// Refuses a missing original receipt or a nonordinary terminal reply.
 /// # Panics
-/// Panics if the report changes the declaration, wire LI or receiving decision.
+/// Fail on changed scale, leap indication, admission or a lost processing
+/// observation when a later scale or native capture check refused the leg.
 fn assert_original_scale(
     report: &ManagedProtectedReport,
     scale: SourceScale,
@@ -869,6 +947,15 @@ fn assert_original_scale(
         return Err(Failure::Control);
     };
     assert_eq!([first.admission(), successor.admission()], admissions);
+    for receipt in [first, successor] {
+        assert!(receipt.acceptance_to_join_delay().is_some());
+        let age: Duration = receipt.age_at_join().ok_or(Failure::Control)?;
+        let through_commit: Duration = receipt
+            .committed_at()
+            .checked_duration_since(receipt.received_at())
+            .ok_or(Failure::Control)?;
+        assert!(age >= through_commit);
+    }
     assert_eq!([first.leap_indicator(), successor.leap_indicator()], [0; 2]);
     assert_eq!(
         [first, successor]
@@ -1407,6 +1494,8 @@ const fn ordered_native_evidence() -> ReceivingEvidence<'static> {
 /// Monotonic read pairs relative to the same original exclusive job cutoff.
 #[derive(Clone, Copy)]
 enum JoinedReadOrder {
+    /// Only the terminal receipt has a usable observation.
+    BeforeFirstCommit,
     /// Equal readings preserve both observations.
     Equal,
     /// Both readings advance inside the original deadline.
@@ -1415,18 +1504,58 @@ enum JoinedReadOrder {
     Backward,
     /// A timely-looking successor cannot revive an already expired job.
     AfterExpiry,
+    /// A timely first read cannot extend the deadline for the terminal leg.
+    PastCutoff,
+}
+
+/// Record only the controlled pair outcome, without retaining any live gate.
+/// # Panics
+/// Fail on a second observation for this one joined job.
+fn pair_observer(
+    pair: &Arc<OnceLock<ProtectedReceiptAdmission>>,
+) -> impl Fn(ProtectedReceiptAdmission) + Send + Sync + 'static {
+    let observation: Arc<OnceLock<ProtectedReceiptAdmission>> = Arc::clone(pair);
+    move |decision: ProtectedReceiptAdmission| {
+        assert!(observation.set(decision).is_ok());
+    }
+}
+
+/// Select the actual caller's undeclared path separately from numerical fixtures.
+#[derive(Clone, Copy)]
+enum JoinedDeclaration {
+    /// No measurement declaration and no mapping.
+    Absent,
+    /// Conditional arithmetic without a mapping.
+    Profile,
+    /// Conditional arithmetic with a controlled mapping.
+    ProfileAndLease,
+}
+
+impl JoinedDeclaration {
+    /// Select the original measurement profile independently of processing time.
+    /// # Errors
+    /// Propagate a failed loopback profile before any acquisition starts.
+    fn quality(self) -> Result<Option<QualityCase>, Failure> {
+        match self {
+            Self::Absent => Ok(None),
+            Self::Profile | Self::ProfileAndLease => Ok(Some(QualityCase {
+                profile: super::valid_loopback_measurement_profile()?,
+                delays: None,
+            })),
+        }
+    }
 }
 
 /// Compare the same two genuine ordinary completions with independent final reads.
 /// # Errors
 /// Preserve source, arithmetic, acquisition, joined take or projection failures.
 /// # Panics
-/// Fail if a read predates either commit, changes spent work or admits a reversal.
+/// Fail on changed work, a misclassified early read or an admitted reversal.
 fn check_joined_read_order(
     slot: &'static WorkerSlot,
     admission: &'static ProcessAdmission,
     order: JoinedReadOrder,
-    with_lease: bool,
+    declaration: JoinedDeclaration,
 ) -> Result<(), Failure> {
     use ProtectedReceiptAdmission::{Deadline, FixtureHandoff, MappingUnavailable};
 
@@ -1443,44 +1572,67 @@ fn check_joined_read_order(
     let last: Instant = cutoff
         .checked_sub(Duration::from_nanos(1))
         .ok_or(Failure::Deadline)?;
+    let with_lease: bool = matches!(declaration, JoinedDeclaration::ProfileAndLease);
     let owner: Arc<FixtureMappingOwner>;
+    let pair: Arc<OnceLock<ProtectedReceiptAdmission>> = Arc::new(OnceLock::new());
     let (evidence, timely): (ReceivingEvidence<'_>, ProtectedReceiptAdmission) = if with_lease {
-        owner = Arc::new(FixtureMappingOwner::new(
-            NonZeroU64::MIN,
-            FixtureMapping::new(
-                peer.expected.clone(),
-                start..cutoff,
-                UNCERTAINTY_LIMIT,
-                UNCERTAINTY_LIMIT,
-                WINDOW,
-            ),
-        ));
+        owner = Arc::new(
+            FixtureMappingOwner::new(
+                NonZeroU64::MIN,
+                FixtureMapping::new(
+                    peer.expected.clone(),
+                    start..cutoff,
+                    UNCERTAINTY_LIMIT,
+                    UNCERTAINTY_LIMIT,
+                    WINDOW,
+                ),
+            )
+            .with_pair_probe(pair_observer(&pair)),
+        );
         (ReceivingEvidence::Mapping(&owner), FixtureHandoff)
     } else {
         (ordered_native_evidence(), MappingUnavailable)
     };
     let (readings, expected): ([Instant; 2], [ProtectedReceiptAdmission; 2]) = match order {
+        JoinedReadOrder::BeforeFirstCommit => (
+            [
+                start
+                    .checked_sub(Duration::from_nanos(1))
+                    .ok_or(Failure::Deadline)?,
+                last,
+            ],
+            [Deadline, timely],
+        ),
         JoinedReadOrder::Equal => ([last, last], [timely, timely]),
         JoinedReadOrder::Forward => ([earlier, last], [timely, timely]),
         JoinedReadOrder::Backward => ([last, earlier], [timely, Deadline]),
         JoinedReadOrder::AfterExpiry => ([cutoff, last], [Deadline, Deadline]),
+        JoinedReadOrder::PastCutoff => {
+            let late: Instant = cutoff
+                .checked_add(Duration::from_nanos(1))
+                .ok_or(Failure::Deadline)?;
+            ([last, late], [timely, Deadline])
+        }
     };
-    let (report, originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
-        &authority,
-        admission,
-        ReceivingCase {
-            worker: &ManagedWorker::new(slot),
-            power: &PowerTarget::new(),
-            peer: &peer,
-            sends_nak: false,
-            evidence,
-            cutoff,
-            receiving_at: Some(readings),
-            foreign_context: None,
-            hooks: Hooks::none(),
-            gate_control: None,
-        },
-    )?;
+    let (report, originals): (ManagedProtectedReport, OriginalJoinedFacts) =
+        receive_originals_with_replies(
+            &authority,
+            admission,
+            ReceivingCase {
+                worker: &ManagedWorker::new(slot),
+                power: &PowerTarget::new(),
+                peer: &peer,
+                sends_nak: false,
+                evidence,
+                cutoff,
+                receiving_at: Some(readings),
+                foreign_context: None,
+                hooks: Hooks::none(),
+                gate_control: None,
+            },
+            None,
+            declaration.quality()?,
+        )?;
     originals.assert_report(&report)?;
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
     let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
@@ -1489,6 +1641,100 @@ fn check_joined_read_order(
     assert!(!first.same_exchange(terminal));
     assert!(first.committed_at() <= earlier && terminal.committed_at() <= earlier);
     assert_eq!([first.admission(), terminal.admission()], expected);
+    let paired: bool =
+        with_lease && matches!(order, JoinedReadOrder::Equal | JoinedReadOrder::Forward);
+    assert_eq!(pair.get().copied(), paired.then_some(FixtureHandoff));
+    let endpoints: [Option<Instant>; 2] = match order {
+        JoinedReadOrder::BeforeFirstCommit => {
+            assert!(readings[0] < first.committed_at());
+            [None, Some(last)]
+        }
+        JoinedReadOrder::Equal => [Some(last), Some(last)],
+        JoinedReadOrder::Forward => [Some(earlier), Some(last)],
+        JoinedReadOrder::Backward | JoinedReadOrder::PastCutoff => [Some(last), None],
+        JoinedReadOrder::AfterExpiry => [None, None],
+    };
+    assert_joined_ages(&report, &originals, endpoints, declaration)?;
+    originals.assert_report(&report)
+}
+
+/// Compare each delayed calculation against the original pre-projection
+/// endpoints. Subtract directly across the entire span, independently of
+/// the two intervals that the original receipt combines.
+/// # Errors
+/// Preserve unavailable measurements, missing legs and quality refusals.
+/// # Panics
+/// Fail on a substituted timestamp, lost age, renewed freshness or crossed leg.
+fn assert_joined_ages(
+    report: &ManagedProtectedReport,
+    originals: &OriginalJoinedFacts,
+    endpoints: [Option<Instant>; 2],
+    declaration: JoinedDeclaration,
+) -> Result<(), Failure> {
+    let assumptions: crate::DeclaredQualityAssumptions =
+        super::loopback_quality_assumptions(131_072.0)?;
+    let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+    let common: Option<[Duration; 2]> = if let [Some(open), Some(close)] = endpoints {
+        assert!(open <= close);
+        let [a, b]: [Option<Duration>; 2] =
+            originals
+                .histories
+                .each_ref()
+                .map(|original: &Arc<ManagedProtectedHistory>| {
+                    let [_, _, receive]: [SoftwareClock; 3] = original.history().captures();
+                    close.checked_duration_since(receive.monotonic_after())
+                });
+        Some([a.ok_or(Failure::Control)?, b.ok_or(Failure::Control)?])
+    } else {
+        None
+    };
+    assert_eq!(report.receive_ages_at_terminal_join(), common);
+    for (((original, endpoint), receipt), result) in originals
+        .histories
+        .iter()
+        .zip(endpoints)
+        .zip([first, terminal])
+        .zip([
+            report.first_quality(&assumptions),
+            report.terminal_quality(&assumptions),
+        ])
+    {
+        let history: &ProtectedHistory = original.history();
+        let accepted: Instant = history.receipt().accepted_at();
+        let [_, _, receive]: [SoftwareClock; 3] = history.captures();
+        let captured: Instant = receive.monotonic_after();
+        assert_eq!(
+            receipt.acceptance_to_join_delay(),
+            endpoint.and_then(|at: Instant| at.checked_duration_since(accepted))
+        );
+        let age: Option<Duration> =
+            endpoint.and_then(|at: Instant| at.checked_duration_since(captured));
+        assert_eq!(receipt.age_at_join(), age);
+        let outcome: Result<
+            crate::ConditionalQuality<'_, ManagedProtectedReceipt>,
+            crate::QualityRefusal,
+        > = result.ok_or(Failure::Control)?;
+        if matches!(declaration, JoinedDeclaration::Absent) {
+            assert!(matches!(
+                outcome,
+                Err(crate::QualityRefusal::Measurement(
+                    crate::MeasurementRefusal::Unavailable
+                ))
+            ));
+            continue;
+        }
+        let quality: crate::ConditionalQuality<'_, ManagedProtectedReceipt> =
+            outcome.map_err(|_| Failure::Control)?;
+        assert!(std::ptr::eq(quality.original_receipt(), receipt));
+        assert_eq!(
+            accepted.checked_duration_since(captured),
+            Some(quality.acquisition_age())
+        );
+        assert_eq!(quality.age_at_join(), age);
+    }
     Ok(())
 }
 
@@ -1500,8 +1746,12 @@ fn check_joined_reads(
     slots: &'static [WorkerSlot; 2],
     admissions: &'static [ProcessAdmission; 2],
 ) -> Result<(), Failure> {
-    for ((slot, admission), with_lease) in slots.iter().zip(admissions).zip([false, true]) {
-        check_joined_read_order(slot, admission, order, with_lease)?;
+    let declarations: [JoinedDeclaration; 2] = [
+        JoinedDeclaration::Profile,
+        JoinedDeclaration::ProfileAndLease,
+    ];
+    for ((slot, admission), declaration) in slots.iter().zip(admissions).zip(declarations) {
+        check_joined_read_order(slot, admission, order, declaration)?;
     }
     Ok(())
 }
@@ -1516,6 +1766,102 @@ fn managed_joined_read_order_equal() -> Result<(), Failure> {
     check_joined_reads(JoinedReadOrder::Equal, &SLOTS, &ADMISSIONS)
 }
 
+/// Exercise a two-second inclusive fixture allowance. Observe the pair only
+/// under the same controlled mapping as the individual packet decisions.
+/// # Errors
+/// Preserve setup, peer, clock and missing-leg failures.
+/// # Panics
+/// Require both historical dispositions, full original work and the separate
+/// decision at the terminal read, even if only the retained row has expired.
+fn check_joined_age_limit(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    delays: (Duration, TerminalDelay),
+    expected_pair: ProtectedReceiptAdmission,
+) -> Result<(), Failure> {
+    let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
+    let mut peer: PairLoopbackPeer = pair_loopback_peer(&mut authority, 0)?;
+    peer.expected = authority
+        .replace_source_scale(&peer.expected, SourceScale::UnsmearedUtc)
+        .map_err(Failure::SourcePolicy)?;
+    let pair: Arc<OnceLock<ProtectedReceiptAdmission>> = Arc::new(OnceLock::new());
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start.checked_add(WINDOW).ok_or(Failure::Deadline)?;
+    let mapping: Arc<FixtureMappingOwner> = Arc::new(
+        FixtureMappingOwner::new(
+            NonZeroU64::MIN,
+            FixtureMapping::new(
+                peer.expected.clone(),
+                start..cutoff,
+                UNCERTAINTY_LIMIT,
+                UNCERTAINTY_LIMIT,
+                Duration::from_secs(2),
+            ),
+        )
+        .with_pair_probe(pair_observer(&pair)),
+    );
+    let (report, originals): (ManagedProtectedReport, OriginalJoinedFacts) =
+        receive_originals_with_replies(
+            &authority,
+            admission,
+            ReceivingCase {
+                worker: &ManagedWorker::new(slot),
+                power: &PowerTarget::new(),
+                peer: &peer,
+                sends_nak: false,
+                evidence: ReceivingEvidence::Mapping(&mapping),
+                cutoff,
+                receiving_at: None,
+                foreign_context: None,
+                hooks: Hooks::none(),
+                gate_control: None,
+            },
+            None,
+            Some(QualityCase {
+                profile: super::valid_loopback_measurement_profile()?,
+                delays: Some(delays),
+            }),
+        )?;
+    let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+    let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    let [a, b]: &[Arc<ManagedProtectedHistory>; 2] = &originals.histories;
+    let earlier: Instant = a.history().receipt().accepted_at();
+    let later: Instant = b.history().receipt().accepted_at();
+    let opening: Instant = earlier.checked_add(delays.0).ok_or(Failure::Deadline)?;
+    assert!(earlier < later && terminal.committed_at() <= opening);
+    let (closing, expected_terminal): (Instant, ProtectedReceiptAdmission) = match delays.1 {
+        TerminalDelay::FromTerminal(_) => (
+            later
+                .checked_add(Duration::new(2, 1))
+                .ok_or(Failure::Deadline)?,
+            ProtectedReceiptAdmission::ReceiptAge,
+        ),
+        TerminalDelay::FromFirst(_) => {
+            let excess: u32 = u32::from(expected_pair == ProtectedReceiptAdmission::ReceiptAge);
+            let end: Instant = earlier
+                .checked_add(Duration::new(2, excess))
+                .ok_or(Failure::Deadline)?;
+            assert!(
+                end.checked_duration_since(later)
+                    .is_some_and(|age: Duration| age <= Duration::from_secs(2))
+            );
+            (end, ProtectedReceiptAdmission::FixtureHandoff)
+        }
+    };
+    assert_eq!(first.admission(), ProtectedReceiptAdmission::FixtureHandoff);
+    assert_eq!(terminal.admission(), expected_terminal);
+    assert_eq!(pair.get(), Some(&expected_pair));
+    assert_joined_ages(
+        &report,
+        &originals,
+        [Some(opening), Some(closing)],
+        JoinedDeclaration::ProfileAndLease,
+    )?;
+    originals.assert_report(&report)
+}
+
 /// The original joined receiving guards must admit an advance ending one nanosecond before cutoff.
 /// # Errors
 /// Preserve the original peer, job or projection refusal.
@@ -1523,27 +1869,73 @@ fn managed_joined_read_order_equal() -> Result<(), Failure> {
 fn managed_joined_read_order_forward() -> Result<(), Failure> {
     static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
     static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    check_joined_reads(JoinedReadOrder::Forward, &SLOTS, &ADMISSIONS)
+    static AGE_SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static AGE_ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    static UNDECLARED_SLOT: WorkerSlot = WorkerSlot::new();
+    static UNDECLARED_ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    check_joined_read_order(
+        &UNDECLARED_SLOT,
+        &UNDECLARED_ADMISSION,
+        JoinedReadOrder::Forward,
+        JoinedDeclaration::Absent,
+    )?;
+    check_joined_reads(JoinedReadOrder::Forward, &SLOTS, &ADMISSIONS)?;
+    let scripts: [(Duration, TerminalDelay, ProtectedReceiptAdmission); 3] = [
+        (
+            Duration::from_secs(2),
+            TerminalDelay::FromTerminal(Duration::from_nanos(2_000_000_001)),
+            ProtectedReceiptAdmission::ReceiptAge,
+        ),
+        (
+            Duration::from_secs(1),
+            TerminalDelay::FromFirst(Duration::from_nanos(2_000_000_000)),
+            ProtectedReceiptAdmission::FixtureHandoff,
+        ),
+        (
+            Duration::from_secs(1),
+            TerminalDelay::FromFirst(Duration::from_nanos(2_000_000_001)),
+            ProtectedReceiptAdmission::ReceiptAge,
+        ),
+    ];
+    for ((slot, admission), (delay, terminal, decision)) in
+        AGE_SLOTS.iter().zip(&AGE_ADMISSIONS).zip(scripts)
+    {
+        check_joined_age_limit(slot, admission, (delay, terminal), decision)?;
+    }
+    Ok(())
 }
 
-/// The original joined receiving guards must refuse a one-nanosecond reversal inside the deadline.
+/// Neither a reversed second read nor a valid second read after a premature
+/// first one can establish both ages at a common endpoint.
 /// # Errors
 /// Preserve the original peer, job or projection refusal.
 #[test]
 fn managed_joined_read_order_backward() -> Result<(), Failure> {
     static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
     static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    check_joined_reads(JoinedReadOrder::Backward, &SLOTS, &ADMISSIONS)
+    static EARLY: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    check_joined_reads(JoinedReadOrder::Backward, &SLOTS, &ADMISSIONS)?;
+    check_joined_read_order(
+        &EARLY,
+        &ADMISSION,
+        JoinedReadOrder::BeforeFirstCommit,
+        JoinedDeclaration::Absent,
+    )
 }
 
-/// The original joined receiving guards must keep the original cutoff expired on a later backward read.
+/// The cutoff stays expired through a rewind. A timely first read also
+/// cannot admit a terminal read one nanosecond past the same cutoff.
 /// # Errors
 /// Preserve the original peer, job or projection refusal.
 #[test]
 fn managed_joined_read_order_after_expiry() -> Result<(), Failure> {
     static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
     static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    check_joined_reads(JoinedReadOrder::AfterExpiry, &SLOTS, &ADMISSIONS)
+    static LATE_SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static LATE_ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    check_joined_reads(JoinedReadOrder::AfterExpiry, &SLOTS, &ADMISSIONS)?;
+    check_joined_reads(JoinedReadOrder::PastCutoff, &LATE_SLOTS, &LATE_ADMISSIONS)
 }
 
 /// Independently observe one decision for each actual joined ordinary receipt.
@@ -1564,16 +1956,60 @@ fn assert_admissions(
     Ok(())
 }
 
-/// Withdraw the first lease, reissue the same evidence and acquire genuinely new receipts.
+/// Two distinct interruptions of the same joined job.
+#[derive(Clone, Copy)]
+enum ReissueAt {
+    /// Withdraw before either receipt reaches the collector.
+    Retirement,
+    /// Withdraw after one successful decision and before the next gates.
+    SecondReceipt,
+}
+
+/// Inspect the old historical legs independently of any subsequent job.
 /// # Errors
-/// Preserve equivalent failures from the actual controlled worker and peer.
+/// Refuse missing ordinary history.
 /// # Panics
-/// Fail if reissue revives old receipts or refuses the fresh ones.
-#[test]
-fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Result<(), Failure> {
-    static SLOT: WorkerSlot = WorkerSlot::new();
-    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
-    let worker: ManagedWorker = ManagedWorker::new(&SLOT);
+/// A withdrawn leg cannot reach its processing read. Keep the first
+/// decision and its original delay when withdrawal happened later.
+fn original_reissue_delay(
+    report: &ManagedProtectedReport,
+    expected_first: ProtectedReceiptAdmission,
+) -> Result<Option<Duration>, Failure> {
+    let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+    let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    assert!(!first.same_exchange(terminal));
+    assert_eq!(first.admission(), expected_first);
+    assert_eq!(
+        terminal.admission(),
+        ProtectedReceiptAdmission::MappingWithdrawn
+    );
+    assert_eq!(terminal.acceptance_to_join_delay(), None);
+    assert_eq!(terminal.age_at_join(), None);
+    assert_eq!(report.receive_ages_at_terminal_join(), None);
+    let delay: Option<Duration> = first.acceptance_to_join_delay();
+    assert_eq!(first.age_at_join().is_some(), delay.is_some());
+    assert_eq!(
+        delay.is_some(),
+        expected_first == ProtectedReceiptAdmission::FixtureHandoff
+    );
+    Ok(delay)
+}
+
+/// Withdraw and reissue identical evidence. Schedule from receipt visits,
+/// independently of retained history, clock samples and mapping outcomes.
+/// # Errors
+/// Propagate actual worker, peer and projection refusals.
+/// # Panics
+/// Require zero old pair observations and exactly one for the new invocation.
+fn check_mapping_reissue(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    when: ReissueAt,
+    expected_first: ProtectedReceiptAdmission,
+) -> Result<(), Failure> {
+    let worker: ManagedWorker = ManagedWorker::new(slot);
     let power: PowerTarget = PowerTarget::new();
     let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
     let [first, fresh]: [PairLoopbackPeer; 2] =
@@ -1590,50 +2026,66 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
             WINDOW,
         )
     };
-    let mapping: Arc<FixtureMappingOwner> =
-        Arc::new(FixtureMappingOwner::new(NonZeroU64::MIN, evidence()));
-    let replaced: Arc<FixtureMappingOwner> = Arc::clone(&mapping);
+    let pair: Arc<OnceLock<ProtectedReceiptAdmission>> = Arc::new(OnceLock::new());
+    let owner: FixtureMappingOwner =
+        FixtureMappingOwner::new(NonZeroU64::MIN, evidence()).with_pair_probe(pair_observer(&pair));
+    let reissue = move |issuer: &FixtureMappingOwner| {
+        assert_eq!(issuer.replace(None), Ok(()));
+        assert_eq!(issuer.replace(Some(evidence())), Ok(()));
+    };
     let mut hooks: Hooks = Hooks::none();
-    hooks.before_retire = Some(Box::new(move || {
-        assert_eq!(replaced.replace(None), Ok(()));
-        assert_eq!(replaced.replace(Some(evidence())), Ok(()));
-    }));
-    let (old, old_originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
-        &authority,
-        &ADMISSION,
-        ReceivingCase {
-            worker: &worker,
-            power: &power,
-            peer: &first,
-            sends_nak: false,
-            evidence: ReceivingEvidence::Mapping(&mapping),
-            cutoff,
-            receiving_at: None,
-            foreign_context: None,
-            hooks,
-            gate_control: None,
-        },
-    )?;
-    assert_admissions(&old, ProtectedReceiptAdmission::MappingWithdrawn)?;
-    let (new, new_originals): (ManagedProtectedReport, OriginalJoinedFacts) = receive_originals(
-        &authority,
-        &ADMISSION,
-        ReceivingCase {
-            worker: &worker,
-            power: &power,
-            peer: &fresh,
-            sends_nak: false,
-            evidence: ReceivingEvidence::Mapping(&mapping),
-            cutoff,
-            receiving_at: None,
-            foreign_context: None,
-            hooks: Hooks::none(),
-            gate_control: None,
-        },
-    )?;
+    let visits: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mapping: Arc<FixtureMappingOwner> = match when {
+        ReissueAt::Retirement => {
+            let original: Arc<FixtureMappingOwner> = Arc::new(owner);
+            let replaced: Arc<FixtureMappingOwner> = Arc::clone(&original);
+            hooks.before_retire = Some(Box::new(move || reissue(&replaced)));
+            original
+        }
+        ReissueAt::SecondReceipt => {
+            let count: Arc<AtomicUsize> = Arc::clone(&visits);
+            Arc::new(
+                owner.with_before_receipt(move |issuer: &FixtureMappingOwner| {
+                    if count.fetch_add(1, Ordering::AcqRel) == 1 {
+                        reissue(issuer);
+                    }
+                }),
+            )
+        }
+    };
+    let acquire = |peer: &PairLoopbackPeer, hooks: Hooks| {
+        receive_originals(
+            &authority,
+            admission,
+            ReceivingCase {
+                worker: &worker,
+                power: &power,
+                peer,
+                sends_nak: false,
+                evidence: ReceivingEvidence::Mapping(&mapping),
+                cutoff,
+                receiving_at: None,
+                foreign_context: None,
+                hooks,
+                gate_control: None,
+            },
+        )
+    };
+    let (old, old_originals): (ManagedProtectedReport, OriginalJoinedFacts) =
+        acquire(&first, hooks)?;
+    let delay: Option<Duration> = original_reissue_delay(&old, expected_first)?;
+    assert_eq!(pair.get(), None);
+    if matches!(when, ReissueAt::SecondReceipt) {
+        assert_eq!(visits.load(Ordering::Acquire), 2);
+    }
+    let (new, new_originals): (ManagedProtectedReport, OriginalJoinedFacts) =
+        acquire(&fresh, Hooks::none())?;
     assert_admissions(&new, ProtectedReceiptAdmission::FixtureHandoff)?;
-    assert_admissions(&old, ProtectedReceiptAdmission::MappingWithdrawn)?;
-    // A later genuine acquisition and mapping reissue cannot rewrite either history.
+    assert_eq!(pair.get(), Some(&ProtectedReceiptAdmission::FixtureHandoff));
+    if matches!(when, ReissueAt::SecondReceipt) {
+        assert_eq!(visits.load(Ordering::Acquire), 4);
+    }
+    assert_eq!(original_reissue_delay(&old, expected_first)?, delay);
     old_originals.assert_report(&old)?;
     new_originals.assert_report(&new)?;
     let old_first: &ManagedProtectedReceipt = old.first().ok_or(Failure::Control)?;
@@ -1644,9 +2096,32 @@ fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Res
             .same_configuration(new_first.configuration())
     );
     assert!(!old_first.same_invocation(new_first));
+    assert!(!old_first.same_ke_association(new_first));
     assert!(!old_first.same_exchange(new_first));
     assert!(old_first.committed_at() <= new_first.committed_at());
     Ok(())
+}
+
+/// Reissue before both decisions and between them. Only fresh receipts
+/// can form a pair under the new lease.
+/// # Errors
+/// Preserve the first missing or refused controlled observation.
+#[test]
+fn managed_joined_receiving_requires_new_receipts_after_mapping_reissue() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    check_mapping_reissue(
+        &SLOTS[0],
+        &ADMISSIONS[0],
+        ReissueAt::Retirement,
+        ProtectedReceiptAdmission::MappingWithdrawn,
+    )?;
+    check_mapping_reissue(
+        &SLOTS[1],
+        &ADMISSIONS[1],
+        ReissueAt::SecondReceipt,
+        ProtectedReceiptAdmission::FixtureHandoff,
+    )
 }
 
 /// Each case changes one input while the independent UDP observations stay ordinary.
@@ -2026,6 +2501,7 @@ fn check_joined_rollover_receipts(
                 gate_control: None,
             },
             Some([first_reply, ROLLOVER_TERMINAL]),
+            None,
         )?;
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
     let ManagedProtectedTerminal::Ordinary(successor): &ManagedProtectedTerminal =
@@ -2308,6 +2784,7 @@ fn check_joined_leap_claim(
                 gate_control: None,
             },
             Some([first_reply, LOOPBACK_SUCCESSOR_QUALITY_REPLY_CLAIM_LI2]),
+            None,
         )?;
     assert_joined_claim_observations(&report, first_li, scale, expected)
 }
@@ -2563,6 +3040,7 @@ fn managed_joined_calendar_requires_fresh_receipts_after_withdrawal() -> Result<
                 LOOPBACK_FIRST_QUALITY_REPLY_CLAIM_LI1,
                 LOOPBACK_SUCCESSOR_QUALITY_REPLY_CLAIM_LI2,
             ]),
+            None,
         )
     };
     let reissue: ReceivingGateControl = ReceivingGateControl::ReissueCalendar {

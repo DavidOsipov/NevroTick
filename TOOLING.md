@@ -407,6 +407,17 @@ and no detector fixtures ran. The private evidence directory
 and the `admission.json` receipt (SHA-256
 `45f7655ac043a560949870459f7000502752f7cfa0c8be9ff5aa4db40577764b`).
 
+### Local WSL compiler driver refresh — 13 December 2026
+
+The [13 December admission](tasks/engine-transport-pilot.md#p2-receiving-prerequisites-after-protected-publication--13-december-2026)
+checked Ubuntu Noble's `gcc-13-x86-64-linux-gnu` package
+`13.3.0-6ubuntu2~24.04.2` against the signed security index and
+compared its driver with the installed executable. Only the version
+and SHA-256 of the `cc` bootstrap helper changed in the tool manifest.
+Its path, the other helpers and the execution limits are unchanged.
+Check the separate sanitizer policy before that lane. Existing
+sanitizer and historical campaign receipts retain their original pins.
+
 ### Local WSL bootstrap helper refresh — 3 December 2026
 
 The owner authorized isolated portable WSL checks with WSL-only scratch; native
@@ -1317,6 +1328,18 @@ Codex client may need a restart before the new MCP tools appear. This
 workstation setup is not an application or release dependency. After a Windows
 reinstall, verify the installation, launcher paths and MCP registration again.
 
+Before spending a guest launch, check every copy-in source against the
+active launcher's roots, including prerequisite files. The native
+`SandboxTemplates` input sits outside these roots. For the offline VC++
+lab, verify the [installer and script](tools/windows-sandbox/vcredist-v14-lab/README.md)
+in an owned directory under `SandboxMcpInput`, then check the guest copies
+before execution. Keep the allowlist unchanged. The
+[split-reply trial](tasks/windows11-integration.md#original-split-reply-through-windows-io-retirement--13-december-2026)
+records the refusal and disposal. The [successful guest run](tasks/windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026)
+used separate setup and product directories and verified the original
+files again before removing them. Check the guest process policy
+separately from the policy on the installer script invocation.
+
 Read-only local availability checks from a Windows Command Prompt:
 
 ```cmd
@@ -1574,12 +1597,44 @@ compiler registries and campaign admission unchanged. The
 [AUD15 checkpoint](tasks/engine-transport-pilot.md#aud15-current-accounting-and-regression-contracts--12-december-2026)
 records actual execution and remaining prerequisites.
 
+The separate [full-history integration case](tasks/engine-transport-pilot.md#full-history-at-the-retained-span-limit--13-december-2026)
+uses 64 legacy appends and four explicit preparations. Keep the
+drop, reissue, exact-span commit and one-nanosecond overrun together.
+For the 11 adaptive profiles require 426 public observations, 556
+preparation attempts and 20 histories. A prior 66-attempt row for
+the extended case is partial. The 68-attempt row alone establishes
+neither the fitted result nor the test outcome. Retain the actual
+test identities and outcomes in both GNU profiles. Keep Nextest output
+separate from the complete counter streams required for metrics.
+
+For the [adaptive source reservation](tasks/engine-transport-pilot.md#charge-preparation-and-report-inspection--13-december-2026),
+count six logical 64-slot handoffs per Core attempt, including
+the prepared token return and the consuming commit. Reserve the
+full path even on drop or refusal. The 556 public and 25 private
+attempts require 223,104 slots. Keep raw private candidates separate.
+These counts do not measure physical memory traffic.
+
+The current package also reserves 288 potential standard-error
+calls from adaptive snapshots in addition to the six calls in the
+original seven tests. A partial profile cannot lower either bound.
+Only the separate named test outcomes establish their execution.
+External legal consumers retain their own producer and Geometry
+charges without the integration suite's inspection costs.
+
 The shared [service lifecycle owner](crates/windows-platform/src/service.rs)
 has its source/test/evidence chain in the
 [W11-W05/S3.1 handoff](tasks/windows11-integration.md#4358-service-source-handoff-and-integration-prerequisites--8-november-2026).
-For its selected per-file gates, use the fixed
-[service analysis policy](policy/service-analysis.json) through the main-repository
-record-retention frontend, after current source/test/helper binding admission:
+Check the [service analysis policy](policy/service-analysis.json) before
+selecting a metric job. Its current schema 7 selects diagnostics only
+and has no admitted binding. The [pre-start privilege work](tasks/windows11-integration.md#configured-service-privilege-observations-before-activation--13-december-2026)
+needs a separately reviewed lifecycle, SCM and privilege binding.
+The [standard-user transcript controls](tasks/windows11-integration.md#original-standard-user-service-types-at-pre-start--13-december-2026)
+use different status types for Engine and Broker. Check the exact
+two rendered rows against matching original status samples and
+reject crossed values even if both denials are correct. Keep an
+older reader with its historical transcripts. For an installed run,
+admit the rebuilt observer and updated reader together.
+The main-repository frontend uses the selected policy after admission.
 
 ```sh
 python3 -B scripts/run-service-analysis.py --lane enumerate --label new-service-enumeration --vendor-dir /absolute/admitted-vendor
@@ -1636,7 +1691,7 @@ and unfinished work in the main repository, never solely in temporary storage.
 Actual ordinary tests and doctests, complete product identity and protected helper
 bytes must be bound first; changed inputs require fresh evidence and a reviewed
 rebind. The 7 November binding is historical, not admission for a changed checkout.
-Schema 5 enumerates `service.rs`, `scm.rs` and `privilege_observation.rs`. Review all
+The historical schema 5 covers `service.rs`, `scm.rs` and `privilege_observation.rs`. Review all
 three complete descriptor inventories and function/guard/macro generation gaps,
 then bind exact counts/hashes before mutation; empty inventories admit no campaign.
 The frontend's control tests establish no executed product metric gate.
@@ -1858,15 +1913,33 @@ distinct retained binaries. These checks admit pending negotiation data only;
 TLS, provider support, complete endpoint policy and usable-association publication
 remain separate qualifications.
 
-The domain owner's equivalent explicit-scope entry point is
-[verify-time-domain-analysis.py](scripts/verify-time-domain-analysis.py), with
-[its policy](policy/time-domain-analysis.json). It accepts the same five lanes,
-and `--subject coordinate`, `era`, `exchange`, `clock`, `rounding` or `all`.
-Contracts and fuzz cover the complete domain scope; selected subjects narrow
-only coverage/mutation. Its standalone test-only fuzz graph independently admits
-garde's exact closure and libFuzzer, without adding shipping dependencies.
-Use a new private Linux output and the admitted vendor; actual results belong to
-S1.1c. Tooling admission alone establishes no numerical or Windows behavior.
+The [time-domain](policy/time-domain-analysis.json) and
+[Engine](policy/engine-analysis.json) policies have separate `external_contracts`
+entries for ordinary host compiler checks. They share one product path and byte
+digest. Set `vendor` to the admitted vendor directory and `out` to a private,
+canonical Linux directory outside the checkout. Both child paths must be new.
+
+```sh
+python3 -IB scripts/verify-engine-analysis.py --profile legacy --subject library \
+  --lane contracts --tool-admission-profile stable-core --vendor-dir "$vendor" --output-dir "$out/engine"
+python3 -IB scripts/verify-time-domain-analysis.py --subject all \
+  --lane contracts --tool-admission-profile stable-core --vendor-dir "$vendor" --output-dir "$out/domain"
+```
+
+Run the roles serially. Each has 300 seconds from initial policy admission
+through final source and tool checks. Use an external stop for a whole-process
+limit including report I/O. Require exit zero, the exact product identity,
+`contracts_qualification_passed: true` and successful final custody in each
+`verification.json`. Broader `qualification_passed` stays false. The copied
+checkout must include strict role sources, dependency-resolution manifests
+and the service fixture lock even when mutation equivalences are empty.
+Recheck both policies and their shared binding after product changes.
+See the [compiler checkpoint](tasks/engine-transport-pilot.md#current-engine-and-time-domain-compiler-admission--13-december-2026).
+
+Domain coverage and mutation have separate owner selections. Historical
+fuzzing covers the five numeric owners only. Its test-only graph independently
+admits Garde's closure and libFuzzer without adding shipping dependencies.
+Keep those source bindings and execution holds separate from compiler checks.
 
 The new shared rational-seconds conversion has its own additive domain role:
 `--subject rational_seconds --lane enumerate`, followed by reviewed descriptor
@@ -3089,6 +3162,18 @@ Windows row. It requires the exact separately reviewed feature graph and keeps
 the default graph unchanged. The feature is applied only to workspace/Engine
 selections; other package checks retain their default scope. Ordinary and
 optimized Engine reports must include the selected private KE-owner controls.
+For `ManagedProtected`, require the original authentication test at
+[association publication](tasks/engine-transport-pilot.md#require-tls-completion-before-managed-protected-publication--13-december-2026)
+as well as the independent protected send tests. A simultaneous change
+to discovery and JUnit that preserves the count must still fail if
+either stage loses its required identity.
+For the six-row Windows timing export, both receipts must have the
+same ordered full TLS bracket ending by each leading pre-send capture.
+The paired observer also requires job two's bracket to start at or
+after job one's joined read. The ordinary diagnostic summary alone
+does not establish either result. The portable timing writer exercises
+the decision and row output with fixed observations. Windows receipt
+extraction and the actual two-job handoff need native evidence.
 These checks do not execute the standalone probe's CLI journey, a healthy
 Windows TLS exchange or native cleanup. Those retain their separate task gates.
 Use an explicit matching `--vendor-dir`; a historical local pointer is not
@@ -3118,19 +3203,162 @@ against its metadata at 90 CPU seconds per command. The build, listing and repla
 300-second wall deadline. For selected mandatory cases, the verifier matches
 the binary and case identities from discovery against fresh successful JUnit.
 In both ordinary and optimized runs, the Engine unit binary must run
-`relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint`.
+`relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint`
+and `quality::tests::conditional_peer_distance_preserves_exchange`.
+The Engine integration binary `nevrotick-engine::quality` must run
+`actual_series_quality_retains_signed_intervals_source_and_original_age`
+under the default and KE profiles. The [three loopback completions](tasks/engine-transport-pilot.md#direct-quality-results-on-each-original-loopback-observation--13-december-2026)
+use plain NTP in both builds. Check the signed phase from both local
+wall readings and the two literal peer times. Check age from the trailing
+receive reading to processing. Double the reference including its half
+bit and compare with the sum of the two leading offsets from the series
+origin. A same-named unit cannot replace the integration result.
 The Core integration binary must run
-`conditioned_fit::midpoint_rate_excludes_receipt_time_bias`.
+`conditioned_fit::midpoint_rate_excludes_receipt_time_bias`
+and `conditioned_fit::conditional_peer_distance_uses_current_precision`.
 The [shared oscillator example](tasks/engine-transport-pilot.md#common-midpoint-and-rate-controls--13-december-2026)
 checks the same three exact phases in separate packages. It distinguishes
 the exchange midpoint from receipt time even when both series are linear.
+The [weighting controls](tasks/engine-transport-pilot.md#peer-distance-and-current-weighting-precision--13-december-2026)
+use a nonlinear series. Require peer distance from the original
+exchange and current precision from the window. The third divisor is
+64. The historical precision control gives 16 and the root distance
+control gives 256. Ordinary runs check independent vectors in each
+binary. The separate instrumented transfer is development evidence only.
+The same Core case extends a half-nanosecond series while retaining
+the original fit. The fourth row changes the median and the third
+row's divisor from 64 to 121/16. Require both independent rate
+enclosures and preserve the earlier fit on refusal.
+
+Both Core lanes also require the following integration tests in discovery
+and successful JUnit execution.
+
+- `conditioned_fit::conditioned_residual_scale_uses_original_suffix`
+  distinguishes the retained population from a new fit over trimmed rows.
+- `conditioned_fit::conditioned_residual_scale_refuses_positive_zero_loss`
+  separates failure during lifting from failure during division and admits
+  nonzero subnormal neighbors.
+- `conditioned_fit::conditioned_standard_errors_use_original_geometry`
+  checks the rate and phase statistics against separate targets for
+  the retained and newly prepared charts.
+- `conditioned_fit::conditioned_standard_errors_preserve_scale_on_refusal`
+  checks that a refused pair leaves the residual scale and fit available.
+- `conditioned_fit::conditioned_runs_use_computed_signs` checks the
+  rounded residual signs and the order of subtraction and multiplication.
+- `conditioned_fit::conditioned_runs_keep_parent_window` checks the
+  decision window, original weights, fitted count and strict threshold.
+- `conditioned_fit::conditioned_selection_stops_at_first_pass`
+  distinguishes the extended decision window from the fitted rows
+  and checks the terminal statistics against independent values.
+- `conditioned_fit::conditioned_selection_distinguishes_minimum`
+  separates a strict pass at the floor from a fallback.
+- `conditioned_fit::conditioned_selection_preserves_failure`
+  requires the original start and cause, including a late refusal.
+
+For the [exclusive append](tasks/engine-transport-pilot.md#exclusive-conditioned-history-append--13-december-2026),
+require these identities in both discovery and JUnit in the ordinary
+and optimized Core profiles.
+
+- `conditioned_fit::conditioned_append_replaces_full_population`
+  checks the original victim key, cancellation and replacement statistics.
+- `conditioned_fit::conditioned_append_preserves_late_failure`
+  requires the late arithmetic cause and a successful retry.
+- `conditioned_fit::conditioned_append_prunes_after_commit`
+  checks the complete input before publication and survivors after it.
+- `conditioned_fit::conditioned_append_refuses_crossed_inputs`
+  checks context, order, precision and quality during warmup.
+
+Also exercise `conditioned_append_evicts_auxiliary_before_current`
+through all six capacity transitions. Keep the compiler checks for
+exclusive access, consumed preparations and ignored wrapper results.
+
+For [retained observations](tasks/engine-transport-pilot.md#retained-observations-in-conditioned-history--13-december-2026),
+require all three history cases in discovery and JUnit on both profiles.
+
+- `conditioned_fit::conditioned_history_retains_decision_rows`
+  varies the earlier distance and checks the current fit and decision.
+- `conditioned_fit::conditioned_history_truncates_decision_window`
+  distinguishes the last eligible early sign from its two neighbors.
+- `conditioned_fit::conditioned_history_rejects_crossed_inputs`
+  checks joint membership and the combined position of an arithmetic refusal.
+
+Retain the warmup and pruning sequence, raw prefix and coordinate
+validation, and the 32 plus 32 observation limit. Run the conditioned
+window and fit analysis reader controls together. Keep separate
+current coverage and mutation obligations on both source owners.
+
+For [conditioned selection](tasks/engine-transport-pilot.md#select-a-suffix-of-the-original-conditioned-observations--13-december-2026),
+retain the 64-row search, direct Garde range controls and an external
+consumer. Verify private construction, original suffix custody,
+borrow lifetime, missing default and a forwarded unused selection.
+Keep a diagnostic failure separate from a valid minimum fallback.
+
+For the [residual run report](tasks/engine-transport-pilot.md#residual-runs-on-one-original-conditioned-fit--13-december-2026),
+check the external consumer, construction privacy, reassignment,
+borrow lifetime, absence of a default and forwarded unused result.
+Keep the independent critical table and signed-zero cases in the
+shared run helper checks.
+
+The [coefficient checks](tasks/engine-transport-pilot.md#coefficient-standard-errors-on-the-original-conditioned-suffix--13-december-2026)
+also require a legal external consumer and attributed failures for
+private construction, lifetime, unit substitution and missing defaults.
+Check ignored outcomes through an unannotated forwarder for each of
+the fit, scale, pair and two component types.
+
+The [Core checkpoint](tasks/engine-transport-pilot.md#same-fit-conditioned-residual-scale--13-december-2026)
+compares the grouped execution identities with Phase/Step inventories.
+Those lists include unrelated tests when the full package runs. Their
+presence does not qualify the historical conditioned-fit metric role.
+
 Both portable Engine KE selections require the protected send and receive
 chronology cases in the unit binary. For paired jobs, keep the terminal
 commit boundary and all five receiving-time controls. Reject a second
 origin one tick before the greatest read. Test equality, the next tick,
 a reversed reading and a read at the first job's cutoff. The shared
-cutoff still applies to the next job. Both profiles require the mapping
-reissue, bundled midnight and joined calendar withdrawal cases. The
+cutoff still applies to the next job. The four mandatory
+[joined read cases](tasks/engine-transport-pilot.md#original-receipt-age-at-delayed-quality-consumption--13-december-2026)
+compare each conditional age with the difference between the scripted
+read and the original trailing receive capture. The expiry case checks
+both a rewind from the exact cutoff and a terminal read one nanosecond
+past it after a timely first read. The forward case also checks an
+inclusive two-second age limit from packet acceptance and
+refusal one nanosecond later. Preserve the refused leg's elapsed time
+and its original packet history. The [controlled pair check](tasks/engine-transport-pilot.md#preserve-exact-observations-through-delayed-history-work--13-december-2026)
+also measures both originals at the second read of one job. At
+two seconds from the first acceptance it succeeds. One nanosecond
+later it refuses the older row even though both individual checks
+passed. A reversed or expired read leaves no pair observation.
+The mandatory forward case also runs with no measurement profile.
+Check both [historical ages](tasks/engine-transport-pilot.md#p2-receiving-and-service-custody-continuation--13-december-2026)
+against the difference from each original trailing capture to its
+own processing read. Require unavailable quality on both legs of
+that job. Keep the separate acceptance-relative limit unchanged.
+For the [terminal join](tasks/engine-transport-pilot.md#both-original-receive-ages-at-the-terminal-join--13-december-2026),
+subtract both original trailing captures from the second guarded read.
+Advancing only that read must increase the first age by the same amount.
+Check a missing first observation with a valid second one and the reverse.
+Neither supplies both ages.
+
+For [two joined jobs](tasks/engine-transport-pilot.md#four-original-protected-ages-at-the-second-terminal-processing-read--13-december-2026),
+use the second job's terminal read for all four receive ages.
+Check the original trailing captures against a separately scripted
+second endpoint. Require equal and later second starts, plus refusals
+for a reversed or expired read, an incomplete job and observed power
+delivery. Deliver resume after receiving releases its lock and before
+each job detaches, one job at a time. Both jobs must keep their
+individual ages while the combined result stays absent. Both KE profiles require the healthy provider reuse,
+late power and idle resume cases. The paired Windows witness requires
+the first job's endpoint by the next pre-send, both endpoints before
+cutoff and all four additions to reconstruct that same second endpoint.
+Use the facade build for that consumer. The portable timing writer
+exercises a separate output path.
+Both profiles require the mapping reissue, bundled midnight and
+joined calendar withdrawal cases. In the [reissue case](tasks/engine-transport-pilot.md#original-mapping-reissue-between-joined-receipts--13-december-2026),
+withdraw and reissue identical mapping values before either decision
+and again in a separate job between decisions. In the latter case
+retain the first result and delay. The terminal leg must report
+`MappingWithdrawn` without a delay. Neither old job can supply a
+pair. Require one paired observation on each fresh acquisition. The
 optimized profile additionally requires the startup discriminator in
 the prepare_entered binary. Compare the independent plan with discovery
 and execution by binary and test name. The archive replay fixture

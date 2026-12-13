@@ -8,7 +8,7 @@ use std::{
     net::SocketAddr,
     ptr,
     sync::Arc,
-    time::{Duration, Instant, UNIX_EPOCH},
+    time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
 use ntp_wire::decode_fixed_header;
@@ -69,19 +69,64 @@ fn facts_with_wall(
     precision: i8,
     roots: [u32; 2],
 ) -> Result<TransportFacts, Box<dyn Error>> {
-    let origin = Instant::now();
-    let wall = UNIX_EPOCH
-        .checked_add(Duration::from_secs(BASE - 2_208_988_800))
+    facts_in_run(
+        FixtureTiming {
+            run: Arc::new(RunClockContext {
+                origin: Instant::now(),
+            }),
+            start_seconds: 0,
+            processing_ms: 7,
+        },
+        local_ns,
+        wall_delta_ns,
+        maximum_residual_ns,
+        server_ticks,
+        precision,
+        roots,
+    )
+}
+
+/// Synthetic positions on a single run chart, without physical clock claims.
+struct FixtureTiming {
+    /// Original allocation identity and monotonic origin.
+    run: Arc<RunClockContext>,
+    /// Whole seconds from the common origin for both local and peer timestamps.
+    start_seconds: u32,
+    /// Processing interval after this exchange's trailing read.
+    processing_ms: u64,
+}
+
+/// Construct original header and captures at the requested position in one fixture run.
+/// # Errors
+/// Propagate out-of-range coordinates, invalid header or checked measurement refusal.
+fn facts_in_run(
+    timing: FixtureTiming,
+    local_ns: u64,
+    wall_delta_ns: i64,
+    maximum_residual_ns: u64,
+    server_ticks: i128,
+    precision: i8,
+    roots: [u32; 2],
+) -> Result<TransportFacts, Box<dyn Error>> {
+    let start: u64 = u64::from(timing.start_seconds);
+    let seconds: u32 = u32::try_from(BASE + start)?;
+    let origin: Instant = timing
+        .run
+        .origin
+        .checked_add(Duration::from_secs(start))
+        .ok_or("send fixture")?;
+    let wall: SystemTime = UNIX_EPOCH
+        .checked_add(Duration::from_secs(u64::from(seconds) - 2_208_988_800))
         .ok_or("wall fixture")?;
-    let before = SoftwareClock {
+    let before: SoftwareClock = SoftwareClock {
         mono: origin,
         utc: wall,
         mono_after: origin,
     };
-    let read_mono = origin
+    let read_mono: Instant = origin
         .checked_add(Duration::from_nanos(local_ns))
         .ok_or("read fixture")?;
-    let read = SoftwareClock {
+    let read: SoftwareClock = SoftwareClock {
         mono: read_mono,
         utc: if wall_delta_ns < 0 {
             wall.checked_sub(Duration::from_nanos(wall_delta_ns.unsigned_abs()))
@@ -91,16 +136,16 @@ fn facts_with_wall(
         .ok_or("read wall fixture")?,
         mono_after: read_mono,
     };
-    let processing = read_mono
-        .checked_add(Duration::from_millis(7))
+    let processing: Instant = read_mono
+        .checked_add(Duration::from_millis(timing.processing_ms))
         .ok_or("processing fixture")?;
-    let receive_bits = (BASE << 32) + (1 << 30);
-    let transmit_bits = u64::try_from(
+    let receive_bits: u64 = (u64::from(seconds) << 32) + (1 << 30);
+    let transmit_bits: u64 = u64::try_from(
         i128::from(receive_bits)
             .checked_add(server_ticks)
             .ok_or("server fixture")?,
     )?;
-    let mut bytes = [0_u8; 48];
+    let mut bytes: [u8; 48] = [0; 48];
     bytes[0] = 0x24;
     bytes[1] = 2;
     bytes[3] = precision.to_be_bytes()[0];
@@ -108,12 +153,12 @@ fn facts_with_wall(
     bytes[8..12].copy_from_slice(&roots[1].to_be_bytes());
     bytes[32..40].copy_from_slice(&receive_bits.to_be_bytes());
     bytes[40..48].copy_from_slice(&transmit_bits.to_be_bytes());
-    let header = decode_fixed_header(&bytes).map_err(|_| "header fixture")?;
-    let profile = Some(product_ok(
+    let header: RawHeader = decode_fixed_header(&bytes).map_err(|_| "header fixture")?;
+    let profile: Option<ExperimentalProfile> = Some(product_ok(
         ExperimentalProfile::new(BASE - 1, BASE + 20, maximum_residual_ns),
         "known valid quality fixture profile was refused",
     )?);
-    let measurement = product_ok(
+    let measurement: ExperimentalMeasurement = product_ok(
         measure(profile, before, before, read, processing, header),
         "known valid synthetic quality measurement was refused",
     )?;
@@ -133,7 +178,7 @@ fn facts_with_wall(
         peer,
         local,
         identity: Arc::new(()),
-        run_context: Arc::new(RunClockContext { origin }),
+        run_context: timing.run,
         measurement: Ok(measurement),
         profile,
     })
@@ -1060,6 +1105,93 @@ fn declared_getters_and_constructor_precedence_preserve_original_bits() -> Resul
         assert!(matches!(
             DeclaredQualityLimits::new(values[0], values[1], values[2]),
             Err(QualityRefusal::InvalidAssumption(actual)) if actual == first
+        ));
+    }
+    Ok(())
+}
+
+/// Exercise the checked numerical inputs for Core's nonlinear weighting control.
+/// T2 is a quarter second after T1. In 1/1024 s units, local duration is
+/// 64 and server duration R is 60 or 52. Thus phase is (512 + R - 64)/2
+/// and peer distance is (64 - R)/2 + 3, independent of the root.
+/// # Errors
+/// Preserve fixture, measurement, midpoint or quality failures.
+/// # Panics
+/// Fail on cross-exchange substitution, refreshed age or admission at the strict limit.
+#[test]
+fn conditional_peer_distance_preserves_exchange() -> Result<(), Box<dyn Error>> {
+    let run: Arc<RunClockContext> = Arc::new(RunClockContext {
+        origin: Instant::now(),
+    });
+    let exchange = |start_seconds: u32,
+                    processing_ms: u64,
+                    ticks: i128,
+                    root: u32|
+     -> Result<TransportFacts, Box<dyn Error>> {
+        facts_in_run(
+            FixtureTiming {
+                run: Arc::clone(&run),
+                start_seconds,
+                processing_ms,
+            },
+            62_500_000,
+            62_500_000,
+            0,
+            ticks << 22,
+            -10,
+            [0, root],
+        )
+    };
+    let declared: DeclaredQualityAssumptions = DeclaredQualityAssumptions::new(
+        1.0 / 1024.0,
+        1.0 / 1024.0,
+        1.0 / 1024.0,
+        DeclaredFrequencyInterval::new(-1.0 / 64.0, 1.0 / 64.0)?,
+        DeclaredQualityLimits::new(257.0 / 65_536.0, 1.0, 1.0)?,
+    )?;
+    let first: TransportFacts = exchange(0, 7, 60, 0)?;
+    let second: TransportFacts = exchange(1, 11, 60, 0)?;
+    let third: TransportFacts = exchange(2, 13, 52, 256)?;
+    let sample = |row: &TransportFacts,
+                  age_ms: u64,
+                  root: f64|
+     -> Result<(u64, i128, u64), Box<dyn Error>> {
+        let quality: ConditionalQuality<'_> = evaluate_conditional_quality(row, &declared)?;
+        assert!(ptr::eq(quality.original_facts(), row));
+        assert_eq!(quality.acquisition_age(), Duration::from_millis(age_ms));
+        exact(quality.root_distance_seconds(), root);
+        let reference: crate::ExperimentalReferenceNs = quality
+            .original_facts()
+            .relative_to(&first)?
+            .row_reference();
+        assert!(!reference.has_half_nanosecond());
+        Ok((
+            reference.whole_nanoseconds(),
+            quality.nominal_phase().numerator(),
+            quality.peer_distance_seconds().to_bits(),
+        ))
+    };
+    let rows: [(u64, i128, u64); 3] = [
+        sample(&first, 7, 5.0 / 1024.0)?,
+        sample(&second, 11, 5.0 / 1024.0)?,
+        sample(&third, 13, 13.0 / 1024.0)?,
+    ];
+    let low: u64 = (5.0_f64 / 1024.0).to_bits();
+    let high: u64 = (9.0_f64 / 1024.0).to_bits();
+    assert_eq!(
+        rows,
+        [
+            (31_250_000, 2_130_706_432_000_000_000, low),
+            (1_031_250_000, 2_130_706_432_000_000_000, low),
+            (2_031_250_000, 2_097_152_000_000_000_000, high),
+        ]
+    );
+    assert_eq!(sample(&exchange(2, 13, 52, 0)?, 13, 9.0 / 1024.0)?, rows[2]);
+    for root in [257, 258] {
+        let rejected: TransportFacts = exchange(2, 13, 52, root)?;
+        assert!(matches!(
+            evaluate_conditional_quality(&rejected, &declared),
+            Err(QualityRefusal::AdvertisedDistance)
         ));
     }
     Ok(())

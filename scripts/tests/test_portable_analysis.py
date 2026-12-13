@@ -4050,6 +4050,44 @@ class DomainLeapAdmissionTests(unittest.TestCase):
                                                 expected_jobs=10, expected_message_format="json", policy=policy)
 
 
+class ExternalContractCopyTests(unittest.TestCase):
+    """Exercise real product admission twice without admitting any compiler."""
+
+    def test_external_roles_preserve_the_complete_product_recheck(self) -> None:
+        product = MODULE.PRODUCT.admit_product(ROOT)[1]
+        # Isolate copy completeness from the separately tested snapshot date.
+        binding = {"source_file_count": len(product), "candidate_sha256": MODULE.canonical_sha256(product)}
+        for package, subjects, filename in (
+            ("nevrotick-engine", MODULE.ENGINE_CONTRACT_SUBJECTS, "policy/engine-analysis.json"),
+            ("time-domain", MODULE.DOMAIN_LEAP_SUBJECTS, "policy/time-domain-analysis.json"),
+        ):
+            scope = MODULE.Scope(package, subjects, filename)
+            policy = {**json.loads((ROOT / filename).read_bytes())["external_contracts"], **binding}
+            with self.subTest(package=package), tempfile.TemporaryDirectory() as temporary:
+                base = Path(temporary).resolve()
+                args = SimpleNamespace(lane="contracts", tool_admission_profile="stable-core",
+                                       vendor_dir=base, output_dir=base / "private")
+                tools = {"base": base, "stable": base, "inventories": {}, "readonly_roots": (),
+                         "policy_sha256": "a" * 64, "installation_pointer": "fixture",
+                         "installation_pointer_sha256": "b" * 64}
+                with (patch.object(MODULE, "CONTRACT_PRODUCT_BINDING", binding),
+                      patch.object(MODULE.PRODUCT, "admit_vendor", return_value={}),
+                      patch.object(MODULE.ANALYSIS, "admit", return_value=tools)):
+                    session = MODULE.Session(ROOT, args, {}, scope, policy, ())
+                self.assertEqual(MODULE.PRODUCT.admit_product(session.source)[1], product)
+                session.check()
+                for name in ("tools/windows-service-fixture/Cargo.lock", "scripts/cross-link-service-fixture.py",
+                             "tools/state-guidance/harness/Cargo.toml"):
+                    copied = session.source / name
+                    original = (ROOT / name).read_bytes()
+                    self.assertEqual(copied.read_bytes(), original)
+                    copied.write_bytes(original + b"\n")
+                    with self.assertRaisesRegex(MODULE.Incomplete, "Copied source inventory changed"):
+                        session.check()
+                    copied.write_bytes(original)
+                session.check()
+
+
 class EngineContractAdmissionTests(unittest.TestCase):
     """Constructor evidence cannot borrow engine runtime or historical gates."""
 
@@ -4109,8 +4147,7 @@ class EngineContractAdmissionTests(unittest.TestCase):
                                          scope, {**policy, "tool_admission_profile": profile})
 
     def test_engine_session_checks_actual_product_count_before_tools(self):
-        # Synthetic reader mechanics: current checkout bytes are deliberately not
-        # the historical admitted contract candidate. Keep its count/digest guard.
+        # Exercise count and digest separately from real checkout admission.
         count = MODULE.CONTRACT_PRODUCT_BINDING["source_file_count"]
         healthy = {f"synthetic/{index}.rs": "a" * 64 for index in range(count)}
         binding = {"source_file_count": count, "candidate_sha256": MODULE.canonical_sha256(healthy)}

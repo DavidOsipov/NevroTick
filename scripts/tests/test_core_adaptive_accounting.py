@@ -22,7 +22,7 @@ ROWS = (
     "CORE_ADAPTIVE_HISTORY_PROFILE case=adaptive_minimum_fallback_commits_full_checked_window observations=9 appends=9 histories=1",
     "CORE_ADAPTIVE_HISTORY_PROFILE case=full_history_evicts_retained_auxiliary_first observations=65 appends=65 histories=1",
     "CORE_ADAPTIVE_HISTORY_PROFILE case=full_fitted_history_evicts_oldest_fitted_row observations=65 appends=65 histories=1",
-    "CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once observations=66 appends=66 histories=1",
+    "CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once observations=68 appends=68 histories=1",
     "CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_matches_existing_capacity_and_pruning observations=130 appends=260 histories=4",
     "CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_preserves_real_errors_and_old_state observations=28 appends=28 histories=2",
     "CORE_LIFECYCLE_RAW_VALIDATION_PROFILE case=lifecycle_raw_parameter_validation validations=26",
@@ -58,17 +58,24 @@ class AdaptiveAccountingTests(unittest.TestCase):
         calls = result["adaptive_observed_calls"]
         self.assertEqual(calls, {
             "retained_points": 125, "retained_inputs": 7, "retained_selections": 14,
-            "adaptive_observations": 424, "adaptive_appends": 554, "adaptive_histories": 20,
+            "adaptive_observations": 426, "adaptive_appends": 556, "adaptive_histories": 20,
             "raw_parameter_validations": 26, "raw_ordinal_validations": 3, "raw_event_validations": 8,
             "external_normalizations": 0,
         })
         work = result["adaptive_recorded_source_work_upper"]
-        self.assertEqual(work["selector_entries_upper"], 593)
-        self.assertEqual(work["charged_fit_work_upper"], 36766)
-        self.assertEqual(work["selector_point_copy_upper"], 1231661)
-        self.assertEqual(work["point_admissions_upper"], 1268842)
-        self.assertEqual(work["selector_decision_residuals_upper"], 1837114)
-        self.assertEqual(work["selector_checked_float_upper"], 31749220)
+        # The private fixtures add 25 preparations and 29 observations.
+        # Each of 581 preparations reserves a full normalization, even on
+        # refusal. The 14 direct selections bring the selector count to 595.
+        self.assertEqual(work["adaptive_observation_validations_upper"], 455)
+        self.assertEqual(work["adaptive_observation_rule_callbacks_upper"], 910)
+        self.assertEqual(work["adaptive_normalizations_upper"], 581)
+        self.assertEqual(work["adaptive_generated_points_upper"], 37184)
+        self.assertEqual(work["selector_entries_upper"], 595)
+        self.assertEqual(work["charged_fit_work_upper"], 36890)
+        self.assertEqual(work["selector_point_copy_upper"], 1235815)
+        self.assertEqual(work["point_admissions_upper"], 1273124)
+        self.assertEqual(work["selector_decision_residuals_upper"], 1843310)
+        self.assertEqual(work["selector_checked_float_upper"], 31856300)
         self.assertEqual(work["adaptive_minimum_validations_upper"], 33)
         self.assertEqual(work["adaptive_minimum_predicates_upper"], 60)
         self.assertEqual(work["adaptive_error_display_requests_upper"], 7)
@@ -79,7 +86,9 @@ class AdaptiveAccountingTests(unittest.TestCase):
         self.assertEqual(work["raw_lifecycle_rule_callbacks_upper"], 63)
         self.assertEqual(work["raw_event_update_constructions_upper"], 9)
         self.assertEqual(work["raw_event_fixture_entries_upper"], 1)
-        self.assertEqual(work["adaptive_compaction_copies_upper"], 36477)
+        self.assertEqual(work["adaptive_compaction_copies_upper"], 36603)
+        # Six 64-slot handoffs per preparation, separate from raw private rows.
+        self.assertEqual(work["adaptive_array_transfer_slots_upper"], 223104)
         self.assertEqual(work["adaptive_private_prefix_calls_upper"], 11)
         self.assertEqual(work["adaptive_private_final_validator_calls_upper"], 24)
         self.assertEqual(work["adaptive_private_context_checks_upper"], 83)
@@ -93,10 +102,14 @@ class AdaptiveAccountingTests(unittest.TestCase):
 
     def test_package_reservation_is_separate_and_flat(self):
         reservation = MODULE.full_package_reservation()
-        self.assertEqual(reservation["adaptive.call.adaptive_appends"], 554)
+        self.assertEqual(reservation["adaptive.call.adaptive_observations"], 426)
+        self.assertEqual(reservation["adaptive.call.adaptive_appends"], 556)
+        self.assertEqual(reservation["adaptive.call.adaptive_histories"], 20)
         self.assertEqual(reservation["adaptive.call.retained_selections"], 14)
-        self.assertEqual(reservation["adaptive.work.charged_fit_work_upper"], 36766)
-        self.assertEqual(reservation["adaptive.work.point_admissions_upper"], 1268842)
+        self.assertEqual(reservation["adaptive.work.charged_fit_work_upper"], 36890)
+        self.assertEqual(reservation["adaptive.work.point_admissions_upper"], 1273124)
+        self.assertEqual(reservation["adaptive.work.adaptive_array_transfer_slots_upper"], 223104)
+        self.assertEqual(reservation["adaptive.work.adaptive_private_array_transfer_slots_upper"], 256)
         self.assertEqual(reservation["adaptive.work.adaptive_error_source_requests_upper"], 12)
         self.assertEqual(reservation["adaptive.work.adaptive_error_source_downcasts_upper"], 6)
         self.assertTrue(all(type(value) is int and value >= 0 for value in reservation.values()))
@@ -118,7 +131,7 @@ class AdaptiveAccountingTests(unittest.TestCase):
             "adaptive_minimum_fallback_commits_full_checked_window": (9, 9, 1),
             "full_history_evicts_retained_auxiliary_first": (65, 65, 1),
             "full_fitted_history_evicts_oldest_fitted_row": (65, 65, 1),
-            "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once": (66, 66, 1),
+            "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once": (68, 68, 1),
             "prepared_adaptive_append_matches_existing_capacity_and_pruning": (130, 260, 4),
             "prepared_adaptive_append_preserves_real_errors_and_old_state": (28, 28, 2),
         }
@@ -136,7 +149,7 @@ class AdaptiveAccountingTests(unittest.TestCase):
         case: str
         prefix: str
         actual: dict[str, object]
-        for row, expected in zip(ROWS[12:15], ((66, 66, 1), (130, 260, 4), (28, 28, 2)), strict=True):
+        for row, expected in zip(ROWS[12:15], ((68, 68, 1), (130, 260, 4), (28, 28, 2)), strict=True):
             case = row.split("case=", 1)[1].split(" ", 1)[0]
             with self.subTest(case=case):
                 for prefix in ("", "test " + case + " ... ", "test adaptive_history::" + case + " ... "):
@@ -159,7 +172,7 @@ class AdaptiveAccountingTests(unittest.TestCase):
             # A valid-shaped prefix remains observable without claiming completion.
             partial = stream().replace(row, row.rsplit("histories=", 1)[0] + "histories=1")
             if "histories=1" in row:
-                partial = stream().replace(row, row.replace("appends=66", "appends=65"))
+                partial = stream().replace(row, row.replace("appends=68", "appends=67"))
             with self.subTest(case=case):
                 actual = MODULE.package_counts(missing)
                 self.assertEqual(actual["adaptive_missing_cases"], [case])
@@ -187,6 +200,8 @@ class AdaptiveAccountingTests(unittest.TestCase):
         healthy = MODULE.package_counts(capacity + "\n")
         self.assertEqual(healthy["adaptive_recorded_calls"]["adaptive_appends"], 260)
         invalid = [
+            ROWS[12].replace("observations=68", "observations=69"),
+            ROWS[12].replace("appends=68", "appends=69"),
             capacity.replace("appends=260", "appends=261"),
             capacity.replace("observations=130", "observations=129"),
         ]
@@ -195,7 +210,7 @@ class AdaptiveAccountingTests(unittest.TestCase):
             (ROWS[4], 6, 12), (ROWS[5], 1, 2), (ROWS[6], 10, 20),
             (ROWS[7], 6, 12), (ROWS[8], 6, 12), (ROWS[9], 4, 8),
             (ROWS[10], 32, 64), (ROWS[11], 32, 64),
-            (ROWS[12], 33, 66), (ROWS[14], 14, 28),
+            (ROWS[12], 34, 68), (ROWS[14], 14, 28),
         ):
             prefix, fields = row.split(" observations=", 1)
             histories = fields.rsplit("histories=", 1)[1]
@@ -227,6 +242,8 @@ class AdaptiveAccountingTests(unittest.TestCase):
         self.assertFalse(empty["adaptive_observation_complete"])
         partial = MODULE.package_counts(ROWS[0].replace("points=37", "points=36") + "\n")
         self.assertIsNone(partial["adaptive_observed_calls"])
+        # This retained-only prefix still reserves the 25 private appends.
+        self.assertEqual(partial["adaptive_recorded_source_work_upper"]["adaptive_array_transfer_slots_upper"], 9600)
         self.assertEqual(partial["adaptive_partial_cases"], ["retained_prefix_preserves_second_round_information"])
         self.assertTrue(partial["adaptive_missing_cases"])
         with self.assertRaises(MODULE.Incomplete):
@@ -271,7 +288,8 @@ class AdaptiveAccountingTests(unittest.TestCase):
     def test_source_work_rejects_unowned_or_malformed_vectors(self):
         calls = MODULE.package_counts(stream(), require_complete=True)["adaptive_observed_calls"]
         for bad in ({}, {**calls, "extra": 1}, {**calls, "adaptive_appends": True},
-                    {**calls, "adaptive_appends": 555}, {**calls, "retained_points": -1}):
+                    {**calls, "adaptive_observations": 427}, {**calls, "adaptive_appends": 557},
+                    {**calls, "retained_points": -1}):
             with self.subTest(bad=bad), self.assertRaises(MODULE.Incomplete):
                 MODULE.source_work(bad)
         with self.assertRaises(MODULE.Incomplete):
@@ -445,6 +463,9 @@ class AdaptiveAccountingTests(unittest.TestCase):
         legal = MODULE.external_legal_reservation()
         self.assertEqual(legal["adaptive.call.retained_selections"], 2)
         self.assertEqual(legal["adaptive.call.external_normalizations"], 1)
+        self.assertEqual(legal["adaptive.call.adaptive_appends"], 3)
+        self.assertEqual(legal["adaptive.work.adaptive_array_transfer_slots_upper"], 1152)
+        self.assertEqual(legal["adaptive.work.adaptive_private_array_transfer_slots_upper"], 0)
         self.assertEqual(legal["adaptive.work.adaptive_minimum_validations_upper"], 1)
         self.assertEqual(legal["adaptive.work.raw_event_fixture_entries_upper"], 0)
         self.assertEqual(legal["adaptive.work.adaptive_private_prefix_calls_upper"], 0)

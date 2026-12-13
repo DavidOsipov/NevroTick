@@ -21,6 +21,7 @@ use crate::{
         LabIdentificationPipe, LabOverlappedWriter, LabPipeReader, open_lab_duplex_pipe,
     },
     scm_access_probe::observe_prestart_pair,
+    scm_prestart_row::{Dacl, PrestartRow},
 };
 
 /// Two fixed, existing services in the otherwise unmodified offline guest.
@@ -461,35 +462,26 @@ impl PrestartObservation {
             security,
             after,
         }: &Self = self;
-        let (dacl_kind, dacl_bytes): (&str, usize) = match security.dacl() {
-            ReportedDacl::Absent => ("absent", 0),
-            ReportedDacl::Null => ("null", 0),
-            ReportedDacl::Present(dacl) => ("present", dacl.len()),
+        let row: PrestartRow<'_> = PrestartRow {
+            role: *role,
+            configured_type: configuration.startup.service_type(),
+            start: configuration.startup.start_type(),
+            error: configuration.startup.error_control(),
+            before: (before.service_type(), before.state()),
+            after: (after.service_type(), after.state()),
+            sid_type: configuration.sid_type,
+            path: configuration.startup.binary_path().map(<[u16]>::len),
+            account: configuration.startup.start_name().map(<[u16]>::len),
+            privileges: configuration.privileges.as_deref(),
+            control: security.control(),
+            owner_bytes: security.owner_sid().len(),
+            dacl: match security.dacl() {
+                ReportedDacl::Absent => Dacl::Absent,
+                ReportedDacl::Null => Dacl::Null,
+                ReportedDacl::Present(dacl) => Dacl::Present(dacl.len()),
+            },
         };
-        println!(
-            concat!(
-                "scm-prestart {} configured-type={} start={} error={} ",
-                "before-type={} before-state={} after-type={} after-state={} sid-type={} ",
-                "path-units={:?} account-units={:?} privilege-units={:?} ",
-                "security-control={} owner-bytes={} dacl={} dacl-bytes={}"
-            ),
-            role.name(),
-            configuration.startup.service_type(),
-            configuration.startup.start_type(),
-            configuration.startup.error_control(),
-            before.service_type(),
-            before.state(),
-            after.service_type(),
-            after.state(),
-            configuration.sid_type,
-            configuration.startup.binary_path().map(<[u16]>::len),
-            configuration.startup.start_name().map(<[u16]>::len),
-            configuration.privileges.as_deref().map(<[u16]>::len),
-            security.control(),
-            security.owner_sid().len(),
-            dacl_kind,
-            dacl_bytes,
-        );
+        println!("{row}");
     }
 }
 

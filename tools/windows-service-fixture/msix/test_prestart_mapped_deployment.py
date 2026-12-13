@@ -14,6 +14,7 @@ from prestart_deployment_session import PrestartCaptures
 from prestart_mapped_deployment import MappedDeploymentAttempt, MappedDeploymentProcess
 from prestart_receipts import ReceiptRefused
 import test_prestart_deployment_session as fixtures
+import test_prestart_receipts as receipts
 import prestart_mapped_deployment as mapped
 
 
@@ -139,7 +140,7 @@ class MappedDeploymentTests(unittest.TestCase):
         self.assertEqual(standard.requests, [b"U", b""])
         if not crossed_retirement:
             self.assertEqual(result, fixtures.PrestartObservation(
-                run.id, launch.artifact.archive.sha256, ((528, 528, 528), (528, 16, 16)),
+                run.id, launch.artifact.archive.sha256, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
             ))
 
     def test_full_supervisor_joins_both_access_owners_and_mapped_deployment_reply(self) -> None:

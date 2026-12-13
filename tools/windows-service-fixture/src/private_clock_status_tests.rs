@@ -59,7 +59,7 @@ use crate::{
 };
 
 /// Stable slots include the native pipe histories and the reply-order controls.
-const BROKER_CASES: usize = 71;
+const BROKER_CASES: usize = 76;
 /// Each scenario owns one fresh registered mailbox and one independent counter.
 static MAILBOXES: [BrokerClockChanges; BROKER_CASES] =
     [const { BrokerClockChanges::new() }; BROKER_CASES];
@@ -1247,16 +1247,19 @@ fn wait_for_native_write(writer: &mut NativePipeWorker) -> Result<NativeWritePol
     }
 }
 
+#[cfg(windows)]
+#[path = "private_clock_status_tests/split_reply.rs"]
+mod split_reply;
+
 /// Deliver an actual broker reply to its original pending Engine receiver.
 /// # Errors
 /// Returns native, framing, currentness or correlation refusal.
-/// # Panics
-/// Fails when the selected empty byte pipe publishes a partial or absent response.
 #[cfg(windows)]
 fn receive_native_reply(
     transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>, NativePipeWorker>,
     pending: PendingStatus<'_>,
     reader: &mut NativePipeRead,
+    trial: &mut split_reply::Trial,
 ) -> Result<bool, Box<dyn Error>> {
     // Only an admitted, idle reader can enter this transfer's cleanup scope.
     transfer.receiver.owner.worker.check_reply_reader(reader)?;
@@ -1269,10 +1272,11 @@ fn receive_native_reply(
             .check_client_edge(pending.delivery().connection),
     )?;
     let connection: Connection = std::rc::Rc::clone(&transfer.connection);
-    let result: Result<bool, Box<dyn Error>> = transfer_native_reply(transfer, pending, reader);
+    let result: Result<bool, Box<dyn Error>> =
+        transfer_native_reply(transfer, pending, reader, trial);
     if result.is_err() {
         connection.set(false);
-        retire_pending_peer_read(reader);
+        trial.retire(reader);
     }
     result
 }
@@ -1280,36 +1284,47 @@ fn receive_native_reply(
 /// Transfer one complete native response before releasing either logical owner.
 /// # Errors
 /// Returns native, framing, currentness or correlation refusal.
-/// # Panics
-/// Fails when the selected empty byte pipe publishes a partial or absent response.
 #[cfg(windows)]
 fn transfer_native_reply(
     mut transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>, NativePipeWorker>,
     pending: PendingStatus<'_>,
     reader: &mut NativePipeRead,
+    trial: &mut split_reply::Trial,
 ) -> Result<bool, Box<dyn Error>> {
     let limit: NonZeroUsize = NonZeroUsize::new(16).ok_or("invalid fragment cap")?;
     let mut assembly: FrameAssembly = FrameAssembly::reply();
+    let mailbox: &'static BrokerClockChanges = transfer.receiver.clock.mailbox;
+    let stop: &StopNotification = transfer.receiver.stop;
     loop {
-        let extent: NonZeroUsize = native_fixture_result(transfer.reserve_write(limit))?;
+        let extent: NonZeroUsize = trial.observe(
+            transfer.reserve_write(limit),
+            split_reply::Refusal::Reservation,
+        )?;
         let span: usize = extent.get();
         let read_start: NativeReadStart = native_fixture_result(reader.begin(span))?;
         // Posting the peer read separates reservation from submission.
-        native_fixture_result(transfer.check_reply_edge())?;
+        trial.posted(&read_start, reader)?;
+        trial.interrupt(split_reply::Scenario::Read, mailbox, stop);
+        trial.observe(transfer.check_reply_edge(), split_reply::Refusal::Posted)?;
         let bytes: &[u8] = transfer
             .write
             .pending_bytes()
             .ok_or("reserved reply fragment is absent")?;
         let writer: &mut NativePipeWorker = &mut transfer.receiver.owner.worker;
-        let _write_start: NativeWriteStart = native_fixture_result(
-            writer.begin_status_reply(
+        let submission: Result<NativeWriteStart, NativePipeWorkerError> = writer
+            .begin_status_reply(
                 bytes,
                 transfer
                     .positive_revision
                     .as_ref()
                     .map(ClockRevision::for_status_reply),
-            ),
-        )?;
+                || trial.interrupt(split_reply::Scenario::Prepared, mailbox, stop),
+            );
+        trial.observe_slot(&submission);
+        let _write_start: NativeWriteStart = native_fixture_result(submission)?;
+        trial.issued(writer.reply_occupied()? && reader.is_pending(), span);
+        trial.interrupt(split_reply::Scenario::Header, mailbox, stop);
+        trial.interrupt(split_reply::Scenario::Tail, mailbox, stop);
         let write: NativeWritePoll = wait_for_native_write(writer)?;
         let NativeWritePoll::Written(count) = write else {
             let _diagnostic: std::io::Result<()> = writeln!(
@@ -1327,19 +1342,26 @@ fn transfer_native_reply(
             .worker
             .check_reply_completion(&received)?;
         let complete: bool = native_fixture_result(transfer.complete_write(count))?;
-        assert_eq!(read_start, NativeReadStart::Queued);
-        assert_eq!(received.as_bytes().len(), count);
+        if received.as_bytes().len() != count {
+            return Err("split reply write and read counts disagree".into());
+        }
+        trial.collected(received.as_bytes(), transfer.write.written())?;
         match native_fixture_result(assembly.push(received.as_bytes()))? {
-            AssemblyProgress::Pending(partial) => {
-                assert!(!complete);
-                assembly = partial;
+            AssemblyProgress::Pending(partial) if !complete => assembly = partial,
+            AssemblyProgress::Complete(_) if !complete => {
+                return Err("split reply completed before the writer".into());
+            }
+            AssemblyProgress::Pending(_) => {
+                return Err("split reply writer completed before the reader".into());
             }
             AssemblyProgress::Complete(frame) => {
-                assert!(complete);
                 let available: bool =
                     native_fixture_result(transfer.decode_received(pending, &frame))?;
                 transfer.receiver.owner.worker.check_reply_reader(reader)?;
-                native_fixture_result(transfer.check_reply_edge())?;
+                trial.observe(
+                    transfer.check_reply_edge(),
+                    split_reply::Refusal::Confirmation,
+                )?;
                 return Ok(available);
             }
         }
@@ -1523,7 +1545,7 @@ fn native_read_feeds_broker<const N: usize, const READS: u32>(
         if body_start != NativeReadStart::Queued || !body_idle {
             return native_fixture_result(Err("body read was not queued on the empty pipe"));
         }
-        match exit {
+        let scenario: split_reply::Scenario = match exit {
             NativeIngressExit::CompleteThenStop => {
                 return stop_after_native_read_completion(&mut pipe, &mut request, &pending, body);
             }
@@ -1538,11 +1560,11 @@ fn native_read_feeds_broker<const N: usize, const READS: u32>(
             NativeIngressExit::ExpireThenStop => {
                 return stop_after_native_read_expiry(&mut request, body);
             }
-            NativeIngressExit::Reply => {}
+            NativeIngressExit::Reply(point) => point,
             NativeIngressExit::StopBeforeAttach | NativeIngressExit::ExpireBeforeAttach => {
                 return Err("closed broker reached request dispatch".into());
             }
-        }
+        };
         let native_body: NativeReadBytes =
             write_identified_fragment(&mut pipe, &mut request, &pending)?;
         assert!(!request_slot(&mut request)?.is_pending());
@@ -1553,8 +1575,11 @@ fn native_read_feeds_broker<const N: usize, const READS: u32>(
         drop(request);
         let transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>, NativePipeWorker> =
             native_fixture_result(session.begin_reply(reply))?;
-        assert!(receive_native_reply(transfer, pending, &mut reply_read)?);
-        Ok(())
+        let cutoff: Instant = transfer.receiver.cutoff;
+        let mut trial: split_reply::Trial = split_reply::Trial::new(scenario);
+        let result: Result<bool, Box<dyn Error>> =
+            receive_native_reply(transfer, pending, &mut reply_read, &mut trial);
+        trial.verify(result, &mut session, &client, &reply_read, cutoff)
     })?
 }
 
@@ -1566,8 +1591,8 @@ enum NativeIngressExit {
     StopBeforeAttach,
     /// Let the original connection cutoff reach equality before slot attachment.
     ExpireBeforeAttach,
-    /// Complete the identified request and deliver the broker reply.
-    Reply,
+    /// Complete the identified request and observe the selected reply boundary.
+    Reply(split_reply::Scenario),
     /// Stop after the body read signals, while the result still awaits collection.
     CompleteThenStop,
     /// Stop the broker while its original body read is still outstanding.
@@ -1725,8 +1750,12 @@ fn native_reply_refuses_foreign_reader() -> Result<(), Box<dyn Error>> {
             let reply: Reply = native_fixture_result(session.receive(pending.delivery()))?;
             let transfer = native_fixture_result(session.begin_reply(reply))?;
             let started: NativeReadStart = native_fixture_result(foreign.begin(16))?;
-            let result: Result<bool, Box<dyn Error>> =
-                receive_native_reply(transfer, pending, &mut foreign);
+            let result: Result<bool, Box<dyn Error>> = receive_native_reply(
+                transfer,
+                pending,
+                &mut foreign,
+                &mut split_reply::Trial::new(split_reply::Scenario::Live),
+            );
             let untouched: bool = matches!(foreign.poll(), Ok(NativeReadPoll::Pending));
             let cancellation: Result<NativeCancel, NativeReadError> = foreign.request_cancel();
             let terminal: Result<NativeReadPoll, Box<dyn Error>> =
@@ -2111,7 +2140,7 @@ fn wait_for_retired_read(
 #[test]
 #[ignore = "requires an explicitly admitted offline Windows pipe and read-only clock fixture"]
 fn native_read_completes_or_drains_while_broker_polls() -> Result<(), Box<dyn Error>> {
-    native_read_feeds_broker::<15, 2>(NativeIngressExit::Reply)?;
+    native_read_feeds_broker::<15, 2>(NativeIngressExit::Reply(split_reply::Scenario::Live))?;
     native_read_feeds_broker::<25, 2>(NativeIngressExit::Stop)?;
     native_read_feeds_broker::<26, 2>(NativeIngressExit::ExpireThenStop)?;
     native_read_feeds_broker::<27, 2>(NativeIngressExit::CompleteThenStop)?;

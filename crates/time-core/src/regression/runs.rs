@@ -30,6 +30,9 @@
 //! can also supply decision residuals without entering the fitted suffix; the
 //! combined input remains bounded to 64 rows. No production sample, history
 //! pruning, physical uncertainty or clock authority is supplied.
+//!
+//! Modified by David Osipov with AI assistance, 13 December 2026. Expose
+//! only the bounded run and threshold calculations to the conditioned fit.
 
 use std::{fmt, num::NonZeroU64};
 
@@ -425,9 +428,11 @@ impl TerminalCandidate {
 /// Count runs in a nonempty bounded checked residual view.
 ///
 /// Each zero-involving adjacency starts a new run. The caller supplies a view
-/// of checked residuals; this helper has no effects or numeric transformations.
-fn count_runs(values: &[f64]) -> Option<usize> {
-    if values.is_empty() || values.len() > 64 {
+/// of computed residuals. Reject empty, oversized or nonfinite input without
+/// a partial count or any numeric transformation.
+pub(crate) fn count_runs(values: &[f64]) -> Option<usize> {
+    if values.is_empty() || values.len() > 64 || values.iter().any(|value: &f64| !value.is_finite())
+    {
         return None;
     }
     let mut runs = 1usize;
@@ -440,8 +445,8 @@ fn count_runs(values: &[f64]) -> Option<usize> {
     Some(runs)
 }
 
-/// Retrieve the pinned threshold for an admitted fixture-window count.
-fn critical_runs(count: usize) -> Option<usize> {
+/// Retrieve the pinned threshold only for a legal decision length of 3 through 64.
+pub(crate) fn critical_runs(count: usize) -> Option<usize> {
     if !(3..=64).contains(&count) {
         return None;
     }

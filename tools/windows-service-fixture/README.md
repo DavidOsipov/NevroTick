@@ -427,6 +427,37 @@ owner confirms retirement of that run. It preserves the first failure
 and any independent retirement failure. The native window owner must
 still be wired before the installed probe can execute.
 
+The standard-user probe keeps the Engine and Broker status handles
+through the two configuration denials and final status reads. After
+both closes and the final identity check, each success row includes
+`status-type=<decimal DWORD>` immediately after the role name.
+Compare each value with that role's final observed status type.
+For example, both configured types can be 528 while Engine reports
+528 and Broker reports 16. A Broker row claiming 528 then fails.
+The live path also requires the original window's opening observations.
+Offline readback retains both raw samples even if they differ.
+Rebuild the observer and update the reader together. Mixed versions
+refuse the transcript. These comparisons cannot establish continuous
+inhibition or grant permission to start either service.
+
+Each `scm-prestart` row binds `privilege-units` and `privilege-profile`
+to one returned SCM list. The [formatter](src/scm_prestart_row.rs)
+reports `absent` for null, `empty` for the lone terminator, `match` for
+the exact [role names](../../docs/windows-time-architecture.md#411-service-privilege-profiles)
+and `mismatch` for any other complete list. The UTF-16 count includes
+the final empty element. A match requires 25 units for Engine or 47
+for Broker, with either Broker order. A list of the same size can
+still differ. Only the comparison and length leave the observer.
+The untouched installation may have any of these four outcomes.
+The access capture must repeat the complete rows in order. Agreement
+does not establish continuous protection, equality of unreported
+names, effective token state or permission to provision or start.
+
+Update and roll back the private reader and Rust observer together.
+Re-admit the rebuilt lab libtest image and pin its size and digest
+for every actor before dispatch. Older captures with no profile
+remain historical. Mixing reader and writer versions fails the join.
+
 Use `supervise_deployment` for the two deployment captures alone. Its
 window supplies the original run and opening SCM sample without supplying
 access actors. The coordinator checks run identity before each dispatch
@@ -760,7 +791,8 @@ window owner. [Native controls](msix/test_prestart_observer.ps1)
 
 For readback of already owned captures, use `join_prestart` in
 [the receipt reader](msix/prestart_receipts.py). Both paths apply the same
-joined checks and preserve the raw service-type observations.
+joined checks and preserve the raw service types and each configured
+privilege observation in Engine, Broker order.
 The [fixture task](../../tasks/windows11-integration.md#bind-disabled-scm-roles-to-their-installed-msix-images)
 records the companion's path and file controls and the held setup.
 

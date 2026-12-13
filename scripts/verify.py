@@ -147,6 +147,7 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::handoff::tests::cancellation_after_sealing_refuses_final_completion",
     # The ordinary and archived runners must each retain these boundaries,
     # even if a test disappears from both discovery and the passing report.
+    "nts_ke_experiment::managed_preview_tests::managed_protected_requires_original_authentication_before_publication",
     "nts_ke_experiment::datagram::tests::protected_send_requires_an_ordered_bracket_before_the_original_deadline",
     "nts_ke_experiment::datagram::tests::managed_first_send_must_start_after_or_at_full_authentication",
     "nts_ke_experiment::datagram::tests::managed_sender_refuses_authentication_after_final_send_observation",
@@ -154,6 +155,8 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::managed_successor_send_starts_at_or_after_first_commit",
     "nts_ke_experiment::datagram::tests::managed_send_return_and_first_read_require_ordered_observations",
     "nts_ke_experiment::datagram::tests::ordinary_protected_reversed_receive_bracket_cannot_commit",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_reuses_provider_across_two_joined_loopback_jobs",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_late_power_event_invalidates_only_first_joined_observation",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_idle_resume_invalidates_only_the_gap",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_requires_second_origin_at_or_after_terminal_commit",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_refuses_second_origin_one_tick_before_joined_read",
@@ -2106,8 +2109,28 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
         required.add(("time-core::integration",
                       "automatic_correction::automatic_retry_preserves_overlapping_bounds_until_expiry_then_accepts_replacement"))
         required.add(("time-core::integration", "conditioned_fit::midpoint_rate_excludes_receipt_time_bias"))
+        required.add(("time-core::integration", "conditioned_fit::conditional_peer_distance_uses_current_precision"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_residual_scale_uses_original_suffix"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_residual_scale_refuses_positive_zero_loss"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_standard_errors_use_original_geometry"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_standard_errors_preserve_scale_on_refusal"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_runs_use_computed_signs"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_runs_keep_parent_window"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_selection_stops_at_first_pass"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_selection_distinguishes_minimum"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_selection_preserves_failure"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_history_retains_decision_rows"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_history_truncates_decision_window"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_history_rejects_crossed_inputs"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_append_replaces_full_population"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_append_preserves_late_failure"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_append_prunes_after_commit"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_append_refuses_crossed_inputs"))
     if package == "nevrotick-engine":
         required.add((package, "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"))
+        required.add((package, "quality::tests::conditional_peer_distance_preserves_exchange"))
+        required.add(("nevrotick-engine::quality",
+                      "actual_series_quality_retains_signed_intervals_source_and_original_age"))
         required.update((package, case) for case in {ENGINE_PROCESSING_GUARD, *ENGINE_RETAINED_REPLY_CASES})
         if profile == SLINT.EP1_PROFILE:
             required.update((package, case) for case in ENGINE_KE_TEST_CASES)

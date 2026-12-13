@@ -18,6 +18,15 @@ from uuid import UUID
 from check_package import MAX_FILE, SERVICES, unique_object
 
 
+class PrivilegeProfile(Enum):
+    """Redacted comparison of the configured list with the observed role's policy."""
+
+    ABSENT = "absent"
+    EMPTY = "empty"
+    MATCH = "match"
+    MISMATCH = "mismatch"
+
+
 OBSERVATION = "scm_observation_tests::native_installed_roles_prestart_observation"
 ACCESS = "scm_access_probe::windows::native_installed_roles_prestart_access"
 STANDARD = "scm_access_probe::windows::native_standard_user_prestart_change_config_refused"
@@ -34,12 +43,17 @@ NONZERO_DWORD = r"[1-9][0-9]{0,9}"
 # extents exclude the terminator. The privilege-list extent includes it.
 MAX_CONFIGURATION_STRING_UNITS = (8192 - 64) // 2 - 1
 MAX_PRIVILEGE_LIST_UNITS = (8192 - 8) // 2
+# Architecture §4.1.1, Engine then Broker, including all MULTI_SZ terminators.
+# The observer compares the names. A same-size list can still be a mismatch.
+MATCH_PRIVILEGE_UNITS: tuple[int, int] = (25, 47)
+PRIVILEGE_TAGS: str = "|".join(re.escape(profile.value) for profile in PrivilegeProfile)
 ROLE_ROW = re.compile(
     rf"scm-prestart (?P<role>\S+) configured-type=(?P<kind>{DWORD}) start=4 error=(?P<error>{DWORD}) "
     rf"before-type=(?P<before>{DWORD}) before-state=1 after-type=(?P<after>{DWORD}) after-state=1 "
     rf"sid-type=(?P<sid_type>{DWORD}) path-units=(?:None|Some\((?P<path>{DWORD})\)) "
     rf"account-units=(?:None|Some\((?P<account>{DWORD})\)) "
-    rf"privilege-units=(?:None|Some\((?P<privileges>{DWORD})\)) security-control=(?P<security>{DWORD}) "
+    rf"privilege-units=(?:None|Some\((?P<privileges>{DWORD})\)) "
+    rf"privilege-profile=(?P<profile>{PRIVILEGE_TAGS}) security-control=(?P<security>{DWORD}) "
     rf"owner-bytes=(?P<owner>{NONZERO_DWORD}) dacl=(?P<dacl>absent|null|present) dacl-bytes=(?P<acl_bytes>{DWORD})"
 )
 
@@ -126,7 +140,22 @@ class ScmTypeSample:
     broker: tuple[int, int]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
+class PrivilegeObservation:
+    """Configured MULTI_SZ extent in UTF-16 units and the observer's comparison.
+
+    None means the list was absent. Neither the extent nor the comparison
+    establishes the effective privileges of a running service.
+    """
+
+    units: int | None
+    profile: PrivilegeProfile
+
+
+ServiceTypes = tuple[tuple[int, int, int], ...]
+
+
+@dataclass(frozen=True, slots=True)
 class DeploymentObservation:
     """Consistent identity and raw SCM samples for the fixed Engine/Broker order.
 
@@ -138,10 +167,11 @@ class DeploymentObservation:
 
     run_id: UUID
     signed_package_sha256: str
-    service_types: tuple[tuple[int, int, int], ...]
+    service_types: ServiceTypes
+    privileges: tuple[PrivilegeObservation, PrivilegeObservation]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class PrestartObservation(DeploymentObservation):
     """Deployment samples correlated with both fixed access observations."""
 
@@ -240,14 +270,20 @@ def read_test(output: str, selector: str, row_count: int) -> list[str]:
     return [lines[2][len(prefix):], *lines[3:-5]]
 
 
-def read_role_rows(lines: list[str]) -> tuple[tuple[int, int, int], ...]:
-    """Check both Disabled/Stopped observations and retain their raw type bits."""
+def read_role_rows(
+    lines: list[str],
+) -> tuple[ServiceTypes, tuple[PrivilegeObservation, PrivilegeObservation]]:
+    """Reject inconsistent Disabled/Stopped rows before returning either role's observations."""
     require(len(lines) == 3 and lines[-1] == "scm-prestart observed-rows=2", "incomplete two-role observation")
-    types = []
-    for role, line in zip(SERVICES.values(), lines[:2], strict=True):
-        row = ROLE_ROW.fullmatch(line)
+    types: list[tuple[int, int, int]] = []
+    observations: list[PrivilegeObservation] = []
+    for role, line, match_units in zip(SERVICES.values(), lines[:2], MATCH_PRIVILEGE_UNITS, strict=True):
+        row: re.Match[str] | None = ROLE_ROW.fullmatch(line)
         if row is None or row["role"] != role:
-            raise ReceiptRefused("wrong role or non-Disabled/non-Stopped observation")
+            raise ReceiptRefused("malformed SCM row, wrong role or non-Disabled/non-Stopped observation")
+        path: int | None
+        account: int | None
+        privileges: int | None
         path, account, privileges = (
             int(row[name]) if row[name] is not None else None
             for name in ("path", "account", "privileges")
@@ -256,6 +292,12 @@ def read_role_rows(lines: list[str]) -> tuple[tuple[int, int, int], ...]:
         require(all(extent is None or extent <= MAX_CONFIGURATION_STRING_UNITS for extent in (path, account))
                 and (privileges is None or privileges == 1 or 3 <= privileges <= MAX_PRIVILEGE_LIST_UNITS),
                 "invalid SCM configuration extent")
+        profile: PrivilegeProfile = PrivilegeProfile(row["profile"])
+        require((profile is PrivilegeProfile.ABSENT and privileges is None)
+                or (profile is PrivilegeProfile.EMPTY and privileges == 1)
+                or (profile is PrivilegeProfile.MATCH and privileges == match_units)
+                or (profile is PrivilegeProfile.MISMATCH and privileges is not None and privileges >= 3),
+                "invalid SCM privilege profile")
         control, owner, acl = (int(row[name]) for name in ("security", "owner", "acl_bytes"))
         # Check the facts this projection retains from service_security.rs.
         # The actual owner SID and DACL entries still require protected readback.
@@ -267,10 +309,11 @@ def read_role_rows(lines: list[str]) -> tuple[tuple[int, int, int], ...]:
                 and 20 + owner + acl <= 8192,
                 "invalid SCM observation representation")
         types.append((int(row["kind"]), int(row["before"]), int(row["after"])))
-    return tuple(types)
+        observations.append(PrivilegeObservation(privileges, profile))
+    return tuple(types), (observations[0], observations[1])
 
 
-def _opening_service_types(scm_types: ScmTypeSample) -> tuple[tuple[int, int, int], ...]:
+def _opening_service_types(scm_types: ScmTypeSample) -> ServiceTypes:
     """Require the independently retained opening sample before either capture."""
     require(type(scm_types) is ScmTypeSample, "invalid original SCM type sample")
     for pair in (scm_types.engine, scm_types.broker):
@@ -288,10 +331,11 @@ def read_deployment(run: DeploymentRun, collect: Callable[[PrestartProbe], Captu
     The caller supplies the opening SCM sample and process custody from its
     native owner. This result establishes the deployment receipt checks.
     """
-    expected_types: tuple[tuple[int, int, int], ...] = _opening_service_types(scm_types)
+    expected_types: ServiceTypes = _opening_service_types(scm_types)
     require_deployment_run(run)
-    _, service_types = _read_deployment(run, collect, expected_types)
-    return DeploymentObservation(run.id, run.signed_package_sha256, service_types)
+    observation: DeploymentObservation
+    _, observation = _read_deployment(run, collect, expected_types)
+    return observation
 
 
 def read_prestart(run: Run, collect: Callable[[PrestartProbe], Capture],
@@ -302,24 +346,28 @@ def read_prestart(run: Run, collect: Callable[[PrestartProbe], Capture],
 
 def _read_deployment(
     run: DeploymentRun, collect: Callable[[PrestartProbe], Capture],
-    expected_types: tuple[tuple[int, int, int], ...] | None,
-) -> tuple[list[str], tuple[tuple[int, int, int], ...]]:
-    """Check the two common phases and retain the original observer rows."""
+    expected_types: ServiceTypes | None,
+) -> tuple[list[str], DeploymentObservation]:
+    """Check the two common phases and retain the exact rows for the access echo."""
     read_installed_identity(collect(PrestartProbe.IDENTITY), run)
-    observation = collect(PrestartProbe.OBSERVATION)
-    observation_output = read_capture(observation, run, run.deployment_actor, run.observer_sha256)
-    observation_rows = read_test(observation_output, OBSERVATION, 3)
-    service_types: tuple[tuple[int, int, int], ...] = read_role_rows(observation_rows)
+    observation: Capture = collect(PrestartProbe.OBSERVATION)
+    observation_output: str = read_capture(observation, run, run.deployment_actor, run.observer_sha256)
+    observation_rows: list[str] = read_test(observation_output, OBSERVATION, 3)
+    service_types: ServiceTypes
+    privileges: tuple[PrivilegeObservation, PrivilegeObservation]
+    service_types, privileges = read_role_rows(observation_rows)
     if expected_types is not None:
         require(service_types == expected_types, "SCM types differ from the original window")
-    return observation_rows, service_types
+    return observation_rows, DeploymentObservation(run.id, run.signed_package_sha256, service_types, privileges)
 
 
 def _read_prestart(run: Run, collect: Callable[[PrestartProbe], Capture],
-                   expected_types: tuple[tuple[int, int, int], ...] | None) -> PrestartObservation:
+                   expected_types: ServiceTypes | None) -> PrestartObservation:
     """Validate each phase before asking the supervisor for another capture."""
     require_run(run)
-    observation_rows, service_types = _read_deployment(run, collect, expected_types)
+    observation_rows: list[str]
+    deployment: DeploymentObservation
+    observation_rows, deployment = _read_deployment(run, collect, expected_types)
     access = collect(PrestartProbe.ACCESS)
     access_output = read_capture(access, run, run.provisioning_actor, run.observer_sha256)
     access_rows = read_test(access_output, ACCESS, 17)
@@ -334,14 +382,19 @@ def _read_prestart(run: Run, collect: Callable[[PrestartProbe], Capture],
     standard = collect(PrestartProbe.STANDARD)
     standard_output = read_capture(standard, run, run.standard_actor, run.observer_sha256)
     standard_rows = read_test(standard_output, STANDARD, 4)
-    expected_standard = [
+    # Both readers use the final status, independent of configuration. Only
+    # the live reader also binds both status samples to the opening window.
+    expected_standard: list[str] = [
         f"scm-prestart-standard-user invoking-pid={standard.pid}",
-        *(f"scm-prestart-standard-user {role} status-opened-and-closed configuration-denied code=5"
-          for role in SERVICES.values()),
+        *(f"scm-prestart-standard-user {role} status-type={after_type} "
+          "status-opened-and-closed configuration-denied code=5"
+          for role, (_, _, after_type) in zip(SERVICES.values(), deployment.service_types, strict=True)),
         "scm-prestart-standard-user observed-rows=2",
     ]
     require(standard_rows == expected_standard, "standard-user access or denial rows differ")
-    return PrestartObservation(run.id, run.signed_package_sha256, service_types)
+    return PrestartObservation(deployment.run_id, deployment.signed_package_sha256,
+                               deployment.service_types, deployment.privileges)
+
 
 def join_prestart(run: Run, identity: Capture, observation: Capture, access: Capture,
                   standard: Capture) -> PrestartObservation:

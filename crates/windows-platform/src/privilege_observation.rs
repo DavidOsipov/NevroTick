@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Bounded, inert decoding of one successful self-token privilege capture.
+//! Check SCM privilege names and the complete self-token against one role policy.
 //!
 //! This parser establishes representation facts only. The native caller must
 //! establish successful API completion, primary-token provenance and cleanup.
@@ -58,6 +58,59 @@ impl ServicePrivilege {
             Self::ChangeNotify => 3,
         }
     }
+}
+
+/// Bind a configured name to the corresponding locally resolved token slot.
+struct RequiredPrivilege {
+    /// Fixed identity looked up by the native token observer.
+    privilege: ServicePrivilege,
+    /// Exact SCM spelling, excluding its terminator.
+    name: &'static str,
+}
+
+/// Select the complete nonempty profile in missing-privilege diagnostic order.
+/// Both roles require traversal notification. Only the Broker requires clock access.
+const fn required_privileges(role: ServiceRole) -> &'static [RequiredPrivilege] {
+    /// Traversal notification required on both service tokens.
+    const NOTIFY: RequiredPrivilege = RequiredPrivilege {
+        privilege: ServicePrivilege::ChangeNotify,
+        name: "SeChangeNotifyPrivilege",
+    };
+    /// Clock adjustment must be present but disabled on ordinary Broker startup.
+    const CLOCK: RequiredPrivilege = RequiredPrivilege {
+        privilege: ServicePrivilege::SystemTime,
+        name: "SeSystemtimePrivilege",
+    };
+    match role {
+        ServiceRole::Engine => &[NOTIFY],
+        ServiceRole::ClockBroker => &[NOTIFY, CLOCK],
+    }
+}
+
+/// Compare an entire literal list, including every separator and the final
+/// empty element. Work is bounded by the fixed names even for oversized input.
+fn matches_list(units: &[u16], ordered: impl Iterator<Item = &'static RequiredPrivilege>) -> bool {
+    let names = ordered.flat_map(|item: &RequiredPrivilege| {
+        item.name.encode_utf16().chain(std::iter::once(0_u16))
+    });
+    units
+        .iter()
+        .copied()
+        .eq(names.chain(std::iter::once(0_u16)))
+}
+
+/// Compare the original UTF-16 `RequiredPrivileges` list with the selected role.
+///
+/// Accept exactly one Engine name or both Broker names in either order.
+/// Empty, truncated, substituted, duplicate and extra names never match.
+/// The caller records an absent configuration separately.
+/// No case folding, decoding, allocation or access to the running token occurs.
+/// This configuration observation grants no authority to start a service.
+#[must_use]
+pub fn configured_privileges_match(role: ServiceRole, units: &[u16]) -> bool {
+    let required: &[RequiredPrivilege] = required_privileges(role);
+    matches_list(units, required.iter())
+        || (required.len() == 2 && matches_list(units, required.iter().rev()))
 }
 
 /// Opaque complete Windows LUID value, with all 64 identity bits preserved.
@@ -303,30 +356,24 @@ impl PrivilegeSnapshot {
                 }));
             }
         }
-        if self.state(ServicePrivilege::ChangeNotify) == PrivilegeState::Absent {
-            return Err(ServicePrivilegeError::MissingRequired(
-                ServicePrivilege::ChangeNotify,
-            ));
-        }
-        if role == ServiceRole::ClockBroker {
-            match self.state(ServicePrivilege::SystemTime) {
+        let required: &[RequiredPrivilege] = required_privileges(role);
+        for item in required {
+            match self.state(item.privilege) {
                 PrivilegeState::Absent => {
-                    return Err(ServicePrivilegeError::MissingRequired(
-                        ServicePrivilege::SystemTime,
-                    ));
+                    return Err(ServicePrivilegeError::MissingRequired(item.privilege));
                 }
-                PrivilegeState::PresentEnabled => {
+                PrivilegeState::PresentEnabled
+                    if item.privilege == ServicePrivilege::SystemTime =>
+                {
                     return Err(ServicePrivilegeError::BrokerClockEnabled);
                 }
-                PrivilegeState::PresentDisabled => {}
+                PrivilegeState::PresentDisabled | PrivilegeState::PresentEnabled => {}
             }
         }
-        let change_notify = self.ids.values[ServicePrivilege::ChangeNotify.index()];
-        let system_time = self.ids.values[ServicePrivilege::SystemTime.index()];
         for entry in &self.entries[..self.count] {
-            if entry.luid != change_notify
-                && !(role == ServiceRole::ClockBroker && entry.luid == system_time)
-            {
+            if !required.iter().any(|item: &RequiredPrivilege| {
+                entry.luid == self.ids.values[item.privilege.index()]
+            }) {
                 return Err(ServicePrivilegeError::UnexpectedPrivilege);
             }
         }

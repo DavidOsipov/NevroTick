@@ -68,18 +68,26 @@ mod conditioned_window;
 /// Borrowed conditioned suffixes with enclosed affine fitting and unit-safe lifting.
 mod conditioned_fit;
 
+pub use conditioned_fit::history::{
+    ConditionedHistory, ConditionedHistoryError, ConditionedHistoryReport,
+    PreparedConditionedAppend,
+};
+
 pub use conditioned_fit::{
     ConditionedFit, ConditionedFitError, ConditionedFitIssue, ConditionedFitOperation,
     ConditionedFitStage, ConditionedNormalizedEstimate, ConditionedPhaseSeconds,
-    ConditionedRateRatio, ConditionedSuffix, ConditionedSuffixOutcome,
-    ConditionedWeightedSecondsSquared, InsufficientConditionedSuffix, fit_conditioned_suffix,
-    prepare_conditioned_suffix,
+    ConditionedPhaseStandardError, ConditionedRateRatio, ConditionedRateStandardError,
+    ConditionedResidualRuns, ConditionedResidualScale, ConditionedSelection,
+    ConditionedSelectionError, ConditionedSelectionStop, ConditionedStandardErrors,
+    ConditionedSuffix, ConditionedSuffixOutcome, ConditionedWeightedSecondsSquared,
+    InsufficientConditionedSuffix, fit_conditioned_suffix, prepare_conditioned_suffix,
 };
 
 pub use conditioned_window::{
     ConditionedBatchOutcome, ConditionedCoordinate, ConditionedWindowError,
     DeclaredObservationContext, ExactObservationRow, InsufficientConditionedBatch,
     PreparedConditionedBatch, PreparedConditionedPoint, prepare_conditioned_batch,
+    prepare_conditioned_history,
 };
 
 pub use window_variance::{WindowVarianceDivisors, WindowVarianceError, WindowVarianceStage};

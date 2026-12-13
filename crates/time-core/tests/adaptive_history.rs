@@ -3,7 +3,7 @@
 //!
 //! The eight legacy profiles retain their 65-observation/append ceilings. Three
 //! preparation cases use explicit per-instance bounds. Across eleven tests there
-//! are at most 424 observations, 554 append attempts and twenty constructions.
+//! are at most 426 observations, 556 append attempts and twenty constructions.
 //! An attempt is one legacy append or explicit preparation; commit/drop performs
 //! no additional fit. Each attempt can admit at most 64 rows and try at most 62
 //! suffix fits of at most 64 rows. These are logical, not measured work bounds.
@@ -950,7 +950,8 @@ fn full_fitted_history_evicts_oldest_fitted_row() -> TestResult {
     Ok(())
 }
 
-/// Drop one fully prepared replacement, then commit one distinct fresh row.
+/// Drop one fully prepared replacement, commit a distinct fresh row and check
+/// the span of the next two full windows after their staged evictions.
 /// The drop models an external final refusal; it establishes no native guard.
 /// # Errors
 /// Preserve actual construction/preparation errors and missing public reports.
@@ -959,11 +960,11 @@ fn full_fitted_history_evicts_oldest_fitted_row() -> TestResult {
 /// only the oldest row and publishes the new reference exactly once.
 #[test]
 fn prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once() -> TestResult {
-    // Exactly 64 legacy appends and two preparations, with 66 checked rows.
+    // Exactly 64 legacy appends and four preparations, with 68 checked rows.
     let p: Profile = Profile::with_limits(
         "prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once",
-        66,
-        66,
+        68,
+        68,
     );
     let ctx: FixtureContext = context(1)?;
     let mut history: FixtureAdaptiveHistory = p.history(ctx, 64)??;
@@ -1029,6 +1030,104 @@ fn prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once() ->
         (p.observations.get(), p.appends.get(), p.histories.get()),
         (66, 66, 1)
     );
+    check_retained_span_limit(&p, &mut history, &after)?;
+    assert_eq!(
+        (p.observations.get(), p.appends.get(), p.histories.get()),
+        (68, 68, 1)
+    );
+    Ok(())
+}
+
+/// Replace t=1 in the full history at the inclusive 4096-second limit.
+/// Then exceed the next window's limit by one nanosecond in scratch only.
+/// # Errors
+/// Propagate failed construction, preparation, fit or uncertainty for the legal window.
+/// # Panics
+/// Require the exact surviving suffix and new fit. The rejected attempt must
+/// leave the complete published window, including the oldest row, unchanged.
+fn check_retained_span_limit(
+    p: &Profile,
+    history: &mut FixtureAdaptiveHistory,
+    before: &Snapshot,
+) -> TestResult {
+    let ctx: FixtureContext = before.context;
+    let edge: FixtureObservation = p.observation(ctx, 4098, 64)?;
+    p.prepare(history, edge)??.commit();
+    let held: Snapshot = snapshot(history)?;
+    assert_eq!((held.auxiliary, held.count), (0, 64));
+    assert_eq!(held.reference, Some(4098 * SECOND));
+    assert_eq!(held.fitted, held.decision);
+    assert_eq!(held.decision.get(..63), before.decision.get(1..));
+    assert_eq!(held.decision.first().map(|r| r.1), Some(2 * SECOND));
+    assert_eq!(
+        held.decision.last().copied(),
+        Some((ctx, 4098 * SECOND, 1_i128 << 30, 1.0_f64.to_bits()))
+    );
+
+    // Origin at 4098. The 63 zero-phase rows at 2..=63 and 65 have
+    // sum(x) = -256094 and sum(x²) = 1041038940. With the final 1/8 s
+    // impulse the determinant is 64 sum(x²) - sum(x)² = 1042355324.
+    let report: &ReportSnapshot = held
+        .report
+        .as_ref()
+        .ok_or_else(|| io::Error::other("missing full-window fit"))?;
+    assert_eq!((report.reference, report.stats_count), (4098 * SECOND, 64));
+    assert_eq!(
+        (report.context, report.configured, report.effective),
+        (ctx, 64, 64)
+    );
+    assert_eq!((report.start, report.count, report.degrees), (0, 64, 62));
+    assert_eq!((report.decision_start, report.decision_count), (0, 64));
+    // Residual signs are positive through t=32, negative through t=65,
+    // then positive at the impulse. The configured minimum prevents pruning.
+    assert_eq!((report.decision_runs, report.fit_runs), (3, 3));
+    assert_eq!(report.stop, FixtureRunsStop::MinimumFallback);
+    near(
+        f64::from_bits(report.phase),
+        260_259_735.0 / 2_084_710_648.0,
+    );
+    near(f64::from_bits(report.rate), 128_047.0 / 4_169_421_296.0);
+    near(
+        f64::from_bits(report.weighted_sse),
+        41_137.0 / 2_084_710_648.0,
+    );
+    // With unit weights, s = SSE / 62 is also the normalized variance.
+    // The diagonal of s (X'X)^-1 is s * [sum(x²), 64] / determinant.
+    // Check the positive roots independently of the stored fit and scale.
+    near(
+        f64::from_bits(report.residual_scale),
+        1_327.0 / 4_169_421_296.0,
+    );
+    assert_eq!(report.variance, report.residual_scale);
+    let errors: &StandardErrorSnapshot = report
+        .standard_errors
+        .as_ref()
+        .map_err(|_| io::Error::other("full-window standard errors refused"))?;
+    assert_eq!((errors.count, errors.degrees), (64, 62));
+    assert_eq!(
+        [report.frame, report.stats_frame, errors.frame],
+        [ctx.frame(); 3]
+    );
+    for (bits, expected) in [
+        (errors.phase, 0.000_563_797_523_757_070_5),
+        (errors.rate, 1.397_911_455_390_579_2e-7),
+    ] {
+        let actual: f64 = f64::from_bits(bits);
+        assert!(actual.is_normal() && actual.is_sign_positive());
+        near(actual, expected);
+        assert!((actual / expected - 1.0).abs() <= 1.0 / 274_877_906_944.0);
+    }
+
+    // The next candidate would start at t=3. Do not discard another row
+    // to shorten its span, or publish the attempted eviction of t=2.
+    let late: FixtureObservation = p.observation_at_ns(ctx, 4099 * SECOND + 1, 0)?;
+    assert!(matches!(
+        p.prepare(history, late)?,
+        Err(AdaptiveHistoryError::Normalization {
+            source: NormalizationError::ElapsedRange { index: 0 }
+        })
+    ));
+    assert_eq!(snapshot(history)?, held);
     Ok(())
 }
 

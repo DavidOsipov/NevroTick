@@ -2,7 +2,7 @@
 //! Consume original, normally joined ordinary receipts before historical projection.
 
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use ntp_wire::RawHeader;
 
@@ -143,6 +143,55 @@ enum ReceivingDecision {
     },
 }
 
+/// A single original after its own ordered, timely read under the receiving gates.
+/// Keep the checked delay with the history even if a subsequent mapping check refuses.
+#[must_use = "complete receiving for this original history"]
+struct JoinedRead {
+    /// Move the original allocation through the decision exactly once.
+    history: Arc<ManagedProtectedHistory>,
+    /// Elapsed since authenticated packet acceptance, including the commit delay.
+    since_acceptance: Duration,
+    /// Same guarded endpoint for the controlled mapping's validity interval.
+    #[cfg(test)]
+    observed_at: Instant,
+}
+
+impl JoinedRead {
+    /// Bind this original to an already ordered, in-window processing read.
+    /// Keep acceptance, commit and processing distinct even at clock resolution.
+    /// # Errors
+    /// Return the original without an age on reversal or unrepresentable delay.
+    fn at(
+        history: Arc<ManagedProtectedHistory>,
+        observed_at: Instant,
+    ) -> Result<Self, (Arc<ManagedProtectedHistory>, ProtectedReceiptAdmission)> {
+        let accepted: Instant = history.history().receipt().accepted_at();
+        let committed: Instant = history.history().committed_at();
+        if committed < accepted || observed_at < committed {
+            return Err((history, ProtectedReceiptAdmission::Deadline));
+        }
+        let Some(since_acceptance): Option<Duration> = observed_at.checked_duration_since(accepted)
+        else {
+            return Err((history, ProtectedReceiptAdmission::Deadline));
+        };
+        Ok(Self {
+            history,
+            since_acceptance,
+            #[cfg(test)]
+            observed_at,
+        })
+    }
+
+    /// Retire this observation with its own disposition, without a second clock read.
+    fn finish(self, decision: ReceivingDecision) -> ReceivedOrdinaryReceipt {
+        ReceivedOrdinaryReceipt {
+            history: self.history,
+            decision,
+            acceptance_to_join: Some(self.since_acceptance),
+        }
+    }
+}
+
 /// One original ordinary history moved through the joined receiving decision.
 #[must_use = "retain the joined receipt together with its receiving decision"]
 pub(super) struct ReceivedOrdinaryReceipt {
@@ -150,6 +199,8 @@ pub(super) struct ReceivedOrdinaryReceipt {
     history: Arc<ManagedProtectedHistory>,
     /// Decision evaluated exactly once during transfer at joined take.
     decision: ReceivingDecision,
+    /// No interval exists when a gate or the clock check refused the read.
+    acceptance_to_join: Option<Duration>,
 }
 
 /// The original receipt and its detached receiving facts for historical projection.
@@ -157,6 +208,8 @@ pub(super) struct ReceivedOrdinaryReceipt {
 pub(super) struct OrdinaryReportFacts {
     /// Original immutable exchange facts.
     pub(super) history: Arc<ManagedProtectedHistory>,
+    /// Original packet-acceptance to guarded processing delay, when observed.
+    pub(super) acceptance_to_join: Option<Duration>,
     /// Historical disposition of this exact transfer.
     pub(super) admission: ProtectedReceiptAdmission,
     /// The original guarded Windows span when the joined receiver checked it.
@@ -165,7 +218,7 @@ pub(super) struct OrdinaryReportFacts {
 }
 
 impl ReceivedOrdinaryReceipt {
-    /// Record the non-native disposition without manufacturing a capture span.
+    /// Record a refusal before any usable processing read or capture span.
     fn with_admission(
         history: Arc<ManagedProtectedHistory>,
         admission: ProtectedReceiptAdmission,
@@ -173,6 +226,7 @@ impl ReceivedOrdinaryReceipt {
         Self {
             history,
             decision: ReceivingDecision::Complete(admission),
+            acceptance_to_join: None,
         }
     }
 
@@ -199,6 +253,7 @@ impl ReceivedOrdinaryReceipt {
         };
         OrdinaryReportFacts {
             history: self.history,
+            acceptance_to_join: self.acceptance_to_join,
             admission,
             #[cfg(windows)]
             checked_span: match self.decision {
@@ -367,6 +422,8 @@ impl ManagedReceiving<'_> {
                             #[cfg(test)]
                             pair_commit: None,
                             #[cfg(test)]
+                            retained: None,
+                            #[cfg(test)]
                             scripted_reads: context.observed_at.map(IntoIterator::into_iter),
                             #[cfg(windows)]
                             clock_check,
@@ -380,6 +437,7 @@ impl ManagedReceiving<'_> {
                 refusal: None,
                 last_read: None,
                 pair_commit: None,
+                retained: None,
                 scripted_reads: context.observed_at.map(IntoIterator::into_iter),
                 #[cfg(windows)]
                 clock_check: JobClockCheck::Controlled,
@@ -410,6 +468,9 @@ pub(super) struct GuardedReceiving<'a> {
     /// Anchor for controlled paired readings, supplied only by the joined receiver.
     #[cfg(test)]
     pair_commit: Option<Instant>,
+    /// One eligible controlled history, scoped to this guarded take alone.
+    #[cfg(test)]
+    retained: Option<Arc<ManagedProtectedHistory>>,
     /// Advance the fixture clock even if the receiver forgets a refused sample.
     #[cfg(test)]
     scripted_reads: Option<std::array::IntoIter<Instant, 2>>,
@@ -437,6 +498,10 @@ impl GuardedReceiving<'_> {
         if let Some(admission) = self.refusal {
             return ReceivedOrdinaryReceipt::with_admission(receipt.into_history(), admission);
         }
+        #[cfg(test)]
+        if let Some(fixture) = &self.context.fixture {
+            fixture.before_receipt();
+        }
         let guards: ReceivingGuards<'_> = match self.context.lock() {
             Ok(guards) => guards,
             Err(admission) => {
@@ -449,11 +514,15 @@ impl GuardedReceiving<'_> {
         }
         #[cfg(test)]
         if let Some(fixture) = &self.context.fixture {
-            return fixture.receive(self, history);
+            return fixture.receive(self, &guards, history);
         }
-        if let Err(refusal) = self.receiving_time(&history) {
-            return ReceivedOrdinaryReceipt::with_admission(history, refusal);
-        }
+        let read: JoinedRead = match self.read_original(history) {
+            Ok(read) => read,
+            Err((history, refusal)) => {
+                return ReceivedOrdinaryReceipt::with_admission(history, refusal);
+            }
+        };
+        let history: &Arc<ManagedProtectedHistory> = &read.history;
         let admission: ProtectedReceiptAdmission =
             source_scale_refusal(history.configuration().declared_scale())
                 .or_else(|| peer_timestamp_refusal(history.history().receipt().fields().header()))
@@ -461,8 +530,8 @@ impl GuardedReceiving<'_> {
         #[cfg(all(test, any(windows, target_os = "linux")))]
         if let Some(captures) = &self.context.native_fixture {
             let decision: ReceivingDecision =
-                check_fixture_native_inputs(captures, &history, admission);
-            return ReceivedOrdinaryReceipt { history, decision };
+                check_fixture_native_inputs(captures, history, admission);
+            return read.finish(decision);
         }
         #[cfg(windows)]
         let decision: ReceivingDecision = match check_windows_mapping_inputs(
@@ -474,19 +543,33 @@ impl GuardedReceiving<'_> {
         };
         #[cfg(not(windows))]
         let decision: ReceivingDecision = ReceivingDecision::Complete(admission);
-        ReceivedOrdinaryReceipt { history, decision }
+        read.finish(decision)
+    }
+
+    /// Take the final read for this original only. Charge elapsed time from
+    /// authenticated acceptance even when the later commit was delayed.
+    /// # Errors
+    /// Retain the original refusal and history without assigning a zero delay
+    /// to a missing, reversed, expired or unrepresentable observation.
+    fn read_original(
+        &mut self,
+        history: Arc<ManagedProtectedHistory>,
+    ) -> Result<JoinedRead, (Arc<ManagedProtectedHistory>, ProtectedReceiptAdmission)> {
+        let now: Instant = match self.receiving_time() {
+            Ok(now) => now,
+            Err(refusal) => return Err((history, refusal)),
+        };
+        JoinedRead::at(history, now)
     }
 
     /// Observe the final time under current receiving custody. A reversal leaves
     /// the greater reading intact. Other refusals retain the new observation
     /// for both the next receipt and any subsequent job on the same chart.
     /// # Errors
-    /// Refuse a reversal, a read before commit or one at or after cutoff.
+    /// Refuse a reversal or a read at or after cutoff. The original's
+    /// acceptance and commit bounds are enforced by `JoinedRead::at`.
     /// An exhausted fixture clock refuses without consulting the host clock.
-    fn receiving_time(
-        &mut self,
-        original: &ManagedProtectedHistory,
-    ) -> Result<Instant, ProtectedReceiptAdmission> {
+    fn receiving_time(&mut self) -> Result<Instant, ProtectedReceiptAdmission> {
         let deadline: Instant = self.context.deadline;
         #[cfg(not(test))]
         let now: Instant = Instant::now();
@@ -514,7 +597,7 @@ impl GuardedReceiving<'_> {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
         self.last_read = Some(now);
-        if now < original.history().committed_at() || now >= deadline {
+        if now >= deadline {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
         Ok(now)

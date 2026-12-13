@@ -1492,7 +1492,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, base `1a96b43` and local development receipts.** Use this routing with the
+**13 December 2026, base `ad9b29b` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1518,6 +1518,20 @@ now separates complete numerical preparation from consuming, infallible
 publication into the same exclusively borrowed Core owner. Its development
 checks passed. It retains fixture semantics; the production sample and
 Engine consumer still need their actual suppliers and current final guard.
+The [full-history check](../../tasks/engine-transport-pilot.md#full-history-at-the-retained-span-limit--13-december-2026)
+now exercises the oldest retained row after eviction. The fixed-divisor
+fixture publishes the fit at exactly 4,096 seconds and refuses a span
+one nanosecond longer without losing a row. Both GNU Core profiles
+passed 689 cases on `e5df6ac2`. The earlier Engine timing results
+retain their original source identity. Re-admit the service inputs
+before linking. The [updated resource checks](../../tasks/engine-transport-pilot.md#charge-preparation-and-report-inspection--13-december-2026)
+reserve all six Core ownership transfers per attempt and all 288
+adaptive history inspections per current package. The compiler and
+accounting checks leave metric qualification open. The
+[uncertainty control](../../tasks/engine-transport-pilot.md#verify-uncertainty-at-full-history-eviction--13-december-2026)
+checks both nonzero standard errors against the surviving rows before
+testing rollback. It also requires the original frame and three
+residual runs in the minimum-size fallback.
 The [aggregate counter-reader reconciliation](../../tasks/engine-transport-pilot.md#reconcile-aggregate-target-counter-formats-at-the-real-reader--12-december-2026)
 now receives both complete retained ordinary outputs with every applicable
 counter family required. Current resource and metric admission remain open;
@@ -1537,12 +1551,23 @@ passed 14 queries with 239 decoded rows on `1a96b43`. The
 now distinguishes a delivered idle power event from either job's own
 observation. Exercise the native callback and aggregate refusal at Windows
 re-entry. The [protected sender](../../tasks/engine-transport-pilot.md#check-original-tls-completion-before-protected-udp-observation--12-december-2026)
-requires full TLS completion by the start of its pre-send capture. The
+requires full TLS completion by the start of its pre-send capture.
+At [managed protected publication](../../tasks/engine-transport-pilot.md#require-tls-completion-before-managed-protected-publication--13-december-2026),
+the Engine checks completion at the guarded reading before publishing
+the association or binding the UDP endpoint. Equality is allowed.
+The sender independently checks the leading capture, and the
 trailing read still governs expiry and both policy debits. The
 [send-return check](../../tasks/engine-transport-pilot.md#protected-send-return-chronology-and-required-gate-cases--12-december-2026)
 retains completed submission costs on a reversed bracket and stops
 before read readiness. The two portable EP1 selections require the
 chronology cases in both discovery and execution.
+The [paired timing observer](../../tasks/engine-transport-pilot.md#p2-receiving-prerequisites-after-protected-publication--13-december-2026)
+checks both original TLS intervals against their own leading sends
+and checks the second job's start against the previous join. Retain
+the native handoff check. The separate sender change ordering
+publication, archive and pre-send failed its development checkpoint.
+Keep it out of the verified candidate until the fixture documentation
+and directed assertion location pass their gates on a new admission.
 The [Broker wake checks](../../tasks/windows11-integration.md#broker-clock-admission-on-a-failed-scm-wake--12-december-2026)
 close the local mailbox on a failed control signal and carry the original
 failure to connection admission and the terminal decision. Exercise the
@@ -1610,9 +1635,15 @@ declared window can disqualify the first measurement while leaving the
 terminal measurement usable under the same declaration. Both Engine
 profiles require this mixed outcome. The [Broker fixture](../../tasks/windows11-integration.md#withdrawal-before-split-reply-submission--13-december-2026)
 rechecks a positive decision before offering each fragment and at the
-Windows write slot. Observe withdrawal with a pending peer read and
-with a submitted write at native re-entry. Keep the original channel
-and service identity requirements for the real history transaction.
+Windows write slot. The [Windows operation test](../../tasks/windows11-integration.md#original-split-reply-through-windows-io-retirement--13-december-2026)
+compares each original peer read with the writer's logical progress.
+Sandbox refused setup on the first trial. The [later offline run](../../tasks/windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026)
+verified both setup inputs inside the approved copy-in root. On service
+input `28cfd397`, the Windows test completed a 34-byte reply and
+withheld success at four withdrawal points, including after all 34
+bytes had been charged. It exercised one elevated guest process.
+Keep original channel loss, intended service identities and continuity
+until the final Core history publication as separate requirements.
 On local product `8f9a8f07`, GNU Engine KE passed 777 cases per profile
 and 103 doctests. Service input `a5236995` passed 244 cases per GNU
 profile. The source reader accepted that receipt and rejected
@@ -1630,11 +1661,144 @@ current quality and uninterrupted authority. Four inputs to the
 earlier service receipt changed. Re-admit the service source before
 using that checkpoint for a link.
 
+The [peer distance and precision controls](../../tasks/engine-transport-pilot.md#peer-distance-and-current-weighting-precision--13-december-2026)
+keep the original nominal phase and acquisition age with the Engine's
+conditional quality result. A controlled numerical transfer exercised
+Core's whole-window weighting and fit. Reusing the historical precision
+or substituting root distance changed the fitted rate. The receiving
+owner still needs a current precision supplier independent of the
+capture assumptions. Retain the original chart and receipt identities
+and recheck age and withdrawal at the effect. Production history
+admission and the Engine-to-Core dependency remain held.
+
+The [conditioned residual scale](../../tasks/engine-transport-pilot.md#same-fit-conditioned-residual-scale--13-december-2026)
+uses the lifted sum and the retained count from one completed Core fit.
+The [coefficient standard errors](../../tasks/engine-transport-pilot.md#coefficient-standard-errors-on-the-original-conditioned-suffix--13-december-2026)
+now use the weight sum, weighted center and centered time sum from that
+fit. A refusal leaves the scale and the fit available. Keep the fixture
+uncertainty path separate. The historical N2a campaign predates these
+APIs. Reconcile the grouped tests, compiler controls and full two-file
+inventory before new metric admission. None of these diagnostics
+authorizes a history append.
+
+The [residual runs](../../tasks/engine-transport-pilot.md#residual-runs-on-one-original-conditioned-fit--13-december-2026)
+now compare the extended decision count against its own threshold
+and keep the fitted count separately. A failed comparison leaves
+the same line available. The [conditioned selector](../../tasks/engine-transport-pilot.md#select-a-suffix-of-the-original-conditioned-observations--13-december-2026)
+starts with every current observation, drops one oldest row per
+failed comparison above the effective floor and keeps the first
+terminal line with its statistics. It preserves the original batch.
+The [history preparation](../../tasks/engine-transport-pilot.md#retained-observations-in-conditioned-history--13-december-2026)
+accepts earlier rows for the decision while deriving weights and
+scales from current observations. It handles warmup and the effective
+floor. The [S1.2 history owner](../../tasks/engine-transport-pilot.md#exclusive-conditioned-history-append--13-december-2026)
+now stages one original observation and its selection. The caller
+can inspect all contributors before committing the next population.
+Cancellation keeps the previous rows, precision and statistics.
+Exercise that boundary with the original Engine observations below.
+Keep the final authority check with the receiver. Include the new
+history file in critical-file and coverage accounting.
+
+The [controlled loopback transfer](../../tasks/engine-transport-pilot.md#controlled-loopback-quality-through-a-conditioned-fit--13-december-2026)
+preserved three original midpoint coordinates, phase numerators and
+peer distances from the Engine through Core's fitted line and both
+coefficient errors. Two midpoints had a half nanosecond. Dropping
+those fractions changed the predicted rate beyond its arithmetic
+bounds. This development check used plain loopback NTP, disposable
+test observers and two declared precision values. Production needs
+a current supplier for every contributor, withdrawal through the
+commit and an independent replay guard beyond the numerical window.
+
+The [original quality check](../../tasks/engine-transport-pilot.md#direct-quality-results-on-each-original-loopback-observation--13-december-2026)
+now compares the returned phase and age directly against each
+completion's captures. It checks the row and anchor identities and
+the exact relative midpoint. Both Engine profiles require the
+integration binary and case in discovery and successful execution.
+The underlying loopback observations remain unauthenticated.
+
+Nineteen of 1,013 service inputs changed and the history owner
+added one input after the
+[offline split reply](../../tasks/windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026).
+Keep those five observations with service source `28cfd397`. Re-admit
+the source, graph and privilege checkpoint before linking a new build
+for `552fd153`. The next production crossing still requires the original
+clock mapping, current quality and uninterrupted authority through
+publication under the intended identities.
+
+The [joined age controls](../../tasks/engine-transport-pilot.md#original-receipt-age-at-delayed-quality-consumption--13-december-2026)
+keep the delay from packet acceptance to each guarded processing read.
+The [original receipt](../../tasks/engine-transport-pilot.md#p2-receiving-and-service-custody-continuation--13-december-2026)
+adds the time from the trailing receive capture to authentication.
+This gives the caller the full historical interval even without a
+measurement declaration. Conditional quality uses the same receipt.
+A mapping refusal can preserve the observation. An absent, reversed or
+expired read supplies no age. This is historical evidence. A later
+history operation must still observe current time, recheck the original
+rows and establish uninterrupted authority under the same owner.
+
+The [terminal join](../../tasks/engine-transport-pilot.md#both-original-receive-ages-at-the-terminal-join--13-december-2026)
+also measures both original receive ages at the successor's guarded
+processing read. The paired lab witness checks that each job ended
+before the shared cutoff and the first ended by the next pre-send.
+An absent observation leaves the individual results intact and
+withholds the combined ages. A later admission still needs a fresh
+check of the original rows. On `09ec7196` both GNU Engine KE profiles
+passed the same 779 tests. The paired Windows consumer compiled and
+linked. Runtime observation remains open. The ordinary Engine library
+and time-domain compiler checks passed on the same product within
+their separate scopes.
+
+The [two-job age check](../../tasks/engine-transport-pilot.md#four-original-protected-ages-at-the-second-terminal-processing-read--13-december-2026)
+extends both first-job ages through the second terminal processing
+read. It requires four original receipts on one chart, both guarded
+observations in each job and no observed power event in either job
+or the gap. A refused observation leaves the jobs individually
+inspectable. Historical ages alone cannot establish physical
+continuity, current mapping or eligibility for Core.
+
+The [delayed history controls](../../tasks/engine-transport-pilot.md#preserve-exact-observations-through-delayed-history-work--13-december-2026)
+check the first receipt again at the second guarded read of the
+same job. In the controlled mapping, the older receipt can expire
+even when both individual checks succeeded. Separately, Core
+recomputes the earlier rows' weights when the population changes.
+Keep the original exact midpoints and phases. A later publication
+must check all retained rows at its own final read, with current
+precision and the original authority. The production suppliers
+and history transaction remain open.
+
+The [controlled mapping reissue](../../tasks/engine-transport-pilot.md#original-mapping-reissue-between-joined-receipts--13-december-2026)
+preserves the first decision when withdrawal occurs between receipts.
+The replacement cannot complete the old pair even with identical
+mapping values. A new job needs fresh receipts. The installed
+services still need the original channel and continuous withdrawal
+through the final history decision.
+
+The [pre-start privilege observation](../../tasks/windows11-integration.md#configured-service-privilege-observations-before-activation--13-december-2026)
+uses one role policy for configured names and the separate startup
+token check. The private reader carries the measured disposition
+through the provisioning access comparison. The [standard-user check](../../tasks/windows11-integration.md#original-standard-user-service-types-at-pre-start--13-december-2026)
+also compares both status types with the final deployment samples.
+Preserve the live opening check and both original service objects.
+Rebuild and bind the observer together with its reader at the next admitted installed
+run. W11-W05/W10 still need the original service objects, intended
+accounts, current effective tokens, protected recovery and continuous
+withdrawal through Engine history consumption.
+
 The [package observations](../../tasks/windows11-integration.md#aud17-portable-publication-and-cleanup--12-december-2026)
 distinguish the verified Linux behavior from outstanding cleanup and
 Windows work.
-Reconcile the shared time-domain and Engine compiler snapshot against
-the full product inventory before crediting external contract checks.
+The [ordinary compiler checkpoint](../../tasks/engine-transport-pilot.md#current-engine-and-time-domain-compiler-admission--13-december-2026)
+passed on the 862-input product `a5dfc5ca`. Keep the original and copied
+product checks together. Re-admit after any bound input changes. Engine
+constructor and time-domain compiler results grant no mutation, fuzz,
+native or production history credit. The changed shared verifier
+invalidated the earlier service receipt. A fresh graph and source
+checkpoint admitted the split-reply test link on service input
+`a7424a09`. The terminal-join change invalidated that service input
+at two Engine files and the shared analysis helper. The subsequent
+[service checkpoint](../../tasks/windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026)
+re-admitted the graph, source and index before linking on `28cfd397`.
+Recheck all three before another link.
 
 The subsequent
 [private Engine reader](../../tasks/engine-transport-pilot.md#completed-reply-binding-in-the-private-engine-reader)

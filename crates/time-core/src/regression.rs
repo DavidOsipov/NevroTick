@@ -111,6 +111,7 @@ pub use runs::{
     FixtureRunsError, FixtureRunsSelection, FixtureRunsStage, FixtureRunsStop, select_fixture_runs,
     select_fixture_runs_with_retained,
 };
+pub(crate) use runs::{count_runs, critical_runs};
 
 /// Maximum admitted points and sole fixed point-array capacity.
 const MAX_POINTS: usize = 64;

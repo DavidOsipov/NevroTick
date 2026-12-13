@@ -54,13 +54,13 @@ CHALLENGES = {
     "generation": Challenge(
         "power_target.rs", "state.epoch = self.epoch.checked_add(1);", "state.epoch = Some(self.epoch);",
         "power_target::tests::retirement_fences_old_preparation_and_stop_scope",
-        "power_target.rs:444:9",
+        "power_target.rs:477:9",
         "assertion failed: matches!(duplicate.activate_scope(second.clone()), Err(Failure::Control))"),
     "identity": Challenge(
         "association/ledger.rs", "guard.control.commit(now)?;\n                submission.identity",
         "guard.control.commit(now)?;\n                Arc::clone(&control.first_receipt_identity)",
         "datagram::tests::recovery_tests::worker_tests::whole_job_protected_history_retains_nonzero_and_zero_timestamps",
-        "recovery/worker_tests.rs:7501:5", "KE-HIST-01-socket-identity"),
+        "recovery/worker_tests.rs:7724:5", "KE-HIST-01-socket-identity"),
     "owner": Challenge(
         "recovery.rs", "!std::ptr::eq(committed_control, self.receiver.control)",
         "committed_control.origin != self.receiver.control.origin",
@@ -69,7 +69,7 @@ CHALLENGES = {
     "lifecycle": Challenge(
         "power_target.rs", "PowerEvent::Suspending => true,", "PowerEvent::Suspending => state.binding.is_none(),",
         "power_target::tests::observed_suspend_refuses_preparation_until_automatic_resume",
-        "power_target.rs:413:9", "assertion failed: matches!(target.prepare(), Err(Failure::Control))"),
+        "power_target.rs:446:9", "assertion failed: matches!(target.prepare(), Err(Failure::Control))"),
 }
 NEIGHBOR = PREFIX + "recovery::receiving_tests::consuming_history_preserves_committed_facts_after_late_cancel_and_stop"
 SELECTED = {PREFIX + fault.observer for fault in CHALLENGES.values()} | {NEIGHBOR}

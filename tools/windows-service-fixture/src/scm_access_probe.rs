@@ -238,7 +238,8 @@ pub(super) fn observe_prestart_pair<H, T, E>(
 
 /// Keep both original status objects through the access sequence and final samples.
 ///
-/// The caller publishes completion only after both handles retire successfully.
+/// Return the rechecked status types in Engine, Broker order only after
+/// both handles retire successfully. Neither value is a configured type.
 ///
 /// # Errors
 /// Preserve the first open, preamble, access or final-read failure and any
@@ -249,18 +250,41 @@ fn probe_access<H, E>(
     preamble: impl FnOnce(&H, &H) -> Result<[u32; 2], E>,
     inspect: impl FnMut(LabRole, Right) -> Result<(), E>,
     mut recheck: impl FnMut(&H, u32) -> Result<(), E>,
-    finish: impl FnMut(H, Result<(), E>) -> Result<(), E>,
-) -> Result<(), E> {
+    finish: impl FnMut(H, Result<[u32; 2], E>) -> Result<[u32; 2], E>,
+) -> Result<[u32; 2], E> {
     with_prestart_status_pair(
         open_status,
         |engine: &H, broker: &H| {
             let [engine_type, broker_type]: [u32; 2] = preamble(engine, broker)?;
             visit(profile, inspect)?;
             recheck(engine, engine_type)?;
-            recheck(broker, broker_type)
+            recheck(broker, broker_type)?;
+            Ok([engine_type, broker_type])
         },
         finish,
     )
+}
+
+/// Original Standard actor status types after both denials and handle retirement.
+struct StandardStatusRows([u32; 2]);
+
+impl std::fmt::Display for StandardStatusRows {
+    /// Render the two fixed role names and their own raw decimal status observations.
+    /// # Errors
+    /// Propagate the first formatter failure without inventing a completion row.
+    fn fmt(&self, output: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let [engine, broker]: [u32; 2] = self.0;
+        writeln!(
+            output,
+            "scm-prestart-standard-user {} status-type={engine} status-opened-and-closed configuration-denied code={ACCESS_DENIED}",
+            LabRole::Engine.name()
+        )?;
+        write!(
+            output,
+            "scm-prestart-standard-user {} status-type={broker} status-opened-and-closed configuration-denied code={ACCESS_DENIED}",
+            LabRole::ClockBroker.name()
+        )
+    }
 }
 
 #[cfg(windows)]
@@ -287,7 +311,7 @@ mod windows {
 
     use super::{
         ACCESS_DENIED, AccessHandles, AccessProfile, Failure, LabRole, Right, SERVICE_ABSENT,
-        is_exact_service_denial, observe, probe_access,
+        StandardStatusRows, is_exact_service_denial, observe, probe_access,
     };
 
     const _: () = {
@@ -430,7 +454,7 @@ mod windows {
     #[ignore = "requires the admitted installed S0.6 MSIX and standard-user actor"]
     fn native_standard_user_prestart_change_config_refused() -> Result<(), Box<dyn Error>> {
         ensure_unimpersonated()?;
-        probe_access(
+        let observed: [u32; 2] = probe_access(
             AccessProfile::Standard,
             PrestartRoleStatus::open,
             |engine: &PrestartRoleStatus, broker: &PrestartRoleStatus| {
@@ -461,12 +485,7 @@ mod windows {
             "scm-prestart-standard-user invoking-pid={}",
             std::process::id()
         );
-        for role in [LabRole::Engine, LabRole::ClockBroker] {
-            println!(
-                "scm-prestart-standard-user {} status-opened-and-closed configuration-denied code={ACCESS_DENIED}",
-                role.name()
-            );
-        }
+        println!("{}", StandardStatusRows(observed));
         println!("scm-prestart-standard-user observed-rows=2");
         Ok(())
     }
@@ -478,8 +497,8 @@ mod tests {
     use std::cell::RefCell;
 
     use super::{
-        AccessHandles, AccessProfile, Failure, LabRole, Right, Stage, is_exact_service_denial,
-        observe, observe_prestart_pair, probe_access, visit,
+        AccessHandles, AccessProfile, Failure, LabRole, Right, Stage, StandardStatusRows,
+        is_exact_service_denial, observe, observe_prestart_pair, probe_access, visit,
     };
 
     /// One call in the scripted ownership trace.
@@ -716,12 +735,12 @@ mod tests {
     fn run_probe(
         profile: AccessProfile,
         failures: &[(ProbeCall, u32)],
-    ) -> (Vec<ProbeCall>, Result<(), ProbeErrors>) {
+    ) -> (Vec<ProbeCall>, Result<[u32; 2], ProbeErrors>) {
         let script: ProbeScript<'_> = ProbeScript {
             trace: RefCell::default(),
             failures,
         };
-        let result: Result<(), ProbeErrors> = probe_access(
+        let result: Result<[u32; 2], ProbeErrors> = probe_access(
             profile,
             |role: LabRole| script.record(ProbeCall::Open(role)).map(|()| role),
             |engine: &LabRole, broker: &LabRole| {
@@ -731,7 +750,7 @@ mod tests {
             },
             |role: LabRole, right: Right| script.record(ProbeCall::Right(role, right.mask())),
             |role: &LabRole, raw_type: u32| script.record(ProbeCall::Recheck(*role, raw_type)),
-            |role: LabRole, prior: Result<(), ProbeErrors>| script.finish(role, prior),
+            |role: LabRole, prior: Result<[u32; 2], ProbeErrors>| script.finish(role, prior),
         );
         (script.trace.into_inner(), result)
     }
@@ -854,9 +873,9 @@ mod tests {
     fn prestart_access_holds_both_roles_through_rights_and_final_reads() {
         use LabRole::{ClockBroker, Engine};
 
-        let (calls, result): (Vec<ProbeCall>, Result<(), ProbeErrors>) =
+        let (calls, result): (Vec<ProbeCall>, Result<[u32; 2], ProbeErrors>) =
             run_probe(AccessProfile::Provisioning, &[]);
-        assert_eq!(result, Ok(()));
+        assert_eq!(result, Ok([16, 272]));
         assert_eq!(
             calls,
             [
@@ -890,7 +909,7 @@ mod tests {
     fn prestart_access_preserves_first_refusal_and_all_acquired_closes() {
         use LabRole::{ClockBroker, Engine};
 
-        let (healthy, _): (Vec<ProbeCall>, Result<(), ProbeErrors>) =
+        let (healthy, _): (Vec<ProbeCall>, Result<[u32; 2], ProbeErrors>) =
             run_probe(AccessProfile::Provisioning, &[]);
         let engine_close: (ProbeCall, u32) = (ProbeCall::Close(Engine), 61);
         let broker_close: (ProbeCall, u32) = (ProbeCall::Close(ClockBroker), 62);
@@ -922,7 +941,7 @@ mod tests {
         ] {
             let mut failed: Vec<(ProbeCall, u32)> = vec![primary];
             failed.extend_from_slice(extra_closes);
-            let (observed, result): (Vec<ProbeCall>, Result<(), ProbeErrors>) =
+            let (observed, result): (Vec<ProbeCall>, Result<[u32; 2], ProbeErrors>) =
                 run_probe(AccessProfile::Provisioning, &failed);
             let mut expected: Vec<ProbeCall> = healthy[..=index].to_vec();
             expected.extend(extra_closes.iter().map(|&(call, _)| call));
@@ -955,10 +974,21 @@ mod tests {
             ProbeCall::Close(ClockBroker),
             ProbeCall::Close(Engine),
         ];
-        let (calls, result): (Vec<ProbeCall>, Result<(), ProbeErrors>) =
+        let (calls, result): (Vec<ProbeCall>, Result<[u32; 2], ProbeErrors>) =
             run_probe(AccessProfile::Standard, &[]);
         assert_eq!(calls, expected);
-        assert_eq!(result, Ok(()));
+        assert_eq!(result, Ok([16, 272]));
+        if let Ok(types) = result {
+            let rows: StandardStatusRows = StandardStatusRows(types);
+            assert_eq!(
+                rows.to_string(),
+                concat!(
+                    "scm-prestart-standard-user NevroTick-Lab-S02-Engine status-type=16 status-opened-and-closed configuration-denied code=5\n",
+                    "scm-prestart-standard-user NevroTick-Lab-S02-Broker status-type=272 status-opened-and-closed configuration-denied code=5",
+                )
+            );
+            println!("{rows}");
+        }
 
         let engine_close: (ProbeCall, u32) = (expected[8], 61);
         let broker_close: (ProbeCall, u32) = (expected[7], 62);
@@ -974,7 +1004,7 @@ mod tests {
             let primary: (ProbeCall, u32) = (expected[failed], code);
             let mut failures: Vec<(ProbeCall, u32)> = vec![primary];
             failures.extend_from_slice(cleanup);
-            let (observed, result): (Vec<ProbeCall>, Result<(), ProbeErrors>) =
+            let (observed, result): (Vec<ProbeCall>, Result<[u32; 2], ProbeErrors>) =
                 run_probe(AccessProfile::Standard, &failures);
             let mut prefix: Vec<ProbeCall> = expected[..=failed].to_vec();
             prefix.extend(cleanup.iter().map(|&(call, _)| call));

@@ -376,13 +376,22 @@ impl NativePipeWorker {
         &mut self,
         bytes: &[u8],
         positive_revision: Option<ReplyRevision>,
+        after_prepare: impl FnOnce(),
     ) -> Result<NativeWriteStart, NativePipeWorkerError> {
         self.active_write()?.begin_guarded(bytes, |_| {
+            after_prepare();
             if positive_revision.is_some_and(|revision: ReplyRevision| !revision.is_current()) {
                 return Err(NativePipeWorkerError::ClockRevisionWithdrawn);
             }
             Ok(())
         })
+    }
+
+    /// Inspect storage custody before collection without consuming the native result.
+    /// # Errors
+    /// Refuse a missing reply endpoint.
+    pub(super) fn reply_occupied(&self) -> Result<bool, LabPipeError> {
+        Ok(self.reply_write()?.is_pending())
     }
 
     /// Observe a write during Running. A pending result leaves the slot occupied.

@@ -85,7 +85,25 @@ class ReservationTests(unittest.TestCase):
         self.assertEqual(MODULE.numeric_work(vector), {
             "charged_fit_work_upper": 13020, "point_admissions_upper": 449610})
         self.assertEqual(vector["chart_combination.fixture.appends"], 210)
+        self.assertEqual(vector["chart_combination.adaptive_work.adaptive_array_transfer_slots_upper"], 80640)
         self.assertEqual(vector["chart_combination.observer_work.ordinary_outcomes_upper"], 28)
+
+    def test_delegated_prepared_transfers_refuse_one_missing_slot(self) -> None:
+        # Discount only the ten-append tail so the full 210 cost one slot too few.
+        charges: list[int] = []
+
+        def short_tail(calls: dict[str, int]) -> dict[str, int]:
+            work: dict[str, int] = ADAPTIVE.source_work(calls)
+            appends: int = calls["adaptive_appends"]
+            if appends:
+                slots: int = 384 * appends - int(appends == 10)
+                charges.append(slots)
+                work["adaptive_array_transfer_slots_upper"] = slots
+            return work
+
+        with self.assertRaisesRegex(MODULE.Incomplete, "discounted a prior named source ceiling"):
+            MODULE.full_package_reservation(owners()._replace(adaptive_work=short_tail), prior_budget=prior_budget())
+        self.assertEqual(charges, [76800, 3839])
 
     def test_independent_complete_source_census(self):
         vector = MODULE.full_package_reservation(owners(), prior_budget=prior_budget())
@@ -564,7 +582,13 @@ class ReferenceInputReservationTests(unittest.TestCase):
         self.assertEqual(digest(tuple(old)), "4b004505ace60b331a7236f304e59b9ed90504e75c08df0127eb924221bd2f40")
         vector = MODULE._reservation(owners(), MODULE._merge_recipes(list(old.values())),
                                      prior_budget(), ordinary=24, docs=True, external_legal=False)
-        self.assertEqual(digest({key: vector[key] for key in MODULE.FIELDS[:468]}),
+        # The same 185 appends now pass through prepared publication. Restore
+        # only the former four transfers per append for the frozen S158 digest.
+        transfers: str = "chart_combination.adaptive_work.adaptive_array_transfer_slots_upper"
+        self.assertEqual(vector[transfers], 71040)
+        historical: dict[str, int] = {key: vector[key] for key in MODULE.FIELDS[:468]}
+        historical[transfers] = 47360
+        self.assertEqual(digest(historical),
                          "391b5a85c2b557cf5b7efed247919a5d1fc50cdc777e82c56c37b70927223568")
         for row in old.values():
             self.assertEqual(row["reference_input"], dict.fromkeys(MODULE.REFERENCE_FIELDS, 0))

@@ -42,13 +42,13 @@
 //! temporaries. This supplies no calibrated uncertainty, eligibility or vote.
 #![forbid(unsafe_code)]
 
-use std::{error::Error, fmt, num::NonZeroU64};
+use std::{error::Error, fmt, num::NonZeroU64, time::Duration};
 
 use garde::Validate;
 use ntp_wire::RawHeader;
 use time_domain::{RationalSecondsError, RationalSign, RoundedRationalSeconds};
 
-use super::{ExperimentalMeasurement, MeasurementRefusal, TransportFacts};
+use super::{ExperimentalMeasurement, MeasurementRefusal, NominalPhaseNs, TransportFacts};
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 use super::{
     ManagedProtectedReceipt, ManagedProtectedReport,
@@ -798,6 +798,10 @@ pub struct ConditionalQuality<'a, Facts = TransportFacts> {
     facts: &'a Facts,
     /// Original checked declarations, retained without physical-truth assertion.
     assumptions: &'a DeclaredQualityAssumptions,
+    /// Exact phase from the measurement used for these intervals.
+    nominal_phase: NominalPhaseNs,
+    /// Time from receive capture completion to the original processing observation.
+    acquisition_age: Duration,
     /// Checked exact tuples, once-rounded values and separate arithmetic bounds.
     intervals: ExactQualityIntervals,
     /// Fully checked computed values; no statistical or physical enclosure is claimed.
@@ -826,6 +830,15 @@ impl<'a> ConditionalQuality<'a, ManagedProtectedReceipt> {
     pub const fn original_receipt(&self) -> &'a ManagedProtectedReceipt {
         self.facts
     }
+
+    /// Elapsed from the trailing receive capture through authenticated
+    /// acceptance to this leg's own guarded processing read. Return no age
+    /// without that read or on overflow. The result describes the join only.
+    /// Recomputing quality supplies no later observation or admission authority.
+    #[must_use]
+    pub fn age_at_join(&self) -> Option<Duration> {
+        self.facts.age_at_join()
+    }
 }
 
 impl<'a, Facts> ConditionalQuality<'a, Facts> {
@@ -833,6 +846,18 @@ impl<'a, Facts> ConditionalQuality<'a, Facts> {
     #[must_use]
     pub const fn declared_assumptions(&self) -> &'a DeclaredQualityAssumptions {
         self.assumptions
+    }
+    /// Return the original exchange's exact phase alongside its peer distance.
+    /// Positive means the local clock is behind. This supplies no clock mapping.
+    #[must_use]
+    pub const fn nominal_phase(&self) -> NominalPhaseNs {
+        self.nominal_phase
+    }
+    /// Return the original measurement age without reading a clock or renewing freshness.
+    /// A current consumer must still check elapsed time and continuity at use.
+    #[must_use]
+    pub const fn acquisition_age(&self) -> Duration {
+        self.acquisition_age
     }
     /// Return exact corrected L and its once-rounded seconds/arithmetic bound.
     #[must_use]
@@ -1028,6 +1053,8 @@ fn evaluate_quality<'a, Facts>(
     Ok(ConditionalQuality {
         facts,
         assumptions,
+        nominal_phase: measurement.nominal_phase(),
+        acquisition_age: measurement.acquisition_age(),
         intervals,
         computed,
     })

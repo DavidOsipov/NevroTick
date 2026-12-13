@@ -10,7 +10,8 @@ use garde::Validate;
 
 use super::{
     ArithmeticError, Interval, IntervalCandidate, PointCandidate, ScalarCandidate, ScalarEnclosure,
-    checked_point, point_add, point_div_positive, point_mul, point_neg, point_sub, publish_scalar,
+    checked_point, point_add, point_div_positive, point_mul, point_neg, point_sqrt, point_sub,
+    publish_scalar,
 };
 
 /// Preserve unexpected typed refusals separately from discriminating assertions.
@@ -519,6 +520,41 @@ fn interval_subtraction_preserves_nonsingleton_zero_endpoints() -> TestResult {
         Interval::exact(0.0)?.sub(one)?,
         0xbff0_0000_0000_0000,
         0xbff0_0000_0000_0000,
+    );
+    Ok(())
+}
+
+/// Freeze directed square roots at zero, an irrational and both finite extremes.
+/// The exact square root of the smallest subnormal is 2^-537.
+/// # Errors
+/// Preserve the actual refusal if a supported endpoint fails.
+/// # Panics
+/// Detect inward bounds, negative input acceptance or a noncanonical zero.
+#[test]
+fn directed_roots_preserve_zero_and_positive_endpoints() -> TestResult {
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert_eq!(point_sqrt(bad), Err(ArithmeticError::NonFinite));
+    }
+    assert_eq!(point_sqrt(-TINY), Err(ArithmeticError::InvalidInterval));
+    assert!(matches!(
+        Interval::new(-TINY, 1.0)?.sqrt(),
+        Err(ArithmeticError::InvalidInterval)
+    ));
+    assert_eq!(point_sqrt(-0.0)?.to_bits(), 0);
+    endpoints(Interval::exact(-0.0)?.sqrt()?, 0, 0);
+    for (input, bits) in [
+        (TINY, 0x1e60_0000_0000_0000),
+        (2.0, 0x3ff6_a09e_667f_3bcd),
+        (f64::MAX, 0x5fef_ffff_ffff_ffff),
+    ] {
+        assert_eq!(point_sqrt(input)?.to_bits(), bits);
+        endpoints(Interval::exact(input)?.sqrt()?, bits - 1, bits + 1);
+        endpoints(Interval::new(0.0, input)?.sqrt()?, 0, bits + 1);
+    }
+    endpoints(
+        Interval::new(TINY, 2.0)?.sqrt()?,
+        0x1e5f_ffff_ffff_ffff,
+        0x3ff6_a09e_667f_3bce,
     );
     Ok(())
 }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import importlib.util
 import json
 from pathlib import Path
@@ -628,7 +629,8 @@ class DomainLeapAnalysisTests(unittest.TestCase):
         for old in ("legal","coordinate_construction","window_default","rounded_rtt_mutation",
                     "coordinate_from","monotonic_awake","raw_exchange"):
             self.assertIn(old,cases)
-        expected={"leap_legal","leap_records_borrow_mutation","leap_metadata_units"}
+        expected={"leap_legal","leap_records_borrow_mutation","leap_metadata_units","leap_day_end_scope",
+                  "leap_crossing_mutation","leap_uncovered_mutation"}
         for prefix in ("leap_history","leap_expiry","leap_continuous","leap_identity",
                        "leap_scope","leap_knowledge","leap_answer"):
             expected.update(prefix+"_"+suffix for suffix in ("construction","mutation","default","from"))
@@ -647,6 +649,30 @@ class DomainLeapAnalysisTests(unittest.TestCase):
         self.assertIn("records[0].1",cases["leap_records_borrow_mutation"]["source"].splitlines()[3])
         self.assertIn("knowledge.records()",cases["leap_records_borrow_mutation"]["source"].splitlines()[3])
         self.assertIn("bundled_leap_knowledge()",cases["leap_legal"]["source"])
+
+    def test_calendar_boundaries_have_independent_external_refusals(self):
+        """Require both checked answers, the day-end scope and the exact fault for each."""
+        cases = MODULE.contract_examples()
+        legal = cases["leap_legal"]["source"]
+        self.assertIn("knowledge.event_at_day_end(dates, scope)?", legal)
+        self.assertIn("LeapAtDayEnd::NoEvent", legal)
+        self.assertIn("2_342_995_200_i128 << 32", legal)
+        self.assertIn("[(tick, false), (tick - 1, true)]", legal)
+        self.assertIn("assert_eq!(result.crosses_leap_boundary(), crossing)", legal)
+        self.assertIn("assert_eq!(result.first_uncovered_month_boundary().map(UtcCoordinateQ32::ticks), Some(tick))", legal)
+        self.assertEqual(len(cases), 80)
+        for name, code, tokens, statement in (
+            ("leap_crossing_mutation", "E0616", ["private", "crosses_leap_boundary"],
+             "value.crosses_leap_boundary = true"),
+            ("leap_uncovered_mutation", "E0616", ["private", "first_uncovered_month_boundary"],
+             "value.first_uncovered_month_boundary = Some(dates.earliest())"),
+            ("leap_day_end_scope", "E0308", ["LeapDateScope", "EraWindow"],
+             "knowledge.event_at_day_end(dates, dates)"),
+        ):
+            with self.subTest(case=name):
+                case = cases[name]
+                self.assertEqual((case["code"], case["tokens"], case["line"]), (code, tokens, 4))
+                self.assertIn(statement, case["source"].splitlines()[3])
 
     def test_schema_four_profile_caps_and_legacy_fuzz_scope_are_closed(self):
         root,healthy=self.policy_fixture()
@@ -822,7 +848,7 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.Incomplete, "Fuzz source"):
             MODULE.read_policy(root)
         self.assertEqual(path.read_bytes(), original)
-        self.assertEqual(healthy["source_file_count"], 595)
+        self.assertEqual(healthy["source_file_count"], 863)
         self.assertEqual(healthy["candidate_sha256"], hashlib.sha256(
             json.dumps(self.identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
         self.assertEqual(healthy["critical_files"], list(MODULE.SUBJECTS.values()))
@@ -834,7 +860,7 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
             wrong = True if type(value) is not bool else None
             deltas = [{**healthy, key: wrong}, {k: v for k, v in healthy.items() if k != key}]
             if key == "candidate_sha256":deltas.append({**healthy, key: "0" * 64})
-            if key == "source_file_count":deltas.extend({**healthy, key: n} for n in (166, 594, 596))
+            if key == "source_file_count":deltas.extend({**healthy, key: n} for n in (166, 595, 861, 862, 864))
             for delta in deltas:
                 changed = json.loads(json.dumps(parent)); changed["external_contracts"] = delta
                 path.write_text(json.dumps(changed))
@@ -880,6 +906,46 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
         with patch.object(MODULE.PRODUCT, "admit_product") as admitted, self.assertRaisesRegex(MODULE.Incomplete, "Duplicate JSON"):
             MODULE.read_contract_policy(root)
         admitted.assert_not_called()
+
+    def test_first_admission_and_final_custody_use_the_same_contract_deadline(self):
+        """Charge the first policy read and final custody, including the exact cutoff."""
+        args = SimpleNamespace(lane="contracts", subject="all", tool_admission_profile="stable-core")
+        for completed in (400.0, 400.001):
+            now = [100.0]
+            report = {}
+
+            def read_policy(_root):
+                now[0] += 3.0
+                return MODULE.FIXED_CONTRACT_POLICY
+
+            def finish():
+                now[0] = completed
+
+            session = SimpleNamespace(source=ROOT, product_identity=self.identity, finish=finish)
+            with (self.subTest(completed=completed),
+                  patch.object(MODULE.time, "monotonic", side_effect=lambda: now[0]),
+                  patch.object(MODULE, "read_contract_policy", side_effect=read_policy),
+                  patch.object(MODULE.COMMON, "Session", return_value=session) as start,
+                  patch.object(MODULE, "contracts") as run):
+                if completed == 400.0:
+                    MODULE.execute_contracts(args, report)
+                else:
+                    with self.assertRaisesRegex(MODULE.Incomplete, "deadline"):
+                        MODULE.execute_contracts(args, report)
+                self.assertIs(report["contracts_qualification_passed"], completed == 400.0)
+                self.assertFalse(report["qualification_passed"])
+                self.assertEqual(start.call_args.kwargs["wall_deadline"], 400.0)
+                self.assertEqual(run.call_args.kwargs["deadline"], 400.0)
+
+    def test_contract_cli_names_only_the_selected_lane(self):
+        """A successful compiler check cannot announce coverage or mutation success."""
+        with patch.object(MODULE, "execute_contracts") as dispatch, patch("sys.stdout", new_callable=io.StringIO) as out:
+            status = MODULE.main(["--lane", "contracts", "--tool-admission-profile", "stable-core",
+                                  "--vendor-dir", "/fixture/vendor", "--output-dir", "/fixture/output"])
+        self.assertEqual(status, 0)
+        self.assertEqual(out.getvalue().strip(), "PASSED: S1.1c/S1.4 pure domain external compiler contracts")
+        report = dispatch.call_args.args[1]
+        self.assertEqual(report["scope"], "S1.1c/S1.4 pure domain external compiler contracts")
 
     def test_contract_success_and_failure_depend_on_final_source_custody(self):
         root, _ = self.fixture()

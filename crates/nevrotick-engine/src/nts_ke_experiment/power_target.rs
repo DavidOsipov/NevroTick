@@ -60,6 +60,9 @@ struct Binding {
     stop: StopHandle,
     /// Sticky evidence of delivery, independent of Stop and epoch advancement.
     delivered: bool,
+    /// Script one automatic resume on this binding after guarded receiving.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    resume_after_receiving: bool,
 }
 
 /// One idle epoch observed before preparing an original invocation.
@@ -125,6 +128,21 @@ impl PowerTarget {
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(super) fn poison_for_receiving_control(&self) -> Result<(), Failure> {
         tests::poison(&self.state)
+    }
+
+    /// Arm only the active test binding. Retirement discards any unused script.
+    /// # Errors
+    /// Refuse a poisoned or missing binding and duplicate requests.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn schedule_receiving_resume(&self) -> Result<(), Failure> {
+        let mut state: MutexGuard<'_, TargetState> =
+            self.state.lock().map_err(|_| Failure::Control)?;
+        let binding: &mut Binding = state.binding.as_mut().ok_or(Failure::Control)?;
+        if binding.resume_after_receiving {
+            return Err(Failure::Control);
+        }
+        binding.resume_after_receiving = true;
+        Ok(())
     }
 
     /// Apply one delivered event at the serialized current Stop scope.
@@ -196,6 +214,8 @@ impl<'target> PreparedPower<'target> {
             epoch,
             stop,
             delivered: false,
+            #[cfg(all(test, any(windows, target_os = "linux")))]
+            resume_after_receiving: false,
         });
         Ok(ActivePower {
             target: self.target,
@@ -215,6 +235,8 @@ impl ActivePower<'_> {
     /// Serialize the receiving decision with delivery to the exact original Stop owner.
     /// A foreign Stop owner supplies no observation. Only the synchronous receipt
     /// decision runs under this gate, in target, Stop, then source-policy order.
+    /// # Panics
+    /// In a scripted test, fail if the selected post-receiving delivery fails.
     pub(super) fn while_observed<T>(
         &self,
         scope: &Arc<StopScope>,
@@ -235,7 +257,18 @@ impl ActivePower<'_> {
             None => Some(ManagedPowerObservation::Unavailable),
         };
         let result: T = decide(observation);
+        #[cfg(all(test, any(windows, target_os = "linux")))]
+        let resume: bool = observation == Some(ManagedPowerObservation::NoEventObserved)
+            && state
+                .binding
+                .as_ref()
+                .is_some_and(|binding: &Binding| binding.resume_after_receiving);
         drop(state);
+        // Exercise the real event path outside the decision lock and before detach.
+        #[cfg(all(test, any(windows, target_os = "linux")))]
+        if resume {
+            assert!(self.target.deliver(PowerEvent::AutomaticResume).is_ok());
+        }
         result
     }
 

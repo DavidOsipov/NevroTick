@@ -910,6 +910,10 @@ STANDARD_ERROR_PRIVATE_AND_METHOD_WORK = {
 }
 STANDARD_ERROR_ADAPTIVE_CALLS = dict.fromkeys(ADAPTIVE.FIELDS, 0)
 STANDARD_ERROR_ADAPTIVE_CALLS.update(adaptive_observations=9, adaptive_appends=9, adaptive_histories=1)
+# tests/adaptive_history.rs calls snapshot in the original cases, drop/reissue
+# and span checks, paired capacity traces (two minima, two owners), and errors.
+# Include warmup and interrupted traces even when report() returns None.
+ADAPTIVE_HISTORY_SNAPSHOTS = 17 + 5 + 2 * 65 * 2 + 6
 STANDARD_ERROR_TELEMETRY = {'status': 'admitted-source-only-recipe', 'ordinary_tests': list(STANDARD_ERROR_ORDINARY_TESTS), 'doctests': list(STANDARD_ERROR_DOCTESTS), 'fixture_calls': STANDARD_ERROR_FIXTURE_CALLS, 'adaptive_calls': STANDARD_ERROR_ADAPTIVE_CALLS, 'private_and_method_work': STANDARD_ERROR_PRIVATE_AND_METHOD_WORK, 'geometry_copy_scope': 'At most one report Geometry copy per charged fit, 32 logical bytes each; no all-trait-Copy, physical-memory or observed-operation claim.', 'observation': 'Exact named ordinary/doctest outcomes outside Cargo JSON; no new attempt marker.', 'global_limits': {'standard_errors.adaptive_call.adaptive_appends': 342, 'standard_errors.adaptive_call.adaptive_histories': 38, 'standard_errors.adaptive_call.adaptive_observations': 342, 'standard_errors.adaptive_call.external_normalizations': 0, 'standard_errors.adaptive_call.raw_event_validations': 0, 'standard_errors.adaptive_call.raw_ordinal_validations': 0, 'standard_errors.adaptive_call.raw_parameter_validations': 0, 'standard_errors.adaptive_call.retained_inputs': 0, 'standard_errors.adaptive_call.retained_points': 0, 'standard_errors.adaptive_call.retained_selections': 0, 'standard_errors.adaptive_work.adaptive_array_transfer_slots_upper': 87552, 'standard_errors.adaptive_work.adaptive_compaction_copies_upper': 21546, 'standard_errors.adaptive_work.adaptive_complete_context_checks_upper': 21888, 'standard_errors.adaptive_work.adaptive_complete_order_checks_upper': 21546, 'standard_errors.adaptive_work.adaptive_duration_ops_upper': 21888, 'standard_errors.adaptive_work.adaptive_error_display_requests_upper': 0, 'standard_errors.adaptive_work.adaptive_error_nested_display_calls_upper': 0, 'standard_errors.adaptive_work.adaptive_error_source_downcasts_upper': 0, 'standard_errors.adaptive_work.adaptive_error_source_requests_upper': 0, 'standard_errors.adaptive_work.adaptive_fit_inputs_upper': 342, 'standard_errors.adaptive_work.adaptive_generated_points_upper': 21888, 'standard_errors.adaptive_work.adaptive_minimum_predicates_upper': 76, 'standard_errors.adaptive_work.adaptive_minimum_rule_callbacks_upper': 38, 'standard_errors.adaptive_work.adaptive_minimum_validations_upper': 38, 'standard_errors.adaptive_work.adaptive_normalizations_upper': 342, 'standard_errors.adaptive_work.adaptive_normalized_input_slots_upper': 21888, 'standard_errors.adaptive_work.adaptive_observation_rule_callbacks_upper': 684, 'standard_errors.adaptive_work.adaptive_observation_validations_upper': 342, 'standard_errors.adaptive_work.adaptive_private_append_calls_upper': 0, 'standard_errors.adaptive_work.adaptive_private_array_init_slots_upper': 0, 'standard_errors.adaptive_work.adaptive_private_array_row_writes_upper': 0, 'standard_errors.adaptive_work.adaptive_private_array_transfer_slots_upper': 0, 'standard_errors.adaptive_work.adaptive_private_context_checks_upper': 0, 'standard_errors.adaptive_work.adaptive_private_context_constructions_upper': 0, 'standard_errors.adaptive_work.adaptive_private_exchange_calls_upper': 0, 'standard_errors.adaptive_work.adaptive_private_final_validator_calls_upper': 0, 'standard_errors.adaptive_work.adaptive_private_getter_calls_upper': 0, 'standard_errors.adaptive_work.adaptive_private_history_constructions_upper': 0, 'standard_errors.adaptive_work.adaptive_private_monotonic_constructions_upper': 0, 'standard_errors.adaptive_work.adaptive_private_observation_constructions_upper': 0, 'standard_errors.adaptive_work.adaptive_private_order_checks_upper': 0, 'standard_errors.adaptive_work.adaptive_private_prefix_calls_upper': 0, 'standard_errors.adaptive_work.adaptive_private_utc_constructions_upper': 0, 'standard_errors.adaptive_work.adaptive_stage_init_slots_upper': 21888, 'standard_errors.adaptive_work.adaptive_stage_retained_copies_upper': 21546, 'standard_errors.adaptive_work.charged_fit_work_upper': 21204, 'standard_errors.adaptive_work.direct_and_generated_point_rule_callbacks_upper': 65664, 'standard_errors.adaptive_work.direct_and_generated_point_validations_upper': 21888, 'standard_errors.adaptive_work.point_admissions_upper': 732222, 'standard_errors.adaptive_work.raw_event_combination_parameters_upper': 0, 'standard_errors.adaptive_work.raw_event_fixture_entries_upper': 0, 'standard_errors.adaptive_work.raw_event_lifecycle_garde_callbacks_upper': 0, 'standard_errors.adaptive_work.raw_event_lifecycle_garde_validations_upper': 0, 'standard_errors.adaptive_work.raw_event_minima_upper': 0, 'standard_errors.adaptive_work.raw_event_owner_admission_predicate_calls_upper': 0, 'standard_errors.adaptive_work.raw_event_principal_parameters_upper': 0, 'standard_errors.adaptive_work.raw_event_projected_batches_upper': 0, 'standard_errors.adaptive_work.raw_event_record_calls_upper': 0, 'standard_errors.adaptive_work.raw_event_seeds_upper': 0, 'standard_errors.adaptive_work.raw_event_source_lookups_upper': 0, 'standard_errors.adaptive_work.raw_event_source_state_constructions_upper': 0, 'standard_errors.adaptive_work.raw_event_state_clones_upper': 0, 'standard_errors.adaptive_work.raw_event_state_equalities_upper': 0, 'standard_errors.adaptive_work.raw_event_update_constructions_upper': 0, 'standard_errors.adaptive_work.raw_lifecycle_rule_callbacks_upper': 0, 'standard_errors.adaptive_work.raw_lifecycle_validations_upper': 0, 'standard_errors.adaptive_work.retained_direct_input_slots_upper': 0, 'standard_errors.adaptive_work.retained_direct_inputs_upper': 0, 'standard_errors.adaptive_work.retained_direct_points_upper': 0, 'standard_errors.adaptive_work.selector_checked_float_upper': 18310680, 'standard_errors.adaptive_work.selector_decision_residuals_upper': 1059516, 'standard_errors.adaptive_work.selector_entries_upper': 342, 'standard_errors.adaptive_work.selector_fit_upper': 21204, 'standard_errors.adaptive_work.selector_input_slots_upper': 1357056, 'standard_errors.adaptive_work.selector_point_copy_upper': 710334, 'standard_errors.adaptive_work.selector_residual_slots_upper': 1357056, 'standard_errors.fixture_call.contexts': 38, 'standard_errors.fixture_call.coordinates': 684, 'standard_errors.fixture_call.exchanges': 342, 'standard_errors.fixture_call.getters': 77824, 'standard_errors.fixture_call.history_snapshots': 76, 'standard_errors.fixture_call.inputs': 190, 'standard_errors.fixture_call.monotonic': 342, 'standard_errors.fixture_call.nonzero_labels': 190, 'standard_errors.fixture_call.points': 570, 'standard_errors.fixture_call.report_snapshots': 456, 'standard_errors.fixture_call.standard_errors': 228, 'standard_errors.fixture_call.statistics': 190, 'standard_errors.geometry.logical_bytes_upper': 50167456, 'standard_errors.geometry.report_copies_upper': 1567733, 'standard_errors.work.binary_metadata_requests_upper': 2736, 'standard_errors.work.binary_primitives_upper': 2432, 'standard_errors.work.error_source_requests_upper': 608, 'standard_errors.work.format_requests_upper': 1406, 'standard_errors.work.garde_rule_callbacks_upper': 2584, 'standard_errors.work.garde_validations_upper': 2584, 'standard_errors.work.residual_issue_requests_upper': 5168, 'standard_errors.work.scalar_constructions_upper': 1520, 'standard_errors.work.square_roots_upper': 760, 'standard_errors.work.typed_downcasts_upper': 456}}
 
 # S152 adds no observed attempt markers. These literal cases reserve their full
@@ -2895,7 +2899,7 @@ def standard_error_numeric_work():
 
 
 def standard_error_budget_vector(*, package=True, charged_fit_upper=None):
-    """Reserve one disjoint source recipe and at most one Geometry copy per fit.
+    """Prepay the seven cases, adaptive inspections and one Geometry copy per fit.
 
     Legal consumers execute no new standard-error methods, but their existing
     residual-report producers retain Geometry too. The 32-byte allowance is a
@@ -2907,6 +2911,23 @@ def standard_error_budget_vector(*, package=True, charged_fit_upper=None):
         charged_fit_upper = package_charged_upper()['charged_fit_work_upper']
     if type(charged_fit_upper) is not int or not 0 <= charged_fit_upper <= ((1 << 63) - 1) // 32:
         raise Incomplete('Standard-error Geometry reservation requires a bounded exact fit upper.')
+    # One optional report per history. Each of two 64-row views needs at
+    # most eight accesses per row including bit reads. Another 64 cover the
+    # history, index guards, selection, statistics and result projections.
+    # Reading a report neither refits nor produces a new Geometry.
+    snapshots: int = ADAPTIVE_HISTORY_SNAPSHOTS
+    if type(snapshots) is not int or not 0 <= snapshots <= (1 << 63) - 1:
+        raise Incomplete('Adaptive history inspection count needs an exact bounded integer.')
+    # residuals.rs standard_errors() has eight binary steps and two roots.
+    # Each scalar uses one Garde rule and a separate residual_issue check.
+    per_snapshot: dict[str, int] = {
+        'fixture_call.history_snapshots': 1, 'fixture_call.report_snapshots': 1,
+        'fixture_call.standard_errors': 1, 'fixture_call.getters': 2 * 64 * 8 + 64,
+        'work.binary_primitives_upper': 8, 'work.binary_metadata_requests_upper': 8,
+        'work.square_roots_upper': 2, 'work.scalar_constructions_upper': 2,
+        'work.garde_validations_upper': 2, 'work.garde_rule_callbacks_upper': 2,
+        'work.residual_issue_requests_upper': 4,
+    }
     groups = (('adaptive_call.', STANDARD_ERROR_ADAPTIVE_CALLS),
               ('adaptive_work.', ADAPTIVE.source_work(STANDARD_ERROR_ADAPTIVE_CALLS, include_raw_minimum=False)),
               ('fixture_call.', STANDARD_ERROR_FIXTURE_CALLS),
@@ -2917,6 +2938,14 @@ def standard_error_budget_vector(*, package=True, charged_fit_upper=None):
             if type(value) is not int or not 0 <= value <= (1 << 63) - 1:
                 raise Incomplete('Standard-error source recipe contains an invalid finite bound.')
             vector['standard_errors.' + prefix + key] = value if package else 0
+    for suffix, units in per_snapshot.items():
+        axis: str = 'standard_errors.' + suffix
+        if axis not in vector or type(units) is not int or not 0 < units <= (1 << 63) - 1:
+            raise Incomplete('Adaptive inspection requires an existing positive source unit.')
+        if package:
+            vector[axis] += units * snapshots
+            if vector[axis] > (1 << 63) - 1:
+                raise Incomplete('Adaptive inspection exceeds the finite source reservation.')
     vector['standard_errors.geometry.report_copies_upper'] = charged_fit_upper
     vector['standard_errors.geometry.logical_bytes_upper'] = 32 * charged_fit_upper
     return vector

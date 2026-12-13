@@ -118,6 +118,12 @@ impl ReplyWrite {
         }
     }
 
+    /// Observe the logical prefix independently of the Windows peer's readback.
+    #[cfg(windows)]
+    pub(super) const fn written(&self) -> usize {
+        self.written
+    }
+
     /// Check progress without spending a reservation before the owner guard.
     pub(super) const fn can_reserve(&self) -> bool {
         matches!(self.phase, ReplyWritePhase::Ready) && self.written < self.frame.len

@@ -4,7 +4,9 @@
 //! Exact half-nanosecond reference and corrected-phase differences are formed
 //! before their single rational-to-binary64 conversion. Exact integer spans select
 //! power-of-two conditioning scales. Every point retains its actual borrowed row,
-//! conversion bounds and unchanged whole-population variance divisor. Declared
+//! conversion bounds and unchanged current-population variance divisor. Earlier
+//! decision rows share the current anchors and scales without fitted weights.
+//! Modified by David Osipov with AI assistance, 13 December 2026. Declared
 //! labels assert associations only: they establish no physical source, freshness,
 //! authentication, fit, history admission or clock authority. Work uses fixed
 //! storage without successful heap allocation, ambient reads, I/O or mutation.
@@ -48,6 +50,8 @@ pub enum ConditionedWindowError {
         /// Original raw slice length, without copied rows or numeric payloads.
         count: usize,
     },
+    /// A nonempty decision prefix exceeds the current count or lacks a ready fit.
+    InvalidRetainedPrefix,
     /// Explicit current precision is not positive finite seconds.
     InvalidPrecision,
     /// The first row whose declared context differs from the expected context.
@@ -101,6 +105,9 @@ impl fmt::Display for ConditionedWindowError {
             Self::CountOutOfRange { count } => {
                 write!(formatter, "conditioned count {count} outside 0..64")
             }
+            Self::InvalidRetainedPrefix => {
+                formatter.write_str("invalid conditioned history prefix")
+            }
             Self::InvalidPrecision => formatter.write_str("invalid current precision"),
             Self::ContextMismatch { index } => {
                 write!(formatter, "declared context mismatch at {index}")
@@ -137,6 +144,7 @@ impl std::error::Error for ConditionedWindowError {
             Self::InvalidReference
             | Self::InvalidPeerDistance
             | Self::CountOutOfRange { .. }
+            | Self::InvalidRetainedPrefix
             | Self::InvalidPrecision
             | Self::ContextMismatch { .. }
             | Self::DuplicateObservationKey { .. }
@@ -502,14 +510,14 @@ impl<'a> PreparedConditionedPoint<'a> {
     pub const fn normalized_phase_roundoff(&self) -> f64 {
         self.normalized_phase_roundoff
     }
-    /// Return this row's unchanged uncapped whole-population divisor.
+    /// Return the unchanged uncapped divisor from the original current population.
     #[must_use]
     pub const fn variance_divisor(&self) -> f64 {
         self.variance_divisor
     }
 }
 
-/// Sealed complete preparation of one original 3..=64-row population.
+/// Sealed preparation of three through 64 current rows and any earlier decision rows.
 ///
 /// Points and original rows are immutable. Indexes outside the retained count,
 /// including `usize::MAX`, return `None`. No mutation API is exposed.
@@ -538,7 +546,13 @@ impl<'a> PreparedConditionedPoint<'a> {
 pub struct PreparedConditionedBatch<'a> {
     /// Immutable expected declared association admitted for every retained row.
     declared_context: DeclaredObservationContext,
-    /// Original immutable complete population, retaining source order and bits.
+    /// Complete chronological input, with the earlier decision rows first.
+    decision_rows: &'a [ExactObservationRow],
+    /// Checked count of earlier rows, at most half of the combined input.
+    retained_prefix: usize,
+    /// Earlier rows use current scales but never carry fitted weights.
+    earlier: [Option<DecisionPoint>; MAX_ROWS / 2],
+    /// Original immutable current population, retaining source order and bits.
     original_rows: &'a [ExactObservationRow],
     /// Explicit positive finite current precision, unchanged from admission.
     current_precision_seconds: f64,
@@ -565,12 +579,33 @@ impl<'a> PreparedConditionedBatch<'a> {
     pub const fn declared_context(&self) -> DeclaredObservationContext {
         self.declared_context
     }
-    /// Borrow the unchanged complete original row slice.
+    /// Borrow the entire decision input in original order, including the prefix.
+    #[must_use]
+    pub const fn decision_rows(&self) -> &'a [ExactObservationRow] {
+        self.decision_rows
+    }
+
+    /// Number of earlier observations excluded from all fitted terms.
+    #[must_use]
+    pub const fn retained_prefix(&self) -> usize {
+        self.retained_prefix
+    }
+
+    /// Resolve one combined decision index on the original current chart.
+    /// Return nothing for a missing or out-of-range slot. No reconditioning.
+    pub(super) fn decision_point(&self, index: usize) -> Option<DecisionPoint> {
+        if let Some(current) = index.checked_sub(self.retained_prefix) {
+            return self.point(current).map(DecisionPoint::current);
+        }
+        *self.earlier.get(index)?
+    }
+
+    /// Borrow the unchanged current rows. Point and suffix indexes address this slice.
     #[must_use]
     pub const fn original_rows(&self) -> &'a [ExactObservationRow] {
         self.original_rows
     }
-    /// Return the original admitted population count, between three and 64.
+    /// Return the original current population count, between three and 64.
     #[must_use]
     pub const fn sample_count(&self) -> usize {
         self.original_rows.len()
@@ -595,7 +630,7 @@ impl<'a> PreparedConditionedBatch<'a> {
     pub const fn phase_scale_exponent(&self) -> i32 {
         self.phase_scale_exponent
     }
-    /// Borrow only an admitted original-order point; every larger index is absent.
+    /// Borrow a current point by current index. Earlier rows have no fitted points.
     #[must_use]
     pub fn point(&self, index: usize) -> Option<&PreparedConditionedPoint<'a>> {
         if index < self.original_rows.len() {
@@ -743,7 +778,7 @@ struct PrecisionCandidate {
 }
 
 /// Convert every admitted reference to its exact 65-bit half-tick representation.
-fn reference_ticks(row: &ExactObservationRow) -> u128 {
+pub(super) fn reference_ticks(row: &ExactObservationRow) -> u128 {
     u128::from(row.reference_whole_ns) * 2 + u128::from(row.reference_half)
 }
 
@@ -1115,27 +1150,98 @@ fn publish_point(
     })
 }
 
-/// Convert exact signed differences once and prepare one original associated row.
+/// Unweighted coordinates used only for the sign of a decision residual.
+/// Both values share the current population's newest observation and chart.
+#[derive(Clone, Copy)]
+pub(super) struct DecisionPoint {
+    /// Scaled reference difference in the current chart.
+    reference: f64,
+    /// Scaled phase difference in the current chart.
+    phase: f64,
+}
+
+impl DecisionPoint {
+    /// Project two already admitted current coordinates without changing bits.
+    pub(super) const fn current(point: &PreparedConditionedPoint<'_>) -> Self {
+        Self {
+            reference: point.normalized_reference(),
+            phase: point.normalized_phase(),
+        }
+    }
+
+    /// Return the original scaled reference, which can be below minus one.
+    pub(super) const fn reference(self) -> f64 {
+        self.reference
+    }
+
+    /// Return the original scaled phase, which can exceed the fitted range.
+    pub(super) const fn phase(self) -> f64 {
+        self.phase
+    }
+}
+
+/// Mandatory output validation for an earlier observation with no divisor.
+#[derive(Validate)]
+struct EarlierCandidate {
+    /// Paired coordinates after single conversion and exact scaling.
+    #[garde(custom(earlier_rule))]
+    point: DecisionPoint,
+}
+
+/// Bound earlier coordinates by the full input range and smallest current scales.
+/// A span rounds to at most 2^35 seconds, a phase difference to at most 2^66.
+/// Scaling by at most 2^29 or 2^62 gives the two closed absolute limits.
+fn valid_earlier(point: DecisionPoint) -> bool {
+    const MAX_REFERENCE: f64 = f64::from_bits((1023 + 64) << 52);
+    const MAX_PHASE: f64 = f64::from_bits((1023 + 128) << 52);
+    point.reference.is_normal()
+        && (-MAX_REFERENCE..0.0).contains(&point.reference)
+        && normal_or_positive_zero(point.phase)
+        && point.phase.abs() <= MAX_PHASE
+}
+
+/// Apply the complete earlier-coordinate contract, without disclosing the row.
+/// # Errors
+/// Reject invalid reference or phase values before decision use.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "Garde custom rules borrow the decision point and its unit context"
+)]
+fn earlier_rule(point: &DecisionPoint, (): &()) -> garde::Result {
+    if valid_earlier(*point) {
+        Ok(())
+    } else {
+        Err(garde::Error::new("invalid earlier decision coordinates"))
+    }
+}
+
+/// Pair the distinct once-rounded deltas until the caller applies its chart.
+struct RowDeltas {
+    /// Original reference minus newest reference in seconds.
+    reference: RoundedRationalSeconds,
+    /// Original phase minus newest phase in seconds.
+    phase: RoundedRationalSeconds,
+}
+
+/// Convert exact signed differences once for one original associated row.
 ///
 /// Both rows and exponents have completed whole-population admission. References
 /// use exact widened half ticks; phase subtraction supports both i128 extrema.
 /// # Errors
 /// Preserve indexed typed conversion failures or fixed scaling/output failures.
-fn prepare_point<'a>(
-    row: &'a ExactObservationRow,
+fn row_deltas(
+    row: &ExactObservationRow,
     anchor: &ExactObservationRow,
     index: usize,
-    scales: &ScaleCandidate,
-    divisor: f64,
-) -> Result<PreparedConditionedPoint<'a>, ConditionedWindowError> {
-    let reference = reference_ticks(row);
-    let anchor_reference = reference_ticks(anchor);
-    let reference_sign = if reference < anchor_reference {
+) -> Result<RowDeltas, ConditionedWindowError> {
+    let reference: u128 = reference_ticks(row);
+    let anchor_reference: u128 = reference_ticks(anchor);
+    let reference_sign: RationalSign = if reference < anchor_reference {
         RationalSign::Negative
     } else {
         RationalSign::Positive
     };
-    let reference_delta = RoundedRationalSeconds::new(
+    let reference_delta: RoundedRationalSeconds = RoundedRationalSeconds::new(
         reference_sign,
         reference.abs_diff(anchor_reference),
         denominator(REFERENCE_DENOMINATOR)?,
@@ -1145,14 +1251,14 @@ fn prepare_point<'a>(
         coordinate: ConditionedCoordinate::Reference,
         cause,
     })?;
-    let phase_sign = match row
+    let phase_sign: RationalSign = match row
         .corrected_phase_numerator
         .cmp(&anchor.corrected_phase_numerator)
     {
         Ordering::Less => RationalSign::Negative,
         Ordering::Equal | Ordering::Greater => RationalSign::Positive,
     };
-    let phase_delta = RoundedRationalSeconds::new(
+    let phase_delta: RoundedRationalSeconds = RoundedRationalSeconds::new(
         phase_sign,
         row.corrected_phase_numerator
             .abs_diff(anchor.corrected_phase_numerator),
@@ -1163,15 +1269,35 @@ fn prepare_point<'a>(
         coordinate: ConditionedCoordinate::Phase,
         cause,
     })?;
-    let reference_scale = scales
+    Ok(RowDeltas {
+        reference: reference_delta,
+        phase: phase_delta,
+    })
+}
+
+/// Convert a current row on the admitted scales and attach its original weight.
+/// # Errors
+/// Preserve the combined conversion index. Reject scaling or publication loss.
+fn prepare_point<'a>(
+    row: &'a ExactObservationRow,
+    anchor: &ExactObservationRow,
+    index: usize,
+    scales: &ScaleCandidate,
+    divisor: f64,
+) -> Result<PreparedConditionedPoint<'a>, ConditionedWindowError> {
+    let RowDeltas {
+        reference: reference_delta,
+        phase: phase_delta,
+    }: RowDeltas = row_deltas(row, anchor, index)?;
+    let reference_scale: i32 = scales
         .time
         .checked_neg()
         .ok_or(ConditionedWindowError::OutputInvariant)?;
-    let phase_scale = scales
+    let phase_scale: i32 = scales
         .phase
         .checked_neg()
         .ok_or(ConditionedWindowError::OutputInvariant)?;
-    let candidate = PointCandidate {
+    let candidate: PointCandidate = PointCandidate {
         reference: exact_scale(reference_delta.seconds(), reference_scale)?,
         phase: exact_scale(phase_delta.seconds(), phase_scale)?,
         reference_roundoff: exact_scale(
@@ -1239,6 +1365,177 @@ pub fn prepare_conditioned_batch(
     rows: &[ExactObservationRow],
     current_precision_seconds: f64,
 ) -> Result<ConditionedBatchOutcome<'_>, ConditionedWindowError> {
+    prepare_conditioned_history(expected_context, rows, 0, current_precision_seconds)
+}
+
+/// Admit a decision prefix only when the bounded current population supports it.
+#[derive(Validate)]
+struct HistoryCandidate {
+    /// Combined row count and number of earlier observations.
+    #[garde(custom(history_rule))]
+    counts: (usize, usize),
+}
+
+/// A nonempty prefix requires three current rows and at most one earlier per current.
+fn valid_history((total, earlier): (usize, usize)) -> bool {
+    valid_count(total)
+        && total
+            .checked_sub(earlier)
+            .is_some_and(|current: usize| earlier == 0 || (current >= 3 && earlier <= current))
+}
+
+/// Require the full relation before any row, scale or divisor is accessed.
+/// # Errors
+/// Reject oversized, inverted or unfit history dimensions with fixed text.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "Garde custom rules borrow raw tuples and their unit context"
+)]
+fn history_rule(counts: &(usize, usize), (): &()) -> garde::Result {
+    if valid_history(*counts) {
+        Ok(())
+    } else {
+        Err(garde::Error::new("invalid conditioned history dimensions"))
+    }
+}
+
+/// Prepare at most 64 chronological observations including earlier decision rows.
+///
+/// With zero earlier rows this is the ordinary batch operation, including
+/// warmup. Otherwise require at least three current rows and no more earlier
+/// than current observations. Validate the original population together.
+/// Only current rows determine scales, anchors and quality. Earlier rows
+/// supply unweighted residual signs on that chart. No pruning or publication.
+/// # Errors
+/// Reject count, prefix, precision and membership in order, then preserve
+/// current quality and scale failures and combined coordinate error indexes.
+/// Reject rounded time collisions within or across the two slices.
+pub fn prepare_conditioned_history(
+    expected_context: DeclaredObservationContext,
+    rows: &[ExactObservationRow],
+    retained_prefix: usize,
+    current_precision_seconds: f64,
+) -> Result<ConditionedBatchOutcome<'_>, ConditionedWindowError> {
+    validate_history(
+        expected_context,
+        rows,
+        retained_prefix,
+        current_precision_seconds,
+    )?;
+    let decision_rows: &[ExactObservationRow] = rows;
+    let (earlier_rows, rows): (&[ExactObservationRow], &[ExactObservationRow]) = decision_rows
+        .split_at_checked(retained_prefix)
+        .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
+    let Some(anchor) = rows.last() else {
+        return Ok(ConditionedBatchOutcome::Insufficient(
+            InsufficientConditionedBatch {
+                declared_context: expected_context,
+                original_rows: rows,
+                current_precision_seconds,
+                divisors: None,
+            },
+        ));
+    };
+    let divisors: [f64; MAX_ROWS] = derive_divisors(rows, current_precision_seconds)?;
+    if rows.len() < 3 {
+        return Ok(ConditionedBatchOutcome::Insufficient(
+            InsufficientConditionedBatch {
+                declared_context: expected_context,
+                original_rows: rows,
+                current_precision_seconds,
+                divisors: Some(divisors),
+            },
+        ));
+    }
+    let scales: ScaleCandidate = current_scales(rows, anchor)?;
+    let first: &ExactObservationRow = rows
+        .first()
+        .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
+    let mut earlier: [Option<DecisionPoint>; MAX_ROWS / 2] = [None; MAX_ROWS / 2];
+    let mut previous: Option<f64> = None;
+    for (index, row) in earlier_rows.iter().enumerate() {
+        let point: DecisionPoint = prepare_earlier(row, anchor, index, &scales)?;
+        if previous.is_some_and(|value: f64| point.reference <= value) {
+            return Err(ConditionedWindowError::RoundedReferenceCollision { index });
+        }
+        previous = Some(point.reference);
+        *earlier
+            .get_mut(index)
+            .ok_or(ConditionedWindowError::OutputInvariant)? = Some(point);
+    }
+    let first_point: PreparedConditionedPoint<'_> =
+        prepare_point(first, anchor, retained_prefix, &scales, divisors[0])?;
+    if previous.is_some_and(|value: f64| first_point.normalized_reference <= value) {
+        return Err(ConditionedWindowError::RoundedReferenceCollision {
+            index: retained_prefix,
+        });
+    }
+    let mut points: [PreparedConditionedPoint<'_>; MAX_ROWS] = [first_point; MAX_ROWS];
+    let mut previous_reference: f64 = first_point.normalized_reference;
+    for (current, row) in rows.iter().enumerate().skip(1) {
+        let index: usize = retained_prefix
+            .checked_add(current)
+            .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
+        let point: PreparedConditionedPoint<'_> =
+            prepare_point(row, anchor, index, &scales, divisors[current])?;
+        if point.normalized_reference <= previous_reference {
+            return Err(ConditionedWindowError::RoundedReferenceCollision { index });
+        }
+        previous_reference = point.normalized_reference;
+        points[current] = point;
+    }
+    Ok(ConditionedBatchOutcome::Prepared(
+        PreparedConditionedBatch {
+            decision_rows,
+            retained_prefix,
+            earlier,
+            declared_context: expected_context,
+            original_rows: rows,
+            current_precision_seconds,
+            newest_row: anchor,
+            time_scale_exponent: scales.time,
+            phase_scale_exponent: scales.phase,
+            points,
+        },
+    ))
+}
+
+/// Select the chart from the exact extrema of current observations only.
+/// # Errors
+/// Reject a missing span, unrepresentable exponent or inconsistent checked chart.
+fn current_scales(
+    rows: &[ExactObservationRow],
+    anchor: &ExactObservationRow,
+) -> Result<ScaleCandidate, ConditionedWindowError> {
+    let first: &ExactObservationRow = rows
+        .first()
+        .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
+    let reference_span: u128 = reference_ticks(anchor)
+        .checked_sub(reference_ticks(first))
+        .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
+    let largest_phase: u128 = rows
+        .iter()
+        .map(|row| {
+            row.corrected_phase_numerator
+                .abs_diff(anchor.corrected_phase_numerator)
+        })
+        .max()
+        .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
+    admit_scales(ScaleCandidate {
+        time: ceiling_exponent(reference_span, denominator(REFERENCE_DENOMINATOR)?)?,
+        phase: ceiling_exponent(largest_phase, denominator(PHASE_DENOMINATOR)?)?,
+    })
+}
+
+/// Validate the entire original input before splitting off the current population.
+/// # Errors
+/// Preserve dimension, precision and original-order membership failures in order.
+fn validate_history(
+    expected_context: DeclaredObservationContext,
+    rows: &[ExactObservationRow],
+    retained_prefix: usize,
+    current_precision_seconds: f64,
+) -> Result<(), ConditionedWindowError> {
     CountCandidate { count: rows.len() }
         .validate()
         .map_err(|_| {
@@ -1248,6 +1545,16 @@ pub fn prepare_conditioned_batch(
                 ConditionedWindowError::CountOutOfRange { count: rows.len() }
             }
         })?;
+    let history: HistoryCandidate = HistoryCandidate {
+        counts: (rows.len(), retained_prefix),
+    };
+    history.validate().map_err(|_| {
+        if valid_history(history.counts) {
+            ConditionedWindowError::ValidationInvariant
+        } else {
+            ConditionedWindowError::InvalidRetainedPrefix
+        }
+    })?;
     PrecisionCandidate {
         seconds: current_precision_seconds,
     }
@@ -1265,67 +1572,41 @@ pub fn prepare_conditioned_batch(
             membership_error(rows, expected_context)
                 .unwrap_or(ConditionedWindowError::ValidationInvariant)
         })?;
-    let Some(anchor) = rows.last() else {
-        return Ok(ConditionedBatchOutcome::Insufficient(
-            InsufficientConditionedBatch {
-                declared_context: expected_context,
-                original_rows: rows,
-                current_precision_seconds,
-                divisors: None,
-            },
-        ));
-    };
-    let divisors = derive_divisors(rows, current_precision_seconds)?;
-    if rows.len() < 3 {
-        return Ok(ConditionedBatchOutcome::Insufficient(
-            InsufficientConditionedBatch {
-                declared_context: expected_context,
-                original_rows: rows,
-                current_precision_seconds,
-                divisors: Some(divisors),
-            },
-        ));
-    }
-    let first = rows
-        .first()
-        .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
-    let reference_span = reference_ticks(anchor)
-        .checked_sub(reference_ticks(first))
-        .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
-    let largest_phase = rows
-        .iter()
-        .map(|row| {
-            row.corrected_phase_numerator
-                .abs_diff(anchor.corrected_phase_numerator)
-        })
-        .max()
-        .ok_or(ConditionedWindowError::ArithmeticInvariant)?;
-    let scales = admit_scales(ScaleCandidate {
-        time: ceiling_exponent(reference_span, denominator(REFERENCE_DENOMINATOR)?)?,
-        phase: ceiling_exponent(largest_phase, denominator(PHASE_DENOMINATOR)?)?,
-    })?;
-    let first_point = prepare_point(first, anchor, 0, &scales, divisors[0])?;
-    let mut points = [first_point; MAX_ROWS];
-    let mut previous_reference = first_point.normalized_reference;
-    for (index, row) in rows.iter().enumerate().skip(1) {
-        let point = prepare_point(row, anchor, index, &scales, divisors[index])?;
-        if point.normalized_reference <= previous_reference {
-            return Err(ConditionedWindowError::RoundedReferenceCollision { index });
-        }
-        previous_reference = point.normalized_reference;
-        points[index] = point;
-    }
-    Ok(ConditionedBatchOutcome::Prepared(
-        PreparedConditionedBatch {
-            declared_context: expected_context,
-            original_rows: rows,
-            current_precision_seconds,
-            newest_row: anchor,
-            time_scale_exponent: scales.time,
-            phase_scale_exponent: scales.phase,
-            points,
+    Ok(())
+}
+
+/// Convert an earlier row against the current anchors without deriving a divisor.
+/// # Errors
+/// Preserve the combined conversion index and reject scale or range failures.
+fn prepare_earlier(
+    row: &ExactObservationRow,
+    anchor: &ExactObservationRow,
+    index: usize,
+    scales: &ScaleCandidate,
+) -> Result<DecisionPoint, ConditionedWindowError> {
+    let deltas: RowDeltas = row_deltas(row, anchor, index)?;
+    let time: i32 = scales
+        .time
+        .checked_neg()
+        .ok_or(ConditionedWindowError::OutputInvariant)?;
+    let phase: i32 = scales
+        .phase
+        .checked_neg()
+        .ok_or(ConditionedWindowError::OutputInvariant)?;
+    let candidate: EarlierCandidate = EarlierCandidate {
+        point: DecisionPoint {
+            reference: exact_scale(deltas.reference.seconds(), time)?,
+            phase: exact_scale(deltas.phase.seconds(), phase)?,
         },
-    ))
+    };
+    candidate.validate().map_err(|_| {
+        if valid_earlier(candidate.point) {
+            ConditionedWindowError::ValidationInvariant
+        } else {
+            ConditionedWindowError::OutputInvariant
+        }
+    })?;
+    Ok(candidate.point)
 }
 
 /// Internal raw-output and exact-arithmetic controls remain outside the source owner.

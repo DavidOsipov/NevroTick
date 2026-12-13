@@ -1244,6 +1244,8 @@ class EngineExternalContractTests(unittest.TestCase):
         self.assertIn("ControlSchedule::new",legal)
         self.assertIn("PilotError::DuplicatePeer",legal)
         self.assertIn("PilotError::InvalidTimeout",legal)
+        self.assertIn("fn(&Config) -> Result<(PreparedPilot, ControlHandle), PilotError> = prepare;", legal)
+        self.assertIn("fn(PreparedPilot, ControlSchedule) -> Result<PilotReport, PilotError> = execute;", legal)
         self.assertNotIn("prepare(",legal)
         self.assertNotIn("execute(",legal)
         self.assertNotIn("Runtime",legal)
@@ -1317,6 +1319,36 @@ class EngineExternalContractTests(unittest.TestCase):
                         self.assertEqual(str(refused.exception),diagnostic)
                         session.assert_not_called()
 
+    def test_first_admission_and_final_custody_use_the_same_contract_deadline(self):
+        """Charge the first policy read and final custody, including the exact cutoff."""
+        args = SimpleNamespace(lane="contracts", subject="all", tool_admission_profile="stable-core")
+        for completed in (400.0, 400.001):
+            now = [100.0]
+            report = {}
+
+            def read_policy(_root):
+                now[0] += 3.0
+                return self.contract_policy
+
+            def finish():
+                now[0] = completed
+
+            session = SimpleNamespace(source=ROOT, product_identity=self.fixture_identity, finish=finish)
+            with (self.subTest(completed=completed),
+                  patch.object(MODULE.time, "monotonic", side_effect=lambda: now[0]),
+                  patch.object(MODULE, "read_contract_policy", side_effect=read_policy),
+                  patch.object(MODULE.COMMON, "Session", return_value=session) as start,
+                  patch.object(MODULE, "contracts") as run):
+                if completed == 400.0:
+                    MODULE.execute_contracts(args, report)
+                else:
+                    with self.assertRaisesRegex(MODULE.Incomplete, "deadline"):
+                        MODULE.execute_contracts(args, report)
+                self.assertIs(report["contracts_qualification_passed"], completed == 400.0)
+                self.assertFalse(report["qualification_passed"])
+                self.assertEqual(start.call_args.kwargs["wall_deadline"], 400.0)
+                self.assertEqual(run.call_args.kwargs["deadline"], 400.0)
+
     def test_failed_current_custody_never_publishes_contract_qualification(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary)/"original";source=Path(temporary)/"captured"
@@ -1334,7 +1366,8 @@ class EngineExternalContractTests(unittest.TestCase):
                     MODULE.execute(SimpleNamespace(lane="contracts",subject="all",
                                    tool_admission_profile="stable-core"),report)
                 session.assert_called_once()
-                contracts.assert_called_once_with(fake,self.contract_policy,report)
+                contracts.assert_called_once_with(fake, self.contract_policy, report,
+                                                  deadline=session.call_args.kwargs["wall_deadline"])
             self.assertEqual(finished,[True])
             self.assertEqual(report["candidate_sha256"],independent_digest(self.fixture_identity))
             self.assertFalse(report["qualification_passed"])

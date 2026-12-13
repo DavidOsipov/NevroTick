@@ -25,11 +25,29 @@ class SemanticControls(unittest.TestCase):
     def test_unique_substitutions_and_required_observers(self):
         self.assertEqual(set(controls.CHALLENGES), {"timestamp", "generation", "identity", "owner", "lifecycle"})
         self.assertEqual(len(controls.SELECTED), 6)
-        for fault in controls.CHALLENGES.values():
+        # An unrelated assertion may occupy an old diagnostic line after edits.
+        # Check the full statement, independently of the runtime panic matcher.
+        statements = {
+            "timestamp": ('assert_eq!(', '    observed.receive_calls, frames,',
+                          '    "return start {start:?}, tail {tail:?}"', ');'),
+            "generation": ('assert!(matches!(', '    duplicate.activate_scope(second.clone()),',
+                           '    Err(Failure::Control)', '));'),
+            "identity": ('assert!(', '    Weak::ptr_eq(&Arc::downgrade(history.identity()), &expected.identity),',
+                         '    "KE-HIST-01-socket-identity"', ');'),
+            "owner": ('assert!(matches!(result, Err(Failure::Control)));',),
+            "lifecycle": ('assert!(matches!(target.prepare(), Err(Failure::Control)));',),
+        }
+        for challenge, fault in controls.CHALLENGES.items():
             with self.subTest(source=fault.source, name=fault.observer):
                 file, line, column = fault.assertion_site.split(":")
                 observer = (ROOT / controls.DIRECTORY / file).read_text().splitlines()
-                self.assertTrue(observer[int(line) - 1][int(column) - 1:].startswith(("assert!(", "assert_eq!(")))
+                start = int(line) - 1
+                indent = " " * (int(column) - 1)
+                expected = [indent + part for part in statements[challenge]]
+                self.assertEqual(observer[start:start + len(expected)], expected)
+                if challenge == "lifecycle":
+                    # A second identical preparation check follows a repeated suspend.
+                    self.assertEqual(observer[start - 1], indent + "drop(active);")
                 raw = (ROOT / controls.DIRECTORY / fault.source).read_bytes()
                 changed = controls.substitute(raw, fault)
                 self.assertNotEqual(raw, changed)
@@ -56,14 +74,14 @@ class SemanticControls(unittest.TestCase):
         suite.set("failures", "1")
         failure = ET.SubElement(cases[target], "failure")
         failure.text = (f"thread '{target}' (123) panicked at crates/nevrotick-engine/src/"
-                        "nts_ke_experiment/recovery/worker_tests.rs:7501:5:\nKE-HIST-01-socket-identity")
+                        "nts_ke_experiment/recovery/worker_tests.rs:7724:5:\nKE-HIST-01-socket-identity")
         xml = ET.tostring(root)
         controls.observe(xml, 100, fault)
         for result in (0, 1, 101):
             with self.subTest(exit=result), self.assertRaises(ValueError):
                 controls.observe(xml, result, fault)
         for before, after in ((b"KE-HIST-01-socket-identity", b"unrelated panic"),
-                              (b"worker_tests.rs:7501:5:", b"worker_tests.rs:7308:5:"),
+                              (b"worker_tests.rs:7724:5:", b"worker_tests.rs:7308:5:"),
                               (b"worker_tests.rs:", b"other.rs:"), (b"thread '", b"logged '"),
                               (b'tests="6"', b'tests="7"'), (b'failures="1"', b'failures="0"'),
                               (b'classname="nevrotick-engine"', b'classname="other"'),
@@ -77,9 +95,9 @@ class SemanticControls(unittest.TestCase):
 
     def test_neighboring_assertion_and_misleading_panic_cannot_receive_credit(self):
         entries = (
-            ("lifecycle", "power_target.rs:413:9",
+            ("lifecycle", "power_target.rs:446:9",
              "assertion failed: matches!(target.prepare(), Err(Failure::Control))"),
-            ("generation", "power_target.rs:444:9",
+            ("generation", "power_target.rs:477:9",
              "assertion failed: matches!(duplicate.activate_scope(second.clone()), Err(Failure::Control))"),
             ("owner", "recovery/receiving_tests.rs:139:17",
              "assertion failed: matches!(result, Err(Failure::Control))"),
@@ -218,7 +236,7 @@ class RunnerControls(unittest.TestCase):
             if name.endswith("::observed_suspend_refuses_preparation_until_automatic_resume"):
                 ET.SubElement(case, "failure").text = (
                     f"thread '{name}' (12) panicked at crates/nevrotick-engine/src/nts_ke_experiment/"
-                    "power_target.rs:413:9:\nassertion failed: matches!(target.prepare(), Err(Failure::Control))")
+                    "power_target.rs:446:9:\nassertion failed: matches!(target.prepare(), Err(Failure::Control))")
         self.xml = ET.tostring(root)
         result = self.invoke()
         self.assertEqual(result["report_sha256"], hashlib.sha256(self.xml).hexdigest())

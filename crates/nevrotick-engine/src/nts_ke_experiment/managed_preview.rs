@@ -489,8 +489,8 @@ pub struct ManagedProtectedReceipt {
     peer_timestamps: [NtpTimestamp; 2],
     /// Original guarded operation commit time.
     committed_at: Instant,
-    /// Trailing observation of the original receive-return bracket.
-    received_at: Instant,
+    /// Original elapsed time at the guarded join, absent without an ordered timely read.
+    acceptance_to_join: Option<Duration>,
     /// Original pre-send, send-return and selected receive-return brackets.
     application_clock_captures: [SoftwareClock; 3],
     /// Original pre-acquisition chart shared by this invocation's receipts.
@@ -533,6 +533,7 @@ impl ManagedProtectedReceipt {
         Self::project(
             Arc::clone(managed),
             ProtectedReceiptAdmission::NotEvaluated,
+            None,
             #[cfg(windows)]
             None,
         )
@@ -543,12 +544,14 @@ impl ManagedProtectedReceipt {
         let OrdinaryReportFacts {
             history,
             admission,
+            acceptance_to_join,
             #[cfg(windows)]
             checked_span,
         }: OrdinaryReportFacts = original.into_report_facts();
         Self::project(
             history,
             admission,
+            acceptance_to_join,
             #[cfg(windows)]
             checked_span,
         )
@@ -558,6 +561,7 @@ impl ManagedProtectedReceipt {
     fn project(
         managed: Arc<ManagedProtectedHistory>,
         admission: ProtectedReceiptAdmission,
+        acceptance_to_join: Option<Duration>,
         #[cfg(windows)] checked_span: Option<ProtectedNativeCaptureSpan>,
     ) -> Self {
         let history: &super::datagram::ProtectedHistory = managed.history();
@@ -576,7 +580,7 @@ impl ManagedProtectedReceipt {
             peer_root_dispersion_bits: header.root_dispersion_bits(),
             peer_timestamps: [header.receive_timestamp(), header.transmit_timestamp()],
             committed_at: history.committed_at(),
-            received_at: history.received_at(),
+            acceptance_to_join,
             application_clock_captures: history.captures(),
             run_context: Arc::clone(history.run_context()),
             #[cfg(windows)]
@@ -749,7 +753,32 @@ impl ManagedProtectedReceipt {
     /// Return the original trailing monotonic receive-return observation.
     #[must_use]
     pub const fn received_at(&self) -> Instant {
-        self.received_at
+        let [_, _, receive]: [SoftwareClock; 3] = self.application_clock_captures;
+        receive.mono_after
+    }
+
+    /// Return the delay from original packet acceptance to this receipt's
+    /// guarded processing read. A later mapping refusal retains the observation.
+    /// Missing, reversed or expired reads give no delay. This historical
+    /// interval cannot establish current freshness or sample eligibility.
+    #[must_use]
+    pub const fn acceptance_to_join_delay(&self) -> Option<Duration> {
+        self.acceptance_to_join
+    }
+
+    /// Return the age from this reply's trailing receive capture to its own
+    /// guarded processing read. Include the time spent authenticating the
+    /// reply even when no measurement profile or clock mapping is available.
+    ///
+    /// Missing or reversed observations and overflow yield no age. Reading
+    /// these immutable intervals cannot refresh the receipt or authorize use.
+    #[must_use]
+    pub fn age_at_join(&self) -> Option<Duration> {
+        let processing: Duration = self.acceptance_to_join_delay()?;
+        let accepted: Instant = self.history.history().receipt().accepted_at();
+        accepted
+            .checked_duration_since(self.received_at())?
+            .checked_add(processing)
     }
 
     /// Return the pre-send, same-send return and selected receive-return readings,
@@ -1237,6 +1266,37 @@ impl ManagedProtectedReport {
         }
     }
 
+    /// Measure both original receive ages at the terminal receipt's guarded read.
+    ///
+    /// The first age includes any time spent between the two processing reads.
+    /// Return the first and successor ages in that order, or `None` if either
+    /// receipt or ordered observation is absent or an interval is unrepresentable.
+    /// A later mapping or quality refusal can retain both historical times.
+    /// This neither samples a clock nor establishes freshness or eligibility.
+    #[must_use]
+    pub fn receive_ages_at_terminal_join(&self) -> Option<[Duration; 2]> {
+        let (_, ages): (Instant, [Duration; 2]) = self.terminal_join_observation()?;
+        Some(ages)
+    }
+
+    /// Keep the original terminal read with both ages for later comparison.
+    /// Borrow only this job. Missing or inconsistent reads yield no observation.
+    fn terminal_join_observation(&self) -> Option<(Instant, [Duration; 2])> {
+        let [first, terminal]: [&ManagedProtectedReceipt; 2] = self.ordinary_receipts()?;
+        let terminal_age: Duration = terminal.age_at_join()?;
+        let closing: Instant = terminal.received_at().checked_add(terminal_age)?;
+        // The greatest observed time can also be an expired or refused read.
+        // Require the terminal receipt's own observation before using it.
+        if self.greatest_receiving_read != Some(closing) {
+            return None;
+        }
+        let first_age: Duration = closing.checked_duration_since(first.received_at())?;
+        if first_age < first.age_at_join()? {
+            return None;
+        }
+        Some((closing, [first_age, terminal_age]))
+    }
+
     /// Calculate nominal arithmetic for the original first receipt, if present.
     /// Uses the retained declaration and preserves that exchange's original age.
     /// A present receipt with no declaration returns `Some(Err(Unavailable))`.
@@ -1430,6 +1490,54 @@ impl ManagedProtectedPairReport {
     #[must_use]
     pub const fn power_observation_between_jobs(&self) -> Option<ManagedPowerObservation> {
         self.between_power
+    }
+
+    /// Measure all four original receive ages at the second job's terminal read.
+    ///
+    /// Rows follow job order. Each row holds the initial and successor ages
+    /// from their trailing receive captures. Require both ordered job observations
+    /// on the original pair chart and explicit absence of observed power events
+    /// through both retirements and the gap. Otherwise, or on overflow, return
+    /// `None` without altering either history.
+    ///
+    /// This samples no clock. Observer close, native timing, physical continuity,
+    /// mapping, current freshness and sample admission remain separate checks.
+    #[must_use]
+    pub fn receive_ages_at_pair_join(&self) -> Option<[[Duration; 2]; 2]> {
+        let second: &ManagedProtectedReport = self.second()?.ok()?;
+        let clear: Option<ManagedPowerObservation> = Some(ManagedPowerObservation::NoEventObserved);
+        if self.first.power_observation() != clear
+            || self.between_power != clear
+            || second.power_observation() != clear
+        {
+            return None;
+        }
+
+        let first_receipts: [&ManagedProtectedReceipt; 2] = self.first.ordinary_receipts()?;
+        let second_receipts: [&ManagedProtectedReceipt; 2] = second.ordinary_receipts()?;
+        if !first_receipts
+            .into_iter()
+            .chain(second_receipts)
+            .all(|receipt: &ManagedProtectedReceipt| receipt.belongs_to_pair(&self.chart))
+        {
+            return None;
+        }
+
+        let (first_end, [initial, successor]): (Instant, [Duration; 2]) =
+            self.first.terminal_join_observation()?;
+        if first_end > second_receipts[0].run_context.origin {
+            return None;
+        }
+        let (second_end, second_ages): (Instant, [Duration; 2]) =
+            second.terminal_join_observation()?;
+        let elapsed: Duration = second_end.checked_duration_since(first_end)?;
+        Some([
+            [
+                initial.checked_add(elapsed)?,
+                successor.checked_add(elapsed)?,
+            ],
+            second_ages,
+        ])
     }
 
     /// Compare the original guarded native captures across the job boundary.

@@ -512,3 +512,100 @@ fn insufficient_extrema_retain_only_original_quality_metadata() -> TestResult {
     }
     Ok(())
 }
+
+/// Exercise the raw guards before trusting prefix indexing or bounded scaling.
+/// # Panics
+/// Require exact dimension endpoints and independent large-coordinate limits.
+#[test]
+fn conditioned_history_checks_raw_bounds() {
+    use super::{DecisionPoint, EarlierCandidate, HistoryCandidate};
+    const TIME: f64 = 18_446_744_073_709_551_616.0;
+    const PHASE: f64 = TIME * TIME;
+    for total in 0..=65 {
+        for earlier in 0..=65 {
+            let raw: HistoryCandidate = HistoryCandidate {
+                counts: (total, earlier),
+            };
+            let admitted: bool =
+                total <= 64 && (earlier == 0 || (earlier * 2 <= total && earlier + 3 <= total));
+            assert_eq!(raw.validate().is_ok(), admitted);
+        }
+    }
+    for counts in [(usize::MAX, 0), (64, usize::MAX), (usize::MAX, usize::MAX)] {
+        assert!(HistoryCandidate { counts }.validate().is_err());
+    }
+    for (reference, phase, accepted) in [
+        (-TIME, PHASE, true),
+        (-TIME, -PHASE, true),
+        (-2.0, 7.5, true),
+        (-1.0, 0.0, true),
+        (-1.0, -0.0, false),
+        (-TIME.next_up(), 0.0, false),
+        (-1.0, PHASE.next_up(), false),
+        (-1.0, -PHASE.next_up(), false),
+        (-1.0, f64::NAN, false),
+        (-1.0, f64::from_bits(1), false),
+        (0.0, 0.0, false),
+        (1.0, 0.0, false),
+        (-f64::from_bits(1), 0.0, false),
+        (f64::NEG_INFINITY, 0.0, false),
+    ] {
+        let raw: EarlierCandidate = EarlierCandidate {
+            point: DecisionPoint { reference, phase },
+        };
+        assert_eq!(raw.validate().is_ok(), accepted);
+    }
+}
+
+/// Fill every prefix slot. A half tick must be visible on either side of the join.
+/// # Errors
+/// Preserve unexpected checked observation or history preparation failures.
+/// # Panics
+/// Check the exact chronological projection and out-of-range behavior.
+#[test]
+fn conditioned_history_uses_last_prefix_slot() -> TestResult {
+    use super::{DecisionPoint, prepare_conditioned_history};
+    let mut input: Vec<ExactObservationRow> = Vec::with_capacity(64);
+    for index in 0..64_u64 {
+        input.push(ExactObservationRow::new(
+            context(),
+            NonZeroU64::new(index + 1).ok_or("nonzero key")?,
+            index / 2,
+            index % 2 == 1,
+            if index < 32 {
+                i128::from(PHASE_DENOMINATOR)
+            } else {
+                0
+            },
+            if index < 32 { f64::MAX } else { 1.0 },
+        )?);
+    }
+    let ConditionedBatchOutcome::Prepared(batch): ConditionedBatchOutcome<'_> =
+        prepare_conditioned_history(context(), &input, 32, 0.25)?
+    else {
+        return Err("unexpected warmup".into());
+    };
+    assert_eq!(batch.time_scale_exponent(), -25);
+    assert_eq!(batch.phase_scale_exponent(), 0);
+    for index in 0..64_u32 {
+        let point: DecisionPoint = batch
+            .decision_point(usize::try_from(index)?)
+            .ok_or("missing row")?;
+        let reference: f64 = (f64::from(index) - 63.0) / 2_000_000_000.0 * 33_554_432.0;
+        assert_eq!(point.reference().to_bits(), reference.to_bits());
+        assert_eq!(
+            point.phase().to_bits(),
+            (if index < 32 { 1.0_f64 } else { 0.0_f64 }).to_bits()
+        );
+    }
+    assert!(batch.decision_point(64).is_none());
+    assert!(batch.decision_point(usize::MAX).is_none());
+    assert!(batch.point(32).is_none());
+    let selected: crate::ConditionedSelection<'_, '_> = batch.select_history_suffix(64)?;
+    assert_eq!(selected.minimum(), 32);
+    assert_eq!(selected.start(), 32);
+    assert_eq!(selected.decision_count(), 64);
+    assert_eq!(selected.decision_runs(), 33);
+    assert_eq!(selected.fitted_runs(), 32);
+    Ok(())
+}

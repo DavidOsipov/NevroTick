@@ -526,6 +526,9 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
     """Synthetic JUnit admission controls, not executed Rust test evidence."""
 
     MIDPOINT: str = "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"
+    PEER_DISTANCE: str = "quality::tests::conditional_peer_distance_preserves_exchange"
+    SERIES_QUALITY: str = "actual_series_quality_retains_signed_intervals_source_and_original_age"
+    OBSERVERS: tuple[str, str] = (MIDPOINT, PEER_DISTANCE)
     COMMON_NEIGHBORS: tuple[str, ...] = (
         "processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
         "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
@@ -545,6 +548,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         "request_tests.rs": ["complete_request_matches_existing_independent_answer",
                              "s2c_changes_do_not_select_the_outgoing_key"],
         "handoff/tests.rs": ["cancellation_after_sealing_refuses_final_completion"],
+        "managed_preview_tests.rs": ["managed_protected_requires_original_authentication_before_publication"],
         "datagram/tests.rs": [
             "protected_send_requires_an_ordered_bracket_before_the_original_deadline",
             "managed_first_send_must_start_after_or_at_full_authentication",
@@ -558,6 +562,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                             "observed_suspend_refuses_preparation_until_automatic_resume"],
         "recovery/receiving_tests.rs": ["consuming_history_rejects_foreign_receiver_context_and_population"],
         "recovery/worker_tests.rs": ["managed_pair_idle_resume_invalidates_only_the_gap",
+                                     "managed_pair_reuses_provider_across_two_joined_loopback_jobs",
+                                     "managed_pair_late_power_event_invalidates_only_first_joined_observation",
                                      "managed_pair_requires_second_origin_at_or_after_terminal_commit",
                                      "managed_pair_refuses_second_origin_one_tick_before_joined_read",
                                      "managed_pair_accepts_second_origin_at_joined_read",
@@ -582,6 +588,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         modules = {"tests.rs": "tests", "process.rs": "process::tests",
                    "association/tests.rs": "association::tests", "request_tests.rs": "request::tests",
                    "handoff/tests.rs": "handoff::tests", "datagram/tests.rs": "datagram::tests",
+                   "managed_preview_tests.rs": "managed_preview_tests",
                    "power_target.rs": "power_target::tests",
                    "recovery/receiving_tests.rs": "recovery::receiving_tests",
                    "recovery/worker_tests.rs": "datagram::tests::recovery_tests::worker_tests",
@@ -592,8 +599,9 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
     @classmethod
     def expected_cases(cls, *, optimized: bool) -> set[tuple[str, str]]:
         """Build a fresh EP1 plan from fixture identities, independent of the reader."""
-        units: set[str] = cls.expected_names() | {cls.MIDPOINT, *cls.COMMON_NEIGHBORS}
+        units: set[str] = cls.expected_names() | {*cls.OBSERVERS, *cls.COMMON_NEIGHBORS}
         cases: set[tuple[str, str]] = {("nevrotick-engine", name) for name in units}
+        cases.add(("nevrotick-engine::quality", cls.SERIES_QUALITY))
         if optimized:
             cases.add(("nevrotick-engine::prepare_entered", "prepare_rejects_entered_runtime_before_native_startup"))
         return cases
@@ -606,17 +614,20 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         self.junit.parent.mkdir(parents=True)
 
     def junit_with(self, names: set[str], *, unit_suite: str = "nevrotick-engine",
-                   outcome: str | None = None, midpoint: str = MIDPOINT) -> None:
-        """Write the common Engine units beside the selected KE cases to the owned report."""
+                   outcome: str | None = None, observers: tuple[str, str] = OBSERVERS,
+                   quality: str = SERIES_QUALITY) -> None:
+        """Write the selected Engine units and integration cases to the owned report."""
         root = ET.Element("testsuites", name="nevrotick")
         units = ET.SubElement(root, "testsuite", name="nevrotick-engine")
-        for name in (*self.COMMON_NEIGHBORS, midpoint):
+        for name in (*self.COMMON_NEIGHBORS, *observers):
             ET.SubElement(units, "testcase", name=name, classname="nevrotick-engine")
         target = units if unit_suite == "nevrotick-engine" else ET.SubElement(root, "testsuite", name=unit_suite)
         for name in sorted(names):
             case = ET.SubElement(target, "testcase", name=name, classname=unit_suite)
             if outcome:
                 ET.SubElement(case, outcome)
+        integration: ET.Element = ET.SubElement(root, "testsuite", name="nevrotick-engine::quality")
+        ET.SubElement(integration, "testcase", name=quality, classname="nevrotick-engine::quality")
         neighbor = ET.SubElement(root, "testsuite", name="nevrotick-engine::prepare_entered")
         ET.SubElement(neighbor, "testcase", name="prepare_rejects_entered_runtime_before_native_startup",
                       classname="nevrotick-engine::prepare_entered")
@@ -625,42 +636,70 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         ET.ElementTree(root).write(self.junit)
 
     def discovery(self, unit_names: set[str], *, filtered: str | None = None,
-                  moved: str | None = None, midpoint: str = MIDPOINT) -> str:
+                  moved: str | None = None, observers: tuple[str, str] = OBSERVERS,
+                  quality: str = SERIES_QUALITY) -> str:
         """Build a fresh listing independently of the reader and execution report."""
-        units: set[str] = {*self.COMMON_NEIGHBORS, midpoint, *unit_names}
+        units: set[str] = {*self.COMMON_NEIGHBORS, *observers, *unit_names}
         neighbor = {"prepare_rejects_entered_runtime_before_native_startup"}
         if moved:
             units.remove(moved)
             neighbor.add(moved)
         binaries = {}
-        for suite, names in (("nevrotick-engine", units), ("nevrotick-engine::prepare_entered", neighbor)):
+        for suite, names in (("nevrotick-engine", units), ("nevrotick-engine::quality", {quality}),
+                             ("nevrotick-engine::prepare_entered", neighbor)):
             cases = {name: {"ignored": False, "filter-match": {"status": "matches"}} for name in names}
             if filtered in names:
                 cases[filtered] = {"ignored": True, "filter-match": {"status": "mismatch", "reason": "ignored"}}
             binaries[suite] = {"binary-id": suite, "package-name": "nevrotick-engine",
                                "status": "listed", "testcases": cases}
-        return json.dumps({"test-count": len(units) + len(neighbor), "rust-suites": binaries})
+        return json.dumps({"test-count": len(units) + 1 + len(neighbor), "rust-suites": binaries})
 
     def test_engine_midpoint_cannot_be_replaced_in_both_rosters(self) -> None:
-        """Keep every other unit and the optimized discriminator in both inventories."""
         replacement: str = "relative::tests::shared_origin_distinguishes_equal_values_from_run_identity"
+        self._check_engine_replacement((replacement, self.PEER_DISTANCE))
+
+    def test_engine_peer_distance_cannot_be_replaced_in_both_rosters(self) -> None:
+        replacement: str = "quality::tests::dyadic_calculation_borrows_original_facts_and_assumptions"
+        self._check_engine_replacement((self.MIDPOINT, replacement))
+
+    def test_engine_series_quality_requires_its_name_and_binary_in_both_rosters(self) -> None:
+        replacement: str = "actual_quality_limits_refuse_without_rewriting_completion_or_age"
+        for unit_copy in (False, True):
+            with self.subTest(unit_copy=unit_copy):
+                self._check_engine_replacement(self.OBSERVERS, quality=replacement, unit_copy=unit_copy)
+
+    def _check_engine_replacement(self, substituted: tuple[str, str], *,
+                                  quality: str = SERIES_QUALITY, unit_copy: bool = False) -> None:
+        """Change one identity in both inventories while retaining the optimized discriminator."""
         for profile, names in (("default", set[str]()), ("engine-ke-association", self.expected_names())):
+            if unit_copy:
+                # Keep a same-named unit in both controls. Only the integration identity changes.
+                names.add(self.SERIES_QUALITY)
             for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
                 with self.subTest(profile=profile, lane=lane, control="healthy"):
                     healthy: set[tuple[str, str]] = VERIFY.validate_test_discovery(lane, self.discovery(names), profile)
                     self.junit_with(names)
                     result: dict[str, object] | None = VERIFY.validate_test_result(lane, "", self.work, profile=profile)
                     self.assertIn(("nevrotick-engine", self.MIDPOINT), healthy)
+                    self.assertIn(("nevrotick-engine", self.PEER_DISTANCE), healthy)
+                    self.assertIn(("nevrotick-engine::quality", self.SERIES_QUALITY), healthy)
+                    if unit_copy:
+                        self.assertIn(("nevrotick-engine", self.SERIES_QUALITY), healthy)
                     if result is None:
                         self.fail("Missing execution account")
+                    planned: object = result["planned_cases"]
+                    if not isinstance(planned, list):
+                        self.fail("Expected planned identities")
+                    self.assertIn(("nevrotick-engine::quality", self.SERIES_QUALITY), planned)
                     executed: object = result["executed_cases"]
                     if not isinstance(executed, list):
                         self.fail("Expected execution identities")
                     self.assertCountEqual(healthy, executed)
-                self.junit_with(names, midpoint=replacement)
+                listing: str = self.discovery(names, observers=substituted, quality=quality)
+                self.junit_with(names, observers=substituted, quality=quality)
                 with self.subTest(profile=profile, lane=lane, control="discovery"), self.assertRaisesRegex(
                         VERIFY.ENV.Incomplete, "discovery lacks mandatory qualified"):
-                    VERIFY.validate_test_discovery(lane, self.discovery(names, midpoint=replacement), profile)
+                    VERIFY.validate_test_discovery(lane, listing, profile)
                 with self.subTest(profile=profile, lane=lane, control="execution"), self.assertRaisesRegex(
                         VERIFY.ENV.Incomplete, "JUnit execution lacks mandatory qualified"):
                     VERIFY.validate_test_result(lane, "", self.work, profile=profile)
@@ -714,7 +753,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     VERIFY.validate_test_result(lane, "", self.work, profile="engine-ke-association")
         # The original no-feature row continues to admit its own healthy report.
         self.junit_with(set())
-        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 5)
+        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 7)
 
     def test_names_from_other_binary_or_skipped_cases_cannot_stand_in_for_units(self):
         for suite, outcome in (("nevrotick-engine::unrelated", None), ("foreign", None),

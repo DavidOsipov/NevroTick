@@ -495,6 +495,9 @@ struct Control {
     origin: Instant,
     /// Connect/handshake deadline from this transaction's original origin.
     handshake_deadline: Instant,
+    /// Fixed final KE reading for this component transaction only.
+    #[cfg(test)]
+    publication_read: Option<Instant>,
     /// Full-job deadline and candidate expiry, never reset by progress.
     expiry: Instant,
     /// Every replacement shares this actual original invocation's stop latch.
@@ -553,12 +556,22 @@ impl ControlGuard<'_, '_> {
     }
 
     /// Publish KE once under the actual original scope and phase guards.
+    /// Managed protected publication supplies its required authentication
+    /// bracket. Use the same observation for expiry and completion order.
     /// # Errors
-    /// Refuse closed or expired authority without changing the local phase.
-    fn publish_ke(&mut self, now: Instant) -> Result<(), Failure> {
+    /// Refuse closed, expired or prematurely observed completion without
+    /// changing the local phase or consuming a staged source endpoint.
+    fn publish_ke(
+        &mut self,
+        now: Instant,
+        authentication: Option<profile::FullAuthenticationBracket>,
+    ) -> Result<(), Failure> {
         self.remaining(IoPhase::Exchange, now)?;
         if !matches!(*self.phase, Phase::Open) {
             return Err(Failure::Control);
+        }
+        if authentication.is_some_and(|bracket| !bracket.completed_at(now)) {
+            return Err(Failure::TlsProfile);
         }
         *self.phase = Phase::Published;
         Ok(())
@@ -593,11 +606,11 @@ impl ConfigurationGuard<'_> {
         self.control.remaining(phase, now)
     }
 
-    /// Publish the same candidate while its original source definition is current.
+    /// Publish a diagnostic candidate without binding a protected endpoint.
     /// # Errors
     /// Preserve actual phase, stop and original expiry refusal without publication.
     fn publish_ke(&mut self, now: Instant) -> Result<(), Failure> {
-        self.control.publish_ke(now)
+        self.control.publish_ke(now, None)
     }
 
     /// Seal one historical result without a callback or allocation under custody.
@@ -663,21 +676,31 @@ impl Config {
     }
 
     /// Publish only the actual same-owner UDP selection after complete preparation.
+    /// A managed protected endpoint needs the candidate's own full handshake
+    /// to have completed by the final observation under both guards.
     /// # Errors
-    /// Preserve current source/configuration and original Control refusal atomically.
+    /// Preserve source, Control and authentication refusals before either effect.
     fn publish_ke(
         &self,
         control: &Control,
         endpoint: SocketAddr,
+        profile: &profile::StrictProfile,
     ) -> Result<Option<crate::source_policy::ProtectedEndpoint>, Failure> {
         let mut guard: ConfigurationGuard<'_> = self.guard(control, Some(endpoint))?;
         if let ExchangeMode::ManagedProtected(source) = &self.mode {
+            let authentication: profile::FullAuthenticationBracket = profile
+                .full_authentication_bracket()
+                .ok_or(Failure::TlsProfile)?;
             let policy: &mut crate::source_policy::KePreviewPolicyGuard<'_> =
                 guard.policy.as_mut().ok_or(Failure::Control)?;
             let staged: crate::source_policy::PreparedProtectedEndpoint<'_> = source
                 .prepare_endpoint(policy, endpoint)
                 .map_err(Failure::SourcePolicy)?;
-            guard.control.publish_ke(Instant::now())?;
+            #[cfg(test)]
+            let now: Instant = control.publication_read.unwrap_or_else(Instant::now);
+            #[cfg(not(test))]
+            let now: Instant = Instant::now();
+            guard.control.publish_ke(now, Some(authentication))?;
             return Ok(Some(staged.publish()));
         }
         guard.publish_ke(Instant::now())?;
@@ -794,6 +817,8 @@ impl Control {
             pair_chart: None,
             origin: start,
             handshake_deadline: start.checked_add(HANDSHAKE_TIME).ok_or(Failure::Deadline)?,
+            #[cfg(test)]
+            publication_read: None,
             expiry: start.checked_add(EXCHANGE_TIME).ok_or(Failure::Deadline)?,
             stop_scope,
             phase: Mutex::new(Phase::Open),
@@ -923,7 +948,7 @@ impl Control {
     #[cfg(test)]
     fn publish_ke_observing(&self, observe: impl FnOnce() -> Instant) -> Result<(), Failure> {
         let mut guard = self.guard()?;
-        guard.publish_ke(observe())
+        guard.publish_ke(observe(), None)
     }
 
     /// Exercise the same publication rule at an independently selected test time.
@@ -931,7 +956,7 @@ impl Control {
     /// Refuse stopped, closed or expired authority without changing local phase.
     #[cfg(test)]
     fn publish_ke_at(&self, now: Instant) -> Result<(), Failure> {
-        self.guard()?.publish_ke(now)
+        self.guard()?.publish_ke(now, None)
     }
 
     /// Commit after a fresh time observation under both actual authority guards.

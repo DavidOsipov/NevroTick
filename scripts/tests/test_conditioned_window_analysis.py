@@ -1,6 +1,7 @@
 """Independent two-owner admission controls; never execute Cargo or analyzers."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import copy
 import hashlib
 import importlib.util
@@ -54,28 +55,39 @@ class ConditionedWindowAnalysisTests(unittest.TestCase):
                  + str(index) + ") - compile fail" for index in (20, 30, 40, 50, 60)]
         return {"coverage": ordinary, "baseline": sorted([*ordinary, *docs, "historical_package_control"])}
 
-    def fixture(self, root):
-        """Copy actual admitted inputs and bind a synthetic nonexecuted candidate."""
-        _, identity = MODULE.PRODUCT.admit_product(ROOT)
+    def copy_inputs(self, root):
+        """Copy the current census and its separate strict and resolution inputs."""
+        dependency_policy, identity = MODULE.PRODUCT.admit_product(ROOT)
         names = set(identity) | set(MODULE.CONDITIONED_WINDOW_BOUND_INPUTS)
+        names.update(MODULE.COMMON.product_recheck_source_inputs(dependency_policy))
         for name in sorted(names):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            if (ROOT / name).is_file():
-                shutil.copyfile(ROOT / name, target)
-            else:
-                target.write_text("// Synthetic unexecuted source-admission fixture.\n")
-        manifest = root / "policy/verification-manifest.toml"
-        text = manifest.read_text()
-        for index, filename in enumerate(MODULE.CONDITIONED_WINDOW_SUBJECTS.values()):
-            if filename not in text:
-                text = text.replace("security_modules = [", "security_modules = [\n"
-                    '    { name = "synthetic-n1-owner-' + str(index)
-                    + '", package = "time-core", files = ["' + filename
-                    + '"], scope = "unexecuted admission control" },', 1)
-                text = text.replace("critical_files = [", 'critical_files = [\n    "' + filename + '",', 1)
-        manifest.write_text(text)
-        _, identity = MODULE.PRODUCT.admit_product(root)
+            shutil.copyfile(ROOT / name, target)
+        self.assertEqual(MODULE.PRODUCT.admit_product(root), (dependency_policy, identity))
+        return identity
+
+    @contextmanager
+    def legacy_fixture(self, root):
+        """Simulate only the retired product census. Use actual layout and policy readers."""
+        names = set(self.copy_inputs(root))
+        aggregate = "crates/time-core/tests/integration.rs"
+        names.remove(aggregate)
+        (root / aggregate).unlink()
+        (root / "crates/time-core/Cargo.toml").write_text('[package]\nname = "time-core"\n')
+
+        def legacy_product(path):
+            """Rehash each copied product input on each read, including changed test bytes."""
+            self.assertEqual(path, root)
+            return {}, {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in names}
+
+        with patch.object(MODULE.PRODUCT, "admit_product", side_effect=legacy_product):
+            _, identity = legacy_product(root)
+            self.assertEqual(MODULE._captured_core_test_layout(root, identity), "legacy")
+            yield self.bind(root, identity)
+
+    def bind(self, root, identity):
+        """Bind synthetic unexecuted policy to this exact census and helper set."""
         policy = {**copy.deepcopy(MODULE.CONDITIONED_WINDOW_FIXED), "source_file_count": len(identity),
                   "candidate_sha256": digest(identity),
                   "inputs_sha256": {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
@@ -96,10 +108,24 @@ class ConditionedWindowAnalysisTests(unittest.TestCase):
         """Synthetic complete descriptor counts establish no actual mutant score."""
         return {name: {"count": 1, "sha256": "a" * 64} for name in MODULE.CONDITIONED_WINDOW_SUBJECTS}
 
+    def test_rebound_grouped_candidate_cannot_launch_the_legacy_window_role(self):
+        """Even exact current product and helper hashes cannot restore legacy targets."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            identity = self.copy_inputs(root)
+            self.bind(root, identity)
+            args = SimpleNamespace(subject="conditioned_window", lane="baseline",
+                                   tool_admission_profile="full", output_dir=root / "unused")
+            with patch.object(MODULE, "ROOT", root), patch.object(MODULE.COMMON, "Session") as session:
+                with self.assertRaisesRegex(MODULE.Incomplete, "source/test layout requires fresh role admission"):
+                    MODULE.execute_conditioned_window(args, {})
+                session.assert_not_called()
+            self.assertFalse(args.output_dir.exists())
+
     def test_healthy_candidate_uses_both_exact_owners_and_preserves_historical_scopes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            policy = self.fixture(root)
+            policy = self.enterContext(self.legacy_fixture(root))
             self.assertEqual(MODULE.read_conditioned_window_policy(root), policy)
             self.assertEqual(MODULE.CONDITIONED_WINDOW_SCOPE.select("all"), {
                 "conditioned_window": "crates/time-core/src/conditioned_window.rs",
@@ -113,7 +139,7 @@ class ConditionedWindowAnalysisTests(unittest.TestCase):
     def test_policy_cannot_weaken_scope_thresholds_workers_budget_or_types(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            healthy = self.fixture(root)
+            healthy = self.enterContext(self.legacy_fixture(root))
             for field, value in [("package", "nevrotick-engine"), ("critical_files", []),
                                  ("source_file_count", True), ("coverage_minimum_line_percent", 89),
                                  ("mutation_minimum_viable_killed_percent", 94), ("jobs", True),
@@ -131,7 +157,7 @@ class ConditionedWindowAnalysisTests(unittest.TestCase):
     def test_candidate_and_protected_inputs_fail_closed_after_local_pin_only_refresh(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            healthy = self.fixture(root)
+            healthy = self.enterContext(self.legacy_fixture(root))
             source = root / MODULE.CONDITIONED_WINDOW_TEST_FILE
             source.write_bytes(source.read_bytes() + b"// changed\n")
             bad = copy.deepcopy(healthy)
@@ -358,9 +384,9 @@ class ConditionedWindowAnalysisTests(unittest.TestCase):
 
     def test_all_lane_checks_both_coverage_denominators_before_any_mutation(self):
         for failed_owner in (None, "conditioned_window", "window_variance"):
-            with self.subTest(failed_owner=failed_owner), tempfile.TemporaryDirectory() as temporary:
+            with (self.subTest(failed_owner=failed_owner), tempfile.TemporaryDirectory() as temporary,
+                  self.legacy_fixture(Path(temporary)) as policy):
                 root = Path(temporary)
-                policy = self.fixture(root)
                 policy["mutation_inventories"] = self.bound_inventories()
                 self.write(root, policy)
                 _, identity = MODULE.PRODUCT.admit_product(root)

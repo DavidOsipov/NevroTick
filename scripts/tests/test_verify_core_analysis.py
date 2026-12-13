@@ -258,6 +258,11 @@ class HistoricalS14cTestCase(unittest.TestCase):
             RAW_EVENT_ZERO=ADAPTIVE_FIXTURES.RAW_EVENT_ZERO)
         with contextlib.ExitStack() as stack:
             stack.enter_context(patch.object(MODULE, 'ADAPTIVE', historical))
+            # Reproduce only the predecessor's four transfers and original
+            # seven-case recipe. Neither adjustment is a runtime policy input.
+            stack.enter_context(patch.dict(MODULE.CHART_COMBINATION.DELEGATE_FLOORS['adaptive_work'], {
+                'adaptive_array_transfer_slots_upper': {'adaptive_appends': 256}}))
+            stack.enter_context(patch.object(MODULE, 'ADAPTIVE_HISTORY_SNAPSHOTS', 0))
             stack.enter_context(patch.dict(globals(), {'ADAPTIVE_FIXTURES': transport}))
             for name in self.ALLOWANCE_MAP_NAMES:
                 mapping = getattr(MODULE, name)
@@ -2444,6 +2449,85 @@ class AdaptiveCheckpointTests(HistoricalS14cTestCase):
 class CurrentAdaptiveCensusTests(unittest.TestCase):
     """Current literal transport is independent of the predecessor metric recipe."""
 
+    def test_invalid_snapshot_budgets_refuse_before_aggregation(self) -> None:
+        """Reject invalid counts, overflow and source units lost from the base recipe."""
+        for bad in (True, -1, 1 << 63, 1 << 62):
+            with self.subTest(bad=bad), patch.object(MODULE, 'ADAPTIVE_HISTORY_SNAPSHOTS', bad), \
+                    self.assertRaises(MODULE.Incomplete):
+                MODULE.standard_error_budget_vector(charged_fit_upper=1)
+        with patch.dict(MODULE.STANDARD_ERROR_FIXTURE_CALLS, {'getters': False}), \
+                self.assertRaises(MODULE.Incomplete):
+            MODULE.standard_error_budget_vector(charged_fit_upper=1)
+        with patch.dict(MODULE.STANDARD_ERROR_PRIVATE_AND_METHOD_WORK):
+            del MODULE.STANDARD_ERROR_PRIVATE_AND_METHOD_WORK['square_roots_upper']
+            with self.assertRaises(MODULE.Incomplete):
+                MODULE.standard_error_budget_vector(charged_fit_upper=1)
+
+    def test_snapshot_consumer_reserves_complete_method_work_before_observation(self) -> None:
+        """Bound all 288 inspections even when a history has no visible report."""
+        vector = MODULE.standard_error_budget_vector()
+        # The six named calls and their controls remain separate from the
+        # adaptive observer. The observer visits at most 128 row projections.
+        expected = {
+            'fixture_call.standard_errors': 294,
+            'fixture_call.history_snapshots': 290,
+            'fixture_call.report_snapshots': 300,
+            'fixture_call.getters': 315392,
+            'work.binary_primitives_upper': 2368,
+            'work.binary_metadata_requests_upper': 2376,
+            'work.square_roots_upper': 596,
+            'work.scalar_constructions_upper': 616,
+            'work.garde_validations_upper': 644,
+            'work.garde_rule_callbacks_upper': 644,
+            'work.residual_issue_requests_upper': 1288,
+        }
+        external = MODULE.standard_error_budget_vector(package=False, charged_fit_upper=3)
+        for suffix, amount in expected.items():
+            key = 'standard_errors.' + suffix
+            self.assertEqual(vector[key], amount)
+            self.assertEqual(external[key], 0)
+        self.assertEqual(external['standard_errors.geometry.logical_bytes_upper'], 96)
+        self.assertEqual(vector['standard_errors.geometry.report_copies_upper'], 85573)
+        self.assertEqual(vector['standard_errors.adaptive_work.adaptive_array_transfer_slots_upper'], 3456)
+        self.assertEqual(MODULE.adaptive_external_budget_vector()[
+            'adaptive.work.adaptive_array_transfer_slots_upper'], 1152)
+        package, checks, _ = MODULE.cohort_budget_vectors(require_limits=True)
+        self.assertEqual(len(package), 2820)
+        key = 'standard_errors.fixture_call.standard_errors'
+        self.assertEqual((package[key], checks['coverage'][key], checks['contracts'][key]), (294, 294, 0))
+        checkpoint = MODULE.CHECKPOINT_SOURCE_RESERVATION
+        if checkpoint is not None:
+            self.assertEqual(checkpoint['source_work'][key],
+                             (checkpoint['mutation_package_invocations'] + 1) * 294)
+
+    def test_partial_history_keeps_prepaid_work_and_refuses_one_unit_short(self) -> None:
+        """Exercise both the admission and cumulative readers with an interrupted package."""
+        counts = {**MODULE.package_charged_upper(), **MODULE.selection_reservation(package=True),
+                  'observation_pending': True}
+        report = {}
+        MODULE.record_counts(report, 'prepared', counts)
+        roots = 'standard_errors.work.square_roots_upper'
+        self.assertEqual(report['core_standard_error_reserved_totals'][roots], 596)
+        prefix = MODULE.profile_counts('CORE_PROFILE_COUNTS fits=1 points=3\n'
+                                       + ADAPTIVE_FIXTURES.ROWS[12] + '\n')
+        self.assertFalse(prefix['adaptive_observation_complete'])
+        report['core_invocations'][0].update(observed_counts=prefix, observation_pending=False)
+        MODULE.refresh_accounting(report)
+        self.assertEqual(report['core_standard_error_source_test_pending_invocations'], ['prepared'])
+        self.assertEqual(report['core_standard_error_reserved_totals'][roots], 596)
+        self.assertEqual(report['core_adaptive_reserved_totals'][
+            'adaptive.work.adaptive_array_transfer_slots_upper'], 223104)
+        short = {**MODULE.standard_error_budget_vector(), roots: 595}
+        rejected = {}
+        with self.assertRaisesRegex(MODULE.Incomplete, 'Standard-error reservation differs'):
+            MODULE.record_counts(rejected, 'short', {**counts, 'standard_error_reserved_budget': short})
+        self.assertNotIn('core_invocations', rejected)
+        with patch.dict(MODULE.STANDARD_ERROR_TELEMETRY, {'global_limits': short}), \
+                self.assertRaisesRegex(MODULE.Incomplete, 'Standard-error subset exceeds'):
+            MODULE.refresh_accounting(report)
+        MODULE.refresh_accounting(report)
+        self.assertEqual(report['core_standard_error_reserved_totals'][roots], 596)
+
     def test_prepared_error_chains_reach_reservation_and_combined_reader(self) -> None:
         """Charge the three real extra inspections without altering attempt counts."""
         output: str = 'CORE_PROFILE_COUNTS fits=1 points=3\n' + ADAPTIVE_FIXTURES.COMPLETE_PROFILE
@@ -2455,11 +2539,44 @@ class CurrentAdaptiveCensusTests(unittest.TestCase):
             self.fail('Expected complete work and observed-call maps at the combined reader.')
         self.assertEqual(work['adaptive_error_source_requests_upper'], 12)
         self.assertEqual(work['adaptive_error_source_downcasts_upper'], 6)
+        self.assertEqual(work['adaptive_array_transfer_slots_upper'], 223104)
         self.assertEqual(reservation['adaptive.work.adaptive_error_source_requests_upper'], 12)
         self.assertEqual(reservation['adaptive.work.adaptive_error_source_downcasts_upper'], 6)
-        self.assertEqual(calls['adaptive_observations'], 424)
-        self.assertEqual(calls['adaptive_appends'], 554)
+        self.assertEqual(calls['adaptive_observations'], 426)
+        self.assertEqual(calls['adaptive_appends'], 556)
         self.assertEqual(calls['adaptive_histories'], 20)
+
+    def test_stale_prepared_counts_are_partial_and_do_not_reduce_reservations(self) -> None:
+        """The former complete row omits both full-history boundary attempts."""
+        case: str = 'prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once'
+        current: str = 'CORE_PROFILE_COUNTS fits=1 points=3\n' + ADAPTIVE_FIXTURES.COMPLETE_PROFILE
+        stale: str = current.replace(
+            case + ' observations=68 appends=68 histories=1',
+            case + ' observations=66 appends=66 histories=1')
+        partial: dict[str, object] = MODULE.profile_counts(stale)
+        self.assertEqual(partial['adaptive_missing_cases'], [])
+        self.assertEqual(partial['adaptive_partial_cases'], [case])
+        self.assertFalse(partial['adaptive_observation_complete'])
+        self.assertIsNone(partial['adaptive_observed_calls'])
+        recorded: object = partial['adaptive_recorded_calls']
+        if not isinstance(recorded, dict):
+            self.fail('Expected the incomplete stream to retain its recorded attempts.')
+        self.assertEqual(recorded['adaptive_observations'], 424)
+        self.assertEqual(recorded['adaptive_appends'], 554)
+        self.assertEqual(partial['adaptive_recorded_source_work_upper'][
+            'adaptive_array_transfer_slots_upper'], 222336)
+        with self.assertRaisesRegex(MODULE.Incomplete, 'missing or has partial cases'):
+            MODULE.profile_counts(stale, require_adaptive=True)
+        reserved: dict[str, int] = MODULE.adaptive_budget_vector()
+        self.assertEqual(reserved['adaptive.call.adaptive_observations'], 426)
+        self.assertEqual(reserved['adaptive.call.adaptive_appends'], 556)
+        self.assertEqual(reserved['adaptive.work.adaptive_array_transfer_slots_upper'], 223104)
+        self.assertEqual(reserved['adaptive.work.charged_fit_work_upper'], 36890)
+        self.assertEqual(reserved['adaptive.work.point_admissions_upper'], 1273124)
+        healthy: dict[str, object] = MODULE.profile_counts(current, require_adaptive=True)
+        self.assertTrue(healthy['adaptive_observation_complete'])
+        self.assertEqual(healthy['charged_fit_work_upper'], 36891)
+        self.assertEqual(healthy['point_admissions_upper'], 1273127)
 
     def test_preparation_census_is_required_at_the_actual_profile_consumer(self) -> None:
         # These literal transport rows are independent of production recipes.
@@ -2479,7 +2596,7 @@ class CurrentAdaptiveCensusTests(unittest.TestCase):
         partial_result: dict[str, object]
         result: dict[str, object]
         prepared = (
-            'CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once observations=66 appends=66 histories=1',
+            'CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_drop_preserves_history_and_reissue_commits_once observations=68 appends=68 histories=1',
             'CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_matches_existing_capacity_and_pruning observations=130 appends=260 histories=4',
             'CORE_ADAPTIVE_HISTORY_PROFILE case=prepared_adaptive_append_preserves_real_errors_and_old_state observations=28 appends=28 histories=2',
         )
@@ -2488,15 +2605,15 @@ class CurrentAdaptiveCensusTests(unittest.TestCase):
         complete = legacy + '\n'.join(prepared) + '\n'
         actual = MODULE.profile_counts(complete, require_adaptive=True)
         self.assertTrue(actual['adaptive_observation_complete'])
-        self.assertEqual(actual['adaptive_observed_calls']['adaptive_observations'], 424)
-        self.assertEqual(actual['adaptive_observed_calls']['adaptive_appends'], 554)
+        self.assertEqual(actual['adaptive_observed_calls']['adaptive_observations'], 426)
+        self.assertEqual(actual['adaptive_observed_calls']['adaptive_appends'], 556)
         self.assertEqual(actual['adaptive_observed_calls']['adaptive_histories'], 20)
         for row in prepared:
             case = row.split('case=', 1)[1].split(' ', 1)[0]
             missing = complete.replace(row + '\n', '')
             partial_row = row.rsplit('histories=', 1)[0] + 'histories=1'
             if row.endswith('histories=1'):
-                partial_row = row.replace('appends=66', 'appends=65')
+                partial_row = row.replace('appends=68', 'appends=67')
             partial = complete.replace(row, partial_row)
             with self.subTest(case=case):
                 missing_result = MODULE.profile_counts(missing)
@@ -2512,7 +2629,7 @@ class CurrentAdaptiveCensusTests(unittest.TestCase):
         invalid = (
             prepared[1].replace('appends=260', 'appends=261') + '\n',
             prepared[1].replace('observations=130', 'observations=129') + '\n',
-            prepared[0].replace('observations=66', 'observations=33') + '\n',
+            prepared[0].replace('observations=68', 'observations=34') + '\n',
             prepared[2].replace('histories=2', 'histories=0') + '\n',
             prepared[1] + '\n' + prepared[1] + '\n',
             'test adaptive_history::foreign ... ' + prepared[1] + '\n',
@@ -7767,8 +7884,8 @@ class CheckedInCorePolicyTests(unittest.TestCase):
                          sum(row['count'] for row in policy['mutation_inventories'].values()))
         self.assertEqual(reservation['mutation_baselines'], 4)
         packages = sum(row['count'] + 1 for row in policy['mutation_inventories'].values())
-        self.assertEqual(reservation['source_work']['charged_fit_work_upper'], packages * 85449 + 85449 + 685)
-        self.assertEqual(reservation['source_work']['point_admissions_upper'], packages * 3024123 + 3024120 + 23679)
+        self.assertEqual(reservation['source_work']['charged_fit_work_upper'], packages * 85573 + 85573 + 685)
+        self.assertEqual(reservation['source_work']['point_admissions_upper'], packages * 3028405 + 3028402 + 23679)
         self.assertEqual(reservation['mutation_package_invocations'],
                          reservation['mutation_variants'] + 4)
         self.assertEqual(set(reservation['source_work']),
@@ -9695,6 +9812,12 @@ class HistoricalAdaptiveIsolationTests(unittest.TestCase):
                     'adaptive.work.adaptive_error_source_requests_upper'], 9)
                 self.assertEqual(MODULE.ADAPTIVE.full_package_reservation()[
                     'adaptive.work.adaptive_error_source_downcasts_upper'], 3)
+                self.assertEqual(MODULE.ADAPTIVE.full_package_reservation()[
+                    'adaptive.work.adaptive_array_transfer_slots_upper'], 57600)
+                self.assertEqual(MODULE.CHART_COMBINATION.DELEGATE_FLOORS['adaptive_work'][
+                    'adaptive_array_transfer_slots_upper'], {'adaptive_appends': 256})
+                self.assertEqual(MODULE.standard_error_budget_vector()[
+                    'standard_errors.fixture_call.standard_errors'], 6)
                 MODULE.ADAPTIVE.package_counts(ADAPTIVE_FIXTURES.COMPLETE_PROFILE,
                                                require_complete=True)
                 with self.assertRaises(MODULE.ADAPTIVE.Incomplete):
@@ -9707,12 +9830,16 @@ class HistoricalAdaptiveIsolationTests(unittest.TestCase):
         self.assertEqual(result.failures, [])
         self.assertIs(MODULE.ADAPTIVE, current)
         self.assertIs(ADAPTIVE_FIXTURES, transport)
+        self.assertEqual(MODULE.CHART_COMBINATION.DELEGATE_FLOORS['adaptive_work'][
+            'adaptive_array_transfer_slots_upper'], {'adaptive_appends': 384})
+        self.assertEqual(MODULE.standard_error_budget_vector()[
+            'standard_errors.fixture_call.standard_errors'], 294)
         self.assertEqual(ADAPTIVE_FIXTURES.COMPLETE_PROFILE, stream)
         self.assertEqual(MODULE.COMMON.canonical_sha256(MODULE.FIXED), fixed)
         self.assertEqual({name: MODULE.COMMON.canonical_sha256(getattr(MODULE, name))
                           for name in before}, before)
         observed: dict[str, object] = MODULE.ADAPTIVE.package_counts(stream, require_complete=True)
-        self.assertEqual(observed['adaptive_observed_calls']['adaptive_appends'], 554)
+        self.assertEqual(observed['adaptive_observed_calls']['adaptive_appends'], 556)
 
     def test_success_restores_current_helper_telemetry_and_transport(self) -> None:
         self.check_context_restoration(False)
@@ -9813,9 +9940,9 @@ class SettledRateIntegrationTests(unittest.TestCase):
     def test_current_package_adds_one_genuine_history_fixture(self):
         old = MODULE.achieved_phase_complete_budget(include_doctests=True)
         self.assertEqual((old['charged_fit_work_upper'], old['point_admissions_upper']),
-                         (85077, 3011277))
+                         (85201, 3015559))
         self.assertEqual(MODULE.package_charged_upper(include_doctests=True),
-                         {'charged_fit_work_upper': 85449, 'point_admissions_upper': 3024123})
+                         {'charged_fit_work_upper': 85573, 'point_admissions_upper': 3028405})
 
     def test_current_asymmetric_consumer_adds_no_fit_point_or_test_count(self):
         retained = MODULE.CHART_COMBINATION.fixture_delta_reservation(
@@ -9872,12 +9999,19 @@ class SettledRateIntegrationTests(unittest.TestCase):
         self.assertEqual(MODULE.COMMON.canonical_sha256(
             {key: current[key] for key in MODULE.RATE_DELIVERY.FIELDS}),
             '1d3d0f3c40ae37dac50bb333b7810dc0a97ccd7fa35bbef5789576afd8979db6')
-        self.assertEqual(MODULE.COMMON.canonical_sha256(fixture),
+        # Two three-row histories, with no append in the asymmetric delta.
+        # Compare the other 485 axes to the original four-handoff fixture.
+        transfers: str = 'chart_combination.adaptive_work.adaptive_array_transfer_slots_upper'
+        self.assertEqual(fixture['chart_combination.fixture.appends'], 6)
+        self.assertEqual(fixture[transfers], 2304)
+        self.assertEqual(MODULE.COMMON.canonical_sha256({**fixture, transfers: 1536}),
             '555a3fb02e5e5261eb6f817b539cbd1df91e1aafde5f87e89a17927e6b937f6d')
         self.assertEqual({key: current[key] - old[key] for key in fixture}, fixture)
         self.assertEqual({key: current[key] - old[key] for key in composition}, composition)
         self.assertEqual(current['standard_errors.geometry.logical_bytes_upper']
                          - old['standard_errors.geometry.logical_bytes_upper'], 32 * 372)
+        self.assertEqual(current['standard_errors.geometry.report_copies_upper'], 85573)
+        self.assertEqual(current['standard_errors.geometry.logical_bytes_upper'], 2738336)
         legal = MODULE.settled_rate_complete_budget(external_legal=True)
         self.assertEqual(len(legal), 2820)
         self.assertEqual((legal['charged_fit_work_upper'], legal['point_admissions_upper']), (685, 23679))
@@ -9982,9 +10116,9 @@ class SettledRateIntegrationTests(unittest.TestCase):
             self.assertEqual(coverage['package_test_count_upper_each'], 342)
             self.assertEqual(coverage['package_ordinary_test_count_upper_each'], 306)
             self.assertEqual(coverage['package_doctest_count_upper_each'], 36)
-            self.assertEqual(coverage['charged_upper'], {'charged_fit_work_upper': 85449, 'point_admissions_upper': 3024120})
+            self.assertEqual(coverage['charged_upper'], {'charged_fit_work_upper': 85573, 'point_admissions_upper': 3028402})
             self.assertEqual(mutation['package_invocations_upper'], 12)
-            self.assertEqual(mutation['charged_upper'], {'charged_fit_work_upper': 12 * 85449, 'point_admissions_upper': 12 * 3024123})
+            self.assertEqual(mutation['charged_upper'], {'charged_fit_work_upper': 12 * 85573, 'point_admissions_upper': 12 * 3028405})
             for mapping, prefix in ((MODULE.RATE_DELIVERY_TELEMETRY['global_limits'], ''),
                                     (MODULE.CHART_COMBINATION_TELEMETRY['global_limits'], ''),
                                     (MODULE.CHART_COMPOSITION_TELEMETRY['global_limits'], ''),

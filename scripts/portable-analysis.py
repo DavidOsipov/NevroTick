@@ -96,8 +96,8 @@ ENGINE_CONTRACT_SUBJECTS = (("library", "crates/nevrotick-engine/src/lib.rs"),)
 # Ordinary compiler contracts have their own reviewed current product snapshot.
 # Historical coverage/mutation/fuzz candidates and their closed gates stay fixed.
 CONTRACT_PRODUCT_BINDING = {
-    "source_file_count": 595,
-    "candidate_sha256": "82a19ffa0810d9fb9da8575c825ba9a0dd0bc3ac107d5584e9df6881db283db7",
+    "source_file_count": 863,
+    "candidate_sha256": "be1c14eb18d6cea38c78443f57ec105fd5c8959f2cc629dd03c5fa539b84f8c0",
 }
 SERVICE_LIFECYCLE_SUBJECTS = (("lifecycle", "crates/windows-platform/src/service.rs"),)
 SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-platform/src/scm.rs"))
@@ -4459,9 +4459,13 @@ class Session:
         self.identity = dict(self.product_identity)
         equivalences = admit_mutation_equivalences(self.root, scope, policy)
         equivalence_inputs = equivalence_source_inputs(self.dependency_policy, equivalences)
+        # Both external readers re-admit the copied checkout even though their
+        # roles allow no equivalences. Keep prerequisites outside the product digest.
+        contract_inputs = product_recheck_source_inputs(self.dependency_policy) if external_contracts else ()
         names = (scope.policy, "scripts/portable-analysis.py",
                  "scripts/prepare-product.py", "scripts/analysis-runtime.py", "scripts/check-analysis.py",
-                 "policy/analysis-tools.json", "policy/verification-manifest.toml", *extra_inputs, *equivalence_inputs)
+                 "policy/analysis-tools.json", "policy/verification-manifest.toml", *extra_inputs,
+                 *equivalence_inputs, *contract_inputs)
         self.identity.update({name: PRODUCT.sha256(self.root / name) for name in names})
         self.admitted = (ANALYSIS.admit(self.root, profile="stable-core")
                          if self.admission_profile == "stable-core" else ANALYSIS.admit(self.root))

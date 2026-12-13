@@ -31,6 +31,7 @@ from prestart_deployment_session import (
 )
 from prestart_receipts import (
     Capture, DeploymentObservation, DeploymentRun, Member, PrestartObservation, PrestartProbe, ReceiptRefused, Run,
+    PrivilegeObservation, PrivilegeProfile,
 )
 import test_check_package as package_fixture
 import test_prestart_receipts as receipts
@@ -346,7 +347,9 @@ class DeploymentSessionTests(unittest.TestCase):
     def test_publishes_only_after_ordered_capture_final_confirmation_and_retirement(self) -> None:
         with ScriptedProcess(self.script, self.retired) as owner:
             result: DeploymentObservation = self.supervise(owner)
-            self.assertEqual(result, DeploymentObservation(self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16))))
+            self.assertEqual(result, DeploymentObservation(
+                self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
+            ))
             self.assert_requests(owner, b"SCICOF")
             self.assertFalse(owner.producer.is_alive())
 
@@ -621,12 +624,49 @@ class FullPrestartSessionTests(unittest.TestCase):
             ) as owner:
                 result: PrestartObservation = self.supervise(owner, provisioning, standard)
                 self.assertEqual(result, PrestartObservation(
-                    self.fixture.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)),
+                    self.fixture.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
                 ))
                 self.deployment.assert_requests(owner, b"SCICOAUF")
                 self.assertEqual(provisioning.requests, [b"A", b""])
                 self.assertEqual(standard.requests, [b"U", b""])
                 self.assertTrue(all(process.retired_exit.is_set() for process in (owner, provisioning, standard)))
+
+    def test_same_length_profile_change_blocks_standard_capture_and_confirmation(self) -> None:
+        """Pair an exact policy match with either access row reporting a different disposition."""
+        rows: list[str] = self.fixture.role_rows.copy()
+        rows[0] = rows[0].replace("privilege-units=None privilege-profile=absent",
+                                  "privilege-units=Some(25) privilege-profile=match")
+        rows[1] = rows[1].replace("privilege-units=Some(14) privilege-profile=mismatch",
+                                  "privilege-units=Some(47) privilege-profile=match")
+        observation: Capture = replace(self.fixture.observation, stdout=receipts.libtest(receipts.READ, rows))
+        script: PipeScript = (*self.script[:4], (b"O", self.deployment.capture("observation", observation)),
+                              *self.script[5:])
+        for changed in (None, 0, 1):
+            with self.subTest(changed_role=changed):
+                echo: list[str] = [*rows, *self.fixture.access_rows[3:]]
+                if changed is not None:
+                    echo[changed] = echo[changed].replace("privilege-profile=match", "privilege-profile=mismatch")
+                access: Capture = replace(self.fixture.access, stdout=receipts.libtest(receipts.ACCESS, echo))
+                with (
+                    ScriptedProcess(script if changed is None else script[:6], self.deployment.retired) as owner,
+                    self.actor(b"A", self.deployment.capture("access", access)) as provisioning,
+                    self.actor(b"U" if changed is None else b"", self.standard if changed is None else b"") as standard,
+                ):
+                    if changed is None:
+                        result: PrestartObservation = self.supervise(owner, provisioning, standard)
+                        self.assertEqual(result.privileges, (
+                            PrivilegeObservation(25, PrivilegeProfile.MATCH),
+                            PrivilegeObservation(47, PrivilegeProfile.MATCH),
+                        ))
+                        self.deployment.assert_requests(owner, b"SCICOAUF")
+                        self.assertEqual(standard.requests, [b"U", b""])
+                    else:
+                        with self.assertRaisesRegex(ReceiptRefused, "provisioning access rows differ"):
+                            self.supervise(owner, provisioning, standard)
+                        self.deployment.assert_requests(owner, b"SCICOA")
+                        self.assertEqual(standard.requests, [b""])
+                    self.assertEqual(provisioning.requests, [b"A", b""])
+                    self.assertTrue(all(process.retired_exit.is_set() for process in (owner, provisioning, standard)))
 
     def test_refuses_crossed_role_owners_before_taking_custody(self) -> None:
         with self.actor(b"") as owner, self.actor(b"") as provisioning, self.actor(b"") as standard:
@@ -1032,6 +1072,7 @@ class FullPrestartLaunchTests(unittest.TestCase):
             result: PrestartObservation = self.launch(provisioning, standard, deployment, captures=captures)
             self.assertEqual(result, PrestartObservation(
                 self.run.id, self.artifact.archive.sha256, ((528, 528, 528), (528, 16, 16)),
+                receipts.EXPECTED_PRIVILEGES,
             ))
             self.assertEqual(self.events, [("start", role, self.work_deadline) for role in (
                 "provisioning", "standard", "deployment",
@@ -1180,6 +1221,7 @@ sys.stdout.buffer.write(bytes.fromhex(sys.argv[6]))
             self.assertEqual(entry.pin, Member(len(entry.contents), sha256(entry.contents).hexdigest()))
             self.assertEqual(result, PrestartObservation(
                 self.run.id, self.artifact.archive.sha256, ((528, 528, 528), (528, 16, 16)),
+                receipts.EXPECTED_PRIVILEGES,
             ))
             self.assertEqual(access.requests, [b"A", b""])
             self.assertEqual(ordinary.requests, [b"U", b""])
