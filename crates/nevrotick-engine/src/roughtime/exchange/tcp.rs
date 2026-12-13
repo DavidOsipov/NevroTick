@@ -209,16 +209,22 @@ impl BeforeConnectDispatch {
     /// An attempt that can proceed directly to its dispatch claim.
     pub(in crate::roughtime) const READY: Self = Self;
 
-    /// Run the worker's original dispatch transition.
+    /// Sample retry eligibility on the scheduling thread before preparation.
+    fn retry_checked_at(&self) -> Instant {
+        let Self = self;
+        Instant::now()
+    }
+
+    /// Sample on the worker immediately before its dispatch transition.
     ///
     /// # Errors
     /// Returns the original dispatch refusal.
     fn then<T>(
         self,
-        dispatch: impl FnOnce() -> Result<T, ExchangeError>,
+        dispatch: impl FnOnce(Instant) -> Result<T, ExchangeError>,
     ) -> Result<T, ExchangeError> {
         let Self = self;
-        dispatch()
+        dispatch(Instant::now())
     }
 }
 
@@ -246,6 +252,9 @@ pub(in crate::roughtime) struct PendingConnect<'a> {
 
 impl<'a> PendingConnect<'a> {
     /// Start one bounded connector. The caller retains its outer effect guards.
+    /// The worker must observe dispatch at or after the successful retry check
+    /// and before the cutoff. Neither clock refusal charges the peer retry
+    /// floor. The round slot and request preparation remain spent.
     ///
     /// # Errors
     /// Refuses unready retry state, original preparation, or native lane admission.
@@ -264,7 +273,8 @@ impl<'a> PendingConnect<'a> {
             connect,
             before_dispatch,
         } = attempt;
-        retry.prepare_worker(Instant::now())?;
+        let retry_checked_at: Instant = before_dispatch.retry_checked_at();
+        retry.prepare_worker(retry_checked_at)?;
         let request: OriginalRequest<'a> = prepare(
             authority,
             peer,
@@ -276,10 +286,12 @@ impl<'a> PendingConnect<'a> {
         let job: NativeJob<Result<TcpStream, ExchangeError>> = NativeJob::start(
             "nevrotick-rgt-connect",
             move |dispatch: DispatchAdmission| {
-                before_dispatch.then(|| {
-                    let before: Instant = Instant::now();
+                before_dispatch.then(|before: Instant| {
                     if before >= cutoff {
                         return Err(ExchangeError::Expired);
+                    }
+                    if before < retry_checked_at {
+                        return Err(ExchangeError::CaptureOrder);
                     }
                     if !dispatch.admit_at(before) {
                         return Err(ExchangeError::Spent);

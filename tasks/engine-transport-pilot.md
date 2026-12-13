@@ -54971,3 +54971,376 @@ primitive line and 95% per-critical-file mutation gates remain
 open, as do the affected fuzz, sanitizer, native, package and
 release obligations. Keep the physical and AES holds, MD-P4
 exclusions and OD-10 post-V1 work under the existing owners.
+
+#### C47 original acquisition evidence after the Windows cross-build — 13 December 2026
+
+**Entry 15:46 UTC.** C46 made progress. Verified signed dc51ab72
+on main and origin/main, clean index, 16 worktrees, 110 retained
+C46 checksums and nine publication checksums. All four hosted jobs
+were running at entry. The direct push bypassed two pending statuses.
+C46 spent the three probes and single launch. Keep the original
+cold evidence, failed reuse observer, missing warm and clean controls
+and retired target under MD-P4. No new build of that sequence.
+
+Return to §7 S2.1/S2.2 and W11-W05 with S1.2/S1.4, REQ-8/14/15,
+BND-1 and CHECK-6/7/8/11/14/19/20/25/27. No changed basis for OPEN-4,
+the supported installed actors or original channel loss through
+commit, W11-W01 physical reference, S1.3 error terms, the Engine
+graph or existing campaign, AES, storage, fuzz, signing or formal
+holds. Preserve spent C34 and C43 repairs. Maintain MappingUnavailable
+without the production suppliers. Look for an independent acquisition
+obligation using the actual existing consumers.
+
+§5 phase and trigger review under plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-test-planning, qa-environment-preflight,
+qa-test-orchestrator, qa-regression-selection and qa-data-flow-analysis.
+Two fresh read-only investigations on dc51ab72 with this entry, due
+15:53 UTC. c47_quality checks the current ordinary exchange to quality
+consumer against original input and freshness requirements.
+c47_recovery checks the actual Roughtime recovery-to-Engine path
+for an independent ready obligation with original timing and ownership.
+No worker writes, builds, network dispatch or Windows actions. Return
+exact consumers, constraints, independent healthy and refused outcomes
+and remaining authority. Coordinator owns the protected receipt path,
+integration decision, writes, QA and cleanup. At most two light reviews
+alongside one bounded workload, at least 5 GiB free and 1 GiB available
+RAM or stricter. Stop investigation by 15:55 UTC and set observable
+exits before edits. Evidence in
+/home/david_osipov/.local/share/nevrotick/p2-evidence-20261213.m7hEl7qS.
+
+**C47 implementation decision, 15:50 UTC.** Ordinary acquisition
+and RGT-0 TA-W04, TA-C04/14/19, CHECK-9/14/21/25/27. Two independent
+source reviews identified three lower bounds before actual effects.
+These are modeled reversals. No native reversal is claimed. Preserve
+C-CB-001 opening-time historical readback. The full §5 P2 selection
+applies with implement-rust, implement-rust-contracts, dependency-updates,
+security-protocol-inputs, security-crypto-secrets, security-privacy-logging
+and security-build-deployment. No wire or schema change, new Garde
+field, dependency, trust decision, native implementation or new
+authority. Preserve original typed contexts and exclusive ownership.
+
+1. Send. The pre-send leading reading must reach LiveSlot registration.
+   Enforce it in admit_send_capture before policy reservation and UDP.
+   Preserve expiry precedence, existing capture-order diagnosis,
+   unmanaged readiness charge and managed non-debit. Compare [r−1,r],
+   [r,r] and a later bracket using real loopback readers and deferred
+   captures. Verify no premature send or second observation.
+2. Processing. Carry the checked outer processing time through the
+   managed policy observation and preserve the greatest prior check
+   across serial contention. Both current control and policy guards
+   stay held to effect. Refuse a reversal once, keeping the original
+   pending request and charges. No Header or control effect. Require
+   the final age from the actual later read, equality and healthy retry.
+   Retain deadline, Stop, epoch, foreign identity and contention behavior.
+3. Scheduled Roughtime fallback. Carry the original successful retry
+   eligibility observation into the worker. A dispatch reading before
+   eligibility must fail before claiming submission, with no connector
+   call, no receipt, unchanged floor and actual worker retirement.
+   Retain cutoff and cancellation precedence, equal and later neighbors
+   and actual charged failure accounting. Never lower the retry floor.
+
+Fresh c47_plan evaluates this selection and enforcement sites before
+production edits. c47_quality owns only the send tests in private
+processing_guards.rs and source_policy.rs, c47_recovery the scheduled
+worker and its tests under roughtime. Separate clean dc51ab72 clones
+send and recovery under /mnt/wsl/nevrotick-c47.9hoAXATH. Return diffs
+by 16:03 UTC. No worker builds, shared paths, policy edits or commits.
+Coordinator owns registration, processing, other tests, tooling,
+rosters and evidence. Integrate by hunk. Retain all returned patches.
+Use qa-unit-tests, qa-component-tests, qa-contract-tests,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-integration-tests, qa-security-boundaries, qa-adversarial-inputs,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-performance-resources,
+qa-mutation-testing, qa-coverage-gap-analysis, qa-static-checks,
+qa-failure-triage, qa-independent-review, qa-final-qualification,
+qa-pre-commit and qa-context-checkpoint. No changed codec or primitive.
+Preserve vector, structured fuzz, sanitizer, coverage and mutation
+admission separately.
+
+C47 ends by 16:45 UTC. At most one focused baseline and one repaired
+execution per affected profile, three single-bound substitutions in
+total, two causal correction rounds across all contributors including
+rechecks. Complete cases, format, freeze and check GNU ordinary,
+optimized and docs for default, explicit KE and Roughtime, relevant
+Windows targets, strict checks and affected readers once. Reconcile
+exact rosters and current source bindings, and admit affected compiler
+and service checks individually before dispatch. Preserve first failures
+and unrun rows as incomplete. One active build at a time on isolated
+storage. No new generated campaigns or native actions.
+
+**Source entry.** Fresh c47_plan reviewed the C47 selection ending
+at diff 622b6842 on dc51ab72, ready. Include TA-W06/08 and RFC-W01
+for scheduled TCP and keep TA-W04 as consumer. Require dispatch
+after the old floor but before the successful retry assessment to
+refuse. Under real contention the policy observation stays unread.
+Retain the processing bound with the same charged reply even across
+repeated waits and reject an earlier retry still later than receipt.
+Use the same control flow for immediate and serial processing.
+The direct terminal policy guard must still reject an earlier read
+independently. Private test clock capabilities select samples only.
+c47_quality and c47_recovery returned both initial investigations.
+They own only the disjoint implementation packets above. Coordinator
+owns the actual processing cutoffs, policy binding, effects and QA.
+
+**C47 integration and review entry.** All three packets returned.
+Source-only diff e29a001cd88d6620 on dc51ab72, eight Engine files.
+Read-only fresh reviewers c47_udp_check and c47_tcp_check own
+respectively ordinary registration through effect and scheduled TCP
+retry through retirement. Review implementation and cases against
+independent timelines by 16:12 UTC. No writes, builds, tool changes
+or shared worker outputs. Return concrete locations, counterexamples,
+refutations and limits. Coordinator owns combined readback and rechecks.
+The red controls distinguished four ordinary and two scheduled reversals.
+Keep the same total work and stop time on resumption. David requested
+signed publication of verified changes on completion.
+
+**Correction 1.** Both fresh reviews confirm the three targeted
+transitions and identify additional controls on e29a001c. Preserve
+the receive lower bound through the first processing check itself
+(10 → 9 → 11 → 12 must never advance). A direct guarded refusal
+uses a processing bound earlier than receipt to separate both terms.
+Distinguish consumed round and preparation from uncharged retry.
+The actual Roughtime layout reader refused tcp.rs at 269, 271 and
+288 before correction. Move scripted readings into the existing test
+owner and keep the full production clock and transition in scope.
+Recheck both focused profiles, the checker and changed branches in
+the integrated gates. Three directed substitutions already consumed.
+
+**C47 gate entry.** Corrected crate patch 40df9048c771d04d on
+dc51ab72. Focused retries 7/7 and 3/3. The layout control passed.
+Both original reviewers returned. Revisit only their changed sites.
+Freeze current bindings after format and closed admission controls.
+A local pin-generator Path name failed before writes, corrected.
+The first full Roughtime run passed admission, boundary and GNU
+graph then the aggregate disk guard stopped GNU Clippy with RESERVE.
+No lint or test credit. The guard did not record which mount.
+Keep that failure. Use isolated RAM-backed output for remaining
+build receipts with per-volume low-water marks and the same floor.
+Reuse unchanged graph input on re-entry and deduct spent time.
+
+**Correction 2.** The isolated Roughtime continuation reached the
+GNU test lint. Preserve its two errors in final-rgt-resume. Add
+the missing panic contract for process_at and put the successful
+branch first in compare_processing_reads. No eligibility or test
+expectation changes. Recheck through full execution on the formatted
+candidate. Keep the previous directed substitutions on their original
+identity. No further source correction rounds under C47. The two
+reviewers may check only changed sites through 16:18 UTC, under the
+same read-only packets. No duplicate builds.
+
+**C47 disposition at 16:13 UTC.** Both reviewers completed their
+rechecks. TCP passed. UDP send passed source review. The reply change
+in 425487c5 failed a real cutoff control, exactly as the second review
+predicted. GNU Roughtime lib 355 passed and one failed. The managed
+plain receive cutoff case observed Pending on LastAt, expected Timeout.
+Both processing entry points could reject before checking raw receipt
+expiry. The ordinary direct predecessor has a second downstream refusal
+and cannot by itself prove the earlier policy guard. Preserve that
+entire proposal, evidence and pin-2 in the private C47 root. The
+processing packet is incomplete with both corrections spent. Re-entry
+requires an authorized corrective scope preserving raw cutoff and
+Stop/epoch precedence, with a direct DENY before receipt and both
+entry paths. No change to the original expected outcome.
+
+Use only packets 1 and 3 for the signed candidate. Select their
+existing reviewed hunks exactly. No new repair or directed substitutions.
+Keep 16:45 UTC, spent 142 seconds of full Roughtime execution, at most
+330 seconds remaining for this profile. The full product identity
+changes with selection. Re-admit the six bindings and run each remaining
+gate on the selected candidate. A further failure stays incomplete.
+
+**C47 selected profile.** Product 8cfa3770. Both Clippy targets
+and 356+68 ordinary tests passed, including the original cutoff.
+The development harness requested the Windows-only release argument
+for GNU tests. The resource reader correctly refused before dispatch.
+Keep the rejection, preserve the 155 seconds spent and run only
+the missing optimized and documentation controls using the configured
+portable Nextest release profile with its shared serialization,
+no retries and the bootstrap resource ceiling. Compare individual
+binary and case identities. Keep the Roughtime feature exclusive to
+the dependency context. The 175 seconds left include prerequisites.
+
+**Selected source and observations.** The change against dc51ab72
+has six Engine inputs, Rust diff SHA-256
+`a44b4579167eb9a4551aeef188622a87bf7bd120bd723adbf34a1cee7a5dc690`.
+The exact non-documentation patch including the six binding updates is
+`d1feece7ee60bc1c4c6f9ca50505300df8280522b98597c1018a178479b465da`.
+The 864-file product has canonical digest
+`8cfa37702e09f7cbdde7b3b1fdf870402c0e145f51780c94e267647376e44e7b`.
+Use compact sorted-key JSON for that digest. The runner's spaced JSON
+has SHA-256 `a52086ffad5fb8c36cfab7a4ea9b17bd6d9b6b8984d9fe8be3bdb8585d52b7f2`
+and decodes to the same map. In the C47 directory,
+`processing-incomplete.patch` (`6806617a10414942`) applies to the selected
+source and restores the exact failed Rust diff in a private index.
+There is no change to reply handling in the selected candidate.
+
+SocratiCode and source readback covered the original owners, callers
+and conditions. Under implement-rust and implement-rust-contracts the
+existing private slot checks registration before either caller can send.
+Reaching the cutoff takes precedence over capture order. On the early
+leading reading the unmanaged lab retains one readiness charge. Managed
+policy has no pending request and neither debit. Neither sends a packet.
+Registration equality and later times retain the actual socket and
+capture history. The [TCP owner](time-assurance-integration.md#scheduled-tcp-dispatch-after-retry-eligibility--13-december-2026)
+checks retry eligibility again on the worker before claiming dispatch.
+Its clock selection is test-only. The real clock, dispatch and accounting
+are production code within the controlled feature. These local comparisons
+add no DTO, Garde field or skip, wire change, unsafe code, dependency,
+task, socket, clock authority, retry or new lifetime. No production
+trust, Core history or Windows effect follows.
+
+Under Rust 1.100.0, offline vendor admission and private Bubblewrap,
+`dispatch.sh` and `run.py` retain command rows, raw output, identities,
+resource dispositions and time limits. The red controls used the
+original decisions with test plumbing. Nextest exit 100 gave four
+targeted failures and three healthy controls. Cargo exit 101 gave two
+reversed dispatches reaching Waiting and one healthy retirement. Both
+focused selections passed on the first proposal and after correction 1.
+The three pre-freeze directed faults on e29a001c produced exactly
+two failures for a substituted trailing send time, one for a discarded
+retry bound and one for denying TCP equality. Other selected controls
+passed. These results stay with that development proposal. No generated
+mutation percentage follows. Both original reviews, both rechecks and
+the three initial packets returned. The scheduler layout regression and
+accounting wording were corrected before selection.
+
+The admitted full GNU Roughtime development checks used the explicit
+dependency profile, two-target graphs and Clippy, ordinary Cargo test,
+the portable Nextest release command and Cargo doc tests. The
+`final-rgt-selected` ordinary logs and `final-rgt-opt` report have
+the same 356 library and 68 integration names by binary. All 40+68
+registered Roughtime identities occur in each. All 113 doctests passed.
+The refusal of the first optimized command remains in the original log.
+This is development evidence outside the coverage and inventory roles.
+The default Engine selection passed compiler, Clippy, rustdoc,
+352 discovery-matched cases in each profile and 102 doctests,
+with Windows-target compiler and Clippy. The previous product
+bindings were refused, as were path and byte substitutions, before
+external contract execution. Fit, window and Phase/Step have 34, 25
+and 73 current pins. Inventory, exclusions and campaign settings
+were unchanged.
+
+Python 3.12 development checks ran 824 distinct methods across 18
+suites. See `reader-cases.json` and `reader.log`. The first portable
+analysis invocation recorded 14 failures and five errors in ten
+methods. My temporary directory under /mnt was ineligible for that
+reader. Only those ten were repeated using a private /tmp directory.
+They passed with the same inputs and assertions. Readback reconciled
+two duplicated failure display lines and the prepared runner's output
+following unittest's OK. No skipped or duplicate test credit.
+
+The initial disk check left little working room. The Git pack transfer
+first failed across filesystems. Streaming into Git and checking all
+377 objects against the pack before removing their loose duplicates
+recovered 257,519,616 bytes on the Linux volume. Index, worktrees,
+refs and object content were preserved. Keep the failed reserve
+observation above. No historical receipt was discarded.
+
+**Profile reconciliation, 16:27 UTC.** The explicit KE prototype
+also passed format, GNU and MSVC target checks, GNU Clippy, rustdoc,
+103 doctests and 780 ordinary tests. Optimized discovery, JUnit and
+ordinary execution have the same 780 binary and case pairs. The
+single EP1 release archive `d69f9ecf8714d0dd` remained unchanged
+through discovery and reuse. No retry, filtered case, extra test or
+missing test in the full Engine selections. See `roster-c47.log`,
+`final-default`, `final`, `ep1`, `final-rgt-selected` and
+`final-rgt-opt`. All final profile runners read source back after
+execution except the interrupted Roughtime invocation. Its original
+command rows and read-only product were checked separately against the
+same map at resumed admission and final readback. The ordinary and
+optimized Engine profiles overlap. Do not add them as unique cases.
+The development harness reused the installed Windows target pin and
+current tool inventories inside the private unit, with 6 CPUs, 8 GiB
+memory limit and a 5 GiB disk reserve. No native Windows test ran.
+
+The four hosted runs on the preceding dc51ab72 completed successfully.
+See `hosted-final-check.json` at 16:25 UTC, IDs 49129604551,
+49129604523, 49129604406 and 49129603097. None covers this delta.
+The integrated compiler preflight admitted the 3,975 stable inventory
+entries and 29,772 vendor files. Use the original product and service
+readers in the complete clean projection. The coordinator alone owns
+the linked receipts, staged tree, signing, readback and cleanup.
+
+**Service and compiler handoff.** The strict policy and fixture run
+passed at bootstrap scope. The first graph invocation stopped because
+the private checkout lacked its ignored record directory. After
+creating that directory, fresh label `c47-m7hel7qs-s` passed all six
+graph commands and twelve privilege checkpoint commands. The ordinary
+and optimized GNU rosters matched each other and the independent
+245 fixture and 107 platform names. The service cross-link source
+reader accepted the 1,015-file map
+`ec4158b2a96d24583981a863fbf7b002c4be00380ade2af63116bdaef2f23627`,
+graph receipt `fff9a67d70e02ad3` and source receipt `673a604c268efc05`.
+The original source and configuration readback preceded retirement
+of the target and both scratch trees. Four ignored Python caches in
+the main checkout remain outside the clean Git candidate. This check
+neither links a service nor demonstrates an installed role.
+
+The first conditioned compiler setup refused a read-only input
+that was itself a mount. No compiler lane ran. Retain the report
+under `precondition-compiler`. The second layout mounts only the
+private vendor parent, containing just the same vendor directory.
+All six leaf inputs passed the runtime check. The first setup used
+22 seconds, deducted before dispatch. Use native Linux private
+temporary output, one compiler role at a time and exact report and
+dependency readback before retirement.
+
+**Compiler readback and handoff, 16:38 UTC.** On product 8cfa3770,
+`scripts/verify-prepared-history-development.py` passed four commands
+with `--conditioned` and nine without it, including the forwarded
+result checks. Both met their aggregate deadlines. With the stable-core
+inventory and `--lane contracts`, `scripts/verify-engine-analysis.py`
+with `--profile legacy --subject library` passed 15 commands in 54.751 s
+(one legal consumer and 12 expected refusals). The corresponding
+`scripts/verify-time-domain-analysis.py --subject all` passed 83 commands
+in 152.957 s (two legal consumers and 78 expected refusals).
+Readback checked original sources, dependencies, legal output and
+the diagnostic codes and primary spans. See `compiler.log` and the
+4,896 entries in `qa-manifest` for `checks.tar.zst`, SHA-256
+`e32bf73f69fed88210a29a4ce3169fde4638a93e44a6f306e9359fe438b08a9b`.
+The archive matched the files before retirement.
+
+For David's requested signed push, qa-pre-commit and
+qa-context-checkpoint require the coordinator to compare the complete
+materialized index with the local index and the original product and
+service maps. Keep `final.tree`, `final.patch`, `links.json`, `scan.log`,
+`local-stage.log` and `completed.sha256` in the same private directory.
+Verify the signed tree and remote head before recording publication.
+Keep hosted results separate.
+
+Development checks leave coverage, 95% mutation per critical file,
+90% security-primitive line coverage, sanitizer and native qualification
+open. Preserve C34, C43, C46 and the two spent C47 corrections.
+The next S2.1/S2.2 dependency remains the original clock revision
+and continuous withdrawal at final Core commit, including OPEN-4
+installed identities and loss of the original channel. Ordinary
+receiving still returns `MappingUnavailable` without the supplier.
+W11-W01 remains held and OD-10 formal work stays after V1. No new
+package, clock or release authority follows.
+
+**Publication preflight.** On the 17-path tree e4d274d9, local
+links passed (5,902) but the pinned Gitleaks history check failed.
+No working tree scan ran. Keep `first-stage` and the redacted location
+in `diag.txt`. This checkout retains 572 commits including the private
+worktree retirement reference to 50c30b73. Line 19 of its MSIX
+prestart watchdog builder pins the bytes of prestart_actor_token.cs.
+Recomputing SHA-256 from the historical file gives the exact tuple
+value. The same source blob 5f8dbd85 is still tracked.
+
+Separate delivery issue under security-build-deployment, qa-failure-triage,
+qa-independent-review and qa-pre-commit. Fresh c47_history owns
+independent preimage and disposition review. The coordinator owns the
+checker, staged comparison and original deadline. Permit one disposition
+for this exact source tuple at its exact path under the generic rule.
+Require detection on wrong path, name or digest and same-line or adjacent
+synthetic credentials. Recheck workflow controls, documentation and
+the entire retained history and staged directory. Preserve all refs and
+original failure. No changes to product, service or compiler inputs and
+no further acquisition work or correction rounds.
+
+The independent reviewer reproduced all six original pins and rejected
+a changed byte. The actor source is 26,833 bytes and the original builder
+consumes its digest at lines 76–78. Only the watchdog builder tuple is
+covered. See `workflow-tests.log`, `workflow-check.log` and `scan.log`
+for the final controls. Preserve the result of every gate separately.

@@ -4498,12 +4498,49 @@ fn check_managed_reversed_send_capture(
     })
 }
 
-/// A reversed bracket whose lower reading reaches expiry preserves Timeout.
+/// Preserve timeout on expiry and require registration before a managed debit.
 /// # Errors
 /// Preserve the managed sender fixture's actual setup and custody failures.
+/// # Panics
+/// Reject a different control, send count, peer datagram or policy history.
 #[test]
 fn managed_send_cutoff_uses_both_clock_readings() -> Check<()> {
-    check_managed_reversed_send_capture(Duration::ZERO, Status::Timeout, None)
+    use crate::processing_guard_tests::SendRegistration;
+
+    check_managed_reversed_send_capture(Duration::ZERO, Status::Timeout, None)?;
+    runtime()?.block_on(async {
+        for case in SendRegistration::CASES {
+            let mut fixture: IoFixture = io_fixture()?;
+            let retained: [RecordFacts; 2] = facts(&fixture.binding)?;
+            let (before, after): (SoftwareClock, SoftwareClock) =
+                case.captures(fixture.slots[0].registered_at, fixture.deadline)?;
+            let (captures, count): (observations::SendReads, observations::ReadCount) =
+                observations::SendReads::fixed(before, after);
+            tokio::time::timeout(Duration::from_secs(2), fixture.slots[0].socket.writable())
+                .await??;
+            let current: watch::Ref<'_, Control> = fixture.control.borrow();
+            let effect: ManagedEffect =
+                attempt_managed_send_observing(&mut fixture.slots[0], fixture.deadline, captures);
+            assert!(!current.stop);
+            assert_eq!(current.epoch, 0);
+            drop(current);
+            assert!(matches!(effect, ManagedEffect::Handled));
+            if case.permits_send() {
+                assert_modeled_send_custody(&mut fixture, before, after, retained)?;
+            } else {
+                assert!(matches!(
+                    &fixture.slots[0].policy.mode,
+                    LiveMode::Managed(live) if live.pending.is_none()
+                ));
+                assert_eq!(facts(&fixture.binding)?, retained);
+            }
+            let [slot, _]: [LiveSlot; 2] = fixture.slots;
+            let [peer, _]: [UdpSocket; 2] = fixture.peers;
+            assert_eq!(slot.send_attempts, u16::from(case.permits_send()));
+            case.check(slot, peer, count.reads()).await?;
+        }
+        Ok(())
+    })
 }
 
 /// An inversion wholly before expiry refuses without a managed reservation.

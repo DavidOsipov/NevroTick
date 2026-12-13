@@ -6403,3 +6403,23 @@ terminal result. The previous 761-descriptor listing retains its original
 candidate. Rebind and refresh it before relying on an inventory for this
 candidate. The late-publication coverage gap, native evidence and 95%
 per-file mutation qualification remain open.
+
+#### Scheduled TCP dispatch after retry eligibility — 13 December 2026
+
+TA-W06/08 and RFC-W01 supply the TA-W04 consumer. The
+[C47 record](engine-transport-pilot.md#c47-original-acquisition-evidence-after-the-windows-cross-build--13-december-2026)
+owns the candidate, first failures and verification results.
+The scheduler samples the instant used to check the peer's retry floor.
+The worker must observe dispatch at or after that instant and strictly
+before the original cutoff. A worker can be later than the prior UDP
+floor yet earlier than the scheduler. In that case it returns
+`CaptureOrder` before claiming dispatch. The connector receives no call,
+the receipt stays absent and the prior debt remains. Request preparation
+and round capacity stay spent. The owner must still join the worker.
+
+The two stop scenarios use independent scheduling and dispatch clocks
+to exercise reversal, equality, a one-nanosecond advance and expiry.
+The test clock lives in the fixture. Production samples both instants
+at their respective owners. Keep the historical line and descriptor
+results with their original sources. Fresh coverage and mutation
+admission, installed behavior and the recovery authority remain open.

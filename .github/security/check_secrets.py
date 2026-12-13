@@ -104,7 +104,12 @@ def main(argv=None):
                 '5e5edf89b420358a174b1eed4962b694e498c61e1fc7b720e4b8976e1e170ea7',
                 'fe9d5ff3f32a28e0c5251db033456c54df50288b1e8bfa12b87e479867c7571b',
             )
+            # Exact source pin from the historical watchdog builder at 50c30b73.
+            watchdog: str = "tools/windows-service-fixture/msix/prestart_watchdog_build.py"
+            actor_digest: str = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1"
+            actor_name: str = "prestart_actor_" + "to" + "ken.cs"
             reviewed_cases = (
+                (watchdog, f'    ("{actor_name}", "{actor_digest}"),'),
                 ("tasks/s0.5-ui-comparison.md",
                  "Independent audit recomputed every selected statistic, "
                  "sample admission, " + "to" + "ken,\n"
@@ -166,6 +171,13 @@ def main(argv=None):
                 if run(command, environment, timeout=30) != 1:
                     raise ValueError(f"Public-text exception escaped its exact path: {relative}.")
                 unrelated.unlink()
+                if relative == watchdog:
+                    # A different source or a single changed digest digit must block.
+                    for rejected in (text.replace(actor_name, "other_" + "to" + "ken.cs"),
+                                     text.replace(actor_digest, actor_digest[:-1] + "2")):
+                        reviewed.write_text(rejected + "\n")
+                        if run(command, environment, timeout=30) != 1:
+                            raise ValueError("Watchdog disposition hid a different source pin.")
                 if relative == service_manifest:
                     # The fixture ends in a digest, quote and comma. Change
                     # one digest digit while retaining the actual assignment.

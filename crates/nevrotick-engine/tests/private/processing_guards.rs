@@ -420,13 +420,110 @@ fn unmanaged_send_bracket_after_deadline_refuses_without_emission() -> Result<()
     check_unmanaged_send_cutoff(Ordering::Greater)
 }
 
-/// A lower reading at the original cutoff refuses an actual unmanaged send even
-/// if the second reading regresses behind it.
+/// Independent pre-send cases relative to the actual registered socket.
+#[derive(Clone, Copy)]
+pub(super) enum SendRegistration {
+    /// The leading reading is exactly the first legal instant.
+    At,
+    /// Both readings follow registration.
+    Later,
+    /// The bracket starts too early and also reaches the exclusive cutoff.
+    Expired,
+    /// The trailing reading reaches registration but the leading one does not.
+    Early,
+}
+
+impl SendRegistration {
+    /// Exercise both healthy neighbors and expiry precedence before early refusal.
+    pub(super) const CASES: [Self; 4] = [Self::At, Self::Later, Self::Expired, Self::Early];
+
+    /// Model ordered captures without changing the socket or its lifetime.
+    /// # Errors
+    /// Preserve an unavailable neighboring monotonic coordinate.
+    pub(super) fn captures(
+        self,
+        registered: Instant,
+        deadline: Instant,
+    ) -> io::Result<(SoftwareClock, SoftwareClock)> {
+        let tick: Duration = Duration::from_nanos(1);
+        let earlier: Instant = registered
+            .checked_sub(tick)
+            .ok_or_else(|| io::Error::other("registration predecessor unavailable"))?;
+        let later: Instant = registered
+            .checked_add(tick)
+            .ok_or_else(|| io::Error::other("registration successor unavailable"))?;
+        let (lower, upper): (Instant, Instant) = match self {
+            Self::At => (registered, registered),
+            Self::Later => (later, later),
+            Self::Expired => (earlier, deadline),
+            Self::Early => (earlier, registered),
+        };
+        let before: SoftwareClock = SoftwareClock {
+            mono: lower,
+            utc: SystemTime::UNIX_EPOCH,
+            mono_after: upper,
+        };
+        let after: SoftwareClock = SoftwareClock {
+            mono: upper,
+            ..before
+        };
+        Ok((before, after))
+    }
+
+    /// Only the legal brackets should reach the socket and debit a managed policy.
+    #[must_use]
+    pub(super) fn permits_send(self) -> bool {
+        matches!(self, Self::At | Self::Later)
+    }
+
+    /// Consume one tested slot and its real peer, checking the call and wire separately.
+    /// # Errors
+    /// Preserve bounded I/O, socket conversion and terminal report failures.
+    /// # Panics
+    /// Reject an unexpected packet, read count, disposition or refusal diagnosis.
+    pub(super) async fn check(
+        self,
+        slot: LiveSlot,
+        peer: UdpSocket,
+        reads: usize,
+    ) -> Result<(), Box<dyn Error>> {
+        let mut bytes: [u8; RECEIVE_BYTES] = [0; RECEIVE_BYTES];
+        assert_eq!((slot.received, slot.rejected), (0, 0));
+        if self.permits_send() {
+            assert!(matches!(slot.phase, Phase::Pending(_)));
+            assert!(slot.send_api_invoked);
+            assert_eq!(reads, 2);
+            let (length, source): (usize, SocketAddr) =
+                tokio::time::timeout(IO_LIMIT, peer.recv_from(&mut bytes)).await??;
+            assert_eq!((length, source), (PACKET_BYTES, slot.local));
+            assert!(bytes[..length] == slot.packet);
+        }
+        let native: StdSocket = peer.into_std()?;
+        assert!(
+            matches!(native.recv_from(&mut bytes), Err(error) if error.kind() == io::ErrorKind::WouldBlock),
+            "unexpected loopback packet at registration boundary"
+        );
+        let (status, refusal): (Status, Option<MeasurementRefusal>) = match self {
+            Self::At | Self::Later => return Ok(()),
+            Self::Expired => (Status::Timeout, None),
+            Self::Early => (Status::Io, Some(MeasurementRefusal::CaptureOrder)),
+        };
+        assert_eq!(reads, 1);
+        let report: SlotReport = slot.into_report(0)?;
+        assert_eq!(report.send_disposition(), SendDisposition::NotInvoked);
+        assert_eq!(report.status(), status);
+        assert_eq!(report.capture_refusal(), refusal);
+        assert!(report.io_cause().is_none() && report.facts().is_none());
+        Ok(())
+    }
+}
+
+/// Check the registration and cutoff bounds, including a lower reading at the
+/// cutoff even if the second reading regresses behind it.
 /// # Errors
 /// Preserve runtime, socket, readiness and modeled coordinate failure.
 /// # Panics
-/// Fail if the peer receives a payload, the sender reads past the refusal, or
-/// retirement and readiness accounting differ from the existing cutoff.
+/// Fail if peer traffic, capture counts, retirement or readiness charges differ.
 #[test]
 fn unmanaged_send_cutoff_uses_both_clock_readings() -> Result<(), Box<dyn Error>> {
     use crate::source_policy::observations::{ReadCount, SendReads};
@@ -468,6 +565,28 @@ fn unmanaged_send_cutoff_uses_both_clock_readings() -> Result<(), Box<dyn Error>
         assert!(!slot.sent());
         assert_eq!((slot.send_attempts, slot.received, slot.rejected), (1, 0, 0));
         assert!(matches!(slot.terminal(), Some(TerminalOutcome::Timeout)));
+        for case in SendRegistration::CASES {
+            let Fixture {
+                prepared: [prepared, _],
+                peers: [peer, _],
+            } = fixture()?;
+            let mut slot: LiveSlot = live_slot(prepared)?;
+            let deadline: Instant = slot
+                .registered_at
+                .checked_add(MAX_TIMEOUT)
+                .ok_or_else(|| io::Error::other("fixture deadline overflow"))?;
+            let (before, after): (SoftwareClock, SoftwareClock) =
+                case.captures(slot.registered_at, deadline)?;
+            let (captures, count): (SendReads, ReadCount) = SendReads::fixed(before, after);
+            tokio::time::timeout(IO_LIMIT, slot.socket.writable()).await??;
+            let checkpoint: Control =
+                attempt_send_observing(&mut slot, deadline, &control, captures);
+            assert!(!checkpoint.stop);
+            assert_eq!(checkpoint.epoch, 0);
+            assert_eq!(slot.send_attempts, 1);
+            case.check(slot, UdpSocket::from_std(peer)?, count.reads())
+                .await?;
+        }
         Ok(())
     })
 }

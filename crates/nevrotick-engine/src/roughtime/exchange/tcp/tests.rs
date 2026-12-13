@@ -8,31 +8,44 @@ use std::{
     io::{self, Read},
     net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     sync::MutexGuard,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 /// Test-owned gate before the real worker's dispatch clock and claim.
-pub(in crate::roughtime) struct BeforeConnectDispatch(
+pub(in crate::roughtime) struct BeforeConnectDispatch {
     /// Optional callback consumed immediately before the dispatch claim.
-    pub(in crate::roughtime) Option<Box<dyn FnOnce() -> io::Result<()> + Send>>,
-);
+    pub(in crate::roughtime) wait: Option<Box<dyn FnOnce() -> io::Result<()> + Send>>,
+    /// Optional exact scheduler and worker readings for this one reservation.
+    pub(in crate::roughtime) readings: Option<[Instant; 2]>,
+}
 
 impl BeforeConnectDispatch {
     /// Apply no fixture gate.
-    pub(in crate::roughtime) const READY: Self = Self(None);
+    pub(in crate::roughtime) const READY: Self = Self {
+        wait: None,
+        readings: None,
+    };
 
-    /// Wait for the fixture, then perform the unchanged dispatch transition.
+    /// Select the scheduling observation independently of the worker.
+    pub(super) fn retry_checked_at(&self) -> Instant {
+        self.readings.map_or_else(Instant::now, |[owner, _]| owner)
+    }
+
+    /// Wait for the fixture, then sample the worker for the real transition.
     ///
     /// # Errors
     /// Returns a fixture failure or the actual dispatch refusal.
     pub(super) fn then<T>(
         self,
-        dispatch: impl FnOnce() -> Result<T, ExchangeError>,
+        dispatch: impl FnOnce(Instant) -> Result<T, ExchangeError>,
     ) -> Result<T, ExchangeError> {
-        if let Some(wait) = self.0 {
+        if let Some(wait) = self.wait {
             wait().map_err(|_| ExchangeError::ConnectWorker)?;
         }
-        dispatch()
+        dispatch(
+            self.readings
+                .map_or_else(Instant::now, |[_, worker]| worker),
+        )
     }
 }
 

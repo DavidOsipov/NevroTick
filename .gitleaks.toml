@@ -88,3 +88,11 @@ condition = "AND"
 regexTarget = "line"
 paths = ['''(?:^|/)docs/plans/server-catalogue-and-statistics-draft\.md$''']
 regexes = ['''^\n?\| SQLite and owned files \| Task §13's Q-P01–06 pair intended final-identity and authorized maintenance access with ordinary-user/same-account-service refusal, owner-mediated access, parent/child replacement, hostile schema/rows, ineffective settings and sidecar/temp exposure\. Bound unavailable/recovery behavior and preserve current authority\. Any selected crypto profile needs its own valid/wrong-key/authentication controls; structural or page-authentication success alone establishes no truthful/fresh observation\. \|$''']
+
+# The complete tuple pins prestart_actor_token.cs at 50c30b73, blob 5f8dbd85.
+[[rules.allowlists]]
+description = "Recomputed actor source SHA-256 in the historical watchdog input list"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|/)tools/windows-service-fixture/msix/prestart_watchdog_build\.py$''']
+regexes = ['''^\n?    \("prestart_actor_token\.cs", "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1"\),$''']

@@ -203,6 +203,10 @@ for S2.1/S2.2 with W11-W01 and S1.2/S1.4. Continue the clock revision
 and withdrawal supplier through the final Engine check at Core publication.
 The [ordinary attempt controls](engine-transport-pilot.md#c33-enclose-ordinary-transport-observations--13-december-2026)
 cover registration through terminal transfer for series and address rounds.
+The [C47 checks](engine-transport-pilot.md#c47-original-acquisition-evidence-after-the-windows-cross-build--13-december-2026)
+cover registration before ordinary send and retry eligibility before
+scheduled TCP dispatch. The additional processing guard remains open
+after the receive cutoff regression.
 The protected successor controls also cover the next read after a discarded
 capture with inverted endpoints.
 The [series close check](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)

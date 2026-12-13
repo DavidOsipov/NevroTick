@@ -811,7 +811,7 @@ enum IoOutcome {
     Native(IoCause),
     /// A send returned an anomalous length, without an operating-system error.
     ShortSend,
-    /// The pre-send local capture reversed before either reading reached expiry.
+    /// The pre-send capture started before registration or reversed before expiry.
     PreSendCaptureOrder,
 }
 
@@ -1222,7 +1222,7 @@ impl SlotReport {
     pub fn io_cause(&self) -> Option<IoCause> {
         self.outcome.io_cause()
     }
-    /// Return a local pre-send capture refusal, if one ended the slot.
+    /// Report a pre-registration or internally reversed capture that ended the slot.
     ///
     /// The refusal preserves no native error or time observation.
     #[must_use]
@@ -1415,14 +1415,14 @@ impl LiveSlot {
         self.socket.try_send_to(&self.packet, self.peer)
     }
     /// Admit the existing pre-send capture before the caller can reserve or send.
-    /// Either reading at the original cutoff keeps expiry precedence. An inverted
-    /// bracket wholly before it retires this slot with a local capture refusal.
+    /// Either reading at the original cutoff keeps expiry precedence. The whole
+    /// ordered bracket must belong to this registered socket before submission.
     fn admit_send_capture(&mut self, before: &SoftwareClock, deadline: Instant) -> bool {
         if before.reaches_cutoff(deadline) {
             self.expire();
             return false;
         }
-        if before.mono > before.mono_after {
+        if before.mono < self.registered_at || before.mono > before.mono_after {
             self.finish(TerminalOutcome::Io(IoOutcome::PreSendCaptureOrder));
             return false;
         }

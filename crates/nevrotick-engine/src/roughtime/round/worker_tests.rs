@@ -3,11 +3,11 @@
 
 use super::{
     ExchangeError, ExchangeTransport, OrderedRound, PEERS, PendingConnect, ProbeProgress,
-    RetryBinding, RetryRoundPeer, RetryState, RootKey, RoundControl, RoundError, Withdrawal,
-    round_cutoff,
+    RetryBinding, RetryRoundPeer, RetryState, RootKey, RoundControl, RoundError, RoundStatus,
+    Withdrawal, round_cutoff,
 };
 use crate::{
-    native_network_job::{CUSTODY_FIXTURE, NativeJob, NativeJobError},
+    native_network_job::{CUSTODY_FIXTURE, JoinWitness, NativeJob, NativeJobError, Settlement},
     roughtime::{
         exchange::{PendingExchange, RoundAuthority},
         interval::IntervalPolicy,
@@ -423,7 +423,114 @@ async fn join_dispatch_refusal(round: &mut OrderedRound<'_>) -> TestResult<()> {
     .await?
 }
 
-/// Let the same pre-claim gate proceed without withdrawal, then charge one failed successor.
+/// Check both edges of the original UDP debt after an uncharged TCP attempt.
+///
+/// # Errors
+/// Returns a binding, clock arithmetic or retry failure.
+///
+/// # Panics
+/// Panics if the TCP attempt changed the original floor.
+fn check_prior_floor(
+    binding: &mut RetryBinding<'_>,
+    endpoint: SocketAddr,
+    floor: Instant,
+) -> TestResult<()> {
+    let (_, retry): (&RootKey, &mut RetryState) =
+        checked(binding.selection(endpoint, ExchangeTransport::Tcp))?;
+    let before_floor: Instant = floor
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or("unrepresentable prior floor predecessor")?;
+    assert!(matches!(
+        retry.check(before_floor),
+        Err(ExchangeError::RetryDeferred { until }) if until == floor
+    ));
+    checked(retry.check(floor))
+}
+
+/// Two worker samples that must leave a still-current dispatch unclaimed.
+#[derive(Clone, Copy, Debug)]
+enum DispatchRefusal {
+    /// Still after the UDP floor, but one tick earlier than the scheduler's successful check.
+    Reversed,
+    /// Exactly the original exclusive cutoff.
+    AtCutoff,
+}
+
+/// Reach the real worker and join it through the round before inspecting the unchanged debt.
+///
+/// # Errors
+/// Returns a fixture failure, watchdog expiry or an unexpected dispatch result.
+///
+/// # Panics
+/// Panics if a refused dispatch charges the peer, connects, publishes or leaves work pending.
+async fn check_dispatch_clocks(
+    bindings: &mut [RetryBinding<'_>; PEERS],
+    endpoints: [SocketAddr; PEERS],
+    listener: &TcpListener,
+    floor: Instant,
+) -> TestResult<()> {
+    for refusal in [DispatchRefusal::AtCutoff, DispatchRefusal::Reversed] {
+        let control: RoundControl = RoundControl::new();
+        let mut round: OrderedRound<'_> = tcp_round(&control, None, bindings, endpoints)?;
+        let owner: Instant = Instant::now();
+        let worker: Instant = match refusal {
+            DispatchRefusal::Reversed => owner
+                .checked_sub(Duration::from_nanos(1))
+                .ok_or("no earlier worker observation")?,
+            DispatchRefusal::AtCutoff => round.cutoff,
+        };
+        assert!(floor < worker && owner < round.cutoff);
+        round.before_connect_dispatch.readings = Some([owner, worker]);
+        let (called, calls): (Sender<()>, Receiver<()>) = mpsc::channel();
+        let selected: SocketAddr = checked(round.start_next_with(move |peer, remaining| {
+            called.send(()).map_err(io::Error::other)?;
+            TcpStream::connect_timeout(&peer, remaining)
+        }))?;
+        assert_eq!(selected, endpoints[0]);
+        let witness: JoinWitness = round
+            .pending_connect
+            .as_ref()
+            .ok_or("missing reserved worker")?
+            .witness();
+        let outcome: Result<ProbeProgress, RoundError> = timeout(WATCHDOG, async {
+            loop {
+                match round.poll() {
+                    Ok(ProbeProgress::Waiting) if round.pending_connect.is_some() => {
+                        sleep(Duration::from_millis(1)).await;
+                    }
+                    result => break result,
+                }
+            }
+        })
+        .await?;
+        let settled: Settlement = witness.settled().ok_or("worker did not join")?;
+        if !matches!(
+            (refusal, &outcome),
+            (
+                DispatchRefusal::Reversed,
+                Err(RoundError::Exchange(ExchangeError::CaptureOrder))
+            ) | (
+                DispatchRefusal::AtCutoff,
+                Err(RoundError::Exchange(ExchangeError::Expired))
+            )
+        ) {
+            return Err(format!("unexpected {refusal:?} dispatch outcome: {outcome:?}").into());
+        }
+        assert_eq!(settled.submitted_at, None);
+        assert_eq!(calls.try_recv(), Err(TryRecvError::Disconnected));
+        assert!(
+            matches!(listener.accept(), Err(error) if error.kind() == io::ErrorKind::WouldBlock)
+        );
+        assert_eq!(round.status(), RoundStatus::Unavailable);
+        assert!(round.receipt(0).is_none());
+        assert!(matches!(round.start_next(), Err(RoundError::Finished)));
+        drop(round);
+        check_prior_floor(&mut bindings[0], endpoints[0], floor)?;
+    }
+    Ok(())
+}
+
+/// Let the same pre-claim gate proceed at or after eligibility, then charge one failed successor.
 ///
 /// # Errors
 /// Returns a watchdog, fixture, or unexpected round failure.
@@ -434,12 +541,16 @@ async fn charged_successor(
     bindings: &mut [RetryBinding<'_>; PEERS],
     endpoints: [SocketAddr; PEERS],
     listener: &TcpListener,
+    advance: Duration,
 ) -> TestResult<(Instant, Instant)> {
     let control: RoundControl = RoundControl::new();
     let mut round: OrderedRound<'_> = tcp_round(&control, None, bindings, endpoints)?;
+    let owner: Instant = Instant::now();
+    let worker: Instant = owner.checked_add(advance).ok_or("worker clock overflow")?;
+    round.before_connect_dispatch.readings = Some([owner, worker]);
     let (entered, observed): (oneshot::Sender<()>, oneshot::Receiver<()>) = oneshot::channel();
     let (release, released): (Sender<()>, Receiver<()>) = mpsc::channel();
-    round.before_connect_dispatch.0 = Some(Box::new(move || {
+    round.before_connect_dispatch.wait = Some(Box::new(move || {
         entered
             .send(())
             .map_err(|()| io::Error::other("successor observer disappeared"))?;
@@ -451,11 +562,18 @@ async fn charged_successor(
         TcpStream::connect_timeout(&peer, remaining)
     }))?;
     assert_eq!(selected, endpoints[0]);
+    let witness: JoinWitness = round
+        .pending_connect
+        .as_ref()
+        .ok_or("missing successor worker")?
+        .witness();
     timeout(WATCHDOG, observed).await??;
     assert!(matches!(calls.try_recv(), Err(TryRecvError::Empty)));
     assert!(matches!(listener.accept(), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
     release.send(())?;
     observe_successor(&mut round, listener).await?;
+    let settled: Settlement = witness.settled().ok_or("successor did not join")?;
+    assert_eq!(settled.submitted_at, Some(worker));
     assert_eq!(calls.try_recv(), Ok(()));
     assert_eq!(calls.try_recv(), Err(TryRecvError::Disconnected));
     checked(control.withdraw(Withdrawal::Stop))?;
@@ -467,14 +585,14 @@ async fn charged_successor(
     Ok((before, Instant::now()))
 }
 
-/// Deny the original dispatch through exactly one authority, then drive a healthy neighbor.
+/// Keep the original floor across Stop and clock refusals, then charge one healthy neighbor.
 ///
 /// # Errors
 /// Returns a fixture, watchdog or unexpected round refusal.
 ///
 /// # Panics
 /// Panics on work before the claim, early lane release, a changed floor or a retired connection.
-fn stop_before_dispatch(owner: StopAuthority) -> TestResult<()> {
+fn stop_before_dispatch(owner: StopAuthority, advance: Duration) -> TestResult<()> {
     let _fixture: MutexGuard<'_, ()> = CUSTODY_FIXTURE
         .lock()
         .map_err(|_| "native worker fixture unavailable")?;
@@ -500,7 +618,7 @@ fn stop_before_dispatch(owner: StopAuthority) -> TestResult<()> {
         tcp_round(&control, Some(&recovery), &mut original, endpoints)?;
     let (entered, observed): (Sender<()>, Receiver<()>) = mpsc::channel();
     let (release, released): (Sender<()>, Receiver<()>) = mpsc::channel();
-    round.before_connect_dispatch.0 = Some(Box::new(move || {
+    round.before_connect_dispatch.wait = Some(Box::new(move || {
         entered.send(()).map_err(io::Error::other)?;
         released.recv_timeout(WATCHDOG).map_err(io::Error::other)
     }));
@@ -541,18 +659,19 @@ fn stop_before_dispatch(owner: StopAuthority) -> TestResult<()> {
     assert!(matches!(listener.accept(), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
     drop(round);
 
-    let (_, retry): (&RootKey, &mut RetryState) =
-        checked(original[0].selection(endpoint, ExchangeTransport::Tcp))?;
-    let before_floor: Instant = floor
-        .checked_sub(Duration::from_nanos(1))
-        .ok_or("unrepresentable prior floor predecessor")?;
-    assert!(matches!(
-        retry.check(before_floor),
-        Err(ExchangeError::RetryDeferred { until }) if until == floor
-    ));
-    checked(retry.check(floor))?;
-    let (before, after): (Instant, Instant) =
-        runtime.block_on(charged_successor(&mut original, endpoints, &listener))?;
+    check_prior_floor(&mut original[0], endpoint, floor)?;
+    runtime.block_on(check_dispatch_clocks(
+        &mut original,
+        endpoints,
+        &listener,
+        floor,
+    ))?;
+    let (before, after): (Instant, Instant) = runtime.block_on(charged_successor(
+        &mut original,
+        endpoints,
+        &listener,
+        advance,
+    ))?;
     if after.duration_since(before) >= Duration::from_millis(500) {
         return Err(
             "successor retirement bracket overlaps the first and second retry floors".into(),
@@ -580,7 +699,7 @@ fn stop_before_dispatch(owner: StopAuthority) -> TestResult<()> {
 /// Returns the first fixture or dispatch sequence failure.
 #[test]
 fn round_stop_revokes_reserved_connect_before_dispatch() -> TestResult<()> {
-    stop_before_dispatch(StopAuthority::Round)
+    stop_before_dispatch(StopAuthority::Round, Duration::ZERO)
 }
 
 /// Parent Stop cancels the still-reserved native connector.
@@ -589,5 +708,5 @@ fn round_stop_revokes_reserved_connect_before_dispatch() -> TestResult<()> {
 /// Returns the first fixture or dispatch sequence failure.
 #[test]
 fn recovery_stop_revokes_reserved_connect_before_dispatch() -> TestResult<()> {
-    stop_before_dispatch(StopAuthority::Recovery)
+    stop_before_dispatch(StopAuthority::Recovery, Duration::from_nanos(1))
 }

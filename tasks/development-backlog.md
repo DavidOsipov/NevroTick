@@ -2020,6 +2020,12 @@ requires the original ages and processing offsets for all contributors.
 Keep the [attempt bounds](engine-transport-pilot.md#c33-enclose-ordinary-transport-observations--13-december-2026)
 with their original owners. A locally consistent header can still be
 stale or lack a qualified mapping at publication.
+Retain the [C47 send checks](engine-transport-pilot.md#c47-original-acquisition-evidence-after-the-windows-cross-build--13-december-2026)
+and [scheduled TCP ordering](time-assurance-integration.md#scheduled-tcp-dispatch-after-retry-eligibility--13-december-2026).
+The unmerged reply guard needs an authorized repair. At the first
+processing observation preserve Stop, epoch and original receive expiry
+before deciding whether a reversal leaves a request pending. Carry the
+latest valid check through contention and recheck it at the policy effect.
 For [series completion](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
 retain the final chronology verdict alongside the original attempts.
 The ordinary and protected histories still require live withdrawal
