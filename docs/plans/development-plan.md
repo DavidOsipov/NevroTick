@@ -1511,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, signed source `3dd389c7` and local development receipts.** Use this routing with the
+**13 December 2026, signed source `17eed3fb` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1651,6 +1651,10 @@ standard error at that instant on product `95d430eb`. The
 compares up to sixteen declared groups on one synthetic chart.
 It checks all original contributor lifetimes and uses raw phase
 with projected frequency, declared delay, dispersion and skew.
+The [C43 comparison](../../tasks/engine-transport-pilot.md#c43-original-exchanges-at-comparison--13-december-2026)
+checks for a common integer tick inside the original interval of
+every winning source. A rounded overlap alone can bridge a gap.
+Retain the outer result and the separate inner result.
 The next S1.3 integration needs physically justified error bounds,
 current receipt eligibility and a complete admitted population
 under the saved quorum. Preserve dissent and original ages.
@@ -1667,7 +1671,10 @@ on `1a96b43`. The [local follow-up](../../tasks/engine-transport-pilot.md#engine
 isolates seven port checks and preserves a bounded failure reason.
 The hosted cause remains unknown. The [corrected product run](https://github.com/DavidOsipov/NevroTick/actions/runs/49089850380)
 passed on `3dd389c7`. The PR41 service checkpoint was skipped.
-The later local changes require their own evidence.
+All four hosted workflows passed on signed `17eed3fb`, including
+[the product run](https://github.com/DavidOsipov/NevroTick/actions/runs/49117846464).
+Its PR41 service checkpoint was again skipped. Keep those runs
+separate from the C43 source and compiler checks.
 
 The [AUD17 Engine checks](../../tasks/engine-transport-pilot.md#aud17-receive-chronology-and-publication-outcomes--12-december-2026)
 extend that local run to 769 cases per profile. Each consumed datagram

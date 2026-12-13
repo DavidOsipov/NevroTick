@@ -958,9 +958,9 @@ pub(crate) mod agreement {
         reference_ticks,
     };
     use crate::{
-        BatchError, ConfiguredQuorum, FixtureBatch, FixtureEnclosureError, FixtureInterval,
-        FixtureMinimum, FixtureProjectionTerms, FixtureSelection, QuorumError, QuorumThreshold,
-        SelectionError, conditioned_window::PHASE_DENOMINATOR,
+        BatchError, ConfiguredQuorum, FixtureBatch, FixtureEnclosureError, FixtureEndpointRounding,
+        FixtureInterval, FixtureMinimum, FixtureProjectionTerms, FixtureSelection, FixtureWitness,
+        QuorumError, QuorumThreshold, SelectionError, conditioned_window::PHASE_DENOMINATOR,
         projection_enclosure::enclose_labeled_scalars, select_fixture,
     };
 
@@ -1243,12 +1243,8 @@ pub(crate) mod agreement {
                 .history
                 .project(expected.context(), at, horizon)
                 .map_err(FixtureConditionedError::Projection)?;
-            let interval: FixtureInterval = raw_interval(&fit, times.terms)?;
-            Ok(FixtureConditionedView {
-                fit,
-                times,
-                interval,
-            })
+            let bounds: AnchorBounds = raw_interval(&fit, times.terms)?;
+            Ok(FixtureConditionedView { fit, times, bounds })
         }
     }
 
@@ -1259,8 +1255,17 @@ pub(crate) mod agreement {
         fit: ConditionedProjection<'source>,
         /// Original timing of every input to the last suffix search.
         times: &'source InputTimes,
-        /// Inclusive signed Q33 outer enclosure for agreement.
-        interval: FixtureInterval,
+        /// Raw geometry computed once from this exact projection.
+        bounds: AnchorBounds,
+    }
+
+    /// Outer selection and sufficient common points have different rounding
+    /// directions. Both use the same checked anchor, rate and distance terms.
+    struct AnchorBounds {
+        /// Closed outer enclosure for comparison with every other source.
+        outer: FixtureInterval,
+        /// Integer ticks covered for every center and radius in the arithmetic bounds.
+        inner: Option<FixtureInterval>,
     }
 
     impl fmt::Debug for FixtureConditionedView<'_> {
@@ -1298,7 +1303,7 @@ pub(crate) mod agreement {
         /// Inspect the exact interval passed to the batch owner.
         #[must_use]
         pub const fn interval(&self) -> &FixtureInterval {
-            &self.interval
+            &self.bounds.outer
         }
     }
 
@@ -1355,7 +1360,7 @@ pub(crate) mod agreement {
     fn raw_interval(
         fit: &ConditionedProjection<'_>,
         terms: FixtureProjectionTerms,
-    ) -> Result<FixtureInterval, FixtureConditionedError> {
+    ) -> Result<AnchorBounds, FixtureConditionedError> {
         const UNITS: i128 = 1_000_000_000;
         let row: &ExactObservationRow = fit.newest_row();
         let label: u64 = row.context().logical_source().get();
@@ -1375,12 +1380,42 @@ pub(crate) mod agreement {
             .map_err(FixtureConditionedError::Enclosure)?;
         let (high, ..) = enclose_labeled_scalars(label, center.upper(), distance.upper())
             .map_err(FixtureConditionedError::Enclosure)?;
-        FixtureInterval::new(
+        let outer: FixtureInterval = checked_interval(
             label,
             shifted(whole, low.lower())?,
             shifted(whole, high.upper())?,
-        )
-        .map_err(|source| {
+        )?;
+        // The largest possible left endpoint uses the upper center and
+        // smallest radius. The smallest right endpoint uses the lower center
+        // and the same radius. Round *toward* the intersection, retaining
+        // equality only for an endpoint exactly on the lattice.
+        let (left, lower, _) = enclose_labeled_scalars(label, center.upper(), distance.lower())
+            .map_err(FixtureConditionedError::Enclosure)?;
+        let (right, _, upper) = enclose_labeled_scalars(label, center.lower(), distance.lower())
+            .map_err(FixtureConditionedError::Enclosure)?;
+        let start: i64 = shifted(whole, left.lower())?
+            .checked_add(i64::from(lower == FixtureEndpointRounding::OutwardFraction))
+            .ok_or(FixtureConditionedError::Invariant)?;
+        let end: i64 = shifted(whole, right.upper())?
+            .checked_sub(i64::from(upper == FixtureEndpointRounding::OutwardFraction))
+            .ok_or(FixtureConditionedError::Invariant)?;
+        let inner: Option<FixtureInterval> = if start <= end {
+            Some(checked_interval(label, start, end)?)
+        } else {
+            None
+        };
+        Ok(AnchorBounds { outer, inner })
+    }
+
+    /// Build one nonempty interval without exposing unchecked endpoints.
+    /// # Errors
+    /// Preserve the checked interval owner's refusal without publishing a view.
+    fn checked_interval(
+        label: u64,
+        low: i64,
+        high: i64,
+    ) -> Result<FixtureInterval, FixtureConditionedError> {
+        FixtureInterval::new(label, low, high).map_err(|source| {
             FixtureConditionedError::Enclosure(FixtureEnclosureError::Interval { source })
         })
     }
@@ -1422,6 +1457,31 @@ pub(crate) mod agreement {
         pub const fn selection(&self) -> &FixtureSelection {
             &self.selection
         }
+
+        /// Return the inclusive Q33 ticks guaranteed to lie in every winning
+        /// source's unrounded interval under its declared terms. Look up all
+        /// original supporters by label, without reducing the winning set
+        /// to a quorum or counting a dissenter. At most 16 by 16 comparisons.
+        ///
+        /// No unique outer witness or no provable common tick yields `None`.
+        /// This can include true fractional overlap. Neither outcome establishes
+        /// physical accuracy, current eligibility or authority to act.
+        #[must_use]
+        pub fn guaranteed_overlap_q33(&self) -> Option<(i64, i64)> {
+            let witness: &FixtureWitness = self.selection.witnessed()?;
+            let mut low: i64 = witness.intersection_lower();
+            let mut high: i64 = witness.intersection_upper();
+            for label in witness.supporters() {
+                let view: &FixtureConditionedView<'_> = self
+                    .views
+                    .iter()
+                    .find(|view| view.interval().label() == label)?;
+                let inner: &FixtureInterval = view.bounds.inner.as_ref()?;
+                low = low.max(inner.lower());
+                high = high.min(inner.upper());
+            }
+            (low <= high).then_some((low, high))
+        }
     }
 
     /// Compare all declared working groups at the same instant. Each logical
@@ -1448,7 +1508,7 @@ pub(crate) mod agreement {
         let first: &FixtureConditionedView<'_> =
             views.first().ok_or(FixtureConditionedError::Invariant)?;
         let chart: DeclaredObservationContext = first.fit.newest_row().context();
-        let mut intervals: [FixtureInterval; CAPACITY] = [first.interval; CAPACITY];
+        let mut intervals: [FixtureInterval; CAPACITY] = [*first.interval(); CAPACITY];
         for (slot, view) in intervals.iter_mut().zip(views) {
             let context: DeclaredObservationContext = view.fit.newest_row().context();
             if view.fit.projected_at() != at
@@ -1459,7 +1519,7 @@ pub(crate) mod agreement {
                 return Err(FixtureConditionedError::Chart);
             }
             view.times.check_at(at)?;
-            *slot = view.interval;
+            *slot = *view.interval();
         }
         let batch: FixtureBatch =
             FixtureBatch::new(&intervals[..views.len()]).map_err(FixtureConditionedError::Batch)?;

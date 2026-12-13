@@ -231,7 +231,10 @@ evaluates the selected line from its original half-tick midpoint.
 Its [fitted standard error](s1.2-regression-readiness.md#fitted-phase-uncertainty-at-a-common-instant--13-december-2026)
 uses that line's original weights. The [timed agreement fixture](engine-transport-pilot.md#c42-contribution-lifetime-at-selection--13-december-2026)
 retains the original cutoffs across pruning and compares the raw
-phase intervals on one declared chart. S1.3 still owns physical
+phase intervals on one declared chart. The
+[inner check](engine-transport-pilot.md#c43-original-exchanges-at-comparison--13-december-2026)
+requires a common integer tick for every winning label before it
+confirms overlap under the declared terms. S1.3 still owns physical
 uncertainty and live eligibility at selection.
 The [third append](engine-transport-pilot.md#c30-controlled-third-append-and-aud19--13-december-2026)
 used complete timing evidence in a plain loopback experiment.

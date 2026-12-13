@@ -1,7 +1,7 @@
 {
   "baseline_wall_seconds": 300,
   "campaigns_admitted": false,
-  "candidate_sha256": "30559b90968618514b371bb90cb4cb71412beccd1e1b8686dc64d183a5ec86ec",
+  "candidate_sha256": "71afd8010b92c84f1ccc731b10a0d0df64539551fea9473ba3e8f5e6e23e5d20",
   "contracts_admitted": true,
   "contracts_wall_seconds": 300,
   "coverage_minimum_line_percent": 90,
@@ -29,7 +29,7 @@
     "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "crates/time-core/Cargo.toml": "afd9e28e6e05aa040d23d30756595af7be249f48a65214e97f6d1003ef8a6940",
-    "crates/time-core/PROVENANCE.md": "4fecbc61e1c2784bb625f0554015416a381cfc26bc73c5640a847a3c31052068",
+    "crates/time-core/PROVENANCE.md": "c14b9245485950617b59194d86c3d135585268894831b1fe62638536c96ac973",
     "crates/time-core/src/lib.rs": "959f525f046811900749cb475a8e2b8abcdf4d1c78b8389687f080889361d03b",
     "crates/time-core/src/reference_input.rs": "70cfe28b318bc4830153286cd1337c7509d26634a412cf4035944340ec11d60e",
     "crates/time-core/src/reference_input/rate_delivery.rs": "517a9d3d91af14eabb02efc1f6621a246447fe8df2b232b6e8e23d746281c407",
@@ -85,7 +85,7 @@
     "scripts/core-selection-accounting.py": "b98e6c40b70cdf0c4965d1b7f9cd10b32606c4a965765429f8784ce3e5b6712c",
     "scripts/core-selection-contracts.py": "9ad09971c5fe86cfbc0e89b0a3cb9222768ebad8828da17bdeafe0e855663882",
     "scripts/core-test-layout.py": "9ea00668f912d64cb7985f39e12d44e566271e23b4970c1775835da48d2bb4f5",
-    "scripts/portable-analysis.py": "e99cc40361899610b2e3b01ed28475433bc0d0dd8e8ac94064938615f82bee80",
+    "scripts/portable-analysis.py": "1dc4e08efb791674e366789e3cec779ca6758d8938e379277bbd354c5daaf08a",
     "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
     "scripts/slint_dependency_profile.py": "386165994d919cacb3be715d687cdfe9b5664e3ba0828d9464cca82c9a75b137",
     "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
@@ -98,7 +98,7 @@
     "scripts/verify-time-domain-analysis.py": "59ab36d913611f76fa8549021261e6b7cc4e26353e7c1bbed9b92dc2959d9ad7",
     "scripts/verify.py": "6245afaa6124ed34ae72a21d8530415cb232bb7ca42deaede5a9f7ce12f89ed2",
     "tasks/s0.1-chrony-ledger.json": "09a5aa23070473507a5901bb0d80d2f3196e6453c889f5f6b09b4c99efe3cfea",
-    "tasks/s1.3-source-selection-readiness.md": "d36fd263b0abec9978ee25d9aa14e61559aa553bde7a2fbf2eecdf6f6a8a047f"
+    "tasks/s1.3-source-selection-readiness.md": "4be23f3dd6e522436cd8adeddd973579a9b941251c3afcf309ae7fa622bdf570"
   },
   "jobs": 6,
   "maximum_listed_per_file": 512,

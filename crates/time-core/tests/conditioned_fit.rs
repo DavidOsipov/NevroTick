@@ -4795,6 +4795,20 @@ fn agreement_source(
     terms: FixtureProjectionTerms,
     early: bool,
 ) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
+    spaced_source(label, generations, phases, terms, early, SECOND_NS)
+}
+
+/// Construct three ascending observations with the supplied fixture spacing.
+/// # Errors
+/// Propagate invalid chart, timing or observation inputs.
+fn spaced_source(
+    label: u64,
+    generations: [u64; 3],
+    phases: [i128; 3],
+    terms: FixtureProjectionTerms,
+    early: bool,
+    spacing_ns: u64,
+) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
     let group: NonZeroU64 = NonZeroU64::new(label).ok_or("zero group")?;
     let chart: DeclaredObservationContext = DeclaredObservationContext::new(
         group,
@@ -4807,7 +4821,8 @@ fn agreement_source(
     let mut newest: Option<ExactObservationRow> = None;
     for (index, phase) in phases.into_iter().enumerate() {
         let key: NonZeroU64 = NonZeroU64::new(u64::try_from(index)? + 1).ok_or("zero key")?;
-        let at: MonotonicNs = MonotonicNs::new(key.get() * SECOND_NS);
+        let at: MonotonicNs =
+            MonotonicNs::new(key.get().checked_mul(spacing_ns).ok_or("fixture spacing")?);
         let row: ExactObservationRow =
             ExactObservationRow::new(chart, key, at.nanoseconds(), false, phase, 1.0)?;
         let end: MonotonicNs = MonotonicNs::new(if early && index == 1 {
@@ -4858,6 +4873,10 @@ fn conditioned_agreement_uses_raw_anchor() -> TestResult {
         assert_eq!(comparison.threshold().working(), 4);
         assert_eq!(comparison.threshold().required(), 3);
         assert_eq!(comparison.views().len(), 4);
+        assert_eq!(
+            comparison.guaranteed_overlap_q33(),
+            Some((base + 7, base + 8))
+        );
         for (view, (low, high, sign)) in comparison.views().iter().zip([
             (-4, 9, 1.0),
             (2, 15, -1.0),
@@ -4875,19 +4894,7 @@ fn conditioned_agreement_uses_raw_anchor() -> TestResult {
                 (3.0 * sign * Q33_SECOND).to_bits()
             );
         }
-        let witness: &FixtureWitness =
-            comparison.selection().witnessed().ok_or("absent witness")?;
-        assert_eq!(
-            (witness.component_lower(), witness.component_upper()),
-            (base + 6, base + 9)
-        );
-        assert_eq!(
-            witness
-                .supporters()
-                .map(NonZeroU64::get)
-                .collect::<Vec<_>>(),
-            [1, 2, 3]
-        );
+        check_anchor_supporters(&comparison, base)?;
         assert_eq!(
             compare_conditioned(&views, later, quorum).err(),
             Some(FixtureConditionedError::Chart)
@@ -4932,7 +4939,32 @@ fn conditioned_agreement_uses_raw_anchor() -> TestResult {
             FixtureOutcomeKind::InsufficientAgreement
         );
     }
-    check_signed_lattice()
+    check_signed_lattice()?;
+    check_loopback_overlap()
+}
+
+/// The complete outer witness contains three supporters and excludes the fourth.
+/// # Errors
+/// Refuse an absent witness.
+/// # Panics
+/// Check both bounds and the exact labels on the supplied signed chart.
+fn check_anchor_supporters(
+    comparison: &FixtureConditionedAgreement<'_, '_>,
+    base: i64,
+) -> TestResult {
+    let witness: &FixtureWitness = comparison.selection().witnessed().ok_or("absent witness")?;
+    assert_eq!(
+        (witness.component_lower(), witness.component_upper()),
+        (base + 6, base + 9)
+    );
+    assert_eq!(
+        witness
+            .supporters()
+            .map(NonZeroU64::get)
+            .collect::<Vec<_>>(),
+        [1, 2, 3]
+    );
+    Ok(())
 }
 
 /// Test exact signed endpoints and one numerator unit on either side of zero.
@@ -4956,6 +4988,14 @@ fn check_signed_lattice() -> TestResult {
         let (source, row) = agreement_source(1, [1; 3], [phase; 3], terms, false)?;
         let view: FixtureConditionedView<'_> = source.project_latest(&row, at, limit)?;
         assert_eq!((view.interval().lower(), view.interval().upper()), (lo, hi));
+        let (peer, same) = agreement_source(2, [1; 3], [phase; 3], terms, false)?;
+        let pair: [FixtureConditionedView<'_>; 2] = [view, peer.project_latest(&same, at, limit)?];
+        let result: FixtureConditionedAgreement<'_, '_> =
+            compare_conditioned(&pair, at, ConfiguredQuorum::new(2)?)?;
+        assert_eq!(
+            result.guaranteed_overlap_q33(),
+            (lo == hi).then_some((lo, hi))
+        );
     }
     for phase in [low - 1, high + 1] {
         let (source, row) = agreement_source(1, [1; 3], [phase; 3], terms, false)?;
@@ -5017,6 +5057,7 @@ fn conditioned_agreement_keeps_population() -> TestResult {
         assert!(result.selection().minimum_met());
         assert_eq!(result.selection().outcome(), outcome);
         assert!(result.selection().witnessed().is_none());
+        assert_eq!(result.guaranteed_overlap_q33(), None);
         assert_eq!(
             compare_conditioned(&views[..1], at, ConfiguredQuorum::new(1)?).err(),
             Some(Quorum(QuorumError::InsufficientWorkingGroups))
@@ -5052,6 +5093,215 @@ fn conditioned_agreement_keeps_population() -> TestResult {
             ];
             assert_eq!(compare_conditioned(&mixed, at, pair).err(), Some(Chart));
         }
+    }
+    check_inner_contact()
+}
+
+/// Keep the unique maximum and the exact same winning labels while
+/// changing true contact to a gap, then test an inconclusive contact.
+/// # Errors
+/// Propagate construction and projection failures or missing outer witnesses.
+/// # Panics
+/// Require all winning labels, even when a subset would meet the quorum.
+fn check_inner_contact() -> TestResult {
+    let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
+    let limit: MonotonicDurationNs = horizon(SECOND_NS)?;
+    let quorum: ConfiguredQuorum = ConfiguredQuorum::new(3)?;
+    let unit: FixtureProjectionTerms = FixtureProjectionTerms::new(Q33_SECOND, 0.0, 0.0)?;
+    let wide: FixtureProjectionTerms = FixtureProjectionTerms::new(3.0 * Q33_SECOND, 0.0, 0.0)?;
+    let (middle, middle_row) = agreement_source(41, [1; 3], [1_000_000_000; 3], wide, false)?;
+    let (outlier, outlier_row) = agreement_source(17, [1; 3], [20_000_000_000; 3], unit, false)?;
+    for (shift, expected) in [(0, Some((1, 1))), (1, None), (250_000_000, None)] {
+        let (left, left_row) = agreement_source(22, [1; 3], [-shift; 3], unit, false)?;
+        let (right, right_row) =
+            agreement_source(7, [1; 3], [2_000_000_000 + shift; 3], unit, false)?;
+        let views: [FixtureConditionedView<'_>; 4] = [
+            middle.project_latest(&middle_row, at, limit)?,
+            outlier.project_latest(&outlier_row, at, limit)?,
+            left.project_latest(&left_row, at, limit)?,
+            right.project_latest(&right_row, at, limit)?,
+        ];
+        let result: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&views, at, quorum)?;
+        let witness: &FixtureWitness = result.selection().witnessed().ok_or("outer contact")?;
+        assert_eq!(
+            (witness.intersection_lower(), witness.intersection_upper()),
+            (1, 1)
+        );
+        assert_eq!(
+            witness
+                .supporters()
+                .map(NonZeroU64::get)
+                .collect::<Vec<_>>(),
+            [7, 22, 41]
+        );
+        assert_eq!(result.guaranteed_overlap_q33(), expected);
+    }
+
+    // The exact sum is one tick. Unlike one exact term, adding two
+    // positive halves produces an arithmetic lower bound below one.
+    let half: f64 = 0.5 * Q33_SECOND;
+    let parts: FixtureProjectionTerms = FixtureProjectionTerms::new(half, half, 0.0)?;
+    let (left, left_row) = agreement_source(1, [1; 3], [0; 3], parts, false)?;
+    let (right, right_row) = agreement_source(2, [1; 3], [2_000_000_000; 3], unit, false)?;
+    let pair: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+    let views: [FixtureConditionedView<'_>; 2] = [
+        left.project_latest(&left_row, at, limit)?,
+        right.project_latest(&right_row, at, limit)?,
+    ];
+    let result: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&views, at, pair)?;
+    assert!(result.selection().witnessed().is_some());
+    assert_eq!(result.guaranteed_overlap_q33(), None);
+
+    // A zero-width fractional source still wins on the outer grid.
+    // Dropping its last label would confirm the first two intervals.
+    let point: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
+    let (last, last_row) = agreement_source(90, [1; 3], [1_000_000_001; 3], point, false)?;
+    let triple: [FixtureConditionedView<'_>; 3] = [
+        right.project_latest(&right_row, at, limit)?,
+        middle.project_latest(&middle_row, at, limit)?,
+        last.project_latest(&last_row, at, limit)?,
+    ];
+    let result: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&triple, at, pair)?;
+    assert_eq!(result.selection().maximum_depth(), 3);
+    assert_eq!(result.guaranteed_overlap_q33(), None);
+    check_uncertain_center()
+}
+
+/// The pairwise rate is two ticks per second. The arithmetic bounds
+/// straddle two ticks after one second, so even the true endpoints
+/// one and three cannot be guaranteed from the supplied enclosures.
+/// # Errors
+/// Propagate any unexpected refusal.
+/// # Panics
+/// Require the interior point of the unrounded interval alone.
+fn check_uncertain_center() -> TestResult {
+    let phases: [i128; 3] = [-4_000_000_000, 1_000_000_000, 0];
+    let radius: FixtureProjectionTerms = FixtureProjectionTerms::new(Q33_SECOND, 0.0, 0.0)?;
+    let at: MonotonicNs = MonotonicNs::new(4 * SECOND_NS);
+    let limit: MonotonicDurationNs = horizon(SECOND_NS)?;
+    let (first, first_row) = agreement_source(1, [1; 3], phases, radius, false)?;
+    let (second, second_row) = agreement_source(2, [1; 3], phases, radius, false)?;
+    let views: [FixtureConditionedView<'_>; 2] = [
+        first.project_latest(&first_row, at, limit)?,
+        second.project_latest(&second_row, at, limit)?,
+    ];
+    let result: FixtureConditionedAgreement<'_, '_> =
+        compare_conditioned(&views, at, ConfiguredQuorum::new(2)?)?;
+    let witness: &FixtureWitness = result
+        .selection()
+        .witnessed()
+        .ok_or("missing outer interval")?;
+    assert_eq!(
+        (witness.intersection_lower(), witness.intersection_upper()),
+        (0, 4)
+    );
+    assert_eq!(result.guaranteed_overlap_q33(), Some((2, 2)));
+    Ok(())
+}
+
+/// Replay one C30 loopback source. The payload fca36dba contains three
+/// half-nanosecond midpoints, signed numerators and peer-distance bits.
+/// The one-tick radius here is a numerical discriminator only.
+/// # Errors
+/// Propagate any unexpected rejection of the archived inputs.
+/// # Panics
+/// Require the projected raw center and original lifetime at comparison.
+fn check_loopback_overlap() -> TestResult {
+    // Equal weights at precision 1/16. With midpoint x in ns and phase y
+    // in Q33 ticks, the pairwise slope sum(dx*dy)/sum(dx^2) is
+    // -524729973559263232/61094698724609375 ticks/ns. At age 74736.5 ns
+    // the newest raw center is K + 54763595586802951/61094698724609375.
+    const K: i64 = -52_726_296_137_871_705;
+    let points: Vec<ExactObservationRow> = rows(
+        &[(265_960, false), (426_361, true), (534_427, true)],
+        &[
+            -52_726_296_134_923_998_438_883_328,
+            -52_726_296_136_301_682_213_519_360,
+            -52_726_296_137_229_807_466_315_776,
+        ],
+        &[
+            4_603_242_033_187_876_975_u64,
+            4_603_241_891_970_755_260,
+            4_603_241_888_660_609_534,
+        ]
+        .map(f64::from_bits),
+    )?;
+    let at: MonotonicNs = MonotonicNs::new(609_164);
+    let later: MonotonicNs = MonotonicNs::new(609_165);
+    let limit: MonotonicDurationNs = horizon(74_738)?;
+    let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
+    let unit: FixtureProjectionTerms = FixtureProjectionTerms::new(Q33_SECOND, 0.0, 0.0)?;
+    let times: [(u64, u64); 3] = [(324_679, 344_400), (453_706, 464_085), (561_019, 609_164)];
+    for (row, (received, admitted)) in points.iter().zip(times) {
+        source.append(
+            *row,
+            1.0 / 16.0,
+            MonotonicNs::new(received),
+            MonotonicNs::new(received + 284_485),
+            MonotonicNs::new(admitted),
+            unit,
+        )?;
+    }
+    let view: FixtureConditionedView<'_> = source.project_latest(&points[2], at, limit)?;
+    assert_eq!(
+        (view.interval().lower(), view.interval().upper()),
+        (K - 1, K + 2)
+    );
+    assert_eq!(
+        view.contributors()
+            .iter()
+            .map(|r| (
+                r.key().get(),
+                r.received_at().nanoseconds(),
+                r.valid_through().nanoseconds()
+            ))
+            .collect::<Vec<_>>(),
+        [
+            (1, 324_679, 609_164),
+            (2, 453_706, 738_191),
+            (3, 561_019, 845_504)
+        ]
+    );
+    assert_eq!(
+        source.project_latest(&points[2], later, limit).err(),
+        Some(FixtureConditionedError::Expired)
+    );
+    assert!(source.history().project(context(), later, limit).is_ok());
+    let quorum: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+    let broad: FixtureProjectionTerms = FixtureProjectionTerms::new(4.0 * Q33_SECOND, 0.0, 0.0)?;
+    let (other, row) = spaced_source(
+        3,
+        [1; 3],
+        [i128::from(K) * 1_000_000_000; 3],
+        broad,
+        false,
+        200_000,
+    )?;
+    // Two synthetic sources have their own constant histories. All three
+    // win even at the two artificial contacts. Two votes would suffice,
+    // but ignoring the third supporter would incorrectly confirm them.
+    for (delta, expected) in [
+        (-2, None),
+        (-1, Some((K, K))),
+        (2, Some((K + 1, K + 1))),
+        (3, None),
+    ] {
+        let phase: i128 = i128::from(K + delta) * 1_000_000_000;
+        let (edge, anchor) = spaced_source(2, [1; 3], [phase; 3], unit, false, 200_000)?;
+        let views: [FixtureConditionedView<'_>; 3] = [
+            other.project_latest(&row, at, limit)?,
+            edge.project_latest(&anchor, at, limit)?,
+            source.project_latest(&points[2], at, limit)?,
+        ];
+        let result: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&views, at, quorum)?;
+        assert_eq!(result.threshold().required(), 2);
+        assert_eq!(result.selection().maximum_depth(), 3);
+        assert!(result.selection().witnessed().is_some());
+        assert_eq!(result.guaranteed_overlap_q33(), expected);
+        assert_eq!(
+            compare_conditioned(&views, later, quorum).err(),
+            Some(FixtureConditionedError::Chart)
+        );
     }
     Ok(())
 }

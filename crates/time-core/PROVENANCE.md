@@ -1313,3 +1313,10 @@ independently of the fitted intercept. Integer translation preserves
 the absolute signed Q33 anchor during enclosure. David Osipov with
 AI assistance developed this fixture integration from the existing
 contracts without new upstream code, dependencies or constants.
+
+The [C43 comparison](../../tasks/engine-transport-pilot.md#c43-original-exchanges-at-comparison--13-december-2026)
+uses the existing exact endpoint rounding to find common integer
+ticks inside every winning interval under the declared assumptions.
+The regression case preserves one controlled Engine series from C30.
+Its synthetic neighbors and radius supply no operator or physical
+evidence. This extension uses no additional upstream implementation.

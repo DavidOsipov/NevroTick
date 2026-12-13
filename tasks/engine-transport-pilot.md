@@ -54686,3 +54686,288 @@ physical holds stand. No current coverage, generated mutation,
 fuzz, sanitizer, installed MSIX, hosted or release qualification
 from this checkpoint. Retain the 90% security-primitive executable
 line and 95% per-critical-file mutation gates. OD-10 remains after V1.
+
+#### C43 original exchanges at comparison — 13 December 2026
+
+**13:56 UTC entry.** C42 finished on signed 17eed3fb, tree
+02371d21, child of 3dd389c7. Verified origin/main and local main,
+clean index and 16 worktrees. The push bypassed two expected
+required checks. Tracked runs 49117845844, 49117846464, 49117846448
+and 49117846516. C42 publication, close and
+adoption manifests matched 9, 13 and 355 entries separately.
+Keep their original separator conventions. No previous local job.
+Carry §7, imported queue, C36, C34 and MD-P4 exclusions, Windows,
+physical, fuzz, signing and OD-10 holds and all consumed budgets.
+No change to W11-W05 OPEN-4 or ordinary MappingUnavailable.
+
+S1.2/S1.3 with S2.1/S2.2, REQ-8/10/14 and CHECK-6/7/8/11/14/19/25/27.
+Reuse unchanged §5 common and P1/P2 procedures and references
+from C30, C35 and C42. Scope and investigation under plan-code-change,
+plan-architecture, plan-threat-model, qa-context-checkpoint,
+qa-subagent-dispatch, qa-environment-preflight, qa-test-planning,
+qa-test-orchestrator, qa-data-flow-analysis and qa-regression-selection.
+Check the original controlled acquisition at the new C42 consumer.
+Fresh c43_truth checks agreement arithmetic and an independent
+counterexample. Fresh c43_transfer checks original producer facts
+and compatibility. Both read only until 14:04 UTC. Coordinator
+owns integration, output and disposition. Use at most one heavy
+job and two light readers, 5 GiB available disk and 1 GiB available
+memory or stricter. No native, guest or live service dispatch.
+Stop by 14:32 UTC, at most two causal repairs and one affected
+repeat per changed input. Preserve failures. Private output
+/home/david_osipov/.local/share/nevrotick/s13-exchange-20261213.fod5zNyL
+
+**C43 design and exit.** Under plan-independent-review, implement-rust,
+implement-rust-contracts with Garde, Chrony, numerical, contract enforcement
+and Rust 1.100 references, security-protocol-inputs, security-build-deployment,
+security-crypto-secrets, security-privacy-logging and dependency-updates.
+The production graph, external trust, wire and persisted types stay unchanged.
+SocratiCode 1.16.2 found history.rs and chart_enclosure.rs from the
+enclosure owner, two skipped files and 75.7% unresolved symbol edges.
+Direct inspection confirmed the geometry, selection and reexports.
+Require the actual comparison owner to distinguish outer overlap from
+a guaranteed Q33 point in every chosen supporter's original interval
+under the supplied terms. Preserve selection, labels, saved q, ordered
+population, error and lifetime behavior. No physical eligibility claim.
+
+For the bounded residual center [a,b] and radius [l,h], compute the
+usual outer interval, and separately the sufficient inner integer range
+[ceil(b−l),floor(a+l)] in Q33 ticks. Reuse exact endpoint rounding,
+account for the large signed integral shift separately. Intersect over
+all and only the original winning labels. Report no confirmation if
+empty or there was no unique witness. An inconclusive inner check
+does not prove disagreement. Keep closed exact touches. Test the
+half tick and signed extremes, true contact and a fractional gap
+with the same outer supporter set, no majority and ambiguous cases.
+At the same consumer use the C30 original loopback triple with
+separately declared radius and distinct synthetic controls on the
+same chart. Require oldest-receipt expiry and a mixed instant refusal.
+No Engine source rerun or fictitious independent operators.
+
+Apply the P1 testing leaves from §5, qa-integration-tests,
+qa-security-boundaries, qa-fault-recovery, qa-positive-paths,
+qa-negative-paths, qa-boundary-edge-cases, qa-state-concurrency-lifecycle,
+qa-model-based-testing and qa-performance-resources. Require the
+existing 30 focused cases including both expanded mandatory observers,
+directed wrong-bound and supporter controls, Clippy and exact frozen
+Core profiles, affected bindings, readers, compiler and service source
+checks. Use qa-failure-triage on failure, qa-independent-review,
+qa-final-qualification, qa-context-checkpoint and qa-pre-commit at
+handoff. No new decoder or producer. Preserve existing P1 conversion
+and check-output structured fuzz obligations, coverage and generated
+mutation gates, OD-22 cadence and incomplete native obligations.
+Use wsl-cleanup for resource inventory and only verified disposable
+NevroTick build caches if needed before compiler gates.
+
+**Implementation entry.** c43_truth derived a quarter-tick gap
+and a true touch. c43_transfer verified C30 payload fca36dba
+against the 863 original files at 25cff187, the effective overrides,
+the three quality cases and four logs. Use one historical series
+only. C30 lacks the current Engine attempt capture set. At 609164 ns
+the oldest declared age is 284485 ns. Use a 74738 ns minimum
+horizon to avoid expiry through another path. c43_plan reviewed
+ca3ffa20 and identified the threshold-subset discriminator and
+uncertainty in arithmetically widened contacts. Confirm a touch only
+if the inner bounds admit it. c43_space independently checks old
+compiler output custody read only through 14:06 UTC. Only the
+coordinator changes the private 17eed3fb projection for now.
+
+**First failures.** The C42 book on the clean materialization
+differs from its earlier verification tree in the seven documented
+handoff files only. The local source and complete index match
+the signed commit. The initial 988223fb product failed focused
+compilation with E0615 at first.interval. Exit 101 with no JUnit
+or test execution. Under qa-failure-triage and rust-compiler-errors,
+used the checked accessor for the batch seed and added the strict
+supporter and signed endpoint controls before the affected replay.
+The 62c55102 patch passed 30 of 30 selected identities. Clippy
+refused five single-character bindings and 102 lines in one test.
+Keep the original lint result. One source round remains. c43_review
+checks this patch read only through 14:12 UTC.
+
+**Resource scope.** 5,986,254,848 bytes free during development.
+c43_space independently inspected the three remaining historical
+coverage support caches, a fully exported service target and five
+12 December compiler library sets. Coordinator will check exact
+receipts, users, locks, files, owners and Git state. Preserve
+all original instrumented exports and all work, source, failures
+and receipts. Losslessly archive generated dependency copies only
+with a checked private restoration before any retirement. Keep
+single-link copies on restore. Leave both Phase/Step compiler sets,
+C30 through C42 and the failed C36 lab untouched.
+
+**Preflight and second correction.** Recovered 679,677,952 bytes
+net on WSL ext4 during the operation. duplicate.py compared all
+1,478 exported files and restored the duplicate target from the
+export, including its three pairs of hard links. Removed only
+the redundant producer target under writer.lock. support.py
+retired 78 generated third-party cache files and compared 3,185
+preserved files. See space-before, space-after and the three
+retirement logs. Three process inspections were inaccessible.
+libraries.zip (7bd84105) contains 32 distinct objects and
+libraries.json for all 155 historical compiler dependency copies.
+Verified original and restored bytes, paths, modes, single-link
+files and timestamps before retirement. Restore those copies
+from the archive before re-reading the five 12 December development
+roots. No original command receipt, source, test output, branch
+or worktree removed.
+
+Use the final source correction on the two test lints, extract the
+anchor assertions and include c43_review's center-range discriminator.
+Check the same identities and use three separate directed cases,
+outer in place of inner, quorum subset and wrong center endpoint.
+One launch each, no additional repair or qualification credit.
+
+**Freeze and integration.** Reviewed 180e50b7, product
+71afd8010b92c84f1ccc731b10a0d0df64539551fea9473ba3e8f5e6e23e5d20.
+C43 review and all four earlier workers completed in fresh context.
+No worker edits. Two source repairs spent. Clippy passed, 30 focused
+identities passed. The subset substitution returned [1,2] without
+support by the third witness. The center reversal returned [1,2]
+instead of [2,2]. Each failed the population observer alone. The
+outer replacement left the inner field unread. Compiler exit 101
+under denied dead code with zero tests, unviable, no mutation
+credit. No further directed launches. At re-entry preserve the
+presence check and substitute outer bounds only for present inner
+intervals. c43_review also flagged inferred tuple bindings under
+architecture §6.3.1. Carry this source convention concern forward.
+
+Coordinator owns the frozen product, S1.3 and shared policy bindings.
+Apply §5 P1 integration, unchanged graph, service source readback
+and C42 QA and staging procedures, including the service adapter
+references and qa-static-checks. Keep the external compiler roles,
+preparation controls and exact profile rosters. No production
+eligibility or release inference. Preserve unmet obligations.
+
+**Core results and custody.** oracle.json is an independent rational
+calculation on C30 fca36dba using the centered normal equations.
+The third admission is a modeled completion plus 2 ns. At 609164 ns
+the raw center in Q33 ticks is −52726296137871705 plus
+54763595586802951/61094698724609375. With a declared radius of
+one tick, two peers at relative centers 0 and −2 have no common
+tick with the original source. Moving the second peer to −1 admits
+the base tick. Relative centers 2 and 3 respectively admit just
+the next tick and no tick. All three win in each outer selection.
+The original peer distance supplies weights only. No accuracy,
+authenticity, current Engine acquisition or operator diversity
+is inferred from this experiment.
+
+On patch 9e4f448e the frozen case.sh final-core run passed formatting,
+GNU graph, compiler and Clippy. check-core.py reconciled ordinary and
+optimized discovery and JUnit independently. Both ran the same 286
+library and 443 integration cases. All 149 documentation tests
+including 127 compile refusals, rustdoc and the Windows MSVC target
+graph, compiler and Clippy passed. See final-core, check-core.log and
+the separate discovery and execution logs. The required coverage
+and mutation campaigns remain open.
+
+c43_bindings independently reconstructed all six input inventories,
+73/34/25 protected inputs and both Core rosters. The three altered
+product inputs are Core provenance, history and the conditioned
+tests. engine-readback.py reconciled the C35 runs of 352 default and
+780 KE tests on each profile plus 102 and 103 documentation tests.
+The 146 Engine files match. Neither the changed verification inputs
+nor Core supply a new Engine execution. Preserve that historical
+scope and use the new candidate for the external compiler roles.
+The first service attempt found no record directory and ran zero
+commands. Created only the missing private record directory and
+started the fresh C graph against unchanged source. See service-b.log,
+service-c.log and the [service record](windows11-integration.md#service-inputs-after-the-inner-overlap-check--13-december-2026).
+
+**Integration and handoff.** Apply §5 plan-code-change,
+qa-context-checkpoint, qa-final-qualification and qa-pre-commit
+to the complete index, including the seven documentation updates.
+Keep the single C43 stop and two spent source repairs. c43_bindings
+completed independent readback of 9e4f448e. All six workers returned
+without writes or outstanding jobs. A fresh read-only reviewer
+c43_record checks the service and hosted evidence against the
+handoff by 14:24 UTC. Coordinator owns reconciliation and staging.
+
+check-hosted.sh monitor3 confirmed all four C42 runs passed on
+17eed3fb. The first observer expected a push event for the default
+analysis run. Its recorded event is dynamic. The first observation
+is preserved in monitor1.json. hosted-job-id.json binds the run ID and
+head commit to the job results and confirms the
+PR41 source job was skipped. No hosted result transfers to C43.
+
+strict-workspace passed. control-summary.log reconciled all 962
+passing identities in twelve selected Python suites, including
+the verification consumers and service journal contract tests.
+The service graph and privilege source receipts matched the
+predicted 1,015 inputs. The local service reader also sees four
+pre-existing ignored cache files, outside the clean candidate.
+For the historical library copies use restore-libraries.py
+(b00ac4e9) with a fresh absolute destination under a private
+parent and libraries.zip in the same directory as the script.
+restore-check.log records 155 distinct restored inodes.
+
+**Compiler consumers.** compile-pair.sh runs the append controls
+and both external contract roles one at a time. Both development
+runs matched all 875 source entries (e38cf76d) and their 300-second
+deadlines. The conditioned caller (c8a1e387) ran four commands in
+32.637 seconds. The adaptive caller (3886b7d1) ran nine in 39.423.
+Each executed its legal consumer and detected unused_must_use on
+the forwarded preparation. The adaptive run also matched five
+expected compiler refusals. See conditioned-read.log and
+prepared-read.log. Neither run grants metric qualification.
+
+The Engine role (8dd5042e) ran 15 commands in 56.269 seconds
+including one successful legal caller and twelve expected compiler
+refusals. See receipt-engine.log and engine/verification.json
+(5c923e00). During preflight for the separate eight metadata-only
+callers, the expected later use still named the C42 selection
+accessor. Preserved preflight-observer.py and required the actual
+guaranteed_overlap_q33 call in the borrow diagnostic before any
+caller dispatch. No product, specimen or budget change.
+
+The Time Domain role (be171a23) ran 83 commands in 162.643
+seconds. Both legal executions passed and all 78 refusals
+matched. See receipt-time-domain.log and time-domain/verification.json
+(b129f883). Both 924-file external roles verified their own
+unchanged inputs, tools, diagnostic codes and primary locations.
+The older campaign roles and altered source maps remained refused.
+Only external compiler contracts passed. Each compiler target
+was retired after readback. Source, dependencies and reports remain.
+
+The two append roles supplied identical 31-file library sets
+(75e5fa2c). On those files end-checks.sh and projection-callers.py
+checked eight external callers under a 48-second total limit.
+Two legal consumers compiled. The six refused calls matched
+three private fields (E0616), one wrong clock (E0308) and two
+borrow conflicts (E0502). The new caller reads the inner bounds
+before appending. Appending before that read failed at the
+actual append. See projection-callers.log and the individual
+caller records. Strict fixture checks passed at bootstrap scope.
+
+**Final review and custody.** c43_record independently matched
+both service inventories and GNU test rosters. Corrected C43-REC-1
+on review. The security run had finished at 13:55:45 UTC. The
+reviewer rechecked the correction and the four final outcomes.
+The coordinator bound the two product job results to the exact
+run and commit, and narrowed the service Windows observation to
+MSVC-target Clippy. All seven reviews are complete. No worker
+writes or pending worker cleanup.
+
+For the 17-path candidate, require finish.sh to materialize the full
+index on the signed parent, check attributes, modes and every blob,
+reconcile the six content inventories and run the pinned history
+and staged scan. Check links.py against the same tree. Require
+evidence.py, adopt.sha256 and stage.sh to retain failures and
+verify the complete patch, index, remote and worktrees before
+adoption. Keep final.tree, final.patch and staged.index. Retire
+only the verified private staging copy after adoption. Retain the
+materialized source, test outputs and original failure records.
+
+**Next condition.** The fixture checks are development evidence.
+S1.3 needs physically supported error terms for every original
+eligible source at a common instant. Preserve the complete saved
+operator population and dissent. S2.1/S2.2 and W11-W05 OPEN-4
+still own clock revision, channel loss and continuous withdrawal
+through the final Core publication. Ordinary admission remains
+MappingUnavailable. No new runtime authority. Keep the unresolved
+type annotations and unviable directed case for the next affected
+source change. No additional C43 repair budget. The 90% security
+primitive line and 95% per-critical-file mutation gates remain
+open, as do the affected fuzz, sanitizer, native, package and
+release obligations. Keep the physical and AES holds, MD-P4
+exclusions and OD-10 post-V1 work under the existing owners.

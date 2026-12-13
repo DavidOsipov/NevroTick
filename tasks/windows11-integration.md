@@ -32765,3 +32765,33 @@ Windows execution remains open. W11-W05 OPEN-4 still owns the
 intended actors, rights and channel-loss ordering through final
 publication. The physical, SDK, integrated metadata reconciliation,
 package, signing and release holds remain unchanged.
+
+#### Service inputs after the inner overlap check — 13 December 2026
+
+[C43](engine-transport-pilot.md#c43-original-exchanges-at-comparison--13-december-2026)
+changed four of the 1,015 service inputs. Core history, conditioned
+tests, Core provenance and scripts/portable-analysis.py yield
+23bd9bd5f7628b571e57860bfa6a2817c76d82b38d1a2743a21be93a761bd0e9.
+The B graph stopped before dispatch because the private output
+directory was missing. After creating it, service-c.sh ran the
+six graph commands in 28.631 seconds and all twelve privilege
+checkpoint commands in 247.394 seconds on the same source.
+Both passed. The receipts overlap-fod5znyl-c-graph.json and
+overlap-fod5znyl-c.json have SHA-256 prefixes d1755b31 and
+27ba513f in s13-exchange-20261213.fod5zNyL.
+
+roster.py matched 245 fixture and 107 platform cases per GNU
+profile. The cross-link reader admitted the new source and
+receipt. cross-read.py matched the saved receipts to their
+originals and the exact inventory. Both destinations were new.
+The copy command warned about portability of its no-clobber
+option. After readback, owned-targets.py and retire-service.py
+retired only the generated target and the two private scratch
+trees after checking their contents. Three processes were
+inaccessible. The original receipts remain available.
+
+This verifies portable behavior and Windows MSVC target checking
+through Clippy. No Windows service executable was linked here.
+Keep W11-W05 OPEN-4 open for service identities, rights and channel
+loss through publication. No installed or native trial ran. The
+physical, SDK, MD-P4, package, signing and release holds stand.

@@ -2054,7 +2054,10 @@ supplies a bounded numerical correction and the
 [fitted mean standard error](s1.2-regression-readiness.md#fitted-phase-uncertainty-at-a-common-instant--13-december-2026)
 at a declared instant. The [C42 comparison](engine-transport-pilot.md#c42-contribution-lifetime-at-selection--13-december-2026)
 checks original cutoffs through a suffix search and compares raw
-intervals using declared delay, dispersion and skew. Bind these
+intervals using declared delay, dispersion and skew. The
+[C43 control](engine-transport-pilot.md#c43-original-exchanges-at-comparison--13-december-2026)
+distinguishes outward rounding from a guaranteed common tick.
+Retain the full winning set even when a subset meets quorum. Bind these
 terms to qualified evidence before live selection. Keep all eligible
 groups in the denominator even if their intervals disagree. Derive
 the cohort and lifetimes from the actual receiver and recheck

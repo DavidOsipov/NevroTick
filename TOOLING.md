@@ -3358,6 +3358,17 @@ in the grouped coverage and baseline inventories.
 - `conditioned_fit::conditioned_agreement_keeps_population` checks
   dissent, ambiguity, crossed charts, duplicate labels and capacity.
 
+The same [agreement cases](tasks/engine-transport-pilot.md#c43-original-exchanges-at-comparison--13-december-2026)
+check the inward intersection separately. The raw anchor case
+replays the exact three-row C30 series as one source. At 609164 ns
+the oldest original cutoff still holds. One nanosecond later that
+source expires even though the numerical projection remains usable.
+Keep the one-tick radius and both comparison peers explicitly
+synthetic. The population case distinguishes a true contact from
+a fractional gap with the same outer witness. Taking only the
+first quorum of supporters or using the lower center at the left
+endpoint must each fail the population case.
+
 In separate isolated copies, checking only the latest cutoff must
 fail the first three cases. Adding the fitted intercept to the raw
 center must fail the third. Compare exact failing identities with
