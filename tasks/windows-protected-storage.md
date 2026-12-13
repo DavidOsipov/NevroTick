@@ -219,6 +219,17 @@ active. Pure name checks are narrower than actual Windows path/token/replace
 observations; skipped upstream tests are not passes. Native execution remains
 held. **Mapping:** ST-T03/05/10/17.
 
+**Planned Windows lock and rollback pair.** Adapt the
+[Rustyfiles locked rename test](https://github.com/gelenmedya/rustyfiles/blob/81aad73861cab034bd60a7909320a1687907e183/crates/rf-app/src/bulk_rename.rs#L634-L651)
+to an authorized replacement in an owned disposable fixture. Give the active
+and staged objects distinct known contents. Hold a real conflicting handle
+across the intended replacement boundary and confirm that this conflict caused
+the refusal. Compare active bytes and revision, staged disposition and an
+unrelated sentinel before cleanup. If cancellation precedes native completion,
+observe that the writer still owns its slot. After confirmed completion and
+handle release, show a fresh authorized replacement succeeds and reopen to
+verify the new bytes. Releasing a lock cannot settle an uncertain journal entry.
+
 **8 November failure-side refinement:** apply the same directory/object authority
 before elevated startup errors, rollback/cleanup logs and crash records write
 anything. The [OS-integration review](../docs/supporting-reviews/windows-os-integration-risk-research.md#3-cve-evidence-with-applicability-dispositions)

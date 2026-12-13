@@ -27,4 +27,14 @@ as well as rate; include intact-but-wrong floor recovery, Fast Startup epochs,
 queued SCM restart during maintenance and wrong-clock/offline helper restoration
 when those owners are in scope. Retain valid neighboring recovery controls.
 
+For restart-sensitive work, hold the initial state constant and move the
+interruption across reservation, effect, settlement and reply. Use a separate
+observer to count effects. Reopen twice and compare durable state, outstanding
+authority, reported status and permitted next action against independent
+expectations. A successful reopen may still leave work blocked. Use the
+[journal cases](../../../../tasks/development-backlog.md#compare-journal-outcomes-after-restart)
+or the [Windows lock pair](../../../../tasks/windows-protected-storage.md#st-w03-constrain-directory-authority-before-destructive-effects)
+when that boundary is reached. Record the actual fault point and distinguish
+model, process termination and physical power-loss evidence.
+
 Include normal-operation/recovery success controls. Observe bounded retries, failure state/status, actual resources before teardown. Use [Windows evidence](../references/windows-evidence.md)/selected CHECK cases; classify harness/reset failures separately.

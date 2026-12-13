@@ -66,6 +66,30 @@ expose substitution after attestation. It cannot repair an already compromised
 source review, build execution or release authority. Existing installed-product
 and helper/IPC authorization remain separate from a broad Store signer class.
 
+### Check what the release job actually produced
+
+Two Windows release jobs illustrate how to read the evidence.
+[Arke v0.12.3](https://github.com/Koimsurai/Arke/actions/runs/48498808328/job/148999267394)
+ran an artifact attestation step. [Rustyfiles v1.2.1](https://github.com/gelenmedya/rustyfiles/actions/runs/48986581655/job/150677832707)
+published successfully while the binary and installer signing steps were
+skipped. Neither job conclusion establishes a Windows publisher signature.
+
+For W11-W10/S6.4, give the reviewer or checker a complete matching record
+without optional attestation. It should satisfy this evidence check. Then
+change one fact per case while keeping the overall job successful.
+
+| Evidence presented | Expected decision |
+| --- | --- |
+| A required signing step was skipped and the required signature has no independent evidence | Withhold approval and identify the missing signer or file. |
+| A successful test used a PR merge commit instead of the approved source | Keep its actual scope. Require matching evidence or an admitted reuse decision for the candidate. |
+| The package name matches but its digest belongs to an earlier build | Stop at the mismatched stage, even with a valid attestation for the other bytes. |
+
+Record the source and run attempt, actual step dispositions and the digest
+and length at each relevant stage. Account for intended changes during signing
+and packaging. Recheck the distributed bytes independently. These examples
+exercise existing [release controls](../release-policy.md). They select no
+provider or workflow and leave enhanced provenance optional.
+
 ## 3. Optional GitHub provenance approach
 
 If later selected for implementation, attest the exact candidate outputs and a

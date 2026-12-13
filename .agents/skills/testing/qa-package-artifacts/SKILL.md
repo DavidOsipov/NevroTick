@@ -47,6 +47,14 @@ required inner signatures again on the actual distributed package. Missing
 signing capability under the declared profile is open work/release blocked, not N/A; signature presence
 alone proves no runtime enforcement. Reuse existing CHECK-18/23/26 and receipt.
 
+When a release decision consumes CI evidence, inspect the actual run attempt,
+source revision, required step outcomes and final artifact identities. Exercise
+[matching and mismatched records](../../../../docs/plans/release-provenance.md#check-what-the-release-job-actually-produced)
+at that decision. A green job cannot supply a skipped required check. Keep
+optional provenance optional. For a staged update, trace the verified object
+through the [actual OS read](../../../../tasks/development-backlog.md#verify-the-package-handoff)
+and report any gap between handle retention and what Windows consumed.
+
 Apply [the interim self-signed MSI procedure](../../../../docs/windows-time-signing-guide.md#71-interim-self-signed-msi-profile)
 only under its declared owner-approved profile. Verify expected-key integrity in
 the recorded controlled context, then retain the unchanged clean-machine chain

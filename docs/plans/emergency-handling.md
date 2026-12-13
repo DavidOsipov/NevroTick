@@ -216,6 +216,31 @@ attempt. Until those issuers, finite allocations and positive consumer controls
 exist, this map is **source preparation only**. It closes no ER-W01 product or
 native exit and does not reorder development §7.
 
+### 2.3 Rehearse recovery before connecting the Windows adapter
+
+For ER-W01–04, adapt the separation in
+[Rustyfiles' shell recovery model](https://github.com/gelenmedya/rustyfiles/blob/81aad73861cab034bd60a7909320a1687907e183/crates/rf-shellguard/src/machine.rs#L1-L28)
+and its [clock discontinuity tests](https://github.com/gelenmedya/rustyfiles/blob/81aad73861cab034bd60a7909320a1687907e183/crates/rf-shellguard/src/machine_tests.rs#L709-L772).
+Keep the decision at the existing owner. Given prior state, a typed observation
+and the owner's time evidence, compute the next state and any permitted action
+without doing I/O. Feed the executor's actual result back as a separate event.
+An action request cannot clear an incident. The executor rechecks current
+authority and time immediately before acting.
+
+Exercise the same bounded sequence with a timely reply, a late reply from a
+replaced instance and no reply. Move wall time both ways independently of
+elapsed time and include suspend/resume. Check the decision, actual effect
+count, remaining budget and current GUI state separately. A stale completion
+cannot settle a successor's work. A restart cannot grant a fresh allowance.
+Use barriers and controlled clocks in fixtures. Production time stays with
+the owner.
+
+For a stalled or lost component, the surviving observer distinguishes
+loss of contact from confirmed exit. Test a late completion after cancellation
+and a confirmed exit followed by authorized recovery. Keep capacity and
+ownership until completion or qualified recovery. Reuse the existing
+service, Broker and lifecycle roles without adding a watchdog process.
+
 ## 3. Work packets in existing owners
 
 These priorities are dependency gates for the affected capability, not a change
@@ -272,6 +297,13 @@ covers a returned uncertain outcome append after a known result. Readback of the
 exact existing record and a fresh barrier on the held file can confirm
 historical settlement. The owner uses the original charge and slot, with no
 additional append or actuator call. Unknown effects remain fenced.
+
+Use [the paired restart cases](../../tasks/development-backlog.md#compare-journal-outcomes-after-restart)
+to carry that distinction through required recording and the next admitted
+GUI connection. [Rustyfiles' interrupted copy test](https://github.com/gelenmedya/rustyfiles/blob/81aad73861cab034bd60a7909320a1687907e183/crates/rf-win/src/fastcopy.rs#L1525-L1574)
+checks the recovered contents after losing progress records. The transferable
+lesson is to inspect the real result. A relative clock correction cannot be
+resumed like a file copy.
 
 **Exit:** recoverable storage/authority restoration permits useful reconciliation
 and a subsequent allowed operation; exact replay never repeats a relative effect.
@@ -405,11 +437,11 @@ its dependent takeover/live-apply claim; record the precise gap and next
 discriminating observation. Stop a feasibility pass at its admitted budget or
 unsupported required operation; reenter only with changed evidence or method.
 
-Preserve the latest [S3.3 continuation](../../tasks/development-backlog.md#pr41-follow-up-verification-checkpoint--3-december-2026):
-exact journal parent/worker accounting in the existing fixture metric reader
-precedes journal subject/campaign selection. This plan neither reorders that
-child or Core/Engine work nor lifts Windows, fuzz, storage or UI holds. Formal
-work retains the post-V1 deferral. No numeric profile or dependency is selected.
+Follow the [S3.3 continuation](../../tasks/development-backlog.md#emergency-handling-follow-through--3-december-2026)
+and [same-owner confirmation record](../../tasks/development-backlog.md#same-owner-uncertain-outcome-confirmation--11-december-2026).
+Parent/worker accounting already exists. Recheck compiler and metric admission
+for the actual candidate. Development §7, Windows, fuzz, storage and UI holds
+and the post-V1 formal deferral remain in force.
 
 For each ER-W item, the original task records contract/source status, reached
 producer and consumers, reused evidence, actual environment/cut points, useful

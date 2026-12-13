@@ -78,6 +78,27 @@ Attestations, independent rebuilds and a public proof bundle add no P6/P7
 activation or release-blocking requirement. Required custody, SBOM/licence,
 package integrity and installed-product checks above keep their existing scope.
 
+## Verify the package handoff
+
+**Planned · W11-W10/W11-W05, S6.4, CHECK-18/23/26.** When an admitted local
+candidate and native route exist, use the [release evidence controls](../docs/plans/release-provenance.md#check-what-the-release-job-actually-produced)
+and [architecture §19.8.4](../docs/windows-time-architecture.md#1984-final-byte-custody-installation-and-surviving-recovery).
+Adapt [Arke's held-file test](https://github.com/Koimsurai/Arke/blob/b7254b96c246b9927871c9611f3a24505cf2d61f/crates/app/src/update.rs#L2365-L2396)
+to the actual Windows package reader.
+
+- On owned test artifacts, pause between helper verification and the OS read.
+  Observe that the approved package remains readable and competing replacement
+  cannot change the admitted object. Resume and independently match the
+  consumed bytes to the authorized post-signing digest and length.
+- If the OS reopens by path, establish continuity at that read. Keep the
+  result open if only the helper handle was observed. Pair a successful
+  deployment with a changed candidate refused before deployment and verify
+  the previous installed identity remains intact on refusal.
+- Record the installed identity, actual completion, release of staging
+  resources and authorized cleanup. Keep local mechanics, public trust and
+  surviving recovery evidence separate. The existing signing and native
+  prerequisites still apply.
+
 ## Emergency handling follow-through — 3 December 2026
 
 **Required future work; implementation/qualification open.** The
@@ -1850,7 +1871,7 @@ unchanged Git state. No Windows drive was modified.
 | Work reference | Existing owner and next bounded obligation |
 | --- | --- |
 | ER-W01 — Emergency reporting | W11-W08/W09, P5/S5.3 and actual decision owners: freeze event-to-incident/GUI/native dispositions, finite retention/loss and startup-failure observation; join real producers with healthy/fault controls. |
-| ER-W02 — Mandatory journal recovery | S3.3/ST-W03: useful reconciliation, lawful bounded retirement and preserved uncertainty; recoverable restoration must permit subsequent authorized work. Retain the latest metric-reader prerequisite. |
+| ER-W02 — Mandatory journal recovery | S3.3/ST-W03 own useful reconciliation, lawful bounded retirement and preserved uncertainty. Compare [restart outcomes](#compare-journal-outcomes-after-restart) and retain candidate-specific metric admission. |
 | ER-W03 — Active-rate cleanup | S3.3/S4 and Windows clock/runtime: actual crash/hang/suspend cleanup, current-owner checks, native completion and truthful residual-rate uncertainty; SCM restart delay supplies no lease. |
 | ER-W04 — Component and W32Time recovery | W11-W05/W10 and lifecycle/package: missing/damaged/incompatible/load-refused components, failed helper/successor, surviving independent invocation, repeated interruption and authorized prior-state restoration. |
 | ER-W05 — Cold-start/NTS recovery | S2.3/Engine, CRYPTO-04/OPEN-8 and TA/RGT-C01: strict protected restoration, original-age/cookie accounting and useful qualified recovery without weaker trust or renewed authority. |
@@ -1868,9 +1889,29 @@ proves recovery or that the user saw the information.
 Required emergency reporting is included in existing V1/P5 work; the broad
 rich-toast deferral no longer excludes it. Unrelated richer features, UI-M0 D1–D3
 triggers and all execution holds remain. [Development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
-and the [latest S3.3 checkpoint](#pr41-follow-up-verification-checkpoint--3-december-2026)
+and the [S3.3 continuation](#emergency-handling-follow-through--3-december-2026)
 still govern the next executable child. This entry records no runtime test,
 native completion or newly authorized service/clock operation.
+
+### Compare journal outcomes after restart
+
+**Planned · ER-W01/02, S3.3/ST-W03 with W11-W08/W09 and P5.** Reuse the
+[existing journal fixtures](../docs/clock-journal-recovery.md) and extend
+only missing observations through the [recovery model](../docs/plans/emergency-handling.md#23-rehearse-recovery-before-connecting-the-windows-adapter).
+Start each branch with the same settled operation A. Vary only the record
+for B, reopen twice and observe effects independently of journal replies.
+
+| Durable state for B | Required recovery and reporting |
+| --- | --- |
+| Complete reservation, no outcome | Retain the charge and block further effects whether B took effect or not. A can replay as history only. Report unresolved B even if the journal opened successfully. |
+| Malformed partial reservation or outcome | Reject the file and preserve its bytes. No prefix salvage, truncation, reset or correction. Report unavailable mandatory state without guessing the effect. |
+| Complete known outcome, reply lost | After full validation and a fresh durability barrier, return B's historical result on exact replay without another effect or charge. Require fresh authority and remaining capacity for new work. |
+
+Compare stored bytes, admitted charges, effect counts and the required log
+disposition before teardown. With no observer at interruption, check the next
+authenticated GUI connection and native notice disposition. A delayed A result
+must not clear B. Pair the blocked case with confirmed recovery and a newly
+authorized operation. Keep fixture, Windows and physical power-loss claims separate.
 
 ## Joint production decisions — 28 November 2026
 
@@ -3262,6 +3303,30 @@ the archived React tooling until its recorded dependency findings are resolved.
   existing triggers, including field-associated errors and actual focus/UIA.
   Use the [AVIF manifest](../docs/NevroTick-AVIF-kit-v1/manifest.json) and preserve
   proprietary brand and third-party notices separately from the code licence.
+
+#### Follow a check across reconnect
+
+**Planned · S5.1–S5.4, CHECK-14/17/21/22/25.** At D2, first establish
+read-only Status from the secured snapshot. Once command handling is admitted,
+drive **Sync now** through the built UI with controlled peers that meet
+the active agreement policy. Use the
+[P5 journey](../docs/plans/development-plan.md#follow-one-operation-through-windows-and-back-to-status)
+and observe the service independently.
+
+1. Hold a check in progress, repeat the action and confirm coalescing. Let a
+   healthy check finish without a correction. Independently confirm that
+   acquisition ran and no correction occurred. Check the displayed result
+   and unchanged last-applied state.
+2. Repeat with a delayed reply. Close and reopen the UI while the service
+   continues. Deliver an old-generation result after the newer snapshot.
+   If the new snapshot says Blocked, Status must remain Blocked. The old
+   result may appear only in history. Verify no duplicate work. Use only
+   approved correlation fields. A connection request ID cannot identify an
+   operation across reconnects.
+3. At S5.3, compare the bounded, redacted Recent events view with the current
+   snapshot. Exercise a history gap. Preserve current truth even when no event
+   is retained. At S5.4 check focus, keyboard and accessible status through the
+   same journey under D1/D3. Record actual resources before teardown.
 
 These are later production observations under existing CHECK/AC cases; they add
 no UI-M0 implementation or qualification requirement.

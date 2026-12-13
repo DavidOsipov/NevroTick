@@ -1306,6 +1306,23 @@ assistive technology or production state evidence.
 Localization checks cover the adopted English UI, locale-sensitive presentation
 and expansion fixtures; they do not add an unapproved translation/locale scope.
 
+#### Follow one operation through Windows and back to Status
+
+At P5, pair a user action with an independent observation of its result.
+[Arke's live Delete and Undo test](https://github.com/Koimsurai/Arke/blob/b7254b96c246b9927871c9611f3a24505cf2d61f/crates/app/src/tests/live_recycle.rs#L65-L155)
+drives the UI and checks both the Windows Recycle Bin and the restored contents.
+Use that method for [one NevroTick journey](../../tasks/development-backlog.md#follow-a-check-across-reconnect)
+after the relevant D2 entry. Use the service's actual decision and an
+independent observation of any claimed effect to check what the user sees.
+Keep UI-M0 on sample data.
+
+Borrow the distinction between [work in progress and its history](https://github.com/Koimsurai/Arke/blob/b7254b96c246b9927871c9611f3a24505cf2d61f/crates/app/src/op_center.rs#L1-L6)
+in the existing Status and Diagnostics views. Current status comes from the
+authenticated snapshot. Recent events can explain an earlier result or show
+a gap. A completed check alone cannot advance the last applied correction.
+Use [W11-W08](../../tasks/windows11-integration.md#43511-production-event-logger-plan--17-november-2026)
+for bounded redacted history. This adds no new store, control surface or retry.
+
 ### P6 — complete installation, hardening and release artifacts
 
 Apply [the package-metadata contract](windows-package-metadata.md) under OD-05
@@ -1369,6 +1386,11 @@ custody and independent consumer no-effect evidence. The
 owns the padding procedure; the later [all-signable inventory requirement](../windows-time-signing-guide.md#41-required-signatures-for-the-shipped-inventory)
 requires per-file signatures in addition to package trust. These are planned CHECK-18/23/26 refinements, with CHECK-25
 for reached consumers and CHECK-27 for native verifier work; current holds remain.
+
+At the W11-W10/S6.4 review, exercise the
+[release evidence controls](release-provenance.md#check-what-the-release-job-actually-produced)
+and [staged package handoff](../../tasks/development-backlog.md#verify-the-package-handoff).
+Keep optional attestations separate from required signatures and final-byte checks.
 
 Deliver the owner-selected complete hardened MSIX containing UI, engine, broker,
 helper and all required payloads. Follow the [MSIX plan](windows-msix-store.md#7-bounded-continuation-and-existing-acceptance-owners)
