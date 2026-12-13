@@ -197,12 +197,22 @@ and [strict reader](scripts/check-strict.py) aligned with the callers of
 The [product verifier](scripts/verify.py) requires all seven names under
 `nevrotick-engine::series` in both discovery and successful JUnit execution.
 This applies to ordinary and optimized runs for both the default and KE profiles.
-The same four profile and optimization combinations require the seven
+The same four profile and optimization combinations require the eight
 library cases in `ENGINE_UDP_TIMING_CASES`. They cover both pre-send
 cutoffs, raw receive expiry, guarded processing, contended publication
-and the immediate and serial final deadlines. The independent test
+and the immediate and serial final deadlines. The serial driver case
+requires the latest Control observation to survive two policy lock
+releases on one reply. The independent test
 roster substitutes each identity and both send checks together while
 preserving the count in discovery and JUnit.
+
+For event-resource publication run
+`python3 -I -X dev -Werror -B .github/security/check_event_tests.py`.
+The [hosted selector](.github/security/check_event_tests.py) requires
+both named link scratch cleanup cases. It compares discovery, starts
+and successes by qualified name. Each discovered test must pass once.
+Missing, skipped, duplicated or substituted cases and early suite
+exits fail the job.
 
 The serialization rule leaves other invocations and external processes independent.
 An occupied port still fails the run. The new parent diagnostic identifies
@@ -3214,6 +3224,20 @@ integer exit zero and explicit null failure, before either role compiles.
 Keep private mounts and raw reports out of these command records.
 A reconciliation attempt disqualifies this handoff even if it succeeds.
 
+The process runner must observe EOF and reap the child before the
+wall deadline. Reaching the cutoff during cleanup also fails the lane.
+Retain any confirmed child exit alongside a read or cleanup failure.
+On generation exits 3 and 4 preserve the original publication outcome
+and reconcile the existing tree without compiling. A read failure on
+exit zero also stops the build.
+
+Check the generation prediction before generation and the applicable
+role prediction between the first metadata check and that role's
+compilation. Require one exact command per prediction, integer exit
+zero and explicit null failure. These rows have no separate dispatch
+vector. This checks recorded execution order and outcome. It does
+not recompute prediction output.
+
 Keep a single entry for each of `rc/ui.rc` and `rc/observe.rc` in the
 generation inventory. Each role's `rc_sha256` must equal its own entry.
 Retain the original receipt pin independently. Internal agreement alone
@@ -3223,6 +3247,15 @@ Guarded staging matches each claimed RC hash to the ordinary handoff.
 The standalone archive has no generation inventory and can check only
 the RC hash format. Preserve the independently pinned ordinary export
 for source reconciliation, including for map-only receipts.
+
+For a guarded UI and service pair, require the full schema 3 product
+path set for both the default and KE profiles. The selected checkout
+supplies the roster. The independently pinned exports supply the
+digests. Match every shared digest before admitting service images.
+The service may add private paths. Require each UI checker inventory
+to match the configured checker names and corresponding source
+digests. Only the guarded UI may supply the two entry sources omitted
+by an older ordinary export. Use a matching reader for older rosters.
 
 For each UI and Observe version resource, retain all five tool records
 with their configured SHA-256 digests. The reader treats each absolute

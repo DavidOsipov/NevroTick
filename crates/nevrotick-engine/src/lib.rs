@@ -1298,6 +1298,9 @@ enum Phase {
 
 /// Exclusive runtime owner; no rearm or socket-cloning API.
 struct LiveSlot {
+    /// Bounded test observations for one charged serial reply only.
+    #[cfg(test)]
+    test_serial_reads: Option<source_policy::observations::SerialReads>,
     /// Invocation-local causal notification; absent from every production build.
     #[cfg(test)]
     test_final_guard_observer: Option<series::TestFinalGuardObserver>,
@@ -1352,6 +1355,8 @@ impl LiveSlot {
         Ok(Self {
             #[cfg(test)]
             test_final_guard_observer: None,
+            #[cfg(test)]
+            test_serial_reads: None,
             policy: source_policy::LivePolicy::from_mode(value.source_policy),
             socket,
             peer: value.peer,

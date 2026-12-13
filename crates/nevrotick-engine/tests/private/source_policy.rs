@@ -1433,7 +1433,7 @@ async fn processing_entry_case(
             fixture.slots[0].socket.recv_from(&mut bytes).await
         })
         .await??;
-    let selected =
+    let selected: crate::NativeReadOutcome =
         crate::classify_read_result(NativeDatagramPlatform::current(), Ok((length, source)));
     assert!(crate::charge_selected_datagram(
         &mut fixture.slots[0],
@@ -1465,7 +1465,7 @@ async fn processing_entry_case(
         }
     };
     if serial {
-        let staged =
+        let staged: Result<StagedReply, Rejection> =
             crate::stage_observed_reply(&mut fixture.slots[0], &datagram, limits, fixture.deadline);
         assert!(staged.is_ok());
         let (current, retained): (Control, Option<StagedReply>) =
@@ -5080,6 +5080,208 @@ async fn deny_reversal_case(reversal: ProcessingReversal) -> Check<()> {
         (1, 1)
     );
     healthy_deny_after_reversal(&mut fixture, &packet).await
+}
+
+/// Final attempt after two actual busy policy transactions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SerialRetry {
+    /// Below the latest Control reading but above the first.
+    Reversed,
+    /// Exactly the most recent Control reading.
+    Equal,
+    /// Later than both busy attempts and before the cutoff.
+    Later,
+    /// Exactly the original request deadline.
+    Deadline,
+    /// Withdraw while the second busy attempt is still waiting.
+    Stop,
+}
+
+/// Select a complete correlated DENY on the pending socket, leaving charging to the driver.
+/// The enclosing case bounds both real loopback operations.
+/// # Errors
+/// Preserve native send and receive failures.
+/// # Panics
+/// Refuse a partial datagram or unexpected peer before modeling any clock.
+async fn select_serial_deny(
+    fixture: &IoFixture,
+    packet: &[u8; RECEIVE_BYTES],
+) -> Check<([u8; RECEIVE_BYTES], crate::NativeReadOutcome, SoftwareClock)> {
+    let mut deny: [u8; PACKET_BYTES] = [0; PACKET_BYTES];
+    deny[0] = 0x24;
+    deny[12..16].copy_from_slice(&DENY.to_be_bytes());
+    deny[24..32].copy_from_slice(&packet[40..48]);
+    let mut bytes: [u8; RECEIVE_BYTES] = [0; RECEIVE_BYTES];
+    let slot: &LiveSlot = &fixture.slots[0];
+    assert_eq!(
+        fixture.peers[0].send_to(&deny, slot.local).await?,
+        PACKET_BYTES
+    );
+    let (length, source): (usize, SocketAddr) = slot.socket.recv_from(&mut bytes).await?;
+    let read: SoftwareClock = SoftwareClock::capture();
+    assert_eq!((length, source), (PACKET_BYTES, slot.peer));
+    assert!(bytes[..length] == deny);
+    let selected: crate::NativeReadOutcome =
+        crate::classify_read_result(NativeDatagramPlatform::current(), Ok((length, source)));
+    Ok((bytes, selected, read))
+}
+
+/// Make the actual driver encounter two separate releases. Poll only while
+/// holding a real policy transaction, and release it before any await.
+/// # Errors
+/// Preserve lock, frame, socket, clock-range and owner observation failures.
+/// # Panics
+/// Fail on a missing wait, wrong attempt count or wrong final Control state.
+async fn contend_serial_deny(
+    fixture: &mut IoFixture,
+    packet: &[u8; RECEIVE_BYTES],
+    case: SerialRetry,
+) -> Check<()> {
+    use std::{
+        future::Future,
+        task::{Context, Waker},
+    };
+
+    let (bytes, selected, read): ([u8; RECEIVE_BYTES], crate::NativeReadOutcome, SoftwareClock) =
+        select_serial_deny(fixture, packet).await?;
+    let at = |ns: u64| -> Result<Instant, &'static str> {
+        read.mono_after
+            .checked_add(Duration::from_nanos(ns))
+            .ok_or("serial clock range")
+    };
+    let last: Instant = match case {
+        SerialRetry::Reversed => at(2)?,
+        SerialRetry::Equal => at(3)?,
+        SerialRetry::Later => at(4)?,
+        SerialRetry::Deadline | SerialRetry::Stop => fixture.deadline,
+    };
+    let count: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    assert!(at(5)? < fixture.deadline);
+    fixture.slots[0].test_serial_reads = Some(observations::SerialReads {
+        entry: read.mono_after,
+        control: [at(1)?, at(3)?, last],
+        policy: at(5)?,
+        count: Arc::clone(&count),
+    });
+    let stop: bool = case == SerialRetry::Stop;
+    let state: Control = {
+        let mut driver = std::pin::pin!(crate::series::test_drive_serial_read(
+            &mut fixture.slots[0],
+            &mut fixture.control,
+            selected,
+            read,
+            &bytes,
+            fixture.deadline,
+        ));
+        for attempt in [1_usize, 2] {
+            fixture_while_locked(&fixture.binding, || {
+                let mut context: Context<'_> = Context::from_waker(Waker::noop());
+                // The release branch yields once before the next guarded attempt.
+                for _ in 0..2 {
+                    assert!(driver.as_mut().poll(&mut context).is_pending());
+                    if count.load(Ordering::Relaxed) == attempt {
+                        break;
+                    }
+                }
+                assert_eq!(count.load(Ordering::Relaxed), attempt);
+                if stop && attempt == 2 {
+                    let previous: Control = fixture.control_owner.send_replace(Control {
+                        stop: true,
+                        epoch: 0,
+                    });
+                    assert!(!previous.stop && previous.epoch == 0);
+                }
+            })?;
+        }
+        driver.await?
+    };
+    assert_eq!((state.stop, state.epoch), (stop, 0));
+    assert_eq!(count.load(Ordering::Relaxed), if stop { 2 } else { 3 });
+    fixture.slots[0].test_serial_reads = None;
+    Ok(())
+}
+
+/// Compare refusal, expiry, withdrawal and healthy publication on the original request.
+/// # Errors
+/// Propagate native, script, custody and observation failures.
+/// # Panics
+/// Fail on an early restriction, missing rejection, duplicate charge or lost successor.
+async fn serial_retry_case(case: SerialRetry) -> Check<()> {
+    let mut fixture: IoFixture = io_fixture()?;
+    let packet: [u8; RECEIVE_BYTES] = query(&mut fixture).await?;
+    let before: [RecordFacts; 2] = facts(&fixture.binding)?;
+    contend_serial_deny(&mut fixture, &packet, case).await?;
+    let slot: &LiveSlot = &fixture.slots[0];
+    assert_eq!(slot.send_attempts, 1);
+    let expected: Option<Status> = match case {
+        SerialRetry::Reversed => None,
+        SerialRetry::Deadline => Some(Status::Timeout),
+        SerialRetry::Stop => Some(Status::Stopped),
+        SerialRetry::Equal | SerialRetry::Later => Some(Status::Control),
+    };
+    assert_eq!(
+        slot.terminal().map(TerminalOutcome::status),
+        expected,
+        "{case:?}"
+    );
+    if expected != Some(Status::Control) {
+        assert_eq!((slot.received, slot.rejected), (1, 1));
+        assert_eq!(facts(&fixture.binding)?, before);
+        if case != SerialRetry::Reversed {
+            return Ok(());
+        }
+        assert!(matches!(slot.phase, Phase::Pending(_)));
+        let (bytes, selected, read): (
+            [u8; RECEIVE_BYTES],
+            crate::NativeReadOutcome,
+            SoftwareClock,
+        ) = select_serial_deny(&fixture, &packet).await?;
+        let current: Control = crate::series::test_drive_serial_read(
+            &mut fixture.slots[0],
+            &mut fixture.control,
+            selected,
+            read,
+            &bytes,
+            fixture.deadline,
+        )
+        .await?;
+        assert!(!current.stop && current.epoch == 0);
+    }
+    let slot: &LiveSlot = &fixture.slots[0];
+    assert!(matches!(
+        slot.terminal(),
+        Some(TerminalOutcome::Control { code: DENY })
+    ));
+    let charges: (u16, u16) = if case == SerialRetry::Reversed {
+        (2, 1)
+    } else {
+        (1, 0)
+    };
+    assert_eq!((slot.received, slot.rejected), charges);
+    assert_eq!(slot.send_attempts, 1);
+    assert!(facts(&fixture.binding)?.iter().all(|record| record.2));
+    Ok(())
+}
+
+/// The serial transfer must carry +3 ns across the second real policy wait.
+/// # Errors
+/// Preserve runtime, bounded loopback, policy and driver failures.
+/// # Panics
+/// Reject loss of the most recent Control reading or the original request.
+#[test]
+fn managed_serial_retry_transfers_latest_control_across_two_releases() -> Check<()> {
+    runtime()?.block_on(async {
+        for case in [
+            SerialRetry::Equal,
+            SerialRetry::Later,
+            SerialRetry::Deadline,
+            SerialRetry::Stop,
+            SerialRetry::Reversed,
+        ] {
+            tokio::time::timeout(Duration::from_secs(2), serial_retry_case(case)).await??;
+        }
+        Ok(())
+    })
 }
 
 /// Submit a fresh datagram for the pending request and check both policy records.

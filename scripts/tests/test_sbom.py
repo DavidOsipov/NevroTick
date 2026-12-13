@@ -331,6 +331,7 @@ class ActiveTreeProjectionControls(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
 
+        revision_fault: str | None = None
         contaminated: bool = False
 
         def run(command: list[str], **_kwargs: object) -> dict[str, object]:
@@ -338,6 +339,10 @@ class ActiveTreeProjectionControls(unittest.TestCase):
             if command[:2] == ["git", "ls-files"]:
                 output: str = "\0".join(inputs)
             elif command[:2] == ["git", "show"]:
+                if revision_fault == "unavailable":
+                    return {"exit_code": 128, "output": "", "failure": None}
+                if revision_fault == "read":
+                    return {"exit_code": -9, "output": "", "failure": "stdout read failed"}
                 output = "0" * 40 + " 0"
             else:
                 args: list[str] = command[command.index("--") + 1:]
@@ -374,6 +379,20 @@ class ActiveTreeProjectionControls(unittest.TestCase):
             runtime_path: Path = healthy / "diagnostics/tree" / (report_name + ".normal.tree")
             self.assertEqual(runtime_path.read_text(encoding="utf-8"), runtime_tree.strip())
 
+            revision_fault = "read"
+            lost: Path = area / "lost"
+            with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Git revision observation failed"):
+                SBOM.generate(root, lost, ["fixture-extra"], True)
+            self.assertFalse(lost.exists())
+
+            revision_fault = "unavailable"
+            absent: Path = area / "absent"
+            SBOM.generate(root, absent, ["fixture-extra"], True)
+            receipt: dict[str, Any] = json.loads((absent / "sbom-inputs.json").read_bytes())
+            self.assertIsNone(receipt["source_commit"])
+            self.assertEqual(receipt["source_date_epoch"], 0)
+
+            revision_fault = None
             contaminated = True
             refused: Path = area / "refused"
             with self.assertRaisesRegex(SBOM.ENV.Incomplete, "Runtime Cargo tree contains a proc-macro"):

@@ -91,6 +91,14 @@ def ui_build_inputs(report: dict[str, Any]) -> UiBuildInputs:
             or not all(type(pin) is str and re.fullmatch(r"[0-9a-f]{64}", pin)
                        for pin in source.values())):
         raise ValueError("UI build receipt lacks the frozen source map.")
+    # Both admitted Windows profiles use the schema-3 UI and native input checkers.
+    # Require their original bytes to agree with this receipt, even after relocation.
+    checkers: object = report.get("checker_sha256")
+    required_checkers: set[str] = set((*verify.CHECKER_FILES, *verify.UI_TEXT_CHECKER_FILES,
+                                       *verify.UI_NATIVE_INPUT_CHECKER_FILES))
+    if (type(checkers) is not dict or checkers.keys() != required_checkers
+            or any(name not in source or checkers[name] != source[name] for name in required_checkers)):
+        raise ValueError("UI build checker inventory differs from the frozen source map.")
     verify.check_version_tool_receipt(report, "ui")
     rc_sha256: dict[str, str] = {"ui": verify.version_source_sha256(report, "ui")}
     if "observe_versioninfo" in report:

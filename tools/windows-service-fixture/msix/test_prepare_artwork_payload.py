@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 
 import check_artwork_pri as pri_reader
 import prepare_artwork_payload as producer
-from test_prepare_payload import check_stager_exits, write_guarded_role_export
+from test_prepare_payload import check_stager_exits, shared_product_fixture, write_guarded_role_export
 from windows_pe import pe_image_declarations
 
 sys.path.insert(0, str(producer.stage.ROOT / "scripts/tests"))
@@ -38,15 +38,11 @@ PROPERTIES: bytes = (
     '  <trustedlaunch:TrustedLaunch>true</trustedlaunch:TrustedLaunch>\n'
     '</Properties>\n'
 ).encode("utf-8")
-SHARED_GUI_BUILD_SOURCES: dict[str, str] = {
-    name: sha256(name.encode("ascii")).hexdigest() for name in (
-        "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml",
-        "policy/ui-m0-dependencies.json", "crates/nevrotick-ui/Cargo.toml",
-        "crates/nevrotick-ui/src/native_tray.rs", "crates/nevrotick-ui/startup/cpu_entry.c",
-    )
-}
-GUARDED_ROLE_SOURCES: dict[str, str] = {
-    **SHARED_GUI_BUILD_SOURCES, "crates/nevrotick-ui/startup/cpu_entry_control.c": "7" * 64,
+GUARDED_ROLE_SOURCES: dict[str, str] = shared_product_fixture()
+GUI_CHECKERS: dict[str, str] = {
+    name: GUARDED_ROLE_SOURCES[name]
+    for name in (*producer.verify.CHECKER_FILES, *producer.verify.UI_TEXT_CHECKER_FILES,
+                 *producer.verify.UI_NATIVE_INPUT_CHECKER_FILES)
 }
 
 
@@ -81,7 +77,15 @@ def ui_version_lanes() -> list[dict[str, object]]:
         ], "exit_code": 0, "failure": None}
         for action in ("generate", "check")
     ]
-    return metadata + [
+    prediction: dict[str, object] = {
+        "lane": "windows-metadata-expectation", "exit_code": 0, "failure": None,
+        "command": ["python3", "-I", "-B", "scripts/windows_versioninfo_expectation.py", "generation"],
+    }
+    ui_prediction: dict[str, object] = {
+        "lane": "ui-versioninfo-expectation", "exit_code": 0, "failure": None,
+        "command": ["python3", "-I", "-B", "scripts/windows_versioninfo_expectation.py", "ui"],
+    }
+    return [prediction, *metadata, ui_prediction] + [
         {"lane": lane, "command": command, "sandbox_command": ["/fixture/runner", "--", *command],
          "exit_code": 0, "failure": None}
         for lane, command in commands
@@ -732,8 +736,12 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             "scripts/windows_pe.py": "8" * 64,
             "metadata/product.toml": "9" * 64,
         }
+        # Older ordinary receipts can omit the control added by the guarded build.
+        ordinary_sources: dict[str, str] = {**GUARDED_ROLE_SOURCES, **ui_only_inputs}
+        del ordinary_sources["crates/nevrotick-ui/startup/cpu_entry_control.c"]
         ordinary_receipt: bytes = json.dumps({
-            "source_sha256": {**SHARED_GUI_BUILD_SOURCES, **ui_only_inputs}, "dependency_profile": "default",
+            "source_sha256": ordinary_sources,
+            "dependency_profile": "default", "checker_sha256": GUI_CHECKERS,
             "windows_metadata": ui_metadata_success(),
             "ui_versioninfo": {"tools": ui_version_tools(), "rc_sha256": "5" * 64},
             "observe_versioninfo": {"rc_sha256": "6" * 64}, "lanes": ui_version_lanes(),
@@ -745,7 +753,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             guarded_inputs["crates/nevrotick-ui/src/native_tray.rs"] = "a" * 64
         receipt: dict[str, object] = {
             "status": "passed", "native_windows_execution": "not performed",
-            "source_sha256": guarded_inputs, "dependency_profile": "default",
+            "source_sha256": guarded_inputs, "dependency_profile": "default", "checker_sha256": GUI_CHECKERS,
             "windows_metadata": ui_metadata_success(),
             "lanes": ui_version_lanes(),
             "artifact": {
@@ -1357,6 +1365,43 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         expected: bytes
         for name, expected in images.items():
             self.assertEqual((self.output / name).read_bytes(), expected)
+
+    def test_guarded_ui_binds_checkers_before_pairing(self) -> None:
+        """Repin contradictory checker facts without changing held images or shared hashes."""
+        options: tuple[str, ...] = self.guarded_fixture()[0]
+        guarded: Path = Path(options[1]) / "verification.json"
+        for path in (self.handoff / "verification.json", guarded):
+            original: bytes = path.read_bytes()
+            for change in ("omit", "cross", "extra", "absent"):
+                with self.subTest(export=path.parent.name, change=change):
+                    report: dict[str, object] = json.loads(original)
+                    pins: dict[str, str] = GUI_CHECKERS.copy()
+                    if change == "omit":
+                        del pins["scripts/verify.py"]
+                    elif change == "cross":
+                        pins["scripts/verify.py"] = pins["scripts/check-environment.py"]
+                    elif change == "extra":
+                        pins["Cargo.toml"] = GUARDED_ROLE_SOURCES["Cargo.toml"]
+                    report["checker_sha256"] = pins
+                    if change == "absent":
+                        del report["checker_sha256"]
+                    raw: bytes = json.dumps(report).encode()
+                    path.write_bytes(raw)
+                    pin: str = sha256(raw).hexdigest()
+                    selected: tuple[str, ...] = options
+                    if path == guarded:
+                        selected = (*options[:3], pin, *options[4:])
+                    else:
+                        self.handoff_pin = pin
+                    with patch.object(producer.stage, "role_images", side_effect=ValueError("role read reached")) as roles:
+                        status, stdout, stderr = self.invoke(self.role_args + selected)
+                    self.assertEqual((status, stdout), (1, ""))
+                    self.assertIn("checker", stderr)
+                    roles.assert_not_called()
+                    self.assertFalse(self.output.exists())
+            path.write_bytes(original)
+            if path != guarded:
+                self.handoff_pin = sha256(original).hexdigest()
 
     def test_guarded_ui_requires_both_pinned_build_identities(self) -> None:
         for kind in ("missing-source", "shared-entry", "extra-source", "different-profile"):

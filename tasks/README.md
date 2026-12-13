@@ -209,6 +209,8 @@ scheduled TCP dispatch. [C53](engine-transport-pilot.md#c53-reply-processing-and
 checks processing through contention and the final policy effect,
 preserves receive cutoff precedence and exercises the scheduled fallback
 at its original retry floor.
+[C54](engine-transport-pilot.md#c54-aud24-verification-boundaries--14-december-2026)
+checks the serial driver's transfer across two policy releases.
 The protected successor controls also cover the next read after a discarded
 capture with inverted endpoints.
 The [series close check](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
@@ -244,6 +246,9 @@ Engine chronology control. The [C52 record](windows11-integration.md#c52-guarded
 records the linked service pair and the refusal of the older UI.
 The [C53 reader](windows11-integration.md#c53-resource-source-and-first-check-consistency--13-december-2026)
 checks the original command outcomes and both version source hashes.
+[C54](windows11-integration.md#c54-runner-and-paired-source-evidence--14-december-2026)
+also checks prediction commands, shared source completeness and
+runner completion before the deadline.
 The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 tracks input and output cleanup failures and the actual process exit
 after report loss.

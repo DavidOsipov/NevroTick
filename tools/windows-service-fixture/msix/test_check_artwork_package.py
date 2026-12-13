@@ -17,7 +17,7 @@ import unittest
 from prepare_payload import SDK_SHA256
 from test_check_package import block_map, make_zip, with_zip64_end_records
 from test_prepare_artwork_payload import (
-    ArtworkPayloadInputs, GUARDED_ROLE_SOURCES, changed_ui_version_reports, ui_metadata_success,
+    ArtworkPayloadInputs, GUARDED_ROLE_SOURCES, GUI_CHECKERS, changed_ui_version_reports, ui_metadata_success,
     ui_version_lanes, ui_version_tools,
 )
 from test_prepare_payload import write_guarded_role_export
@@ -441,7 +441,7 @@ class CombinedPackageTests(unittest.TestCase):
         ui_report: dict[str, object] = {
             "status": "passed", "native_windows_execution": "not performed",
             "dependency_profile": "default",
-            "source_sha256": ui_sources,
+            "source_sha256": ui_sources, "checker_sha256": GUI_CHECKERS,
             "windows_metadata": ui_metadata_success(),
             "lanes": ui_version_lanes(),
             "artifact": {

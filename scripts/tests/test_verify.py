@@ -1,5 +1,6 @@
 """Behavioral controls for product admission and result accounting; no Cargo execution."""
 import argparse
+from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import importlib.util
@@ -95,6 +96,7 @@ ENGINE_UDP_TIMING: tuple[str, ...] = (
     "series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint",
     "source_policy::tests::modeled_final_commit_read_equality_and_original_deadline_preserve_history",
     "source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread",
+    "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases",
 )
 ENGINE_REBIND_JUNIT: str = (
     '<testsuite name="nevrotick-engine::series">'
@@ -2750,21 +2752,41 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                 files = snapshot(tree)
             generated.update(files)
 
-        def generate_with_failed_close(command: list[str], source: Path, code: int) -> dict[str, Any]:
-            """Run generation in a real child, change its successful exit and fault after actual close."""
-            launch = subprocess.Popen
+        pipe_faults: dict[str, tuple[int, str]] = {
+            "uncertain-close": (3, "stdout close failed"), "lost-close": (4, "stdout close failed"),
+            "zero-read": (0, "stdout read failed"), "uncertain-read": (3, "stdout read failed"),
+            "lost-read": (4, "stdout read failed"), "late-close": (0, "wall timeout (10s)"),
+        }
+
+        def generate_with_pipe_fault(command: list[str], source: Path, code: int) -> dict[str, object]:
+            """Use the real generator, controlling only its success exit and the parent's pipe observation."""
+            launch: type[subprocess.Popen[bytes]] = subprocess.Popen
+            read: Callable[[int, int], bytes] = os.read
+            children: list[subprocess.Popen[bytes]] = []
+
+            def read_report(fd: int, size: int) -> bytes:
+                """Fail the final read, after the child delivered its entire otherwise valid report."""
+                chunk: bytes = read(fd, size)
+                if fault.endswith("-read") and children and fd == children[0].stdout.fileno() and not chunk:
+                    self.assertEqual(children[0].wait(timeout=5), code)
+                    raise OSError("PRIVATE-INVALID-REPORT")
+                return chunk
 
             def start(*args: Any, **options: Any) -> subprocess.Popen[bytes]:
                 child: subprocess.Popen[bytes] = launch(*args, **options)
                 if child.stdout is None:
                     self.fail("missing metadata pipe")
-                close = child.stdout.close
+                children.append(child)
+                close: Callable[[], None] = child.stdout.close
 
-                def fail_close() -> None:
+                def finish_pipe() -> None:
                     close()
-                    raise OSError("PRIVATE-INVALID-REPORT")
+                    if fault == "late-close":
+                        clock.monotonic.return_value = VERIFY.time.monotonic() + 11.0
+                    elif fault.endswith("-close"):
+                        raise OSError("PRIVATE-INVALID-REPORT")
 
-                child.stdout.close = fail_close
+                child.stdout.close = finish_pipe
                 return child
 
             script: str = (
@@ -2774,9 +2796,14 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                 "try: runpy.run_path(sys.argv[0], run_name='__main__')\n"
                 "except SystemExit as error: raise SystemExit(code if error.code == 0 else error.code)"
             )
-            with patch.object(subprocess, "Popen", side_effect=start):
-                return real_run([*command[:3], "-c", script, str(code), *command[3:]],
-                                cwd=source, timeout=10, max_output=1024, stdout_only=True)
+            with patch.object(subprocess, "Popen", side_effect=start), patch.object(os, "read", side_effect=read_report), \
+                    patch.object(VERIFY.ENV, "time", wraps=VERIFY.time) as clock:
+                result: dict[str, object] = real_run([*command[:3], "-c", script, str(code), *command[3:]],
+                                                     cwd=source, timeout=10, max_output=1024, stdout_only=True)
+            self.assertEqual(len(children), 1)
+            self.assertTrue(children[0].stdout.closed)
+            self.assertEqual(children[0].returncode, code)
+            return result
 
         def dispatch(invocation: list[str], **options) -> dict:
             """Run the actual metadata entry point, then vary one observed result or effect."""
@@ -2816,9 +2843,8 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                     self.assertEqual(locations, [parent])
                 if fault == "reap" and operation == "check":
                     raise subprocess.TimeoutExpired(["PRIVATE-INVALID-REPORT"], 5)
-                if operation == "generate" and fault in ("uncertain-close", "lost-close"):
-                    code: int = 3 if fault == "uncertain-close" else 4
-                    result = generate_with_failed_close([*command[:-1], str(tree)], Path(source), code)
+                if operation == "generate" and fault in pipe_faults:
+                    result = generate_with_pipe_fault([*command[:-1], str(tree)], Path(source), pipe_faults[fault][0])
                     inspect_generation(tree)
                     return result
                 result = real_run([*command[:-1], str(tree)], cwd=Path(source), timeout=10,
@@ -2951,11 +2977,11 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                 self.assertEqual(metadata["publication"], {
                     "uncertain": "uncertain", "double": "uncertain", "reap": "uncertain",
                     "uncertain-close": "uncertain", "lost-close": "acknowledged-report-lost",
+                    "uncertain-read": "uncertain", "lost-read": "acknowledged-report-lost",
                     "lost": "acknowledged-report-lost"}.get(fault, "unknown"))
-                if fault in ("uncertain-close", "lost-close"):
+                if fault in pipe_faults:
                     generation, = [row for row in report["lanes"] if row["lane"] == "ui-metadata-generate"]
-                    self.assertEqual(generation["exit_code"], 3 if fault == "uncertain-close" else 4)
-                    self.assertEqual(generation["failure"], "stdout close failed")
+                    self.assertEqual((generation["exit_code"], generation["failure"]), pipe_faults[fault])
                     self.assertNotIn("output", generation)
                 self.assertNotIn("PASSED: ui-metadata-generate", stdout.getvalue())
             failed: bool = fault in ("double", "crossed-counts", "reap") or fault.startswith("coverage-")
@@ -3018,6 +3044,12 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
     def test_build_retains_publication_exit_after_pipe_cleanup_failure(self) -> None:
         """Reconcile the same privately retained tree without compiling or retrying publication."""
         for fault in ("uncertain-close", "lost-close"):
+            with self.subTest(fault=fault):
+                self.exercise(fault)
+
+    def test_build_reconciles_read_failure_and_late_report_without_compiling(self) -> None:
+        """Neither complete JSON nor a passing reconciliation restores eligibility to compile."""
+        for fault in ("zero-read", "uncertain-read", "lost-read", "late-close"):
             with self.subTest(fault=fault):
                 self.exercise(fault)
 
@@ -4062,7 +4094,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                 _write_nextest_fixture(self.junit, report)
                 if suite == 'nevrotick-engine' and case == queued:
                     result = VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)
-                    self.assertEqual(result["executed"], 22)
+                    self.assertEqual(result["executed"], 23)
                     self.assertIn(("nevrotick-engine::quality", ENGINE_SERIES_QUALITY), result["executed_cases"])
                 else:
                     with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
@@ -4196,7 +4228,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
                               '</testsuite></testsuites>')
         self.assertEqual(VERIFY.validate_test_result("optimized-tests:nevrotick-engine", "", self.work)
-                         ["executed"], 23)
+                         ["executed"], 24)
         _write_nextest_fixture(self.junit, '<testsuites>' + self.ENGINE_COMMON_SUITES +
                               '<testsuite name="nevrotick-engine::runtime_boundary">'
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
@@ -4223,7 +4255,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
             with self.subTest(lane=lane):
                 result = VERIFY.validate_test_result(lane, "", self.work)
-                self.assertEqual(result["executed"], 24)
+                self.assertEqual(result["executed"], 25)
                 self.assertIn("future_additional_cli_case", result["test_names"])
 
     def test_engine_processing_name_does_not_override_failed_or_wrong_owner_junit(self):
@@ -4517,6 +4549,8 @@ class ExecutionAccountingTests(unittest.TestCase):
             ], "exit_code": 0, "failure": None}
             for action in ("generate", "check")
         ]
+        lanes.insert(0, {"lane": "windows-metadata-expectation", "exit_code": 0, "failure": None,
+                         "command": ["python3", "-I", "-B", "scripts/windows_versioninfo_expectation.py", "generation"]})
         for role, name in (("ui", "nevrotick-ui.exe"), ("observe", "nevrotick-observe.exe")):
             image: Path = release / name
             records[role + "_versioninfo"] = {
@@ -4531,6 +4565,8 @@ class ExecutionAccountingTests(unittest.TestCase):
                 "static_imports": {kind: [name.lower() for name in names]
                                    for kind, names in modules[role].items()},
             }
+            lanes.append({"lane": f"{role}-versioninfo-expectation", "exit_code": 0, "failure": None,
+                          "command": ["python3", "-I", "-B", "scripts/windows_versioninfo_expectation.py", role]})
             for suffix, command in (
                 ("compile", ["/tools/llvm/bin/llvm-rc", "/no-preprocess", "/C", "65001", "/FO",
                              "/metadata-build/version.res", "--", "/metadata-input/version.rc"]),
@@ -4877,7 +4913,7 @@ class ExecutionAccountingTests(unittest.TestCase):
             with self.subTest(metadata=fault):
                 report = json.loads(original)
                 rows: list[dict[str, object]] = report["lanes"]
-                generation, check = rows[:2]
+                generation, check = rows[1:3]
                 if fault == "no generation":
                     rows.remove(generation)
                 elif fault == "no check":
@@ -4885,7 +4921,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                 elif fault == "duplicate":
                     rows.append(check)
                 elif fault == "reversed":
-                    rows[:2] = [check, generation]
+                    rows[1:3] = [check, generation]
                 elif fault == "after compile":
                     rows.remove(check)
                     rows.append(check)
@@ -5030,6 +5066,83 @@ class ExecutionAccountingTests(unittest.TestCase):
             refused(original, "ui")
         self.assertEqual(self.run_msix_handoff(output, pin), healthy)
 
+    def test_msix_handoff_requires_independent_predictions(self) -> None:
+        """No later compile or readback can replace an original isolated expectation."""
+        output: Path = self.complete_msix_handoff_fixture()
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        for label in ("windows-metadata-expectation", "ui-versioninfo-expectation", "observe-versioninfo-expectation"):
+            for change in ("omit", "repeat", "late", "cross", "failure", "extra dispatch"):
+                with self.subTest(label=label, change=change):
+                    report: dict[str, Any] = json.loads(original)
+                    lanes: list[dict[str, Any]] = report["lanes"]
+                    prediction: dict[str, Any] = next(row for row in lanes if row["lane"] == label)
+                    if change == "omit":
+                        lanes.remove(prediction)
+                    elif change == "repeat":
+                        lanes.append(prediction)
+                    elif change == "late":
+                        lanes.remove(prediction)
+                        lanes.append(prediction)
+                    elif change == "cross":
+                        prediction["command"][-1] = "observe" if label.startswith("ui-") else "ui"
+                    elif change == "extra dispatch":
+                        prediction["sandbox_command"] = ["private-marker"]
+                    else:
+                        prediction["exit_code"] = 1
+                    raw: bytes = json.dumps(report).encode()
+                    receipt.write_bytes(raw)
+                    with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "version command evidence differs"):
+                        VERIFY.inspect_msix_handoff(ROOT, output, digest(raw))
+        receipt.write_bytes(original)
+        self.assertFalse(VERIFY.inspect_msix_handoff(ROOT, output, digest(original))["assembly_ready"])
+
+    def test_handoff_close_preserves_primary_and_refuses_lost_release(self) -> None:
+        """A failed close after actual release must not mask the inspection result or be retried."""
+        output: Path = self.complete_msix_handoff_fixture()
+        pin: str = digest((output / "verification.json").read_bytes())
+        original_close: Callable[[int], None] = os.close
+        for refuse in (False, True):
+            with self.subTest(refusal=refuse):
+                descriptor: int = os.open(output, os.O_RDONLY | os.O_DIRECTORY)
+                primary: RuntimeError = VERIFY.ENV.Incomplete("original inventory refusal")
+                def release(selected: int) -> None:
+                    """Consume the held descriptor before reporting the late close error."""
+                    original_close(selected)
+                    raise OSError("private")
+
+                with patch.object(VERIFY.os, "open", return_value=descriptor), \
+                     patch.object(VERIFY, "_read_msix_handoff_export", side_effect=primary if refuse else None), \
+                     patch.object(VERIFY.os, "close", side_effect=release) as close:
+                    with self.assertRaises(VERIFY.ENV.Incomplete) as observed:
+                        VERIFY.inspect_msix_handoff(ROOT, output, pin)
+                close.assert_called_once_with(descriptor)
+                if refuse:
+                    self.assertIs(observed.exception, primary)
+                    self.assertEqual(primary.__notes__, ["MSIX handoff directory close failed."])
+                else:
+                    self.assertEqual(str(observed.exception), "MSIX handoff directory close failed.")
+
+    def test_handoff_inventory_retains_nested_refusal_on_release_failure(self) -> None:
+        """A nested directory release must preserve the actual missing-file refusal."""
+        output: Path = self.complete_msix_handoff_fixture()
+        descriptor: int = os.open(output, os.O_DIRECTORY | os.O_RDONLY)
+        original_close: Callable[[int], None] = os.close
+
+        def release(child: int) -> None:
+            """The descriptor has already been released when close reports an error."""
+            original_close(child)
+            raise OSError("private")
+
+        try:
+            with patch.object(VERIFY.os, "close", side_effect=release) as close:
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "Unexpected Windows MSIX") as observed:
+                    VERIFY._msix_handoff_inventory(descriptor, {"missing"})
+            close.assert_called_once()
+            self.assertEqual(observed.exception.__notes__, ["MSIX handoff directory close failed."])
+        finally:
+            original_close(descriptor)
+
     def test_msix_handoff_requires_successful_ordered_resource_commands(self) -> None:
         """Require the compiler and readback for each role despite unchanged images and generation."""
         output: Path = self.complete_msix_handoff_fixture()
@@ -5046,7 +5159,8 @@ class ExecutionAccountingTests(unittest.TestCase):
                     rows: list[_VersionCommandFixture] = report["lanes"]
                     compiler: _VersionCommandFixture
                     reader: _VersionCommandFixture
-                    compiler, reader = [r for r in rows if r["lane"].startswith(role + "-versioninfo-")]
+                    compiler, reader = [r for r in rows if r["lane"] in (
+                        role + "-versioninfo-compile", role + "-versioninfo-readback")]
                     if fault == "absent":
                         rows.remove(reader)
                     elif fault == "duplicate":

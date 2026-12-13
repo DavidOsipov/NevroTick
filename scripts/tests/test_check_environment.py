@@ -16,7 +16,7 @@ import time
 import tomllib
 from typing import BinaryIO
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import MagicMock, call, patch
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -636,6 +636,97 @@ class ProcessTests(unittest.TestCase):
                     selector.select.assert_called_once_with(remaining)
                     self.assertIsNone(result["failure"])
                 launch.return_value.stdout.close.assert_called_once()
+
+    def test_terminal_budget_requires_timely_eof_and_reap(self) -> None:
+        """Advance only at completion, after the last pre-select guard admitted the read."""
+        for phase, cutoff, completed, stopped, expected in (
+            ("poll", 400.0, 399.875, False, None),
+            ("poll", 400.0, 400.0, False, "wall timeout (2s)"),
+            ("poll", 400.0, 400.125, False, "wall timeout (2s)"),
+            ("poll", None, 401.0, False, "wall timeout (2s)"),
+            ("poll", 402.0, 401.125, False, "wall timeout (2s)"),
+            ("stdout", 400.0, 400.125, False, "wall timeout (2s)"),
+            ("poll", 400.0, 399.875, True, "resource stop: FREE_MEMORY"),
+        ):
+            with self.subTest(phase=phase, cutoff=cutoff, completed=completed, stopped=stopped), \
+                    patch.object(ENV, "time") as clock, patch.object(ENV.subprocess, "Popen") as launch, \
+                    patch.object(ENV.selectors, "DefaultSelector") as select, \
+                    patch.object(ENV.os, "read", return_value=b"") as read, \
+                    patch.object(ENV.os, "killpg", side_effect=ProcessLookupError):
+                clock.monotonic.return_value = 399.0
+                child: MagicMock = launch.return_value
+                selector: MagicMock = select.return_value
+                key: selectors.SelectorKey = selectors.SelectorKey(child.stdout, 7, selectors.EVENT_READ, None)
+                child.stdout.fileno.return_value = 7
+                selector.get_map.side_effect = [True, False]
+                selector.select.return_value = [(key, selectors.EVENT_READ)]
+
+                def reap() -> int:
+                    selector.unregister.assert_called_once_with(child.stdout)
+                    child.returncode = 0
+                    if phase == "poll":
+                        clock.monotonic.return_value = completed
+                    return 0
+
+                def close() -> None:
+                    if phase == "stdout":
+                        clock.monotonic.return_value = completed
+
+                def guard() -> str | None:
+                    return "FREE_MEMORY" if stopped and child.returncode is not None else None
+
+                child.returncode = None
+                child.poll.side_effect = reap
+                child.stdout.close.side_effect = close
+                result: dict[str, object] = ENV.run(["controlled"], cwd=Path.cwd(), timeout=2,
+                                                    wall_deadline=cutoff, resource_guard=guard)
+                read.assert_called_once_with(7, 65536)
+                child.poll.assert_called_once()
+                child.wait.assert_called_once_with(timeout=5)
+                child.stdout.close.assert_called_once()
+                selector.close.assert_called_once()
+                self.assertEqual((result["exit_code"], result["failure"]), (0, expected))
+
+    def test_stdout_read_failure_preserves_exit_and_cleanup(self) -> None:
+        """Lose the EOF read after an intact report and retain the confirmed leader exit."""
+        read: Callable[[int, int], bytes] = os.read
+        for code, faults, expected in (
+            (0, (), "stdout read failed"),
+            (3, (), "stdout read failed"),
+            (4, ("selector", "stdout"), "stdout read failed, selector close failed, stdout close failed"),
+        ):
+            with self.subTest(code=code), self.observe_command_cleanup(*faults) as children:
+                def fail_eof(fd: int, size: int) -> bytes:
+                    chunk: bytes = read(fd, size)
+                    if children and fd == children[0].stdout.fileno() and not chunk:
+                        self.assertEqual(children[0].wait(timeout=5), code)
+                        raise OSError("PRIVATE-READ-DETAIL")
+                    return chunk
+
+                command: list[str] = [sys.executable, "-I", "-B", "-c", f"print('report'); raise SystemExit({code})"]
+                with patch.object(ENV.os, "read", side_effect=fail_eof):
+                    result: dict[str, object] = ENV.run(command, cwd=Path.cwd(), timeout=5, stdout_only=True)
+                self.assertEqual(result, {"command": command, "exit_code": code,
+                                          "output": "report\n", "failure": expected})
+                with self.assertRaises(ENV.Incomplete):
+                    ENV.require_ok(result)
+
+    def test_stdout_read_failure_stops_live_leader(self) -> None:
+        """A read failure before exit must retain the termination signal, never a publication exit."""
+        read: Callable[[int, int], bytes] = os.read
+        command: list[str] = [sys.executable, "-I", "-B", "-c",
+                              "import os,time; os.write(1, b'ready'); time.sleep(10)"]
+        with self.observe_command_cleanup() as children:
+            def fail_read(fd: int, size: int) -> bytes:
+                if children and fd == children[0].stdout.fileno():
+                    self.assertIsNone(children[0].poll())
+                    raise OSError("PRIVATE-READ-DETAIL")
+                return read(fd, size)
+
+            with patch.object(ENV.os, "read", side_effect=fail_read):
+                result: dict[str, object] = ENV.run(command, cwd=Path.cwd(), timeout=2, stdout_only=True)
+            self.assertEqual(result, {"command": command, "exit_code": -signal.SIGKILL,
+                                      "output": "", "failure": "stdout read failed"})
 
     def test_wall_timeout_is_not_success(self):
         result = ENV.run([sys.executable, "-c", "import time; time.sleep(10)"],

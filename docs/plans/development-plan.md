@@ -1606,6 +1606,9 @@ A retry must reach every earlier Control reading on that reply. A managed
 policy effect must reach the last Control reading. Reject a reversal once
 and preserve the pending request for a new datagram. These ordinary
 transport checks supply no production mapping or correction authority.
+The [C54 serial control](../../tasks/engine-transport-pilot.md#c54-aud24-verification-boundaries--14-december-2026)
+uses two actual policy conflicts and a fresh reply after reversal.
+Keep that case mandatory in ordinary and optimized default and KE runs.
 The [C51 review](../../tasks/engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
 separates a new local ordering check from that failed proposal.
 Test the original Pending decision between the send-return tail
@@ -1654,6 +1657,11 @@ checks both RC hashes against generation and reconciles the summary
 with the original generation and check commands. The four scoped
 compiler checks and service source admission passed on the new inputs.
 Require fresh matching exports before any combined package check.
+The [C54 pairing checks](../../tasks/windows11-integration.md#c54-runner-and-paired-source-evidence--14-december-2026)
+require complete shared product paths, matching checker digests and
+the original prediction commands. Keep a confirmed exit even if
+report collection fails. The changed source inputs need fresh
+compiler and service observations.
 MD-P4 still needs the configured build, actual
 link omissions and independent changes to the remaining inputs,
 environment settings and selected tools.

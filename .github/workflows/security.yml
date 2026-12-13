@@ -81,7 +81,7 @@ jobs:
       - name: Verify metadata admission, projections and output custody
         run: python3 -I -X dev -Werror -B -m unittest discover -s metadata/tests -v
       - name: Verify event resource linking and publication cleanup
-        run: python3 -I -X dev -Werror -B -m unittest discover -s metadata -p test_event_resource_build.py -v
+        run: python3 -I -X dev -Werror -B .github/security/check_event_tests.py
       - name: Verify metadata qualification gate controls
         run: python3 -I -X dev -Werror -B -m unittest discover -s metadata/qualification -p '*_tests.py' -v
       - name: Enforce pinned actionlint, ShellCheck and pedantic zizmor

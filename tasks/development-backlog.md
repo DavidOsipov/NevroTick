@@ -2025,7 +2025,8 @@ and [scheduled TCP ordering](time-assurance-integration.md#scheduled-tcp-dispatc
 The [C53 reply guard](engine-transport-pilot.md#c53-reply-processing-and-audit-follow-up--13-december-2026)
 preserves Stop, epoch and raw expiry before rejecting reversed processing.
 Keep its last valid Control observation across contention through policy
-publication. Retain the separate protected Pending chronology obligation.
+publication. The [C54 serial case](engine-transport-pilot.md#c54-aud24-verification-boundaries--14-december-2026)
+checks the retry path. Retain the separate protected Pending chronology obligation.
 For [series completion](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
 retain the final chronology verdict alongside the original attempts.
 The ordinary and protected histories still require live withdrawal
@@ -2059,6 +2060,9 @@ The [C53 handoff checks](windows11-integration.md#c53-resource-source-and-first-
 bind each role to its own generated RC entry and require original
 command success before compilation. Keep the original export and
 independent pin for reconciliation.
+[C54](windows11-integration.md#c54-runner-and-paired-source-evidence--14-december-2026)
+requires the complete shared source roster. Regenerate matching
+exports and re-admit the changed compiler and service inputs.
 [C51](engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
 renewed the four external compiler checks and service source receipts.
 [C52](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)

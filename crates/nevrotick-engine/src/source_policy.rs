@@ -1026,6 +1026,42 @@ pub(super) mod observations {
         }
     }
 
+    /// One serial reply's post-staging, guarded retry and final policy coordinates.
+    /// The counter observes progress while the driver holds the slot exclusively.
+    #[cfg(test)]
+    pub(in super::super) struct SerialReads {
+        /// Entry after receipt, before any guarded attempt.
+        pub(super) entry: Instant,
+        /// Two busy attempts followed by one final attempt unless withdrawn.
+        pub(super) control: [Instant; 3],
+        /// Only the successful policy acquisition can consume this reading.
+        pub(super) policy: Instant,
+        /// Per-invocation read ordinal, shared only with the observing fixture.
+        pub(super) count: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    #[cfg(test)]
+    impl SerialReads {
+        /// Issue the deferred entry reading without advancing the retry script.
+        pub(in super::super) fn first(&self) -> InstantRead {
+            InstantRead::fixed(self.entry).0
+        }
+
+        /// Read under current Control and defer the policy observation until custody.
+        /// # Panics
+        /// Refuse an extra attempt instead of reusing the last scripted instant.
+        pub(in super::super) fn guarded(&self) -> (Instant, InstantRead) {
+            let index: usize = self
+                .count
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            assert!(
+                index < self.control.len(),
+                "serial control script exhausted"
+            );
+            (self.control[index], InstantRead::fixed(self.policy).0)
+        }
+    }
+
     /// Two deferred captures surrounding the one actual synchronous send.
     pub(in super::super) struct SendReads {
         /// Private hardware/test selection, never an arbitrary callback.

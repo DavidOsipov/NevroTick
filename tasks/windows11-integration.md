@@ -34372,3 +34372,85 @@ receipts. Revalidate any moved prerequisite before consumption.
 C52 binaries remain historical. The configured build, link omissions,
 installed identity, native execution, signing, direct MSIX servicing
 and W11-W01 physical observation retain their previous conditions.
+
+#### C54 runner and paired source evidence — 14 December 2026
+
+[Shared scope, freeze and limits](engine-transport-pilot.md#c54-aud24-verification-boundaries--14-december-2026).
+MD-P4, W11-W10 and QA-CI-1. Preserve the existing native and installed
+holds. The owner of the next paired build must select the same admitted
+source roster and retain both independent receipt pins.
+
+- F1 and F3. Require timely EOF, observed child completion and cleanup.
+  Terminal equality expires. Keep confirmed exits 0, 3 and 4 alongside
+  failures. Preserve uncertain and acknowledged-report-lost outcomes
+  through the actual metadata caller. A failed read prevents compilation
+  even after a successful read-only reconciliation. The old runner
+  failed nine checks and errored in four cases in the focused comparison.
+- F2. Reject joint omissions before service images are admitted. Take
+  the shared path set from the schema 3 product owner for default and
+  KE builds. Use the independent reports for the corresponding digests.
+  Both UI checker lists must agree with their own source maps. Allow
+  service-only paths and the existing ordinary export exception for
+  the two UI entry sources supplied by guarded UI. An older roster
+  with different paths requires its matching reader. Standalone
+  inspection cannot establish parity with an absent UI.
+- F6. Keep the original refusal and a bounded note when a held handoff
+  directory fails to close. A sole close failure still refuses. Release
+  each descriptor once. The inner inventory fault reproduced during
+  independent review now has its own direct regression.
+- F7. Retain command, ordering and success evidence for generation
+  prediction and each role prediction. The first synthetic fixture
+  wrongly assigned a separate dispatch to a role prediction. The real
+  C49 export exposed this false rejection. Corrected both fixtures
+  and the reader, with a negative control for an invented dispatch.
+  No new prediction or raw prediction output comparison is claimed.
+
+**First observations and correction.** The old fixtures admitted both
+sides dropping the same path, including scripts/verify.py. The original
+reader comparison reported 26 failed subcases and two errors, with
+eight checker substitutions in a separate control. The first integrated
+reader setup stopped at the obsolete MSIX Inert role pin before the
+affected controls. Updated just the bound prepare_payload.py digest.
+The focused runner and paired reader selection passed 46 tests.
+Independent review then identified nested cleanup, lost SBOM revision
+read and early hosted exit paths. The real nested inventory failure
+became an OSError. An unread revision allowed output, and SystemExit(0)
+during discovery or setup returned success without the expected bodies.
+All three discriminators passed after correction. Keep the clean Git
+nonzero fallback separate from a runner failure. The SBOM fixture uses
+inert upstream responses and the real publication path.
+
+F5 now runs the event suite under the checked selector in security.yml.
+Require both cleanup method identities. Each discovered name must
+start and pass once. Exercise a healthy neighbor, skipped tests,
+expected failures, duplicate identities, replacements including after
+discovery, and early exit. The local workflow command ran all ten event
+tests with 11 additional workflow controls. Offline actionlint,
+ShellCheck and pedantic zizmor passed on seven workflows with two
+healthy and three refusal controls. No hosted C54 run.
+
+**20:26 UTC, original receipt readback.** With the final C54 reader,
+inspect-msix-handoff accepted the original C49 default export under
+its independent receipt pin
+1e28db850f49cb54bfa5f9e1e8c9e323256f84f7e159b3853ffaadefc1562552.
+Assembly stayed disabled. Of 882 source entries, 864 were shared
+and 31 were checker entries. The C54 source-only service inventory
+has 1,015 files, compact canonical SHA-256
+ce72eb34a22192ed58097e7a93c0ec2cbc5de647d8492b7810e21cba99579454.
+The shared-source reader accepted the C54 maps, refused C49 against
+C54 with 12 shared digest differences and accepted a modeled restored
+map. Jointly dropping verify.py, check-environment.py or Engine
+series.rs individually from both maps refused. Restoring the original
+maps passed. This comparison used the service input inventory. A real
+new service build and a matching current UI export are still needed.
+
+**Integrated candidate readback.** The 48 staging, 25 archive and
+31 service payload Python methods passed in the 1,170-method C54 run.
+The main checkout initially returned 1,019 service inputs. Its four
+extra ignored Python bytecode files matched the retained C53 ignore
+list byte for byte. Verified every source hash and the tracked service
+roster. A read-only mount hiding just the two cache directories returned
+the exact clean 1,015-file identity. Preserved the original caches.
+Use a clean projection for admission. The service inventory check
+provides no fresh cross-link, native, installed or signing result.
+Keep MD-P4 configured build and remaining invalidation work open.

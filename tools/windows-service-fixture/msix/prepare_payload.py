@@ -204,6 +204,29 @@ def _read_roles(rows: dict[str, object], directory: int, anchor: Path, logical: 
     return images
 
 
+def _require_shared_sources(source: object, selected: dict[str, str]) -> None:
+    """Require the complete product projection before admitting a UI and service pair.
+
+    Both Windows profiles stage the same schema-3 workspace before selecting features.
+    Use the admitted checkout for the path roster only. The receipts own the historical
+    digests, and the service may have additional private inputs. Standalone service
+    inspection has no UI projection to reconcile.
+    """
+    import verify
+
+    policy: dict[str, object]
+    product: dict[str, str]
+    try:
+        policy, product = verify.admit_product(ROOT)
+    except (verify.ENV.Incomplete, OSError, ValueError) as error:
+        raise ValueError("Shared product source inventory unavailable.") from error
+    require(policy["schema_version"] == 3 and type(source) is dict and type(selected) is dict
+            and selected.keys() == product.keys()
+            and all(type(pin) is str and re.fullmatch(r"[0-9a-f]{64}", pin) and source.get(name) == pin
+                    for name, pin in selected.items()),
+            "Service role source pins differ from the selected UI build.")
+
+
 def role_images(
     receipt: Path, receipt_hash: str, *, require_baseline_entry: bool = False,
     matching_sources: dict[str, str] | None = None,
@@ -221,10 +244,7 @@ def role_images(
                 and data.get("bookends_passed") is True and data.get("index_bytes_unchanged") is True,
                 "Expected a passed, complete two-role link receipt.")
         if matching_sources is not None:
-            source: object = data.get("source_sha256")
-            require(type(source) is dict
-                    and all(source.get(name) == pin for name, pin in matching_sources.items()),
-                    "Service role source pins differ from the selected UI build.")
+            _require_shared_sources(data.get("source_sha256"), matching_sources)
         rows: object = data["artifacts"]
         require(type(rows) is dict and rows.keys() == set(BINS), "The exact two service roles are required.")
         baseline: object = data.get("baseline_entry")

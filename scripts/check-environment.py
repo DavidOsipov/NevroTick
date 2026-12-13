@@ -89,7 +89,7 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
         max_output: int = MAX_OUTPUT, stdout_only: bool = False,
         resource_guard: Callable[[], str | None] | None = None,
         wall_deadline: float | None = None) -> dict:
-    """Bound the owned group and keep its exit, output and any cleanup failure together."""
+    """Require timely EOF, reap and cleanup. Keep the actual exit and bounded output on failure."""
     if type(stdout_only) is not bool:
         raise Incomplete("Command stdout selection must be explicit.")
     if type(max_output) is not int or not 0 < max_output <= MAX_REQUESTED_OUTPUT:
@@ -117,7 +117,10 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
             selector.register(process.stdout, selectors.EVENT_READ)
             if wall_deadline is None:
                 deadline = time.monotonic() + timeout
-            while selector.get_map() or process.poll() is None:
+            while True:
+                # The final read and poll can consume the remaining budget.
+                # Apply the same guards to completion as to another wait.
+                completed: bool = not selector.get_map() and process.poll() is not None
                 if resource_guard is not None:
                     reason: str | None = resource_guard()
                     if reason is not None:
@@ -128,8 +131,16 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
                 if time.monotonic() >= deadline:
                     failure = f"wall timeout ({timeout}s)"
                     break
+                if completed:
+                    break
                 for key, _ in selector.select(min(0.25, max(0, deadline - time.monotonic()))):
-                    chunk: bytes = os.read(key.fileobj.fileno(), 65536)
+                    try:
+                        chunk: bytes = os.read(key.fileobj.fileno(), 65536)
+                    except OSError:
+                        # A lost read is not EOF. Still reap the leader so the
+                        # caller can distinguish confirmed publication exits.
+                        failure = "stdout read failed"
+                        break
                     if not chunk:
                         selector.unregister(key.fileobj)
                     elif len(output) + len(chunk) > max_output:
@@ -186,8 +197,12 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
         failure = ", ".join(cleanup)
         if process.returncode is None:
             raise Incomplete(failure)
-    return {"command": command, "exit_code": process.returncode,
-            "output": output.decode("utf-8", errors="replace"), "failure": failure}
+    decoded: str = output.decode("utf-8", errors="replace")
+    # Closing streams and collecting the report can themselves cross the
+    # deadline. Never replace a more specific failure with a later timeout.
+    if failure is None and time.monotonic() >= deadline:
+        failure = f"wall timeout ({timeout}s)"
+    return {"command": command, "exit_code": process.returncode, "output": decoded, "failure": failure}
 
 
 def require_ok(result: dict) -> str:

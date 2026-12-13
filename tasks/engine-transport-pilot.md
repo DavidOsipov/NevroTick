@@ -55735,3 +55735,168 @@ service Python cache files are absent from the isolated index. Check
 their separate identities on the workstation. Bind publication records
 to the actual staged tree and verify the signature and remote head.
 No public release approval follows from a signed source commit.
+
+#### C54 AUD24 verification boundaries — 14 December 2026
+
+**Entry 20:03 UTC, 13 December.** Separate AUD24 follow-up on
+c4b60f4c, clean main, local and remote refs equal, 16 registered
+trees. All four hosted runs completed successfully including
+[product](https://github.com/DavidOsipov/NevroTick/actions/runs/49151790845).
+C53 is closed on its own inputs and budget. Retain its failures and
+all prior holds. The wider V1 goal, C51 Pending work and live supplier
+remain paused. No new public or native dispatch, signing or push.
+
+S2.1/S2.2, MD-P4, W11-W10, QA-CI-1, CHECK-6/7/8/11/14/18/19/20/25/26/27.
+Reconcile §7 and imported queue with C53. Apply its named §5 P2/P3/P6
+planning, implementation, security and QA skill set, references,
+context, delegation and independent review rules. In particular apply
+plan-code-change, implement-rust, implement-rust-contracts, evolve-data-contracts,
+maintain-windows-metadata, security-build-deployment,
+qa-test-planning, qa-regression-selection, qa-data-flow-analysis,
+qa-contract-tests, qa-integration-tests, qa-boundary-edge-cases,
+qa-state-concurrency-lifecycle, qa-fault-recovery and qa-independent-review
+to the actual consumers. No new DTO, Garde waiver or qualification transfer.
+
+Private clones nevrotick-c54.08NXHML5, 2,725 matched files. Coordinator
+owns scripts/verify.py, package pairing, source inventories, receipts,
+all integration, gates and cleanup. F2 require full shared projection
+with checker agreement and restored matching pairing. F6 preserve
+handoff refusal under close failure. F7 adjudicate prediction evidence
+against the declared producer contract. runner owns F1/F3 terminal
+boundary and read failures with preserved exits at build consumption.
+engine owns F4 actual serial multi-contention, reversal, equality,
+advance, expiry, withdrawal and healthy retry plus explicit F8 types.
+hosted owns F5 required event test execution and substitution controls.
+One writable clone each, return patches and limits before 20:16 UTC,
+no worker Cargo, workspace, native or shared writes. Coordinator alone
+integrates. Use targeted old/new controls, freeze before affected gates,
+separate fresh review. Through 20:43 UTC allow 2,100 s aggregate
+checks, one build at a time, six CPUs, 8 GiB, 128 tasks, at least
+5 GiB free disk and 1.5 GiB available memory. At most two correction
+rounds, one setup correction per runner and three directed substitutions.
+No generated campaign or old acceptance credit.
+
+**20:18 UTC, integrated development checkpoint.** The user-supplied
+audit describes c4b60f4c. Before changing behavior, the old runner
+accepted a late completion and the build caller lost confirmed exits
+on a pipe read fault. The old receipt checks admitted missing shared
+paths and prediction records. The outer directory close could mask
+a prior refusal. See [C54 Windows evidence](windows11-integration.md#c54-runner-and-paired-source-evidence--14-december-2026).
+The three authors returned isolated runner, driver and hosted selection
+changes. The coordinator inspected and merged them with the paired
+reader and mandatory roster changes in the private source clone.
+
+Use the same staged reply through two real PolicyCell conflicts in
+drive_serial_read. The first two Control checks are +1 and +3 ns.
+Only the second rules out +2. At +2 the serial driver must charge
+one rejection, keep the request pending, leave policy unchanged
+and accept a new DENY. Equality and +4 accept the original DENY.
+The original deadline and Stop keep precedence. This test drives
+the future by hand. The wake-delivery and real timer evidence belongs
+to the separate lifecycle tests. Scripted observations are local to
+the test invocation. The selected read and staged result now name
+NativeReadOutcome and Result<StagedReply, Rejection> explicitly.
+
+The focused Engine execution passed all 12 selected tests. Independent
+source review confirmed the path and noted the manual polling limit.
+The first freeze required the serial case in both the portable and
+historical Engine analysis rosters. The correction below narrows the
+new requirement to the four current portable combinations.
+The first coordinated fixtures still expected 23 and 24 where the
+extended reports contained 24 and 25. Updated the three affected
+counts, retained the failing reports and passed 15 roster controls.
+These include simultaneous discovery and JUnit substitution with
+unchanged totals. No threshold change.
+
+First frozen tracked patch 2174fe110d97d7ca0a2bc558db36c66289e7db38fcd4670906801908251dbdc9
+plus the hosted selector e60ff57daf67682d58975d79bde6b4af0cd46e92202b1153de5e0149b6a652c7.
+The compact canonical product digest is
+8f3a4fff32eee381a18f44e3e9c767c017147dbf0a1e336bf3eb33a89e54e582
+for 864 paths. The runner's spaced JSON of that same map hashes to
+986cc36f5040e11ea939885e4fe5928ef396fe323c999ddefcfe359b72f39042.
+Eight changed product inputs. Rechecked the 34 conditioned fit,
+25 conditioned window and 73 Phase/Step pins. External role admission
+recognized 13 Engine and 80 Domain examples and refused stale roles,
+changed paths and changed bytes. These are input checks only. Rerun
+compiler evidence before claiming it for this candidate.
+
+Directed substitution in series.rs kept the original reply across
+contention without the new processing floor. The actual driver
+committed Control in the +2 reversal case. Exactly the new test failed
+and 11 neighbors passed. One directed substitution used. This gives
+no generated mutation credit.
+
+**20:26 UTC, second and final correction.** Fresh combined review
+caught a conflict with a historical KE policy. The first freeze added
+a new mandatory test to a pinned 699-case inventory with 373 KE
+entries. The synthetic 576/292 roster also gained a 577th name.
+All four targeted policy and execution checks errored. Removed only
+the two insertions in scripts/verify-engine-analysis.py and
+scripts/tests/test_verify_engine_analysis.py. Both files match
+c4b60f4c. The four controls passed and the reviewer confirmed the
+correction. No historical inventory, exclusion or gate has changed.
+The required identity remains in scripts/verify.py and the independent
+current rosters for ordinary and optimized default and KE runs.
+
+The final tracked source patch is
+d5325a60c98cc7605a31c1343495be48ff5c5cd7504ba9c214470a7cf2771c44
+with the same additional selector. A file-by-file comparison of the
+two freezes found exactly those two historical checker files changed.
+Neither belongs to the 864-file product. The complete product map,
+compiler, profile, guards and commands are unchanged. Reuse the
+following fresh Rust results within that scope.
+
+On WSL, Rust 1.100.0, isolated offline, qa/dispatch.sh effect and
+qa/checkpoints.sh fault-driver:135 final-default:275 final:220 ep1:290
+used the configured Engine commands. Format, target graph, compiler,
+Clippy, host Rustdoc and Windows x64 MSVC target checks passed for
+both profiles. Nextest discovery matched every successful JUnit case.
+Default ran 353 ordinary, 353 optimized and 102 doctests. Explicit
+KE ran 781 ordinary, 781 optimized and 103 doctests. Reused one
+pinned optimized KE archive for discovery and execution. The new serial
+case ran once in each of the four applicable test reports. No native
+Windows execution or freshly qualified synchronized observation.
+
+**20:33 UTC combined closeout.** qa/combined.sh full 780 ran 15
+independent Python modules in an offline read-only projection.
+Discovery matched the 1,170 unique executed methods, no failures
+or skips, 409 s. The archived full.log and module reports separate
+runner 50, KE dependency 32, semantic 13, verifier 276, artwork 48,
+archive 25, service payload 31, Engine analysis 230, Domain analysis
+40, Phase/Step 120, conditioned fit 14, window 16, cross-link 48,
+journal 25 and portable analysis 202. The ten event tests, 11 workflow
+controls and the inert upstream SBOM publication case have separate
+receipts. Do not sum overlapping targeted runs. A supplemental XML
+readback initially counted the 341 filtered entries as executions.
+Confirmed the explicit filter reason for each and the same 12 selected
+in both directed runs. All four full profiles had zero filtered cases.
+
+All three authors and four independent reviewers returned. The
+coordinator applied the final reviewed patch and selector to main.
+2,720 files matched the 2,726-file check snapshot exactly. The six
+exceptions are TOOLING.md, development §7 and the four updated task
+documents. No index or registered tree changes. The previous signed
+c4b60f4c hosted checks passed. No hosted check of this local revision.
+The two correction rounds are spent. No additional campaign budget
+or threshold change. Keep 90% security-primitive executable lines
+and 95% mutation per critical file open, along with fresh compiler
+execution, Windows and release admission. OD-10 and W11-W01 stand.
+When wider work resumes under §7, retain the C51 protected Pending
+ordering control and the original clock revision and withdrawal
+supplier through Core commit. Ordinary protected receiving still
+returns MappingUnavailable without that supplier.
+
+**20:35 UTC custody.** Kept the first failures, exact input manifests,
+patches, readback and command receipts under the workstation evidence
+owner p2-aud24-20261214.08NXHML5. Its archive.location points to the
+owner-only Windows copy of ordered.tar.zst (1,270,628 bytes, 346
+files in records.sha256), SHA-256
+5c0dce7304c1ee0bc54ff04525304bdeaa1bc700c7f42f09d537827adaf732fc.
+Verified the archive, owner, access list and restored contents. Only
+the four disposable clones, duplicated reports, verified C49 extraction
+and C54 scratch were selected for retirement. Three process entries
+were inaccessible to the ownership check. The output filesystem kept
+its reserve. WSL home fell below 5 GiB after the integrated runs.
+Recheck both filesystems before new execution. The task and plan
+link readback covered 5,944 local references with no broken links
+or ambiguous anchors. No staging, commit, push or goal resumption.

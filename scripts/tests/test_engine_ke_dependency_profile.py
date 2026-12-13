@@ -551,6 +551,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         "series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint",
         "source_policy::tests::modeled_final_commit_read_equality_and_original_deadline_preserve_history",
         "source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread",
+        "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases",
     )
     COMMON_NEIGHBORS: tuple[str, ...] = (
         *UDP_TIMING_CASES,
@@ -832,7 +833,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     VERIFY.validate_test_result(lane, "", self.work, profile="engine-ke-association")
         # The original no-feature row continues to admit its own healthy report.
         self.junit_with(set())
-        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 23)
+        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 24)
 
     def test_names_from_other_binary_or_skipped_cases_cannot_stand_in_for_units(self):
         for suite, outcome in (("nevrotick-engine::unrelated", None), ("foreign", None),

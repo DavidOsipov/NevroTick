@@ -838,6 +838,8 @@ def generate(root: Path, output: Path, features: list[str], no_default: bool,
     if vendor_dir is not None:
         vendor_identity, vendor_receipt = admit_private_vendor(root, vendor_dir, inputs)
     revision = ENV.run(["git", "show", "-s", "--format=%H %ct", "HEAD"], cwd=root)
+    if revision["failure"] is not None:
+        raise ENV.Incomplete("Git revision observation failed during SBOM generation.")
     identity = ENV.require_ok(revision).split() if revision["exit_code"] == 0 else []
     commit, epoch = identity if len(identity) == 2 else (None, "0")
     # No generator output is written beside user manifests. Cargo metadata and

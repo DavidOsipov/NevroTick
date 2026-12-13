@@ -7,8 +7,8 @@ Windows cross-linking supplies no native UI, service or release qualification.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Set
-from contextlib import ExitStack
+from collections.abc import Iterator, Set
+from contextlib import ExitStack, contextmanager
 import ctypes
 import errno
 import hashlib
@@ -129,6 +129,7 @@ ENGINE_UDP_TIMING_CASES: frozenset[str] = frozenset((
     "series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint",
     "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect",
     "source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread",
+    "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases",
     "source_policy::tests::modeled_final_commit_read_equality_and_original_deadline_preserve_history",
 ))
 ENGINE_RETAINED_REPLY_CASES = {
@@ -3344,6 +3345,28 @@ def _msix_artwork_selection(names: Set[str]) -> tuple[str, dict[str, tuple[str, 
     raise ENV.Incomplete("Windows MSIX artwork differs from the selected input set.")
 
 
+MSIX_HANDOFF_CLOSE_FAILURE: str = "MSIX handoff directory close failed."
+
+
+@contextmanager
+def _held_msix_directory(descriptor: int) -> Iterator[None]:
+    """Release one owned directory exactly once, retaining any prior inspection refusal."""
+    primary: BaseException | None = None
+    try:
+        yield
+    except BaseException as error:
+        primary = error
+        raise
+    finally:
+        try:
+            os.close(descriptor)
+        except OSError as error:
+            # The descriptor may already be released. Never retry it.
+            if primary is None:
+                raise ENV.Incomplete(MSIX_HANDOFF_CLOSE_FAILURE) from error
+            primary.add_note(MSIX_HANDOFF_CLOSE_FAILURE)
+
+
 def read_msix_artwork(directory: Path, *, staging_descriptor: int | None = None) -> dict[str, bytes]:
     """Hold the exact pinned base or qualified artwork snapshot from an explicit directory."""
     directory = directory.absolute()
@@ -3354,7 +3377,7 @@ def read_msix_artwork(directory: Path, *, staging_descriptor: int | None = None)
             raise ENV.Incomplete(refused)
         dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
         parent = os.open(directory, dir_flags)
-        try:
+        with _held_msix_directory(parent):
             initial = _artwork_identity(os.fstat(parent))
             allowed = MSIX_BASE_ARTWORK.keys() | MSIX_VARIANT_ARTWORK.keys()
             seen = set()
@@ -3381,8 +3404,6 @@ def read_msix_artwork(directory: Path, *, staging_descriptor: int | None = None)
             if initial != _artwork_identity(os.stat(directory, follow_symlinks=False)):
                 raise ENV.Incomplete(refused)
             return frozen
-        finally:
-            os.close(parent)
     except OSError as error:
         raise ENV.Incomplete(refused) from error
 
@@ -3427,7 +3448,7 @@ def _msix_handoff_inventory(descriptor: int, leaves: set[str]) -> dict[str, tupl
     refused = "Unexpected Windows MSIX handoff file or directory inventory."
     for relative, expected in sorted(directories.items()):
         child = os.open(relative, flags, dir_fd=descriptor)
-        try:
+        with _held_msix_directory(child):
             observed[relative] = _artwork_identity(os.fstat(child))
             with os.scandir(child) as entries:
                 missing = set(expected)
@@ -3445,8 +3466,6 @@ def _msix_handoff_inventory(descriptor: int, leaves: set[str]) -> dict[str, tupl
                         raise ENV.Incomplete(refused)
                 if missing:
                     raise ENV.Incomplete(refused)
-        finally:
-            os.close(child)
     return observed
 
 
@@ -3509,8 +3528,10 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
             raise ValueError(tool_error)
 
     commands: dict[str, list[str]] = {
+        METADATA_EXPECTATION: ["python3", "-I", "-B", METADATA_PREDICTOR, "generation"],
         METADATA_GENERATE: _metadata_command("generate"),
         METADATA_CHECK: _metadata_command("check"),
+        f"{role}-versioninfo-expectation": ["python3", "-I", "-B", METADATA_PREDICTOR, role],
         f"{role}-versioninfo-compile": list(VERSION_COMPILE_COMMAND),
         f"{role}-versioninfo-readback": _version_read_command(role),
     }
@@ -3535,9 +3556,15 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
         if (row.get("command") != command or type(row.get("exit_code")) is not int
                 or row["exit_code"] != 0 or "failure" not in row or row["failure"] is not None):
             raise ValueError(error)
-        # The producer omits private host mounts and raw output for both metadata lanes.
-        if row["lane"] in (METADATA_GENERATE, METADATA_CHECK):
+        # The producer omits private host mounts and raw output for metadata report lanes.
+        if row["lane"] in METADATA_REPORT_LANES:
             if "sandbox_command" in row or "output" in row:
+                raise ValueError(error)
+            continue
+        if row["lane"] == f"{role}-versioninfo-expectation":
+            # This command uses only the original mounts. The producer records
+            # its command and outcome without a separate dispatch vector.
+            if "sandbox_command" in row:
                 raise ValueError(error)
             continue
         dispatched: object = row.get("sandbox_command")
@@ -3783,15 +3810,13 @@ def inspect_msix_handoff(source: Path, directory: Path, receipt_sha256: str) -> 
     directory = directory.absolute()
     if directory.resolve(strict=True) != directory:
         raise ENV.Incomplete("Windows MSIX handoff path must name its original directory.")
-    descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
-    try:
-        info = os.fstat(descriptor)
+    descriptor: int = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with _held_msix_directory(descriptor):
+        info: os.stat_result = os.fstat(descriptor)
         if (info.st_uid != os.geteuid() or info.st_mode & 0o077
                 or not os.path.samestat(info, directory.stat(follow_symlinks=False))):
             raise ENV.Incomplete("Windows MSIX handoff requires an owner-private export directory.")
         return _read_msix_handoff_export(source, directory, descriptor, receipt_sha256)
-    finally:
-        os.close(descriptor)
 
 
 def compile_windows_versioninfo(directory: Path, role: str, tools: dict, run,
@@ -4398,9 +4423,13 @@ def main(argv=None) -> int:
             handoff = inspect_msix_handoff(ROOT, args.inspect_msix_handoff, args.handoff_receipt_sha256)
         except ENV.Incomplete as error:
             print(f"INCOMPLETE: {error}", file=sys.stderr)
+            if MSIX_HANDOFF_CLOSE_FAILURE in getattr(error, "__notes__", ()):
+                print(f"INCOMPLETE: {MSIX_HANDOFF_CLOSE_FAILURE}", file=sys.stderr)
             return 1
-        except (RuntimeError, OSError, ValueError, KeyError, TypeError, AttributeError):
+        except (RuntimeError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             print("INCOMPLETE: Invalid or changed Windows MSIX handoff.", file=sys.stderr)
+            if MSIX_HANDOFF_CLOSE_FAILURE in getattr(error, "__notes__", ()):
+                print(f"INCOMPLETE: {MSIX_HANDOFF_CLOSE_FAILURE}", file=sys.stderr)
             return 1
         print(json.dumps(handoff, indent=2))
         return 0

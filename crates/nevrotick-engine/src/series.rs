@@ -20,8 +20,7 @@ use tokio::{
     time::{Instant as TokioInstant, Sleep, sleep_until},
 };
 
-#[cfg(test)]
-use super::SoftwareClock;
+use super::source_policy::observations::InstantRead;
 use super::{
     ApplicationClockCapture, Control, ControlHandle, ControlSchedule, ExperimentalProfile,
     FailureSummary, IoCause, IoOutcome, LiveSlot, MAX_TIMEOUT, NativeDatagramPlatform,
@@ -31,6 +30,8 @@ use super::{
     classify_read_result, finish_timer, latest, observe_retired_reply, prepare_slot,
     refresh_source_policy, stage_observed_reply, start_timer, try_commit_reply,
 };
+#[cfg(test)]
+use super::{SoftwareClock, source_policy::observations::SerialReads};
 use ntp_wire::FrameLimits;
 
 #[path = "address_round.rs"]
@@ -1169,12 +1170,18 @@ fn try_publish_series_reply(
 ) -> (Control, Option<StagedReply>) {
     #[cfg(test)]
     let observer = slot.test_final_guard_observer.clone();
+    let first_read: InstantRead = InstantRead::hardware();
+    #[cfg(test)]
+    let first_read: InstantRead = slot
+        .test_serial_reads
+        .as_ref()
+        .map_or(first_read, SerialReads::first);
     try_publish_series_reply_observing(
         slot,
         control,
         staged,
         deadline,
-        super::source_policy::observations::InstantRead::hardware(),
+        first_read,
         || {
             #[cfg(test)]
             if let Some(value) = &observer {
@@ -1199,7 +1206,7 @@ pub(super) fn test_series_processing_entry(
     control: &mut watch::Receiver<Control>,
     staged: Result<StagedReply, Rejection>,
     deadline: Instant,
-    first_read: super::source_policy::observations::InstantRead,
+    first_read: InstantRead,
     before_final_guard: impl FnOnce(),
 ) -> (Control, Option<StagedReply>) {
     try_publish_series_reply_observing(
@@ -1223,7 +1230,7 @@ fn try_publish_series_reply_observing(
     control: &mut watch::Receiver<Control>,
     staged: Result<StagedReply, Rejection>,
     deadline: Instant,
-    first_read: super::source_policy::observations::InstantRead,
+    first_read: InstantRead,
     before_final_guard: impl FnOnce(),
     after_final_guard: impl FnOnce(),
 ) -> (Control, Option<StagedReply>) {
@@ -1267,13 +1274,16 @@ fn try_publish_under_control(
         slot.finish(TerminalOutcome::Stale);
         ReplyCommit::Finished
     } else {
-        try_commit_reply(
-            slot,
-            candidate,
-            Instant::now(),
-            deadline,
-            super::source_policy::observations::InstantRead::hardware(),
-        )
+        #[cfg(not(test))]
+        let (processing, policy_read): (Instant, InstantRead) =
+            (Instant::now(), InstantRead::hardware());
+        #[cfg(test)]
+        let (processing, policy_read): (Instant, InstantRead) =
+            slot.test_serial_reads.as_ref().map_or_else(
+                || (Instant::now(), InstantRead::hardware()),
+                SerialReads::guarded,
+            );
+        try_commit_reply(slot, candidate, processing, deadline, policy_read)
     };
     (*current, result)
 }
@@ -1309,7 +1319,7 @@ fn publish_series_reply_observing(
         control,
         staged,
         deadline,
-        super::source_policy::observations::InstantRead::hardware(),
+        InstantRead::hardware(),
         before_final_guard,
         after_final_guard,
     );
@@ -1433,6 +1443,41 @@ async fn drive_serial_read(
         retained = result.retain(candidate);
     }
     state
+}
+
+/// Route a selected test datagram through the serial driver with its original cutoff.
+/// # Errors
+/// Preserve the real frame-limit constructor's refusal.
+#[cfg(test)]
+pub(super) async fn test_drive_serial_read(
+    slot: &mut LiveSlot,
+    control: &mut watch::Receiver<Control>,
+    result: NativeReadOutcome,
+    read: SoftwareClock,
+    buffer: &[u8; RECEIVE_BYTES],
+    deadline: Instant,
+) -> Result<Control, PilotError> {
+    let state: Control = latest(control);
+    let limits: FrameLimits =
+        FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
+    let timer: Sleep = sleep_until(TokioInstant::from_std(deadline));
+    tokio::pin!(timer);
+    Ok(drive_serial_read(
+        slot,
+        control,
+        SeriesRead {
+            result,
+            read: ApplicationClockCapture::software_only(read),
+        },
+        buffer,
+        limits,
+        SerialReadWindow {
+            deadline,
+            timer: timer.as_mut(),
+        },
+        state,
+    )
+    .await)
 }
 
 /// Handle one observed writable result at the current exclusive owner boundary.

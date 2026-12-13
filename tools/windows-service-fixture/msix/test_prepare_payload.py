@@ -302,6 +302,17 @@ class InertSourceStagingTests(unittest.TestCase):
                                  sha256(image).hexdigest())
 
 
+def shared_product_fixture() -> dict[str, str]:
+    """Select every producer path but give the historical test pair independently derived bytes."""
+    import verify
+
+    product: dict[str, str] = verify.admit_product(producer.ROOT)[1]
+    for required in ("scripts/verify.py", "scripts/check-environment.py", "crates/nevrotick-ui/src/native_tray.rs"):
+        if required not in product:
+            raise AssertionError("missing shared fixture input")
+    return {name: sha256(name.encode("utf-8")).hexdigest() for name in product}
+
+
 def write_guarded_role_export(linked: Path) -> tuple[
     dict[str, bytes], dict[str, dict[str, object]], dict[str, object],
 ]:
@@ -616,14 +627,20 @@ class GuardedRoleTests(unittest.TestCase):
             read_pair.assert_not_called()
 
     def test_guarded_roles_bind_all_selected_source_pins(self) -> None:
-        expected: dict[str, str] = {
-            "Cargo.lock": "a" * 64, "crates/nevrotick-ui/startup/cpu_entry_control.c": "b" * 64,
-        }
+        expected: dict[str, str] = shared_product_fixture()
         sources: dict[str, str] = {**expected, "tools/windows-service-fixture/msix/service_entry.c": "c" * 64}
         self.report["source_sha256"] = sources
         self.assertEqual(producer.role_images(
             self.receipt, self.pin(), require_baseline_entry=True, matching_sources=expected,
         ), self.images)
+        for omitted in ("scripts/verify.py", "scripts/check-environment.py", "crates/nevrotick-ui/src/native_tray.rs"):
+            with self.subTest(both_omit=omitted):
+                partial: dict[str, str] = expected.copy()
+                del partial[omitted]
+                self.report["source_sha256"] = partial
+                with self.assertRaisesRegex(ValueError, "Service role source pins differ"):
+                    producer.role_images(self.receipt, self.pin(), require_baseline_entry=True, matching_sources=partial)
+        self.report["source_sha256"] = sources
         name: str
         altered: dict[str, str] | None
         for name, altered in (
