@@ -55344,3 +55344,177 @@ a changed byte. The actor source is 26,833 bytes and the original builder
 consumes its digest at lines 76–78. Only the watchdog builder tuple is
 covered. See `workflow-tests.log`, `workflow-check.log` and `scan.log`
 for the final controls. Preserve the result of every gate separately.
+
+#### C51 exact compiler and service consumers after resource verification — 13 December 2026
+
+**Entry 17:50 UTC.** Previous turn made progress. Signed 34cb0863
+on local and remote main, tree ba92b025, clean entry index and
+16 worktrees. The C50 publication checksums match. No active
+repository unit or Cargo job. Preserve unrelated Bubblewrap processes,
+the four ignored caches and all existing evidence. Reconciled §7
+and imported queue with S1.2, S2.1/2.2, W11-W01/W05/W10, OPEN-4,
+CHECK-18/19/20/25/26/27 and the C50 results. New product 9a8297fb
+and service 98bad8e3 need their own executions. Preserve C34/43/46
+and C47, including both spent corrections and the failed receive
+cutoff. No changed physical, installed-identity, rights or channel
+evidence. Keep ordinary MappingUnavailable, AES, fuzz, storage,
+OD-10, signing and release holds. No new production authority.
+
+**Scope.** §5 P1/P2/P3, plan-code-change, plan-architecture,
+plan-threat-model, implement-rust, implement-rust-contracts,
+implement-windows-service, evolve-data-contracts, dependency-updates,
+security-protocol-inputs, security-build-deployment, security-local-ipc,
+security-crypto-secrets, security-privacy-logging and
+security-windows-privileges. Trace original verified sources through
+the actual external compiler and exact service graph readers.
+No new DTO, Garde boundary, dependency, native launch or clock effect.
+Use the original legal and refused identities, primary spans, exact
+artifact, role, dependency and test-name controls. No new metric
+campaign. Keep compiler contracts separate from formal work.
+
+QA | qa-context-checkpoint, qa-subagent-dispatch, qa-environment-preflight,
+qa-test-planning, qa-test-orchestrator, qa-regression-selection,
+qa-data-flow-analysis, qa-static-checks, qa-contract-tests,
+qa-positive-paths, qa-negative-paths, qa-component-tests,
+qa-integration-tests, qa-boundary-edge-cases, qa-failure-triage,
+qa-performance-resources, qa-independent-review, qa-coverage-gap-analysis
+and qa-final-qualification. Reuse C50 reader execution where exact,
+check actual consumers on the new product. Stop by 18:19 UTC.
+One preflight, one execution per admitted role. At most one setup
+adjustment per group, no repeated completed commands, no source
+corrections or campaign retries. Combined 1,350 s for execution
+including setup, no more than 635 s for the four compiler roles,
+600 s for service bootstrap and graph/privilege checks. One heavy
+job, at most 8 CPUs and 8 GiB aggregate for that job, one shared
+writer. Preserve 5 GiB free disk, 1.5 GiB available memory and
+any stricter controls. Coordinator owns fresh private source, all
+tools, targets, custody and cleanup under
+`~/.local/share/nevrotick/p2-consumers-20261213.ouQ5g6Mm`.
+
+Two fresh read-only source packets on 34cb0863 plus this entry
+through 17:56 UTC. c51_service checks exact inputs, graph/privilege
+and cross-link acceptance requirements. c51_receiving examines
+independent ready progress from the original P2 receipt to S1.3
+under current holds. No builds, writes, shared outputs or native
+actions. Return scope, citations, contrary controls, gaps and next
+observation. Coordinator reconciles both and owns the combined check.
+
+**C51 execution entry.** One clean private Git projection in
+`/mnt/wsl` matched all 2,725 tracked hashes, modes, attributes,
+tree and logical index. Preflight verified 3,975 stable tools
+inventory entries and 29,772 vendor files, six read-only input
+roots, the two external policies and service source reader. Compiler
+sequence started 17:52:03 UTC with 545 s inner and 555 s outer stop,
+fresh Linux private temporary outputs. Preserve C47 command and
+readback criteria, including final dependency identities, legal
+outputs, rejected cases and primary diagnostics. C50's reader and
+admission checks apply on identical signed inputs.
+
+The independent service review matches all 1,015 service inputs and
+the two original test rosters. Use check-strict fixtures because the
+bootstrap snapshots the verifier. Include the previously unselected
+test_qualification.py module against this checkout. Run the actual
+graph and privilege-checkpoint in sequence with the same original
+index and paths. Require all commands, original roster identities,
+configuration and raw cross-link source acceptance before retirement.
+No service link, install, or claim of native execution in this group.
+
+The receiving review identified a possible discontinuity between a
+completed protected send and Pending. Assign fresh c51_pending
+a read-only scope through 17:59 UTC on the same signed input. Assess
+the actual owner contract, competing interpretation and specific
+discriminating transitions independently before selecting work.
+Preserve P2-RETURN-1 and C47 budget boundaries. No worker writes,
+test jobs, active effects or private cleanup.
+
+**External compiler readback.** `bash compiler-preflight.sh` and
+`bash compile-stage.sh` completed. Check the input manifests, commands
+and original logs under the private C51 root. Four sequential roles
+on product 9a8297fb in Linux Bubblewrap, pinned 1.100.0 stable-core.
+The 3,905 manifest entries matched after the compiler output was
+copied from isolated temporary storage. Source and contract inputs
+were identical after execution. Target outputs are disposable.
+
+| Actual front end | Commands and observed effects | Process seconds |
+| --- | --- | ---: |
+| verify-prepared-history-development.py --conditioned | 4, legal execution and forwarded conditioned append refusal | 36.580 |
+| Same front end without --conditioned | 9, legal execution, five ownership refusals and forwarded adaptive append refusal | 46.284 |
+| verify-engine-analysis.py --lane contracts --profile legacy --subject library | 15, one legal consumer and 12 refusals | 59.717 |
+| verify-time-domain-analysis.py --lane contracts --subject all | 83, two legal consumers and 78 refusals | 172.597 |
+
+Both history roles met their aggregate deadlines. Engine and Domain
+checked the actual dependency copies, legal output, refusal codes
+and primary specimen spans. Expected diagnostics are not compiler
+setup failures. Preserve separate false overall qualification fields.
+No elapsed budget was transferred to metrics or another candidate.
+Service execution started 17:57:34 UTC on the original projection.
+Fresh read-only c51_evidence checks the frozen external role outputs
+in the private projection by 18:04 UTC. One reader. No job or write
+authority. Coordinator owns the service readback and cleanup.
+
+The four external process spans use the outer UTC observations.
+The two Core internal elapsed readings were 34.949 and 43.153 s.
+From first start to last stop the four roles used 316.915 s.
+c51_evidence independently matched all 2,725 signed file identities,
+3,905 retained entries, 102 specimen texts and 111 child outcomes.
+Four libraries, five legal compilations and five legal executions
+passed. The 97 intended compiler refusals include 78 Domain cases
+with 85 coded diagnostics. The adaptive specimens emitted twelve
+incidental warnings. No compiler setup failure. Actual external
+tool and vendor observations belong to the coordinator preflight
+and runner, outside the independent receipt review.
+
+**Service execution, 17:57:34–18:03:53 UTC.** The coordinator ran
+`service-driver.sh` once. On the clean projection of signed
+`34cb086330f7ffc74851fd75e8b4bc0f36733a1c`, 38/38
+`test_qualification.py` methods passed. Strict bootstrap receipt
+`776beff9` matched the expected outcomes for 47 fixed fixtures
+(18 accepted), 12 API fixtures (two accepted) and eight runner
+controls (seven accepted). Only the configuration input for
+`scripts/verify.py` changed compared with the previous bootstrap.
+These are verifier controls.
+
+| Linux source checkpoint | Result | Receipt |
+| --- | --- | --- |
+| Service graph, Linux and Windows targets | Six commands passed in 33.822 s | `6d416fb8` |
+| Privilege checkpoint | Twelve commands passed in 322.909 s, including two format and three Clippy invocations | `e41ae06a` |
+| Platform tests, ordinary and release | Same 107 identities passed per profile, plus 39 documentation tests | `service-readback.log` |
+| Service fixture, ordinary and release | Same 245 ordinary identities passed per profile. Nested journal workers excluded. Zero documentation tests | `service-readback.log` |
+
+The actual cross-link prerequisite reader accepted all 1,015 service
+inputs `98bad8e3` on the original projection, index `c6c4601d`.
+[C52](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
+consumed that checkpoint before retirement. The four compiler roles
+and service group used 319 and 379 wall seconds respectively. One
+dispatch per group, no setup correction. Source, tools and scratch
+were checked at entry and exit. At 18:00:56 an independent sample of
+the home volume showed 5,085,757,440 bytes free, below the 5 GiB
+reserve. The next sample at 18:01:04 had recovered. Scratch was on
+a separate filesystem. Keep this excursion visible. The runner
+results establish no continuous host-wide disk guarantee.
+
+**Independent timing review.** Both receiving reviews completed.
+The original [submission decision](../crates/nevrotick-engine/src/nts_ke_experiment/association/ledger.rs#L1393)
+checks a fresh instant under the original guard and then discards it.
+The [shared driver](../crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs#L2104)
+uses the end of the return bracket as its first receive floor.
+This satisfies the stated P2-RETURN-1 inequalities. No native
+reversal was observed. A stronger local ordering can include the
+successful Pending decision without treating earlier wire ingress
+as a read-return observation.
+
+Next independent P2 control on a fresh candidate, subject to §7.
+Return the existing guarded instant to the driver, preserve the archive
+timestamp and require the return tail ≤ Pending ≤ first consumed
+read start. Checking only the lower edge would still allow a read
+before the decision. Use pre-send [0,10] and return [11,20] ns.
+At Pending 19 require Capture before readiness, one submission,
+Pending, 63 credits and no frame debit. At 20 and 21 with read
+[30,31], require one receipt, Idle and 61 credits. At Pending 25
+compare read starts 24, 25 and 26. Only 24 must yield Capture after
+charging the consumed frame, with 61 credits, Pending and no receipt.
+Retain both policy debits and the archived cookie and UID. Original
+expiry or cancellation must still clear the active request. Preserve
+the distinct return-tail and directed semantic controls. No change
+to the reply-processing proposal, spent C47 corrections, production
+clock supplier, trust, measurement eligibility or Core authority.

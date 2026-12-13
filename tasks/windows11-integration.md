@@ -34100,3 +34100,147 @@ critical file. Coverage, mutation, native, package, trust and
 release remain open. W11-W01 and OPEN-4 still need their original
 changed evidence. Keep the earlier stop conditions for production
 clock continuity and the OD-10 deferral.
+
+### C52 guarded service pair on the current compiler inputs — 13 December 2026
+
+**Conditional entry 18:00 UTC.** W11-W05/W11-W10, MD-P4, S6.1/S6.4,
+CHECK-18/19/20/23/25/26/27. §7 and imported queue reconciled on
+signed 34cb0863. The [C51 compiler and source checkpoint](engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
+provides a new product identity and, only on completion, a usable
+privilege receipt. Use the original private projection and index
+before retirement. The cross-link reader consumes both paths and
+their original bytes. Do not repeat those two gates or use a copied
+checkpoint as admission. Keep C51's own exit and limits unchanged.
+Same private evidence directory, `p2-consumers-20261213.ouQ5g6Mm`.
+Only the coordinator may run this link or modify lab files.
+
+P3/P6 | plan-code-change, plan-architecture, plan-threat-model,
+implement-rust-contracts, implement-windows-service, implement-cpu-dispatch,
+maintain-windows-metadata, dependency-updates, security-build-deployment,
+security-windows-privileges, security-local-ipc, security-privacy-logging
+and security-crypto-secrets. Unchanged approved tooling, SDK, Clang
+inputs, v3 bodies, guarded startup and role declarations only.
+Keep §15.4 and hardening §6.2–6.4. No weaker target or configuration.
+No native execution, installation, new SDK consent, identity change,
+trust, signing or activation. Preserve OPEN-4 and all C51 holds.
+
+QA | qa-environment-preflight, qa-context-checkpoint,
+qa-test-orchestrator, qa-test-planning, qa-regression-selection,
+qa-data-flow-analysis, qa-contract-tests, qa-integration-tests,
+qa-boundary-edge-cases, qa-positive-paths, qa-negative-paths,
+qa-adversarial-inputs, qa-security-boundaries, qa-state-concurrency-lifecycle,
+qa-fault-recovery, qa-performance-resources, qa-failure-triage,
+qa-static-checks, qa-package-artifacts, qa-independent-review,
+qa-coverage-gap-analysis and qa-final-qualification. Use wsl-cleanup
+for owned temporary outputs only. Reuse the exact C50 reader controls.
+Retain all changed-candidate raw inputs and results.
+
+After C51 exit require both guarded link roles, original maps,
+baseline object, PE/PDB and LLVM readback. Compare the exact
+export at the actual MSIX staging reader before and after relocation.
+Exercise one changed map and one wrong role per side with healthy
+neighbors on copies. Compare a separately retained UI source map at
+the real join. Keep a mismatched pair separate. No MSIX authoring
+or shipping result. One conditional baseline link with a fresh
+scratch root. Up to 300 seconds for the link and 120 for preflight
+and readback combined. No repeat of a dispatched link. One setup
+adjustment allowed within those totals. Same aggregate CPU, memory
+and disk limits as C51. Stop by 18:19 UTC. No new compiler campaign.
+
+**C52 result, 18:06 UTC.** The original graph and privilege receipt
+were accepted. The coordinator invoked
+`scripts/cross-link-service-fixture.py link --baseline-entry`
+once on service `98bad8e3` with the admitted SDK and reviewed vendor.
+See `link.command`, `link-pins`, `role-pins` and `link-check.log`.
+The four commands passed from 18:05:10 to 18:06:39 UTC. Clang compiled
+the x86-64 entry object. Cargo built the two x86-64-v3 Windows MSVC
+roles. Each actual linker command selected the entry object,
+`nevrotick_service_entry` and its own map. Each LLVM report matched
+the command inspecting the corresponding executable. The raw Git
+index and all source inputs matched after execution.
+
+| Held artifact | SHA-256 |
+| --- | --- |
+| Guarded link receipt | `7435f75e7df9fad3ff6968715c9738b419fd7619482cdf43663ce35aabf1c9f4` |
+| Engine fixture | `69cc5ed955274bc158370bc7e8e24e07cfdcb3ee8077fe755a07d485c25ea12c` |
+| Broker fixture | `a43a24fa838e55b93d2895c058528cc244e1a24c09bcf2ac40eeb5e2ba889e82` |
+
+The fresh c52_join review identified the seven files checked by
+`prepare_payload.role_images` and the two separate LLVM records.
+It also confirmed both roles use the same entry owner, so change
+the actual role declaration to discriminate them. In a three-second
+Linux readback the coordinator compared all nine files on relocation
+and both returned executable snapshots. On copies of each role,
+the consumer refused the opposite declaration, an unpinned map
+replacement, the opposite map with its new digest and a one-digit
+entry offset change in the correct map with both digests recomputed.
+Each restored pair passed. No dispatched link was repeated.
+
+The C49 export matched all 63 pins. The actual artwork handoff and
+guarded UI readers accepted the original UI receipt `1e28db85`.
+Of 864 shared inputs only `scripts/verify.py` changed from `06c7471c`
+to `3828a325`. The role reader refused that UI build with these
+services. Supplying the current product map directly returned both
+images as a control. The current UI build remains outstanding.
+For the next positive join, freeze the configured UI and service
+inputs together. Require both real guarded readers, original maps,
+generation, UI and service pins before authoring. Preserve MD-P4
+configured tool, configuration, environment and omission checks.
+No Windows execution, installed service or package acceptance.
+
+**Retention, 18:09 UTC.** Under the C51 private directory,
+`results.sha256` covers 3,958 files. The first 81,666,702-byte
+archive would have consumed the free-space reserve. Ordering members
+by name and using a longer compression window preserved the same
+files in `ordered.tar.zst` (30,095,069 bytes), SHA-256
+`5c781fc9d487c51e5b76e03264a962a2e5311ef84ceb8fb0a7fec99698fcdadb`.
+Use `tar -I 'zstd --long=29'` for inspection. The archive matched all
+files before retirement. Keep the historical paths in the receipts.
+A relocated receipt cannot authorize a new build on a different index.
+
+The coordinator checked original source, ownership, locks, mounts,
+links and process use. Three same-user process entries were
+inaccessible. Only the private service outputs and the verified
+temporary projection were removed. The latter released 952,823,808
+bytes on temporary storage. Preserve the shared caches, C49 export,
+worktrees and earlier receipts. All source and evidence reviewers
+returned. No native work ran. At the next service source change,
+reconcile the abbreviated Windows feature list in the fixture README
+with its Cargo manifest, including the separate test-only bindings.
+Keep the original installed identity and channel-loss prerequisites
+for OPEN-4, physical hold, OD-10 and current metric gates.
+
+**Documentation and publication checkpoint.** Reconciled §7 and
+the imported queue with C51 and C52. Apply qa-context-checkpoint,
+qa-pre-commit and security-build-deployment to the five documentation
+and task paths only. The coordinator owns the index, private Git
+projection and publication. Fresh reviewer c52_records reads the
+five-file diff and original evidence only through 18:15 UTC.
+Check all 2,725 tracked files and modes, product and service maps,
+local links and the pinned redacted scan of all 575 retained commits
+and the materialized directory. The compiler and staging checks
+remain scoped to their exact product and service inputs. No new
+compilation. Keep the logical index and worktree census unchanged
+until the projection passes. Retain candidate, checks and signed
+publication readback separately in `publication/`. One scan and one
+link pass on the final candidate, up to 125 seconds each. At most
+one adjustment for setup. No re-entry to C51 or C52 execution.
+
+The c52_records reviewer matched the compiler and link logs, both
+source maps and all ten export pins. Corrected C51's roster description
+after checking the raw ordinary and release transcripts against
+`metrics.executed_tests`. Each profile passed 242 library tests, two
+prestart compiler binary tests and one entrypoints integration test.
+Nested journal successes, the expected Deadline
+error and interruption controls belong to their parents.
+
+**Archive location, 18:15 UTC.** A later sample of the home volume
+fell below the reserve again. The private archive moved intact to
+`%LOCALAPPDATA%\NevroTick\p2-consumers-20261213.ouQ5g6Mm\ordered.tar.zst`.
+See `archive.location` and `stored.sha256` in the Linux evidence
+directory. The coordinator verified the new directory's owner-only
+permissions, exclusive Windows flush and checksum, WSL byte comparison
+and decompression before removing the duplicate. The Linux volume
+then had 5,393,805,312 bytes free. Documentation checks use separate
+temporary storage. This host file operation supplies no native
+product evidence.

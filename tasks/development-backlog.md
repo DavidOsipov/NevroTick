@@ -2054,7 +2054,12 @@ The [C49 comparison](windows11-integration.md#c49-version-resources-on-the-chang
 confirmed reuse of the Slint and Engine libraries and matched both
 revised version resources to clean output. [C50](windows11-integration.md#c50-missing-windows-resources-and-changed-producer-inputs--13-december-2026)
 checked missing resources on copies, compiler admission and resource
-records through guarded archive readback. For MD-P4, exercise actual
+records through guarded archive readback.
+[C51](engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
+renewed the four external compiler checks and service source receipts.
+[C52](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
+checked the two guarded service images. Require a UI built with the
+same shared inputs before combining them. For MD-P4, exercise actual
 link omissions and a changed tool or configuration with the configured
 consumer. Reconcile the remaining consumed-file and environment rules.
 Keep the separate

@@ -1511,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, signed baseline `c9f05edd` and local development receipts.** Use this routing with the
+**13 December 2026, signed baseline `34cb0863` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1601,6 +1601,12 @@ the scheduled Roughtime TCP worker to reach its original retry check
 before submission. The separate reply-processing proposal failed the
 receive cutoff control. Keep it out of the candidate. Preserve original
 expiry and withdrawal precedence when addressing that open obligation.
+The [C51 review](../../tasks/engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
+separates a new local ordering check from that failed proposal.
+Test the original Pending decision between the send-return tail
+and the first consumed read. Preserve archive time, both submission
+charges and a consumed frame on refusal. This leaves the installed
+identity and continuous withdrawal work above open.
 All four hosted workflows passed on `b18f1af6`. The
 [product workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/49135843545)
 ran the default and explicit KE checks and skipped the PR41 service job.
@@ -1631,8 +1637,14 @@ the revised resources while Cargo reused Slint and the Engine library.
 The revised resources matched a clean build. The [C50 resource checks](../../tasks/windows11-integration.md#c50-missing-windows-resources-and-changed-producer-inputs--13-december-2026)
 rejected missing version resources in copies of both images and
 reconciled compiler and reader evidence through guarded UI archive
-inspection. The verifier change requires fresh compiler evidence for
-product `9a8297fb`. MD-P4 still needs the configured build, actual
+inspection. The [C51 checks](../../tasks/engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
+exercised four external compiler roles on product `9a8297fb` and
+the graph and privilege checks on service `98bad8e3`.
+The [C52 cross-link](../../tasks/windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
+passed for both fixture roles. The staging reader refused the older
+C49 UI because its verifier differs. Use a matching UI export and
+the actual guarded readers for the next combined check.
+MD-P4 still needs the configured build, actual
 link omissions and independent changes to the remaining inputs,
 environment settings and selected tools.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)

@@ -236,6 +236,10 @@ readback and refusal of a UI image from a different revision.
 The [C50 checks](windows11-integration.md#c50-missing-windows-resources-and-changed-producer-inputs--13-december-2026)
 cover missing resources on copied images, changed compiler bytes
 and the tool and command records required through archive inspection.
+The [C51 record](engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
+holds the refreshed compiler and service checks and the next
+Engine chronology control. The [C52 record](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
+records the linked service pair and the refusal of the older UI.
 The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 tracks input and output cleanup failures and the actual process exit
 after report loss.
