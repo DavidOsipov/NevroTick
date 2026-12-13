@@ -220,6 +220,11 @@ the excluded build caller and its private compiler experiment.
 The [C44 caller](windows11-integration.md#c44-bind-generated-metadata-to-the-resource-build--13-december-2026)
 binds the full payload inventory to both resource inputs and preserves
 failed publication and check outcomes through read-only recovery.
+The [C45 record](windows11-integration.md#c45-exercise-the-windows-resource-consumer--13-december-2026)
+retains the compiled UI resource and scratch stop.
+The [C46 record](windows11-integration.md#c46-test-resource-invalidation-at-the-real-cargo-consumers--13-december-2026)
+binds both linked version resources to the original generation and
+records why same-target invalidation remains unverified.
 The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 tracks input and output cleanup failures and the actual process exit
 after report loss.

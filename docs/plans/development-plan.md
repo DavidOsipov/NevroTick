@@ -1511,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, signed source `26c63ebd` and local development receipts.** Use this routing with the
+**13 December 2026, signed source `722beb3e` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1605,9 +1605,16 @@ reader tests. That selection excluded both the Windows caller and
 the proposed compiler diagnostic reader. The [C44 build caller](../../tasks/windows11-integration.md#c44-bind-generated-metadata-to-the-resource-build--13-december-2026)
 now checks the full resolved metadata inventory, preserves the first
 failed check and withholds both resource compilers after a report
-failure. Keep private readback separate from build admission. Next
-verify the actual UI and Observe links and emitted resources against
-the same generation under the MD-P4 tool and rebuild controls.
+failure. Keep private readback separate from build admission.
+The [C45 cross-build](../../tasks/windows11-integration.md#c45-exercise-the-windows-resource-consumer--13-december-2026)
+reached the UI resource compiler. Its output matched the source facts.
+The scratch reserve stopped the UI release build before linking.
+With larger isolated scratch, the [C46 cold build](../../tasks/windows11-integration.md#c46-test-resource-invalidation-at-the-real-cargo-consumers--13-december-2026)
+produced both images. Each embedded resource matched its compiled
+input. The experiment stopped before the revision change because
+the dependency observer found no matching libraries. MD-P4 needs
+validated evidence of Cargo reuse for Slint and the Engine before
+the next same-target comparison against a clean build.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.
@@ -1678,8 +1685,11 @@ All four hosted workflows passed on signed `17eed3fb`, including
 [the product run](https://github.com/DavidOsipov/NevroTick/actions/runs/49117846464).
 Its PR41 service checkpoint was again skipped. Keep those runs
 separate from the [C43 product run](https://github.com/DavidOsipov/NevroTick/actions/runs/49121472688)
-on signed `26c63ebd`. The C44 caller changes the product and service
-inputs again. Check its own receipts before relying on those inputs.
+on signed `26c63ebd`, where all four workflows also passed.
+All four workflows passed on signed `722beb3e`. The
+[C44 product run](https://github.com/DavidOsipov/NevroTick/actions/runs/49124422124)
+completed the default and explicit KE rows on those inputs.
+The skipped PR41 service checkpoint gives no service execution credit.
 
 The [AUD17 Engine checks](../../tasks/engine-transport-pilot.md#aud17-receive-chronology-and-publication-outcomes--12-december-2026)
 extend that local run to 769 cases per profile. Each consumed datagram

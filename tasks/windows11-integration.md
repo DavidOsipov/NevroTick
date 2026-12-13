@@ -33067,3 +33067,455 @@ For signed base 26c63ebd, GitHub reported repository security,
 Rust correctness and [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/49121472688)
 successful at this checkpoint. PR41 skipped. The general analysis
 was still running. No hosted result transfers to the C44 change.
+
+### C45 exercise the Windows resource consumer — 13 December 2026
+
+**Entry 14:57 UTC.** C44 progressed to signed 722beb3e on origin/main.
+Checked tree 745fa975, the 2,725 index entries, 16 worktrees,
+187 retained checksums and publication hashes. Clean at entry.
+All four workflows running on first read. Two pending required
+statuses bypassed on direct push. No worker or compiler left from
+C44. Keep its single source method and the prior repairs spent.
+No change to the P2 supplier, W11-W05 OPEN-4 service actors, rights,
+channel ordering, W11-W01 physical reference or S1.3 uncertainty.
+Keep §7, storage, signing, restricted fuzz and OD-10 holds. No
+release or publication action for this development checkpoint.
+
+W11-W10, MD-P4, P6, CHECK-18/20/23/26/27, ST-W07. Apply plan-code-change,
+qa-context-checkpoint, qa-subagent-dispatch, qa-environment-preflight
+and the existing §5 P6 and test selections of the C44 entry.
+Trace actual schema-3 Windows release inputs to the selected UI and
+Observe compiler, link, independent VERSIONINFO and MSIX source readers.
+Require a stable common generation, correct separate roles, redacted
+evidence, wrong-role or absent input refusal and no artifact execution.
+Before dispatch check the configured LLVM 22.1.8 inputs, selected
+Rust 1.100.0, SDK/library inventory, current graph admission, earlier
+limits and scratch. Previous identities do not admit changed inputs.
+Use the existing Windows verifier. No installation or dependency
+refresh. If the whole row lacks a prerequisite, hold that row and
+advance the affected real consumers independently within the same
+scope. One preflight, one configured build at most, no retry on
+unchanged inputs or source repair in this slice. Up to two light
+readers and one build, six build CPUs, 5 GiB free disk and 1 GiB
+available memory or stricter. Stop by 15:43 UTC. No native execution.
+Private evidence /home/david_osipov/.local/share/nevrotick/p6-real-link-20261213.auRPHqqP.
+
+c45_route reviews the current Windows row, dependency selection
+and applicable holds. c45_invalidation checks the actual warm and
+clean comparison path, inputs and historical receipts. Both use
+read-only fresh context until 15:03 UTC. The coordinator owns
+preflight, command selection, effects, resources and integration.
+
+**C45 preflight.** Viable at signed 722beb3e for isolated WSL
+cross-compilation. c45_route verified the unchanged selected graph
+since af6a55a9. The coordinator compared members, lock, Cargo config,
+third-party and provider sources. No newly admitted graph or fresh
+advisory claim. The configured pointer refers to an absent vendor.
+Explicit current vendor accepted all 595 directories and 29,772
+file identities. System LLVM, Rust LLVM and link tools, Clang 18
+selector, 529 Microsoft library inputs and 51 PNGs (704,763 bytes)
+passed current admission. preflight.py checked the 2,725-file clone
+against C44 and 882 Windows inputs against the actual build owners.
+Canonical Windows map
+`08339612bf47f7cf8cad320ce8fb8e890ce0f7b3292a202a288d39606ef54547`.
+SocratiCode 1.16.2 finds verify.py as the direct version reader
+consumer. Two graph files skipped and 75.7% unresolved symbol edges.
+Checked execute, resource mounts, linker and readback in source.
+
+c45_invalidation matched C44's original 14 metadata inputs.
+Use those exact pins independently of this build. The previous
+warm target and scripts have retired. A new verifier run creates
+an empty target. A fresh run cannot establish same-target
+invalidation. Keep that obligation and distinct wrong-role and
+missing-resource controls with the MD-P4 owner.
+
+Apply the C44 §5 skills and triggered resource, generation, provenance
+and artifact references. qa-environment-preflight, qa-performance-resources,
+qa-package-artifacts, qa-integration-tests, qa-positive-paths,
+qa-negative-paths, qa-fault-recovery and qa-independent-review.
+Follow the 11 December guarded launch with unchanged default graph,
+release resource commands, process/task limits and 0–5 CPU affinity.
+One systemd unit with 8 GiB, 128 tasks and 720 seconds total.
+Require source and tool bookends and every configured lane,
+including calendar, checks, UI selector, two RCs, both releases
+and emitted metadata. Use WSL memory-backed scratch for temporary
+tools and Cargo. Keep a fresh private export separate. No Windows
+program or new registry code is run. No borrowing another build's
+authorizations. Keep fail evidence and stop the affected path on
+incomplete output. One 55-second handoff read per selected control,
+up to six, two bounded independent observations. Same aggregate end.
+
+**C45 exported artifact controls.** After a complete cold result,
+require the independent pinned UI and Observe generation, exact 40
+configured outcomes, both linked releases and MSIX inspection. Read
+the original handoff, then a private copy with only one repinned
+claim changed at a time (Observe description in UI, translation,
+fixed revision or calendar path), then restore the exact receipt.
+Require the respective resource or calendar diagnosis, no accepted
+output, and the original readback on recovery. Independently compare
+the downstream artwork and service inputs with the frozen source and
+reconcile both PE images against role facts, including a crossed
+expectation per role. Distinguish re-reading LLVM output from invoking
+the tools. A wrong expected role cannot demonstrate a switched link.
+
+**C45 stop at 15:07 UTC.** The one configured cross-build stopped
+at its scratch reserve during the UI link. Keep the first failure,
+all consumed work and the 5 GiB floor. No new build in C45. Preserve
+the partial generation and compiled resource under the registered
+evidence path before retirement. Apply qa-failure-triage. Use the two
+bounded observations on the independent generation pins and actual
+compiled UI payload with its role, revision and language neighbors.
+No attempt at the six dependent CLI reads without a complete export.
+One fresh read-only review c45_result on the actual stopped invocation,
+retained resource, causal limit, cleanup and scope. No writes, no
+compiler or second build. End by 15:13 UTC.
+
+The first partial observer required unprojected deny.toml in the
+interrupted build copy. It stopped there. The window in verify.py
+from the original snapshot through the per-target product_deny
+operation requires a different comparison. Keep the original SHA
+at clone and input, and require precisely the selected target
+projection in that one file. Combine this check with the remaining
+compiled-payload observation. No change to the product or its gate.
+
+**C45 closeout and capacity decision.** Apply qa-context-checkpoint,
+qa-environment-preflight, qa-performance-resources, qa-pre-commit and
+the configured tooling and staged candidate references. Read the
+existing Windows scratch pointer and its capacity and access (one
+read-only probe up to 20 seconds). No configuration change or new
+attempt. Keep compiler tools, recovery and export on private Linux
+storage. Retain C44's compiler scope only where the actual maps
+match. Check the current plan and task links on the complete
+documentation candidate, compare baseline, worktrees, staged bytes
+and scopes. One 90-second link check and one 118-second configured
+history and tree scan. Keep the existing aggregate stop time.
+
+**C45 result on 722beb3e.** MD-P4 remains incomplete. The single
+launch used `python3 -IB build.py` in the private evidence directory.
+`build-args.json` records the exact systemd and Windows verifier
+invocation, including `--export-msix-authoring --ui-baseline-entry`.
+The child launcher returned 0 after the controlled stop. The supervisor
+returned 1 with cause `reserve` at 331.239 seconds. Retain
+`unit.log`, `build-run.log`, `build.log`, `build.stderr`, both exits
+and `usage.csv`. The last of 315 observations had 5,384,060,928
+bytes free on Cargo scratch, 18,202,624 below the stop threshold
+and 15,351,808 above the 5 GiB floor. Sampling cannot establish
+continuous compliance. Peak unit memory reported by systemd was
+6.1 GiB. No direct observation of linker invocation.
+
+The preflight command preview omitted patched package names.
+Use the selected schema-3 policy and actual invocation for accounting.
+The 40-row reconciliation in `expected.json` includes both spin_on
+rows and the versioned time-core selection. It was recorded after
+launch. The progress log records 30 passes through UI resource
+compilation. Source order requires the unprinted metadata expectation
+before generation. No final build JSON, source/tool recheck, linked
+PE, Observe compile, export or MSIX inspection. The six handoff
+controls and linked-image readbacks did not run. The private
+`controls.py` and `readback.py` drafts establish no results.
+
+The first partial read stopped at the policy projection as recorded
+above. The second, `python3 -IB second.py`, matched the original 882
+inputs, including the 14 C44 pins, then the expanded Windows deny
+policy and every other file in the build copy. All 13 generated files
+and their generation receipt matched. Receipt SHA-256
+`7b0aed14f20818938050eafe57f1df9ad4c93ce3dd08b5d136bd3aeff4dc9011`.
+Retained the generation, baseline entry object and 848-byte compiled
+UI resource with SHA-256
+`e0bfbaa1503c73a4ff74a88f9b5f8198f9b50d247d68dd2124bce85156c8d29b`.
+The 784-byte version payload decoded as UI ID 1, language 1033,
+code page 1200, both fixed versions 0.0.0.0 and the eight expected
+fields. A changed filename and fixed revision remained decodable and
+differed from independent expectations. The decoder refused translation
+1031. Restored bytes matched. These observations cover the raw
+resource only. No wrong-component link or package credit.
+
+All three read-only reviewers completed in fresh contexts.
+c45_result independently checked the accounting, reserve, generated
+hashes and raw resource offsets. The coordinator verified ownership,
+device, inode, metadata copy, clone, unit and user processes.
+`lsof` returned no matches with warnings for unrelated Docker mounts.
+`retire.py` removed only the three matched scratch roots and verified
+their absence. Free space rose by 3,306,459,136 bytes on Cargo
+scratch and 494,239,744 bytes on Linux tool scratch. The private
+evidence remains. No live process or temporary worktree from C45.
+
+**Re-entry.** The configured Windows drive had 237,092,343,808 bytes
+free at the read-only probe. Its existing work parent maps as 0777
+on DrvFS with inherited Windows read access beyond the owner.
+This is capacity evidence only. The resource build owner must check
+a fresh isolated workspace and its effective access, extra headroom
+for both releases and export, total memory, time and current inputs.
+Keep private Linux tool and recovery roots. Preserve the stopped
+attempt and both spent partial observations. Do not repeat on the
+same capacity assumptions. Pending MD-P4 controls include the absent
+and crossed role cases, changing a consumed revision with one Cargo
+target, comparing both fixed version tuples against a clean rebuild
+and checking tool and configuration invalidation. MD-P5, native
+operation, signing and release remain open. No change to the P2
+supplier, coverage or mutation admission, physical, fuzz or OD-10 holds.
+
+For C43 all four hosted workflows finished successfully. On C44,
+at 15:12 UTC, [security](https://github.com/DavidOsipov/NevroTick/actions/runs/49124422613)
+and [Rust correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/49124422469)
+had passed. [Product](https://github.com/DavidOsipov/NevroTick/actions/runs/49124422124)
+and [general analysis](https://github.com/DavidOsipov/NevroTick/actions/runs/49124421574)
+were running. PR41 skipped. Preserve those scopes separately from
+the local cross-build.
+
+### C46 test resource invalidation at the real Cargo consumers — 13 December 2026
+
+**Entry 15:17 UTC.** Resume from signed 722beb3e and staged d3c1a397
+on local main. C45 made progress through the actual compiled UI
+resource and identified insufficient scratch. Matched the complete
+index, five staged documents, 16 worktrees and 75 evidence hashes.
+The unit is inactive, temporary roots retired. Retain C45's one
+spent launch, 331.239 seconds, both read observations, stop and
+gaps. No repetition with the old capacity or automatic reattempt.
+No change to the S1.3, W11-W01, OPEN-4, fuzz, AES, storage, signing
+or formal holds. P2 still needs the missing ordered original
+withdrawal supplier. MD-P4 independently needs actual same-target
+invalidation and a clean comparison.
+
+W11-W10, P6 MD-P4, ST-W07, CHECK-18/20/23/26/27. Continue the C44
+and C45 §5 lifecycle, security, metadata and P6 QA owners and full
+references. Entry under plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-environment-preflight, qa-test-planning, qa-test-orchestrator,
+qa-subagent-dispatch, qa-regression-selection and qa-performance-resources.
+Two light independent read-only reviews until 15:23 UTC.
+c46_target checks how to preserve and reuse one real Cargo target
+for both roles and hold actual generated inputs through their links.
+c46_space checks a genuinely isolated and capacity-bounded method
+against configured verification and C45's allocation observations.
+Coordinator owns methods, execution, shared documents and cleanup.
+At most three short readiness probes (30 seconds each) before any
+compiler selection. Minimum 5 GiB free per filesystem and 1 GiB
+available memory or stricter. No Windows execution, service, clock,
+installation or dependency changes. Stop by 16:03 UTC. Evidence
+/home/david_osipov/.local/share/nevrotick/p6-invalidation-20261213.tTkwjQFd.
+
+**Changed method and development controls.** Probe 1 in the 8 GiB
+systemd unit ran the nested product boundary at ordinary UID on a
+12 GiB capacity mount. c46_space located the 7 December private
+16 GiB capacity method. Select that isolated allowlist for the
+final probe, a separate tiny ENOSPC check, private /dev, immutable
+root inputs and durable private metadata recovery. Respect the 8 GiB
+memory limit and keep sampled headroom distinct from reserved RAM.
+Keep exports separate from volatile target space. c46_target checked
+the real version path, original pins and independent one-field
+predictions. SocratiCode found no references to the compiler helper.
+Direct inspection of verify.execute at the role loop shows both
+real calls. Use those calls and the actual selected build.rs,
+Windows commands and release limits. No graph refresh or new tool.
+
+Apply maintain-windows-metadata with harvesting, storage,
+generation and verification, dependency-updates, security-build-deployment,
+security-windows-privileges, security-local-ipc, security-crypto-secrets,
+security-privacy-logging, implement-rust and implement-rust-contracts
+to the unchanged sources. No runtime schema or migration change.
+Use qa-data-flow-analysis, qa-contract-tests, qa-static-checks,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-package-artifacts, qa-integration-tests, qa-security-boundaries,
+qa-e2e-tests, qa-fault-recovery, qa-state-concurrency-lifecycle,
+qa-performance-resources, qa-black-box-acceptance, qa-coverage-gap-analysis,
+qa-failure-triage as needed, qa-independent-review, qa-final-qualification
+and qa-pre-commit. Keep signing, native, package and formal boundaries.
+The independent test is a real Slint and Observe same-target build
+under selected revision 0, then 1 and a clean 1 control. No extra
+build solely to repeat C45. Only the private fixture changes. Preserve
+all inputs and row receipts and observe both images. Inability to
+demonstrate a genuine warm target leaves that guarantee open.
+
+**C46 scope freeze.** All three setup probes spent. Both fresh
+reviews returned. The isolated probe passed with 16 GiB capacity
+and explicit 1 MiB quota fault, ordinary uid, CPU set 0–5, inner
+AS/CPU/task/descriptor/file limits, read-only candidate, loopback
+isolation and private recovery surviving namespace exit. The tool
+probe verified all 882 selected sources and 2,725 staged blobs,
+16 policy-selected commands, vendor, artwork, tools, xwin inputs,
+library and wrapper identities across the two probes. The revision
+1 source projection produced both expected new file/product version
+words. It changes one byte of the private authoring file.
+
+One isolated invalidation sequence. Use the actual verifier with
+its real main, command, sandbox, generation, compile/link, readback
+and export functions. The private driver extends the lifetime of
+its ExitStack through the experiment and captures the actual role
+runner and tools without replacing any result. Keep this development
+evidence distinct from standalone configured execution. Preserve the
+entire original release result first. Change only file_version_revision
+to 1. Use the same target, source, entry and tools with fresh generated
+files. Require stable source neighbors, target identity and reused
+compiled dependencies, a changed UI digest through its fixed path,
+a changed Observe digest argument, different actual versions,
+matching strings and the originally selected locale. Compare with an
+empty target and fresh Cargo home on the same revision. Require
+all three PE pairs with static import, entry, PDB and original
+receipt evidence. Compare emitted payloads against independently
+predicted fields and the compiled .res. No earlier claim transfers.
+
+One 1,500-second outer unit, one compiler workload at a time. No
+repeat of any build on failure. Preserve 6 CPUs, 8 GiB memory,
+128 tasks, configured inner limits and 5 GiB floor. Sample inside
+the namespace with at least 512 MiB early margin on scratch/output
+and 1.5 GiB available RAM. End the affected work on guard loss.
+One cold selection, one warm revision and one clean release pair.
+Up to six handoff reads and two independent artifact checks only
+after their inputs exist. Preserve C45 first stop, worker and prior
+campaign limits. Retire only owned disposables. No product edits.
+
+Before dispatch, fresh c46_driver inspects only the private harness and
+selected verifier, especially handoff, cleanup, original identity,
+trial readiness and executable selectors. Read-only, no build, finish
+by 15:29 UTC. Coordinator checks independent field truth, zero
+selection, budget, source identity and outputs. A private harness
+error after dispatch cannot reset the three-build limit.
+
+c46_driver confirmed the lifetime and selection in source. Before
+launch the coordinator separated each supplementary metadata state,
+required both UI and Engine dependency reuse, checked the copied
+link map and checked the actual retained wrapper before and after
+each link. Keep the two supplementary generation directories
+independent. The launch script and materialized candidate stay
+bound to the frozen inputs. The compiler execution path is temporary
+development tooling in the private evidence directory.
+
+**C46 observations.** The supervised unit started at 15:27 UTC.
+Use the three-build sequence only once. c46_driver returned after
+reading frozen eee84d09. In addition to its in-process guard,
+require the actual nevrotick_engine rlib in the recorded reused
+set. A time_core dependency by itself would not establish this.
+The changed resource and digest travel together. Do not infer
+individual environment sensitivity. At a complete cold export,
+require the six C45 selected handoff cases using seconds 55 per
+call and the two 55-second readbacks. Observe the real artwork
+payload, service-source projection and calendar. Independently
+map each successful PE's version resource to the actual .res
+bytes. Compare every word and role string including the fixed
+revision, require stale and crossed expectations to be refused
+by the resource consumer and recheck the original bytes afterward.
+Keep a failed later phase separate. No actual switched or resource-free
+link is selected.
+
+Use the artwork observation for the original guarded UI consumer
+as well. If the second linked release exists, compare those actual
+revision 1 UI bytes against the retained revision 0 entry and
+generation. Require the embedded-resource refusal and a healthy
+retry on the original, without assembling a payload. Keep the
+separate claim about component swapping open.
+
+At 15:34 UTC, the GitHub connector reported four completed workflows.
+The API returned 722beb3ef71cf457e7a08bd56931118f31a8249f on all
+four records in hosted.json. Security 49124422613, correctness
+49124422469, general analysis 49124421574 and product 49124422124
+succeeded. The product workflow completed both isolated default and
+explicit KE rows. PR41 skipped. The earlier push status bypass remains
+recorded. No service or Windows execution credit follows from these jobs.
+
+**C46 first failure.** The actual 40-row inner build, cold export,
+and direct resource comparison completed. The outer experiment
+stopped before changing the revision. The dependency observer at
+experiment.py line 118 selected no rlibs from release/deps. Control
+returned to the outer cleanup owner and the Cargo target retired.
+Treat the attempted same-target sequence as incomplete. Preserve
+the single unit and all three probes spent. Do not recreate that
+target, substitute a new target for the missing warm transition or
+repeat the cold build. The original revision 0 export is independently
+available. Apply qa-failure-triage, qa-independent-review and the
+selected package readbacks to that result only. c46_result checks
+the raw cold outcomes independently and the correct next condition
+by 15:41 UTC. One light read-only reviewer. No builds or writes.
+
+**C46 result on 722beb3e, staged d3c1a397.** MD-P4 incomplete.
+The cold WSL cross-build passed at revision 0. The outer experiment
+failed before the warm and clean builds. No further launch in C46.
+
+* `bash dispatch.sh` invoked `python3 -IB outer.py develop 1500`.
+  The instrumented caller used the original Windows verifier and the
+  arguments in `results/invocation.json`. All 40 rows passed. The
+  original build receipt and exported verification.json have SHA-256
+  `68317e224de27e55d169f6778bf5c763721c0eee5b712dc25559463be473e838`.
+  Publication was acknowledged. First check and readback passed on
+  generation `7b0aed14f20818938050eafe57f1df9ad4c93ce3dd08b5d136bd3aeff4dc9011`.
+  Both role compilers consumed that generation. The linked UI
+  (`2230dfcab5c0`) and Observe (`bf563142df87`) passed the PDB,
+  import and version checks. The UI entry object and map belong to
+  this link. See `results/build.json` and `results/cold-roles.json`.
+* `python3 -IB controls.py` consumed the six handoff reads. The real
+  `--inspect-msix-handoff` reader accepted the original. Independently
+  re-pinned changes to the UI description, translation, fixed revision
+  and calendar path each produced exit 1, the expected diagnosis and
+  no stdout. Restoring the original produced byte-identical success.
+  See `controls.log` and the individual outputs.
+* `python3 -IB observe.py` consumed both independent reads.
+  `artwork-source-readback.json` records 63 export files, 51 assets,
+  the calendar, 864 product inputs and 882 build inputs. The guarded
+  UI reader accepted the original. No revision 1 image was available
+  for the crossed-revision case. `role-observer.json` compares each
+  embedded payload with its compiled resource and the original LLVM
+  observations. Both roles rejected the other role's expectation
+  and a stale revision expectation. The restored originals passed.
+  No absent resource or physically crossed link was exercised.
+
+All four fresh read-only reviews completed. c46_result independently
+matched the command roster, source and tool identities, 529 library
+hashes, generation files, exported bytes and both resource leaves.
+The 784 UI and 880 Observe bytes at PE offsets 0x172e8a0 and 0x7de60
+match the respective compiled payloads, type 16, ID 1, language 1033.
+The coordinator reconciled these observations with the original
+receipts. Assembly readiness remains false with six pending entries
+for diagnostics, identity, public destinations, release qualification,
+version and service identities. The caller had a private lifetime
+adapter and observer. The standalone configured gate, MD-P5, native
+execution, services, package, signing and release remain open.
+
+**First stop and re-entry.** The service exited 1 after 422.377 s
+of launcher wall time. The inner supervisor recorded 399.792 s on
+its own clock, child exit 1 and no resource stop. Among 1,993 samples,
+the minima in bytes were 13,266,337,792 for scratch, 7,432,257,536
+for output, 5,512,294,400 for durable space and 5,066,153,984 for
+available RAM. The unit reported 6.8 GiB peak memory and 252.6 MiB
+peak swap. See `dispatch.log`, `unit.log` and `results/usage.csv`.
+All probes and the single launch are spent.
+
+The filtered inventory was empty. No unfiltered dependency inventory
+survived. Both PDBs contain package-specific object paths below
+`release/build`. These paths cannot establish where Cargo placed
+libraries or why the observer missed them. The UI tree includes
+time-core 0.1.9 and the Engine tree includes neither time-core
+package. A fallback accepting time_core would give false credit.
+There is no result for product invalidation in either direction.
+
+Before the next eligible changed-input build, MD-P4 must validate
+the observer against actual compiler messages under the
+[Cargo layout checks](build-optimization.md#cargo-intermediate-layout-upgrade-check--9-november-2026).
+Retain bounded original inventories and failures. Match Slint and
+nevrotick_engine by exact package, target, features, profile, owned
+path and bytes. Require Cargo freshness and stable target identity.
+Reject wrong-package, stale-file and empty selections before relying
+on reuse. Preserve the independent revision predictions, clean
+comparison, tool and configuration controls and the original stop.
+Do not infer reuse from a surviving file or restart this sequence.
+
+**Custody and handoff.** In the private C46 directory,
+`cold-evidence.tar.gz` SHA-256
+`6b2e822036e836db9d14b65f73637054088666fb2b95223a90ff88b138625dd0`
+preserves all 91 files (125,391,892 bytes). Verified by tar comparison
+and `out.sha256` before cleanup. The fault copy matched the original.
+Checked the clone, ownership, device, inode and stopped unit. No open
+matches from lsof, with warnings about unrelated Docker mounts.
+Removed only the registered disposable tree. Its filesystem regained
+402,636,800 bytes. The private recovery canary remains. No active
+worker, compiler or temporary build checkout remains.
+
+Apply qa-context-checkpoint, qa-final-qualification and qa-pre-commit
+with the staged candidate and configured tooling references. For the
+five documents, compare the complete materialized index with main,
+including modes, attributes, history and unchanged product, service,
+Windows and compiler inputs. Allow one 90-second link check and one
+118-second configured secret check before adoption. Keep the evidence
+and final tree in the C46 directory. No product changes or new Rust
+gate credit. Keep the 90% line and 95% per-critical-file mutation
+requirements and the original P2, native, storage, fuzz and OD-10
+dispositions.

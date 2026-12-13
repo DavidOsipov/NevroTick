@@ -917,8 +917,16 @@ first check outcome independently of a recovery check. Even successful
 reconciliation leaves a failed build incomplete. The
 [operator procedure](../../TOOLING.md#windows-metadata-and-resource-verification)
 covers private receipt recovery.
-MD-P4 still requires actual compiler, link, rebuild and artifact readback
-evidence for the affected inputs.
+The [C45 observation](../../tasks/windows11-integration.md#c45-exercise-the-windows-resource-consumer--13-december-2026)
+binds the generated inputs and compiled UI `.res` to the signed source.
+The build stopped during the UI release row. The [C46 follow-up](../../tasks/windows11-integration.md#c46-test-resource-invalidation-at-the-real-cargo-consumers--13-december-2026)
+verified both linked images and the exported receipt on the initial
+revision in an isolated development run. The experiment stopped at
+dependency selection before changing the revision. For MD-P4, establish
+which Slint and Engine artifacts Cargo reused on the same target,
+then compare both updated version resources with an independent clean
+build. Retain absent and crossed resource controls and the separate
+configured build checkpoint.
 
 Acceptance retains the prior audit counterexamples: an isolated omission of the
 final generator-identity comparison must be caught through actual publication
