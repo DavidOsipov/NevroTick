@@ -1054,6 +1054,23 @@ pub struct SlotReport {
     last_rejection: Option<Rejection>,
 }
 impl SlotReport {
+    /// Check the original registration and terminal bounds before a series
+    /// or address round takes ownership of this report. The optional ordered
+    /// send summary can be absent even when a header retains all raw reads.
+    /// In-window reversals remain evidence for the measurement diagnostic.
+    fn timing_within_attempt(&self, registered_at: Instant) -> bool {
+        let attempt: std::ops::RangeInclusive<Instant> = registered_at..=self.terminal_at;
+        registered_at <= self.terminal_at
+            && self.facts().is_none_or(|facts: &TransportFacts| {
+                attempt.contains(&facts.processing)
+                    && [&facts.send_before, &facts.send_after, &facts.read_return]
+                        .into_iter()
+                        .all(|capture: &SoftwareClock| {
+                            attempt.contains(&capture.mono) && attempt.contains(&capture.mono_after)
+                        })
+            })
+    }
+
     /// Write this owned report's single bounded measurement diagnostic, if present.
     ///
     /// The CLI delegates directly to this writer. Tests can compare these exact

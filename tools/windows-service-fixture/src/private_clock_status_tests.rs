@@ -59,7 +59,7 @@ use crate::{
 };
 
 /// Stable slots include the native pipe histories and the reply-order controls.
-const BROKER_CASES: usize = 76;
+const BROKER_CASES: usize = 77;
 /// Each scenario owns one fresh registered mailbox and one independent counter.
 static MAILBOXES: [BrokerClockChanges; BROKER_CASES] =
     [const { BrokerClockChanges::new() }; BROKER_CASES];
@@ -441,10 +441,21 @@ fn reply_write_retains_offset_and_original_cutoff() -> Result<(), Box<dyn Error>
         let reply: Reply = session.receive(pending.delivery())?;
         let mut transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>> =
             session.begin_reply(reply)?;
-        let count: usize = transfer.next_write(header)?.len();
+        // The physical header completes exactly as logical authority ends.
+        // Observe the original charge before any further call or retirement.
+        if transfer.next_write(header)?.len() != 16
+            || transfer.write.written() != 0
+            || transfer.write.pending_bytes().map(<[u8]>::len) != Some(16)
+        {
+            return Ok(false);
+        }
         transfer.receiver.clock.now = cutoff;
         if transfer.receiver.cutoff != cutoff
-            || transfer.complete_write(count) != Err(SessionFault::Expired)
+            || transfer.complete_write(16) != Err(SessionFault::Expired)
+            || transfer.write.written() != 16
+            || transfer.write.pending_bytes().is_some()
+            || transfer.write.is_complete()
+            || pending.client.connection.get()
         {
             return Ok(false);
         }
@@ -582,7 +593,7 @@ struct InlineStatusObservation<T> {
 /// Snapshot the write offer before dropping the incomplete transfer.
 #[derive(Debug, Eq, PartialEq)]
 struct FragmentObservation {
-    /// Bytes acknowledged by the transport before the notice.
+    /// Confirmed prefix retained by the write owner after refusal.
     acknowledged: usize,
     /// Bytes reserved but not yet accounted for on this stream.
     pending: Option<usize>,
@@ -601,6 +612,8 @@ enum FragmentNotice {
     Body,
     /// After reservation, at the guard shared with the posted-read path.
     Reserved,
+    /// During accounting of a short completion of an already submitted header.
+    ShortCompletion,
 }
 
 /// Deliver a time change during the owner's observation for the selected fragment.
@@ -621,12 +634,13 @@ fn observe_fragment_withdrawal<const N: usize>(
             let mut transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>> =
                 session.begin_reply(reply)?;
             let limit: NonZeroUsize = NonZeroUsize::new(16).ok_or(SessionFault::WriteProgress)?;
-            let mut acknowledged: usize = 0;
             let reserved: Option<NonZeroUsize> = match notice {
                 FragmentNotice::Header => None,
-                FragmentNotice::Body => {
-                    acknowledged = transfer.next_write(limit)?.len();
-                    if transfer.complete_write(acknowledged)? {
+                FragmentNotice::Body | FragmentNotice::ShortCompletion => {
+                    if transfer.next_write(limit)?.len() != 16 {
+                        return Err(SessionFault::WriteProgress);
+                    }
+                    if matches!(notice, FragmentNotice::Body) && transfer.complete_write(16)? {
                         return Err(SessionFault::WriteProgress);
                     }
                     None
@@ -634,12 +648,19 @@ fn observe_fragment_withdrawal<const N: usize>(
                 FragmentNotice::Reserved => Some(transfer.reserve_write(limit)?),
             };
             transfer.receiver.clock.final_action = Some((0, DecisionAction::Deliver(0x10)));
+            // Delivery during completion cannot refund the six physical bytes.
+            // Require the notice before the next offer, even if that offer also refuses.
+            if matches!(notice, FragmentNotice::ShortCompletion)
+                && (transfer.complete_write(6)? || !transfer.receiver.clock.reached)
+            {
+                return Err(SessionFault::WriteProgress);
+            }
             let response: Result<usize, SessionFault> = match reserved {
                 Some(extent) => transfer.check_reply_edge().map(|()| extent.get()),
                 None => transfer.next_write(limit).map(<[u8]>::len),
             };
             Ok(FragmentObservation {
-                acknowledged,
+                acknowledged: transfer.write.written(),
                 pending: transfer.write.pending_bytes().map(<[u8]>::len),
                 cutoff_retained: transfer.receiver.cutoff == cutoff,
                 offer: InlineStatusObservation {
@@ -666,13 +687,14 @@ fn observe_fragment_withdrawal<const N: usize>(
     ignore = "requires an explicitly admitted read-only Windows clock fixture"
 )]
 fn split_reply_refuses_withdrawal_before_each_fragment() -> Result<(), Box<dyn Error>> {
-    let observed: [FragmentObservation; 3] = [
+    let observed: [FragmentObservation; 4] = [
         observe_fragment_withdrawal::<68>(FragmentNotice::Header)?,
         observe_fragment_withdrawal::<69>(FragmentNotice::Body)?,
         observe_fragment_withdrawal::<70>(FragmentNotice::Reserved)?,
+        observe_fragment_withdrawal::<76>(FragmentNotice::ShortCompletion)?,
     ];
     // A reservation survives until retirement, but cannot authorize a submission.
-    let expected: [FragmentObservation; 3] = [(0, None), (16, None), (0, Some(16))].map(
+    let expected: [FragmentObservation; 4] = [(0, None), (16, None), (0, Some(16)), (6, None)].map(
         |(acknowledged, pending): (usize, Option<usize>)| FragmentObservation {
             acknowledged,
             pending,

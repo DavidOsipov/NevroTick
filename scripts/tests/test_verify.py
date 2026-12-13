@@ -64,15 +64,25 @@ CORE_APPEND_FAILURE: str = "conditioned_fit::conditioned_append_preserves_late_f
 CORE_APPEND_PRUNING: str = "conditioned_fit::conditioned_append_prunes_after_commit"
 CORE_APPEND_EVICTION: str = "conditioned_fit::conditioned_append_evicts_auxiliary_before_current"
 CORE_APPEND_CROSSED: str = "conditioned_fit::conditioned_append_refuses_crossed_inputs"
+CORE_PROJECTION_ANCHOR: str = "conditioned_fit::conditioned_projection_keeps_exact_anchor"
+CORE_PROJECTION_RATE: str = "conditioned_fit::conditioned_projection_encloses_hidden_rate"
+CORE_PROJECTION_ROUNDING: str = "conditioned_fit::conditioned_projection_orders_rounding"
+CORE_PROJECTION_STATE: str = "conditioned_fit::conditioned_projection_guards_committed_state"
+CORE_RECEIPTS_PRUNING: str = "conditioned_fit::conditioned_receipts_survive_pruning"
+CORE_RECEIPTS_FAILURE: str = "conditioned_fit::conditioned_receipts_preserve_failed_append"
+CORE_AGREEMENT_ANCHOR: str = "conditioned_fit::conditioned_agreement_uses_raw_anchor"
+CORE_AGREEMENT_POPULATION: str = "conditioned_fit::conditioned_agreement_keeps_population"
 CORE_FIT_OBSERVERS: tuple[str, ...] = (
     CORE_MIDPOINT, CORE_PEER_DISTANCE, CORE_SCALE_SUFFIX, CORE_SCALE_ZERO_LOSS,
     CORE_ERROR_GEOMETRY, CORE_ERROR_REFUSAL, CORE_RUNS_SIGNS, CORE_RUNS_WINDOW,
     CORE_SELECTION_FIRST_PASS, CORE_SELECTION_MINIMUM, CORE_SELECTION_FAILURE,
     CORE_HISTORY_ROWS, CORE_HISTORY_WINDOW, CORE_HISTORY_CROSSED,
     CORE_APPEND_REPLACEMENT, CORE_APPEND_FAILURE, CORE_APPEND_PRUNING, CORE_APPEND_EVICTION, CORE_APPEND_CROSSED,
+    CORE_PROJECTION_ANCHOR, CORE_PROJECTION_RATE, CORE_PROJECTION_ROUNDING, CORE_PROJECTION_STATE,
+    CORE_RECEIPTS_PRUNING, CORE_RECEIPTS_FAILURE, CORE_AGREEMENT_ANCHOR, CORE_AGREEMENT_POPULATION,
 )
-# The regression discriminator, automatic history and nineteen fit observers.
-CORE_REQUIRED_COUNT: int = 21
+# The regression discriminator, automatic history and twenty-seven fit observers.
+CORE_REQUIRED_COUNT: int = 29
 CORE_FIT_JUNIT: str = "".join(f'<testcase name="{case}"/>' for case in CORE_FIT_OBSERVERS)
 ENGINE_MIDPOINT: str = "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"
 ENGINE_PEER_DISTANCE: str = "quality::tests::conditional_peer_distance_preserves_exchange"
@@ -3266,6 +3276,8 @@ class ExecutionAccountingTests(unittest.TestCase):
         '<testcase name="processing_guard_tests::processing_uses_fresh_deadline_and_current_control"/>'
         '<testcase name="source_policy::tests::managed_series_retains_one_deny_across_final_policy_release"/>'
         '<testcase name="series::tests::managed_serial_reply_preserves_queued_second_datagram"/>'
+        '<testcase name="series::tests::post_commit_control_preserves_header_and_measurement_refusal"/>'
+        '<testcase name="series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration"/>'
         '</testsuite>'
         '<testsuite name="nevrotick-engine::quality">'
         f'<testcase name="{ENGINE_SERIES_QUALITY}"/>'
@@ -3442,6 +3454,34 @@ class ExecutionAccountingTests(unittest.TestCase):
         with self.subTest(replacements=substitutes):
             self._check_core_replacement(substitutes)
 
+    def test_core_conditioned_projection_cannot_be_replaced_in_both_rosters(self) -> None:
+        """Reject matching discovery and execution substitutions for each projection case and all four."""
+        substitutes: dict[str, str] = {
+            CORE_PROJECTION_ANCHOR: "conditioned_fit::huge_anchor_adjacent_half_ticks_keep_small_relative_correction",
+            CORE_PROJECTION_RATE: "conditioned_fit::rounded_perfect_line_keeps_original_rational_curvature_in_error_bounds",
+            CORE_PROJECTION_ROUNDING: "conditioned_fit::conditioned_residual_scale_encloses_rounded_and_exact_trajectories",
+            CORE_PROJECTION_STATE: "conditioned_fit::conditioned_standard_errors_require_positive_geometry_margin",
+        }
+        for case, neighbor in substitutes.items():
+            with self.subTest(case=case):
+                self._check_core_replacement({case: neighbor})
+        with self.subTest(replacements=substitutes):
+            self._check_core_replacement(substitutes)
+
+    def test_core_conditioned_agreement_cannot_be_replaced_in_both_rosters(self) -> None:
+        """Reject matching discovery and execution substitutions for each timing and agreement case and all four."""
+        substitutes: dict[str, str] = {
+            CORE_RECEIPTS_PRUNING: "conditioned_fit::huge_anchor_adjacent_half_ticks_keep_small_relative_correction",
+            CORE_RECEIPTS_FAILURE: "conditioned_fit::rounded_perfect_line_keeps_original_rational_curvature_in_error_bounds",
+            CORE_AGREEMENT_ANCHOR: "conditioned_fit::conditioned_residual_scale_encloses_rounded_and_exact_trajectories",
+            CORE_AGREEMENT_POPULATION: "conditioned_fit::conditioned_standard_errors_require_positive_geometry_margin",
+        }
+        for case, neighbor in substitutes.items():
+            with self.subTest(case=case):
+                self._check_core_replacement({case: neighbor})
+        with self.subTest(replacements=substitutes):
+            self._check_core_replacement(substitutes)
+
     def _check_core_replacement(self, replacements: dict[str, str]) -> None:
         """Substitute only the selected observers in both inventories, keeping counts fixed."""
         suite: str = "time-core::integration"
@@ -3595,7 +3635,9 @@ class ExecutionAccountingTests(unittest.TestCase):
             with self.subTest(suite=suite, case=case):
                 report = ET.Element('testsuites')
                 unit = ET.SubElement(report, 'testsuite', name='nevrotick-engine')
-                for name in (processing, contention, ENGINE_MIDPOINT, ENGINE_PEER_DISTANCE):
+                for name in (processing, contention, ENGINE_MIDPOINT, ENGINE_PEER_DISTANCE,
+                             "series::tests::post_commit_control_preserves_header_and_measurement_refusal",
+                             "series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration"):
                     ET.SubElement(unit, 'testcase', name=name)
                 quality: ET.Element = ET.SubElement(report, 'testsuite', name='nevrotick-engine::quality')
                 ET.SubElement(quality, 'testcase', name=ENGINE_SERIES_QUALITY)
@@ -3605,7 +3647,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                 _write_nextest_fixture(self.junit, report)
                 if suite == 'nevrotick-engine' and case == queued:
                     result = VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)
-                    self.assertEqual(result["executed"], 13)
+                    self.assertEqual(result["executed"], 15)
                     self.assertIn(("nevrotick-engine::quality", ENGINE_SERIES_QUALITY), result["executed_cases"])
                 else:
                     with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
@@ -3739,7 +3781,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
                               '</testsuite></testsuites>')
         self.assertEqual(VERIFY.validate_test_result("optimized-tests:nevrotick-engine", "", self.work)
-                         ["executed"], 14)
+                         ["executed"], 16)
         _write_nextest_fixture(self.junit, '<testsuites>' + self.ENGINE_COMMON_SUITES +
                               '<testsuite name="nevrotick-engine::runtime_boundary">'
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
@@ -3766,7 +3808,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
             with self.subTest(lane=lane):
                 result = VERIFY.validate_test_result(lane, "", self.work)
-                self.assertEqual(result["executed"], 15)
+                self.assertEqual(result["executed"], 17)
                 self.assertIn("future_additional_cli_case", result["test_names"])
 
     def test_engine_processing_name_does_not_override_failed_or_wrong_owner_junit(self):

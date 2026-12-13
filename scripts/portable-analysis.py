@@ -97,7 +97,7 @@ ENGINE_CONTRACT_SUBJECTS = (("library", "crates/nevrotick-engine/src/lib.rs"),)
 # Historical coverage/mutation/fuzz candidates and their closed gates stay fixed.
 CONTRACT_PRODUCT_BINDING = {
     "source_file_count": 864,
-    "candidate_sha256": "be1c894ae98f7c063c604a22e500367d147b30cfc25bf1a4fd5aa1dd342bfe06",
+    "candidate_sha256": "30559b90968618514b371bb90cb4cb71412beccd1e1b8686dc64d183a5ec86ec",
 }
 SERVICE_LIFECYCLE_SUBJECTS = (("lifecycle", "crates/windows-platform/src/service.rs"),)
 SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-platform/src/scm.rs"))
@@ -2424,12 +2424,21 @@ def _compiler_cause(result: dict, specimen: dict, source_path: str, *, must_use:
                     or any(span["file_name"] != source_path or span["line_start"] != specimen["line"]
                            for span in primary)):
                 raise Incomplete("External consumer diagnostic has an unrelated code, cause or primary span.")
-            if must_use and (errors or code["explanation"] is not None
-                    or not all(token in item["message"] for token in specimen["tokens"])
-                    or any(span["line_end"] != specimen["line"]
-                           or not any(specimen["call"] == line["text"].strip() for line in span["text"])
-                           for span in primary)):
-                raise Incomplete("Must-use diagnostic does not identify its single owned wrapper call.")
+            if must_use:
+                # Each registry names one bare outcome. Only its terminal type
+                # identifier counts, even when rustc prints a path or lifetime.
+                owners: list[str] = [token for token in specimen["tokens"]
+                                     if token not in {"unused", "must be used"}]
+                diagnosed: re.Match[str] | None = re.fullmatch(
+                    r"unused `(?:::)?(?:[A-Za-z_]\w*::)*([A-Za-z_]\w*)(?:<'[A-Za-z_]\w*>)?` that must be used",
+                    item["message"], re.ASCII)
+                if diagnosed is None or owners != [diagnosed.group(1)]:
+                    raise Incomplete("Must-use diagnostic does not identify the expected outcome type.")
+                if (errors or code["explanation"] is not None
+                        or any(span["line_end"] != specimen["line"]
+                               or not any(specimen["call"] == line["text"].strip() for line in span["text"])
+                               for span in primary)):
+                    raise Incomplete("Must-use diagnostic does not identify its single owned wrapper call.")
             errors += 1
         elif level == "warning":
             if (summarized or explained or code is None or code["code"] not in {"unused_imports", "dead_code"}

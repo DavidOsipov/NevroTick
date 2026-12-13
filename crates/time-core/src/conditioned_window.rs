@@ -23,9 +23,9 @@ use crate::{
 /// Fixed maximum population, admitted before any original row is inspected.
 const MAX_ROWS: usize = 64;
 /// Exact number of half-nanosecond ticks in one second.
-const REFERENCE_DENOMINATOR: u64 = 2_000_000_000;
+pub(super) const REFERENCE_DENOMINATOR: u64 = 2_000_000_000;
 /// Exact corrected-phase denominator, preserving the engine's rational chart.
-const PHASE_DENOMINATOR: u64 = 8_589_934_592_000_000_000;
+pub(super) const PHASE_DENOMINATOR: u64 = 8_589_934_592_000_000_000;
 /// Binary64 exponent field, separated from immutable sign and significand bits.
 const EXPONENT_MASK: u64 = 0x7ff0_0000_0000_0000;
 

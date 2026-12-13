@@ -1511,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, signed source `d7b86979` and local development receipts.** Use this routing with the
+**13 December 2026, signed source `3dd389c7` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1589,6 +1589,73 @@ time through the leading send capture. An early archive leaves the
 prepared request occupied. A later capture refusal keeps the request
 archived and submits nothing. Retain the original costs on either path.
 Both EP1 profiles require the first and successor chronology cases.
+The [ordinary transfer guard](../../tasks/engine-transport-pilot.md#c33-enclose-ordinary-transport-observations--13-december-2026)
+checks every retained header's six local capture readings and processing
+instant against its original registration and terminal times. An outlier
+prevents series or address-round publication. A reversed capture within
+the attempt keeps its measurement diagnostic. Preserve this distinction
+when consuming the original history and checking freshness at Core.
+The [external compiler checks](../../tasks/engine-transport-pilot.md#c33-external-compiler-results-on-the-retained-index--13-december-2026)
+passed for this local Engine and Time Domain product. The corresponding
+coverage, mutation and native obligations remain open.
+The [AUD20 selection](../../tasks/windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
+keeps those 864 product inputs unchanged. It repairs standalone
+metadata delivery and descriptor cleanup and restores historical
+reader tests. That selection excluded both the Windows caller and
+the proposed compiler diagnostic reader. The caller still needs a
+compatible coverage reader and separate evidence of the first failed
+check.
+The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
+has a separate two-file publication. Preserve the output after a
+failure to confirm either the filesystem operation or report delivery.
+Recheck the original inputs and DLL before retry. The SDK, native
+link and installed provider checks retain their own evidence requirements.
+The [series completion check](../../tasks/engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
+compares the final reading after teardown with the original series
+origin, each outstanding registration and each transferred terminal.
+A reversal retires the issuer. The collection result, timer failures
+and previous charges survive. The fixture worker checks the final
+reading separately from cleanup. This changes the product and service
+inputs again. Keep the earlier compiler and native records attached
+to their original candidates.
+The [current Domain check](../../tasks/engine-transport-pilot.md#c36-continuity-ownership-and-pending-domain-admission--13-december-2026)
+completed the separate compiler role on that product. The
+[Broker split reply checks](../../tasks/windows11-integration.md#confirmed-bytes-at-split-reply-retirement--13-december-2026)
+now observe the confirmed write count when a header expires
+and when a revision changes during a short completion. Renew service
+evidence on the changed test inputs. Keep OPEN-4 and the original
+actor and channel-loss requirements through the final Core commit.
+The [conditioned history controls](../../tasks/engine-transport-pilot.md#c37-conditioned-history-minimum-and-compiler-evidence--13-december-2026)
+check the configured floor before retry and the effective minimum
+after commit. The shared compiler reader compares the entire
+diagnosed type identifier. These test and tooling changes require
+their own product and service input records. Keep the generated
+campaigns closed pending the existing capacity and admission checks.
+The [MSIX staging and controller checks](../../tasks/windows11-integration.md#completed-controller-calls-and-cleanup--13-december-2026)
+change the Inert producer attribution in the verification manifest.
+The selected external compiler roles ran on `797dc96b` at that
+checkpoint. Preserve the earlier package, coverage and
+mutation records under their original inputs. For these staging
+commands require a complete report in addition to successful exit.
+The controller records an observed child exit even on loss of its
+raw files. Any capture or cleanup loss leaves the run incomplete.
+Retain the native dispatch hold.
+The [S1.2 projection](../../tasks/s1.2-regression-readiness.md#project-a-committed-fit-to-a-common-instant--13-december-2026)
+now evaluates a committed line at a supplied instant and preserves
+the exact anchor. Use the [C40 record](../../tasks/engine-transport-pilot.md#c40-common-evaluation-of-a-committed-conditioned-history--13-december-2026)
+for product `a53e0d46` and its affected compiler and service inputs.
+The [C41 projection](../../tasks/s1.2-regression-readiness.md#fitted-phase-uncertainty-at-a-common-instant--13-december-2026)
+preserves the selected line's geometry and reports the fitted mean
+standard error at that instant on product `95d430eb`. The
+[C42 fixture](../../tasks/engine-transport-pilot.md#c42-contribution-lifetime-at-selection--13-december-2026)
+compares up to sixteen declared groups on one synthetic chart.
+It checks all original contributor lifetimes and uses raw phase
+with projected frequency, declared delay, dispersion and skew.
+The next S1.3 integration needs physically justified error bounds,
+current receipt eligibility and a complete admitted population
+under the saved quorum. Preserve dissent and original ages.
+Keep clock revision, live withdrawal, receipt eligibility and the
+final admission decision with the existing P2 and Windows owners.
 The [Broker wake checks](../../tasks/windows11-integration.md#broker-clock-admission-on-a-failed-scm-wake--12-december-2026)
 close the local mailbox on a failed control signal and carry the original
 failure to connection admission and the terminal decision. Exercise the
@@ -1598,8 +1665,9 @@ records the verified product and service inputs. **Hosted Rust product
 checks failed** in the [optimized Engine series](https://github.com/DavidOsipov/NevroTick/actions/runs/49004127289/job/150727564656)
 on `1a96b43`. The [local follow-up](../../tasks/engine-transport-pilot.md#engine-series-and-calendar-checkpoint)
 isolates seven port checks and preserves a bounded failure reason.
-The hosted cause remains unknown. Require a new successful run on the
-corrected candidate.
+The hosted cause remains unknown. The [corrected product run](https://github.com/DavidOsipov/NevroTick/actions/runs/49089850380)
+passed on `3dd389c7`. The PR41 service checkpoint was skipped.
+The later local changes require their own evidence.
 
 The [AUD17 Engine checks](../../tasks/engine-transport-pilot.md#aud17-receive-chronology-and-publication-outcomes--12-december-2026)
 extend that local run to 769 cases per profile. Each consumed datagram
@@ -1774,6 +1842,13 @@ A mapping refusal can preserve the observation. An absent, reversed or
 expired read supplies no age. This is historical evidence. A later
 history operation must still observe current time, recheck the original
 rows and establish uninterrupted authority under the same owner.
+
+The [controlled full-age experiment](../../tasks/engine-transport-pilot.md#c34-original-clock-evidence-at-the-receiving-boundary--13-december-2026)
+remains outside the product. It distinguished an expired first receipt
+from a timely successor, but failed the Windows size check and then
+Clippy on a revised representation. Preserve the 512-byte terminal
+limit and the two spent corrections. Require a reviewed projection and
+fresh target checks before integration.
 
 The [terminal join](../../tasks/engine-transport-pilot.md#both-original-receive-ages-at-the-terminal-join--13-december-2026)
 also measures both original receive ages at the successor's guarded

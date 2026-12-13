@@ -251,6 +251,9 @@ pub struct PreparedSeries {
     /// Invocation-local notification selected by private causal controls only.
     #[cfg(test)]
     test_final_guard_observer: Option<Arc<FinalGuardCallback>>,
+    /// Substitute only the final observation on this specific private test plan.
+    #[cfg(test)]
+    pub(super) test_done_clock: Option<fn(&SeriesReport) -> Instant>,
 }
 
 /// Invocation-local observation, without mutable access to the plan or driver.
@@ -397,6 +400,8 @@ fn prepare_series_with_policy(
             control_handle: control_handle.clone(),
             #[cfg(test)]
             test_final_guard_observer: None,
+            #[cfg(test)]
+            test_done_clock: None,
         },
         control_handle,
     ))
@@ -434,7 +439,7 @@ pub enum SeriesEnd {
     /// The owner observed the original total deadline at a series checkpoint.
     /// This may follow a terminal transfer; every transferred record is retained.
     SeriesDeadline,
-    /// A primary setup/invariant or an independently retained cleanup cause failed.
+    /// Setup, transfer, cleanup or the final chronology check failed.
     Failure,
 }
 
@@ -570,6 +575,16 @@ enum StatisticalAdmission {
     Unavailable,
 }
 
+/// Final monotonic observation, independent of collection and both timer results.
+enum SeriesClose {
+    /// Private intermediate state before the outer driver releases its resources.
+    Pending,
+    /// The reading enclosed the origin and every retained attempt.
+    Ordered(Duration),
+    /// Preserve only the diagnostic elapsed time, saturated at the origin.
+    Reversed(Duration),
+}
+
 /// Owned partial or complete historical series after timer/runtime cleanup.
 ///
 /// No source quality, physical accuracy or admitted statistical sample is supplied.
@@ -577,6 +592,7 @@ enum StatisticalAdmission {
 /// use nevrotick_engine::SeriesReport;
 /// fn rewrite(mut report: SeriesReport) { report.primary_failure = None; }
 /// ```
+#[must_use = "inspect series completion and retained failure causes"]
 pub struct SeriesReport {
     /// Actual shared execution identity/origin, retaining no native resource.
     context: Arc<RunClockContext>,
@@ -595,8 +611,8 @@ pub struct SeriesReport {
     stop_cleanup_failure: Option<FailureSummary>,
     /// Independently retained invalidation-timer cleanup cause.
     invalidate_cleanup_failure: Option<FailureSummary>,
-    /// Actual elapsed time after runtime drop; zero until the outer owner returns.
-    done_elapsed_ns: u128,
+    /// Only the outer driver observes completion after resource teardown.
+    close: SeriesClose,
     /// Explicit unavailable statistical admission, distinct from transport success.
     admission: StatisticalAdmission,
 }
@@ -607,10 +623,37 @@ impl SeriesReport {
     pub const fn attempts(&self) -> &[SeriesAttempt; ATTEMPTS] {
         &self.attempts
     }
-    /// Return the whole-series outcome, including any cleanup failure.
+    /// Seal the original history after teardown. A late cleanup does not change
+    /// a collection deadline. A clock reversal must prevent reuse even on Stop.
+    fn complete_at(mut self, observed: Instant) -> Self {
+        let elapsed: Option<Duration> = observed.checked_duration_since(self.context.origin);
+        let enclosed: bool =
+            self.attempts
+                .iter()
+                .all(|attempt: &SeriesAttempt| match &attempt.state {
+                    AttemptState::NotStarted(_) => true,
+                    AttemptState::IssuedUnreported { registered_at } => *registered_at <= observed,
+                    // Transfer already required registration at or before this terminal.
+                    AttemptState::Report { timing, .. } => timing.terminal_at() <= observed,
+                });
+        self.close = match elapsed {
+            // Windows checked subtraction can map a slightly earlier reading
+            // to zero. Compare instants directly before accepting even a tie.
+            Some(duration) if observed >= self.context.origin && enclosed => {
+                SeriesClose::Ordered(duration)
+            }
+            other => SeriesClose::Reversed(other.unwrap_or_default()),
+        };
+        self
+    }
+
+    /// Return the whole-series outcome including cleanup and final chronology.
     #[must_use]
     pub const fn end(&self) -> SeriesEnd {
-        if self.stop_cleanup_failure.is_some() || self.invalidate_cleanup_failure.is_some() {
+        if matches!(self.close, SeriesClose::Reversed(_))
+            || self.stop_cleanup_failure.is_some()
+            || self.invalidate_cleanup_failure.is_some()
+        {
             SeriesEnd::Failure
         } else {
             self.collection_end
@@ -666,10 +709,24 @@ impl SeriesReport {
     pub const fn peer_endpoint(&self) -> SocketAddr {
         self.peer
     }
-    /// Return elapsed active lifetime through timer cleanup and runtime drop.
+    /// Return the diagnostic elapsed nanoseconds, saturating at zero before
+    /// the origin. Use [`Self::checked_done_elapsed_ns`] for an ordered reading.
     #[must_use]
     pub const fn done_elapsed_ns(&self) -> u128 {
-        self.done_elapsed_ns
+        match self.close {
+            SeriesClose::Pending => 0,
+            SeriesClose::Ordered(elapsed) | SeriesClose::Reversed(elapsed) => elapsed.as_nanos(),
+        }
+    }
+    /// Return elapsed nanoseconds through teardown only when the final reading
+    /// encloses the origin, all registrations and all retained first terminals.
+    /// This says nothing about timer success, clock accuracy or sample freshness.
+    #[must_use]
+    pub const fn checked_done_elapsed_ns(&self) -> Option<u128> {
+        match self.close {
+            SeriesClose::Ordered(elapsed) => Some(elapsed.as_nanos()),
+            SeriesClose::Pending | SeriesClose::Reversed(_) => None,
+        }
     }
     /// This acquisition slice never admits a statistical sample.
     #[must_use]
@@ -857,7 +914,8 @@ impl SeriesReceiver {
 
     /// Move one actual completion using its original terminal control checkpoint.
     /// # Errors
-    /// Reject duplicate/foreign/stale transfers without overwriting any position.
+    /// Reject duplicate, foreign or stale transfers and observations outside
+    /// their attempt. Retain the pending owner and all earlier positions.
     fn receive(&mut self, completion: Completion, state: Control) -> Result<(), PilotError> {
         let expected = self.issued.as_ref().ok_or(PilotError::InternalState)?;
         let timing: SeriesAttemptTiming = SeriesAttemptTiming {
@@ -888,7 +946,9 @@ impl SeriesReceiver {
             || !facts_match
             || completion.report.slot != completion.owner.index
             || completion.report.local != completion.owner.local
-            || timing.terminal_at < timing.registered_at
+            || !completion
+                .report
+                .timing_within_attempt(timing.registered_at)
         {
             return Err(PilotError::InternalState);
         }
@@ -981,7 +1041,7 @@ impl SeriesReceiver {
             primary_failure: primary.map(FailureSummary::capture),
             stop_cleanup_failure: None,
             invalidate_cleanup_failure: None,
-            done_elapsed_ns: 0,
+            close: SeriesClose::Pending,
             admission: StatisticalAdmission::Unavailable,
         }
     }
@@ -1755,29 +1815,35 @@ pub(super) fn execute_series_with_cutoff(
             &prepared.source_policy,
         )
     };
-    if let Some(end) = early_end {
-        let mut report: SeriesReport = new_receiver().finish(end, None);
+    #[cfg(test)]
+    let test_clock: Option<fn(&SeriesReport) -> Instant> = prepared.test_done_clock;
+    let report: SeriesReport = if let Some(end) = early_end {
+        let report: SeriesReport = new_receiver().finish(end, None);
         drop(prepared);
-        report.done_elapsed_ns = Instant::now().duration_since(origin).as_nanos();
-        return Ok(report);
-    }
-    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_io()
-        .enable_time()
-        .max_blocking_threads(2)
-        .build()
-        .map_err(|error| PilotError::RuntimeBuild(IoCause::capture(&error)))?;
-    let receiver: SeriesReceiver = new_receiver();
-    let mut report: SeriesReport = runtime.block_on(run_series_owned(
-        prepared,
-        receiver,
-        deadline,
-        stop_when,
-        invalidate_when,
-    ));
-    drop(runtime);
-    report.done_elapsed_ns = Instant::now().duration_since(origin).as_nanos();
-    Ok(report)
+        report
+    } else {
+        let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_io()
+            .enable_time()
+            .max_blocking_threads(2)
+            .build()
+            .map_err(|error| PilotError::RuntimeBuild(IoCause::capture(&error)))?;
+        let receiver: SeriesReceiver = new_receiver();
+        let report: SeriesReport = runtime.block_on(run_series_owned(
+            prepared,
+            receiver,
+            deadline,
+            stop_when,
+            invalidate_when,
+        ));
+        drop(runtime);
+        report
+    };
+    #[cfg(not(test))]
+    let observed: Instant = Instant::now();
+    #[cfg(test)]
+    let observed: Instant = test_clock.map_or_else(Instant::now, |read| read(&report));
+    Ok(report.complete_at(observed))
 }
 
 /// Focused private raw-admission, identity and receiving-transaction controls.

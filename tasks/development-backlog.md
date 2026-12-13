@@ -2017,10 +2017,53 @@ phase exits control; a coverage row is neither an executed check nor a waiver.
 [development §7](../docs/plans/development-plan.md#current-v1-continuation)
 for S2.1/S2.2. The [conditioned history handoff](engine-transport-pilot.md#exclusive-conditioned-history-append--13-december-2026)
 requires the original ages and processing offsets for all contributors.
+Keep the [attempt bounds](engine-transport-pilot.md#c33-enclose-ordinary-transport-observations--13-december-2026)
+with their original owners. A locally consistent header can still be
+stale or lack a qualified mapping at publication.
+For [series completion](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
+retain the final chronology verdict alongside the original attempts.
+The ordinary and protected histories still require live withdrawal
+and a qualified time relationship before production admission.
+The [controlled full-age experiment](engine-transport-pilot.md#c34-original-clock-evidence-at-the-receiving-boundary--13-december-2026)
+is unmerged. Keep its layout and ownership failures with the receiving
+owner. A future projection must distinguish full age from acceptance
+delay without growing the terminal beyond 512 bytes. Revalidate all
+contributors at publication without renewing their original lifetimes.
 The [controlled fixture](engine-transport-pilot.md#c30-controlled-third-append-and-aud19--13-december-2026)
 committed at the modeled limit. One nanosecond later it retained the
 two earlier rows and precision and published no report. The [Engine-to-Core owner](engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026)
 must check withdrawal through publication at the final receiver guard.
+The [charged prefix checks](windows11-integration.md#confirmed-bytes-at-split-reply-retirement--13-december-2026)
+target partial reply retirement. W11-W05 and OPEN-4 still need actual
+service identities and a channel-loss observation that remains valid
+through publication without the laboratory acknowledgement.
+
+**Independent verification and delivery.** The [AUD20 record](windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
+retains the first Windows caller failures. MD-P4 still needs compatible
+readback of the original metadata, retention of the first check failure
+and verified recovery without regenerating. Keep the separate
+[event DLL and receipt](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
+after an uncertain publication or failed report. Verify the original
+compiler export and actual linked resources before package admission. The
+[CHECK-25/27 compiler follow-up](engine-transport-pilot.md#c37-conditioned-history-minimum-and-compiler-evidence--13-december-2026)
+uses the exact terminal type and the frozen wrapper. Keep journal
+measurement and generated qualification bound to their own inputs.
+The historical fixture repairs confer no campaign admission.
+The [S1.2 projection](s1.2-regression-readiness.md#project-a-committed-fit-to-a-common-instant--13-december-2026)
+supplies a bounded numerical correction and the
+[fitted mean standard error](s1.2-regression-readiness.md#fitted-phase-uncertainty-at-a-common-instant--13-december-2026)
+at a declared instant. The [C42 comparison](engine-transport-pilot.md#c42-contribution-lifetime-at-selection--13-december-2026)
+checks original cutoffs through a suffix search and compares raw
+intervals using declared delay, dispersion and skew. Bind these
+terms to qualified evidence before live selection. Keep all eligible
+groups in the denominator even if their intervals disagree. Derive
+the cohort and lifetimes from the actual receiver and recheck
+mapping, clock continuity and authority before publication.
+Use the [staging and controller record](windows11-integration.md#completed-controller-calls-and-cleanup--13-december-2026)
+for the latest Inert attribution and report delivery checks.
+Preserve any completed call even when its local cleanup or raw file
+retention fails. The original Windows descendant custody, guest
+retirement and private resource export obligations remain.
 
 **Historical qualification.**
 The rebuilt authenticated laboratory pair and the seven-owner Core fixture

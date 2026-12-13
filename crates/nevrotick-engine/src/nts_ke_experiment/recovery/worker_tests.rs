@@ -8261,13 +8261,25 @@ fn managed_joined_successor_requires_latest_receive_tail() -> Result<(), Failure
 
     const NAK: ReceiveStep = (&CORRELATED_NTSN, 30, 40);
     const REPLY: &[u8] = SUCCESSOR_OLD_S2C;
-    const CASES: [(&[ReceiveStep], Option<u64>); 6] = [
+    // The second read consumes time even when it yields no receipt. In
+    // particular, a discarded [50, 41] still rules out a start at 49.
+    const REPEATED: ReceiveStep = (&CORRELATED_NTSN, 41, 50);
+    const DISCARDED: ReceiveStep = (&NTSN_WITH_COOKIE, 41, 50);
+    const REVERSED: ReceiveStep = (&NTSN_WITH_COOKIE, 50, 41);
+    const CASES: [(&[ReceiveStep], Option<u64>); 13] = [
         (&[NAK, (REPLY, 40, 41)], Some(40)),
         (&[NAK, (REPLY, 41, 42)], Some(41)),
         (&[NAK, (REPLY, 20, 21)], None),
         (&[NAK, (REPLY, 39, 41)], None),
-        (&[NAK, (&CORRELATED_NTSN, 41, 50), (REPLY, 49, 51)], None),
-        (&[NAK, (&NTSN_WITH_COOKIE, 41, 50), (REPLY, 49, 51)], None),
+        (&[NAK, REPEATED, (REPLY, 49, 51)], None),
+        (&[NAK, REPEATED, (REPLY, 50, 51)], Some(50)),
+        (&[NAK, REPEATED, (REPLY, 51, 52)], Some(51)),
+        (&[NAK, DISCARDED, (REPLY, 49, 51)], None),
+        (&[NAK, DISCARDED, (REPLY, 50, 51)], Some(50)),
+        (&[NAK, DISCARDED, (REPLY, 51, 52)], Some(51)),
+        (&[NAK, REVERSED, (REPLY, 49, 51)], None),
+        (&[NAK, REVERSED, (REPLY, 50, 51)], Some(50)),
+        (&[NAK, REVERSED, (REPLY, 51, 52)], Some(51)),
     ];
     static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
     static ADMISSIONS: [ProcessAdmission; CASES.len()] =

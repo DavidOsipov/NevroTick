@@ -1599,6 +1599,25 @@ A second caller must fail at the discarded forwarder result with
 `unused_must_use`, the type `PreparedConditionedAppend` and its
 specific handling note. Check the two named controls and the four
 commands. The forwarded lint is separate from E-code refusals.
+The [shared reader](scripts/portable-analysis.py) requires the exact
+terminal type identifier in the quoted compiler message. A qualified
+path or a single lifetime such as `<'_>` can accompany that name.
+An added prefix or suffix on the identifier, an enclosing result type
+or a different final path component fails attribution. The specimen
+and its frozen inputs establish which declaration the caller uses.
+Keep the exact wrapper call, primary span, lint and handling note
+checks. Run the [reader controls](scripts/tests/test_prepared_history_development.py)
+and both real compiler selections when changing this grammar.
+
+The [AUD20 historical reader controls](tasks/windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
+use the local Git object `5dcc465b534399ccdc4c9be58e3579a1df62c636`
+as data for the retired 370-input window-variance role. In a shallow
+checkout without this object the fixture fails setup. It never fetches
+the revision or runs its code. The phase-plan fixture verifies the
+captured legacy Cargo manifest against its existing policy.
+Run both from the repository root with
+`python3 -X dev -Werror -B -m unittest -v scripts.tests.test_window_variance_analysis scripts.tests.test_phase_plan_analysis`.
+The current grouped readers and campaign requirements remain separate.
 
 Use a fresh allowed Linux output with at least the Session's existing two-GiB
 free-space reserve. The fixed lane uses one build job, a single 300-second
@@ -1985,8 +2004,8 @@ results are required.
 
 The [Core manifest](crates/time-core/Cargo.toml) declares one integration
 target. Coverage uses `--lib --test integration`. Both subjects check all
-721 ordinary identities in the current roster. The baseline adds 145
-doctests, including the legal history example and four compile failures.
+729 ordinary identities in the current roster. The baseline adds 149
+doctests, including two legal history examples and seven compile failures.
 On source or helper changes reconcile the complete product, target layout,
 exact grouped names, private controls, doctest owners and protected inputs.
 Check discovery and execution independently before renewing a roster.
@@ -3294,6 +3313,56 @@ and optimized Core profiles.
 Keep the compiler checks for exclusive access, consumed preparations
 and ignored wrapper results.
 
+For [projection of a committed fit](tasks/engine-transport-pilot.md#c40-common-evaluation-of-a-committed-conditioned-history--13-december-2026),
+require four more identities in both discovery and JUnit in each
+ordinary and optimized Core run.
+
+- `conditioned_fit::conditioned_projection_keeps_exact_anchor`
+  checks the exact phase numerator and observations half a nanosecond
+  on each side of the horizon.
+- `conditioned_fit::conditioned_projection_encloses_hidden_rate`
+  checks equality at the inclusive limit, a rounded zero slope and
+  the elapsed conversion bound.
+- `conditioned_fit::conditioned_projection_orders_rounding`
+  discriminates the separate multiplication and addition.
+- `conditioned_fit::conditioned_projection_guards_committed_state`
+  checks the original context, warmup, cancellation and replacement.
+
+For [projected uncertainty](tasks/engine-transport-pilot.md#c41-fitted-phase-uncertainty-at-the-requested-instant--13-december-2026),
+these cases also check the fitted mean standard error at the anchor
+and later, including a zero correction with positive error. Use
+`conditioned_fit::conditioned_append_prunes_after_commit` to
+distinguish the original weighted geometry from a refitted suffix.
+Reversing the sign of the weighted mean in the point subtraction
+must fail all five cases.
+
+Check the legal consumer and the three rejected Rust examples
+against the actual compiler. Also try assigning to the private
+`phase_error` field. Require E0616 on each private field,
+E0308 on the active-awake argument and E0502 on attempted replacement
+while the view is still used. A successful rustdoc count alone cannot
+identify the diagnostic or its cause.
+
+For [conditioned agreement](tasks/engine-transport-pilot.md#c42-contribution-lifetime-at-selection--13-december-2026),
+require all four integration identities in ordinary and optimized
+discovery and JUnit on the default and KE graphs. Also require them
+in the grouped coverage and baseline inventories.
+
+- `conditioned_fit::conditioned_receipts_survive_pruning` checks
+  the full timing population after pruning, key reuse and eviction.
+- `conditioned_fit::conditioned_receipts_preserve_failed_append`
+  checks chronology, expiration, rollback and the complete anchor.
+- `conditioned_fit::conditioned_agreement_uses_raw_anchor` checks
+  the signed lattice endpoints, skew at two ages, the common interval,
+  and the unchanged quorum after a middle contributor expires.
+- `conditioned_fit::conditioned_agreement_keeps_population` checks
+  dissent, ambiguity, crossed charts, duplicate labels and capacity.
+
+In separate isolated copies, checking only the latest cutoff must
+fail the first three cases. Adding the fitted intercept to the raw
+center must fail the third. Compare exact failing identities with
+the healthy selection. Both checks are directed development controls.
+
 For [retained observations](tasks/engine-transport-pilot.md#retained-observations-in-conditioned-history--13-december-2026),
 require all three history cases in discovery and JUnit on both profiles.
 
@@ -3355,6 +3424,19 @@ Check both [historical ages](tasks/engine-transport-pilot.md#p2-receiving-and-se
 against the difference from each original trailing capture to its
 own processing read. Require unavailable quality on both legs of
 that job. Keep the separate acceptance-relative limit unchanged.
+
+For [series closure](tasks/engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
+exercise the no-start origin, a stopped first terminal, the third
+completed terminal and an unreported registration one nanosecond
+before, at and after the boundary. Check session reissue through
+the actual owner. Use `checked_done_elapsed_ns()` for ordered time.
+The older getter retains a diagnostic value even on reversal.
+The worker checks the collection and final reading independently
+of timer failures. For the two mandatory protected sender cases
+use the actual datagram mode, distinct publication and capture
+times, and the ledger's saved archive instant. A different managed
+port must leave the request prepared and policy credit unchanged.
+
 For the [terminal join](tasks/engine-transport-pilot.md#both-original-receive-ages-at-the-terminal-join--13-december-2026),
 subtract both original trailing captures from the second guarded read.
 Advancing only that read must increase the first age by the same amount.
@@ -3411,7 +3493,12 @@ Derive its expected bounds and effects independently of the implementation.
 Include a healthy boundary, a nearby refusal, the state left by that refusal,
 interruption, retry, recovery and the first lawful replacement after expiry.
 Both Core rows require the [overlap and retry history](crates/time-core/tests/automatic_correction.rs)
-in the integration binary. Engine KE requires actual observers of timing,
+in the integration binary. In both default and KE builds, ordinary and
+optimized discovery and JUnit must retain the [series](crates/nevrotick-engine/tests/private/series.rs)
+and [address-round](crates/nevrotick-engine/tests/private/address_round.rs)
+attempt timing cases in the Engine unit binary. The [roster controls](scripts/tests/test_engine_ke_dependency_profile.py)
+replace each identity in both reports while preserving the count.
+Engine KE requires actual observers of timing,
 generation, socket identity, receiver ownership and suspend state.
 The [site and attribution checks](scripts/tests/test_engine_semantic_controls.py)
 run in portable CI. Run the [isolated substitutions](scripts/verify_engine_semantics.py)

@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from check_artwork_package import ART
 import prepare_artwork_pri as producer
+from test_prepare_payload import check_stager_exits
 
 
 class ArtworkPriInputs(unittest.TestCase):
@@ -75,6 +76,13 @@ class ArtworkPriInputs(unittest.TestCase):
         if exit_code == 0:
             handoff.assert_called_once_with(self.handoff, self.handoff_pin)
         return exit_code, stdout.getvalue(), stderr.getvalue()
+
+    def test_stager_exit_survives_interpreter_shutdown(self) -> None:
+        """Check the MakePRI input CLI without executing any staged input."""
+        check_stager_exits(self, self.argv[:-2], {
+            **self.inventory_members, "input-set.json": self.inventory,
+            "artwork-pri-lab.ps1": self.script.read_bytes(),
+        }, ("status", "artwork-pri-inputs-staged"))
 
     def test_publishes_exact_recovered_inputs_and_fixed_script(self) -> None:
         exit_code, stdout, stderr = self.run_stager()

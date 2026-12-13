@@ -3015,6 +3015,236 @@ fn check_next_claim(relation: std::cmp::Ordering, end: AddressRoundEnd) -> Check
     Ok(())
 }
 
+/// Script the datagram observations of a registered lab slot without sending.
+/// Offsets are nanoseconds from one tick before registration, with the terminal
+/// reading fixed at 11. Stage ordinary bytes through the real header consumer.
+/// # Errors
+/// Preserve clock, profile and packet setup failures.
+/// # Panics
+/// Require a retained header before testing transfer, even for a reversed capture.
+fn script_round_header(
+    slot: &mut LiveSlot,
+    first: u64,
+    after: [u64; 2],
+    processed: u64,
+) -> Check<(Instant, Instant)> {
+    let base: Instant = slot
+        .registered_at
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let at = |ns: u64| -> Result<Instant, PilotError> {
+        base.checked_add(Duration::from_nanos(ns))
+            .ok_or(PilotError::DeadlineOverflow)
+    };
+    let capture = |open: u64, close: u64| -> Result<crate::ApplicationClockCapture, PilotError> {
+        Ok(crate::ApplicationClockCapture::software_only(
+            crate::SoftwareClock {
+                mono: at(open)?,
+                utc: std::time::SystemTime::UNIX_EPOCH,
+                mono_after: at(close)?,
+            },
+        ))
+    };
+    slot.profile = Some(crate::ExperimentalProfile::new(
+        3_000_000_000,
+        4_500_000_000,
+        100,
+    )?);
+    slot.send_api_invoked = true;
+    crate::complete_send(
+        slot,
+        Ok(PACKET_BYTES),
+        crate::SendBracket {
+            before: capture(first, 3)?,
+            after: capture(after[0], after[1])?,
+        },
+    );
+    let mut reply: [u8; PACKET_BYTES] = [0; PACKET_BYTES];
+    reply[0] = 0x24;
+    reply[1] = 2;
+    reply[24..32].copy_from_slice(&slot.packet[40..48]);
+    reply[32..40].copy_from_slice(&1_u64.to_be_bytes());
+    reply[40..48].copy_from_slice(&2_u64.to_be_bytes());
+    let limits: FrameLimits =
+        FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
+    let selected: crate::NativeReadOutcome = crate::NativeReadOutcome::Datagram {
+        length: PACKET_BYTES,
+        source: slot.peer,
+    };
+    assert!(crate::charge_selected_datagram(slot, &selected));
+    let staged: crate::StagedReply =
+        crate::stage_reply(slot, &reply, slot.peer, capture(6, 7)?, limits)
+            .map_err(|_| "ordinary scripted reply was refused before transfer")?;
+    crate::finish_valid_reply(slot, &staged, at(processed)?);
+    assert!(matches!(
+        slot.terminal(),
+        Some(TerminalOutcome::Header { .. })
+    ));
+    slot.terminal_at = Some(at(11)?);
+    Ok((at(first)?, at(processed)?))
+}
+
+/// Inspect the accepted second header without granting it measurement authority.
+/// # Errors
+/// Preserve missing history or a missing ordinary header as fixture failures.
+/// # Panics
+/// Require exact readings and preserve the diagnostic for an inverted post-send bracket.
+fn check_second_header(
+    report: &AddressRoundReport,
+    peer: SocketAddr,
+    window: AddressAttemptWindow,
+    bounds: (Instant, Instant),
+    expected: (Instant, Instant),
+    after: [u64; 2],
+) -> Check<()> {
+    assert!(report.unreported_attempt().is_none());
+    let [_, second]: &[AddressAttempt] = report.attempts() else {
+        return Err("expected exactly two transferred attempts".into());
+    };
+    assert_eq!(second.peer(), peer);
+    assert_eq!(second.window(), window);
+    assert_eq!((second.registered_at(), second.terminal_at()), bounds);
+    let facts: &crate::TransportFacts = second.report().facts().ok_or("lost header")?;
+    assert_eq!(
+        (facts.send_before().monotonic(), facts.processing()),
+        expected
+    );
+    if after == [5, 4] {
+        assert!(second.report().confirmed_send_timing().is_none());
+        assert!(matches!(
+            facts.measurement(),
+            Err(crate::MeasurementRefusal::CaptureOrder)
+        ));
+    } else {
+        assert!(second.report().confirmed_send_timing().is_some());
+    }
+    Ok(())
+}
+
+/// Transfer one registered slot with a scripted timeout but no datagrams.
+/// Return its original setup and retirement readings for the successor check.
+/// # Errors
+/// Preserve setup and transfer failures.
+/// # Panics
+/// The first timeout must allow the next claim.
+fn transfer_prior_timeout(
+    claim: progress::Claim<'_, '_>,
+    plan: &CandidateSetup,
+    report: &mut AddressRoundReport,
+    control: &mut watch::Receiver<Control>,
+) -> Check<(Instant, Instant)> {
+    let mut timeout: LiveSlot = LiveSlot::from_prepared(
+        prepare_slot(plan.peer, plan.packet)?,
+        Arc::clone(&plan.context),
+    )?;
+    let registered: Instant = timeout.registered_at;
+    timeout.expire();
+    let terminal: Instant = timeout.terminal_at.ok_or(PilotError::InternalState)?;
+    assert_eq!(
+        transfer_candidate_report(timeout, claim, report, control, plan, &mut |_, _| {})?,
+        None
+    );
+    Ok((registered, terminal))
+}
+
+/// Transfer a timeout then an ordinary header using the same cursor and report.
+/// Only registration uses real sockets. No peer, timer task or send is needed.
+/// # Errors
+/// Preserve fixture, registration, claim and unexpected transfer failures.
+/// # Panics
+/// Require exact prior history, unreported setup and no progress on refusal.
+fn check_round_header_window() -> Check<()> {
+    let peers: [SocketAddr; 2] = [declared_peer(8163), declared_peer(8164)];
+    let (mut prepared, _control): (PreparedAddressRound, ControlHandle) =
+        prepare_with_policy(checked_config(&peers)?, None, |bytes| {
+            fixed_entropy(bytes);
+            Ok(())
+        })?;
+    let runtime: tokio::runtime::Runtime = runtime()?;
+    let _entered: tokio::runtime::EnterGuard<'_> = runtime.enter();
+    // The inclusive attempt is [1, 11]. Vary only one endpoint for each refusal.
+    for (first, after, processed, accepted) in [
+        (2, [4, 5], 10, true),
+        (1, [4, 5], 11, true),
+        (1, [5, 4], 11, true),
+        (1, [4, 5], 12, false),
+        (0, [4, 5], 11, false),
+    ] {
+        let origin: Instant = Instant::now();
+        let deadline: Instant = origin
+            .checked_add(Duration::from_secs(2))
+            .ok_or(PilotError::DeadlineOverflow)?;
+        let context: Arc<RunClockContext> = Arc::new(RunClockContext { origin });
+        let mut cursor: Progress<'_> = Progress::new(&prepared.config, deadline);
+        let mut report: AddressRoundReport = prepared.empty_report();
+        let prior: progress::Claim<'_, '_> = cursor
+            .claim_next(origin)?
+            .ok_or(PilotError::InternalState)?;
+        let prior_window: AddressAttemptWindow = prior.window();
+        let setup: CandidateSetup = checked_candidate_setup(&prepared, &prior, &context, deadline)?;
+        let (prior_registration, prior_end): (Instant, Instant) =
+            transfer_prior_timeout(prior, &setup, &mut report, &mut prepared.control)?;
+        let claim: progress::Claim<'_, '_> = cursor
+            .claim_next(prior_end)?
+            .ok_or(PilotError::InternalState)?;
+        let window: AddressAttemptWindow = claim.window();
+        let plan: CandidateSetup = checked_candidate_setup(&prepared, &claim, &context, deadline)?;
+        let mut slot: LiveSlot =
+            LiveSlot::from_prepared(prepare_slot(plan.peer, plan.packet)?, Arc::clone(&context))?;
+        let registered: Instant = slot.registered_at;
+        let expected: (Instant, Instant) = script_round_header(&mut slot, first, after, processed)?;
+        let terminal: Instant = slot.terminal_at.ok_or(PilotError::InternalState)?;
+        let mut observed: u8 = 0;
+        let result: Result<Option<AddressRoundEnd>, PilotError> = transfer_candidate_report(
+            slot,
+            claim,
+            &mut report,
+            &mut prepared.control,
+            &plan,
+            &mut |_, _| observed += 1,
+        );
+        let previous: &AddressAttempt = report.attempts().first().ok_or("lost timeout")?;
+        assert_eq!(previous.peer(), peers[0]);
+        assert_eq!(previous.window(), prior_window);
+        assert_eq!(previous.registered_at(), prior_registration);
+        assert_eq!(previous.terminal_at(), prior_end);
+        assert_eq!(previous.report().status(), Status::Timeout);
+        assert!(report.policy_refusals().is_empty() && report.bind_refusals().is_empty());
+        if accepted {
+            assert_eq!(result?, Some(AddressRoundEnd::Reply));
+            assert_eq!(observed, 2);
+            check_second_header(
+                &report,
+                peers[1],
+                window,
+                (registered, terminal),
+                expected,
+                after,
+            )?;
+            assert!(cursor.claim_next(terminal)?.is_none());
+        } else {
+            assert!(
+                matches!(result, Err(PilotError::InternalState)),
+                "first={first}, processing={processed}"
+            );
+            assert_eq!(observed, 0);
+            assert_eq!(report.attempts().len(), 1);
+            let setup_only: &AddressUnreportedAttempt =
+                report.unreported_attempt().ok_or("lost registration")?;
+            assert_eq!((setup_only.index(), setup_only.peer()), (1, peers[1]));
+            assert_eq!(
+                (setup_only.registered_at(), setup_only.window()),
+                (registered, window)
+            );
+            assert!(matches!(
+                cursor.claim_next(terminal),
+                Err(PilotError::InternalState)
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Retain a completed timeout when the next real registration cannot transfer its report.
 /// # Errors
 /// Preserve fixture setup, socket and report-read errors.
@@ -3022,6 +3252,7 @@ fn check_next_claim(relation: std::cmp::Ordering, end: AddressRoundEnd) -> Check
 /// Require the original attempt and registration, failure, and absence of a third send.
 #[test]
 fn later_terminal_transfer_refusal_retains_completed_attempt_and_registration() -> Check<()> {
+    check_round_header_window()?;
     let sockets: [UdpSocket; 3] = [
         bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?,
         bind_peer(IpAddr::V4(Ipv4Addr::LOCALHOST))?,

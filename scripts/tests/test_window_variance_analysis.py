@@ -1,13 +1,16 @@
 """Independent singleton Core admission controls; no Rust/analyzer execution."""
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import copy
 import hashlib
 import importlib.util
-import io
 import json
+import os
 from pathlib import Path
-import shutil
+import subprocess
+import tarfile
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -17,6 +20,29 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("window_variance_controls", ROOT / "scripts/verify-core-analysis.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
+
+
+HISTORICAL_REVISION = "5dcc465b534399ccdc4c9be58e3579a1df62c636"
+# Six members, two local patches and all auxiliary product inputs selected by
+# verify.admit_product and check-strict.CONFIG_FILES at that revision.
+PRODUCT_PATHS = (
+    "crates", "third-party", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rustfmt.toml",
+    "clippy.toml", "deny.toml", ".cargo/config.toml", ".config/nextest.toml", ".cargo/audit.toml",
+    ".cargo/mutants.toml", "policy/rust-workspace.toml", "policy/verification-manifest.toml",
+    "policy/ui-m0-dependencies.json", "policy/tool-manifest.json", "scripts/verify.py",
+    "scripts/check-environment.py", "scripts/check-strict.py", "scripts/slint_dependency_profile.py",
+    "scripts/slint_linux_sdk.py", "scripts/check-ui-text.py", "scripts/check_ui_text_coverage.py",
+    "scripts/ui_source_io.py", "scripts/slint_text_graph.py", "scripts/ui_text_bindings.py",
+    "scripts/protected_json.py", "scripts/tests/test_ui_text_coverage.py", "scripts/generate-ui-text.py",
+    "scripts/ui_text_codegen.py", "scripts/ui-text-templates/projection-header.rs.in",
+    "scripts/tests/test_ui_text_codegen.py", "scripts/tests/fixtures/ui-text-codegen-contract.json",
+    "scripts/tests/fixtures/ui-text-codegen-output-sha256.json",
+    "scripts/tests/fixtures/ui-text-codegen-contract-v2.json",
+    "scripts/tests/fixtures/ui-text-codegen-output-v2-sha256.json",
+    "scripts/native_text_graph.py", "scripts/tests/test_ui_text_native.py",
+    "scripts/tests/fixtures/ui-text-native-source-v2.json", "scripts/native_input_source.py",
+    "scripts/tests/test_native_input_source.py",
+)
 
 
 def digest(value):
@@ -79,41 +105,70 @@ test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 class WindowVarianceAnalysisTests(unittest.TestCase):
     """Actual isolated source admission plus positive and intended rejection controls."""
 
-    def fixture(self, root):
-        _, identity = MODULE.PRODUCT.admit_product(ROOT)
-        names = set(identity) | set(MODULE.WINDOW_VARIANCE_BOUND_INPUTS) | {MODULE.WINDOW_VARIANCE_POLICY}
-        for name in sorted(names):
-            target = root / name; target.parent.mkdir(parents=True, exist_ok=True)
-            if (ROOT / name).is_file():
-                shutil.copyfile(ROOT / name, target)
-            else:
-                # Python-only source-custody control, never compiled or claimed as a product result.
-                target.write_text("// Synthetic unexecuted source-admission fixture.\n")
-        manifest = root / "policy/verification-manifest.toml"
-        text = manifest.read_text()
-        if MODULE.WINDOW_VARIANCE_FILE not in text:
-            text = text.replace("security_modules = [", "security_modules = [\n"
-                '    { name = "synthetic-window-owner", package = "time-core", files = ["'
-                + MODULE.WINDOW_VARIANCE_FILE + '"], scope = "unexecuted admission control" },', 1)
-            text = text.replace("critical_files = [", 'critical_files = [\n    "'
-                                + MODULE.WINDOW_VARIANCE_FILE + '",', 1)
-            manifest.write_text(text)
-        _, identity = MODULE.PRODUCT.admit_product(root)
-        policy = {**copy.deepcopy(MODULE.WINDOW_VARIANCE_FIXED),
-                  "candidate_sha256": digest(identity),
-                  "inputs_sha256": {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-                                    for name in MODULE.WINDOW_VARIANCE_BOUND_INPUTS},
-                  "mutation_inventories": {}, "mutation_equivalences": [],
-                  "scope": "Unexecuted isolated singleton admission controls."}
-        self.write(root, policy)
-        return policy
+    @contextmanager
+    def fixture(self) -> Iterator[tuple[Path, dict]]:
+        """Read the exact retired inventory as data, never executing its scripts.
+
+        A shallow checkout without the pinned object fails setup offline. Only
+        the historical product census is substituted in this private directory.
+        Each call rehashes the actual tree so edits, omissions and extras survive.
+        """
+        names = {*PRODUCT_PATHS, *MODULE.WINDOW_VARIANCE_BOUND_INPUTS,
+                 MODULE.WINDOW_VARIANCE_POLICY, "tasks/window-variance-analysis-equivalences.md"}
+        with tempfile.TemporaryDirectory() as temporary, tempfile.TemporaryFile() as raw:
+            root = Path(temporary)
+            subprocess.run(
+                ["git", "--no-replace-objects", "archive", "--format=tar", HISTORICAL_REVISION,
+                 "--", *sorted(names)], cwd=ROOT, stdout=raw, timeout=20, check=True,
+                env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""})
+            self.assertLessEqual(raw.tell(), 16 * 1024 * 1024)
+            raw.seek(0)
+            with tarfile.open(fileobj=raw, mode="r:") as archive:
+                for member in archive:
+                    if member.isdir():
+                        continue
+                    self.assertTrue(member.isfile())
+                    self.assertLessEqual(member.size, 16 * 1024 * 1024)
+                    path = Path(member.name)
+                    self.assertFalse(path.is_absolute() or ".." in path.parts)
+                    target = root / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.extractfile(member) as source, target.open("xb") as output:
+                        output.write(source.read())
+
+            def historical_product(path: Path) -> tuple[dict, dict[str, str]]:
+                """Hash only the original six-member census and its two patch trees."""
+                self.assertEqual(path, root)
+                identity: dict[str, str] = {}
+                for name in PRODUCT_PATHS:
+                    if name in ("crates", "third-party"):
+                        identity.update({f"{name}/{child}": value for child, value in
+                                         MODULE.PRODUCT.inventory(path / name).items()})
+                    else:
+                        identity[name] = MODULE.PRODUCT.sha256(path / name)
+                return {}, identity
+
+            policy_bytes = (root / MODULE.WINDOW_VARIANCE_POLICY).read_bytes()
+            self.assertEqual(policy_bytes, (ROOT / MODULE.WINDOW_VARIANCE_POLICY).read_bytes())
+            policy = json.loads(policy_bytes)
+            _, identity = historical_product(root)
+            self.assertEqual(len(identity), 370)
+            self.assertEqual(digest(identity), policy["candidate_sha256"])
+            self.assertEqual(policy["inputs_sha256"], {
+                name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+                for name in MODULE.WINDOW_VARIANCE_BOUND_INPUTS})
+            with patch.object(MODULE.PRODUCT, "admit_product", side_effect=historical_product):
+                yield root, policy
 
     def write(self, root, policy):
         (root / MODULE.WINDOW_VARIANCE_POLICY).write_text(json.dumps(policy))
 
     def test_scope_and_healthy_complete_candidate_use_real_product_admission(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary); policy = self.fixture(root)
+        # The current product goes through real admission, including all
+        # Windows role inputs. It must never inherit this retired singleton.
+        with self.assertRaisesRegex(MODULE.Incomplete, "370-input product"):
+            MODULE.read_window_variance_policy(ROOT)
+        with self.fixture() as (root, policy):
             self.assertEqual(len(MODULE.PRODUCT.admit_product(root)[1]), 370)
             self.assertEqual(MODULE.read_window_variance_policy(root), policy)
             self.assertEqual(MODULE.WINDOW_VARIANCE_SCOPE.select("all"),
@@ -123,8 +178,7 @@ class WindowVarianceAnalysisTests(unittest.TestCase):
             self.assertEqual(MODULE.FIXED["source_file_count"], 158)
 
     def test_scope_thresholds_profiles_budgets_types_and_unknown_fields_cannot_change(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary); healthy = self.fixture(root)
+        with self.fixture() as (root, healthy):
             for field, value in [("package", "nevrotick-engine"), ("source_file_count", 369),
                                  ("coverage_minimum_line_percent", 89), ("mutation_minimum_viable_killed_percent", 94),
                                  ("tool_admission_profile", "stable-core"), ("jobs", True),
@@ -138,15 +192,14 @@ class WindowVarianceAnalysisTests(unittest.TestCase):
             self.assertEqual(MODULE.read_window_variance_policy(root), healthy)
 
     def test_candidate_missing_extra_input_and_refreshed_local_pins_remain_fail_closed(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary); healthy = self.fixture(root)
+        with self.fixture() as (root, healthy):
             source = root / MODULE.WINDOW_VARIANCE_TEST_FILE
             original = source.read_bytes(); source.unlink()
-            with self.assertRaises(MODULE.Incomplete):
+            with self.assertRaisesRegex(MODULE.Incomplete, "370-input product"):
                 MODULE.read_window_variance_policy(root)
             source.write_bytes(original)
             extra = root / "crates/time-core/tests/unreviewed.rs"; extra.write_text("// unreviewed\n")
-            with self.assertRaises(MODULE.Incomplete):
+            with self.assertRaisesRegex(MODULE.Incomplete, "370-input product"):
                 MODULE.read_window_variance_policy(root)
             extra.unlink()
             source.write_bytes(original + b"// changed fixture\n")
@@ -157,8 +210,7 @@ class WindowVarianceAnalysisTests(unittest.TestCase):
                 MODULE.read_window_variance_policy(root)
 
     def test_protected_helpers_missing_extra_and_actual_content_drift_reject(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary); healthy = self.fixture(root)
+        with self.fixture() as (root, healthy):
             for change in ("missing", "extra", "content"):
                 bad = copy.deepcopy(healthy)
                 if change == "missing": bad["inputs_sha256"].pop("scripts/portable-analysis.py")
@@ -346,23 +398,9 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
         with self.assertRaisesRegex(MODULE.Incomplete, "differs from its reviewed"):
             MODULE.COMMON.admit_reviewed_mutation_inventories(MODULE.WINDOW_VARIANCE_SCOPE, policy, changed)
 
-    def equivalence_fixture(self, root):
-        """Exercise actual shared custody with a synthetic review, never semantic E approval."""
-        policy = self.fixture(root)
-        proof = root / "tasks/window-variance-equivalences.md"; proof.parent.mkdir(exist_ok=True)
-        proof.write_text("## WINDOW-SYNTHETIC-E\nUnexecuted admission control, not product equivalence.\n")
-        entry = {"id": "WINDOW-SYNTHETIC-E", "candidate_sha256": policy["candidate_sha256"],
-                 "source_sha256": hashlib.sha256((root / MODULE.WINDOW_VARIANCE_FILE).read_bytes()).hexdigest(),
-                 "mutant": self.mutant(), "requirement": "CHECK-7/8/25", "rationale": "Synthetic source-custody control.",
-                 "proof": {"path": "tasks/window-variance-equivalences.md",
-                           "sha256": hashlib.sha256(proof.read_bytes()).hexdigest(), "section": "WINDOW-SYNTHETIC-E",
-                           "reviewer": "independent synthetic control", "verdict": "independently-justified-equivalent"}}
-        policy["mutation_equivalences"] = [entry]; self.write(root, policy)
-        return policy, proof
-
     def test_exact_equivalence_requires_actual_source_candidate_proof_and_review(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary); healthy, proof = self.equivalence_fixture(root)
+        with self.fixture() as (root, healthy):
+            proof = root / "tasks/window-variance-analysis-equivalences.md"
             self.assertEqual(MODULE.read_window_variance_policy(root), healthy)
             for change in ("candidate", "source", "proof", "owner", "duplicate", "section", "reviewer", "descriptor"):
                 bad = copy.deepcopy(healthy); case = bad["mutation_equivalences"][0]
@@ -377,16 +415,14 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
                 self.write(root, bad)
                 with self.subTest(change=change), self.assertRaises(MODULE.Incomplete):
                     MODULE.read_window_variance_policy(root)
-            self.write(root, healthy); proof.write_text("## WINDOW-SYNTHETIC-E\nChanged review.\n")
+            self.write(root, healthy)
+            proof.write_bytes(proof.read_bytes() + b"\nChanged review.\n")
             with self.assertRaisesRegex(MODULE.Incomplete, "proof bytes"):
                 MODULE.read_window_variance_policy(root)
 
     def test_all_lane_uses_one_session_coverage_before_mutation_and_preserves_budgets(self):
         for covered in (9, 8):
-            with self.subTest(covered=covered), tempfile.TemporaryDirectory() as temporary:
-                root = Path(temporary); policy = self.fixture(root)
-                policy["mutation_inventories"] = {"window_variance": {"count": 1, "sha256": "a" * 64}}
-                self.write(root, policy)
+            with self.subTest(covered=covered), self.fixture() as (root, policy):
                 _, identity = MODULE.PRODUCT.admit_product(root)
                 work = root / "owned-work"; work.mkdir()
                 events = []
@@ -443,8 +479,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
     def test_inline_test_padding_and_missing_security_owner_reject_even_with_refreshed_pins(self):
         for change in ("inline", "owner"):
-            with self.subTest(change=change), tempfile.TemporaryDirectory() as temporary:
-                root = Path(temporary); policy = self.fixture(root)
+            with self.subTest(change=change), self.fixture() as (root, policy):
                 if change == "inline":
                     source = root / MODULE.WINDOW_VARIANCE_FILE
                     source.write_text(source.read_text() + "\n#[test]\nfn synthetic_padding() {}\n")

@@ -36,6 +36,14 @@ class GroupedConditionedControls(unittest.TestCase):
                 "conditioned_fit::conditioned_append_evicts_auxiliary_before_current",
                 "conditioned_fit::conditioned_append_preserves_late_failure",
                 "conditioned_fit::conditioned_append_preserves_terminal_error",
+                "conditioned_fit::conditioned_projection_keeps_exact_anchor",
+                "conditioned_fit::conditioned_projection_encloses_hidden_rate",
+                "conditioned_fit::conditioned_projection_orders_rounding",
+                "conditioned_fit::conditioned_projection_guards_committed_state",
+                "conditioned_fit::conditioned_receipts_survive_pruning",
+                "conditioned_fit::conditioned_receipts_preserve_failed_append",
+                "conditioned_fit::conditioned_agreement_uses_raw_anchor",
+                "conditioned_fit::conditioned_agreement_keeps_population",
                 "conditioned_fit::history::tests::commit_overwrites_only_discarded_slots",
                 "conditioned_fit::tests::conditioned_history_follows_pruning",
                 "conditioned_fit::arithmetic::tests::directed_roots_preserve_zero_and_positive_endpoints")),
@@ -48,8 +56,8 @@ class GroupedConditionedControls(unittest.TestCase):
             self.assertEqual(role.test_layout, "grouped")
             policy = json.loads((ROOT / role.scope.policy).read_bytes())
             good = MODULE._conditioned_test_inventories(policy, role)
-            self.assertEqual(len(good["coverage"]), 721)
-            self.assertEqual(len(good["baseline"]), 866)
+            self.assertEqual(len(good["coverage"]), 729)
+            self.assertEqual(len(good["baseline"]), 878)
             for name in required:
                 self.assertIn(name, MODULE._conditioned_required_test_names(role))
                 for replacement in (name.split("::", 1)[1], "foreign::" + name.split("::")[-1]):
@@ -67,8 +75,8 @@ class GroupedConditionedControls(unittest.TestCase):
         policy = json.loads((ROOT / role.scope.policy).read_bytes())
         names = policy["test_inventories"]["baseline"]
         history = [name for name in names if name.startswith("crates/time-core/src/conditioned_fit/history.rs - ")]
-        self.assertEqual(len(history), 5)
-        self.assertEqual(sum(name.endswith(" - compile fail") for name in history), 4)
+        self.assertEqual(len(history), 9)
+        self.assertEqual(sum(name.endswith(" - compile fail") for name in history), 7)
         raw = native_log(names)
         MODULE._conditioned_test_execution(raw, policy, role, doctests=True)
         with self.assertRaises(MODULE.Incomplete):

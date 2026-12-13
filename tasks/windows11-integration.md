@@ -32047,7 +32047,7 @@ contains 1,015 inputs including product be1c894a. On GNU x64,
 qualification.py graph passed six commands (4475fb49). Its
 privilege-checkpoint passed twelve (473c4ad0), including Windows
 MSVC-target Clippy. Ordinary and optimized rosters matched on
-245 platform and 107 fixture tests. Both ran the portable cutoff
+107 platform and 245 fixture tests. Both ran the portable cutoff
 case. The original command records and index bookends passed.
 The follow-up cross-link reader rejected the copied receipt outside
 the record directory. See service.control. Compared both copies
@@ -32064,3 +32064,704 @@ verified disposal. No new native execution, live host action,
 physical timing, production service identity or installed MSIX
 claim here. Effective identity and withdrawal through publication
 remain separate obligations.
+
+### Integrated metadata reconciliation and AUD20 — 13 December 2026
+
+**Entry 09:55 UTC.** W11-W10 MD-P1–4, P6 source integration,
+CHECK-18/20/23/26/27 and ST-W07. The preceding turn advanced
+the two C33 external compiler roles. Preserve the verified local
+tree 3414ebe8 on 3dd389c7. AUD20 reviewed the latter. C33 addresses
+AUD18-E1 and Q2 locally. No change to §7's production receiving
+dependency or C34 repair disposition. W11-W01/W05, OPEN-4,
+package, credential, signing, restricted fuzz, storage, native
+and OD-10 holds remain. Advance the independent MD-P4 build caller
+with the same generated source schema and no added privileges.
+
+Scope and handoff | plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch and qa-data-flow-analysis. See the private
+md-p4-aud20-20261213.kQzYjnVl directory. The coordinator owns verify.py,
+shared custody, assembly and staged verification. Independent
+worker CLI owns metadata/pipeline/__main__.py and test_cli_contracts.py
+for AUD20-M1/M2/S1. Require parser exit 2 under actual failed
+diagnostics and retained 3/4/1 outcomes with redirected streams.
+Worker descriptors owns metadata/pipeline/contract.py and
+test_input_custody_contracts.py for AUD18-P3. Require returned
+bytes on success, exact single release after transfer and independent
+remaining cleanup after a close failure. Preserve the original error.
+A fresh plan reviewer checks the actual Windows producer, reports
+and effect boundary before integrated edits. Each writer uses a
+separate clone of the complete entry tree and private evidence.
+
+Apply §5 lifecycle and P6 with maintain-windows-metadata,
+security-build-deployment, security-windows-privileges,
+security-local-ipc, security-crypto-secrets, security-privacy-logging,
+dependency-updates, evolve-data-contracts, the testing contract
+and qa-test-orchestrator, qa-environment-preflight, qa-test-planning,
+qa-regression-selection, qa-unit-tests, qa-component-tests,
+qa-contract-tests, qa-integration-tests, qa-e2e-tests,
+qa-black-box-acceptance, qa-package-artifacts, qa-positive-paths,
+qa-negative-paths, qa-boundary-edge-cases, qa-adversarial-inputs,
+qa-security-boundaries, qa-fault-recovery, qa-state-concurrency-lifecycle,
+qa-performance-resources, qa-static-checks, qa-failure-triage,
+qa-coverage-gap-analysis, qa-mutation-testing, qa-independent-review,
+qa-pre-commit and qa-final-qualification for disposition. No new
+runtime wire schema, dependencies, product authority or Windows use.
+
+At verify.execute require complete generation and read-only check
+reports and matching frozen inputs before resource compilation.
+A missing or invalid report, uncertain or unacknowledged publication
+must stop compilation and preserve any possible tree for independent
+read-only reconciliation. No regeneration. Healthy reaches compilation
+once per selected role. Test actual process outcomes, readback and
+cleanup, including failure of reconciliation itself. Only bounded,
+redacted evidence. Retain the original failed status.
+
+Through 10:27 UTC, two focused corrections per owner and two combined
+corrections maximum. One compiler or heavy job, up to three light
+workers, 5 GiB free disk and 1 GiB available memory reserves or
+stricter. One integrated metadata and affected verifier gate after
+freeze plus relevant typing, source and staged checks. Preserve first
+failures. No signing, push or execution of qualified campaigns.
+
+**Caller contract before edits.** Fresh md4_plan inspected 3414ebe8
+and this entry through blob 54a9dcd8. Ready for source work.
+
+> One generate acknowledgement and its read-only comparison must
+> both reach the Windows caller before either resource compilation.
+> Preserve the first outcome if readback or report delivery fails.
+> CLI diagnostics and descriptor release cannot change that result.
+>
+> Schema 3 freezes the record, Cargo authorities and eight generator
+> modules. The old owner ignores the two success reports, lets UI
+> and Observe compile separate RC files, then retires the temporary
+> parent even on failure. Later PE inspection cannot recover the
+> missing acknowledgement.
+
+The coordinator will separate protocol stdout from diagnostics,
+compare complete reports with held generation records and pin the
+two compiler inputs through use. Preserve a private location on
+failed admission. Exercise the schema-3 dispatcher and real CLI
+with controlled compilation, injected outcomes and failed check.
+SocratiCode reported zero generate_windows_metadata callers. Source
+inspection found the direct call in execute. The existing schema-2
+fixture has no link rows. Apply the source role and checker controls
+in addition to the three active Core pin readers. Descriptor worker
+also owns the matching output transfers and direct cleanup sites
+in generate.py, including lifecycle tests through 10:10 UTC.
+
+**Integration at 10:03 UTC.** The initial real CLI and schema-3
+dispatch fixture ran all 18 paths on the staged predecessor. Two
+missing summary errors were instrumentation differences. Eleven
+unwanted advances reached simulated inspection and five cases leaked
+the synthetic failed report. First repair passed every case except
+check-wrong-count, where the stimulus altered both checks. Distinguish
+the one-time fault from repeated corruption and require the latter
+to retain failed reconciliation. Keep red.log and green.log.
+
+Before rebinding shared verifier inputs, integrate the related
+AUD20-Q1 exact external compiler diagnosis in the same candidate.
+CHECK-25/27, S1.2. Apply C32 Rust contract, compiler-error, negative,
+contract and integration controls with the same §5 verification
+skills. Separate writer owns only portable-analysis.py and the
+prepared diagnostic tests. Require the real named type, preserve
+legitimate paths and lifetimes and reject overlapping names. Use
+the conditioned runner once on final inputs. Engine and Domain
+external classes bind the changed wrappers even though product
+inputs have not changed. Re-admit both once in serial, no repeated
+campaign or C34 repair. Investigate the inherited nine historical
+Python cases separately in isolated tests. No historical measurement
+rebinding. Preserve release and role guards.
+
+**Combined verification entry.** Same §5 owners and budget above.
+All four writers finished in their private copies. The coordinator
+compared the patches before integrating. md4_check rejected db5e2ed8.
+The first typing run caught the optional stream narrowing. The first
+three additional caller controls reproduced refusal of an admitted
+UTF-8 reason, an unhandled process completion timeout and loss of the
+recovery ID after cleanup and JSON delivery failed together. Together
+with the earlier stimulus correction this consumes both combined
+repairs. Keep the original reason only for that authored field text,
+contain process failures and retain the primary summary. The eight
+caller methods pass on the repaired source. Strict typing passed on
+the exact metadata subset. Its discovery run is in progress.
+The other two worker returns are c0a48d69 for Q1 and 1d9c389f for
+the nine historical methods. The retired 370-input census needs a
+local 5dcc465b object. Preserve current-product refusal.
+
+qa-context-checkpoint, qa-test-orchestrator, qa-contract-tests,
+qa-regression-selection, qa-static-checks, qa-independent-review
+and qa-pre-commit now own integrated admission, serial compiler
+roles, relevant reader suites, fresh readback and the materialized
+index. The current 864-file product includes the verifier, environment
+runner and protected JSON reader. Re-admit those exact changes for
+ordinary contracts and current Core binding only. No new Rust edits,
+historical credit, qualification or native authority.
+
+**Selection after review, 10:16 UTC.** md4_readback identified another
+allowed text field. compatibility.py changed only the pending support
+source to `docs/étude.md`. Generation, check and inspect-msix each
+returned zero. The original inspection parser accepted its report.
+The proposed coverage reader refused both earlier operations. The
+review also found that a lost check process result can disappear
+from the receipt after successful reconciliation. The first refusal
+still prevents compilation. This is a new compatibility failure.
+Stop MD-P4 at the spent repair limit. Keep the code and evidence
+privately on ad072d1d and finish its already assigned observations.
+No retry. Keep the separate Q1 compiler patch with that record until
+the changed shared wrapper has exact integrated compiler evidence on
+an adoptable product. No binding or gate transfer.
+
+qa-regression-selection and qa-pre-commit | isolate the independent
+metadata CLI and descriptor fixes and the two historical test files
+on 3414ebe8. Check their exact inputs against typing and discovery,
+the unchanged C33 compiler inventories and the independent worker
+receipts. Update only the three affected historical-test file pins
+in active readers. Check those readers and the exact selected
+historical fixture dependencies. Keep the 864-file C33 product
+and external roles unchanged. No new application or verifier
+repair. Same deadline, holds and original scope.
+
+**Verification and selection, 13 December 2026.** Evidence is in
+`~/.local/share/nevrotick/md-p4-aud20-20261213.kQzYjnVl`.
+Use the entry index plus selected.patch (44553211) for the ten-file
+increment. The source and test tree before the documentation update
+is 0753ab0c. The separate full experiment is candidate.patch (ad072d1d).
+The main worktree and its earlier staging remained separate throughout
+execution. No Windows system, network peer, signing key or service used.
+
+| Owner and requirement | Observation and evidence | Disposition |
+| --- | --- | --- |
+| CLI, AUD20-M1/M2/S1 | Worker 0a758982 recorded three failures and three errors in cli/red.log. The corrected 12-method suite and six neighbors passed. Check failed argument diagnostics in actual processes, failed redirected write or flush and preserved interrupt. | Selected with explicit stream and outcome types. A lost report retains the applicable exit 1, 3 or 4. Invalid arguments retain 2. |
+| Descriptor custody, AUD18-P3 | Worker 3beb8ed1 recorded seven failures and three errors across methods and subtests, including four repeated closes. All ten passed after the ownership change. See descriptors/red.log, green.log, order.log and lifecycle.log. | Selected. Take the child before retiring its parent, detach once and independently release the remaining file and directory. Attach secondary close diagnostics to the primary error. |
+| MD-P1–3 typed and runtime consumers | Python 3.12.3, mypy 2.4.1. Run `python3 -I -B metadata/qualification/typing.py` with the admitted checker and tool receipt. typing2/result.json 7556b300 covers eight modules, 18 source inputs, 1,341 tool files, one legal caller and five required refusals. `python3 -I -X dev -Werror -B -m unittest discover -s metadata/tests -v` passed 296 distinct tests in 149.983 seconds. | Selected. Checked metadata2.files and typing inputs against the selection. The excluded verifier scripts and analysis policies are outside this test and typing scope. |
+| P1 historical controls, CHECK-7/8/19/25 | historical/red.log reproduces nine affected methods. Both corrected runs passed the same 36 methods. Use inert local 5dcc465b data, 370 paths, digest 904a1bb0, 17 pins and the original review. Check the exact e76863fc Core manifest, missing digest and changed bytes. | Selected. Current product still refused for the historical role. No historical code executed and no automatic download. |
+| Active readers, CHECK-25/27 | On 0753ab0c run `python3 -X dev -Werror -B -m unittest -v` for scripts.tests modules test_phase_plan_analysis, test_window_variance_analysis, test_phase_step_analysis, test_conditioned_fit_analysis and test_conditioned_window_analysis. selected-tests.log gives 17, 19, 120, 14 and 16 in 45.071 seconds. | 186 passed including the 36 above. Together with metadata, 482 distinct tests. Only the respective historical test digest changed in each policy. selected.log confirms 73, 34 and 25 current bindings. Phase/Step campaigns remain closed. |
+| Independent selection | aud20_subset compared the ten files, the two historical source identities, 2,725 staged files, metadata discovery and typing, the 864-file product fafea977 and both C33 924-file input maps. | Source and evidence review complete. C33 compiler receipts remain specific to those unchanged inputs. No new Rust runtime or compiler credit from the rejected experiment. |
+
+**Excluded evidence.** The metadata caller experiment on product
+8276793a ran eight focused methods after the two corrections. See
+review-red.log and reviewed.log. Healthy and failed CLI processes
+used controlled link and compiler effects. The verifier reader
+selection passed 1,236 methods, including 46 focused Core cases,
+on that experiment. See suites, py.sh, core-readers.log and evidence.log.
+The first log summary counted only same-line successes. The next
+assumed a list for a map of selected compiler controls. Retained
+both observer errors and compared per-method terminal results
+and the actual named map without repeating the executions.
+
+Worker c0a48d69 reproduced five Q1 false admissions and passed
+30 focused methods after correction. Three retained diagnoses
+and twelve altered cases discriminated the quoted type. The real
+`--conditioned` development run executed four commands in 40.091 s
+and identified `PreparedConditionedAppend` at the discarded call.
+See conditioned/development.json 52317128. Serial stable-core
+compiler contracts on 8276793a ran 15 Engine and 83 Domain commands
+in 54.177 and 173.489 seconds. One and two legal consumers passed
+with 12 and 78 intended refusals respectively. See the three
+.command files and receipt-engine.log and receipt-time-domain.log.
+The changed wrapper belongs to both role inventories. Those
+observations do not qualify the selected index. No Q1 repair
+is present in that index.
+
+**Remaining owners.** W11-W10 must bind provenance and reason to
+their original coverage row, retain ordinary JSON rejection, and
+preserve a one-time check failure followed by successful readback.
+Require both role effects on valid input and zero on a refused
+report. Keep the failure and spent limits above for the next
+integrated build checkpoint. Versioned receipts change with the
+generator modules. Re-admit current sources before compilation,
+warm and clean build comparison, independent artifact readback and
+any native or package claim. The admitted typing store does not
+supply the missing pinned coverage wheel. At the next metadata
+qualification checkpoint require the declared tools, five security
+module denominators at 90% or higher and six critical files at 95%
+adjusted viable mutation each. No coverage, generated mutation,
+installed behavior or release credit. Signing remains deferred.
+Continue the original revision and withdrawal path in development §7.
+
+qa-pre-commit and qa-context-checkpoint | compare the complete
+documented tree, changed and prior stage, modes, attributes,
+links, public history and pinned secret scan against the final
+projection before local staging. Keep final.tree, final.patch,
+material.log, links.json, scan.log and the staging readback with
+the private evidence. No commit or push.
+
+### Series completion and worker health — 13 December 2026
+
+W11-W05/S3.1, CHECK-6/7/19/27. The test-only worker consumes
+the [C35 series report](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
+after teardown. Shared::completion reads the collection decision
+and checked elapsed time from that same report. A reversed final
+reading fails the operation even for a clean Stop. A timer failure
+alone remains a cleanup error. Both errors can survive together.
+The change needs no new IPC field, privilege, service role or
+persisted version. The inline WorkerResult limit remains 1,024 bytes.
+
+The C35 private owner retained the first failed graph start under
+accepted/close-hs0vn7yj-a-graph.log. The isolated checkout lacked
+the output directory. No build ran there. After creating the
+private directory, service-b.sh used the pinned vendor, graph
+and privilege-checkpoint commands recorded in the two b.cmd and
+b-graph.cmd files. Source SHA-256 over 1,015 inputs was
+56fe8ef1356d3b0df50407bf55a7b3db08fe2af0bc16cbb9cbee202ec8edc63c.
+Graph receipt a564f598 and privilege receipt 73651f6a are recorded
+under accepted. The source reader admitted the original receipt
+from the retained private checkout. The twelve commands passed,
+including Windows target checks, both host profiles and
+documentation. The source inventories remained unchanged.
+
+The fixture and platform rosters matched all 245 and 107 identities
+respectively in both modes. The two nested journal child executions
+do not add roster identities. Readback of 473c4ad0 confirmed the same
+split for C32 and corrected the two transposed labels above.
+The worker policy case exercised all five collection labels
+with zero or unavailable ordered duration
+and four cleanup combinations. This tests WorkerCompletion policy.
+The call from the original report was reviewed in source. A scripted
+reversal did not run through the native host. Keep original service
+identity, withdrawal, join and installed recovery checks outstanding.
+The historical W11-W01/W05/W10 holds remain unchanged.
+
+### Confirmed bytes at split reply retirement — 13 December 2026
+
+**W11-W05, C36, AUD20-Q5.** The [portable reply controls](../tools/windows-service-fixture/src/private_clock_status_tests.rs)
+now read the same [write owner's prefix](../tools/windows-service-fixture/src/private_clock_wire.rs)
+as the Windows trial. The owner belongs to the private test build.
+A second header is pending with 16 bytes reserved and zero charged.
+When its completion coincides with the original session deadline,
+the Broker charges 16 bytes and clears the reservation. The incomplete
+frame stays unavailable. Closure must be visible to the pending
+client before another write, resolution or request.
+
+The four withdrawal cases independently expect zero bytes before
+the offer, 16 after the header, zero with the unsubmitted 16-byte
+reservation still pending and six for a short completion. In the
+last case the registered mailbox receives the change during
+completion. Before issuing any suffix the Broker must refuse the
+original revision. All four cases observe the writer itself and
+the original ownership, request budget and deadline before drop.
+
+The [C36 record](engine-transport-pilot.md#c36-continuity-ownership-and-pending-domain-admission--13-december-2026)
+separates the deliberately reordered variant from the selected
+source. The observation after refusal cannot rule out an intermediate
+value restored before that observation. Supplied write counts and
+scripted time do not demonstrate actual Windows completions. Keep
+the C32 re-entry conditions. W11-W05/W10 still require the supported
+provisioner, independent recovery actor and intended service
+principals. OPEN-4 needs reliable original channel loss ordered
+through the final history publication without a separate test
+acknowledgement. Leave the non-test reservation unarmed.
+
+**C37 service recheck.** The [Core test and compiler reader update](engine-transport-pilot.md#c37-conditioned-history-minimum-and-compiler-evidence--13-december-2026)
+changed shared inputs. Re-admitted the exact 1,015 service files
+(ba834313cfd8977c) on the clean source copy. In the C37 private root,
+service-b.sh and lab.sh produced minimum-rrwudxb1-b-graph (de16f618,
+six commands, 27.43 s) and minimum-rrwudxb1-b (ed4f28c9, twelve
+commands, 237.311 s). See combined-readback.log and roster.log.
+Both GNU profiles retained all 245 fixture and 107 platform identities,
+including the partial-write expiry case in the fixture. The Windows
+x64 MSVC target Clippy and cross-link source reader passed. No
+actual cross-link, installed observation or revised native cutoff run.
+The MD-P4 caller stop and the C36 service conditions remain in force.
+
+### Event resource publication and report delivery — 13 December 2026
+
+**11:22 UTC, W11-W10 source preparation.** AUD18-P2 and the event
+builder part of AUD18-P1. Separate owner from the spent integrated
+generation caller. The standalone event builder has its own fresh
+directory, two files, parent flush and descriptor releases.
+No integrated caller retry. No change to field values, provider
+selection, wire, trust, privileges or installed behavior. No actual
+link or native access at this stage. Use a controlled link input
+and the actual filesystem publication and CLI. Keep the existing
+unsigned resource check and CHECK-18/20/23/26/27.
+
+§5 P6 plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, maintain-windows-metadata,
+security-build-deployment, security-privacy-logging,
+qa-subagent-dispatch, qa-context-checkpoint, qa-test-planning,
+qa-environment-preflight, qa-test-orchestrator, qa-regression-selection,
+qa-integration-tests, qa-contract-tests, qa-positive-paths,
+qa-negative-paths, qa-boundary-edge-cases, qa-fault-recovery,
+qa-package-artifacts and qa-state-concurrency-lifecycle. Reuse the
+unchanged metadata, source-delivery, generation and verification
+guidance. W11 and OD holds unchanged.
+
+c38_event_tests has one private test file only. Isolate this draft
+in w10-event-ack-20261213.BmHCFD6r/controls on 2b849be6.
+Before publication a failure must preserve its cause with secondary
+cleanup failures recorded and no published tree. A visible rename
+with missing flush or close acknowledgement must stay uncertain
+with exit 3. Exercise both closes independently and exactly once.
+Successful publication with a lost stdout acknowledgement requires
+exit 4, including interpreter termination, as for the pipeline.
+Healthy output is 0. No raw errors or paths. One light worker under
+the aggregate cap, one initial test selection and one setup correction
+by 11:34 UTC. No candidate adoption through C37. Coordinator owns
+implementation, admission, fresh review, execution and cleanup.
+
+**Coordinator budget.** Through 11:45 UTC, inherit the aggregate
+C37 limits of one heavy job, two light workers and at least 5 GiB
+disk and 1 GiB available memory. On the same builder bytes and
+then the reviewed cumulative index allow a focused development
+check, one metadata suite, affected release-role controls, strict
+checks, independent review, staged readback, links and secret
+scan. At most two corrections and a single affected repeat per
+check after changed input. Preserve the first results and stop
+the affected claim on exhaustion. Keep the original no-replace
+rename, independent resource readback and admitted tool set.
+
+**11:30 UTC, C38 admission.** C37 staged locally as 4911b5ad on
+3dd389c7. The staged readback matched all 2,725 blobs and modes.
+5,817 local references passed with no duplicate targets or link
+issues. Checked full retained history and staged files with the
+pinned Gitleaks controls. The separate test worker completed on
+2b849be6. Its patch 68b878ad and controls/red.log ee749019 are
+retained. The same original two file blobs were present on
+4911b5ad. Seven methods took 18.514 s. Four earlier methods and
+the healthy child passed. Ten failing subcases included a skipped
+parent release, a raw close error, three child exits of 1 instead
+of 3 and two interpreter exits of 120 instead of 4 and 3.
+
+Coordinator extended the worker controls to distinguish the roles
+in each cleanup note and exercise argument and provider refusal
+with unavailable stderr. The builder uses the already inventoried
+pipeline parser and single-write delivery. The reviewed candidate
+is candidate.patch 90e50a6b in the C38 root. No changes to generation
+or the DLL fields. qa-failure-triage, qa-static-checks,
+qa-component-tests and qa-integration-tests. The seven focused
+methods passed in 16.425 s and the five release-role controls and
+strict workspace passed. The C37 product, service and two development
+compiler inventories exclude both files. Only the event builder
+changes among each external compiler role's 924 source files.
+Re-admit those two roles once each within this same budget before
+local staging. Reuse only the exact unchanged sets. No further
+service job or paid mutation campaign. One private read-only
+c38_review on the combined source, no additional implementation
+worker or production changes. Preserve the existing stops.
+
+**Same-builder review.** c38_review identified the same failure
+precedence issue in the parent of a bounded build-input read. Test
+a two-byte file with limits of one and two bytes, then fail the
+directory close after its real release. Preserve the size rejection
+and a bounded secondary note, or propagate a lone close error.
+On that discriminator use the existing private descriptor owner.
+Count as the first correction. Repeat only affected controls once,
+then freeze for the two compiler roles, strict fixture and staged
+checks. The metadata/tests suite has separate pipeline, signing and
+resource reader inputs and does not import this builder.
+
+**Selected WSL observations.** reader-red.log reproduced the input
+failure. After releasing the real parent the injected close replaced
+output-file-custody at the one-byte limit. The two-byte control
+propagated the lone close failure. One correction used. On 5ca6c050
+the builder holds the directory through the pathname check with
+the same descriptor owner used by the pipeline. Both limits now
+pass with and without the injected error. c38_review compared the
+revised source to the original private copies, the added discriminator
+and the operator contract. No further finding in scope.
+
+run.sh retains exact commands, start, stop, exit and per-selection
+logs. controls-check.py matched 315 distinct Python identities to
+discovery, with zero skips. Count repeated controls only once.
+
+- The eight event builder methods passed in 16.583 s. The real child
+  exits were 0 on delivered success, 1 on refused input, 2 on argument
+  failure, 3 on unconfirmed publication even with lost stdout and 4 on
+  acknowledged publication with lost stdout. Observed both files
+  after publication. The cleanup tests retained the first error and
+  a bounded note for each failed release. The source tree, resource
+  object parsing, publication, process and filesystem were real.
+  The SDK inventory, linker result and PE/event checks were controlled.
+- The 296 metadata methods passed in 146.542 s on 90e50a6b. Only the
+  separate event builder and its standalone tests changed after this
+  run. No pipeline input changed. Five role checks and the strict
+  workspace passed on both selections. Strict fixtures matched all
+  five event inputs on the selected one, with bootstrap scope.
+- The six EventResourceTests in test_prepare_payload.py passed in
+  9.096 s on the selected inputs. These exercise separate fixture
+  payloads and service-role bytes. They cannot establish Windows
+  SDK, actual linking, signing or installed event behavior.
+
+**Current inputs and handoff.** admit.py confirmed 864 unchanged
+product files, 1,015 service inputs and 875 files for each C37
+development compiler role. Re-read active policies without changing
+them. The new cold.sh receipts and receipt.py checks covered 924
+files each. Engine ran 15 commands in 52.526 s, one legal and 12
+refused (a4999005). Domain ran 83 in 155.383 s, two legal and 78
+refused (665c5b52). Retain both verification.json files, dependency
+maps and compiler observations. Only builder bytes changed in the
+two external roles. Contract scope only. No generated mutation,
+service requalification, formal or release credit.
+
+qa-final-qualification, qa-context-checkpoint and qa-pre-commit.
+Require final.tree, final.patch, staged.index, material.log,
+links.json, scan.log and local-stage.log to agree before adoption.
+Keep the controller test draft separate. No MD-P4 caller retry.
+W11-W01 physical timing, OPEN-4, native resource and service
+observations, signatures, coverage and mutation remain open with
+their earlier conditions. Other staging commands retain their own
+report-delivery obligations. No commit or push.
+
+### Completed controller calls and cleanup — 13 December 2026
+
+**11:36 UTC, C39, W11-W10, AUD18-P4.** The separate controller
+captures bounded stdout and stderr and reaps a local child. A close
+failure in its finally block can erase an already observed exit before
+the host records the call. SocratiCode found the two prestart path
+consumers. Direct source inspection confirms they import path handling
+only. The run owner and local selector tests are the direct consumers.
+Keep the WSB refusal before spawn. No Sandbox, Windows, installation,
+service, private network, privileged operations or change to deadlines.
+
+c39_calls owns a single private test draft on index 4911b5ad in
+w10-control-exit-20261213.N2oPv2KN/controls/src. Reuse C38 §5 P6
+guidance, CHECK-18/20/23/26/27, qa-environment-preflight,
+qa-fault-recovery, qa-state-concurrency-lifecycle, qa-integration-tests
+and qa-subagent-dispatch. Hold the same aggregate resource limits.
+Require actual local child output, zero and nonzero exits, cleanup
+alone or combined, correct failure precedence and zero exports on
+failure. A child admitted before cleanup must keep its call record.
+One focused red selection plus one setup correction until 11:44 UTC.
+No C39 adoption in C38. Coordinator owns integration, held-native
+scope, execution, review and removal of verified disposable copies.
+
+**11:39 UTC, C39 source scope.** C38 staged as 9f59afbc, 2,725
+blobs and modes, 45 paths relative to 3dd389c7. The retained history
+and working candidate secret scans and 5,821 local link checks
+passed. C38's checked disposable clones and build targets were
+retired. Retained the receipts, original failing cases, patches
+and immutable compiler inputs. OPEN-4 and the actor prerequisites
+in C36 have no changed input. Hold live receipt admission. The MD-P4
+caller is still outside this selection.
+
+W11-W10 shares one service input set across this controller's tests
+and three staged MSIX commands. Include their AUD18-P1 outcome
+contract now, before freezing the set. SocratiCode and the imports
+in the payload, artwork and PRI commands confirm the shared staging
+owner. The actual two producer CLIs and the MakePRI input stager
+must preserve exits 1, 2 and 3 if diagnostic delivery fails. With
+publication acknowledged, require a complete stdout report for
+exit 0 and distinguish failed delivery by 4. Keep the existing
+programmatic return and exception conventions. No change to
+successful report fields, file content, acceptance or ABI.
+
+c39_reports owns private child-process tests in reports/src on
+9f59afbc, the three existing MSIX staging test files only. One
+red selection and one setup correction until 11:49 UTC. No shared
+writer. Coordinator owns all source changes and selection.
+Reuse §5 P6 planning and implementation guidance and C38 QA routes,
+including the stage and generation references. Apply qa-test-orchestrator,
+qa-performance-resources, qa-security-boundaries, qa-static-checks,
+qa-package-artifacts, qa-contract-tests, qa-positive-paths,
+qa-negative-paths, qa-failure-triage, qa-independent-review,
+qa-final-qualification and qa-pre-commit. Check real local process
+termination and known bytes with controlled upstream fixtures. Native
+end-to-end and installed acceptance have no eligible artifact.
+
+Through 12:09 UTC, one heavy job and at most two light workers.
+Reserve 5 GiB on each active filesystem and 1 GiB available memory
+or stricter. Use isolated executable Linux scratch for disposable
+service targets, keep original records locally. Two causal corrections
+total and one affected repeat per changed input. One focused green,
+one selected portable MSIX and role suite, fresh review, strict
+workspace and fixtures, the service graph and privilege checkpoint
+and both external compiler roles on the frozen set, then staged
+readback, documentation and secret checks. No qualification campaign
+or Windows dispatch. Retain errors and all entry restrictions.
+
+**First admission and correction.** Both workers completed. On
+4911b5ad c39_calls returned 1ba3e692. Two of four real version
+children failed the oracle, losing the record on exit 0 and the
+primary cause on exit 17. On 9f59afbc c39_reports returned 65d33b0c.
+All 27 children produced the intended filesystem effects. Fifteen
+failed-stream cases exited 120. Kept each original red.log. On
+call.patch 13dc6243 the four controller cases passed. The three
+staging methods passed on 828e40e1. At 11:45 UTC svc-snapshot.py
+refused this selection before compiler dispatch. See first/preflight.log.
+The stricter Inert reader checks the exact assignment syntax and
+then its digest. Keep the checked assignment and declare its type
+separately. Restore the six existing literal parser reasons with
+reject, preserving the generic diagnostic for untrusted arguments.
+c39_review also identified a completed child lost on a raw-log fault.
+
+Use evolve-data-contracts and the transition procedure. The only
+current reader for host.json is the operator and the source tests.
+It is a run-specific diagnostic with no migration, rollback, restart
+or authorization consumer. Keep schema 1, existing keys and healthy
+rows. Only an incomplete run can add capture_failure to its affected
+call. The exit and hashes describe observation, irrespective of
+subsequent storage loss. An absent field in an older run proves
+nothing about storage. Require explicit complete results and both
+files. An unknown strict reader must refuse unsupported evidence.
+No persisted product state, version negotiation or native effect.
+
+Within the original C39 time and attempt limits, count the combined
+repair as correction one. One directed test before adopting it.
+The Inert source hash affects the product identity. Update only
+source attribution and the exact roles under C37, CHECK-25/27.
+Re-admit on both positive and changed-input controls. Include C37's
+prepared and conditioned external checks once on the new inventory.
+Retain the historical campaign refusals. Do not recompile unrelated
+Rust packages on an identical Cargo graph and identical Rust inputs.
+
+**Final C39 source and reviewer findings.** On the first selection
+the two compound capture cases lost their primary outcomes and the
+SDK and recovery diagnostics lost the required reason. Four methods
+had five failing subcases in first/review-red.log. After the first
+correction, review-green.log retained one fixture failure. The
+ordinal-based simulated inventory treated the second list as live
+after a failed start skipped the live list. Replaced it with the
+existing LifecycleCli keyed to the actual stop attempt. The same
+assertions passed in lifecycle-green.log. Both corrective rounds
+spent. report-green.log confirms all 27 children in 12.622 s. No
+third correction. Keep first/correction1.patch, both worker inputs
+and the reviewed typed reasons. The completed start and stop now
+retain distinct ordinals. The controller records the child exit
+and hashes before attempting either raw write.
+
+**Frozen source** in w10-control-exit-20261213.N2oPv2KN.
+The 16-path candidate.patch is
+610ba1df4338e995f3229dc05c6660f9914ea20a40e861a47d927c999eb6909f.
+c39_review confirmed all three reported concerns resolved on this
+selection. c39_pins independently reconstructed the index and the
+source inventories and matched all 46 Windows entries and 132 grouped
+Core pins. Its source scope excludes execution. Bind the shared CLI
+helper and the separate controller through the full tree and local
+process checks. See review.log and predictions.json. The admitted
+Inert assignment and active producer hash are both mandatory.
+The independent consumer checks keep the no-code resource and
+service roles separate.
+
+**Portable outcomes.** run.sh records commands, starts and stops.
+controls-check.py matched 252 distinct methods to discovery without
+skips. The 17 strict role and 82 staging methods passed, including
+the direct staging consumers. Also passed 57 controller, 17 PRI
+reader, 25 artwork archive, 36 package and 18 prestart path methods.
+The short-write.py probe kept the captured hash over the complete
+original, retained the second stream and refused dispatch with a
+short first file. The output-error controls used Linux /dev/full.
+The real local child in the controller tests supplied only a version
+response. The staging programs used controlled upstream images, SDK
+inputs, artwork and PRI observations and real files and processes.
+The strict workspace and fixtures passed with the five event and
+eight Inert inputs read back. Keep bootstrap scope.
+
+**Current service input.** The updated Inert source pin, portable
+runner, service guide and seven MSIX files changed ten of the
+1,015 service inputs. The [compiler record](engine-transport-pilot.md#c39-staging-source-attribution-and-compiler-readback--13-december-2026)
+owns product inputs and the fresh compiler checks. service-b.sh
+and lab.sh ran qualification.py graph and privilege-checkpoint
+with an owned WSL scratch directory. The graph passed six commands
+in 29.06 s (a1d05856). The checkpoint passed twelve commands in
+240.74 s (167bf0ce). Both receipts matched their original copies
+and the clean source map
+557033fa0a3e9a46ee296ad424fbb2d209a4ec5ba1560c0e15f27fbfccd62238.
+See roster.log and cross-read.log. Both GNU profiles matched all 245
+fixture cases and 107 platform cases. MSVC-target Clippy and the
+cross-link input reader passed. No Windows execution or new link.
+Revalidate the actual emitted artifact before any installed claim.
+
+**Ownership.** Kept the original records and private receipt copies.
+Retired checked compiler targets. The scratch removal check initially
+observed a live command line naming the directory (PID 703176)
+and refused deletion. After that process exited, rechecked both
+source copies, configuration, filesystem identities and process use
+before retiring the owned staging directory. Three processes were
+inaccessible to the ownership scan. See retired-service-final.log.
+The two patch authors stopped. worker-close.log covers their exact
+private checkouts. Both reviews were read-only. No change to
+service identities, deployment authority or release thresholds.
+
+Retain W11-W05/W10 service and recovery work, Windows descendant
+ownership, MD-P4 caller reconciliation under the recorded re-entry
+conditions and actual SDK and packaging evidence. The controller
+and staging changes do not enable native dispatch. No signing,
+installation, clock write, publication or public release.
+
+#### Service source after the conditioned projection — 13 December 2026
+
+[C40](engine-transport-pilot.md#c40-common-evaluation-of-a-committed-conditioned-history--13-december-2026)
+changed nine service inputs from C39, including numerical sources
+and verification inputs. Apply the same W11-W05/W10 source-only
+requirements. In s12-projection-20261213.U3SRgnvu the initial
+graph frontend exited 1 before admission because the private
+materialization lacked its record directory. See
+preflight-record-directory. Created that directory in the owned
+clone. No previous graph command or native effect had run.
+
+On service dc543aed6d9fbd9b9619fbbffc00dad94fe2f31a3bb22d170f939d63ce9b9794
+the graph passed six commands in 28.733 s and the privilege checkpoint
+passed twelve in 253.022 s. See service-b.sh, lab.sh,
+projection-u3srgnvu-b-graph.json (c7039631) and
+projection-u3srgnvu-b.json (147bded2). Both records passed the
+1,015-input and index checks. roster.log confirms exactly 245
+fixture and 107 platform identities in each GNU profile and admission
+by the cross-link source reader. cross-read.log compares both raw
+records with their copies. target-service.log and
+retired-service-final.log cover cleanup after checking source copies,
+generated configuration, process use and scratch ownership.
+Three processes were inaccessible during the latter check.
+
+This is GNU execution and Windows-target build evidence. The next
+Windows checkpoint still needs the native actors and original
+withdrawal and termination observations. Keep the SDK, installation,
+publication and release holds and the MD-P4 conditions above.
+
+#### Service source after the fitted uncertainty change — 13 December 2026
+
+[C41](engine-transport-pilot.md#c41-fitted-phase-uncertainty-at-the-requested-instant--13-december-2026)
+changed five service inputs. W11-W05/W10 used service-b.sh and
+lab.sh in s13-projected-error-20261213.MbHYJ5no. The frozen
+1,015-file service digest is
+e8859a4d88a1e24bcf211ae2a3d5f29b278fac5abbaa6c884de027854bd5540a.
+The six graph commands passed in 29.360 s. The twelve privilege
+checkpoint commands passed in 254.217 s. See error-mbhyj5no-b-graph.json
+(6f397dbc) and error-mbhyj5no-b.json (baeb4f08).
+
+roster.py checked each GNU profile against the 245 fixture and
+107 platform identities. The cross-link source reader admitted
+the result. cross-read.py matched the original graph, source
+bytes, both receipt copies, index and command results. The copy
+utility warned about portability of its no-clobber flag. Both
+destinations were new. After readback, owned-targets.py and
+retire-service.py checked source copies and scratch identity
+before retiring one disposable Cargo target and both work
+directories. Three processes were inaccessible. The raw receipts
+remain.
+
+This checks source, GNU execution and compilation for the Windows
+target. No native Windows execution. OPEN-4 still requires the
+intended actors, rights and channel withdrawal through the final
+commit. The physical, SDK, package, signing and release holds and
+MD-P4 re-entry conditions remain unchanged.
+
+#### Service source after timed conditioned agreement — 13 December 2026
+
+The [C42 development candidate](engine-transport-pilot.md#c42-contribution-lifetime-at-selection--13-december-2026)
+changes eight of the service inputs. The W11-W05/W10 checks used
+the isolated tracked candidate and a fresh private build directory.
+The 1,015-file service digest is
+63c10c8f4540fb06d6630aa6468598c97518ce97842af0bf7a8800f8bceb0a21.
+In s13-agreement-20261213.d7YN37EW, service-b.sh and lab.sh ran the
+graph lane (six commands in 27.277 seconds) and privilege checkpoint
+(twelve commands in 252.381 seconds). All passed. The receipts
+agreement-d7yn37ew-b-graph.json and agreement-d7yn37ew-b.json have
+SHA-256 prefixes 29f91310 and 1da8cefd.
+
+roster.py reconciled 245 fixture and 107 platform identities in
+both ordinary and optimized GNU execution. The cross-link source
+reader admitted the result. cross-read.py matched both saved copies
+to their originals, including the preceding graph receipt, command
+results and exact source. Both destinations were new. The copy
+utility warned about the portability of its no-clobber option.
+After readback, owned-targets.py and retire-service.py checked the
+target, two source copies and scratch configuration before cleanup.
+Three processes were inaccessible. The receipts remain available.
+
+Scope includes GNU behavior and Windows-target compilation. Native
+Windows execution remains open. W11-W05 OPEN-4 still owns the
+intended actors, rights and channel-loss ordering through final
+publication. The physical, SDK, integrated metadata reconciliation,
+package, signing and release holds remain unchanged.

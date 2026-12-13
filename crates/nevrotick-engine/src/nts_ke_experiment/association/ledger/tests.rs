@@ -1801,3 +1801,15 @@ fn preparing_request_cannot_stage_before_uid_retirement() -> Result<(), Failure>
         Ok(())
     })
 }
+
+impl AssociationOwner<'_> {
+    /// Read only the active request's archive instant and unarchived cookie length.
+    /// # Errors
+    /// Refuse a missing active request without changing ledger custody.
+    pub(in crate::nts_ke_experiment) fn archive_and_checkout_for_test(
+        &self,
+    ) -> Result<(Option<Instant>, Option<usize>), Failure> {
+        let active: &super::Active<'_> = self.ledger.active.as_ref().ok_or(Failure::Control)?;
+        Ok((active.sent_at, active.cookie.as_deref().map(Vec::len)))
+    }
+}

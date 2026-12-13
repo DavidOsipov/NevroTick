@@ -2,7 +2,6 @@
 """Stage the fixed unsigned ArtworkLab payload from independently pinned inputs."""
 
 import argparse
-import json
 from pathlib import Path
 import re
 import sys
@@ -13,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prepare_payload as stage
 from check_artwork_package import PRI_SIGNATURE
 from check_package import is_sha256, parse_xml
+from metadata.pipeline.__main__ import _Parser, _write_line
 from metadata.pipeline.delivery import _equal
 import verify
 from windows_pe import MAX_PE_BYTES, pe_image_declarations, read_export_pair, ui_resource_payloads
@@ -408,7 +408,7 @@ def combined_manifest(properties: bytes, *, recovery_dependency_target: bool = F
 
 
 def main() -> int:
-    parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
+    parser: _Parser = _Parser(prog=Path(__file__).name, description=__doc__)
     parser.add_argument("--handoff", type=Path, required=True)
     parser.add_argument("--handoff-receipt-sha256", required=True)
     parser.add_argument("--pri-dir", type=Path, required=True)
@@ -439,17 +439,17 @@ def main() -> int:
     guarded_pin: str | None = args.guarded_ui_receipt_sha256
     guarded_map: Path | None = args.guarded_ui_link_map
     if combined != (role_pin is not None):
-        parser.error("the selected image input and its digest must name the same ArtworkLab profile")
+        parser.reject("the selected image input and its digest must name the same ArtworkLab profile")
     if any(value is not None for value in (guarded_export, guarded_pin, guarded_map)) and (
         not combined or guarded_export is None or guarded_pin is None or guarded_map is None
     ):
-        parser.error("the guarded UI selection requires combined roles, its export, receipt digest and link map")
+        parser.reject("the guarded UI selection requires combined roles, its export, receipt digest and link map")
     recovery_dependency_target: bool = args.recovery_dependency_target
     if recovery_dependency_target and guarded_export is None:
-        parser.error("the recovery dependency target requires guarded UI and service roles")
+        parser.reject("the recovery dependency target requires guarded UI and service roles")
     sdk_source: Path | None = args.sdk_source
     if sdk_source is not None and guarded_export is None:
-        parser.error("SDK handoff requires guarded UI and service roles")
+        parser.reject("SDK handoff requires guarded UI and service roles")
     try:
         stage._outside_source(handoff, output)
         stage._outside_source(pri_dir, output)
@@ -510,11 +510,11 @@ def main() -> int:
             "ArtworkLab payload rename completed. Publication durability, path or cleanup is unconfirmed.",
             *getattr(error, "__notes__", ()),
         )
-        print("\n".join(messages), file=sys.stderr)
+        _write_line(sys.stderr, "\n".join(messages))
         return 3
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
         messages: tuple[str, ...] = (f"ArtworkLab staging refused: {error}", *getattr(error, "__notes__", ()))
-        print("\n".join(messages), file=sys.stderr)
+        _write_line(sys.stderr, "\n".join(messages))
         return 1
     report: dict[str, object] = {
         "status": "unsigned-combined-artwork-lab-inputs-staged" if combined else "unsigned-artwork-lab-inputs-staged",
@@ -533,8 +533,7 @@ def main() -> int:
     if sdk_source is not None:
         report["sdk"] = files["sdk"]
         report["input_set_sha256"] = files["input_set_sha256"]
-    print(json.dumps(report, sort_keys=True))
-    return 0
+    return stage.deliver_staging_report(report)
 
 
 if __name__ == "__main__":

@@ -338,6 +338,7 @@ fn owner_cutoff_expired_plan_keeps_original_no_start_disposition() -> Check<()> 
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock
         ));
     }
+    check_final_clock(&peer, true)?;
     Ok(())
 }
 
@@ -988,6 +989,10 @@ fn public_session_receiving_checkpoint_races_keep_reuse_and_retirement() -> Chec
     ] {
         run_public_session_checkpoint(case)?;
     }
+    let peer: std::net::UdpSocket =
+        std::net::UdpSocket::bind(SocketAddr::from(([127, 0, 0, 1], 0)))?;
+    peer.set_nonblocking(true)?;
+    check_final_clock(&peer, false)?;
     Ok(())
 }
 
@@ -1385,5 +1390,112 @@ fn synthetic_capture_coherence_preserves_nonzero_limit_and_checked_failure_prece
         capture_coherence(profile, &[None, None, None]),
         SeriesCoherence::Unavailable(CoherenceUnavailable::NoFacts)
     );
+    Ok(())
+}
+
+/// Pick the single stopped terminal or the no-start origin for this plan.
+fn final_boundary(series: &SeriesReport) -> Instant {
+    series.attempts()[0]
+        .timing()
+        .map_or_else(|| series.origin(), crate::SeriesAttemptTiming::terminal_at)
+}
+
+/// Exercise the real issuer after cleanup, varying only the last reading.
+/// # Errors
+/// Return the original fixture, plan, execution or reissue error.
+/// # Panics
+/// Refuse a lost collection outcome, changed charge or incorrect session reuse.
+fn check_final_clock(peer: &std::net::UdpSocket, no_start: bool) -> Check<()> {
+    const TICK: Duration = Duration::from_nanos(1);
+    type FinalRead = fn(&SeriesReport) -> Instant;
+    let cases: [(FinalRead, bool); 3] = [
+        (final_boundary, true),
+        (
+            |series| {
+                final_boundary(series)
+                    .checked_add(TICK)
+                    .unwrap_or_else(|| series.origin())
+            },
+            true,
+        ),
+        (
+            |series| {
+                final_boundary(series)
+                    .checked_sub(TICK)
+                    .unwrap_or_else(|| series.origin())
+            },
+            false,
+        ),
+    ];
+    for (read, ordered) in cases {
+        let config: SeriesConfig = SeriesConfig::new(
+            peer.local_addr()?,
+            Duration::from_secs(1),
+            Duration::from_secs(2),
+        )?;
+        let mut owner: AcquisitionSession = AcquisitionSession::new(config);
+        let (mut plan, control): (PreparedAcquisition<'_>, ControlHandle) = owner.prepare()?;
+        let prepared: &mut PreparedSeries =
+            plan.prepared.as_mut().ok_or(AcquisitionError::Invariant)?;
+        prepared.test_done_clock = Some(read);
+        let expected: SeriesEnd = if no_start {
+            plan.owner_cutoff = Some(Instant::now());
+            SeriesEnd::SeriesDeadline
+        } else {
+            crate::series::set_test_final_guard_observer(
+                prepared,
+                PublicSessionCheckpointRace::WritableStop.observer(),
+            );
+            SeriesEnd::Stopped
+        };
+        let report: AcquisitionReport = plan.execute(&ControlSchedule::new(None, None)?)?;
+        let series: &SeriesReport = report.series();
+        let [first, rest @ ..] = series.attempts();
+        assert_eq!(series.collection_end(), expected);
+        assert!(series.primary_failure().is_none());
+        assert!(series.stop_cleanup_failure().is_none());
+        assert!(series.invalidate_cleanup_failure().is_none());
+        assert_eq!(first.timing().is_none(), no_start);
+        if no_start {
+            assert_eq!(
+                first.not_started_cause(),
+                Some(crate::SeriesNotStartedCause::SeriesDeadline)
+            );
+        } else {
+            let slot: &SlotReport = first.report().ok_or(AcquisitionError::Invariant)?;
+            assert_eq!(slot.send_disposition(), crate::SendDisposition::NotInvoked);
+            assert_eq!(slot.status(), crate::Status::Stopped);
+        }
+        assert!(
+            rest.iter().all(|attempt| attempt.report().is_none()
+                && attempt.unreported_registration_at().is_none())
+        );
+        assert_eq!(control.sender.receiver_count(), 0);
+        assert_eq!(read(series) >= final_boundary(series), ordered);
+        assert_eq!(
+            series.end(),
+            if ordered {
+                expected
+            } else {
+                SeriesEnd::Failure
+            }
+        );
+        let raw: u128 = read(series)
+            .saturating_duration_since(series.origin())
+            .as_nanos();
+        assert_eq!(series.done_elapsed_ns(), raw);
+        assert_eq!(series.checked_done_elapsed_ns(), ordered.then_some(raw));
+        if ordered {
+            let (next, handle): (PreparedAcquisition<'_>, ControlHandle) = owner.prepare()?;
+            drop(next);
+            assert_eq!(handle.sender.receiver_count(), 0);
+        } else {
+            assert!(matches!(owner.prepare(), Err(AcquisitionError::Retired)));
+        }
+        let mut bytes: [u8; crate::RECEIVE_BYTES] = [0; crate::RECEIVE_BYTES];
+        assert!(
+            matches!(peer.recv_from(&mut bytes), Err(error) if error.kind()==std::io::ErrorKind::WouldBlock)
+        );
+    }
     Ok(())
 }

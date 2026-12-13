@@ -1209,7 +1209,8 @@ where
 /// Transfer actual socket retirement, original timing and terminal facts exactly once.
 /// Cursor acknowledgement and fresh summary follow the real report/drop transfer.
 /// # Errors
-/// Refuse reversed timing and report/cursor contradictions; retain the original policy cause.
+/// Refuse reversed bounds, observations outside the registered attempt or
+/// report/cursor contradictions. Retain the original policy cause.
 /// A refused terminal report retains the accepted registration as unreported.
 fn transfer_candidate_report<O>(
     slot: LiveSlot,
@@ -1234,7 +1235,7 @@ where
         registered_at,
     });
     let completed: SlotReport = slot.into_report(index)?;
-    if registered_at < window.claimed_at() || completed.terminal_at < registered_at {
+    if registered_at < window.claimed_at() || !completed.timing_within_attempt(registered_at) {
         return Err(PilotError::InternalState);
     }
     if completed.facts().is_some_and(|facts| {

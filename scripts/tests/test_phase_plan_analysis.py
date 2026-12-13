@@ -22,6 +22,36 @@ DOCS = ((MODULE.PHASE_PLAN_FILE, "reference_input::rate_delivery::phase_plan::Fi
         (MODULE.PHASE_PLAN_FILE, "reference_input::rate_delivery::phase_plan::FixturePhasePlanOwner", True, 1))
 
 
+# Exact automatic-discovery manifest at e76863fc, retained only for the
+# historical phase-plan reader. The current grouped layout is a different role.
+CORE_MANIFEST = "crates/time-core/Cargo.toml"
+LEGACY_MANIFEST = b"""[package]
+name = "time-core"
+version = "0.0.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Pure bounded synthetic NevroTick weighted regression kernel"
+
+[dependencies]
+garde = { version = "=0.23.0", default-features = false, features = ["derive"] }
+time-domain = { version = "=0.0.0", path = "../time-domain" }
+
+[lints]
+workspace = true
+"""
+
+
+def legacy_manifest() -> bytes:
+    """Return only bytes matching the historical policy, without consulting current Cargo targets."""
+    expected = json.loads((ROOT / MODULE.PHASE_PLAN_POLICY).read_bytes())["inputs_sha256"][CORE_MANIFEST]
+    if hashlib.sha256(LEGACY_MANIFEST).hexdigest() != expected:
+        raise AssertionError("Phase-plan fixture differs from its historical Core manifest")
+    return LEGACY_MANIFEST
+
+
 def native_log(names):
     """Literal named successes are parser controls, not native execution evidence."""
     return ("running " + str(len(names)) + " tests\n"
@@ -237,8 +267,9 @@ class PhasePlanAnalysisTests(unittest.TestCase):
             proof = "tasks/phase-plan-analysis-equivalences.md"
             parent = "crates/time-core/src/regression/chart/roundoff.rs"
             owners = tuple(MODULE.PHASE_PLAN_SUBJECTS.values())
-            bound = (*owners, parent, proof)
-            original = {name: (ROOT / name).read_bytes() for name in bound}
+            bound = (*owners, parent, proof, CORE_MANIFEST)
+            original = {name: (ROOT / name).read_bytes() for name in (*owners, parent, proof)}
+            original[CORE_MANIFEST] = legacy_manifest()
             for name, data in original.items():
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -247,7 +278,7 @@ class PhasePlanAnalysisTests(unittest.TestCase):
             (root / "policy/verification-manifest.toml").write_text(
                 "critical_files = " + json.dumps(list(owners))
                 + '\nsecurity_modules = [{package = "time-core", files = ' + json.dumps(list(owners)) + "}]\n")
-            identity = {name: hashlib.sha256(original[name]).hexdigest() for name in owners}
+            identity = {name: hashlib.sha256(original[name]).hexdigest() for name in (*owners, CORE_MANIFEST)}
             policy = self.policy()
             policy.update(source_file_count=len(identity), candidate_sha256=MODULE.COMMON.canonical_sha256(identity),
                           inputs_sha256={name: hashlib.sha256(data).hexdigest() for name, data in original.items()})
@@ -421,20 +452,30 @@ class PhasePlanAnalysisTests(unittest.TestCase):
                 path = root / filename
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("// synthetic checked owner\n" if filename.endswith(".rs") else "# helper\n")
+            (root / CORE_MANIFEST).write_bytes(legacy_manifest())
+            bound = (*bound, CORE_MANIFEST)
             (root / "policy").mkdir()
             manifest = root / "policy/verification-manifest.toml"
             manifest.write_text("critical_files = " + json.dumps(list(MODULE.PHASE_PLAN_SUBJECTS.values()))
                 + "\nsecurity_modules = [{package = \"time-core\", files = "
                 + json.dumps(list(MODULE.PHASE_PLAN_SUBJECTS.values())) + "}]\n")
-            identity = {"candidate.rs": "c" * 64}
+            identity = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in bound}
             policy = self.policy()
-            policy.update(candidate_sha256=MODULE.COMMON.canonical_sha256(identity),
-                          inputs_sha256={name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-                                         for name in bound})
+            policy.update(source_file_count=len(identity), candidate_sha256=MODULE.COMMON.canonical_sha256(identity),
+                          inputs_sha256=identity.copy())
             target = root / MODULE.PHASE_PLAN_POLICY
             with patch.object(MODULE, "PHASE_PLAN_BOUND_INPUTS", bound), \
                  patch.object(MODULE.PRODUCT, "admit_product", return_value=({}, identity)):
                 target.write_text(json.dumps(policy))
+                self.assertEqual(MODULE.read_phase_plan_policy(root), policy)
+                with patch.dict(identity):
+                    del identity[CORE_MANIFEST]
+                    with self.assertRaisesRegex(MODULE.Incomplete, "lacks a captured source digest"):
+                        MODULE.read_phase_plan_policy(root)
+                (root / CORE_MANIFEST).write_bytes(legacy_manifest() + b"\n")
+                with self.assertRaisesRegex(MODULE.Incomplete, "captured source bytes changed"):
+                    MODULE.read_phase_plan_policy(root)
+                (root / CORE_MANIFEST).write_bytes(legacy_manifest())
                 self.assertEqual(MODULE.read_phase_plan_policy(root), policy)
                 for change in ("candidate", "helper", "helper_drift", "owner", "manifest", "equivalence", "workers", "debug_info"):
                     altered = copy.deepcopy(policy)

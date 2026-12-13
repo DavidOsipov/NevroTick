@@ -59,13 +59,13 @@ class PreparedDevelopmentTests(unittest.TestCase):
     """The fake execution boundary preserves actual dispatch and attribution."""
 
     def exercise(self, *, fault: str = "", publication_elapsed: float | None = None,
-                 conditioned: bool = False) -> tuple[int, dict, list, int]:
+                 conditioned: bool = False,
+                 conditioned_type: str = "PreparedConditionedAppend") -> tuple[int, dict, list, int]:
         """Run the actual entry/registry with controlled subprocess observations."""
         calls: list = []
         finishes: list = []
         deadlines: list[float] = []
         subjects: list[dict[str, str]] = []
-        helper = VERIFY["ADAPTIVE_CONTRACTS"]
         original_timeout = COMMON.remaining_timeout
 
         def remaining(deadline, maximum):
@@ -113,7 +113,7 @@ class PreparedDevelopmentTests(unittest.TestCase):
                         line: int = path.read_text().splitlines().index("    wrapper(attempt);") + 1
                         actual = {
                             "code": "unused_must_use", "line": line + 1 if fault == "wrong-line" else line,
-                            "tokens": ["unused `PreparedConditionedAppend` that must be used"],
+                            "tokens": [f"unused `{conditioned_type}` that must be used"],
                             "call": "wrapper();" if fault == "wrong-call" else "wrapper(attempt);",
                         }
                         if fault == "wrong-type":
@@ -121,9 +121,12 @@ class PreparedDevelopmentTests(unittest.TestCase):
                         if fault != "missing-note":
                             note = EXPECTED_NOTE + ("!" if fault == "wrong-note" else "")
                     else:
-                        actual = helper.prepared_append_must_use_example()
+                        actual = {
+                            "code": "unused_must_use", "line": 5, "call": "wrapper(attempt);",
+                            "tokens": ["unused `PreparedFixtureAdaptiveAppend` that must be used"],
+                        }
                     if fault == "wrong-lint":
-                        actual = {**actual, "tokens": ["unused", "UnrelatedType"]}
+                        actual = {**actual, "tokens": ["unused `UnrelatedType` that must be used"]}
                     result.update(exit_code=1, output=diagnostic(source, actual, note=note))
                 elif label == "external-legal-execution":
                     marker: str = ("legal-prepared-conditioned-append\n" if conditioned else
@@ -258,6 +261,24 @@ class PreparedDevelopmentTests(unittest.TestCase):
                 self.assertIn(message, report["error"])
                 self.assertNotIn("completed_controls", report)
                 self.assertNotIn("prepared_forwarder_lint_attributed", report)
+
+    def test_conditioned_lint_requires_the_discarded_type_itself(self) -> None:
+        """Keep the same wrapper, lint and handling note while changing the diagnosed type."""
+        for owner in ("PreparedConditionedAppend<'_>", "time_core::PreparedConditionedAppend",
+                      "time_core::conditioned_fit::PreparedConditionedAppend<'history>"):
+            with self.subTest(owner=owner):
+                status, report, _, finishes = self.exercise(conditioned=True, conditioned_type=owner)
+                self.assertEqual((status, report["status"], finishes), (0, "passed", 1))
+                self.assertTrue(report["prepared_forwarder_lint_attributed"])
+        for owner in ("PreparedConditionedAppend2", "PreparedConditionedAppendResult",
+                      "OtherPreparedConditionedAppend", "PreparedConditionedAppend::Other",
+                      "Result<PreparedConditionedAppend<'_>, Error>"):
+            with self.subTest(owner=owner):
+                status, report, _, finishes = self.exercise(conditioned=True, conditioned_type=owner)
+                self.assertEqual((status, report["status"], finishes), (1, "incomplete", 1))
+                self.assertIn("outcome type", report["error"])
+                self.assertNotIn("prepared_forwarder_lint_attributed", report)
+                self.assertNotIn("completed_controls", report)
 
     def test_failed_legal_stops_negative_dispatch_and_retains_failure(self):
         for fault, message in (("failed-legal", "exact marker"),

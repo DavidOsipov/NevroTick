@@ -373,6 +373,101 @@ def write_guarded_role_export(linked: Path) -> tuple[
     return images, rows, report
 
 
+def _stager_child() -> None:
+    """Run one real CLI in a fresh interpreter with only upstream fixtures and a selected flush fault."""
+    import runpy
+
+    fault: str = sys.argv.pop(1)
+    sys.argv.pop(0)  # Replace -c with the selected command name.
+    output: Path = Path(sys.argv[sys.argv.index("--output") + 1])
+    parent: os.stat_result = output.parent.stat()
+    flush: Callable[[int], None] = os.fsync
+
+    def flush_until_rename(descriptor: int) -> None:
+        """Fail only the output parent's acknowledgement after the real rename."""
+        if output.is_dir() and os.path.samestat(parent, os.fstat(descriptor)):
+            raise OSError(errno.EIO, "fixture parent flush refusal")
+        flush(descriptor)
+
+    if fault == "flush":
+        os.fsync = flush_until_rename
+    if sys.argv[0] == "prepare_payload.py":
+        runpy.run_path(str(producer.HERE / sys.argv[0]), run_name="__main__")
+        return
+    if sys.argv[0] == "prepare_artwork_payload.py":
+        import prepare_artwork_payload as artwork
+
+        handoff: Path = Path(sys.argv[sys.argv.index("--handoff") + 1])
+        report: dict[str, object] = json.loads((handoff.parent / "fixture-handoff.json").read_bytes())
+        with (patch.object(artwork, "INERT_SHA256", sha256(b"fixture executable").hexdigest()),
+              patch.object(artwork.verify, "inspect_msix_handoff", return_value=report)):
+            raise SystemExit(artwork.main())
+    if sys.argv[0] == "prepare_artwork_pri.py":
+        from check_artwork_package import ART
+        import prepare_artwork_pri as pri
+
+        recipe: Path = Path(sys.argv[sys.argv.index("--recipe") + 1])
+        inventory: bytes = (recipe / "input-set.json").read_bytes()
+        files: dict[str, dict[str, str | int]] = json.loads(inventory)["files"]
+        leaves: dict[str, bytes] = {name: name.encode("ascii") for name in ART}
+        with (patch.multiple(pri, INPUT_SET_SHA256=sha256(inventory).hexdigest(),
+                             CONFIG_SHA256=files["priconfig.xml"]["sha256"],
+                             MAKEPRI_SHA256=files["tools/makepri.exe"]["sha256"]),
+              patch.object(pri, "handoff_snapshot", return_value=(leaves, b"", "b" * 64, None))):
+            raise SystemExit(pri.main())
+    raise AssertionError("unexpected staging command")
+
+
+def check_stager_exits(
+    case: unittest.TestCase, argv: list[str], known_files: dict[str, bytes], report_entry: tuple[str, str],
+) -> None:
+    """Inspect each child's final status and real output before removing its private parent."""
+    driver: str = (
+        "import sys\nsys.path.insert(0, sys.argv.pop(1))\n"
+        "from test_prepare_payload import _stager_child\n_stager_child()"
+    )
+    for status, lost_stderr in ((0, False), (1, False), (1, True), (2, False), (2, True),
+                                (3, False), (3, True), (4, False), (4, True)):
+        with (case.subTest(status=status, lost_stderr=lost_stderr),
+              tempfile.TemporaryDirectory() as directory, open("/dev/full", "wb") as full):
+            parent: Path = Path(directory)
+            output: Path = parent / "output"
+            args: list[str] = [*argv, "--output", str(output)]
+            if status == 1:
+                output.mkdir(mode=0o700)
+                (output / "existing").write_bytes(b"preserve")
+            if status == 2:
+                args.append("--unknown-option")
+            result: subprocess.CompletedProcess[bytes] = subprocess.run([
+                sys.executable, "-I", "-X", "dev", "-Werror", "-B", "-c", driver,
+                str(producer.HERE), "flush" if status == 3 else "normal", *args,
+            ], cwd=parent, stdout=full if status == 4 else subprocess.PIPE,
+                stderr=full if lost_stderr else subprocess.PIPE, timeout=10, check=False)
+            case.assertEqual(list(parent.iterdir()), [] if status == 2 else [output])
+            if status == 1:
+                case.assertEqual(list(output.iterdir()), [output / "existing"])
+                case.assertEqual((output / "existing").read_bytes(), b"preserve")
+            elif status != 2:
+                for name, data in known_files.items():
+                    case.assertEqual((output / name).read_bytes(), data)
+            case.assertEqual(result.returncode, status, result.stderr)
+            if status == 0:
+                case.assertEqual(result.stderr, b"")
+                case.assertTrue(result.stdout.endswith(b"\n"))
+                case.assertEqual(json.loads(result.stdout)[report_entry[0]], report_entry[1])
+            elif status == 4:
+                if not lost_stderr:
+                    case.assertIn(b"report delivery", result.stderr)
+            else:
+                case.assertEqual(result.stdout, b"")
+                if not lost_stderr:
+                    reason: bytes = {1: os.strerror(errno.EEXIST).encode(), 2: b"usage:", 3: b"unconfirmed"}[status]
+                    case.assertIn(reason, result.stderr)
+            if not lost_stderr:
+                case.assertNotIn(b"Traceback", result.stderr)
+                case.assertNotIn(os.fsencode(parent), result.stderr)
+
+
 class GuardedRoleTests(unittest.TestCase):
     def setUp(self) -> None:
         root: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -399,6 +494,17 @@ class GuardedRoleTests(unittest.TestCase):
         self.assertEqual(producer.role_images(self.receipt, pin), self.images)
         with self.assertRaisesRegex(ValueError, "Expected a guarded two-role link receipt"):
             producer.role_images(self.receipt, pin, require_baseline_entry=True)
+
+    def test_stager_exit_survives_interpreter_shutdown(self) -> None:
+        """Preserve the ScmFixture publication outcome even with lost output streams."""
+        build: Path = self.receipt.parent / "inert-build"
+        inert, _ = write_inert_static_build(build)
+        pin: str = sha256(inert).hexdigest()
+        check_stager_exits(self, [
+            "prepare_payload.py", "--receipt", str(self.receipt), "--receipt-sha256", self.pin(),
+            "--inert", str(build / "Inert.exe"), "--inert-sha256", pin,
+            "--inert-receipt-sha256", sha256((build / "receipt.json").read_bytes()).hexdigest(),
+        ], {**self.images, "Inert.exe": inert}, ("Inert.exe", pin))
 
     def test_fresh_scmfixture_cli_requires_both_guarded_service_roles(self) -> None:
         build: Path = self.receipt.parent / "inert-build"

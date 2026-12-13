@@ -17,6 +17,8 @@ import unicodedata
 from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
+from types import TracebackType
+from typing import Literal
 from urllib.parse import urlsplit
 
 from .fields import FIELD_BY_KEY, FIELD_SPECS
@@ -350,6 +352,50 @@ def _identity(info: os.stat_result) -> tuple[int, ...]:
             info.st_mtime_ns, info.st_ctime_ns)
 
 
+class _OwnedDescriptor:
+    """Hold one POSIX descriptor until transfer or one fallible close.
+
+    Never retry an ambiguous close. Cleanup must preserve a pending error
+    without copying system messages, filenames or input bytes into notes.
+    """
+
+    def __init__(self, descriptor: int, role: Literal["directory", "input file", "output file", "regular file"]) -> None:
+        self._descriptor: int | None = descriptor
+        self._role: str = role
+
+    @property
+    def fd(self) -> int:
+        """Borrow the current descriptor only while this scope owns it."""
+        if self._descriptor is None:
+            raise MetadataError("descriptor ownership already transferred")
+        return self._descriptor
+
+    def descend(self, part: str, flags: int) -> None:
+        """Take the opened child before retiring its parent, never the reverse."""
+        parent: int = self.fd
+        self._descriptor = os.open(part, flags, dir_fd=parent)
+        os.close(parent)
+
+    def detach(self) -> int:
+        """Transfer the current descriptor to the caller exactly once."""
+        descriptor: int = self.fd
+        self._descriptor = None
+        return descriptor
+
+    def __enter__(self) -> _OwnedDescriptor:
+        return self
+
+    def __exit__(self, kind: type[BaseException] | None, primary: BaseException | None,
+                 traceback: TracebackType | None) -> None:
+        if self._descriptor is not None:
+            try:
+                os.close(self.detach())
+            except OSError:
+                if primary is None:
+                    raise
+                primary.add_note(f"Metadata {self._role} close failed.")
+
+
 def _open_root(root: Path) -> int:
     """Open every absolute root component without following directory links."""
     supported_directory_operations: Collection[object] = os.supports_dir_fd
@@ -360,52 +406,40 @@ def _open_root(root: Path) -> int:
         raise MetadataError("root: noncanonical path")
     cloexec: int = getattr(os, "O_CLOEXEC", 0)
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | cloexec
-    descriptor = os.open("/", flags)
-    try:
+    with _OwnedDescriptor(os.open("/", flags), "directory") as directory:
         for part in absolute.parts[1:]:
-            child = os.open(part, flags, dir_fd=descriptor)
-            os.close(descriptor)
-            descriptor = child
-        return descriptor
-    except BaseException:
-        os.close(descriptor)
-        raise
+            directory.descend(part, flags)
+        return directory.detach()
 
 
 def _read(root_fd: int, relative: str) -> bytes:
-    """Read one single-linked regular file within a fixed descriptor root."""
+    """Borrow the root and return bounded, single-linked bytes after clean release."""
     _relative(relative, "input path")
     cloexec: int = getattr(os, "O_CLOEXEC", 0)
-    directory = os.dup(root_fd)
-    stream: int | None = None
+    parts: list[str] = relative.split("/")
+    flags: int = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | cloexec
     try:
-        parts = relative.split("/")
-        for part in parts[:-1]:
-            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-                            | cloexec, dir_fd=directory)
-            os.close(directory)
-            directory = child
-        stream = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-                         | cloexec, dir_fd=directory)
-        before = os.fstat(stream)
-        if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > MAX_FILE_BYTES:
-            raise MetadataError(f"{relative}: requires a bounded single-linked regular file")
-        chunks = bytearray()
-        while len(chunks) <= MAX_FILE_BYTES:
-            chunk = os.read(stream, min(65536, MAX_FILE_BYTES + 1 - len(chunks)))
-            if not chunk:
-                break
-            chunks.extend(chunk)
-        after = os.fstat(stream)
-        if len(chunks) != before.st_size or _identity(before) != _identity(after):
-            raise MetadataError(f"{relative}: file changed during its bounded read")
-        return bytes(chunks)
+        with _OwnedDescriptor(os.dup(root_fd), "directory") as directory:
+            for part in parts[:-1]:
+                directory.descend(part, flags)
+            stream: int = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+                             | cloexec, dir_fd=directory.fd)
+            with _OwnedDescriptor(stream, "input file"):
+                before: os.stat_result = os.fstat(stream)
+                if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > MAX_FILE_BYTES:
+                    raise MetadataError(f"{relative}: requires a bounded single-linked regular file")
+                chunks: bytearray = bytearray()
+                while len(chunks) <= MAX_FILE_BYTES:
+                    chunk: bytes = os.read(stream, min(65536, MAX_FILE_BYTES + 1 - len(chunks)))
+                    if not chunk:
+                        break
+                    chunks.extend(chunk)
+                after: os.stat_result = os.fstat(stream)
+                if len(chunks) != before.st_size or _identity(before) != _identity(after):
+                    raise MetadataError(f"{relative}: file changed during its bounded read")
+                return bytes(chunks)
     except OSError as error:
         raise MetadataError(f"{relative}: input could not be safely read") from error
-    finally:
-        if stream is not None:
-            os.close(stream)
-        os.close(directory)
 
 
 def _decode(raw: bytes, field: str) -> dict[str, object]:
@@ -746,7 +780,7 @@ def load_metadata(root: Path, source: Path | None = None, *, stage: str = "sourc
         root_fd = _open_root(root)
     except OSError as error:
         raise MetadataError("root: cannot establish no-follow input custody") from error
-    try:
+    with _OwnedDescriptor(root_fd, "directory"):
         def read(path: str) -> dict[str, object]:
             """Reuse each actual immutable byte snapshot once within this load."""
             nonlocal used
@@ -898,5 +932,3 @@ def load_metadata(root: Path, source: Path | None = None, *, stage: str = "sourc
                          value.file_version_revision, resolved, value.event_provider)
         validate_model(value)
         return value
-    finally:
-        os.close(root_fd)

@@ -12,6 +12,10 @@
 //! exact projections and separately rounded statistics of that suffix.
 //! C27 checks the S145 retained observation and the exact decision cutoff
 //! when a shrinking fit leaves only part of the earlier history in range.
+//! C40 projects exact weighted lines using rational normal equations and
+//! separately rounded operations. Its targets are recorded in the C40 task.
+//! C41 applies the fitted-mean functional to the inverse normal matrix.
+//! Independent rational squares determine the adjacent root bounds.
 //! The remaining rational targets and prescribed rounded point bits were frozen before
 //! candidate observation in `n2-oracles-v1/{exact_oracles,recipe_controls}.py`.
 //! No oracle imports production code. Pairwise and three-row determinant
@@ -28,18 +32,24 @@
 use std::{error::Error, num::NonZeroU64, ptr};
 
 use time_core::{
-    ConditionedBatchOutcome, ConditionedFit, ConditionedFitError, ConditionedFitIssue,
+    BatchError, ConditionedBatchOutcome, ConditionedFit, ConditionedFitError, ConditionedFitIssue,
     ConditionedFitOperation, ConditionedFitStage, ConditionedNormalizedEstimate,
-    ConditionedPhaseSeconds, ConditionedPhaseStandardError, ConditionedRateRatio,
-    ConditionedRateStandardError, ConditionedResidualRuns, ConditionedResidualScale,
-    ConditionedSelection, ConditionedSelectionError, ConditionedSelectionStop,
-    ConditionedStandardErrors, ConditionedSuffix, ConditionedSuffixOutcome,
-    ConditionedWeightedSecondsSquared, ConditionedWindowError, DeclaredObservationContext,
-    ExactObservationRow, PreparedConditionedBatch, PreparedConditionedPoint,
-    fit_conditioned_suffix, prepare_conditioned_batch, prepare_conditioned_history,
-    prepare_conditioned_suffix,
+    ConditionedPhaseSeconds, ConditionedPhaseStandardError, ConditionedProjection,
+    ConditionedProjectionError, ConditionedRateRatio, ConditionedRateStandardError,
+    ConditionedResidualRuns, ConditionedResidualScale, ConditionedSelection,
+    ConditionedSelectionError, ConditionedSelectionStop, ConditionedStandardErrors,
+    ConditionedSuffix, ConditionedSuffixOutcome, ConditionedWeightedSecondsSquared,
+    ConditionedWindowError, ConfiguredQuorum, DeclaredObservationContext, ExactObservationRow,
+    FixtureConditionedAgreement, FixtureConditionedError, FixtureConditionedSource,
+    FixtureConditionedView, FixtureEnclosureError, FixtureOutcomeKind, FixtureProjectionTerms,
+    FixtureWitness, PreparedConditionedBatch, PreparedConditionedPoint, QuorumError,
+    compare_conditioned, fit_conditioned_suffix, prepare_conditioned_batch,
+    prepare_conditioned_history, prepare_conditioned_suffix,
 };
-use time_domain::{ExchangeArithmetic, UtcCoordinateQ32, exchange_arithmetic};
+use time_domain::{
+    ExchangeArithmetic, MonotonicDurationNs, MonotonicNs, RationalSign, UtcCoordinateQ32,
+    exchange_arithmetic,
+};
 
 /// Propagate real product failures separately from assertion/fixture failures.
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
@@ -3386,6 +3396,7 @@ fn assert_append_refused(
     };
     let decision: Vec<RowSnapshot> = snapshot(history.decision_rows());
     let current: Vec<RowSnapshot> = snapshot(history.original_rows());
+    let prior_minimum: usize = history.configured_minimum();
     let prior_precision: f64 = history
         .current_precision_seconds()
         .ok_or("missing precision")?;
@@ -3395,6 +3406,7 @@ fn assert_append_refused(
     let enclosures: [[u64; 4]; 5] = report_enclosures(prior);
 
     assert_eq!(history.prepare_append(row, precision).err(), Some(expected));
+    assert_eq!(history.configured_minimum(), prior_minimum);
     assert_eq!(snapshot(history.decision_rows()), decision);
     assert_eq!(snapshot(history.original_rows()), current);
     assert_eq!(
@@ -3664,6 +3676,8 @@ fn conditioned_append_preserves_terminal_error() -> TestResult {
         Some(LARGE_DISTANCE.to_bits())
     );
     let report: &time_core::ConditionedHistoryReport = history.report().ok_or("retry pulse")?;
+    assert_eq!(history.configured_minimum(), 3);
+    assert_eq!(report.minimum(), 3);
     assert_eq!(report.stop(), ConditionedSelectionStop::RunsPassed);
     assert_eq!(report.decision_runs(), 5);
     assert_eq!(report.fitted_runs(), 5);
@@ -3700,6 +3714,7 @@ fn append_trajectory(values: &[i128]) -> TestResult<Vec<ExactObservationRow>> {
 #[test]
 fn conditioned_append_prunes_after_commit() -> TestResult {
     use ConditionedSelectionStop::{MinimumFallback, RunsPassed};
+    check_projected_pruned_weights()?;
     let input: Vec<ExactObservationRow> =
         append_trajectory(&[0, 0, 35, 49, 42, 43, 25, 16, 9, 4, 1, 0, 0])?;
     for floor in [3, 5] {
@@ -3851,6 +3866,8 @@ fn conditioned_append_evicts_auxiliary_before_current() -> TestResult {
         if index >= 63 {
             let report: &time_core::ConditionedHistoryReport =
                 history.report().ok_or("missing 64-row report")?;
+            assert_eq!(history.configured_minimum(), 3);
+            assert_eq!(report.minimum(), 3);
             assert_eq!(report.decision_count(), 64);
             assert_eq!(report.decision_start(), 0);
             assert_eq!(report.start(), fitted - first);
@@ -3991,5 +4008,1050 @@ fn check_warmup_refusals(one: NonZeroU64, two: NonZeroU64) -> TestResult {
     // With MAX precision, 1 + MAX rounds to MAX and both divisors are one.
     history.prepare_append(retry, f64::MAX)?.commit();
     assert_eq!(snapshot(history.original_rows()), snapshot(&[first, retry]));
+    Ok(())
+}
+
+/// Commit x = (−3, −1.5, 0) seconds relative to an exact newest midpoint.
+/// The median and minimum distance are one. With precision one, only the
+/// last divisor differs, giving weights (1, 1, 1/4).
+/// # Errors
+/// Propagate a short chart, row, conditioning or publication failure.
+fn projection_history(
+    newest: u64,
+    half: bool,
+    phases: &[i128; 3],
+) -> TestResult<time_core::ConditionedHistory> {
+    let first: u64 = newest.checked_sub(3_000_000_000).ok_or("short chart")?;
+    let input: Vec<ExactObservationRow> = rows(
+        &[(first, half), (first + 1_500_000_000, half), (newest, half)],
+        phases,
+        &[1.0, 1.0, 3.0],
+    )?;
+    let mut history: time_core::ConditionedHistory =
+        time_core::ConditionedHistory::new(context(), 3)?;
+    for row in input {
+        history.prepare_append(row, 1.0)?.commit();
+    }
+    Ok(history)
+}
+
+/// Preserve the point, both endpoints and the total arithmetic bound.
+fn phase_error(value: ConditionedPhaseStandardError) -> [f64; 4] {
+    [
+        value.value(),
+        value.lower(),
+        value.upper(),
+        value.absolute_error(),
+    ]
+}
+
+/// An eight-row fallback after the minimum distance leaves the fitted suffix.
+/// In units of 1/1024 s the suffix has total weight 5, time mean -7/2 s
+/// and SSE 315/2 on six degrees of freedom. At +4 s the original variance
+/// is 123/2 in squared units. Rebuilding the weights would give 13325/196.
+/// # Errors
+/// Propagate an observation, append, report or projection failure.
+/// # Panics
+/// Require the actual fallback and the original weighted prediction.
+fn check_projected_pruned_weights() -> TestResult {
+    let input: Vec<ExactObservationRow> = seconds_rows(
+        &[0, 1, 2, 3, 4, 5, 6, 7, 8],
+        &[1_i128, 4, 4, -1, -6, -1, -6, 4, 14].map(|n: i128| n * (DENOMINATOR / 1024)),
+        &[1.0, 2.0, 3.0, 3.0, 2.0, 3.0, 2.0, 2.0, 3.0],
+    )?;
+    let mut history: time_core::ConditionedHistory =
+        time_core::ConditionedHistory::new(context(), 8)?;
+    for row in input {
+        history.prepare_append(row, 1.0)?.commit();
+    }
+    assert_eq!(history.retained_prefix(), 1);
+    assert_eq!(history.sample_count(), 8);
+    let view: ConditionedProjection<'_> = history.project(
+        context(),
+        MonotonicNs::new(12_000_000_000),
+        horizon(4_000_000_000)?,
+    )?;
+    assert_eq!(
+        view.report().stop(),
+        ConditionedSelectionStop::MinimumFallback
+    );
+    assert_eq!(view.report().degrees_of_freedom(), 6);
+    assert_scalar(
+        phase_error(view.phase_standard_error()),
+        fact(
+            0x3f7f_5e67_fdcb_df44,
+            0x3f7f_5e67_fdcb_df43,
+            0x3f7f_5e67_fdcb_df44,
+            0x3c18_af06_1849_d6fc,
+        ),
+    );
+    Ok(())
+}
+
+/// Convert the independent nonnegative horizon to its monotonic unit.
+/// # Errors
+/// Propagate a refused monotonic difference.
+fn horizon(ns: u64) -> TestResult<MonotonicDurationNs> {
+    Ok(MonotonicNs::new(ns).duration_since(MonotonicNs::new(0))?)
+}
+
+/// The weighted means are −2 s and −4/1024 s. Centered sums 9/4
+/// and 18/1024 give b = 1/128 and a = 3/256. Keep the near-limit
+/// absolute anchor separate even when the evaluated phase exceeds i128.
+/// # Errors
+/// Propagate failed construction, missing observations and projection errors.
+/// # Panics
+/// Require both signs, origin translation, the exact half tick and the
+/// independent rational and nearest-even results at two different instants.
+#[test]
+fn conditioned_projection_keeps_exact_anchor() -> TestResult {
+    const U: i128 = DENOMINATOR / 1024;
+    const BASE: i128 = i128::MAX - 6 * U;
+    let tiny: ScalarFact = fact(
+        0x3f88_0000_0022_5c18,
+        0x3f88_0000_0022_5c17,
+        0x3f88_0000_0022_5c18,
+        0x3c17_d929_6b4d_19d3,
+    );
+    let far: ScalarFact = fact(
+        0x3f88_0400_0000_0000,
+        0x3f88_0400_0000_0000,
+        0x3f88_0400_0000_0000,
+        0,
+    );
+    for origin in [3_000_000_000, u64::MAX - 976_563] {
+        for sign in [1_i128, -1] {
+            let phases: [i128; 3] = [BASE - 15 * U, BASE + 6 * U, BASE].map(|n| sign * n);
+            let history: time_core::ConditionedHistory = projection_history(origin, true, &phases)?;
+            let newest: &ExactObservationRow = history.newest_row().ok_or("missing newest")?;
+            let report: &time_core::ConditionedHistoryReport =
+                history.report().ok_or("missing fit")?;
+            assert_eq!(
+                history
+                    .project(context(), MonotonicNs::new(origin), horizon(0)?)
+                    .err()
+                    .ok_or("expected projection refusal")?,
+                ConditionedProjectionError::BeforeAnchor
+            );
+            // The first elapsed time is 1/2 ns, the second is 1/1024 s.
+            for (step, ticks, expected) in [(1, 1_u128, tiny), (976_563, 1_953_125, far)] {
+                let at: MonotonicNs = MonotonicNs::new(origin + step);
+                let view: ConditionedProjection<'_> =
+                    history.project(context(), at, horizon(step)?)?;
+                assert!(ptr::eq(view.newest_row(), newest));
+                assert!(ptr::eq(view.report(), report));
+                assert_eq!(view.newest_row().corrected_phase_numerator(), sign * BASE);
+                assert_eq!(view.projected_at(), at);
+                assert_eq!(view.elapsed().sign(), RationalSign::Positive);
+                assert_eq!(view.elapsed().denominator().get(), 2_000_000_000);
+                assert_eq!(view.elapsed().numerator_magnitude(), ticks);
+                // V(t) = (180 + 144t + 36t²) / 2^20 for either phase sign.
+                let uncertainty: ScalarFact = if ticks == 1 {
+                    fact(
+                        0x3f8a_d533_697a_fb95,
+                        0x3f8a_d533_697a_fb94,
+                        0x3f8a_d533_697a_fb95,
+                        0x3c10_b084_1e6f_dff5,
+                    )
+                } else {
+                    fact(
+                        0x3f8a_d7e2_5d83_c22d,
+                        0x3f8a_d7e2_5d83_c22c,
+                        0x3f8a_d7e2_5d83_c22d,
+                        0x3c2b_ec44_f83d_1c59,
+                    )
+                };
+                assert_scalar(phase_error(view.phase_standard_error()), uncertainty);
+                assert_scalar(
+                    phase(view.phase_correction_seconds()),
+                    if sign < 0 {
+                        reflected(expected)
+                    } else {
+                        expected
+                    },
+                );
+                assert_eq!(
+                    history
+                        .project(context(), at, horizon(step - 1)?)
+                        .err()
+                        .ok_or("expected projection refusal")?,
+                    ConditionedProjectionError::BeyondHorizon
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// One raw unit beyond 3/1024 disappears from the binary64 inputs.
+/// Weighted normal equations give b = −4/(9D), a = 1/256 − 4/(9D).
+/// The point slope rounds to zero. Advancing 2^34 seconds still moves
+/// the exact line beyond its original intercept interval.
+/// # Errors
+/// Propagate rejected observations, intervals or missing reports.
+/// # Panics
+/// Require the 65-bit span, the hidden rate contribution and the exact cutoff.
+#[test]
+fn conditioned_projection_encloses_hidden_rate() -> TestResult {
+    const SPAN: u64 = (1_u64 << 34) * 1_000_000_000;
+    const U: i128 = DENOMINATOR / 1024;
+    let history: time_core::ConditionedHistory =
+        projection_history(u64::MAX - SPAN, false, &[3 * U + 1, 6 * U, 0])?;
+    let at: MonotonicNs = MonotonicNs::new(u64::MAX);
+    assert_eq!(
+        history
+            .project(context(), at, horizon(SPAN - 1)?)
+            .err()
+            .ok_or("expected projection refusal")?,
+        ConditionedProjectionError::BeyondHorizon
+    );
+    let view: ConditionedProjection<'_> = history.project(context(), at, horizon(SPAN)?)?;
+    assert_eq!(
+        view.elapsed().numerator_magnitude(),
+        34_359_738_368_000_000_000
+    );
+    assert_eq!(view.elapsed().absolute_roundoff_seconds().to_bits(), 0);
+    assert_eq!(view.report().frequency_ratio().value().to_bits(), 0);
+    // p = 15099490964026163 / 3865470566400000000.
+    let truth: ScalarFact = fact(
+        0x3f70_0000_0000_0000,
+        0x3f6f_ffff_85d5_00a9,
+        0x3f6f_ffff_85d5_00aa,
+        0x3e0e_8abf_d5a2_03b9,
+    );
+    assert!(
+        view.report().phase_correction_seconds().lower() > f64::from_bits(truth.target_ceiling)
+    );
+    assert_scalar(phase(view.phase_correction_seconds()), truth);
+
+    // The computed rate error is a power of two (2/1024). The rounded
+    // interval one ns before the limit has the same point but a wider
+    // upper bound even after multiplication, squaring and rooting.
+    let earlier: ConditionedProjection<'_> =
+        history.project(context(), MonotonicNs::new(u64::MAX - 1), horizon(SPAN)?)?;
+    assert_eq!(
+        earlier.phase_standard_error().value().to_bits(),
+        view.phase_standard_error().value().to_bits()
+    );
+    assert!(earlier.phase_standard_error().upper() > view.phase_standard_error().upper());
+
+    // Conversely, with b = 1/128, one additional ns beyond 2^34 s
+    // disappears from the point. Its half-ULP time bound is 2^-19 s.
+    // Propagating it must expand the upper endpoint despite equal points.
+    let line: time_core::ConditionedHistory =
+        projection_history(3_000_000_000, false, &[-15 * U, 6 * U, 0])?;
+    let limit: MonotonicDurationNs = horizon(SPAN + 1)?;
+    let exact: ConditionedProjection<'_> =
+        line.project(context(), MonotonicNs::new(SPAN + 3_000_000_000), limit)?;
+    let rounded: ConditionedProjection<'_> =
+        line.project(context(), MonotonicNs::new(SPAN + 3_000_000_001), limit)?;
+    assert_eq!(
+        exact.elapsed().numerator_magnitude() + 2,
+        rounded.elapsed().numerator_magnitude()
+    );
+    assert_eq!(
+        exact.elapsed().seconds().to_bits(),
+        rounded.elapsed().seconds().to_bits()
+    );
+    assert_eq!(exact.elapsed().absolute_roundoff_seconds().to_bits(), 0);
+    assert_eq!(
+        rounded.elapsed().absolute_roundoff_seconds().to_bits(),
+        0x3ec0_0000_0000_0000
+    );
+    assert_eq!(
+        exact.phase_correction_seconds().value().to_bits(),
+        rounded.phase_correction_seconds().value().to_bits()
+    );
+    assert!(rounded.phase_correction_seconds().upper() > exact.phase_correction_seconds().upper());
+    // For a rate error of 6/1024 the final roots can round to the same
+    // endpoint. Require containment for each distinct rational target.
+    assert!(rounded.phase_standard_error().upper() >= exact.phase_standard_error().upper());
+    assert!(rounded.phase_standard_error().lower() <= exact.phase_standard_error().lower());
+    assert_scalar(
+        phase_error(exact.phase_standard_error()),
+        fact(
+            0x4198_0000_000c_0000,
+            0x4198_0000_000c_0000,
+            0x4198_0000_000c_0001,
+            0x3d47_ffff_fff4_0001,
+        ),
+    );
+    assert_scalar(
+        phase_error(rounded.phase_standard_error()),
+        fact(
+            0x4198_0000_000c_0000,
+            0x4198_0000_000c_0000,
+            0x4198_0000_000c_0001,
+            0x3d9a_8511_dc39_e1e0,
+        ),
+    );
+    check_hidden_phase_error()
+}
+
+/// Distinguish zero computed residuals from a truly exact fit.
+/// # Errors
+/// Propagate any observation, publication or projection error.
+/// # Panics
+/// Require the positive exact uncertainty inside the arithmetic interval.
+fn check_hidden_phase_error() -> TestResult {
+    const SPAN: u64 = (1_u64 << 34) * 1_000_000_000;
+    const U: i128 = DENOMINATOR / 1024;
+    // One raw numerator unit disappears when conditioning a perfect line.
+    // The exact error at 2^34 seconds is still strictly positive.
+    for perturbation in [-1_i128, 0, 1] {
+        let hidden: time_core::ConditionedHistory =
+            weighted_projection_history(&[-5 * U + perturbation, -4 * U, 0])?;
+        let projected: ConditionedProjection<'_> = hidden.project(
+            context(),
+            MonotonicNs::new(SPAN + 5_000_000_000),
+            horizon(SPAN)?,
+        )?;
+        let expected: ScalarFact = if perturbation == 0 {
+            fact(0, 0, 0, 0)
+        } else {
+            fact(
+                0,
+                0x3e02_533f_e6a2_2711,
+                0x3e02_533f_e6a2_2712,
+                0x3e02_533f_e6a2_2712,
+            )
+        };
+        assert_scalar(phase_error(projected.phase_standard_error()), expected);
+    }
+    Ok(())
+}
+
+/// Use x = [-5, -4, 0] and inverse divisors [1, 1, 1/4].
+/// # Errors
+/// Propagate any failure constructing and committing these three rows.
+fn weighted_projection_history(phases: &[i128; 3]) -> TestResult<time_core::ConditionedHistory> {
+    let mut history: time_core::ConditionedHistory =
+        time_core::ConditionedHistory::new(context(), 3)?;
+    for row in seconds_rows(&[0, 1, 5], phases, &[1.0, 1.0, 3.0])? {
+        history.prepare_append(row, 1.0)?.commit();
+    }
+    Ok(history)
+}
+
+/// The inverse of [[9/4, -9], [-9, 41]] times the residual scale
+/// 45/2^20 gives variance (164 + 72t + 9t²)/2^20. The phase cancels
+/// at +4 s, where omitting the covariance gives 308 instead of 596.
+/// # Errors
+/// Propagate construction, projection and clock-unit refusals.
+/// # Panics
+/// Require both the separate correction and the original fitted-mean error.
+fn check_projected_covariance() -> TestResult {
+    const U: i128 = DENOMINATOR / 1024;
+    let line: time_core::ConditionedHistory = weighted_projection_history(&[-U, -9 * U, 4 * U])?;
+    for (seconds, expected) in [
+        (
+            0_u64,
+            fact(
+                0x3f89_9ccc_999f_ff00,
+                0x3f89_9ccc_999f_ff00,
+                0x3f89_9ccc_999f_ff01,
+                0x3c16_6234_063b_88ef,
+            ),
+        ),
+        (
+            1,
+            fact(
+                0x3f8f_4e11_5049_ec26,
+                0x3f8f_4e11_5049_ec25,
+                0x3f8f_4e11_5049_ec26,
+                0x3c2b_6656_b6bd_5d76,
+            ),
+        ),
+        (
+            4,
+            fact(
+                0x3f98_69c1_a85c_c346,
+                0x3f98_69c1_a85c_c346,
+                0x3f98_69c1_a85c_c347,
+                0x3c3f_cc99_de11_b1d2,
+            ),
+        ),
+    ] {
+        let at: MonotonicNs = MonotonicNs::new((5 + seconds) * 1_000_000_000);
+        let view: ConditionedProjection<'_> =
+            line.project(context(), at, horizon(seconds * 1_000_000_000)?)?;
+        assert_scalar(phase_error(view.phase_standard_error()), expected);
+        if seconds == 4 {
+            assert_eq!(view.phase_correction_seconds().value().to_bits(), 0);
+        }
+    }
+    Ok(())
+}
+
+/// For a = −1/128 and b = 3/512, two readings straddle the root 4/3.
+/// The exact results are −1/512000000000 and 1/256000000000. Fused
+/// points end in 0x0c40000000 and 0x0be0000000 respectively.
+/// # Errors
+/// Propagate any admission or calculation failure.
+/// # Panics
+/// Require separate binary64 rounding and canonical zero on exact cancellation.
+#[test]
+fn conditioned_projection_orders_rounding() -> TestResult {
+    const U: i128 = DENOMINATOR / 1024;
+    check_projected_covariance()?;
+    let line: time_core::ConditionedHistory =
+        projection_history(3_000_000_000, false, &[-24 * U, -21 * U, 0])?;
+    for (at, expected) in [
+        (
+            4_333_333_333,
+            fact(
+                0xbd81_2e0c_0000_0000,
+                0xbd81_2e0b_e826_d695,
+                0xbd81_2e0b_e826_d694,
+                0x3c07_d929_6b4d_19d3,
+            ),
+        ),
+        (
+            4_333_333_334,
+            fact(
+                0x3d91_2e0c_0000_0000,
+                0x3d91_2e0b_e826_d694,
+                0x3d91_2e0b_e826_d695,
+                0x3c17_d929_6b4d_19d3,
+            ),
+        ),
+    ] {
+        let view: ConditionedProjection<'_> =
+            line.project(context(), MonotonicNs::new(at), horizon(1_333_333_334)?)?;
+        assert_scalar(phase(view.phase_correction_seconds()), expected);
+    }
+    let cancel: time_core::ConditionedHistory =
+        projection_history(3_000_000_000, false, &[15 * U, 12 * U, 0])?;
+    let zero: ConditionedProjection<'_> = cancel.project(
+        context(),
+        MonotonicNs::new(4_000_000_000),
+        horizon(1_000_000_000)?,
+    )?;
+    assert_scalar(phase(zero.phase_correction_seconds()), fact(0, 0, 0, 0));
+    Ok(())
+}
+
+/// Observe the positive-elapsed statistic where the hidden geometry matters.
+/// # Errors
+/// Propagate a refused one-second evaluation.
+fn one_second_error(history: &time_core::ConditionedHistory, at: u64) -> TestResult<[u64; 4]> {
+    let view: ConditionedProjection<'_> =
+        history.project(context(), MonotonicNs::new(at), horizon(1_000_000_000)?)?;
+    Ok(phase_error(view.phase_standard_error()).map(f64::to_bits))
+}
+
+/// Read the committed pulse through a failed replacement at a later instant.
+/// # Errors
+/// Propagate a missing or unexpected outcome or clock-unit error.
+/// # Panics
+/// Require the original arithmetic bounds and the exact refusal causes.
+fn check_refused_projection(
+    history: &mut time_core::ConditionedHistory,
+    incoming: ExactObservationRow,
+    later: MonotonicNs,
+) -> TestResult<[u64; 4]> {
+    let advanced: ConditionedProjection<'_> =
+        history.project(context(), later, horizon(1_000_000_000)?)?;
+    assert_eq!(advanced.elapsed().numerator_magnitude(), 2_000_000_000);
+    assert_eq!(format!("{advanced:?}"), "ConditionedProjection { .. }");
+    let initial: [u64; 4] = phase_error(advanced.phase_standard_error()).map(f64::to_bits);
+    // Original pulse gives variance 14/9 at +1 s.
+    assert!(initial[1] <= 0x3ff3_f49c_0b9a_d4db);
+    assert!(initial[2] >= 0x3ff3_f49c_0b9a_d4dc);
+    assert_eq!(initial[0], 0x3ff3_f49c_0b9a_d4dc);
+    assert_eq!(
+        history.prepare_append(incoming, 0.0).err(),
+        Some(time_core::ConditionedHistoryError::Window(
+            ConditionedWindowError::InvalidPrecision
+        ))
+    );
+    assert_eq!(one_second_error(history, 3_000_000_000)?, initial);
+    assert_eq!(
+        history
+            .project(context(), later, horizon(0)?)
+            .err()
+            .ok_or("expected projection refusal")?,
+        ConditionedProjectionError::BeyondHorizon
+    );
+    Ok(initial)
+}
+
+/// Exercise each declaration before warmup, then warmup, refusal, cancellation
+/// and replacement through the committed owner.
+/// # Errors
+/// Propagate a failed observation, projection, label or missing report.
+/// # Panics
+/// Require the original decision population after refusal and the replacement
+/// only after its real commit. No read may refresh the extrapolation interval.
+#[test]
+fn conditioned_projection_guards_committed_state() -> TestResult {
+    let mut history: time_core::ConditionedHistory =
+        time_core::ConditionedHistory::new(context(), 3)?;
+    let input: Vec<ExactObservationRow> =
+        seconds_rows(&[0, 1, 2, 3], &[0, DENOMINATOR, 0, 17], &[1.0; 4])?;
+    let at: MonotonicNs = MonotonicNs::new(2_000_000_000);
+    let limit: MonotonicDurationNs = horizon(0)?;
+    let mut other: [DeclaredObservationContext; 5] = [context(); 5];
+    for (i, label) in other.iter_mut().enumerate() {
+        let mut tags: [NonZeroU64; 5] = [NonZeroU64::MIN; 5];
+        tags[i] = NonZeroU64::MAX;
+        let [source, config, association, clock, mapping]: [NonZeroU64; 5] = tags;
+        *label = DeclaredObservationContext::new(source, config, association, clock, mapping);
+        assert_eq!(
+            history
+                .project(*label, at, limit)
+                .err()
+                .ok_or("expected projection refusal")?,
+            ConditionedProjectionError::ContextMismatch
+        );
+    }
+    for row in &input[..3] {
+        assert_eq!(
+            history
+                .project(context(), at, limit)
+                .err()
+                .ok_or("expected projection refusal")?,
+            ConditionedProjectionError::NoFit
+        );
+        history.prepare_append(*row, 1.0)?.commit();
+    }
+    let saved: Vec<RowSnapshot> = snapshot(history.decision_rows());
+    let original: [u64; 4] = phase(
+        history
+            .report()
+            .ok_or("missing fit")?
+            .phase_correction_seconds(),
+    )
+    .map(f64::to_bits);
+    assert_ne!(original[0], 0);
+    for label in other {
+        assert_eq!(
+            history
+                .project(label, at, limit)
+                .err()
+                .ok_or("expected projection refusal")?,
+            ConditionedProjectionError::ContextMismatch
+        );
+    }
+    let later: MonotonicNs = MonotonicNs::new(3_000_000_000);
+    let initial: [u64; 4] = check_refused_projection(&mut history, input[3], later)?;
+    {
+        let pending: time_core::PreparedConditionedAppend<'_> =
+            history.prepare_append(input[3], 0.5)?;
+        assert_eq!(pending.input_rows().len(), 4);
+    }
+    let prior: ConditionedProjection<'_> = history.project(context(), at, limit)?;
+    assert_eq!(prior.elapsed().numerator_magnitude(), 0);
+    assert_eq!(
+        phase_error(prior.phase_standard_error()).map(f64::to_bits),
+        phase_error(prior.report().phase_standard_error()).map(f64::to_bits)
+    );
+    assert_eq!(one_second_error(&history, 3_000_000_000)?, initial);
+    assert_eq!(
+        phase(prior.phase_correction_seconds()).map(f64::to_bits),
+        original
+    );
+    assert_eq!(snapshot(history.decision_rows()), saved);
+    assert_eq!(
+        history.current_precision_seconds().map(f64::to_bits),
+        Some(1.0_f64.to_bits())
+    );
+    history.prepare_append(input[3], 0.5)?.commit();
+    assert_eq!(
+        history
+            .project(context(), at, limit)
+            .err()
+            .ok_or("expected projection refusal")?,
+        ConditionedProjectionError::BeforeAnchor
+    );
+    let current: ConditionedProjection<'_> = history.project(context(), later, limit)?;
+    assert_eq!(current.newest_row().corrected_phase_numerator(), 17);
+    assert_eq!(current.newest_row().observation_key().get(), 4);
+    assert_eq!(current.elapsed().numerator_magnitude(), 0);
+    // Four unit weights, residual variance near 7/20 and leverage 3/2.
+    // Use all 17 numerator units in the exact target.
+    let replacement: [u64; 4] = one_second_error(&history, 4_000_000_000)?;
+    assert_eq!(replacement[0], 0x3fe7_2faa_fc7e_3cd6);
+    assert!(replacement[1] <= 0x3fe7_2faa_fc7e_3cd6);
+    assert!(replacement[2] >= 0x3fe7_2faa_fc7e_3cd7);
+    Ok(())
+}
+
+/// One nanosecond chart and one signed-lattice quantum for the C42 controls.
+const SECOND_NS: u64 = 1_000_000_000;
+/// An exact power of two in seconds.
+const Q33_SECOND: f64 = 1.0 / 8_589_934_592.0;
+
+/// C27 prunes four contributors from the decision history at append twelve.
+/// Their influence ends only after another search with different inputs.
+/// # Errors
+/// Propagate failure to build any fixture or reach a required healthy case.
+/// # Panics
+/// Require the independently indexed decision, fitted and timing populations.
+#[test]
+fn conditioned_receipts_survive_pruning() -> TestResult {
+    let input: Vec<ExactObservationRow> =
+        append_trajectory(&[0, 0, 35, 49, 42, 43, 25, 16, 9, 4, 1, 0, 0])?;
+    let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
+    let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
+    let at: MonotonicNs = MonotonicNs::new(12 * SECOND_NS);
+    let later: MonotonicNs = MonotonicNs::new(12 * SECOND_NS + 1);
+    let end: MonotonicNs = MonotonicNs::new(20 * SECOND_NS);
+    let limit: MonotonicDurationNs = horizon(2 * SECOND_NS)?;
+    for (index, &row) in input[..12].iter().enumerate() {
+        let receive: MonotonicNs = MonotonicNs::new(row.reference_whole_ns());
+        source.append(
+            row,
+            0.25,
+            receive,
+            if index == 0 { at } else { end },
+            receive,
+            terms,
+        )?;
+    }
+    assert_eq!(
+        snapshot(source.history().decision_rows()),
+        snapshot(&input[4..12])
+    );
+    assert_eq!(
+        snapshot(source.history().original_rows()),
+        snapshot(&input[8..12])
+    );
+    let first: FixtureConditionedView<'_> = source.project_latest(&input[11], at, limit)?;
+    assert_eq!(first.contributors().len(), 12);
+    for (index, stamp) in first.contributors().iter().enumerate() {
+        assert_eq!(stamp.key().get(), u64::try_from(index)? + 1);
+        assert_eq!(
+            stamp.received_at().nanoseconds(),
+            u64::try_from(index)? * SECOND_NS
+        );
+        assert_eq!(stamp.valid_through(), if index == 0 { at } else { end });
+    }
+    assert_eq!(
+        source.project_latest(&input[11], later, limit).err(),
+        Some(FixtureConditionedError::Expired)
+    );
+    // The numerical owner permits reusing a key outside its retained suffix.
+    let reused: ExactObservationRow =
+        ExactObservationRow::new(context(), NonZeroU64::MIN, 12 * SECOND_NS, false, 0, 1.0)?;
+    source.append(reused, 0.25, at, end, at, terms)?;
+    assert_eq!(
+        source.project_latest(&input[0], later, limit).err(),
+        Some(FixtureConditionedError::Anchor)
+    );
+    let next: FixtureConditionedView<'_> = source.project_latest(&reused, later, limit)?;
+    assert_eq!(
+        next.contributors()
+            .iter()
+            .map(|item| item.key().get())
+            .collect::<Vec<_>>(),
+        [5, 6, 7, 8, 9, 10, 11, 12, 1]
+    );
+    assert_eq!(next.contributors()[8].received_at(), at);
+    assert_eq!(next.contributors()[8].valid_through(), end);
+    check_timed_capacity()
+}
+
+/// At capacity the evicted row does not contribute to the next search.
+/// # Errors
+/// Propagate failed admission, projection or conversion.
+/// # Panics
+/// Require an expired victim to be excluded only after actual eviction.
+fn check_timed_capacity() -> TestResult {
+    let input: Vec<ExactObservationRow> = append_trajectory(&[0; 65])?;
+    let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
+    let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
+    for (index, &row) in input.iter().enumerate() {
+        let receive: MonotonicNs = MonotonicNs::new(u64::try_from(index)? * SECOND_NS);
+        let through: MonotonicNs = MonotonicNs::new(if index == 0 {
+            63 * SECOND_NS
+        } else {
+            65 * SECOND_NS
+        });
+        source.append(row, 1.0, receive, through, receive, terms)?;
+    }
+    let last: FixtureConditionedView<'_> = source.project_latest(
+        &input[64],
+        MonotonicNs::new(64 * SECOND_NS),
+        horizon(SECOND_NS)?,
+    )?;
+    assert_eq!(last.contributors().len(), 64);
+    assert_eq!(last.contributors()[0].key().get(), 2);
+    assert_eq!(last.contributors()[63].key().get(), 65);
+    Ok(())
+}
+
+/// Refuse a late receipt after preparation, then retry on the original chart.
+/// # Errors
+/// Propagate construction, retry and legal inspection failures.
+/// # Panics
+/// Require unchanged owners and distinct timing, identity and projection causes.
+#[test]
+fn conditioned_receipts_preserve_failed_append() -> TestResult {
+    use FixtureConditionedError::{Anchor, Chronology, Expired};
+    let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
+    let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
+    let input: Vec<ExactObservationRow> = append_trajectory(&[0, 0, 0])?;
+    let one: MonotonicNs = MonotonicNs::new(SECOND_NS);
+    let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
+    let late: MonotonicNs = MonotonicNs::new(3 * SECOND_NS + 1);
+    let end: MonotonicNs = MonotonicNs::new(4 * SECOND_NS);
+    let limit: MonotonicDurationNs = horizon(SECOND_NS)?;
+    let third: ExactObservationRow = ExactObservationRow::new(
+        context(),
+        input[2].observation_key(),
+        2 * SECOND_NS,
+        true,
+        0,
+        1.0,
+    )?;
+    assert_eq!(source.project_latest(&third, at, limit).err(), Some(Anchor));
+    source.append(input[0], 1.0, one, end, at, terms)?;
+    let before: MonotonicNs = MonotonicNs::new(2 * SECOND_NS);
+    assert_eq!(
+        source.append(input[1], 1.0, one, end, before, terms),
+        Err(Chronology)
+    );
+    source.append(input[1], 1.0, at, at, at, terms)?;
+    assert_eq!(
+        source.append(third, 1.0, before, end, at, terms),
+        Err(Chronology)
+    );
+    assert_eq!(
+        source.append(third, 1.0, late, end, at, terms),
+        Err(Chronology)
+    );
+    assert_eq!(
+        source.append(third, 0.25, at, end, late, terms),
+        Err(Expired)
+    );
+    assert_eq!(
+        snapshot(source.history().decision_rows()),
+        snapshot(&input[..2])
+    );
+    assert_eq!(
+        source
+            .history()
+            .current_precision_seconds()
+            .map(f64::to_bits),
+        Some(1.0_f64.to_bits())
+    );
+    assert!(source.history().report().is_none());
+    source.append(third, 0.5, at, end, at, terms)?;
+    let view: FixtureConditionedView<'_> = source.project_latest(&third, at, limit)?;
+    assert_eq!(view.admitted_at(), at);
+    assert_eq!(view.contributors().len(), 3);
+    assert_eq!(view.contributors()[1].valid_through(), at);
+    assert_eq!(
+        source.project_latest(&third, before, limit).err(),
+        Some(Chronology)
+    );
+    assert_eq!(
+        source.project_latest(&third, late, limit).err(),
+        Some(Expired)
+    );
+    assert!(matches!(
+        source.project_latest(&third, at, horizon(SECOND_NS - 1)?),
+        Err(FixtureConditionedError::Projection(_))
+    ));
+    for (key, half, phase, distance) in [
+        (4, true, 0, 1.0),
+        (3, false, 0, 1.0),
+        (3, true, 1, 1.0),
+        (3, true, 0, 2.0),
+    ] {
+        let other: ExactObservationRow = ExactObservationRow::new(
+            context(),
+            NonZeroU64::new(key).ok_or("zero key")?,
+            2 * SECOND_NS,
+            half,
+            phase,
+            distance,
+        )?;
+        assert_eq!(source.project_latest(&other, at, limit).err(), Some(Anchor));
+    }
+    let mut independent: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
+    assert_eq!(
+        independent.append(third, 1.0, before, end, at, terms),
+        Err(Chronology)
+    );
+    independent.append(input[0], 1.0, at, end, at, terms)?;
+    assert_eq!(
+        independent.append(input[1], 1.0, before, end, late, terms),
+        Err(Chronology)
+    );
+    assert_eq!(source.history().original_rows().len(), 3);
+    Ok(())
+}
+
+/// Build a three-observation source with its own association and optional
+/// early middle cutoff. The newest observation is returned independently.
+/// # Errors
+/// Propagate invalid labels, inputs, timing and fit failures.
+fn agreement_source(
+    label: u64,
+    generations: [u64; 3],
+    phases: [i128; 3],
+    terms: FixtureProjectionTerms,
+    early: bool,
+) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
+    let group: NonZeroU64 = NonZeroU64::new(label).ok_or("zero group")?;
+    let chart: DeclaredObservationContext = DeclaredObservationContext::new(
+        group,
+        NonZeroU64::new(generations[0]).ok_or("zero configuration")?,
+        group,
+        NonZeroU64::new(generations[1]).ok_or("zero clock")?,
+        NonZeroU64::new(generations[2]).ok_or("zero mapping")?,
+    );
+    let mut source: FixtureConditionedSource = FixtureConditionedSource::new(chart, 3)?;
+    let mut newest: Option<ExactObservationRow> = None;
+    for (index, phase) in phases.into_iter().enumerate() {
+        let key: NonZeroU64 = NonZeroU64::new(u64::try_from(index)? + 1).ok_or("zero key")?;
+        let at: MonotonicNs = MonotonicNs::new(key.get() * SECOND_NS);
+        let row: ExactObservationRow =
+            ExactObservationRow::new(chart, key, at.nanoseconds(), false, phase, 1.0)?;
+        let end: MonotonicNs = MonotonicNs::new(if early && index == 1 {
+            4 * SECOND_NS
+        } else {
+            6 * SECOND_NS
+        });
+        let current: FixtureProjectionTerms = if index == 2 {
+            terms
+        } else {
+            FixtureProjectionTerms::new(9.0 * Q33_SECOND, 7.0 * Q33_SECOND, 11.0 * Q33_SECOND)?
+        };
+        source.append(row, 1.0, at, end, at, current)?;
+        newest = Some(row);
+    }
+    Ok((source, newest.ok_or("missing newest")?))
+}
+
+/// Independent normal equations give rate 2d and fitted intercept d in
+/// Q33 units. At age one the fitted correction is 3d and the raw drift
+/// is 2d. The radial terms sum to six, with no statistical inflation.
+/// # Errors
+/// Propagate unexpected rejection or absence of the common witness.
+/// # Panics
+/// Require the raw component [6,9] instead of the fitted [5,10], for both signs.
+#[test]
+fn conditioned_agreement_uses_raw_anchor() -> TestResult {
+    let at: MonotonicNs = MonotonicNs::new(4 * SECOND_NS);
+    let later: MonotonicNs = MonotonicNs::new(4 * SECOND_NS + 1);
+    let limit: MonotonicDurationNs = horizon(2 * SECOND_NS)?;
+    let quorum: ConfiguredQuorum = ConfiguredQuorum::new(3)?;
+    let terms: FixtureProjectionTerms =
+        FixtureProjectionTerms::new(Q33_SECOND, 2.0 * Q33_SECOND, 3.0 * Q33_SECOND)?;
+    for base in [1_i64 << 53, -(1_i64 << 53)] {
+        let mut inputs: Vec<(FixtureConditionedSource, ExactObservationRow)> = Vec::new();
+        for (label, k, direction) in [(1, 0, 1), (2, 10, -1), (3, 14, -1), (4, 32, 1)] {
+            let phases: [i128; 3] = [-4_i64, 1, 0].map(|value| {
+                i128::from(base + k + direction * value) * 1_000_000_000 + 500_000_000
+            });
+            inputs.push(agreement_source(label, [1; 3], phases, terms, label == 3)?);
+        }
+        let views: Vec<FixtureConditionedView<'_>> = inputs
+            .iter()
+            .map(|(source, row)| source.project_latest(row, at, limit))
+            .collect::<Result<_, _>>()?;
+        let comparison: FixtureConditionedAgreement<'_, '_> =
+            compare_conditioned(&views, at, quorum)?;
+        assert_eq!(comparison.threshold().working(), 4);
+        assert_eq!(comparison.threshold().required(), 3);
+        assert_eq!(comparison.views().len(), 4);
+        for (view, (low, high, sign)) in comparison.views().iter().zip([
+            (-4, 9, 1.0),
+            (2, 15, -1.0),
+            (6, 19, -1.0),
+            (28, 41, 1.0),
+        ]) {
+            assert_eq!(view.interval().lower(), base + low);
+            assert_eq!(view.interval().upper(), base + high);
+            assert_eq!(
+                view.terms().dispersion_seconds().to_bits(),
+                (2.0 * Q33_SECOND).to_bits()
+            );
+            assert_eq!(
+                view.fit().phase_correction_seconds().value().to_bits(),
+                (3.0 * sign * Q33_SECOND).to_bits()
+            );
+        }
+        let witness: &FixtureWitness =
+            comparison.selection().witnessed().ok_or("absent witness")?;
+        assert_eq!(
+            (witness.component_lower(), witness.component_upper()),
+            (base + 6, base + 9)
+        );
+        assert_eq!(
+            witness
+                .supporters()
+                .map(NonZeroU64::get)
+                .collect::<Vec<_>>(),
+            [1, 2, 3]
+        );
+        assert_eq!(
+            compare_conditioned(&views, later, quorum).err(),
+            Some(FixtureConditionedError::Chart)
+        );
+        // At two seconds the center is K + 4.5 and the radius is nine.
+        let (first, original) = &inputs[0];
+        let aged: FixtureConditionedView<'_> =
+            first.project_latest(original, MonotonicNs::new(5 * SECOND_NS), limit)?;
+        assert_eq!(
+            (aged.interval().lower(), aged.interval().upper()),
+            (base - 5, base + 14)
+        );
+        let (second, other) = &inputs[1];
+        let mixed: [FixtureConditionedView<'_>; 2] = [
+            first.project_latest(original, at, limit)?,
+            second.project_latest(other, later, limit)?,
+        ];
+        assert_eq!(
+            compare_conditioned(&mixed, at, ConfiguredQuorum::new(2)?).err(),
+            Some(FixtureConditionedError::Chart)
+        );
+        let (third, row) = &inputs[2];
+        assert!(third.history().project(row.context(), later, limit).is_ok());
+        assert_eq!(
+            third.project_latest(row, later, limit).err(),
+            Some(FixtureConditionedError::Expired)
+        );
+        let current: Vec<FixtureConditionedView<'_>> = [0, 1, 3]
+            .into_iter()
+            .map(|index: usize| {
+                let (source, anchor) = &inputs[index];
+                source.project_latest(anchor, later, limit)
+            })
+            .collect::<Result<_, _>>()?;
+        let retry: FixtureConditionedAgreement<'_, '_> =
+            compare_conditioned(&current, later, quorum)?;
+        assert_eq!(retry.threshold().working(), 3);
+        assert_eq!(retry.selection().maximum_depth(), 2);
+        assert!(retry.selection().strict_majority());
+        assert_eq!(
+            retry.selection().outcome(),
+            FixtureOutcomeKind::InsufficientAgreement
+        );
+    }
+    check_signed_lattice()
+}
+
+/// Test exact signed endpoints and one numerator unit on either side of zero.
+/// # Errors
+/// Propagate failed healthy lattice conversion or numerical construction.
+/// # Panics
+/// Require exact outer endpoints and refusal beyond either limit.
+fn check_signed_lattice() -> TestResult {
+    let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
+    let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
+    let limit: MonotonicDurationNs = horizon(SECOND_NS)?;
+    let low: i128 = i128::from(i64::MIN) * 1_000_000_000;
+    let high: i128 = i128::from(i64::MAX) * 1_000_000_000;
+    for (phase, lo, hi) in [
+        (-1, -1, 0),
+        (0, 0, 0),
+        (1, 0, 1),
+        (low, i64::MIN, i64::MIN),
+        (high, i64::MAX, i64::MAX),
+    ] {
+        let (source, row) = agreement_source(1, [1; 3], [phase; 3], terms, false)?;
+        let view: FixtureConditionedView<'_> = source.project_latest(&row, at, limit)?;
+        assert_eq!((view.interval().lower(), view.interval().upper()), (lo, hi));
+    }
+    for phase in [low - 1, high + 1] {
+        let (source, row) = agreement_source(1, [1; 3], [phase; 3], terms, false)?;
+        assert_eq!(
+            source.project_latest(&row, at, limit).err(),
+            Some(FixtureConditionedError::Enclosure(
+                FixtureEnclosureError::Unrepresentable
+            ))
+        );
+    }
+    Ok(())
+}
+
+/// Four complete groups give two split pairs or two distinct maximum
+/// components, even though each local overlap meets the saved minimum.
+/// # Errors
+/// Propagate construction and unexpected refusal of a valid comparison.
+/// # Panics
+/// Reject threshold reduction, chart substitution, duplicates and overflow.
+#[test]
+fn conditioned_agreement_keeps_population() -> TestResult {
+    use FixtureConditionedError::{Batch, Chart, Quorum};
+    let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
+    let limit: MonotonicDurationNs = horizon(SECOND_NS)?;
+    for (geometry, q, outcome) in [
+        (
+            [(0, 1.0), (0, 1.0), (10, 1.0), (10, 1.0)],
+            2,
+            FixtureOutcomeKind::NoMajority,
+        ),
+        (
+            [(5, 5.0), (5, 5.0), (2, 1.0), (8, 1.0)],
+            3,
+            FixtureOutcomeKind::UnsupportedAmbiguousFixture,
+        ),
+    ] {
+        let quorum: ConfiguredQuorum = ConfiguredQuorum::new(q)?;
+        let mut inputs: Vec<(FixtureConditionedSource, ExactObservationRow)> = Vec::new();
+        for (index, (center, radius)) in geometry.into_iter().enumerate() {
+            let terms: FixtureProjectionTerms =
+                FixtureProjectionTerms::new(radius * Q33_SECOND, 0.0, 0.0)?;
+            inputs.push(agreement_source(
+                u64::try_from(index)? + 1,
+                [1; 3],
+                [center * 1_000_000_000; 3],
+                terms,
+                false,
+            )?);
+        }
+        let views: Vec<FixtureConditionedView<'_>> = inputs
+            .iter()
+            .map(|(source, row)| source.project_latest(row, at, limit))
+            .collect::<Result<_, _>>()?;
+        let result: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&views, at, quorum)?;
+        assert_eq!(result.threshold().required(), 3);
+        assert_eq!(result.selection().minimum(), usize::from(q));
+        assert_eq!(result.selection().population(), 4);
+        assert_eq!(result.selection().maximum_depth(), usize::from(q));
+        assert!(result.selection().minimum_met());
+        assert_eq!(result.selection().outcome(), outcome);
+        assert!(result.selection().witnessed().is_none());
+        assert_eq!(
+            compare_conditioned(&views[..1], at, ConfiguredQuorum::new(1)?).err(),
+            Some(Quorum(QuorumError::InsufficientWorkingGroups))
+        );
+        assert_eq!(
+            compare_conditioned(&views[..2], at, ConfiguredQuorum::new(3)?).err(),
+            Some(Quorum(QuorumError::InsufficientWorkingGroups))
+        );
+        let (first, anchor) = &inputs[0];
+        let pair: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+        let repeated: Vec<FixtureConditionedView<'_>> = (0..17)
+            .map(|_| first.project_latest(anchor, at, limit))
+            .collect::<Result<_, _>>()?;
+        assert_eq!(
+            compare_conditioned(&repeated[..2], at, pair).err(),
+            Some(Batch(BatchError::DuplicateLabel { later_index: 1 }))
+        );
+        assert_eq!(
+            compare_conditioned(&repeated, at, pair).err(),
+            Some(Batch(BatchError::CapacityExceeded))
+        );
+        for generations in [[2, 1, 1], [1, 2, 1], [1, 1, 2]] {
+            let (other, row) = agreement_source(
+                2,
+                generations,
+                [0; 3],
+                FixtureProjectionTerms::new(0.0, 0.0, 0.0)?,
+                false,
+            )?;
+            let mixed: [FixtureConditionedView<'_>; 2] = [
+                first.project_latest(anchor, at, limit)?,
+                other.project_latest(&row, at, limit)?,
+            ];
+            assert_eq!(compare_conditioned(&mixed, at, pair).err(), Some(Chart));
+        }
+    }
     Ok(())
 }

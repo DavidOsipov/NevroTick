@@ -2,7 +2,6 @@
 """Stage the fixed ArtworkLab MakePRI inputs for separate offline execution."""
 
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
@@ -11,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_artwork_package import check_pe
 from check_package import is_sha256
 from prepare_artwork_payload import handoff_snapshot, stage
+from metadata.pipeline.__main__ import _Parser, _write_line
 
 
 INVENTORY: str = "input-set.json"
@@ -112,7 +112,7 @@ def prepare(
 
 def main() -> int:
     """Stage independently pinned input bytes and emit the resulting custody receipt."""
-    parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
+    parser: _Parser = _Parser(prog=Path(__file__).name, description=__doc__)
     parser.add_argument("--handoff", type=Path, required=True)
     parser.add_argument("--handoff-receipt-sha256", required=True)
     parser.add_argument("--recipe", type=Path, required=True)
@@ -122,7 +122,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args: argparse.Namespace = parser.parse_args()
     if not all(is_sha256(pin) for pin in (args.handoff_receipt_sha256, args.guest_script_sha256)):
-        parser.error("the independently retained input pins must be lowercase SHA-256 digests")
+        parser.reject("the independently retained input pins must be lowercase SHA-256 digests")
     try:
         report: dict[str, object] = prepare(
             args.handoff.absolute(), args.handoff_receipt_sha256, args.recipe.absolute(),
@@ -132,14 +132,13 @@ def main() -> int:
     except stage.PublicationUncertainError as error:
         messages: tuple[str, ...] = ("MakePRI input rename completed with unconfirmed durability, path or cleanup.",
                                      *getattr(error, "__notes__", ()))
-        print("\n".join(messages), file=sys.stderr)
+        _write_line(sys.stderr, "\n".join(messages))
         return 3
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
         messages = (f"ArtworkLab MakePRI input staging refused: {error}", *getattr(error, "__notes__", ()))
-        print("\n".join(messages), file=sys.stderr)
+        _write_line(sys.stderr, "\n".join(messages))
         return 1
-    print(json.dumps(report, sort_keys=True))
-    return 0
+    return stage.deliver_staging_report(report)
 
 
 if __name__ == "__main__":

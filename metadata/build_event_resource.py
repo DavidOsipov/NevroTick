@@ -19,7 +19,8 @@ ROOT = Path(__file__).absolute().parent.parent
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
 
-from metadata.pipeline.contract import MetadataError, load_metadata  # noqa: E402
+from metadata.pipeline.__main__ import _Parser, _write_line  # noqa: E402
+from metadata.pipeline.contract import MetadataError, _OwnedDescriptor, load_metadata  # noqa: E402
 from metadata.pipeline.delivery import _json  # noqa: E402
 from metadata.event_resource_events import verify_event_resources  # noqa: E402
 from metadata.event_resource_pe import read_resource_dll, read_resource_object  # noqa: E402
@@ -64,13 +65,11 @@ def _digest(raw: bytes) -> str:
 
 
 def _read(path: Path, maximum: int) -> bytes:
-    directory = _open_directory(path.parent)
-    try:
-        raw = _read_regular(directory, path.name, maximum)
-        _parent_unchanged(path.parent, directory)
+    """Read a bounded input and retain any earlier refusal if the parent close also fails."""
+    with _OwnedDescriptor(_open_directory(path.parent), "directory") as directory:
+        raw: bytes = _read_regular(directory.fd, path.name, maximum)
+        _parent_unchanged(path.parent, directory.fd)
         return raw
-    finally:
-        os.close(directory)
 
 
 def _compiler_artifacts(
@@ -188,6 +187,25 @@ def _publish_new(parent: int, staging: str, name: str) -> None:
         raise MetadataError("event-atomic-publication-failed")
 
 
+def _close_output_directories(parent: int, staging: int | None, failure: BaseException | None) -> None:
+    """Release each directory once. Only a completed publication can have no prior error."""
+    outcome: BaseException | None = failure
+    first: OSError | None = None
+    for role, descriptor in (("staging", staging), ("parent", parent)):
+        if descriptor is None:
+            continue
+        try:
+            os.close(descriptor)
+        except OSError as error:
+            # A failed close can already have relinquished the descriptor.
+            if outcome is None:
+                outcome = PublicationUncertainError()
+                first = error
+            outcome.add_note(f"Event resource {role} directory close failed.")
+    if first is not None and outcome is not None:
+        raise outcome from first
+
+
 def build_event_resource(
     root: Path, source: Path | None, generation: Path, resource_file: Path,
     compiler_receipt: Path, compiler_sha256: str, output: Path,
@@ -215,9 +233,10 @@ def build_event_resource(
         if inventory[name] != (len(leaf), _digest(leaf)):
             raise MetadataError("event-compiler-resource-leaf-digest")
     verify_event_resources(provider, leaves)
-    parent = _open_directory(output.parent, private=True)
+    parent: int = _open_directory(output.parent, private=True)
     temporary: str | None = None
     staging: int | None = None
+    failure: BaseException | None = None
     try:
         _require_absent(parent, output.name)
         linker, linker_sha256, readonly, admission_sha256 = _linker()
@@ -227,7 +246,7 @@ def build_event_resource(
         if observed_leaves != leaves:
             raise MetadataError("event-linked-resource-leaves")
         observed_events = verify_event_resources(provider, observed_leaves)
-        report = {
+        report: dict[str, object] = {
             "schema_version": 1, "status": "linked-and-read-back", "target": TARGET,
             "sdk_profile": PROFILE, "compiler_receipt_sha256": compiler_sha256,
             "manifest_sha256": _digest(expected[MANIFEST]),
@@ -257,18 +276,21 @@ def build_event_resource(
         except OSError as error:
             raise PublicationUncertainError() from error
         return report
-    finally:
-        try:
-            if temporary is not None and staging is not None:
+    except BaseException as primary:
+        failure = primary
+        if temporary is not None and staging is not None:
+            try:
                 _remove_staging(parent, temporary, staging)
-        finally:
-            if staging is not None:
-                os.close(staging)
-            os.close(parent)
+            except (MetadataError, OSError):
+                primary.add_note("Private staging cleanup failed.")
+        raise
+    finally:
+        _close_output_directories(parent, staging, failure)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    """Preserve the event publication outcome even if the report cannot be delivered."""
+    parser: _Parser = _Parser(prog=Path(__file__).name, description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--source", type=Path)
     parser.add_argument("--generation", type=Path, required=True)
@@ -276,30 +298,35 @@ def main() -> int:
     parser.add_argument("--compiler-receipt", type=Path, required=True)
     parser.add_argument("--compiler-receipt-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
+    args: argparse.Namespace = parser.parse_args()
+    status: int = 0
+    delivery_failure: int = 4
+    report: dict[str, object]
     try:
         report = build_event_resource(
             args.root, args.source, args.generation, args.resource_object, args.compiler_receipt,
             args.compiler_receipt_sha256, args.output,
         )
     except PublicationUncertainError:
-        print(json.dumps({"schema_version": 1, "status": "publication-uncertain",
-                          "durability": "unconfirmed",
-                          "action": "check-existing-output-before-retry"}, sort_keys=True))
-        return 3
+        report = {"schema_version": 1, "status": "publication-uncertain",
+                  "durability": "unconfirmed", "action": "check-existing-output-before-retry"}
+        status = delivery_failure = 3
     except MetadataError as error:
         # Pipeline errors have closed codes. Parser/OS diagnostics and paths
         # are deliberately omitted from this packaging-stage interface.
-        reason = str(error)
-        print("Event resource error: " + (reason if re.fullmatch(r"[a-z][a-z0-9-]{0,99}", reason)
-                                          else "invalid-input"), file=sys.stderr)
+        reason: str = str(error)
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,99}", reason):
+            reason = "invalid-input"
+        _write_line(sys.stderr, "Event resource error: " + reason)
         return 1
     except (ANALYSIS.Incomplete, ENV.Incomplete, subprocess.SubprocessError,
             KeyError, OSError, RecursionError, TypeError, ValueError):
-        print("Event resource error: input-or-environment-invalid", file=sys.stderr)
+        _write_line(sys.stderr, "Event resource error: input-or-environment-invalid")
         return 1
-    print(json.dumps(report, sort_keys=True, allow_nan=False))
-    return 0
+    if _write_line(sys.stdout, json.dumps(report, sort_keys=True, allow_nan=False)):
+        return status
+    _write_line(sys.stderr, "Event resource error: report-delivery-unconfirmed")
+    return delivery_failure
 
 
 if __name__ == "__main__":

@@ -73,6 +73,8 @@ measures both receive ages at the second processing read. The
 [paired report](engine-transport-pilot.md#four-original-protected-ages-at-the-second-terminal-processing-read--13-december-2026)
 carries elapsed time across two joined jobs and withholds all
 four combined ages on power delivery or a missing guarded read.
+The [controlled full-age experiment](engine-transport-pilot.md#c34-original-clock-evidence-at-the-receiving-boundary--13-december-2026)
+is incomplete. The earlier joined-age report remains in use.
 The [managed protected publication check](engine-transport-pilot.md#require-tls-completion-before-managed-protected-publication--13-december-2026)
 refuses a clock reading before TLS completion while the endpoint
 is still unpublished. The [paired timing observer](engine-transport-pilot.md#p2-receiving-prerequisites-after-protected-publication--13-december-2026)
@@ -199,6 +201,38 @@ fixture completion does not change the product dependency order below.
 [development §7](../docs/plans/development-plan.md#current-v1-continuation)
 for S2.1/S2.2 with W11-W01 and S1.2/S1.4. Continue the clock revision
 and withdrawal supplier through the final Engine check at Core publication.
+The [ordinary attempt controls](engine-transport-pilot.md#c33-enclose-ordinary-transport-observations--13-december-2026)
+cover registration through terminal transfer for series and address rounds.
+The protected successor controls also cover the next read after a discarded
+capture with inverted endpoints.
+The [series close check](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
+extends chronology through teardown and session reuse. The
+[service projection](windows11-integration.md#series-completion-and-worker-health--13-december-2026)
+keeps an operation failure independent of the timer cleanup result.
+The [split reply controls](windows11-integration.md#confirmed-bytes-at-split-reply-retirement--13-december-2026)
+cover the charge at expiry and withdrawal during partial completion.
+The [C36 handoff](engine-transport-pilot.md#c36-continuity-ownership-and-pending-domain-admission--13-december-2026)
+records the separate Domain compiler result and remaining actor and
+channel prerequisites.
+The [AUD20 follow-up](windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
+separates the standalone metadata and historical fixture repairs from
+the incomplete build caller and its private compiler experiment.
+The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
+tracks input and output cleanup failures and the actual process exit
+after report loss.
+The [MSIX staging and controller record](windows11-integration.md#completed-controller-calls-and-cleanup--13-december-2026)
+tracks completed child exits, lost captures, CLI delivery and the
+resulting verification manifest change.
+The [Core verification follow-up](engine-transport-pilot.md#c37-conditioned-history-minimum-and-compiler-evidence--13-december-2026)
+checks the history minimum on refusal and retry and the exact type
+named in the forwarded-result diagnostic.
+The [committed fit projection](s1.2-regression-readiness.md#project-a-committed-fit-to-a-common-instant--13-december-2026)
+evaluates the selected line from its original half-tick midpoint.
+Its [fitted standard error](s1.2-regression-readiness.md#fitted-phase-uncertainty-at-a-common-instant--13-december-2026)
+uses that line's original weights. The [timed agreement fixture](engine-transport-pilot.md#c42-contribution-lifetime-at-selection--13-december-2026)
+retains the original cutoffs across pruning and compares the raw
+phase intervals on one declared chart. S1.3 still owns physical
+uncertainty and live eligibility at selection.
 The [third append](engine-transport-pilot.md#c30-controlled-third-append-and-aud19--13-december-2026)
 used complete timing evidence in a plain loopback experiment.
 Production admission still needs qualified full-span mapping, current strict

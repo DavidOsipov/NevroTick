@@ -7952,8 +7952,8 @@ CONDITIONED_WINDOW_FIXED = {
 # fail even when the submitted log repeats them. Keep case names below as a
 # separate minimum for the selected owners when renewing the full roster.
 CONDITIONED_GROUPED_ROSTERS = {
-    "coverage": (721, "dc2ea96da714812868cb1fe79587176b35e9f868d7a4dbfae5fefc350d445de0"),
-    "baseline": (866, "aa82848ce65c5ac21d85864772cd259a797c0f1fddc03953456a96dff9a37cc9"),
+    "coverage": (729, "e72b8640033cdd3e38e7b3763aa6fb9f793bc1c22818615fab0ee126103f2554"),
+    "baseline": (878, "085c58598fd2469895f51ce9a73591efbd77e1fb909b5a3903deba8476ff34c6"),
 }
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
     "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",
@@ -8036,6 +8036,8 @@ CONDITIONED_FIT_REQUIRED_TESTS = frozenset({
     'conditioned_fit::arithmetic::tests::scalar_hull_and_outward_error_cover_zero_cancellation_and_outside_points',
     'conditioned_fit::arithmetic::tests::scalar_raw_faults_cannot_bypass_mandatory_output_admission',
     'conditioned_fit::conditional_peer_distance_uses_current_precision',
+    'conditioned_fit::conditioned_agreement_keeps_population',
+    'conditioned_fit::conditioned_agreement_uses_raw_anchor',
     'conditioned_fit::conditioned_append_evicts_auxiliary_before_current',
     'conditioned_fit::conditioned_append_preserves_late_failure',
     'conditioned_fit::conditioned_append_preserves_terminal_error',
@@ -8046,6 +8048,12 @@ CONDITIONED_FIT_REQUIRED_TESTS = frozenset({
     'conditioned_fit::conditioned_history_rejects_crossed_inputs',
     'conditioned_fit::conditioned_history_retains_decision_rows',
     'conditioned_fit::conditioned_history_truncates_decision_window',
+    'conditioned_fit::conditioned_projection_encloses_hidden_rate',
+    'conditioned_fit::conditioned_projection_guards_committed_state',
+    'conditioned_fit::conditioned_projection_keeps_exact_anchor',
+    'conditioned_fit::conditioned_projection_orders_rounding',
+    'conditioned_fit::conditioned_receipts_preserve_failed_append',
+    'conditioned_fit::conditioned_receipts_survive_pruning',
     'conditioned_fit::conditioned_residual_scale_encloses_rounded_and_exact_trajectories',
     'conditioned_fit::conditioned_residual_scale_refuses_positive_zero_loss',
     'conditioned_fit::conditioned_residual_scale_uses_original_suffix',
@@ -8097,6 +8105,8 @@ CONDITIONED_FIT_REQUIRED_DOCTESTS = (
     ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedHistory', False, 1),
     ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedHistory', True, 1),
     ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::PreparedConditionedAppend', True, 3),
+    ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedProjection', False, 1),
+    ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedProjection', True, 3),
     ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedFit', True, 4),
     ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedNormalizedEstimate', True, 3),
     ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedPhaseSeconds', True, 3),

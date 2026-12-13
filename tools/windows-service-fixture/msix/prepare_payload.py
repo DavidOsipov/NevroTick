@@ -61,6 +61,7 @@ SDK_SHA256 = {
 }
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT))
+from metadata.pipeline.__main__ import _Parser, _write_line
 from metadata.event_resource_events import verify_event_resources
 from metadata.event_resource_pe import read_resource_dll
 from metadata.pipeline.contract import EventProvider, Metadata, MetadataError
@@ -625,9 +626,18 @@ def stage_payload(
             raise release_failure
 
 
+def deliver_staging_report(report: dict[str, object] | dict[str, str | dict[str, str]]) -> int:
+    """Acknowledge a completed staging operation once, preserving the tree on report loss."""
+    line: str = json.dumps(report, sort_keys=True, allow_nan=False)
+    if _write_line(sys.stdout, line):
+        return 0
+    _write_line(sys.stderr, "Staging completed but report delivery is unconfirmed.")
+    return 4
+
+
 def main() -> None:
     """Build only the private source payload; the Windows packer runs separately."""
-    parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
+    parser: _Parser = _Parser(prog=Path(__file__).name, description=__doc__)
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--receipt-sha256", required=True)
     parser.add_argument("--inert", type=Path, required=True)
@@ -659,7 +669,7 @@ def main() -> None:
     event_inputs: tuple[Path, str, Path, Path] | None = None
     if selected:
         if event_build is None or event_receipt_hash is None or event_generation is None or event_root is None:
-            parser.error("event resource options require --event-resource-build, --event-resource-receipt-sha256, "
+            parser.reject("event resource options require --event-resource-build, --event-resource-receipt-sha256, "
                          "--event-resource-generation, and --event-resource-source-root together")
         event_inputs = (event_build, event_receipt_hash, event_generation, event_root)
     try:
@@ -677,17 +687,22 @@ def main() -> None:
                 _outside_source(protected, args.output)
             payload[EVENT_RESOURCE_FILE] = event_resource_image(*event_inputs, event_source)
         sdk_source = args.sdk_source.absolute() if args.sdk_source is not None else None
+        report: dict[str, str | dict[str, str]]
         report = stage_payload(args.output, payload, sdk_source)
     except PublicationUncertainError as error:
         messages: tuple[str, ...] = (
             "Pack input rename completed. Publication durability, path or cleanup is unconfirmed.",
             *getattr(error, "__notes__", ()),
         )
-        parser.exit(3, "\n".join(messages) + "\n")
+        _write_line(sys.stderr, "\n".join(messages))
+        raise SystemExit(3) from None
     except (OSError, KeyError, TypeError, ValueError, UnicodeError, RecursionError) as error:
         messages = (str(error), *getattr(error, "__notes__", ()))
-        parser.exit(1, "\n".join(messages) + "\n")
-    print(json.dumps(report, sort_keys=True))
+        _write_line(sys.stderr, "\n".join(messages))
+        raise SystemExit(1) from None
+    status: int = deliver_staging_report(report)
+    if status != 0:
+        raise SystemExit(status)
 
 
 if __name__ == "__main__":

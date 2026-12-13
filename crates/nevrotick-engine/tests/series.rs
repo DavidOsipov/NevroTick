@@ -1072,11 +1072,12 @@ fn terminal_case(
     )?;
     let first = facts(&report, 0)?;
     check(
-        report.done_elapsed_ns()
-            > first
-                .processing()
-                .duration_since(report.origin())
-                .as_nanos(),
+        report.checked_done_elapsed_ns() == Some(report.done_elapsed_ns())
+            && report.done_elapsed_ns()
+                > first
+                    .processing()
+                    .duration_since(report.origin())
+                    .as_nanos(),
         "historical processing time was replaced with series completion time",
     )?;
     Ok(())

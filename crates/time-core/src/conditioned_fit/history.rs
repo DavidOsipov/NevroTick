@@ -30,16 +30,22 @@
 //! Refusal preserves committed state. No ambient clock, physical calibration,
 //! source authentication, correction authority, persistence or I/O is implied.
 
-use std::{fmt, ptr};
+use std::{fmt, num::NonZeroU64, ptr};
+use time_domain::{
+    MonotonicDurationNs, MonotonicNs, RationalSecondsError, RationalSign, RoundedRationalSeconds,
+};
 
 use super::{
-    ConditionedPhaseSeconds, ConditionedPhaseStandardError, ConditionedRateRatio,
-    ConditionedRateStandardError, ConditionedSelection, ConditionedSelectionError,
-    ConditionedSelectionStop, ConditionedWeightedSecondsSquared, MAX_ROWS, check_minimum,
+    ArithmeticError, ConditionedFitIssue, ConditionedFitOperation, ConditionedPhaseSeconds,
+    ConditionedPhaseStandardError, ConditionedRateRatio, ConditionedRateStandardError,
+    ConditionedSelection, ConditionedSelectionError, ConditionedSelectionStop,
+    ConditionedWeightedSecondsSquared, Interval, MAX_ROWS, PhaseStatistics, ScalarEnclosure,
+    StagedEstimate, check_minimum, point_add, point_mul, point_sqrt, point_sub,
 };
 use crate::{
     ConditionedBatchOutcome, ConditionedWindowError, DeclaredObservationContext,
-    ExactObservationRow, PreparedConditionedBatch, conditioned_window::reference_ticks,
+    ExactObservationRow, PreparedConditionedBatch,
+    conditioned_window::{REFERENCE_DENOMINATOR, reference_ticks},
     prepare_conditioned_history,
 };
 
@@ -118,8 +124,8 @@ pub struct ConditionedHistoryReport {
     rate: ConditionedRateRatio,
     /// Weighted squared residuals from the fitted rows alone.
     sse: ConditionedWeightedSecondsSquared,
-    /// Standard error of the fitted correction.
-    phase_error: ConditionedPhaseStandardError,
+    /// Intercept error and original geometry before any population pruning.
+    phase_statistics: PhaseStatistics,
     /// Standard error of the fitted rate.
     rate_error: ConditionedRateStandardError,
 }
@@ -155,7 +161,7 @@ impl ConditionedHistoryReport {
             phase,
             rate,
             sse,
-            phase_error,
+            phase_statistics,
             rate_error,
         }: ConditionedSelection<'_, '_> = selection;
         let count: usize = batch.decision_rows().len();
@@ -190,7 +196,7 @@ impl ConditionedHistoryReport {
             phase,
             rate,
             sse,
-            phase_error,
+            phase_statistics,
             rate_error,
         })
     }
@@ -269,7 +275,7 @@ impl ConditionedHistoryReport {
 
     /// Enclosed phase standard error on the terminal geometry.
     pub const fn phase_standard_error(&self) -> ConditionedPhaseStandardError {
-        self.phase_error
+        self.phase_statistics.at_anchor
     }
 
     /// Enclosed rate standard error on the terminal geometry.
@@ -626,7 +632,845 @@ impl PreparedConditionedAppend<'_> {
     }
 }
 
+/// Reason that a committed line could not be evaluated. No operand is exposed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ConditionedProjectionError {
+    /// One or more of the five declarations differ from the original chart.
+    ContextMismatch,
+    /// No committed line exists yet.
+    NoFit,
+    /// The evaluation would run backwards from the exact newest midpoint.
+    BeforeAnchor,
+    /// The exact midpoint separation exceeds the supplied inclusive limit.
+    BeyondHorizon,
+    /// The checked conversion of relative half ticks refused.
+    Elapsed(RationalSecondsError),
+    /// A checked operation on the original line or its enclosure refused.
+    Arithmetic {
+        /// Primitive which refused the calculation.
+        operation: ConditionedFitOperation,
+        /// Fixed numerical diagnosis without the raw arguments.
+        issue: ConditionedFitIssue,
+    },
+    /// The fitted population or its fixed time unit contradicted its contract.
+    Invariant,
+}
+
+impl fmt::Display for ConditionedProjectionError {
+    /// Emit only the bounded diagnostic category and operation.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ContextMismatch => formatter.write_str("projection context changed"),
+            Self::NoFit => formatter.write_str("no committed conditioned line"),
+            Self::BeforeAnchor => formatter.write_str("projection before newest observation"),
+            Self::BeyondHorizon => formatter.write_str("projection exceeds horizon"),
+            Self::Elapsed(_) => formatter.write_str("projection interval conversion failed"),
+            Self::Arithmetic { operation, issue } => {
+                write!(formatter, "projection {operation:?} failed: {issue:?}")
+            }
+            Self::Invariant => formatter.write_str("inconsistent conditioned projection"),
+        }
+    }
+}
+
+impl std::error::Error for ConditionedProjectionError {
+    /// Preserve the original conversion refusal if present.
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Elapsed(error) => Some(error),
+            Self::ContextMismatch
+            | Self::NoFit
+            | Self::BeforeAnchor
+            | Self::BeyondHorizon
+            | Self::Arithmetic { .. }
+            | Self::Invariant => None,
+        }
+    }
+}
+
+/// Evaluation of the selected line, borrowing its original committed anchors.
+///
+/// The phase is the exact newest corrected numerator over
+/// 8,589,934,592,000,000,000 seconds plus the returned relative correction.
+/// Positive means behind. The phase standard error describes the fitted mean
+/// at the requested instant. Its bounds cover arithmetic only. This supplies
+/// no physical error bound, evidence renewal or fresh vote.
+///
+/// ```
+/// use std::num::NonZeroU64;
+/// use time_core::{ConditionedHistory, DeclaredObservationContext, ExactObservationRow};
+/// use time_domain::MonotonicNs;
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let one: NonZeroU64 = NonZeroU64::MIN;
+/// let chart: DeclaredObservationContext = DeclaredObservationContext::new(one, one, one, one, one);
+/// let mut history: ConditionedHistory = ConditionedHistory::new(chart, 3)?;
+/// for index in 1..=3 {
+///     let key: NonZeroU64 = NonZeroU64::new(index).ok_or("zero key")?;
+///     let row: ExactObservationRow = ExactObservationRow::new(chart, key, index, false, 19, 1.0)?;
+///     history.prepare_append(row, 1.0)?.commit();
+/// }
+/// let at: MonotonicNs = MonotonicNs::new(4);
+/// let value: time_core::ConditionedProjection<'_> =
+///     history.project(chart, at, at.duration_since(MonotonicNs::new(3))?)?;
+/// assert_eq!(value.newest_row().corrected_phase_numerator(), 19);
+/// assert_eq!(value.phase_correction_seconds().value().to_bits(), 0);
+/// assert_eq!(value.phase_standard_error().value().to_bits(), 0);
+/// # Ok(()) }
+/// ```
+///
+/// ```compile_fail,E0616
+/// use time_core::ConditionedProjection;
+/// fn retime(value: &mut ConditionedProjection<'_>) {
+///     value.at = time_domain::MonotonicNs::new(0);
+/// }
+/// ```
+///
+/// ```compile_fail,E0308
+/// use time_core::ConditionedHistory;
+/// use time_domain::{ActiveAwakeNs, MonotonicDurationNs};
+/// fn wrong_clock(history: &ConditionedHistory, limit: MonotonicDurationNs) {
+///     let _ = history.project(history.context(), ActiveAwakeNs::new(1), limit);
+/// }
+/// ```
+///
+/// ```compile_fail,E0502
+/// use time_core::{ConditionedHistory, ExactObservationRow};
+/// use time_domain::{MonotonicNs, MonotonicDurationNs};
+/// fn replace(history: &mut ConditionedHistory, row: ExactObservationRow,
+///            at: MonotonicNs, limit: MonotonicDurationNs) -> Result<(), Box<dyn std::error::Error>> {
+///     let view: time_core::ConditionedProjection<'_> = history.project(history.context(), at, limit)?;
+///     history.prepare_append(row, 1.0)?.commit();
+///     println!("{:?}", view.newest_row());
+///     Ok(())
+/// }
+/// ```
+pub struct ConditionedProjection<'history> {
+    /// Original exact anchor, including half ticks and the unrounded phase.
+    newest: &'history ExactObservationRow,
+    /// Selected statistics before extrapolation on this same population.
+    report: &'history ConditionedHistoryReport,
+    /// Common coordinate within the caller-declared chart.
+    at: MonotonicNs,
+    /// Exact nonnegative separation and conversion error.
+    elapsed: RoundedRationalSeconds,
+    /// Relative seconds including the original intercept.
+    correction: ConditionedPhaseSeconds,
+    /// Fitted mean standard error at the same instant, in seconds.
+    phase_error: ConditionedPhaseStandardError,
+}
+
+impl fmt::Debug for ConditionedProjection<'_> {
+    /// Redact all observations, labels, times and results.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("ConditionedProjection { .. }")
+    }
+}
+
+impl<'history> ConditionedProjection<'history> {
+    /// Borrow the original anchor without rounding the absolute phase.
+    #[must_use]
+    pub const fn newest_row(&self) -> &'history ExactObservationRow {
+        self.newest
+    }
+
+    /// Borrow the original statistics at their original reference.
+    #[must_use]
+    pub const fn report(&self) -> &'history ConditionedHistoryReport {
+        self.report
+    }
+
+    /// Return the supplied evaluation instant in the declared chart.
+    #[must_use]
+    pub const fn projected_at(&self) -> MonotonicNs {
+        self.at
+    }
+
+    /// Return the exact interval from the newest midpoint and its rounded seconds.
+    #[must_use]
+    pub const fn elapsed(&self) -> RoundedRationalSeconds {
+        self.elapsed
+    }
+
+    /// Return the correction to add to the separate exact anchor at this instant.
+    #[must_use]
+    pub const fn phase_correction_seconds(&self) -> ConditionedPhaseSeconds {
+        self.correction
+    }
+
+    /// Return the standard error of the fitted mean at the requested instant.
+    /// This excludes the noise of a new observation and any physical clock aging.
+    pub const fn phase_standard_error(&self) -> ConditionedPhaseStandardError {
+        self.phase_error
+    }
+}
+
+/// Attribute the first failed projection operation without retaining operands.
+/// # Errors
+/// Propagate the typed arithmetic issue without altering the committed report.
+fn projection_step<T>(
+    operation: ConditionedFitOperation,
+    result: Result<T, ArithmeticError>,
+) -> Result<T, ConditionedProjectionError> {
+    result.map_err(
+        |cause: ArithmeticError| ConditionedProjectionError::Arithmetic {
+            operation,
+            issue: super::arithmetic_issue(cause),
+        },
+    )
+}
+
+impl ConditionedHistoryReport {
+    /// Evaluate a + b * t relative to the same exact newest phase. Keep the
+    /// operation order and propagate both coefficient hulls even for rounded zero.
+    /// # Errors
+    /// Refuse the first failed point, interval or publication operation.
+    fn projected_line(
+        &self,
+        elapsed: RoundedRationalSeconds,
+    ) -> Result<(ConditionedPhaseSeconds, ConditionedPhaseStandardError), ConditionedProjectionError>
+    {
+        use ConditionedFitOperation::{Add, Multiply, Publish, Seed};
+        let intercept: ConditionedPhaseSeconds = self.phase_correction_seconds();
+        if elapsed.numerator_magnitude() == 0 {
+            return Ok((intercept, self.phase_standard_error()));
+        }
+        let rate: ConditionedRateRatio = self.frequency_ratio();
+        let drift: f64 = projection_step(Multiply, point_mul(rate.value(), elapsed.seconds()))?;
+        let point: f64 = projection_step(Add, point_add(intercept.value(), drift))?;
+        let span: Interval = projection_step(
+            Seed,
+            Interval::from_error(elapsed.seconds(), elapsed.absolute_roundoff_seconds()),
+        )?;
+        let slope: Interval = projection_step(Seed, rate.enclosed.hull())?;
+        let change: Interval = projection_step(Multiply, slope.mul(span))?;
+        let offset: Interval = projection_step(Seed, intercept.enclosed.hull())?;
+        let target: Interval = projection_step(Add, offset.add(change))?;
+        let enclosed: ScalarEnclosure =
+            projection_step(Publish, ScalarEnclosure::new(point, target))?;
+        let error: ConditionedPhaseStandardError = self.projected_error(StagedEstimate {
+            point: elapsed.seconds(),
+            target: span,
+        })?;
+        Ok((ConditionedPhaseSeconds { enclosed }, error))
+    }
+
+    /// Evaluate the fitted mean's variance about the original weighted center.
+    /// The signed separation preserves the intercept and rate covariance.
+    /// Use the same elapsed point and conversion interval as the correction.
+    /// # Errors
+    /// Reject the first arithmetic or enclosure failure before exposing either
+    /// result. Even a zero rate-error point can have a nonzero upper bound.
+    fn projected_error(
+        &self,
+        elapsed: StagedEstimate,
+    ) -> Result<ConditionedPhaseStandardError, ConditionedProjectionError> {
+        use ConditionedFitOperation::{Add, Multiply, Publish, Seed, Square, SquareRoot, Subtract};
+
+        let mean: ScalarEnclosure = self.phase_statistics.mean_time;
+        let base: StagedEstimate = self.phase_statistics.mean_variance;
+        let rate: ConditionedRateStandardError = self.rate_standard_error();
+        let dt: f64 = projection_step(Subtract, point_sub(elapsed.point, mean.value()))?;
+        let growth: f64 = projection_step(Multiply, point_mul(dt, rate.value()))?;
+        let square: f64 = projection_step(Multiply, point_mul(growth, growth))?;
+        let variance: f64 = projection_step(Add, point_add(base.point, square))?;
+        let point: f64 = projection_step(SquareRoot, point_sqrt(variance))?;
+
+        let center: Interval = projection_step(Seed, mean.hull())?;
+        let separation: Interval = projection_step(Subtract, elapsed.target.sub(center))?;
+        let slope: Interval = projection_step(Seed, rate.enclosed.hull())?;
+        let product: Interval = projection_step(Multiply, separation.mul(slope))?;
+        let squared: Interval = projection_step(Square, product.square())?;
+        let total: Interval = projection_step(Add, base.target.add(squared))?;
+        let target: Interval = projection_step(SquareRoot, total.sqrt())?;
+        let enclosed: ScalarEnclosure =
+            projection_step(Publish, ScalarEnclosure::new(point, target))?;
+        Ok(ConditionedPhaseStandardError { enclosed })
+    }
+}
+
+impl ConditionedHistory {
+    /// Evaluate this committed fit and its phase standard error together at a
+    /// whole nanosecond. The caller supplies a compatible origin, declarations
+    /// and inclusive extrapolation limit. These do not establish live authority.
+    /// No refit, mutation, ambient reading, freshness change or clock effect.
+    /// # Errors
+    /// Refuse a context mismatch before warmup, then a reversed or excessive
+    /// interval before conversion. Preserve arithmetic and conversion failures.
+    pub fn project(
+        &self,
+        context: DeclaredObservationContext,
+        at: MonotonicNs,
+        horizon: MonotonicDurationNs,
+    ) -> Result<ConditionedProjection<'_>, ConditionedProjectionError> {
+        if context != self.context {
+            return Err(ConditionedProjectionError::ContextMismatch);
+        }
+        let report: &ConditionedHistoryReport =
+            self.report().ok_or(ConditionedProjectionError::NoFit)?;
+        let newest: &ExactObservationRow = self
+            .newest_row()
+            .ok_or(ConditionedProjectionError::Invariant)?;
+        // Both doubled u64 coordinates and the half-tick anchor fit in 65 bits.
+        let ticks: u128 = (u128::from(at.nanoseconds()) * 2)
+            .checked_sub(reference_ticks(newest))
+            .ok_or(ConditionedProjectionError::BeforeAnchor)?;
+        if ticks > u128::from(horizon.nanoseconds()) * 2 {
+            return Err(ConditionedProjectionError::BeyondHorizon);
+        }
+        let denominator: NonZeroU64 =
+            NonZeroU64::new(REFERENCE_DENOMINATOR).ok_or(ConditionedProjectionError::Invariant)?;
+        let elapsed: RoundedRationalSeconds =
+            RoundedRationalSeconds::new(RationalSign::Positive, ticks, denominator)
+                .map_err(ConditionedProjectionError::Elapsed)?;
+        let (correction, phase_error): (ConditionedPhaseSeconds, ConditionedPhaseStandardError) =
+            report.projected_line(elapsed)?;
+        Ok(ConditionedProjection {
+            newest,
+            report,
+            at,
+            elapsed,
+            correction,
+            phase_error,
+        })
+    }
+}
+
 /// Observe inactive slots on the committed owner after actual suffix selection.
 #[cfg(test)]
 #[path = "../../tests/private/conditioned_history.rs"]
 mod tests;
+
+/// Same-owner timing and agreement on a declared synthetic chart.
+///
+/// A contributor to the suffix search can disappear from numerical storage
+/// during commit. Keep its original timing until the next successful search.
+/// All times, source labels and terms are fixture assertions. They establish
+/// no operator independence, actual receipt authenticity, physical accuracy,
+/// clock continuity or permission to act.
+pub(crate) mod agreement {
+    use std::{fmt, num::NonZeroU64};
+    use time_domain::{MonotonicDurationNs, MonotonicNs, RationalSign, RoundedRationalSeconds};
+
+    use super::{
+        ConditionedFitOperation, ConditionedHistory, ConditionedHistoryError,
+        ConditionedProjection, ConditionedProjectionError, DeclaredObservationContext,
+        ExactObservationRow, Interval, MAX_ROWS, PreparedConditionedAppend, projection_step,
+        reference_ticks,
+    };
+    use crate::{
+        BatchError, ConfiguredQuorum, FixtureBatch, FixtureEnclosureError, FixtureInterval,
+        FixtureMinimum, FixtureProjectionTerms, FixtureSelection, QuorumError, QuorumThreshold,
+        SelectionError, conditioned_window::PHASE_DENOMINATOR,
+        projection_enclosure::enclose_labeled_scalars, select_fixture,
+    };
+
+    /// Refusal at the first failed numerical, timing or population boundary.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum FixtureConditionedError {
+        /// The numerical owner refused construction or the proposed observation.
+        History(ConditionedHistoryError),
+        /// A receive preceded its midpoint or the preceding receive, or admission regressed.
+        Chronology,
+        /// The original inclusive validity end of an input was exceeded.
+        Expired,
+        /// The caller's expected observation is absent or differs from the actual newest row.
+        Anchor,
+        /// The context, projection time, horizon or arithmetic was refused.
+        Projection(ConditionedProjectionError),
+        /// The unsigned fractional Q33 remainder could not be converted.
+        Conversion(time_domain::RationalSecondsError),
+        /// The signed Q33 geometry cannot be represented.
+        Enclosure(FixtureEnclosureError),
+        /// The saved quorum cannot be applied to the declared population.
+        Quorum(QuorumError),
+        /// A different configuration, mapping, clock or instant was supplied.
+        Chart,
+        /// The complete batch failed admission, including repeated group labels.
+        Batch(BatchError),
+        /// The original maximum-depth evaluator refused the batch.
+        Selection(SelectionError),
+        /// An internal exact row or range relationship was inconsistent.
+        Invariant,
+    }
+
+    impl fmt::Display for FixtureConditionedError {
+        /// Only fixed codes, bounded indices and declared causes reach diagnostics.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            write!(out, "conditioned fixture: {self:?}")
+        }
+    }
+
+    impl std::error::Error for FixtureConditionedError {
+        /// Retain the original owner of each nested failure.
+        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+            match self {
+                Self::History(cause) => Some(cause),
+                Self::Projection(cause) => Some(cause),
+                Self::Conversion(cause) => Some(cause),
+                Self::Enclosure(cause) => Some(cause),
+                Self::Quorum(cause) => Some(cause),
+                Self::Batch(cause) => Some(cause),
+                Self::Selection(cause) => Some(cause),
+                Self::Chronology | Self::Expired | Self::Anchor | Self::Chart | Self::Invariant => {
+                    None
+                }
+            }
+        }
+    }
+
+    /// Original contributor identity and declared lifetime on its source's chart.
+    #[derive(Clone, Copy)]
+    pub struct FixtureContributor {
+        /// Key copied from this operation's actual row.
+        key: NonZeroU64,
+        /// Trailing receive instant, distinct from the exchange midpoint.
+        received: MonotonicNs,
+        /// Last permitted evaluation, fixed on admission.
+        through: MonotonicNs,
+    }
+
+    impl fmt::Debug for FixtureContributor {
+        /// Keep capture times and labels private.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("FixtureContributor { .. }")
+        }
+    }
+
+    impl FixtureContributor {
+        /// Return the original observation label within the source.
+        #[must_use]
+        pub const fn key(self) -> NonZeroU64 {
+            self.key
+        }
+
+        /// Return the declared trailing receive, unchanged by projection.
+        #[must_use]
+        pub const fn received_at(self) -> MonotonicNs {
+            self.received
+        }
+
+        /// Return the original inclusive validity end.
+        #[must_use]
+        pub const fn valid_through(self) -> MonotonicNs {
+            self.through
+        }
+    }
+
+    /// Timing for the entire most recent successful numerical input.
+    struct InputTimes {
+        /// Occupied prefix includes contributors removed by this commit.
+        stamps: [FixtureContributor; MAX_ROWS],
+        /// Input length before the suffix search discarded any rows.
+        len: usize,
+        /// Last successful admission, including during warmup.
+        admitted: MonotonicNs,
+        /// Checked raw geometry terms from the newest append.
+        terms: FixtureProjectionTerms,
+    }
+
+    impl InputTimes {
+        /// Stage original timings aligned to the numerical owner's exact inputs.
+        /// # Errors
+        /// Refuse impossible suffix lengths, crossed keys or a stale input.
+        fn prepare(
+            prior: Option<&Self>,
+            append: &PreparedConditionedAppend<'_>,
+            incoming: FixtureContributor,
+            admitted: MonotonicNs,
+            terms: FixtureProjectionTerms,
+        ) -> Result<Self, FixtureConditionedError> {
+            let (newest, kept): (&ExactObservationRow, &[ExactObservationRow]) = append
+                .input_rows()
+                .split_last()
+                .ok_or(FixtureConditionedError::Invariant)?;
+            if newest.observation_key() != incoming.key {
+                return Err(FixtureConditionedError::Invariant);
+            }
+            let mut stamps: [FixtureContributor; MAX_ROWS] = [incoming; MAX_ROWS];
+            if let Some(old) = prior {
+                // Numerical preparation keeps a contiguous suffix after the prior
+                // pruning and at most one capacity eviction. Neither renews age.
+                let first: usize = old
+                    .len
+                    .checked_sub(kept.len())
+                    .ok_or(FixtureConditionedError::Invariant)?;
+                let original: &[FixtureContributor] = &old.stamps[first..old.len];
+                if kept
+                    .iter()
+                    .zip(original)
+                    .any(|(row, stamp)| row.observation_key() != stamp.key)
+                {
+                    return Err(FixtureConditionedError::Invariant);
+                }
+                stamps[..kept.len()].copy_from_slice(original);
+            } else if !kept.is_empty() {
+                return Err(FixtureConditionedError::Invariant);
+            }
+            let next: Self = Self {
+                stamps,
+                len: append.input_rows().len(),
+                admitted,
+                terms,
+            };
+            next.check_at(admitted)?;
+            Ok(next)
+        }
+
+        /// Verify all original cutoffs without changing any reading or history.
+        /// # Errors
+        /// Reject a pre-admission instant or any expired contributor.
+        fn check_at(&self, at: MonotonicNs) -> Result<(), FixtureConditionedError> {
+            if at < self.admitted {
+                return Err(FixtureConditionedError::Chronology);
+            }
+            if self.stamps[..self.len]
+                .iter()
+                .any(|stamp: &FixtureContributor| at > stamp.through)
+            {
+                return Err(FixtureConditionedError::Expired);
+            }
+            Ok(())
+        }
+    }
+
+    /// Bounded mathematical source retaining the original timing of each donor.
+    /// Read-only evaluation cannot refresh observations or establish live eligibility.
+    pub struct FixtureConditionedSource {
+        /// The only numerical owner. Mutation must go through the paired append.
+        history: ConditionedHistory,
+        /// Empty exactly until the first successful append.
+        times: Option<InputTimes>,
+    }
+
+    impl fmt::Debug for FixtureConditionedSource {
+        /// Redact original labels, values and timing.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("FixtureConditionedSource { .. }")
+        }
+    }
+
+    impl FixtureConditionedSource {
+        /// Create an empty source for one immutable declared observation context.
+        /// # Errors
+        /// Preserve an unsupported numerical history minimum.
+        pub fn new(
+            context: DeclaredObservationContext,
+            minimum: usize,
+        ) -> Result<Self, FixtureConditionedError> {
+            let history: ConditionedHistory = ConditionedHistory::new(context, minimum)
+                .map_err(FixtureConditionedError::History)?;
+            Ok(Self {
+                history,
+                times: None,
+            })
+        }
+
+        /// Inspect the committed numerical owner without mutable access to it.
+        #[must_use]
+        pub const fn history(&self) -> &ConditionedHistory {
+            &self.history
+        }
+
+        /// Admit a chronological row, its timing and raw-anchor distance terms.
+        /// The caller declares the trailing receive, inclusive expiry and the
+        /// instant of admission. Already received rows may be processed together.
+        /// # Errors
+        /// Reject reversed time, invalid history or any expired input before
+        /// replacing either owner. No clock read, callback or other effect.
+        pub fn append(
+            &mut self,
+            row: ExactObservationRow,
+            precision: f64,
+            received: MonotonicNs,
+            through: MonotonicNs,
+            admitted: MonotonicNs,
+            terms: FixtureProjectionTerms,
+        ) -> Result<(), FixtureConditionedError> {
+            if u128::from(received.nanoseconds()) * 2 < reference_ticks(&row)
+                || admitted < received
+                || self.times.as_ref().is_some_and(|old: &InputTimes| {
+                    admitted < old.admitted || received < old.stamps[old.len - 1].received
+                })
+            {
+                return Err(FixtureConditionedError::Chronology);
+            }
+            let incoming: FixtureContributor = FixtureContributor {
+                key: row.observation_key(),
+                received,
+                through,
+            };
+            let prepared: PreparedConditionedAppend<'_> = self
+                .history
+                .prepare_append(row, precision)
+                .map_err(FixtureConditionedError::History)?;
+            let times: InputTimes =
+                InputTimes::prepare(self.times.as_ref(), &prepared, incoming, admitted, terms)?;
+            prepared.commit();
+            self.times = Some(times);
+            Ok(())
+        }
+
+        /// Evaluate the explicitly expected newest observation and its fitted line.
+        /// This is an as-of query. The supplied horizon bounds extrapolation only.
+        /// # Errors
+        /// Reject an absent or substituted anchor, invalid timing or failed
+        /// numerical projection or enclosure. The source stays unchanged.
+        pub fn project_latest(
+            &self,
+            expected: &ExactObservationRow,
+            at: MonotonicNs,
+            horizon: MonotonicDurationNs,
+        ) -> Result<FixtureConditionedView<'_>, FixtureConditionedError> {
+            let row: &ExactObservationRow = self
+                .history
+                .newest_row()
+                .ok_or(FixtureConditionedError::Anchor)?;
+            if row.context() != expected.context()
+                || row.observation_key() != expected.observation_key()
+                || reference_ticks(row) != reference_ticks(expected)
+                || row.corrected_phase_numerator() != expected.corrected_phase_numerator()
+                || row.peer_distance_seconds().to_bits()
+                    != expected.peer_distance_seconds().to_bits()
+            {
+                return Err(FixtureConditionedError::Anchor);
+            }
+            let times: &InputTimes = self
+                .times
+                .as_ref()
+                .ok_or(FixtureConditionedError::Invariant)?;
+            times.check_at(at)?;
+            let fit: ConditionedProjection<'_> = self
+                .history
+                .project(expected.context(), at, horizon)
+                .map_err(FixtureConditionedError::Projection)?;
+            let interval: FixtureInterval = raw_interval(&fit, times.terms)?;
+            Ok(FixtureConditionedView {
+                fit,
+                times,
+                interval,
+            })
+        }
+    }
+
+    /// One source at one supplied instant. The fitted line and the raw-anchor
+    /// interval are distinct. Neither grants permission to adjust a clock.
+    pub struct FixtureConditionedView<'source> {
+        /// Projection on the exact committed population.
+        fit: ConditionedProjection<'source>,
+        /// Original timing of every input to the last suffix search.
+        times: &'source InputTimes,
+        /// Inclusive signed Q33 outer enclosure for agreement.
+        interval: FixtureInterval,
+    }
+
+    impl fmt::Debug for FixtureConditionedView<'_> {
+        /// Omit labels, coordinates and estimates.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("FixtureConditionedView { .. }")
+        }
+    }
+
+    impl<'source> FixtureConditionedView<'source> {
+        /// Inspect the fitted estimate without substituting it for raw geometry.
+        #[must_use]
+        pub const fn fit(&self) -> &ConditionedProjection<'source> {
+            &self.fit
+        }
+
+        /// Inspect all original timing records in numerical input order.
+        #[must_use]
+        pub fn contributors(&self) -> &[FixtureContributor] {
+            &self.times.stamps[..self.times.len]
+        }
+
+        /// Read the instant of the last successful admission.
+        #[must_use]
+        pub const fn admitted_at(&self) -> MonotonicNs {
+            self.times.admitted
+        }
+
+        /// Read the raw-anchor terms admitted with the newest row.
+        #[must_use]
+        pub const fn terms(&self) -> FixtureProjectionTerms {
+            self.times.terms
+        }
+
+        /// Inspect the exact interval passed to the batch owner.
+        #[must_use]
+        pub const fn interval(&self) -> &FixtureInterval {
+            &self.interval
+        }
+    }
+
+    /// Enclose the fractional anchor plus drift, and the declared distance.
+    /// The large integral Q33 shift is handled separately with integer arithmetic.
+    /// # Errors
+    /// Preserve the first failed arithmetic operation, publishing no interval.
+    fn geometry(
+        fit: &ConditionedProjection<'_>,
+        fractional: RoundedRationalSeconds,
+        terms: FixtureProjectionTerms,
+    ) -> Result<(Interval, Interval), ConditionedProjectionError> {
+        use ConditionedFitOperation::{Add, Multiply, Seed};
+        let fraction: Interval = projection_step(
+            Seed,
+            Interval::from_error(fractional.seconds(), fractional.absolute_roundoff_seconds()),
+        )?;
+        let elapsed: RoundedRationalSeconds = fit.elapsed();
+        let age: Interval = projection_step(
+            Seed,
+            Interval::from_error(elapsed.seconds(), elapsed.absolute_roundoff_seconds()),
+        )?;
+        let rate: Interval = projection_step(Seed, fit.report().frequency_ratio().enclosed.hull())?;
+        let drift: Interval = projection_step(Multiply, age.mul(rate))?;
+        let center: Interval = projection_step(Add, fraction.add(drift))?;
+        let delay: Interval = projection_step(Seed, Interval::exact(terms.half_delay_seconds()))?;
+        let dispersion: Interval =
+            projection_step(Seed, Interval::exact(terms.dispersion_seconds()))?;
+        let skew: Interval =
+            projection_step(Seed, Interval::exact(terms.skew_seconds_per_second()))?;
+        let initial: Interval = projection_step(Add, delay.add(dispersion))?;
+        let growth: Interval = projection_step(Multiply, age.mul(skew))?;
+        let distance: Interval = projection_step(Add, initial.add(growth))?;
+        Ok((center, distance))
+    }
+
+    /// Restore the signed integral shift after outward rounding on the lattice.
+    /// # Errors
+    /// Refuse overflow without clipping a bound or publishing a partial result.
+    fn shifted(whole: i128, endpoint: i64) -> Result<i64, FixtureConditionedError> {
+        whole
+            .checked_add(i128::from(endpoint))
+            .and_then(|value: i128| i64::try_from(value).ok())
+            .ok_or(FixtureConditionedError::Enclosure(
+                FixtureEnclosureError::Unrepresentable,
+            ))
+    }
+
+    /// Enclose the raw newest observation at the projected instant. One Q33
+    /// tick equals exactly one billion units of the corrected phase numerator.
+    /// # Errors
+    /// Refuse invalid conversion, range or arithmetic, including a residual
+    /// interval outside the signed lattice even if translation could rescue it.
+    fn raw_interval(
+        fit: &ConditionedProjection<'_>,
+        terms: FixtureProjectionTerms,
+    ) -> Result<FixtureInterval, FixtureConditionedError> {
+        const UNITS: i128 = 1_000_000_000;
+        let row: &ExactObservationRow = fit.newest_row();
+        let label: u64 = row.context().logical_source().get();
+        let whole: i128 = row.corrected_phase_numerator().div_euclid(UNITS);
+        let remainder: u128 = row
+            .corrected_phase_numerator()
+            .rem_euclid(UNITS)
+            .unsigned_abs();
+        let denominator: NonZeroU64 =
+            NonZeroU64::new(PHASE_DENOMINATOR).ok_or(FixtureConditionedError::Invariant)?;
+        let fractional: RoundedRationalSeconds =
+            RoundedRationalSeconds::new(RationalSign::Positive, remainder, denominator)
+                .map_err(FixtureConditionedError::Conversion)?;
+        let (center, distance): (Interval, Interval) =
+            geometry(fit, fractional, terms).map_err(FixtureConditionedError::Projection)?;
+        let (low, ..) = enclose_labeled_scalars(label, center.lower(), distance.upper())
+            .map_err(FixtureConditionedError::Enclosure)?;
+        let (high, ..) = enclose_labeled_scalars(label, center.upper(), distance.upper())
+            .map_err(FixtureConditionedError::Enclosure)?;
+        FixtureInterval::new(
+            label,
+            shifted(whole, low.lower())?,
+            shifted(whole, high.upper())?,
+        )
+        .map_err(|source| {
+            FixtureConditionedError::Enclosure(FixtureEnclosureError::Interval { source })
+        })
+    }
+
+    /// Evidence of a completed comparison, including dissent and ambiguity.
+    /// Only a unique witnessed outcome identifies a numerical agreement.
+    #[must_use]
+    pub struct FixtureConditionedAgreement<'views, 'source> {
+        /// Complete caller-declared population before considering values.
+        views: &'views [FixtureConditionedView<'source>],
+        /// Saved minimum, declared working count and effective threshold.
+        threshold: QuorumThreshold,
+        /// Outcome over the original ordered population.
+        selection: FixtureSelection,
+    }
+
+    impl fmt::Debug for FixtureConditionedAgreement<'_, '_> {
+        /// Omit the population, observations and numerical results.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("FixtureConditionedAgreement { .. }")
+        }
+    }
+
+    impl<'views, 'source> FixtureConditionedAgreement<'views, 'source> {
+        /// Inspect the unchanged ordered inputs, including dissenters.
+        #[must_use]
+        pub const fn views(&self) -> &'views [FixtureConditionedView<'source>] {
+            self.views
+        }
+
+        /// Read the quorum result before considering any disagreement.
+        #[must_use]
+        pub const fn threshold(&self) -> &QuorumThreshold {
+            &self.threshold
+        }
+
+        /// Inspect the selection and any unique numerical witness.
+        #[must_use]
+        pub const fn selection(&self) -> &FixtureSelection {
+            &self.selection
+        }
+    }
+
+    /// Compare all declared working groups at the same instant. Each logical
+    /// source denotes one fixture group. Association generations are local to
+    /// each source. The caller owns completeness and the choice of saved quorum.
+    /// This pure operation cannot validate live membership or independence.
+    /// # Errors
+    /// Reject an unsupported count, quorum, duplicate label, mixed chart,
+    /// timing or selection failure. Do not remove dissenters or retry a subset.
+    pub fn compare_conditioned<'views, 'source>(
+        views: &'views [FixtureConditionedView<'source>],
+        at: MonotonicNs,
+        quorum: ConfiguredQuorum,
+    ) -> Result<FixtureConditionedAgreement<'views, 'source>, FixtureConditionedError> {
+        const CAPACITY: usize = 16;
+        if views.len() > CAPACITY {
+            return Err(FixtureConditionedError::Batch(BatchError::CapacityExceeded));
+        }
+        let working: u8 =
+            u8::try_from(views.len()).map_err(|_| FixtureConditionedError::Invariant)?;
+        let threshold: QuorumThreshold = quorum
+            .threshold_for_count(Some(working))
+            .map_err(FixtureConditionedError::Quorum)?;
+        let first: &FixtureConditionedView<'_> =
+            views.first().ok_or(FixtureConditionedError::Invariant)?;
+        let chart: DeclaredObservationContext = first.fit.newest_row().context();
+        let mut intervals: [FixtureInterval; CAPACITY] = [first.interval; CAPACITY];
+        for (slot, view) in intervals.iter_mut().zip(views) {
+            let context: DeclaredObservationContext = view.fit.newest_row().context();
+            if view.fit.projected_at() != at
+                || chart.configuration_generation() != context.configuration_generation()
+                || chart.mapping_generation() != context.mapping_generation()
+                || chart.clock_generation() != context.clock_generation()
+            {
+                return Err(FixtureConditionedError::Chart);
+            }
+            view.times.check_at(at)?;
+            *slot = view.interval;
+        }
+        let batch: FixtureBatch =
+            FixtureBatch::new(&intervals[..views.len()]).map_err(FixtureConditionedError::Batch)?;
+        let minimum: FixtureMinimum = FixtureMinimum::new(usize::from(quorum.value()))
+            .map_err(|_| FixtureConditionedError::Invariant)?;
+        let selection: FixtureSelection =
+            select_fixture(&batch, minimum).map_err(FixtureConditionedError::Selection)?;
+        Ok(FixtureConditionedAgreement {
+            views,
+            threshold,
+            selection,
+        })
+    }
+}

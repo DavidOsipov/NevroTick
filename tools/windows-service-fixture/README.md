@@ -93,6 +93,24 @@ the concatenated `name<TAB>decimal-length<TAB>sha256<LF>` rows. The package
 carrier digest stays separate. Keep the independent payload pin from the
 approved final inner files, including any signatures added before packing.
 
+### Confirm a private staging result
+
+For [pack inputs](msix/prepare_payload.py), the [ArtworkLab payload](msix/prepare_artwork_payload.py)
+and [MakePRI inputs](msix/prepare_artwork_pri.py), require both exit 0
+and a complete report. Check the original pins and staged inventory
+before using the output. A refused operation exits 1 and invalid
+arguments exit 2. A failed diagnostic write preserves those exits.
+After a rename, exit 3 means durability, pathname or cleanup remains
+unconfirmed. Exit 4 means staging was acknowledged but delivery of
+the report failed.
+
+On exit 3 or 4, a partial report or an unexpected stop, preserve the
+directory and original evidence. Reconcile the files and hashes
+independently. Keep a lost acknowledgement recorded even if the
+visible files match. Do not automatically repeat staging, delete
+the tree or use it for packaging. Use a fresh path for any later
+authorized retry.
+
 ### Read the combined unsigned ArtworkLab archive
 
 For a future admitted fresh offline PRI run, stage the fixed input tree using the verified
@@ -155,7 +173,16 @@ python3 -I -B tools/windows-sandbox/artwork_pri_controller.py \
 The prepared sequence requests offline networking and a 3072 MB guest, binds and
 bookends every staged input, requests a guest PowerShell policy/parser
 preflight before running the payload, and retains bounded raw host streams
-for completed CLI calls. On timeout or output overflow, only the typed cause
+for completed CLI calls. When local cleanup fails after a child exits,
+the call record still carries the exit and the two stream hashes.
+A nonzero exit stays the primary failure with a separate cleanup warning.
+A short or failed raw write marks that call with
+`capture_failure: control-capture-unconfirmed` in the incomplete host
+report. Its hashes describe captured bytes. Check the actual files
+before relying on them, including for older reports without this field.
+Each later cleanup call has a separate ordinal.
+A zero exit with failed cleanup cannot authorize dispatch, confirm
+retirement or publish an export. On timeout or output overflow, only the typed cause
 may survive; bounded partial stream prefixes are not yet retained. The
 planned CLI window is 240 seconds, with a bounded owned-stop attempt after
 a host filesystem bookend overruns it. Host filesystem calls lack a hard

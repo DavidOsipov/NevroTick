@@ -817,6 +817,98 @@ class ControllerTests(unittest.TestCase):
         self.assertFalse(self.export.exists())
         self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
 
+    def assert_completed_version(
+        self, exit_code: int, *, fail_close: bool, failure: str | None, fail_capture: bool = False,
+    ) -> None:
+        """Observe one local child through run, with only subsequent guest calls simulated."""
+        fake: FakeCli = FakeCli(self.output)
+        stdout: bytes = b"Windows Sandbox 0.8.114.0\r\n"
+        stderr: bytes = b"fixture-stderr\x00\xff"
+        script: str = (
+            "import sys; sys.stdout.buffer.write(b'Windows Sandbox 0.8.114.0\\r\\n'); "
+            "sys.stderr.buffer.write(b'fixture-stderr\\x00\\xff'); sys.exit(int(sys.argv[1]))"
+        )
+        actual_close: Callable[[selectors.BaseSelector], None] = selectors.DefaultSelector.close
+        closes: int = 0
+
+        def close_selector(selector: selectors.BaseSelector) -> None:
+            """Release the real selector once before simulating a lost acknowledgement."""
+            nonlocal closes
+            actual_close(selector)
+            closes += 1
+            if fail_close:
+                raise OSError("private-selector-close-detail")
+
+        def invoke(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+            """Pass the completed local version call directly to the host, including failures."""
+            if args != ("--version",):
+                return fake(cli, args, timeout)
+            with patch.object(selectors.DefaultSelector, "close", close_selector):
+                return host.native(
+                    Path(sys.executable), ("-I", "-B", "-c", script, str(exit_code)), timeout,
+                )
+
+        if fail_capture:
+            (self.receipt / "00.stdout.raw").mkdir()
+        report: host.HostReport = self.run_fake(invoke)
+        self.assertEqual(closes, 1)
+        self.assertNotIn("private-selector-close-detail", json.dumps(report))
+        self.assertEqual(report["failure"], failure)
+        if failure is None:
+            self.assertEqual(report["status"], "native-dispatch-observed")
+            self.assertTrue(self.export.is_dir())
+        else:
+            self.assertEqual(report["status"], "incomplete")
+            self.assertEqual(fake.calls, [])
+            self.assertFalse(self.export.exists())
+            self.assertEqual(len(report["calls"]), 1)
+        expected: dict[str, object] = {
+            "args": ["--version"], "exit_code": exit_code,
+            "stdout_sha256": sha256(stdout).hexdigest(), "stderr_sha256": sha256(stderr).hexdigest(),
+        }
+        if fail_capture:
+            expected["capture_failure"] = "control-capture-unconfirmed"
+            self.assertTrue((self.receipt / "00.stdout.raw").is_dir())
+        else:
+            self.assertEqual((self.receipt / "00.stdout.raw").read_bytes(), stdout)
+        self.assertEqual(json.loads(json.dumps(report))["calls"][0], expected)
+        self.assertIs(type(report["calls"][0]["exit_code"]), int)
+        self.assertEqual((self.receipt / "00.stderr.raw").read_bytes(), stderr)
+        if fail_close and exit_code != 0:
+            self.assertEqual(report.get("control_cleanup_failure"), "control-cleanup-unconfirmed")
+        elif not fail_close:
+            self.assertNotIn("control_cleanup_failure", report)
+
+    def test_completed_version_success_allows_dispatch(self) -> None:
+        self.assert_completed_version(0, fail_close=False, failure=None)
+
+    def test_completed_version_nonzero_stops_dispatch(self) -> None:
+        self.assert_completed_version(17, fail_close=False, failure="control-exit")
+
+    def test_completed_version_cleanup_failure_stops_dispatch(self) -> None:
+        self.assert_completed_version(0, fail_close=True, failure="control-cleanup-unconfirmed")
+
+    def test_completed_version_nonzero_survives_cleanup_failure(self) -> None:
+        self.assert_completed_version(17, fail_close=True, failure="control-exit")
+
+    def test_completed_version_keeps_exit_on_cleanup_and_capture_failures(self) -> None:
+        self.assert_completed_version(17, fail_close=True, failure="control-exit", fail_capture=True)
+
+    def test_completed_start_capture_failure_does_not_reuse_ordinal_for_stop(self) -> None:
+        (self.receipt / "02.stderr.raw").mkdir()
+        # The failed start skips the live inventory. Only Stop identifies the final list.
+        fake: LifecycleCli = LifecycleCli(self.output)
+        report: host.HostReport = self.run_fake(fake)
+        self.assertEqual(report["failure"], "control-capture-unconfirmed")
+        self.assertEqual(report["status"], "incomplete")
+        self.assertFalse(self.export.exists())
+        self.assertEqual([row["args"][0] for row in report["calls"]],
+                         ["--version", "list", "start", "stop", "list"])
+        self.assertEqual(report["calls"][2]["capture_failure"], "control-capture-unconfirmed")
+        self.assertNotIn("capture_failure", report["calls"][3])
+        self.assertEqual(json.loads((self.receipt / "02.stdout.raw").read_bytes()), {"Id": RUN_ID})
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+
     def test_native_primary_and_cleanup_failure_both_reach_host_report(self) -> None:
         def failed_control(_cli: Path, _args: tuple[str, ...], _timeout: float) -> tuple[int, bytes, bytes]:
             error: ValueError = host.Refusal("control-output-limit")

@@ -119,7 +119,6 @@ impl ReplyWrite {
     }
 
     /// Observe the logical prefix independently of the Windows peer's readback.
-    #[cfg(windows)]
     pub(super) const fn written(&self) -> usize {
         self.written
     }

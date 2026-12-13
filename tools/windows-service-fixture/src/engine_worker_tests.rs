@@ -1379,41 +1379,48 @@ fn duplicate_original_control_publication_stops_the_real_series_and_closes_admis
     Ok(())
 }
 
-/// Check cleanup aggregation and the independent literal operation-failure table.
-/// These pure controls establish policy only, not Engine cleanup production or transfer.
+/// Check operation and cleanup codes together for each collection and final reading.
+/// These controls exercise worker policy without producing or transferring an Engine report.
 ///
 /// # Panics
-/// Fail for missed cleanup, lost primary/stale failure, or a spurious operation cause.
+/// Fail if either failure is lost, invented or attributed to the wrong cause.
 #[test]
 fn cleanup_failure_policy_reports_either_or_both_failures() {
-    let cases: [(bool, bool, bool); 4] = [
-        (false, false, false),
-        (true, false, true),
-        (false, true, true),
-        (true, true, true),
+    let shared: Shared = Shared::default();
+    let cleanup_cases: [(bool, bool, Option<WorkerError>); 4] = [
+        (false, false, None),
+        (true, false, Some(WorkerError::Cleanup)),
+        (false, true, Some(WorkerError::Cleanup)),
+        (true, true, Some(WorkerError::Cleanup)),
     ];
-    for (stop_failed, invalidate_failed, expected) in cases {
-        assert_eq!(
-            any_cleanup_failure(stop_failed, invalidate_failed),
-            expected
-        );
-    }
-
-    // The original decision already includes Engine-owned primary validation.
-    // Cleanup is classified separately and cannot change these expected facts.
-    let operation_cases: [(SeriesEnd, bool); 5] = [
-        (SeriesEnd::Completed, false),
-        (SeriesEnd::Stopped, false),
-        (SeriesEnd::Stale, true),
-        (SeriesEnd::SeriesDeadline, false),
-        (SeriesEnd::Failure, true),
+    let operation_cases: [(SeriesEnd, Option<WorkerError>); 5] = [
+        (SeriesEnd::Completed, None),
+        (SeriesEnd::Stopped, None),
+        (SeriesEnd::Stale, Some(WorkerError::Running)),
+        (SeriesEnd::SeriesDeadline, None),
+        (SeriesEnd::Failure, Some(WorkerError::Running)),
     ];
-    for (end, expected) in operation_cases {
-        assert_eq!(
-            series_operation_failed(end),
-            expected,
-            "collection_end={end:?}"
-        );
+    for (end, failure_if_ordered) in operation_cases {
+        let readings: [(Option<u128>, Option<WorkerError>); 2] = [
+            (Some(0), failure_if_ordered),
+            (None, Some(WorkerError::Running)),
+        ];
+        for (elapsed_ns, operation_failure) in readings {
+            for (stop_failed, invalidate_failed, cleanup_failure) in cleanup_cases {
+                assert_eq!(
+                    shared.project_completion(
+                        series_operation_failed(end, elapsed_ns),
+                        any_cleanup_failure(stop_failed, invalidate_failed),
+                    ),
+                    WorkerCompletion {
+                        operation_failure,
+                        cleanup_failure,
+                    },
+                    "collection_end={end:?}, elapsed_ns={elapsed_ns:?}, \
+                     stop_failed={stop_failed}, invalidate_failed={invalidate_failed}"
+                );
+            }
+        }
     }
 }
 

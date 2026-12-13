@@ -219,7 +219,10 @@ impl Shared {
             Some(WorkerResult::Series(Ok(report))) => {
                 let series: &nevrotick_engine::SeriesReport = report.series();
                 (
-                    series_operation_failed(series.collection_end()),
+                    series_operation_failed(
+                        series.collection_end(),
+                        series.checked_done_elapsed_ns(),
+                    ),
                     any_cleanup_failure(
                         series.stop_cleanup_failure().is_some(),
                         series.invalidate_cleanup_failure().is_some(),
@@ -231,6 +234,12 @@ impl Shared {
                 report.cleanup_errors().iter().any(Option::is_some),
             ),
         };
+        self.project_completion(operation_failed, cleanup_failed)
+    }
+
+    /// Preserve the first inactive refusal and report cleanup independently of worker health.
+    /// Reading these facts neither consumes the result nor acknowledges a thread join.
+    fn project_completion(&self, operation_failed: bool, cleanup_failed: bool) -> WorkerCompletion {
         WorkerCompletion {
             operation_failure: self.inactive_failure.get().copied().or_else(|| {
                 (operation_failed
@@ -249,12 +258,16 @@ fn any_cleanup_failure(stop_failed: bool, invalidate_failed: bool) -> bool {
     stop_failed || invalidate_failed
 }
 
-/// Classify operation failure from the Engine's validated collection decision.
-/// Engine finish already forces primary failures to Failure; independent cleanup
-/// cannot erase Stale or introduce an additional operation failure.
-/// It does not establish either actual Engine cleanup producer or report transfer.
-fn series_operation_failed(end: SeriesEnd) -> bool {
-    matches!(end, SeriesEnd::Stale | SeriesEnd::Failure)
+/// Classify the collection decision and checked final elapsed time from one series.
+/// A reversed final reading fails even an orderly stop. Zero elapsed is valid.
+/// Timer cleanup remains independent of both observations.
+fn series_operation_failed(end: SeriesEnd, checked_done_elapsed_ns: Option<u128>) -> bool {
+    match end {
+        SeriesEnd::Stale | SeriesEnd::Failure => true,
+        SeriesEnd::Completed | SeriesEnd::Stopped | SeriesEnd::SeriesDeadline => {
+            checked_done_elapsed_ns.is_none()
+        }
+    }
 }
 
 /// Keep a valid round's ordinary bounded dispositions separate from actual failures.

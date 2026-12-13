@@ -51,6 +51,7 @@ class CallRecord(TypedDict):
     exit_code: int
     stdout_sha256: str
     stderr_sha256: str
+    capture_failure: NotRequired[Literal["control-capture-unconfirmed"]]
 
 
 class HostReport(TypedDict):
@@ -77,6 +78,16 @@ class HostReport(TypedDict):
 
 class Refusal(ValueError):
     """A fixed ownership, input, or observation contract was not met."""
+
+
+class _CleanupAfterExit(Refusal):
+    """Keep a reaped child's bounded evidence available only to the call recorder."""
+
+    def __init__(self, code: int, stdout: bytes, stderr: bytes) -> None:
+        super().__init__("control-exit" if code != 0 else "control-cleanup-unconfirmed")
+        self.result: tuple[int, bytes, bytes] = code, stdout, stderr
+        if code != 0:
+            self.add_note("control-cleanup-unconfirmed")
 
 
 def read_opened(fd: int, limit: int) -> bytes:
@@ -372,7 +383,7 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
     deadline: float = monotonic() + timeout
     captured: dict[str, bytearray] = {"stdout": bytearray(), "stderr": bytearray()}
     selector: selectors.BaseSelector | None = None
-    complete: bool = False
+    code: int | None = None
     primary: BaseException | None = None
     try:
         selector = selectors.DefaultSelector()
@@ -398,15 +409,13 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
         remaining = deadline - monotonic()
         if remaining <= 0:
             raise subprocess.TimeoutExpired([str(cli), *args], timeout)
-        code: int = process.wait(timeout=remaining)
-        complete = True
-        return code, bytes(captured["stdout"]), bytes(captured["stderr"])
+        code = process.wait(timeout=remaining)
     except BaseException as error:
         primary = error
         raise
     finally:
         cleanup: list[Exception] = []
-        if not complete:
+        if code is None:
             try:
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
@@ -435,8 +444,11 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
         if cleanup:
             if primary is not None:
                 primary.add_note("control-cleanup-unconfirmed")
-            else:
-                raise Refusal("control-cleanup-unconfirmed") from cleanup[0]
+            elif code is not None:
+                raise _CleanupAfterExit(
+                    code, bytes(captured["stdout"]), bytes(captured["stderr"]),
+                ) from cleanup[0]
+    return code, bytes(captured["stdout"]), bytes(captured["stderr"])
 
 
 def output_snapshot(output: Path, descriptor: int, run_id: str) -> dict[str, bytes]:
@@ -505,16 +517,34 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         code: int
         stdout: bytes
         stderr: bytes
-        code, stdout, stderr = invoke(cli, args, min(seconds, remaining))
+        pending: _CleanupAfterExit | None = None
+        try:
+            code, stdout, stderr = invoke(cli, args, min(seconds, remaining))
+        except _CleanupAfterExit as error:
+            # Retain the same call evidence as a cleanly released process.
+            # Its output must never advance dispatch or confirm retirement.
+            pending = error
+            code, stdout, stderr = error.result
         if len(stdout) > CLI_LIMIT or len(stderr) > CLI_LIMIT:
             raise Refusal("control-output-limit")
         index: int = len(calls)
-        (receipt / f"{index:02d}.stdout.raw").write_bytes(stdout)
-        (receipt / f"{index:02d}.stderr.raw").write_bytes(stderr)
-        calls.append({"args": list(args), "exit_code": code,
-                      "stdout_sha256": sha(stdout), "stderr_sha256": sha(stderr)})
+        # Reserve this ordinal before fallible retention. Even a failed
+        # start must leave distinct slots for stop and final inventory.
+        record: CallRecord = {"args": list(args), "exit_code": code,
+                              "stdout_sha256": sha(stdout), "stderr_sha256": sha(stderr)}
+        calls.append(record)
+        for stream, data in (("stdout", stdout), ("stderr", stderr)):
+            try:
+                if (receipt / f"{index:02d}.{stream}.raw").write_bytes(data) != len(data):
+                    record["capture_failure"] = "control-capture-unconfirmed"
+            except OSError:
+                record["capture_failure"] = "control-capture-unconfirmed"
+        if pending is not None:
+            raise pending
         if code != 0:
             raise Refusal("control-exit")
+        if "capture_failure" in record:
+            raise Refusal("control-capture-unconfirmed")
         return stdout
 
     try:

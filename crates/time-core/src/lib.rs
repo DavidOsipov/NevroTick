@@ -68,9 +68,14 @@ mod conditioned_window;
 /// Borrowed conditioned suffixes with enclosed affine fitting and unit-safe lifting.
 mod conditioned_fit;
 
+pub use conditioned_fit::history::agreement::{
+    FixtureConditionedAgreement, FixtureConditionedError, FixtureConditionedSource,
+    FixtureConditionedView, FixtureContributor, compare_conditioned,
+};
+
 pub use conditioned_fit::history::{
-    ConditionedHistory, ConditionedHistoryError, ConditionedHistoryReport,
-    PreparedConditionedAppend,
+    ConditionedHistory, ConditionedHistoryError, ConditionedHistoryReport, ConditionedProjection,
+    ConditionedProjectionError, PreparedConditionedAppend,
 };
 
 pub use conditioned_fit::{

@@ -23,7 +23,7 @@ import stat
 import xml.etree.ElementTree as ET
 
 from .contract import (Component, EventProvider, FieldValue, InputDigest, Metadata, MetadataError, PendingField,
-                       Product, load_metadata, validate_model)
+                       Product, _OwnedDescriptor, load_metadata, validate_model)
 from .delivery import delivery_contract, verify_delivery
 from .fields import FIELD_BY_KEY, retained_store_field
 
@@ -409,26 +409,20 @@ def _open_directory(path: Path, *, private: bool = False) -> int:
         raise MetadataError("filesystem-custody-unavailable")
     path = _absolute(path)
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
-    descriptor = os.open(path.anchor, flags)
-    try:
+    with _OwnedDescriptor(os.open(path.anchor, flags), "directory") as directory:
         for part in path.parts[1:]:
-            child = os.open(part, flags, dir_fd=descriptor)
-            os.close(descriptor)
-            descriptor = child
-        observed = os.fstat(descriptor)
+            directory.descend(part, flags)
+        observed = os.fstat(directory.fd)
         if private and (observed.st_uid != os.geteuid() or observed.st_mode & 0o022):
             raise MetadataError("output-parent-not-owned")
-        return descriptor
-    except BaseException:
-        os.close(descriptor)
-        raise
+        return directory.detach()
 
 
 def _read_regular(directory: int, name: str, maximum: int) -> bytes:
     """Read one bounded regular single-link file and reject replacement/growth."""
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     descriptor = os.open(name, flags, dir_fd=directory)
-    try:
+    with _OwnedDescriptor(descriptor, "regular file"):
         before = os.fstat(descriptor)
         if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > maximum:
             raise MetadataError("output-file-custody")
@@ -448,8 +442,6 @@ def _read_regular(directory: int, name: str, maximum: int) -> bytes:
         if identity(after) != identity(current):
             raise MetadataError("output-file-changed")
         return bytes(value)
-    finally:
-        os.close(descriptor)
 
 
 def _code_identity() -> list[dict[str, str]]:
@@ -459,12 +451,10 @@ def _code_identity() -> list[dict[str, str]]:
     for relative in CODE_FILES:
         path = Path(relative)
         directory = _open_directory(base / path.parent)
-        try:
+        with _OwnedDescriptor(directory, "directory"):
             result.append({"path": "metadata/" + relative,
                            "sha256": hashlib.sha256(_read_regular(
                                directory, path.name, MAX_OUTPUT_FILE)).hexdigest()})
-        finally:
-            os.close(directory)
     return result
 
 
@@ -503,11 +493,9 @@ def _parent_unchanged(path: Path, descriptor: int) -> None:
     check cannot prevent a competing same-identity mutation after it returns.
     """
     current = _open_directory(path)
-    try:
+    with _OwnedDescriptor(current, "directory"):
         if _directory_identity(current) != _directory_identity(descriptor):
             raise MetadataError("output-parent-changed")
-    finally:
-        os.close(current)
 
 
 def _new_staging_directory(parent: int) -> tuple[str, int]:
@@ -535,23 +523,19 @@ def _new_staging_directory(parent: int) -> tuple[str, int]:
 
 def _write_payload(staging: int, relative: str, data: bytes) -> None:
     """Create a fixed output beneath held directory FDs, never reopened paths."""
-    directory = os.dup(staging)
-    try:
+    with _OwnedDescriptor(os.dup(staging), "directory") as directory:
         path = Path(relative)
         if path.is_absolute() or ".." in path.parts or len(path.parts) > 2:
             raise MetadataError("output-name-contract")
         for part in path.parts[:-1]:
             try:
-                os.mkdir(part, 0o700, dir_fd=directory)
+                os.mkdir(part, 0o700, dir_fd=directory.fd)
             except FileExistsError:
                 pass
-            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
-                            dir_fd=directory)
-            os.close(directory)
-            directory = child
+            directory.descend(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
         destination = os.open(path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
-                              | os.O_CLOEXEC, 0o600, dir_fd=directory)
-        try:
+                              | os.O_CLOEXEC, 0o600, dir_fd=directory.fd)
+        with _OwnedDescriptor(destination, "output file"):
             offset = 0
             while offset < len(data):
                 written = os.write(destination, data[offset:])
@@ -559,13 +543,9 @@ def _write_payload(staging: int, relative: str, data: bytes) -> None:
                     raise MetadataError("output-write-incomplete")
                 offset += written
             os.fsync(destination)
-        finally:
-            os.close(destination)
         # File flushes alone do not acknowledge the entries in reached child
         # directories. Flush this held container before its parent is published.
-        os.fsync(directory)
-    finally:
-        os.close(directory)
+        os.fsync(directory.fd)
 
 
 def _remove_staging(parent: int, name: str, staging: int) -> None:
@@ -671,7 +651,6 @@ def _read_checked_generation(root: Path, output: Path, source: Path | None, *,
     model = load_metadata(root, source, stage=stage)
     expected = _expected(model)
     output = _outside_source(root, output)
-    root_fd = _open_directory(output)
     observed_outputs: dict[str, bytes] = {}
     total = 0
 
@@ -694,10 +673,8 @@ def _read_checked_generation(root: Path, output: Path, source: Path | None, *,
                     raise MetadataError("unexpected-output-directory")
                 child = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
                                 dir_fd=directory)
-                try:
+                with _OwnedDescriptor(child, "directory"):
                     visit(child, relative + "/", depth + 1)
-                finally:
-                    os.close(child)
             else:
                 if relative not in expected or len(observed_outputs) >= MAX_OUTPUT_FILES:
                     raise MetadataError("unexpected-output-file")
@@ -707,7 +684,8 @@ def _read_checked_generation(root: Path, output: Path, source: Path | None, *,
                     raise MetadataError("output-content-mismatch")
                 observed_outputs[relative] = data
 
-    try:
+    root_fd = _open_directory(output)
+    with _OwnedDescriptor(root_fd, "directory"):
         _parent_unchanged(output, root_fd)
         visit(root_fd)
         if observed_outputs.keys() != expected.keys():
@@ -720,8 +698,6 @@ def _read_checked_generation(root: Path, output: Path, source: Path | None, *,
             raise MetadataError("generator-changed-during-check")
         _parent_unchanged(output, root_fd)
         return model, observed_outputs
-    finally:
-        os.close(root_fd)
 
 
 def check(root: Path, output: Path, source: Path | None = None, *,

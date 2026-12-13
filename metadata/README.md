@@ -95,6 +95,11 @@ imports, output names, templates, executable commands or network access.
 Require both exit `0` and a complete valid JSON result for success. Ordinary
 rejection and failed read-only report delivery return `1`. Argument errors
 return `2`. Metadata errors omit raw values and private paths.
+The CLI makes one diagnostic delivery attempt for an argument error.
+A failed diagnostic leaves exit `2` intact. In-process callers can
+redirect the text streams. A short write or an ordinary exception on
+write or flush counts as lost delivery. Interrupts still propagate.
+
 
 - **Exit `3`** means rename succeeded but the final parent flush or directory
   close failed. Direct `generate()` callers receive `PublicationUncertainError`,
@@ -109,6 +114,10 @@ a possible rename, preserve the destination. Run read-only `check` against
 the same frozen inputs before deciding whether to retry. It confirms visible
 contents and cannot recover a lost flush acknowledgement. Never delete the
 tree as failed staging, overwrite it or retry generation automatically.
+
+This describes the standalone CLI and its operator. The Windows build
+caller still needs [integrated recovery](../tasks/windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026).
+A successful build alone cannot establish that both reports were read.
 
 The result includes `field_count` and `unresolved_field_count`. The second count
 covers current pending fields and unobserved derived values, excluding historical
@@ -174,8 +183,18 @@ checks the emitted AMD64 DLL's resource-only layout, exact compiled leaves,
 provider, event descriptors, template fields, references and en-US messages
 before publishing the DLL and its receipt together. Use an owned local Linux
 output parent supporting atomic no-replace rename. An existing destination
-is refused. Exit 3 preserves a visible candidate when the parent flush
-acknowledgement is missing. Inspect that candidate before any retry.
+is refused. Accept a build only with exit 0 and a complete report matching
+the published receipt. Exit 1 indicates a build refusal. Invalid arguments
+exit 2. After rename, exit 3 means that the parent flush or a directory
+close failed. It takes precedence over a lost report. Exit 4 means the
+filesystem acknowledged publication but the CLI could not deliver the report.
+
+After exit 3 or 4, a partial report or an unexpected stop, preserve the
+directory and original inputs. Compare the DLL and `receipt.json` with
+the pinned generation, compiler export and independent resource readback
+before deciding whether to retry in a fresh destination. Matching bytes
+cannot establish a lost flush acknowledgement. The pipeline's `check`
+command covers the generated metadata tree only.
 
 The portable build controls run separately from the source-pipeline suite.
 

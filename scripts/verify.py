@@ -124,6 +124,8 @@ ENGINE_PROCESSING_GUARD = "processing_guard_tests::processing_uses_fresh_deadlin
 ENGINE_RETAINED_REPLY_CASES = {
     "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
     "series::tests::managed_serial_reply_preserves_queued_second_datagram",
+    "series::tests::post_commit_control_preserves_header_and_measurement_refusal",
+    "series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration",
 }
 # Scheduling the socket rebind tests exclusively does not guarantee they ran.
 ENGINE_SERIES_REBIND_CASES = (
@@ -2138,6 +2140,14 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
         required.add(("time-core::integration", "conditioned_fit::conditioned_append_prunes_after_commit"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_append_evicts_auxiliary_before_current"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_append_refuses_crossed_inputs"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_projection_keeps_exact_anchor"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_projection_encloses_hidden_rate"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_projection_orders_rounding"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_projection_guards_committed_state"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_receipts_survive_pruning"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_receipts_preserve_failed_append"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_agreement_uses_raw_anchor"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_agreement_keeps_population"))
     if package == "nevrotick-engine":
         required.add((package, "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"))
         required.add((package, "quality::tests::conditional_peer_distance_preserves_exchange"))

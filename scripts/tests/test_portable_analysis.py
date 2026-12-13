@@ -1646,7 +1646,7 @@ class EvidenceTests(unittest.TestCase):
     def test_phase_step_forwarded_must_use_dispatch_preserves_e_code_default(self) -> None:
         source: str = "/work/contract-inputs/phase_step_automatic_forwarded_proposal.rs"
         diagnostic: dict = self._external_diagnostic(
-            code="unused_must_use", message="unused FixtureAutomaticProposal that must be used", line=4)
+            code="unused_must_use", message="unused `FixtureAutomaticProposal` that must be used", line=4)
         diagnostic["spans"][0]["file_name"] = source
         diagnostic["spans"][0]["text"][0]["text"] = "    wrapper(attempt);"
         specimen: dict = {"code": "unused_must_use", "diagnostic_kind": "must_use", "line": 4,

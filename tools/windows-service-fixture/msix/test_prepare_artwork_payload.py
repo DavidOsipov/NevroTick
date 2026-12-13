@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 import check_artwork_pri as pri_reader
 import prepare_artwork_payload as producer
-from test_prepare_payload import write_guarded_role_export
+from test_prepare_payload import check_stager_exits, write_guarded_role_export
 from windows_pe import pe_image_declarations
 
 sys.path.insert(0, str(producer.stage.ROOT / "scripts/tests"))
@@ -272,6 +272,17 @@ class ArtworkPayloadTests(ArtworkPayloadInputs):
         self.assertEqual(stdout, "")
         self.assertFalse(self.output.exists())
         self.assertEqual(set(self.root.iterdir()), {self.handoff, self.pri_dir, self.inert})
+
+    def test_stager_exit_survives_interpreter_shutdown(self) -> None:
+        """Check the ArtworkLab CLI with controlled inspection and actual artwork, PRI and staging."""
+        (self.root / "fixture-handoff.json").write_bytes(json.dumps(self.handoff_report).encode())
+        check_stager_exits(self, [
+            "prepare_artwork_payload.py", "--handoff", str(self.handoff),
+            "--handoff-receipt-sha256", self.handoff_pin, "--pri-dir", str(self.pri_dir),
+            "--pri-receipt-sha256", self.pri_pin, "--inert", str(self.inert),
+            "--inert-sha256", self.inert_pin,
+        ], {**self.artwork, "Inert.exe": b"fixture executable", "resources.pri": self.pri},
+            ("status", "unsigned-artwork-lab-inputs-staged"))
 
     def test_stages_only_exact_artwork_and_fixed_lab_payload(self) -> None:
         status: int

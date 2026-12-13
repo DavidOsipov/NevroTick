@@ -1272,3 +1272,44 @@ once per operation, and publishes only on explicit commit. Refusal
 leaves the prior state intact. Supplied phase already has the Core
 sign. No upstream reset, delay transformation, skew clamp, eligibility
 or native clock behavior is implied.
+
+## Common-instant evaluation of a committed conditioned line — 13 December 2026
+
+The [projection](src/conditioned_fit/history.rs) evaluates the existing
+positive-behind weighted line at a supplied instant on its declared
+reference chart. For the independent derivation see
+[C40](../../tasks/engine-transport-pilot.md#c40-common-evaluation-of-a-committed-conditioned-history--13-december-2026).
+David Osipov's AI-assisted Rust change extends the source-derived
+history owner with original half-tick, typed time and interval arithmetic.
+It introduces no additional upstream code or constants. Keep the original
+Chrony notices and the provenance of the fit, residuals and history above.
+
+The newest corrected phase remains an exact integer fraction. The evaluated
+quantity is the relative intercept plus the separately rounded product of
+rate and elapsed seconds. Its arithmetic enclosure includes the effect of a
+nonzero exact slope even when the computed slope vanishes. The extrapolation
+limit is an input. The operation supplies no physical error bound, age
+renewal, source eligibility, clock mapping or correction authority.
+
+## Statistical uncertainty of the fitted mean — 13 December 2026
+
+The [C41 extension](../../tasks/engine-transport-pilot.md#c41-fitted-phase-uncertainty-at-the-requested-instant--13-december-2026)
+uses the same selected regression, scale, signed mean time and reciprocal
+weights as the coefficient statistics above. At elapsed time t the
+fitted mean variance is the residual variance divided by total weight
+plus the square of (t minus the signed mean time) times the squared
+rate standard error. At the newest observation the original intercept
+error is reused. Pruning cannot replace the original weights during
+projection. This AI-assisted extension by David Osipov uses no new
+upstream source, constant or dependency. It provides a conditional
+statistical measure separate from arithmetic and physical clock bounds.
+
+## Timed conditioned agreement — 13 December 2026
+
+The [C42 extension](../../tasks/engine-transport-pilot.md#c42-contribution-lifetime-at-selection--13-december-2026)
+retains declared receive and expiry times across the complete suffix
+search. Selection uses the newest raw phase with the fitted frequency,
+independently of the fitted intercept. Integer translation preserves
+the absolute signed Q33 anchor during enclosure. David Osipov with
+AI assistance developed this fixture integration from the existing
+contracts without new upstream code, dependencies or constants.

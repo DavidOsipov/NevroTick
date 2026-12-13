@@ -896,6 +896,23 @@ Repeated `generate` still refuses an existing destination. Keep invalid source,
 unsafe output, precommit failure, uncertain publication and successful readback
 distinct in logs and task evidence, without exposing raw values or private paths.
 
+For the [standalone event builder](../../metadata/README.md#build-the-event-resource-dll)
+apply the same publication and report exit rules to the DLL and its receipt.
+Keep the original input or publication failure when cleanup also fails.
+Release each owned directory independently. Require independent resource
+readback against the selected provider and compiler export before accepting
+an existing event tree. A successful metadata generation check alone
+cannot confirm that DLL or its publication.
+
+When descending a directory, take ownership of the child before closing
+the parent. Release each outstanding descriptor independently. A failed
+close can follow a successful release. Retrying the same number risks
+closing a different file. Keep the first error and attach bounded notes
+for secondary close failures. The [13 December checkpoint](../../tasks/windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
+covers the source tool. MD-P4 still requires the build caller to preserve
+valid UTF-8 provenance and retain an initial failed check separately from
+any subsequent reconciliation.
+
 Acceptance retains the prior audit counterexamples: an isolated omission of the
 final generator-identity comparison must be caught through actual publication
 behavior; a rebound-parent control must require refusal as well as unchanged

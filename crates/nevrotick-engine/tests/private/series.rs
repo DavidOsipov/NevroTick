@@ -1347,6 +1347,7 @@ fn receiver_retains_original_monotonic_times_with_terminal_cause() -> Result<(),
         series.attempts()[0].report().map(SlotReport::status),
         Some(Status::Timeout)
     );
+    check_completed_series_close()?;
     Ok(())
 }
 
@@ -1649,6 +1650,145 @@ fn transfer_control_and_irreversible_retirement_are_distinct() -> Result<(), Box
     Ok(())
 }
 
+/// Model a distinct second request from a genuine header without another socket.
+/// Only the raw monotonic observations survive, without optional timing summaries.
+/// # Errors
+/// Preserve a missing template header. No native work or sample is acquired.
+fn modeled_second_header(
+    original: &Completion,
+    owner: &RequestOwner,
+    terminal: Instant,
+    observations: [Instant; 7],
+) -> Result<Completion, PilotError> {
+    let mut second: Completion = duplicate_header(original)?;
+    second.owner = copy_owner(owner);
+    second.report.slot = owner.index;
+    second.report.terminal_at = terminal;
+    second.report.confirmed_send_timing = None;
+    second.report.first_correlated_response_timing = None;
+    let TerminalOutcome::Header { facts, .. } = &mut second.report.outcome else {
+        return Err(PilotError::InternalState);
+    };
+    facts.identity = Arc::clone(&owner.identity);
+    [
+        facts.send_before.mono,
+        facts.send_before.mono_after,
+        facts.send_after.mono,
+        facts.send_after.mono_after,
+        facts.read_return.mono,
+        facts.read_return.mono_after,
+        facts.processing,
+    ] = observations;
+    Ok(second)
+}
+
+/// Enclose each raw observation in the second attempt, preserving earlier history.
+/// Synthetic offsets are nanoseconds after the first terminal, never live reads.
+/// # Errors
+/// Preserve checked coordinate, missing header and healthy transfer failures.
+/// # Panics
+/// Require atomic refusal, one matching transfer and retained order diagnostics.
+fn header_attempt_neighbors(first: &Completion, observed: Control) -> Result<(), PilotError> {
+    let at = |ns: u64| -> Result<Instant, PilotError> {
+        first
+            .report
+            .terminal_at
+            .checked_add(Duration::from_nanos(ns))
+            .ok_or(PilotError::DeadlineOverflow)
+    };
+    let registration: Instant = at(2)?;
+    let terminal: Instant = at(5)?;
+    let mut reversed: [Instant; 7] = [at(4)?; 7];
+    reversed[1] = at(3)?;
+    for (readings, outside, expected) in [
+        ([registration; 7], Some(at(1)?), Ok([0_i128, 0])),
+        ([terminal; 7], Some(at(6)?), Ok([0, 0])),
+        ([at(3)?; 7], None, Ok([0, 0])),
+        ([at(4)?; 7], None, Ok([0, 0])),
+        // A reversed bracket inside the attempt remains diagnosable history.
+        (reversed, None, Err(crate::MeasurementRefusal::CaptureOrder)),
+    ] {
+        let mut receiver: SeriesReceiver = unmanaged_receiver(
+            Arc::clone(&first.owner.context),
+            first.owner.peer,
+            first.owner.profile,
+        );
+        receiver.issue(copy_owner(&first.owner))?;
+        receiver.receive(duplicate_header(first)?, observed)?;
+        let mut owner: RequestOwner = copy_owner(&first.owner);
+        owner.index = 1;
+        owner.identity = Arc::new(());
+        owner.registered_at = registration;
+        receiver.issue(copy_owner(&owner))?;
+        if let Some(outlier) = outside {
+            for index in 0..readings.len() {
+                let mut wrong: [Instant; 7] = readings;
+                wrong[index] = outlier;
+                let bad: Completion = modeled_second_header(first, &owner, terminal, wrong)?;
+                assert!(
+                    matches!(
+                        receiver.receive(bad, observed),
+                        Err(PilotError::InternalState)
+                    ),
+                    "raw observation {index} escaped the attempt"
+                );
+                assert_eq!(receiver.next, 1);
+                let issued: &RequestOwner =
+                    receiver.issued.as_ref().ok_or(PilotError::InternalState)?;
+                assert!(Arc::ptr_eq(&issued.identity, &owner.identity));
+                assert_eq!(issued.registered_at, registration);
+                let prior: &SeriesAttempt = &receiver.attempts[0];
+                assert_eq!(prior.report().map(SlotReport::status), Some(Status::Header));
+                assert!(
+                    prior
+                        .identity
+                        .as_ref()
+                        .is_some_and(|id| Arc::ptr_eq(id, &first.owner.identity))
+                );
+                assert_eq!(
+                    prior.timing().map(SeriesAttemptTiming::terminal_at),
+                    Some(first.report.terminal_at)
+                );
+                assert!(receiver.attempts[1..].iter().all(|attempt| {
+                    matches!(&attempt.state, AttemptState::NotStarted(_))
+                        && attempt.identity.is_none()
+                }));
+            }
+        }
+        let valid: Completion = modeled_second_header(first, &owner, terminal, readings)?;
+        let replay: Completion = duplicate_header(&valid)?;
+        receiver.receive(valid, observed)?;
+        assert!(matches!(
+            receiver.receive(replay, observed),
+            Err(PilotError::InternalState)
+        ));
+        assert_eq!(receiver.next, 2);
+        assert!(receiver.issued.is_none());
+        let retained: &crate::TransportFacts = receiver.attempts[1]
+            .report()
+            .and_then(SlotReport::facts)
+            .ok_or(PilotError::InternalState)?;
+        assert!(Arc::ptr_eq(&retained.identity, &owner.identity));
+        assert_eq!(
+            [
+                retained.send_before.mono,
+                retained.send_before.mono_after,
+                retained.send_after.mono,
+                retained.send_after.mono_after,
+                retained.read_return.mono,
+                retained.read_return.mono_after,
+                retained.processing,
+            ],
+            readings
+        );
+        assert_eq!(
+            crate::measurement::application_elapsed_bounds(retained),
+            expected
+        );
+    }
+    Ok(())
+}
+
 /// Refuse one synthetic receiving-field substitution at a time, without mutation.
 /// # Errors
 /// Preserve absence of genuine header facts or checked profile construction.
@@ -1666,7 +1806,7 @@ fn receive_boundary_neighbors(
     let declared = declared?;
     // Synthetic substitutions retain the actual owner and all other genuine
     // header fields. They are raw private guard inputs, not new acquisitions.
-    for fault in 0..7 {
+    for fault in 0..8 {
         let mut substituted = duplicate_header(completed)?;
         if fault == 5 {
             substituted.report.slot = 1;
@@ -1681,7 +1821,14 @@ fn receive_boundary_neighbors(
                 1 => facts.run_context = context(),
                 2 => facts.peer = SocketAddr::from((Ipv4Addr::UNSPECIFIED, facts.peer.port())),
                 3 => facts.local = SocketAddr::from((Ipv4Addr::UNSPECIFIED, facts.local.port())),
-                _ => facts.profile = Some(declared),
+                4 => facts.profile = Some(declared),
+                _ => {
+                    facts.processing = completed
+                        .report
+                        .terminal_at
+                        .checked_add(Duration::from_nanos(1))
+                        .ok_or(PilotError::DeadlineOverflow)?;
+                }
             }
         }
         assert!(matches!(
@@ -1732,6 +1879,7 @@ fn post_commit_control_preserves_header_and_measurement_refusal() -> Result<(), 
         report: slot.into_report(0)?,
     };
     receive_boundary_neighbors(&mut receiver, &completed, observed)?;
+    header_attempt_neighbors(&completed, observed)?;
     handle.stop();
     // No new observation belongs between terminal commit and its private transfer.
     product_ok(
@@ -1947,6 +2095,12 @@ fn partial_report_preserves_primary_and_both_cleanup_causes() -> Result<(), Box<
         Err(PilotError::ControlTask),
         Err(PilotError::GenerationExhausted),
     );
+    let reversed: Instant = report
+        .origin()
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let report: SeriesReport = report.complete_at(reversed);
+    assert_eq!(report.checked_done_elapsed_ns(), None);
     assert_eq!(report.end(), SeriesEnd::Failure);
     assert_eq!(report.collection_end(), SeriesEnd::Failure);
     assert!(report.primary_failure().is_some());
@@ -4108,54 +4262,70 @@ fn first_terminal_in_series(
 #[test]
 fn failed_transfer_preserves_issued_unreported_position() -> Result<(), Box<dyn Error>> {
     runtime()?.block_on(async {
-        let shared: Arc<RunClockContext> = context();
-        let mut receiver: SeriesReceiver = unmanaged_receiver(Arc::clone(&shared), peer(), None);
-        let quiet: Control = Control {
-            stop: false,
-            epoch: 0,
-        };
-        let first: Completion = completion(0, Arc::clone(&shared))?;
-        receiver.issue(copy_owner(&first.owner))?;
-        receiver.receive(first, quiet)?;
+        for (offset, ordered) in [(0, false), (1, true), (2, true)] {
+            let shared: Arc<RunClockContext> = context();
+            let mut receiver: SeriesReceiver =
+                unmanaged_receiver(Arc::clone(&shared), peer(), None);
+            let quiet: Control = Control {
+                stop: false,
+                epoch: 0,
+            };
+            let first: Completion = completion(0, Arc::clone(&shared))?;
+            receiver.issue(copy_owner(&first.owner))?;
+            receiver.receive(first, quiet)?;
 
-        let second: Completion = completion(1, shared)?;
-        let registered_at: Instant = second.owner.registered_at;
-        receiver.issue(copy_owner(&second.owner))?;
-        let wrong_checkpoint: Control = Control {
-            stop: true,
-            epoch: 0,
-        };
-        assert!(matches!(
-            receiver.receive(second, wrong_checkpoint),
-            Err(PilotError::InternalState)
-        ));
-        let series: SeriesReport =
-            receiver.finish(SeriesEnd::Failure, Some(PilotError::InternalState));
-        assert_eq!(series.end(), SeriesEnd::Failure);
-        assert_eq!(
-            series
-                .primary_failure()
-                .ok_or(PilotError::InternalState)?
-                .code(),
-            "internal_state"
-        );
-        assert!(series.attempts()[0].report().is_some());
-        assert!(series.attempts()[0].timing().is_some());
-        assert_eq!(series.attempts()[0].unreported_registration_at(), None);
-        assert!(series.attempts()[1].report().is_none());
-        assert!(series.attempts()[1].timing().is_none());
-        assert_eq!(series.attempts()[1].not_started_cause(), None);
-        assert_eq!(
-            series.attempts()[1].unreported_registration_at(),
-            Some(registered_at)
-        );
-        assert_eq!(
-            series.attempts()[2].not_started_cause(),
-            Some(SeriesNotStartedCause::PrimaryFailure)
-        );
-        assert_eq!(series.attempts()[2].unreported_registration_at(), None);
-        assert_eq!(series.admitted_sample_count(), 0);
-        assert_eq!(series.eligible_sample_count(), 0);
+            let mut second: Completion = completion(1, shared)?;
+            // Separate this registration even when consecutive native reads tie.
+            let before_registration: Instant = second.owner.registered_at;
+            second.owner.registered_at = before_registration
+                .checked_add(Duration::from_nanos(1))
+                .ok_or(PilotError::DeadlineOverflow)?;
+            second.report.terminal_at = second.owner.registered_at;
+            let registered_at: Instant = second.owner.registered_at;
+            receiver.issue(copy_owner(&second.owner))?;
+            let wrong_checkpoint: Control = Control {
+                stop: true,
+                epoch: 0,
+            };
+            assert!(matches!(
+                receiver.receive(second, wrong_checkpoint),
+                Err(PilotError::InternalState)
+            ));
+            let series: SeriesReport =
+                receiver.finish(SeriesEnd::Failure, Some(PilotError::InternalState));
+            let observed: Instant = before_registration
+                .checked_add(Duration::from_nanos(offset))
+                .ok_or(PilotError::DeadlineOverflow)?;
+            let series: SeriesReport = series.complete_at(observed);
+            let raw: u128 = observed.duration_since(series.origin()).as_nanos();
+            assert_eq!(series.checked_done_elapsed_ns(), ordered.then_some(raw));
+            assert_eq!(series.collection_end(), SeriesEnd::Failure);
+            assert_eq!(series.end(), SeriesEnd::Failure);
+            assert_eq!(
+                series
+                    .primary_failure()
+                    .ok_or(PilotError::InternalState)?
+                    .code(),
+                "internal_state"
+            );
+            assert!(series.attempts()[0].report().is_some());
+            assert!(series.attempts()[0].timing().is_some());
+            assert_eq!(series.attempts()[0].unreported_registration_at(), None);
+            assert!(series.attempts()[1].report().is_none());
+            assert!(series.attempts()[1].timing().is_none());
+            assert_eq!(series.attempts()[1].not_started_cause(), None);
+            assert_eq!(
+                series.attempts()[1].unreported_registration_at(),
+                Some(registered_at)
+            );
+            assert_eq!(
+                series.attempts()[2].not_started_cause(),
+                Some(SeriesNotStartedCause::PrimaryFailure)
+            );
+            assert_eq!(series.attempts()[2].unreported_registration_at(), None);
+            assert_eq!(series.admitted_sample_count(), 0);
+            assert_eq!(series.eligible_sample_count(), 0);
+        }
         Ok::<(), Box<dyn Error>>(())
     })
 }
@@ -4687,4 +4857,61 @@ fn source_configuration_final_send_replacement_prevents_send() -> Result<(), Box
 #[test]
 fn source_configuration_postcommit_replacement_preserves_history() -> Result<(), Box<dyn Error>> {
     source_configuration_guard_case(FinalGuardPath::Reply, true)
+}
+
+/// Transfer three original timeout owners with distinct scripted endpoints.
+/// # Errors
+/// Propagate fixture creation, checked time and genuine transfer failures.
+/// # Panics
+/// Require the last terminal to determine closure without changing history.
+fn check_completed_series_close() -> Result<(), PilotError> {
+    for (tick, expected) in [(5, None), (6, Some(6)), (7, Some(7))] {
+        let shared: Arc<RunClockContext> = context();
+        let mut receiver: SeriesReceiver = unmanaged_receiver(Arc::clone(&shared), peer(), None);
+        let at = |ns: u64| {
+            shared
+                .origin
+                .checked_add(Duration::from_nanos(ns))
+                .ok_or(PilotError::DeadlineOverflow)
+        };
+        for (index, start, finish) in [(0, 1, 2), (1, 3, 4), (2, 5, 6)] {
+            let mut original: Completion = completion(index, Arc::clone(&shared))?;
+            original.owner.registered_at = at(start)?;
+            original.report.terminal_at = at(finish)?;
+            receiver.issue(copy_owner(&original.owner))?;
+            receiver.receive(
+                original,
+                Control {
+                    stop: false,
+                    epoch: 0,
+                },
+            )?;
+        }
+        let series: SeriesReport = receiver
+            .finish(SeriesEnd::Completed, None)
+            .complete_at(at(tick)?);
+        assert_eq!(series.collection_end(), SeriesEnd::Completed);
+        assert_eq!(series.done_elapsed_ns(), u128::from(tick));
+        assert_eq!(series.checked_done_elapsed_ns(), expected);
+        assert_eq!(
+            series.end(),
+            if expected.is_some() {
+                SeriesEnd::Completed
+            } else {
+                SeriesEnd::Failure
+            }
+        );
+        for (attempt, (start, finish)) in series.attempts().iter().zip([(1, 2), (3, 4), (5, 6)]) {
+            let timing: SeriesAttemptTiming = attempt.timing().ok_or(PilotError::InternalState)?;
+            assert_eq!(
+                (timing.registered_at(), timing.terminal_at()),
+                (at(start)?, at(finish)?)
+            );
+            assert_eq!(
+                attempt.report().map(SlotReport::status),
+                Some(Status::Timeout)
+            );
+        }
+    }
+    Ok(())
 }

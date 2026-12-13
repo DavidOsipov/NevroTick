@@ -391,6 +391,8 @@ impl PreparedAcquisition<'_> {
     /// shorten the series deadline. Clean Completed/Stopped/deadline
     /// outcomes permit another explicitly requested series unless genuine retained
     /// captures contradict that run's declared coherence or cannot be checked.
+    /// A reversed final observation always retires the issuer while preserving
+    /// the collection decision, original attempt records and cleanup causes.
     /// No automatic retry or report queue is introduced. Other returned outcomes
     /// retain their original report and retire this owner. Assessment reads no
     /// clock and establishes no continuity or finite physical error, even on success.
@@ -590,6 +592,7 @@ fn capture_coherence(
 ///     report.series = series;
 /// }
 /// ```
+#[must_use = "inspect the original series outcome and coherence before reuse"]
 pub struct AcquisitionReport {
     /// Genuine returned report, retaining every actual execution/request record.
     series: SeriesReport,

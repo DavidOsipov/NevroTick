@@ -1584,7 +1584,7 @@ fn protected_send_requires_an_ordered_bracket_before_the_original_deadline() -> 
             },
         )?;
     }
-    Ok(())
+    check_protected_archive_times(origin, open)
 }
 
 /// Vary the exact shared floor and the leading capture independently at the guarded adapter.
@@ -6028,7 +6028,7 @@ fn managed_archive_and_send_follow_original_publication() -> Result<(), Failure>
             expected,
         )?;
     }
-    Ok(())
+    check_managed_archive_endpoint([origin, at(2)?, at(3)?, at(4)?, tail])
 }
 
 /// Independent effect oracle for the first protected submission.
@@ -6304,6 +6304,196 @@ fn managed_send_return_and_first_read_require_ordered_observations() -> Result<(
                 Ok(())
             },
         )?;
+    }
+    Ok(())
+}
+
+/// Select the actual protected CLI mode and vary only the archive observation.
+/// Each reading is after origin and before the leading capture.
+/// # Errors
+/// Preserve checked argument, time, association and preparation failures.
+/// # Panics
+/// Refuse an early archive and require equality and the next tick to submit.
+fn check_protected_archive_times(origin: Instant, tail: Instant) -> Result<(), Failure> {
+    use crate::nts_ke_experiment::ExchangeMode;
+    use std::ffi::OsString;
+
+    let config: Config = Config::from_arguments(
+        ["127.0.0.1:4460", "Time.Example", "--protected-datagram"]
+            .map(OsString::from)
+            .into_iter(),
+    )?;
+    assert_eq!(config.mode, ExchangeMode::ProtectedDatagram);
+    let before_tail = |ns: u64| -> Result<Instant, Failure> {
+        tail.checked_sub(Duration::from_nanos(ns))
+            .ok_or(Failure::Deadline)
+    };
+    let publication: Instant = before_tail(3)?;
+    let leading: Instant = before_tail(1)?;
+    for (archive, expected) in [
+        (
+            before_tail(4)?,
+            Err(Failure::Datagram(DatagramError::Capture)),
+        ),
+        (publication, Ok(())),
+        (before_tail(2)?, Ok(())),
+    ] {
+        assert!(origin < archive && archive < leading);
+        let mut control: Control = Control::new(origin)?;
+        control.publication_read = Some(publication);
+        with_config_control(
+            &config,
+            &control,
+            S2C,
+            &[(0x11, 12)],
+            |owner, control, remote| {
+                check_archive_submission(owner, control, remote, archive, [leading, tail], expected)
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// Challenge the managed guard after preparation, beyond the driver's initial
+/// endpoint check. Only the destination port differs between the two sends.
+/// # Errors
+/// Preserve fixture construction, policy access and preparation failures.
+/// # Panics
+/// Fail on an early archive, a policy change on refusal or a missed legal debit.
+fn check_managed_archive_endpoint(
+    [origin, publication, archive, leading, tail]: [Instant; 5],
+) -> Result<(), Failure> {
+    use super::ProtectedDatagramWork;
+    use crate::{SourceHandle, SourcePolicyError, SourcePolicySnapshot};
+
+    let interval: Duration = Duration::from_millis(4);
+    let doubled: Duration = Duration::from_millis(8);
+    for (port, expected) in [
+        (124, Err(Failure::SourcePolicy(SourcePolicyError::Foreign))),
+        (123, Ok(())),
+    ] {
+        let (config, source, _authority): (Config, SourceHandle, SourcePolicyAuthority) =
+            managed_attempt_config(origin, interval, doubled)?;
+        let definition: SourceConfigurationSnapshot = source
+            .configuration_snapshot()
+            .map_err(Failure::SourcePolicy)?
+            .ok_or(Failure::Control)?;
+        let work: Arc<ProtectedDatagramWork> = Arc::new(ProtectedDatagramWork::new(definition));
+        let mut control: Control = Control::new(origin)?;
+        control.publication_read = Some(publication);
+        control.datagram_work = Some(Arc::clone(&work));
+        with_config_control(
+            &config,
+            &control,
+            S2C,
+            &[(0x11, 12)],
+            |owner, control, remote| {
+                assert_eq!(remote.port(), 123);
+                let destination: SocketAddr = SocketAddr::new(remote.ip(), port);
+                let prior: SourcePolicySnapshot = source
+                    .policy_snapshot(remote)
+                    .map_err(Failure::SourcePolicy)?;
+                check_archive_submission(
+                    owner,
+                    control,
+                    destination,
+                    archive,
+                    [leading, tail],
+                    expected,
+                )?;
+                let after: SourcePolicySnapshot = source
+                    .policy_snapshot(remote)
+                    .map_err(Failure::SourcePolicy)?;
+                for record in [after.source(), after.endpoint()] {
+                    assert!(!record.refused() && !record.unavailable());
+                    assert_eq!(record.maximum_interval(), doubled);
+                }
+                // Direct submission consumes no readiness or receive credits.
+                if expected.is_ok() {
+                    assert_eq!(work.snapshot(), (1, 1, 64));
+                    assert_eq!(after.source().floor(), tail.checked_add(interval));
+                    assert_eq!(after.endpoint().floor(), tail.checked_add(doubled));
+                    assert_eq!(after.source().revision(), prior.source().revision() + 1);
+                    assert_eq!(after.endpoint().revision(), prior.endpoint().revision() + 1);
+                } else {
+                    assert_eq!(work.snapshot(), (0, 0, 64));
+                    assert_policy_wait_kept_records(&prior, &after);
+                    assert_eq!(
+                        source.policy_snapshot(destination).err(),
+                        Some(SourcePolicyError::UnknownEndpoint)
+                    );
+                }
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// Inspect the original ledger immediately after the synchronous sender returns.
+/// The fixture checks out one 12-byte cookie and issues one UID before the guard.
+/// # Errors
+/// Propagate ledger setup or missing scripted observations.
+/// # Panics
+/// Fail on the wrong refusal, archive time, custody, capture or work charges.
+fn check_archive_submission(
+    owner: &mut AssociationOwner<'_>,
+    control: &Control,
+    destination: SocketAddr,
+    archive: Instant,
+    [leading, tail]: [Instant; 2],
+    expected: Result<(), Failure>,
+) -> Result<(), Failure> {
+    let mut selected: Script = Script::new(ScriptSend::Full, Vec::new());
+    selected.archive_read = Some(archive);
+    selected.send_before = Some(SoftwareClock {
+        mono: leading,
+        mono_after: tail,
+        utc: UNIX_EPOCH,
+    });
+    let mut sender: Backend = backend(destination, selected);
+    let ticket: Ticket<'_> = owner.reserve(RequestInput::Observed)?;
+    owner.prepare_observed(&ticket, entropy)?;
+    assert_eq!(sender.send_prepared(owner, ticket, control), expected);
+
+    let sent: bool = expected.is_ok();
+    let observed: &Script = script(&sender)?;
+    assert_eq!(
+        (observed.send_calls, observed.receive_calls),
+        (usize::from(sent), 0)
+    );
+    // Header 48, UID 36, cookie 16, seven placeholders of 16 and authenticator 40.
+    assert_eq!(observed.packet_bytes, if sent { 252 } else { 0 });
+    assert_eq!(sender.send.is_some(), sent);
+    assert_eq!(
+        owner.status(),
+        Status {
+            phase: if sent {
+                RequestPhase::Pending
+            } else {
+                RequestPhase::Prepared
+            },
+            attempts: 31,
+            frames: 32,
+            bytes: 131_072,
+            available: 0,
+            used: usize::from(sent),
+            uids: 1,
+        }
+    );
+    assert_eq!(
+        owner.archive_and_checkout_for_test()?,
+        (sent.then_some(archive), (!sent).then_some(12))
+    );
+    assert_eq!(owner.cookie_population()?, (0, 0));
+    assert!(owner.last_receipt().is_none());
+    drop(control.published_guard()?);
+    if sent {
+        let capture: SoftwareClock = sender.send.as_ref().ok_or(Failure::Control)?.0.software();
+        assert_eq!(
+            (capture.monotonic(), capture.monotonic_after()),
+            (leading, tail)
+        );
     }
     Ok(())
 }

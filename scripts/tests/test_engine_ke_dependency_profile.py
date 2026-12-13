@@ -539,7 +539,12 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         "total_deadline_preserves_first_completion_and_prevents_third_send",
     )
     OBSERVERS: tuple[str, str] = (MIDPOINT, PEER_DISTANCE)
+    ATTEMPT_CASES: tuple[str, str] = (
+        "series::tests::post_commit_control_preserves_header_and_measurement_refusal",
+        "series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration",
+    )
     COMMON_NEIGHBORS: tuple[str, ...] = (
+        *ATTEMPT_CASES,
         "processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
         "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
         "series::tests::managed_serial_reply_preserves_queued_second_datagram",
@@ -628,12 +633,13 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         self.junit.parent.mkdir(parents=True)
 
     def junit_with(self, names: set[str], *, unit_suite: str = "nevrotick-engine",
+                   common: tuple[str, ...] = COMMON_NEIGHBORS,
                    outcome: str | None = None, observers: tuple[str, str] = OBSERVERS,
                    quality: str = SERIES_QUALITY, rebind: tuple[str, ...] = REBIND_CASES) -> None:
         """Write the selected Engine units and integration cases to the owned report."""
         root = ET.Element("testsuites", name="nevrotick")
         units = ET.SubElement(root, "testsuite", name="nevrotick-engine")
-        for name in (*self.COMMON_NEIGHBORS, *observers):
+        for name in (*common, *observers):
             ET.SubElement(units, "testcase", name=name, classname="nevrotick-engine")
         target = units if unit_suite == "nevrotick-engine" else ET.SubElement(root, "testsuite", name=unit_suite)
         for name in sorted(names):
@@ -653,10 +659,11 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         ET.ElementTree(root).write(self.junit)
 
     def discovery(self, unit_names: set[str], *, filtered: str | None = None,
+                  common: tuple[str, ...] = COMMON_NEIGHBORS,
                   moved: str | None = None, observers: tuple[str, str] = OBSERVERS,
                   quality: str = SERIES_QUALITY, rebind: tuple[str, ...] = REBIND_CASES) -> str:
         """Build a fresh listing independently of the reader and execution report."""
-        units: set[str] = {*self.COMMON_NEIGHBORS, *observers, *unit_names}
+        units: set[str] = {*common, *observers, *unit_names}
         neighbor = {"prepare_rejects_entered_runtime_before_native_startup"}
         if moved:
             units.remove(moved)
@@ -707,7 +714,17 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                 with self.subTest(case=case, unit_copy=unit_copy):
                     self._check_engine_replacement(self.OBSERVERS, rebind=substituted, unit_copy=unit_copy)
 
+    def test_attempt_history_guards_cannot_be_replaced_in_both_rosters(self) -> None:
+        """Challenge each transfer independently with another genuine Engine unit."""
+        neighbor: str = "series::tests::receiver_retains_original_monotonic_times_with_terminal_cause"
+        for case in self.ATTEMPT_CASES:
+            common: tuple[str, ...] = tuple(neighbor if name == case else name for name in self.COMMON_NEIGHBORS)
+            self.assertEqual(len(set(common)), len(self.COMMON_NEIGHBORS))
+            with self.subTest(case=case):
+                self._check_engine_replacement(self.OBSERVERS, common=common)
+
     def _check_engine_replacement(self, substituted: tuple[str, str], *,
+                                  common: tuple[str, ...] = COMMON_NEIGHBORS,
                                   quality: str = SERIES_QUALITY, rebind: tuple[str, ...] = REBIND_CASES,
                                   unit_copy: str | None = None) -> None:
         """Change one identity in both inventories while retaining the optimized discriminator."""
@@ -735,8 +752,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     if not isinstance(executed, list):
                         self.fail("Expected execution identities")
                     self.assertCountEqual(healthy, executed)
-                listing: str = self.discovery(names, observers=substituted, quality=quality, rebind=rebind)
-                self.junit_with(names, observers=substituted, quality=quality, rebind=rebind)
+                listing: str = self.discovery(names, common=common, observers=substituted, quality=quality, rebind=rebind)
+                self.junit_with(names, common=common, observers=substituted, quality=quality, rebind=rebind)
                 with self.subTest(profile=profile, lane=lane, control="discovery"), self.assertRaisesRegex(
                         VERIFY.ENV.Incomplete, "discovery lacks mandatory qualified"):
                     VERIFY.validate_test_discovery(lane, listing, profile)
@@ -793,7 +810,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     VERIFY.validate_test_result(lane, "", self.work, profile="engine-ke-association")
         # The original no-feature row continues to admit its own healthy report.
         self.junit_with(set())
-        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 14)
+        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 16)
 
     def test_names_from_other_binary_or_skipped_cases_cannot_stand_in_for_units(self):
         for suite, outcome in (("nevrotick-engine::unrelated", None), ("foreign", None),

@@ -876,6 +876,17 @@ impl<'fit, 'batch, 'rows> ConditionedFit<'fit, 'batch, 'rows> {
     }
 }
 
+/// Map each checked arithmetic failure to its stable, operand-free diagnosis.
+fn arithmetic_issue(cause: ArithmeticError) -> ConditionedFitIssue {
+    match cause {
+        ArithmeticError::NonFinite => ConditionedFitIssue::NonFinite,
+        ArithmeticError::NonPositiveDenominator => ConditionedFitIssue::NonPositiveDenominator,
+        ArithmeticError::PointUnderflow => ConditionedFitIssue::PointUnderflow,
+        ArithmeticError::InvalidInterval => ConditionedFitIssue::InvalidInterval,
+        ArithmeticError::ErrorRange => ConditionedFitIssue::ErrorRange,
+    }
+}
+
 /// Fixed permitted diagnostic context for one actual numerical operation.
 #[derive(Clone, Copy)]
 struct ArithmeticContext {
@@ -922,15 +933,7 @@ impl ArithmeticContext {
             stage: self.stage,
             index: self.index,
             operation,
-            issue: match cause {
-                ArithmeticError::NonFinite => ConditionedFitIssue::NonFinite,
-                ArithmeticError::NonPositiveDenominator => {
-                    ConditionedFitIssue::NonPositiveDenominator
-                }
-                ArithmeticError::PointUnderflow => ConditionedFitIssue::PointUnderflow,
-                ArithmeticError::InvalidInterval => ConditionedFitIssue::InvalidInterval,
-                ArithmeticError::ErrorRange => ConditionedFitIssue::ErrorRange,
-            },
+            issue: arithmetic_issue(cause),
         })
     }
 }
@@ -1601,7 +1604,7 @@ impl<'view, 'fit, 'batch, 'rows> ConditionedResidualScale<'view, 'fit, 'batch, '
     {
         let exponent: i32 = self.fit.suffix.parent().time_scale_exponent();
         let rate: ConditionedRateStandardError = self.rate_error(exponent)?;
-        let phase: ConditionedPhaseStandardError = self.phase_error(exponent, rate)?;
+        let phase: PhaseStatistics = self.phase_statistics(exponent, rate)?;
         Ok(ConditionedStandardErrors {
             scale: self,
             rate,
@@ -1641,11 +1644,11 @@ impl<'view, 'fit, 'batch, 'rows> ConditionedResidualScale<'view, 'fit, 'batch, '
     /// The caller supplies the just-completed rate on this same scale.
     /// # Errors
     /// Preserve the first failed mean lift, product, base term, sum or root.
-    fn phase_error(
+    fn phase_statistics(
         &self,
         exponent: i32,
         rate: ConditionedRateStandardError,
-    ) -> Result<ConditionedPhaseStandardError, ConditionedFitError> {
+    ) -> Result<PhaseStatistics, ConditionedFitError> {
         use ConditionedFitOperation::{Add, Divide, Multiply, Seed, Square};
 
         let context: ArithmeticContext =
@@ -1666,8 +1669,26 @@ impl<'view, 'fit, 'batch, 'rows> ConditionedResidualScale<'view, 'fit, 'batch, '
         let base_target: Interval = context.apply(Divide, scale.div_positive(weight.target))?;
         let target: Interval = context.apply(Add, base_target.add(square_target))?;
         let enclosed: ScalarEnclosure = context.publish_root(variance, target)?;
-        Ok(ConditionedPhaseStandardError { enclosed })
+        Ok(PhaseStatistics {
+            at_anchor: ConditionedPhaseStandardError { enclosed },
+            mean_time: mean,
+            mean_variance: StagedEstimate {
+                point: base,
+                target: base_target,
+            },
+        })
     }
+}
+
+/// Preserve the terminal fit's time geometry for evaluation away from its
+/// anchor. Rebuilding weights after pruning can change both retained terms.
+struct PhaseStatistics {
+    /// Fitted mean standard error at the newest observation in seconds.
+    at_anchor: ConditionedPhaseStandardError,
+    /// Signed weighted mean time in seconds relative to the newest midpoint.
+    mean_time: ScalarEnclosure,
+    /// Residual variance divided by total weight, in seconds squared.
+    mean_variance: StagedEstimate,
 }
 
 impl ArithmeticContext {
@@ -1737,8 +1758,8 @@ pub struct ConditionedStandardErrors<'scale, 'view, 'fit, 'batch, 'rows> {
     scale: &'scale ConditionedResidualScale<'view, 'fit, 'batch, 'rows>,
     /// Nonnegative slope statistic in seconds per second.
     rate: ConditionedRateStandardError,
-    /// Nonnegative intercept statistic in seconds.
-    phase: ConditionedPhaseStandardError,
+    /// Intercept statistic and the geometry on this scale.
+    phase: PhaseStatistics,
 }
 
 impl fmt::Debug for ConditionedStandardErrors<'_, '_, '_, '_, '_> {
@@ -1764,7 +1785,7 @@ impl<'scale, 'view, 'fit, 'batch, 'rows>
 
     /// Return the checked intercept standard error at the newest row in seconds.
     pub const fn phase(&self) -> ConditionedPhaseStandardError {
-        self.phase
+        self.phase.at_anchor
     }
 }
 
@@ -1816,7 +1837,8 @@ impl ConditionedRateStandardError {
     }
 }
 
-/// Nonnegative intercept standard error in seconds, with arithmetic bounds.
+/// Standard error of the fitted mean in seconds at the reported instant.
+/// The nonnegative statistic carries its own arithmetic bounds.
 ///
 /// ```compile_fail,E0451
 /// use time_core::ConditionedPhaseStandardError;
@@ -2148,8 +2170,8 @@ pub struct ConditionedSelection<'batch, 'rows> {
     rate: ConditionedRateRatio,
     /// Weighted squared residuals from the fitted rows alone.
     sse: ConditionedWeightedSecondsSquared,
-    /// Standard error of the fitted correction.
-    phase_error: ConditionedPhaseStandardError,
+    /// Fitted phase statistic with the original signed mean and variance.
+    phase_statistics: PhaseStatistics,
     /// Standard error of the fitted rate.
     rate_error: ConditionedRateStandardError,
 }
@@ -2242,7 +2264,7 @@ impl<'batch, 'rows> ConditionedSelection<'batch, 'rows> {
 
     /// Enclosed phase standard error on the terminal geometry.
     pub const fn phase_standard_error(&self) -> ConditionedPhaseStandardError {
-        self.phase_error
+        self.phase_statistics.at_anchor
     }
 
     /// Enclosed rate standard error on the terminal geometry.
@@ -2398,8 +2420,8 @@ fn evaluate_suffix<'batch, 'rows>(
         phase: fit.phase_correction_seconds(),
         rate: fit.frequency_ratio(),
         sse: fit.weighted_seconds_squared(),
-        phase_error: errors.phase(),
         rate_error: errors.rate(),
+        phase_statistics: errors.phase,
         suffix,
     }))
 }

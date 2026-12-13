@@ -7,11 +7,22 @@ import contextlib
 import importlib
 import io
 import json
+import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
+from types import ModuleType
+from typing import Callable
+from unittest import mock
 
-from test_pipeline import CLI_RUNTIME_FLAGS, REPOSITORY, SourceFixture
+from test_pipeline import CLI_RUNTIME_FLAGS, REJECTED_SENTINEL, REPOSITORY, SourceFixture, snapshot
+
+
+def _import_cli() -> ModuleType:
+    """Import the owned entrypoint without leaving the checkout on the search path."""
+    with mock.patch.object(sys, "path", [str(REPOSITORY), *sys.path]):
+        return importlib.import_module("metadata.pipeline.__main__")
 
 
 class CliContractTests(SourceFixture):
@@ -127,6 +138,39 @@ class CliContractTests(SourceFixture):
                 self.assertNotIn("Traceback", result.stderr)
                 self.assertFalse(self.output.exists())
 
+    def test_argument_errors_keep_exit_two_with_failed_stderr(self) -> None:
+        """Observe interpreter shutdown after both built-in and command-specific errors."""
+        extra: tuple[str, ...]
+        for extra in (("--stage", REJECTED_SENTINEL), ("--output", str(self.output))):
+            with self.subTest(extra=extra[0]):
+                writer: int = os.open("/dev/full", os.O_WRONLY)
+                try:
+                    result: subprocess.CompletedProcess[bytes] = subprocess.run(
+                        [sys.executable, *CLI_RUNTIME_FLAGS, str(self.entrypoint),
+                         "validate", "--root", str(self.root), *extra],
+                        cwd=self.base, stdout=subprocess.PIPE, stderr=writer, timeout=15, check=False,
+                    )
+                finally:
+                    os.close(writer)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertFalse(self.output.exists())
+
+    def test_argument_diagnostics_are_redacted_and_help_still_works(self) -> None:
+        """A readable diagnostic identifies usage without quoting untrusted arguments."""
+        invalid: subprocess.CompletedProcess[str] = self.cli("validate", "--stage", REJECTED_SENTINEL)
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(invalid.stdout, "")
+        self.assertIn("usage:", invalid.stderr)
+        self.assertNotIn(REJECTED_SENTINEL, invalid.stderr)
+        self.assertNotIn(str(self.base), invalid.stderr)
+        help_text: subprocess.CompletedProcess[str] = self.cli("--help")
+        self.assertEqual(help_text.returncode, 0)
+        self.assertIn("--output", help_text.stdout)
+        self.assertIn("inspect-msix", help_text.stdout)
+        self.assertEqual(help_text.stderr, "")
+        self.assertFalse(self.output.exists())
+
     def test_programmatic_commands_follow_equality_with_legal_string_subclasses(self) -> None:
         """The public list[str] entry point does not substitute lexical ordering."""
         class ReverseOrder(str):
@@ -207,3 +251,52 @@ class CliContractTests(SourceFixture):
                 self.assertEqual(status, 1)
                 self.assertEqual(stderr.getvalue(), "Metadata error: report-delivery-unconfirmed\n")
                 self.assertEqual(json.loads(stream.getvalue())["status"], "valid-source")
+
+    def test_redirected_failures_preserve_the_published_tree_and_outcome(self) -> None:
+        """Fail both redirected streams after a real rename, with and without final sync."""
+        cli: ModuleType = _import_cli()
+        fsync: Callable[[int], None] = os.fsync
+        expected: int
+        for expected in (3, 4):
+            with self.subTest(expected=expected):
+                output: Path = self.base / f"published-{expected}"
+
+                def sync(descriptor: int) -> None:
+                    if expected == 3 and os.path.samestat(os.fstat(descriptor), self.base.stat()):
+                        raise OSError(REJECTED_SENTINEL)
+                    fsync(descriptor)
+
+                stdout: mock.Mock = mock.Mock(wraps=io.StringIO())
+                stderr: mock.Mock = mock.Mock(wraps=io.StringIO())
+                stdout.flush.side_effect = RuntimeError(REJECTED_SENTINEL)
+                stderr.write.side_effect = RuntimeError(REJECTED_SENTINEL)
+                generation: mock.Mock = mock.Mock(wraps=cli.generate)
+                with (mock.patch.object(os, "fsync", sync), mock.patch.object(cli, "generate", generation),
+                      contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr)):
+                    status: int = cli.main(["generate", "--root", str(self.root), "--output", str(output)])
+                self.assertEqual(status, expected)
+                generation.assert_called_once()
+                stdout.write.assert_called_once()
+                stdout.flush.assert_called_once()
+                stderr.write.assert_called_once_with("Metadata error: report-delivery-unconfirmed\n")
+                before: dict[str, bytes] = snapshot(output)
+                checked: dict = self.require_success(self.cli("check", output=output))
+                self.assertEqual(checked["status"], "checked-source")
+                self.assertEqual(snapshot(output), before)
+
+    def test_redirected_write_failure_and_interrupt_have_distinct_outcomes(self) -> None:
+        """A failed read-only report returns one, while process interrupts propagate."""
+        cli: ModuleType = _import_cli()
+        stdout: mock.Mock = mock.Mock()
+        stderr: io.StringIO = io.StringIO()
+        args: list[str] = ["validate", "--root", str(self.root)]
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            stdout.write.side_effect = RuntimeError(REJECTED_SENTINEL)
+            self.assertEqual(cli.main(args), 1)
+            stdout.write.assert_called_once()
+            stdout.flush.assert_not_called()
+            stdout.write.side_effect = KeyboardInterrupt
+            with self.assertRaises(KeyboardInterrupt):
+                cli.main(args)
+        self.assertEqual(stderr.getvalue(), "Metadata error: report-delivery-unconfirmed\n")
+        self.assertFalse(self.output.exists())
