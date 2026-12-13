@@ -1,17 +1,22 @@
 """Independent controls for bootstrap refusal and subprocess outcome handling."""
 
+from collections.abc import Callable, Iterator
 import contextlib
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
+import selectors
+import signal
+import subprocess
 import sys
 import tempfile
 import time
 import tomllib
+from typing import BinaryIO
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -325,6 +330,128 @@ class CargoContextTests(unittest.TestCase):
 
 
 class ProcessTests(unittest.TestCase):
+    @contextlib.contextmanager
+    def observe_command_cleanup(self, *faults: str) -> Iterator[list[subprocess.Popen[bytes]]]:
+        """Fail selected closes after release and inspect one real child before fallback."""
+        launch: type[subprocess.Popen[bytes]] = ENV.subprocess.Popen
+        selector: selectors.BaseSelector = ENV.selectors.DefaultSelector()
+        children: list[subprocess.Popen[bytes]] = []
+        closed: list[str] = []
+
+        def restore() -> None:
+            """Retire only resources the runner left open on an unexpected path."""
+            if "selector" not in closed:
+                selector.close()
+            for child in children:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(timeout=5)
+                if not child.stdout.closed:
+                    child.stdout.close()
+
+        with contextlib.ExitStack() as scope:
+            scope.callback(restore)
+
+            def observe_close(resource: selectors.BaseSelector | BinaryIO, role: str) -> None:
+                """Record every close, including a retry after the descriptor was released."""
+                release: Callable[[], None] = resource.close
+
+                def close() -> None:
+                    release()
+                    closed.append(role)
+                    if role in faults:
+                        raise OSError("PRIVATE-CLEANUP-DETAIL")
+
+                scope.enter_context(patch.object(resource, "close", side_effect=close))
+
+            def observe_launch(*args, **kwargs) -> subprocess.Popen[bytes]:
+                child: subprocess.Popen[bytes] = launch(*args, **kwargs)
+                children.append(child)
+                observe_close(child.stdout, "stdout")
+                return child
+
+            observe_close(selector, "selector")
+            scope.enter_context(patch.object(ENV.selectors, "DefaultSelector", return_value=selector))
+            scope.enter_context(patch.object(ENV.subprocess, "Popen", side_effect=observe_launch))
+            yield children
+            self.assertEqual(len(children), 1)
+            self.assertIsNotNone(children[0].returncode)
+            self.assertTrue(children[0].stdout.closed)
+            self.assertCountEqual(closed, ["selector", "stdout"])
+
+    def test_completed_exit_survives_output_cleanup_failure(self) -> None:
+        """A lost cleanup acknowledgement must keep the original metadata publication exit."""
+        for exit_code, faults, failure in (
+            (0, (), None), (3, (), None), (4, (), None),
+            (0, ("stdout",), "stdout close failed"),
+            (3, ("stdout",), "stdout close failed"),
+            (4, ("stdout",), "stdout close failed"),
+            (3, ("selector",), "selector close failed"),
+            (4, ("selector", "stdout"), "selector close failed, stdout close failed"),
+            (0, (), None),
+        ):
+            command: list[str] = [sys.executable, "-I", "-B", "-c", f"print('report'); raise SystemExit({exit_code})"]
+            with self.subTest(exit_code=exit_code, faults=faults), self.observe_command_cleanup(*faults):
+                result: dict = ENV.run(command, cwd=Path.cwd(), stdout_only=True, timeout=5)
+                self.assertEqual(result, {"command": command, "exit_code": exit_code,
+                                          "output": "report\n", "failure": failure})
+                if exit_code or failure:
+                    with self.assertRaises(ENV.Incomplete):
+                        ENV.require_ok(result)
+                else:
+                    self.assertEqual(ENV.require_ok(result), "report")
+
+    def test_resource_stop_survives_output_cleanup_failure(self) -> None:
+        """Refuse the real child and keep the guard's primary reason alongside both faults."""
+        with self.observe_command_cleanup("selector", "stdout"):
+            result: dict = ENV.run([sys.executable, "-I", "-B", "-c", "import time; time.sleep(10)"],
+                                   cwd=Path.cwd(), timeout=2, resource_guard=lambda: "FREE_MEMORY")
+        self.assertEqual(result["exit_code"], -signal.SIGKILL)
+        self.assertEqual(result["failure"], "resource stop: FREE_MEMORY, selector close failed, stdout close failed")
+
+    def test_guard_exception_survives_output_cleanup_failure(self) -> None:
+        """A cleanup fault cannot replace an exception or disclose private details."""
+        original: RuntimeError = ENV.Incomplete("guard refused")
+
+        def guard() -> None:
+            raise original
+
+        with self.observe_command_cleanup("selector", "stdout"), self.assertRaises(ENV.Incomplete) as caught:
+            ENV.run([sys.executable, "-I", "-B", "-c", "import time; time.sleep(10)"],
+                    cwd=Path.cwd(), timeout=2, resource_guard=guard)
+        self.assertIs(caught.exception, original)
+        self.assertEqual(caught.exception.__notes__, ["selector close failed", "stdout close failed"])
+
+    def test_group_errors_preserve_completed_exit_and_pipe_cleanup(self) -> None:
+        """Observe the real leader exit while both group operations report an OS error."""
+        with self.observe_command_cleanup("stdout") as children, patch.object(
+            ENV.os, "killpg", side_effect=PermissionError("PRIVATE-GROUP-DETAIL"),
+        ) as group:
+            result: dict = ENV.run([sys.executable, "-I", "-B", "-c", "raise SystemExit(4)"],
+                                   cwd=Path.cwd(), timeout=5)
+        self.assertEqual(group.call_args_list, [call(children[0].pid, 0), call(children[0].pid, signal.SIGKILL)])
+        self.assertEqual(result["exit_code"], 4)
+        self.assertEqual(result["failure"], "process group check failed, process group termination failed, "
+                         "stdout close failed")
+
+    def test_unconfirmed_reap_keeps_resource_stop_and_pipe_failure(self) -> None:
+        """A missing wait result cannot establish a child exit or justify a close retry."""
+        with patch.object(ENV.subprocess, "Popen") as launch, patch.object(
+            ENV.selectors, "DefaultSelector",
+        ) as select, patch.object(ENV.os, "killpg") as group:
+            child = launch.return_value
+            child.returncode = None
+            child.wait.side_effect = subprocess.TimeoutExpired(["PRIVATE-COMMAND"], 5)
+            child.stdout.close.side_effect = OSError("PRIVATE-PIPE-DETAIL")
+            select.return_value.get_map.return_value = {1: 1}
+            with self.assertRaises(ENV.Incomplete) as caught:
+                ENV.run(["controlled"], cwd=Path.cwd(), timeout=2, resource_guard=lambda: "FREE_MEMORY")
+        self.assertEqual(str(caught.exception), "resource stop: FREE_MEMORY, child reap failed, stdout close failed")
+        group.assert_called_once_with(child.pid, signal.SIGKILL)
+        child.wait.assert_called_once_with(timeout=5)
+        child.stdout.close.assert_called_once()
+        select.return_value.close.assert_called_once()
+
     def test_protocol_stdout_excludes_diagnostics_and_retains_exit(self) -> None:
         """Run real pipe writes and confirm default merged output remains available."""
         command: list[str] = [sys.executable, "-I", "-B", "-c",
@@ -495,7 +622,7 @@ class ProcessTests(unittest.TestCase):
                     patch.object(ENV.subprocess, "Popen") as launch, \
                     patch.object(ENV.selectors, "DefaultSelector") as selectors, \
                     patch.object(ENV.os, "killpg", side_effect=ProcessLookupError):
-                selector = selectors.return_value.__enter__.return_value
+                selector = selectors.return_value
                 selector.get_map.side_effect = [True, False]
                 selector.select.return_value = []
                 launch.return_value.poll.return_value = 0

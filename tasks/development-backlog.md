@@ -2022,10 +2022,10 @@ with their original owners. A locally consistent header can still be
 stale or lack a qualified mapping at publication.
 Retain the [C47 send checks](engine-transport-pilot.md#c47-original-acquisition-evidence-after-the-windows-cross-build--13-december-2026)
 and [scheduled TCP ordering](time-assurance-integration.md#scheduled-tcp-dispatch-after-retry-eligibility--13-december-2026).
-The unmerged reply guard needs an authorized repair. At the first
-processing observation preserve Stop, epoch and original receive expiry
-before deciding whether a reversal leaves a request pending. Carry the
-latest valid check through contention and recheck it at the policy effect.
+The [C53 reply guard](engine-transport-pilot.md#c53-reply-processing-and-audit-follow-up--13-december-2026)
+preserves Stop, epoch and raw expiry before rejecting reversed processing.
+Keep its last valid Control observation across contention through policy
+publication. Retain the separate protected Pending chronology obligation.
 For [series completion](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
 retain the final chronology verdict alongside the original attempts.
 The ordinary and protected histories still require live withdrawal
@@ -2055,6 +2055,10 @@ confirmed reuse of the Slint and Engine libraries and matched both
 revised version resources to clean output. [C50](windows11-integration.md#c50-missing-windows-resources-and-changed-producer-inputs--13-december-2026)
 checked missing resources on copies, compiler admission and resource
 records through guarded archive readback.
+The [C53 handoff checks](windows11-integration.md#c53-resource-source-and-first-check-consistency--13-december-2026)
+bind each role to its own generated RC entry and require original
+command success before compilation. Keep the original export and
+independent pin for reconciliation.
 [C51](engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
 renewed the four external compiler checks and service source receipts.
 [C52](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)

@@ -1511,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, signed baseline `34cb0863` and local development receipts.** Use this routing with the
+**13 December 2026, signed baseline `bb79066c` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1598,9 +1598,14 @@ when consuming the original history and checking freshness at Core.
 The [C47 acquisition checks](../../tasks/engine-transport-pilot.md#c47-original-acquisition-evidence-after-the-windows-cross-build--13-december-2026)
 require the first pre-send reading to reach socket registration and
 the scheduled Roughtime TCP worker to reach its original retry check
-before submission. The separate reply-processing proposal failed the
-receive cutoff control. Keep it out of the candidate. Preserve original
-expiry and withdrawal precedence when addressing that open obligation.
+before submission. The earlier reply proposal failed the cutoff control.
+The [C53 processing guard](../../tasks/engine-transport-pilot.md#c53-reply-processing-and-audit-follow-up--13-december-2026)
+carries the first post-staging observation to the final Control check.
+Stop, epoch changes and the original receive cutoff still take precedence.
+A retry must reach every earlier Control reading on that reply. A managed
+policy effect must reach the last Control reading. Reject a reversal once
+and preserve the pending request for a new datagram. These ordinary
+transport checks supply no production mapping or correction authority.
 The [C51 review](../../tasks/engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
 separates a new local ordering check from that failed proposal.
 Test the original Pending decision between the send-return tail
@@ -1644,6 +1649,11 @@ The [C52 cross-link](../../tasks/windows11-integration.md#c52-guarded-service-pa
 passed for both fixture roles. The staging reader refused the older
 C49 UI because its verifier differs. Use a matching UI export and
 the actual guarded readers for the next combined check.
+The [C53 handoff](../../tasks/windows11-integration.md#c53-resource-source-and-first-check-consistency--13-december-2026)
+checks both RC hashes against generation and reconciles the summary
+with the original generation and check commands. The four scoped
+compiler checks and service source admission passed on the new inputs.
+Require fresh matching exports before any combined package check.
 MD-P4 still needs the configured build, actual
 link omissions and independent changes to the remaining inputs,
 environment settings and selected tools.

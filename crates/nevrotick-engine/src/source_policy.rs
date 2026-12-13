@@ -979,7 +979,7 @@ pub(super) mod observations {
     use super::{ApplicationClockCapture, Instant};
 
     /// A single deferred owner-clock read; construction samples nothing.
-    pub(super) struct InstantRead {
+    pub(in super::super) struct InstantRead {
         /// Only this leaf can select hardware or a test-only fixed observation.
         source: InstantSource,
     }
@@ -995,14 +995,14 @@ pub(super) mod observations {
 
     impl InstantRead {
         /// Construct an unsampled production capability.
-        pub(super) fn hardware() -> Self {
+        pub(in super::super) fn hardware() -> Self {
             Self {
                 source: InstantSource::Hardware,
             }
         }
 
         /// Consume exactly one observation at the original guarded read point.
-        pub(super) fn read(self) -> Instant {
+        pub(in super::super) fn read(self) -> Instant {
             match self.source {
                 InstantSource::Hardware => Instant::now(),
                 #[cfg(test)]
@@ -3782,22 +3782,6 @@ pub(super) enum ManagedReplyCommit {
     Contended,
 }
 
-/// Hold current policy custody through the parent's concrete terminal publication.
-/// The deadline is the original request cutoff. On contention this returns the
-/// unconsumed proposal's disposition without adding a rejection charge.
-pub(super) fn try_commit_managed_reply(
-    slot: &mut LiveSlot,
-    candidate: &StagedReply,
-    deadline: Instant,
-) -> ManagedReplyCommit {
-    try_commit_managed_reply_observing(
-        slot,
-        candidate,
-        deadline,
-        observations::InstantRead::hardware(),
-    )
-}
-
 /// Observe the same final policy guard in the immediate-disposition fixture.
 #[cfg(test)]
 fn commit_managed_reply(
@@ -3821,7 +3805,14 @@ fn commit_managed_reply_observing(
     deadline: Instant,
     observation: observations::InstantRead,
 ) -> ManagedEffect {
-    match try_commit_managed_reply_observing(slot, candidate, deadline, observation) {
+    match try_commit_managed_reply(
+        slot,
+        candidate,
+        // Isolate the leaf's own receive check from the outer processing check.
+        slot.registered_at,
+        deadline,
+        observation,
+    ) {
         ManagedReplyCommit::UnmanagedLab => ManagedEffect::UnmanagedLab,
         ManagedReplyCommit::Handled => ManagedEffect::Handled,
         ManagedReplyCommit::Contended => {
@@ -3831,10 +3822,15 @@ fn commit_managed_reply_observing(
     }
 }
 
-/// Consume one deferred final observation only after current policy acquisition.
-fn try_commit_managed_reply_observing(
+/// Hold current policy custody through the parent's concrete terminal publication.
+/// The deadline is the original request cutoff. On contention this returns the
+/// unconsumed proposal's disposition without adding a rejection charge.
+/// Consume the deferred clock only after acquiring the policy guard. A reading
+/// earlier than the control check rejects this reply without changing policy.
+pub(super) fn try_commit_managed_reply(
     slot: &mut LiveSlot,
     candidate: &StagedReply,
+    processing: Instant,
     deadline: Instant,
     observation: observations::InstantRead,
 ) -> ManagedReplyCommit {
@@ -3876,7 +3872,7 @@ fn try_commit_managed_reply_observing(
         return ManagedReplyCommit::Handled;
     }
     let read: SoftwareClock = candidate.read.software();
-    if now < read.mono_after {
+    if now < read.mono_after || now < processing {
         slot.rejected += 1;
         return ManagedReplyCommit::Handled;
     }

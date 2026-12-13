@@ -4,14 +4,16 @@
 use super::{
     ExchangeError, ExchangeTransport, OrderedRound, PEERS, PendingConnect, ProbeProgress,
     RetryBinding, RetryRoundPeer, RetryState, RootKey, RoundControl, RoundError, RoundStatus,
-    Withdrawal, round_cutoff,
+    Withdrawal,
+    date_tests::{Operator, SignedFrames},
+    round_cutoff,
 };
 use crate::{
     native_network_job::{CUSTODY_FIXTURE, JoinWitness, NativeJob, NativeJobError, Settlement},
     roughtime::{
-        exchange::{PendingExchange, RoundAuthority},
+        exchange::{PendingExchange, RoundAuthority, retry::RetryRoute},
         interval::IntervalPolicy,
-        round::recovery::{ControlledRecovery, RecoveryControl, RecoveryDatePolicy},
+        round::recovery::{ControlledRecovery, RecoveryControl, RecoveryDatePolicy, RecoveryRound},
     },
 };
 use ed25519_dalek::SigningKey;
@@ -217,7 +219,7 @@ async fn run_successor(
         match round.start_next() {
             Ok(selected) => {
                 assert_eq!(selected, endpoints[0]);
-                observe_successor(&mut round, listener).await?;
+                observe_successor(|| round.poll(), listener).await?;
                 checked(control.withdraw(Withdrawal::Stop))?;
                 assert!(matches!(
                     round.poll(),
@@ -240,12 +242,17 @@ async fn run_successor(
 /// Returns a native, round or fixture watchdog failure.
 ///
 /// # Panics
-/// Panics if the successor publishes a response before the listener has supplied one.
-async fn observe_successor(round: &mut OrderedRound<'_>, listener: &TcpListener) -> TestResult<()> {
+/// Panics on premature publication or an invalid request prefix.
+async fn observe_successor(
+    mut poll: impl FnMut() -> Result<ProbeProgress, RoundError>,
+    listener: &TcpListener,
+) -> TestResult<()> {
     let mut peer: Option<TcpStream> = None;
+    let mut request: [u8; 1_036] = [0; 1_036];
+    let mut received: usize = 0;
     let start: Instant = Instant::now();
     while start.elapsed() < WATCHDOG {
-        assert_eq!(checked(round.poll())?, ProbeProgress::Waiting);
+        assert_eq!(checked(poll())?, ProbeProgress::Waiting);
         if peer.is_none() {
             match listener.accept() {
                 Ok((accepted, _)) => {
@@ -257,11 +264,16 @@ async fn observe_successor(round: &mut OrderedRound<'_>, listener: &TcpListener)
             }
         }
         if let Some(accepted) = peer.as_mut() {
-            let mut first: [u8; 1] = [0];
-            match accepted.read(&mut first) {
-                Ok(1) => return Ok(()),
+            match accepted.read(&mut request[received..]) {
+                Ok(0) => return Err("successor stream closed before sending a request".into()),
+                Ok(count) => {
+                    received += count;
+                    if received == request.len() {
+                        assert_eq!(request.first_chunk::<8>(), Some(b"ROUGHTIM"));
+                        return Ok(());
+                    }
+                }
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => (),
-                Ok(_) => return Err("successor stream closed before sending a request".into()),
                 Err(error) => return Err(error.into()),
             }
         }
@@ -359,8 +371,8 @@ enum StopAuthority {
 ///
 /// # Panics
 /// Panics if the independently observed UDP send is incomplete.
-fn prior_retry_floor(binding: &mut RetryBinding<'_>, endpoint: SocketAddr) -> TestResult<Instant> {
-    let socket: UdpSocket = UdpSocket::bind(endpoint)?;
+fn prior_retry_floor(binding: &mut RetryBinding<'_>, socket: &UdpSocket) -> TestResult<Instant> {
+    let endpoint: SocketAddr = socket.local_addr()?;
     socket.set_read_timeout(Some(WATCHDOG))?;
     let authority: RoundAuthority = RoundAuthority::new();
     let pending: PendingExchange<'_> = checked(PendingExchange::send_with_retry(
@@ -503,7 +515,7 @@ async fn check_dispatch_clocks(
             }
         })
         .await?;
-        let settled: Settlement = witness.settled().ok_or("worker did not join")?;
+        let settled: Settlement = witness.recorded_settlement().ok_or("worker did not join")?;
         if !matches!(
             (refusal, &outcome),
             (
@@ -568,11 +580,14 @@ async fn charged_successor(
         .ok_or("missing successor worker")?
         .witness();
     timeout(WATCHDOG, observed).await??;
+    assert!(witness.recorded_settlement().is_none());
     assert!(matches!(calls.try_recv(), Err(TryRecvError::Empty)));
     assert!(matches!(listener.accept(), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
     release.send(())?;
-    observe_successor(&mut round, listener).await?;
-    let settled: Settlement = witness.settled().ok_or("successor did not join")?;
+    observe_successor(|| round.poll(), listener).await?;
+    let settled: Settlement = witness
+        .recorded_settlement()
+        .ok_or("successor did not join")?;
     assert_eq!(settled.submitted_at, Some(worker));
     assert_eq!(calls.try_recv(), Ok(()));
     assert_eq!(calls.try_recv(), Err(TryRecvError::Disconnected));
@@ -585,6 +600,207 @@ async fn charged_successor(
     Ok((before, Instant::now()))
 }
 
+/// Observe a real signed prefix and UDP silence. The ordinary immediate retry
+/// exposes the exact floor without consuming the scheduled follow-up.
+///
+/// # Errors
+/// Returns unexpected peer, timer, recovery or retry outcomes.
+///
+/// # Panics
+/// Panics if the second send, silence or first retry delay is missing.
+fn original_silence(
+    recovery: &mut ControlledRecovery<'_>,
+    first: &Operator,
+    silent: &UdpSocket,
+    wait: Duration,
+    runtime: &Runtime,
+) -> TestResult<(SignedFrames, Instant)> {
+    let control: RoundControl = RoundControl::new();
+    let mut initial: RecoveryRound<'_> =
+        checked(recovery.begin_bound(&control, WATCHDOG, WATCHDOG))?;
+    let frames: SignedFrames = initial.signed_first_leg(first)?;
+    assert_eq!(checked(initial.start_next())?, silent.local_addr()?);
+    let mut request: [u8; 1_037] = [0; 1_037];
+    let (length, _): (usize, SocketAddr) = silent.recv_from(&mut request)?;
+    assert_eq!(length, 1_036);
+    // The response window opened before the peer received its datagram.
+    runtime.block_on(async { sleep(wait).await });
+    let before: Instant = Instant::now();
+    assert!(matches!(
+        initial.poll(),
+        Err(RoundError::Exchange(ExchangeError::Unanswered))
+    ));
+    let after: Instant = Instant::now();
+    drop(initial);
+    let early: RoundControl = RoundControl::new();
+    let floor: Instant = match recovery.begin_bound(&early, WATCHDOG, WATCHDOG) {
+        Err(RoundError::Exchange(ExchangeError::RetryDeferred { until })) => until,
+        Err(other) => return checked(Err(other)),
+        Ok(_) => return Err("immediate retry bypassed UDP silence debt".into()),
+    };
+    assert!((before + FIRST_RETRY_WAIT..=after + FIRST_RETRY_WAIT).contains(&floor));
+    Ok((frames, floor))
+}
+
+/// Scheduler samples straddling the original peer's inclusive retry floor.
+#[derive(Clone, Copy)]
+enum SchedulerSample {
+    /// One nanosecond early even though the worker would be eligible.
+    Early,
+    /// Both observations at the floor.
+    Equal,
+}
+
+/// Drive both sides of the scheduler guard through the advertised fallback route.
+/// The process lane is held by the caller's fixture throughout.
+///
+/// # Errors
+/// Returns a setup, original exchange, clock or worker settlement failure.
+///
+/// # Panics
+/// Panics on early work, a missing eligible send, a second follow-up or lost history.
+fn check_scheduled_fallback(
+    runtime: &Runtime,
+    listener: &TcpListener,
+    sample: SchedulerSample,
+) -> TestResult<()> {
+    let tcp: SocketAddr = listener.local_addr()?;
+    let first: Operator = Operator::bind(11, 61)?;
+    let silent: UdpSocket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))?;
+    silent.set_read_timeout(Some(WATCHDOG))?;
+    let udp: SocketAddr = silent.local_addr()?;
+    let third: Operator = Operator::bind(33, 63)?;
+    let root: RootKey = fixture_root(22)?;
+    let mut original: RetryBinding<'_> = checked(RetryBinding::new_for_routes(
+        &root,
+        checked(RetryRoute::new(udp, ExchangeTransport::Udp))?,
+        Some(checked(RetryRoute::new(tcp, ExchangeTransport::Tcp))?),
+    ))?;
+    let mut left: RetryBinding<'_> = first.binding()?;
+    let mut right: RetryBinding<'_> = third.binding()?;
+    let one: NonZeroU64 = NonZeroU64::MIN;
+    let two: NonZeroU64 = NonZeroU64::new(2).ok_or("zero second group")?;
+    let three: NonZeroU64 = NonZeroU64::new(3).ok_or("zero third group")?;
+    let peers: [RetryRoundPeer<'_>; PEERS] = [
+        checked(RetryRoundPeer::new(&mut left, first.endpoint, one, one))?,
+        checked(RetryRoundPeer::new_with_tcp(
+            &mut original,
+            udp,
+            tcp,
+            two,
+            two,
+        ))?,
+        checked(RetryRoundPeer::new(
+            &mut right,
+            third.endpoint,
+            three,
+            three,
+        ))?,
+    ];
+    let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
+    let parent: RecoveryControl = RecoveryControl::new();
+    // The original response window also covers signing and receiving leg one.
+    // Use the integration fixture's allowance before observing genuine silence.
+    let wait: Duration = Duration::from_millis(500);
+    let mut recovery: ControlledRecovery<'_> = checked(ControlledRecovery::new_with_fallback(
+        &parent,
+        WATCHDOG + WATCHDOG,
+        worker_date_policy(&calendar)?,
+        peers,
+        wait,
+    ))?;
+    let (history, floor): (SignedFrames, Instant) =
+        original_silence(&mut recovery, &first, &silent, wait, runtime)?;
+    let control: RoundControl = RoundControl::new();
+    let mut follow: RecoveryRound<'_> =
+        checked(runtime.block_on(recovery.begin_scheduled_fallback(&control, WATCHDOG, WATCHDOG)))?;
+    let fresh: SignedFrames = follow.signed_first_leg(&first)?;
+    assert_ne!(fresh.0, history.0);
+    let retirement: Option<(Instant, Instant)> =
+        scheduled_dispatch(runtime, listener, &control, &mut follow, floor, sample)?;
+    follow.check_single_leg(&fresh)?;
+    drop(follow);
+    let extra: RoundControl = RoundControl::new();
+    assert!(matches!(
+        runtime.block_on(recovery.begin_scheduled_fallback(&extra, WATCHDOG, WATCHDOG)),
+        Err(RoundError::Finished)
+    ));
+    let Some([retained]) = recovery.fallback_prefix() else {
+        return Err("original signed prefix was lost or extended".into());
+    };
+    assert_eq!(retained.peer(), first.endpoint);
+    assert_eq!(retained.transport(), ExchangeTransport::Udp);
+    assert!(retained.request_frame() == history.0.as_slice());
+    assert!(retained.response_frame() == history.1.as_slice());
+    assert!(recovery.first_conflict().is_none());
+    drop(recovery);
+    match retirement {
+        None => check_prior_floor(&mut original, tcp, floor),
+        Some((before, after)) => check_second_wait(&mut original, tcp, before, after),
+    }
+}
+
+/// Use the scheduled round's actual connector. Only a charged send returns a
+/// retirement bracket. Both outcomes consume this follow-up.
+///
+/// # Errors
+/// Returns an unavailable observation, refusal of eligible work or missing settlement.
+///
+/// # Panics
+/// Panics on early submission, missing dispatch, lost Stop or reusable round.
+fn scheduled_dispatch(
+    runtime: &Runtime,
+    listener: &TcpListener,
+    control: &RoundControl,
+    follow: &mut RecoveryRound<'_>,
+    floor: Instant,
+    sample: SchedulerSample,
+) -> TestResult<Option<(Instant, Instant)>> {
+    // A fresh clock read in place of the scripted scheduler sample would pass.
+    assert!(Instant::now() > floor);
+    let scheduler: Instant = match sample {
+        SchedulerSample::Early => floor
+            .checked_sub(Duration::from_nanos(1))
+            .ok_or("no scheduler predecessor")?,
+        SchedulerSample::Equal => floor,
+    };
+    let worker: Receiver<()> = follow.script_dispatch([scheduler, floor]);
+    let started: Result<SocketAddr, RoundError> = follow.start_next();
+    let retirement: Option<(Instant, Instant)> = match sample {
+        SchedulerSample::Early => {
+            assert!(matches!(
+                started,
+                Err(RoundError::Exchange(ExchangeError::RetryDeferred { until })) if until == floor
+            ));
+            assert!(checked(control.current())?.connect.is_none());
+            None
+        }
+        SchedulerSample::Equal => {
+            assert_eq!(checked(started)?, listener.local_addr()?);
+            let witness: JoinWitness = checked(control.current())?
+                .connect
+                .clone()
+                .ok_or("advertised TCP route skipped worker custody")?;
+            runtime.block_on(observe_successor(|| follow.poll(), listener))?;
+            let joined: Settlement = witness.recorded_settlement().ok_or("unjoined fallback")?;
+            assert_eq!(joined.submitted_at, Some(floor));
+            assert_eq!(worker.try_recv(), Ok(()));
+            checked(control.withdraw(Withdrawal::Stop))?;
+            let before: Instant = Instant::now();
+            assert!(matches!(
+                follow.poll(),
+                Err(RoundError::Withdrawn(Withdrawal::Stop))
+            ));
+            Some((before, Instant::now()))
+        }
+    };
+    assert_eq!(worker.try_recv(), Err(TryRecvError::Disconnected));
+    assert!(matches!(listener.accept(), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
+    assert_eq!(follow.status(), RoundStatus::Unavailable);
+    assert!(matches!(follow.start_next(), Err(RoundError::Finished)));
+    Ok(retirement)
+}
+
 /// Keep the original floor across Stop and clock refusals, then charge one healthy neighbor.
 ///
 /// # Errors
@@ -592,7 +808,11 @@ async fn charged_successor(
 ///
 /// # Panics
 /// Panics on work before the claim, early lane release, a changed floor or a retired connection.
-fn stop_before_dispatch(owner: StopAuthority, advance: Duration) -> TestResult<()> {
+fn stop_before_dispatch(
+    owner: StopAuthority,
+    advance: Duration,
+    sample: SchedulerSample,
+) -> TestResult<()> {
     let _fixture: MutexGuard<'_, ()> = CUSTODY_FIXTURE
         .lock()
         .map_err(|_| "native worker fixture unavailable")?;
@@ -602,7 +822,10 @@ fn stop_before_dispatch(owner: StopAuthority, advance: Duration) -> TestResult<(
     let endpoints: [SocketAddr; PEERS] = routes(endpoint);
     let roots: [RootKey; PEERS] = [fixture_root(31)?, fixture_root(37)?, fixture_root(41)?];
     let mut original: [RetryBinding<'_>; PEERS] = bindings(&roots, endpoints)?;
-    let floor: Instant = prior_retry_floor(&mut original[0], endpoint)?;
+    // Keep the advertised TCP port out of all subsequent UDP allocations
+    // without releasing and racing to rebind it between the two scenarios.
+    let reserved: UdpSocket = UdpSocket::bind(endpoint)?;
+    let floor: Instant = prior_retry_floor(&mut original[0], &reserved)?;
     let runtime: Runtime = Builder::new_current_thread().enable_time().build()?;
     runtime.block_on(async { sleep_until(tokio::time::Instant::from_std(floor)).await });
 
@@ -672,13 +895,30 @@ fn stop_before_dispatch(owner: StopAuthority, advance: Duration) -> TestResult<(
         &listener,
         advance,
     ))?;
+    check_second_wait(&mut original[0], endpoint, before, after)?;
+    check_scheduled_fallback(&runtime, &listener, sample)
+}
+
+/// Check a second charged failure against its observed retirement bracket.
+///
+/// # Errors
+/// Returns an ambiguous bracket, missing binding or clock overflow.
+///
+/// # Panics
+/// Panics if the prior failure count or second wait changed.
+fn check_second_wait(
+    binding: &mut RetryBinding<'_>,
+    endpoint: SocketAddr,
+    before: Instant,
+    after: Instant,
+) -> TestResult<()> {
     if after.duration_since(before) >= Duration::from_millis(500) {
         return Err(
             "successor retirement bracket overlaps the first and second retry floors".into(),
         );
     }
     let (_, retry): (&RootKey, &mut RetryState) =
-        checked(original[0].selection(endpoint, ExchangeTransport::Tcp))?;
+        checked(binding.selection(endpoint, ExchangeTransport::Tcp))?;
     let second_wait: Duration = Duration::from_millis(1_500);
     let earliest: Instant = before
         .checked_add(second_wait)
@@ -699,7 +939,7 @@ fn stop_before_dispatch(owner: StopAuthority, advance: Duration) -> TestResult<(
 /// Returns the first fixture or dispatch sequence failure.
 #[test]
 fn round_stop_revokes_reserved_connect_before_dispatch() -> TestResult<()> {
-    stop_before_dispatch(StopAuthority::Round, Duration::ZERO)
+    stop_before_dispatch(StopAuthority::Round, Duration::ZERO, SchedulerSample::Early)
 }
 
 /// Parent Stop cancels the still-reserved native connector.
@@ -708,5 +948,9 @@ fn round_stop_revokes_reserved_connect_before_dispatch() -> TestResult<()> {
 /// Returns the first fixture or dispatch sequence failure.
 #[test]
 fn recovery_stop_revokes_reserved_connect_before_dispatch() -> TestResult<()> {
-    stop_before_dispatch(StopAuthority::Recovery, Duration::from_nanos(1))
+    stop_before_dispatch(
+        StopAuthority::Recovery,
+        Duration::from_nanos(1),
+        SchedulerSample::Equal,
+    )
 }

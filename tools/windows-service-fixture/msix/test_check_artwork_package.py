@@ -17,7 +17,8 @@ import unittest
 from prepare_payload import SDK_SHA256
 from test_check_package import block_map, make_zip, with_zip64_end_records
 from test_prepare_artwork_payload import (
-    ArtworkPayloadInputs, GUARDED_ROLE_SOURCES, changed_ui_version_reports, ui_version_lanes, ui_version_tools,
+    ArtworkPayloadInputs, GUARDED_ROLE_SOURCES, changed_ui_version_reports, ui_metadata_success,
+    ui_version_lanes, ui_version_tools,
 )
 from test_prepare_payload import write_guarded_role_export
 from test_windows_pe import PE, _ui_resource_image, linked_ui_entry_fixture
@@ -441,6 +442,7 @@ class CombinedPackageTests(unittest.TestCase):
             "status": "passed", "native_windows_execution": "not performed",
             "dependency_profile": "default",
             "source_sha256": ui_sources,
+            "windows_metadata": ui_metadata_success(),
             "lanes": ui_version_lanes(),
             "artifact": {
                 "component_role": "ui", "source_state": "fixture", "profile": "release",
@@ -452,7 +454,7 @@ class CombinedPackageTests(unittest.TestCase):
                 "tls_callback_table_rva": 0, "direct_import_modules": [],
             },
             "ui_versioninfo": {
-                "tools": ui_version_tools(),
+                "tools": ui_version_tools(), "rc_sha256": "5" * 64,
                 "image_sha256": image_pin,
                 "pe_declarations": PE.pe_image_declarations(bytes(gui), Path(UI), subsystem="gui", imports=True),
                 "fixed": list(_FIXED), "translation": [1033, 1200],

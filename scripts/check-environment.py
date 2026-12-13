@@ -89,7 +89,7 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
         max_output: int = MAX_OUTPUT, stdout_only: bool = False,
         resource_guard: Callable[[], str | None] | None = None,
         wall_deadline: float | None = None) -> dict:
-    """Bound wall time/output and reject surviving children of the owned group."""
+    """Bound the owned group and keep its exit, output and any cleanup failure together."""
     if type(stdout_only) is not bool:
         raise Incomplete("Command stdout selection must be explicit.")
     if type(max_output) is not int or not 0 < max_output <= MAX_REQUESTED_OUTPUT:
@@ -102,21 +102,24 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
             raise Incomplete("The shared command wall-time budget is invalid or exhausted.")
         # Charge process launch and selector setup to the original budget.
         deadline: float = min(wall_deadline, started + timeout)
-    process = subprocess.Popen(
+    process: subprocess.Popen[bytes] = subprocess.Popen(
         command, cwd=cwd, env=environment, stdin=stdin, stdout=subprocess.PIPE,
         # A structured stdout protocol cannot accept bytes from the diagnostic stream.
         stderr=subprocess.DEVNULL if stdout_only else subprocess.STDOUT, start_new_session=True,
     )
-    output = bytearray()
-    failure = None
+    output: bytearray = bytearray()
+    failure: str | None = None
+    primary: BaseException | None = None
+    cleanup: list[str] = []
     try:
-        with selectors.DefaultSelector() as selector:
+        selector: selectors.BaseSelector = selectors.DefaultSelector()
+        try:
             selector.register(process.stdout, selectors.EVENT_READ)
             if wall_deadline is None:
                 deadline = time.monotonic() + timeout
             while selector.get_map() or process.poll() is None:
                 if resource_guard is not None:
-                    reason = resource_guard()
+                    reason: str | None = resource_guard()
                     if reason is not None:
                         if type(reason) is not str or re.fullmatch(r"[A-Z][A-Z0-9_-]{0,63}", reason) is None:
                             raise Incomplete("Resource guard returned an invalid closed reason code.")
@@ -126,7 +129,7 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
                     failure = f"wall timeout ({timeout}s)"
                     break
                 for key, _ in selector.select(min(0.25, max(0, deadline - time.monotonic()))):
-                    chunk = os.read(key.fileobj.fileno(), 65536)
+                    chunk: bytes = os.read(key.fileobj.fileno(), 65536)
                     if not chunk:
                         selector.unregister(key.fileobj)
                     elif len(output) + len(chunk) > max_output:
@@ -136,19 +139,24 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
                         output.extend(chunk)
                 if failure:
                     break
-        if failure:
+        finally:
             try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        process.wait(timeout=5)
+                selector.close()
+            except OSError:
+                cleanup.append("selector close failed")
         if failure is None:
+            # Normal loop completion requires both EOF and a reaped leader.
             try:
                 os.killpg(process.pid, 0)
             except ProcessLookupError:
                 pass
+            except OSError:
+                failure = "process group check failed"
             else:
                 failure = "descendant processes outlived command"
+    except BaseException as error:
+        primary = error
+        raise
     finally:
         # A reaped leader does not establish completion of its process group.
         # Close custody on success and failure, including descendants that have
@@ -158,9 +166,26 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        if process.poll() is None:
+        except OSError:
+            cleanup.append("process group termination failed")
+        try:
             process.wait(timeout=5)
-        process.stdout.close()
+        except (OSError, subprocess.TimeoutExpired):
+            cleanup.append("child reap failed")
+        try:
+            process.stdout.close()
+        except OSError:
+            # The descriptor may already be released. Never retry this close.
+            cleanup.append("stdout close failed")
+        if primary is not None:
+            for detail in cleanup:
+                primary.add_note(detail)
+    if cleanup:
+        if failure is not None:
+            cleanup.insert(0, failure)
+        failure = ", ".join(cleanup)
+        if process.returncode is None:
+            raise Incomplete(failure)
     return {"command": command, "exit_code": process.returncode,
             "output": output.decode("utf-8", errors="replace"), "failure": failure}
 

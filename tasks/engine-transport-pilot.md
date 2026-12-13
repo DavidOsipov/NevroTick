@@ -55518,3 +55518,220 @@ expiry or cancellation must still clear the active request. Preserve
 the distinct return-tail and directed semantic controls. No change
 to the reply-processing proposal, spent C47 corrections, production
 clock supplier, trust, measurement eligibility or Core authority.
+
+#### C53 reply processing and audit follow-up — 13 December 2026
+
+**Entry 18:19 UTC.** C51 and C52 made progress. Signed bb79066c
+on main and origin/main, 16 worktrees, clean index and checkout.
+No active local build. Reconciled §7 and imported queue with the
+new independent review of dc51ab72 through 34cb0863 (AUD23).
+Retain C51/C52 results on their original inputs. New guidance
+for F1 identifies the needed precedence and charged retry controls.
+C47 remains incomplete on its old proposal, both corrections and
+three substitutions spent. Do not repeat it. This is the requested
+corrective scope at the original ordinary UDP processing consumers.
+C51's separate protected Pending observation remains queued.
+
+S2.1/S2.2, W11-W05, S1.2/S1.4, REQ-8/14/15, BND-1,
+CHECK-6/7/8/11/14/18/19/20/25/26/27. Preserve actual Control
+and source custody, Stop, epoch and raw receive cutoff precedence.
+Enforce nondecreasing checks through the first processing read,
+the final Control read, every serial contention retry and managed
+policy read. A reversal consumes one charged reply with no Header
+or control effect. Keep the request pending for a healthy successor.
+Equality and advance must publish the actual final age. Test immediate
+and serial raw LastAt, withdrawals and a direct DENY predecessor.
+Preserve MappingUnavailable, OPEN-4, physical timing, storage, AES,
+fuzz, OD-10, trust, signing and installed qualification holds.
+No new supplier, Garde DTO, dependency, protocol or native action.
+
+Apply §5 P2/P3/P6 plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, implement-rust, implement-rust-contracts,
+evolve-data-contracts, dependency-updates, maintain-windows-metadata,
+implement-windows-service, security-protocol-inputs, security-crypto-secrets,
+security-privacy-logging, security-build-deployment and affected Windows
+and IPC rules. QA uses qa-context-checkpoint, qa-environment-preflight,
+qa-test-orchestrator, qa-test-planning, qa-regression-selection,
+qa-subagent-dispatch, qa-data-flow-analysis, qa-unit-tests,
+qa-component-tests, qa-contract-tests, qa-integration-tests,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-boundary-edge-cases,
+qa-positive-paths, qa-negative-paths, qa-adversarial-inputs,
+qa-security-boundaries, qa-model-based-testing, qa-mutation-testing,
+qa-coverage-gap-analysis, qa-static-checks, qa-failure-triage,
+qa-performance-resources, qa-package-artifacts, qa-independent-review
+and qa-final-qualification. Preserve separate generated campaigns,
+fuzz, native and release gates. Use wsl-cleanup only for owned scratch.
+
+Private clones under /mnt/wsl/nevrotick-c53.Cs2kY8wY match 2,725
+tracked files and the logical index. Coordinator owns source, shared
+bindings, actual gates, tools and cleanup. c53_plan reviews F1
+before edits by 18:26 UTC. c53_metadata owns only MD-P4 handoff
+and its tests in the metadata clone. c53_rgt owns F4 private
+tests and passive observer in rgt. Return by 18:36 UTC. No worker
+builds, commits, configuration changes, native work or shared writes.
+Coordinator integrates F3 and the verifier sequentially. Keep the
+two AUD22 cleanup owners separate. Review frozen changes independently.
+
+One build at a time, six compiler CPUs, 8 GiB and 128 tasks,
+5 GiB disk reserve and at least 1.5 GiB available memory.
+Through 19:25 UTC allow up to 3,150 s aggregate checks, two
+causal repair rounds across authors, one setup adjustment per
+runner, one red and green focused execution per affected profile
+and four directed substitutions. Finish cases, format and freeze
+before one full affected default, KE and Roughtime checkpoint,
+Windows cross-checks and affected reader controls. Stop on budget
+exhaustion, preserve first results and admit changed compiler and
+service identities separately. No reset of older qualification.
+
+**18:38 UTC, development readback and freeze.** The planning reviewer
+confirmed both processing owners and prior C47 expiry refusal. The
+first red compilation stopped on an unused qualification. With the
+redundant path removed, ten neighbors passed and the immediate
+predecessor actually applied DENY. The repaired owner passed all
+eleven. Carry the first read as data until withdrawal, slot and raw
+cutoff checks. Retain the latest successful Control observation on
+the same staged reply after each busy return. Under policy compare
+both receipt and latest Control before either policy record changes.
+The reversal test uses the actual kernel and contention locks, with
+modeled transitions between retries. The serial wait and release
+test uses real monotonic observations. No pre-staging continuity claim.
+
+F3's old reader failed 64 substitution controls. A broader development
+selection timed out in an unrelated handoff test after exposing the
+obsolete synthetic count. The corrected count passed separately.
+F4's first two signed legs expired under the new 10 ms fixture
+allowance. One other control passed. The review lint stopped on
+manual inequality assertion and 108 lines in the new entry fixture.
+Independent Rust reviews identified the timing risk, UDP rebinding
+race and production observer visibility. Use the existing 500 ms
+integration response window, keep one UDP reservation through both
+scenarios, share healthy retry assertions and expose only a test
+adapter. The three focused worker cases passed after the window change.
+Final checks use the retained socket. No runtime retry setting changed.
+
+Both correction rounds allocated. Preserve red, red-first, green,
+red-portable, green-portable, fix-count, green-rgt, review-rgt,
+green-rgt-reviewed and the linked Windows diagnostics. Rust compiler
+guidance for the denied path and source-visible test contracts
+applied. Frozen integrated patch SHA-256
+96f5601d3757143e2a297497e1fe55817decade5106e1dd86ae49da1d9394e70.
+864-file product d3b5736f3acef4a14455f99f8c7dddb654142f21936804bc2a92c999653aa2e1.
+Admission checked external scope, old/path/byte refusals and
+34/25/73 conditioned fit, window and Phase/Step bindings. The
+878/729 inventories, closed campaign and empty exclusions stand.
+No transfer from earlier compiler, mutation, service or package results.
+
+**18:59 UTC, candidate and verification handoff.** Rechecked §5,
+§7, the imported queue, qa-context-checkpoint and the C53 assignments
+after resume. HEAD, origin/main and remote main bb79066c, logical
+index and 16 registered trees unchanged. No active worker writes.
+The combined clone contains 26 changed paths. Only the hosted workflow
+changed since the Windows cleanup freeze. Final patch against bb79066c
+6fd25bad19870d3ee95b6576c97ce8d248c377943244d68e8d88327a43ca0e29,
+tracked file list SHA-256
+920de15f592de089937251d35b3764a3d5869af03071855e252884357f880831
+before handoff documentation. Product d02c7c8e and service c70e40a4
+as in [the Windows entry](windows11-integration.md#c53-resource-source-and-first-check-consistency--13-december-2026).
+Keep the operator detail in TOOLING. The service README participates
+in the frozen service identity.
+
+- The C53 planning, reply, reader, Roughtime, cleanup and frozen
+  candidate reviewers completed. Integrated the private Roughtime
+  (44aec10c), metadata (d8ce613f), process (80649330) and event
+  (6ed3e3a2) patch inputs with the recorded corrections. SHA-256
+  prefixes identify returned patches, not final file contents.
+  Frozen review left two inferred local types in the private
+  source-policy test, selected and staged. Make them explicit next
+  time that test changes. Retain the tested bytes at this cutoff.
+- First product d3b5736f, Rust 1.100.0. Private qa/run.py and
+  dispatch.sh retained the selected scripts/verify.py commands,
+  flags, exact tool and vendor checks, outputs and execution lists.
+  Off-network Linux default Engine 352 ordinary and 352 optimized
+  with 102 doctests. Explicit KE 780 and 780 with 103 doctests.
+  Discovery agreed with execution including EP1 release archive
+  readback. Format, compiler, Clippy, rustdoc and x64 MSVC target
+  compiler and Clippy passed in those scopes. Roughtime had 356
+  library plus 68 integration tests in serial Cargo and the same
+  424 in optimized Nextest, 113 doctests and Clippy for both targets.
+  See final-default, final, ep1, final-rgt and final-rgt-opt.
+- Only scripts/check-environment.py changed inside that product.
+  Spaced run records 8638692f and c8ba0ad2 decode to the complete
+  d3b5736f and d02c7c8e maps respectively. On d02c7c8e the 11
+  focused timing cases passed. In separate copies, ignoring the
+  Control floor permitted Header and DENY effects. Ignoring receipt
+  order changed restrictions. Keeping a lower retry reading lost
+  the preceding contention check. Advancing scheduler time in the
+  worker defeated RetryDeferred. All four substitutions failed as
+  intended. The last ran its two healthy neighbors separately to
+  avoid a poisoned fixture. See checks/effect and fault-policy,
+  fault-receipt, fault-retry and fault-rgt. No generated campaign
+  credit. No repeat of the full earlier Rust executions.
+- GitHub exact-head readback for 34cb0863 found three successes and
+  [cancelled product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/49142796648).
+  On bb79066c, 49145899049, 49145899032, 49145898994 and 49145897943
+  succeeded. [PR41](https://github.com/DavidOsipov/NevroTick/actions/runs/49145898994/job/151181476595)
+  was skipped. C53 has no hosted execution here.
+
+Charge 1,450 seconds conservatively before checks/full, including
+failed attempts. Both repair rounds and all four substitutions
+spent. The 21-module Python check is active. On success recheck
+the stable compiler and vendor, the four exact external consumer
+scopes, then the service graph and privilege source checkpoint
+within the same budget. Compare tests and report identities before
+integration. Preserve private receipts and retire only C53 scratch.
+
+**Compiler checkpoint and publication preparation.** User paused
+the wider goal and requested closeout, staging, signature and push
+of verified changes. Coordinator applies qa-pre-commit,
+qa-context-checkpoint, staged-candidate verification and the same
+§5 contracts. The linked Windows entry records the 21-module pass.
+No wider campaign or new product slice at this handoff.
+
+On the combined 864 inputs d02c7c8e the cold, isolated stable-core
+preflight admitted 3,975 stable entries and 29,772 vendor entries.
+The compiler group including preflight took 306 s. Inputs, vendor,
+specimens, mandatory diagnostics, legal output and source readback
+agreed at both ends. Retain qa/compile-stage.sh, compiler-inner.sh,
+compiler.log and the compiler-receipts manifest. Exact commands and
+program output remain private with the development evidence.
+
+| Consumer at this checkpoint | Observed result |
+| --- | --- |
+| scripts/verify-prepared-history-development.py --conditioned | Four lanes, legal conditioned append and required forwarded unused_must_use, 33.87 s |
+| Same entry without --conditioned | Nine lanes, legal adaptive append, five intended compile refusals and forwarded unused_must_use, 44.15 s |
+| scripts/verify-engine-analysis.py --lane contracts --profile legacy --subject library | 15 commands, one legal consumer and 12 attributed compile refusals, 52.96 s |
+| scripts/verify-time-domain-analysis.py --lane contracts --subject all | 83 commands, two legal consumers and 78 attributed compile refusals, 158.10 s |
+
+Only the last two confer the stated external compiler contract results.
+The two append runs are development evidence. Prior generated metrics,
+current security-primitive line coverage and critical-file mutation
+remain separate. No change to the 90% and 95% thresholds. Retain
+C34/C43 limits, OPEN-4 and the physical and formal dispositions. The
+protected receiver still reaches MappingUnavailable. A production
+observation requires current mapping, withdrawal, trust, date, scale
+and quality at the consuming history owner. On resumption follow §7
+and the distinct C51 Pending check with the original observation.
+
+**19:11 UTC, closeout.** The C53 private evidence owner is
+p2-reply-20261213.Cs2kY8wY in the workstation evidence store.
+Its archive.location and stored.sha256 identify the owner-only Windows
+copy of ordered.tar.zst, 33,304,477 bytes, SHA-256
+d60ea16cd180b82ad73e2d7f896611e3f6680c1f9d22d4d3fef1cf1fcc2e9cbf.
+Verified 4,578 files, the decompressed archive, owner and ACL before
+retiring disposable review trees, targets and scratch. Three process
+entries were inaccessible to the ownership scan. No registered tree,
+branch, shared compiler cache or unique receipt was removed.
+
+Charge 2,515 seconds through service readback, including the
+conservative prior charge. Retain the 3,150-second limit and 19:25 UTC
+cutoff for the remaining publication checks. No repairs or substitutions
+remain. The complete publication review uses publication/materialize.sh,
+the literal path list, stage-check.py, validate-stage.sh and stage-main.sh
+under the same private owner. Require complete index, path, mode, blob,
+attribute, code patch and history agreement, working and isolated
+product and service readback, local link and JSON checks, pinned
+Gitleaks and whitespace checks before signing. Four previously ignored
+service Python cache files are absent from the isolated index. Check
+their separate identities on the workstation. Bind publication records
+to the actual staged tree and verify the signature and remote head.
+No public release approval follows from a signed source commit.

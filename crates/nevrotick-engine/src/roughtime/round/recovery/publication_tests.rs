@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Signed loopback controls for withdrawal between verification and publication.
+//! Signed loopback controls for guarded publication and scheduled recovery.
 
 use super::{
     ControlledRecovery, OrderedRound, PEERS, ProbeProgress, Receipt, RecoveryControl,
@@ -25,6 +25,7 @@ use std::{
     io::{self, ErrorKind},
     net::SocketAddr,
     num::NonZeroU32,
+    sync::mpsc::{self, Receiver, Sender},
     thread,
     time::{Duration, Instant},
 };
@@ -92,6 +93,58 @@ fn check_receipt(round: &OrderedRound<'_>, index: usize, frames: &SignedFrames) 
     assert_eq!(receipt.request_frame(), request.as_slice());
     assert_eq!(receipt.response_frame(), response.as_slice());
     Ok(())
+}
+
+impl RecoveryRound<'_> {
+    /// Drive the first signed UDP leg of either recovery round and retain the observed bytes.
+    ///
+    /// # Errors
+    /// Returns an unexpected exchange outcome, missing receipt or loopback fixture failure.
+    ///
+    /// # Panics
+    /// Panics on a wrong peer, changed frames or a reused prefix.
+    pub(in crate::roughtime::round) fn signed_first_leg(
+        &mut self,
+        peer: &Operator,
+    ) -> TestResult<SignedFrames> {
+        assert!(self.round.receipt(0).is_none());
+        let first: ObservedProbe = observe_probe(peer, self.start_next(), || self.poll())?;
+        assert_eq!(checked(first.progress)?, ProbeProgress::Accepted);
+        self.check_single_leg(&first.frames)?;
+        Ok(first.frames)
+    }
+
+    /// Require just the witnessed first receipt with no other pending exchange.
+    ///
+    /// # Errors
+    /// Returns a missing receipt.
+    ///
+    /// # Panics
+    /// Panics on changed frames, a spurious receipt or retained work.
+    pub(in crate::roughtime::round) fn check_single_leg(
+        &self,
+        frames: &SignedFrames,
+    ) -> TestResult<()> {
+        check_receipt(&self.round, 0, frames)?;
+        assert!(self.round.receipt(1).is_none());
+        assert!(self.round.pending.is_none());
+        assert!(self.round.pending_tcp.is_none());
+        assert!(self.round.pending_connect.is_none());
+        Ok(())
+    }
+
+    /// Script only the next scheduler and worker samples. A message witnesses worker entry
+    /// before its clock check. Disconnection without a message means the gate was dropped unused.
+    pub(in crate::roughtime::round) fn script_dispatch(
+        &mut self,
+        readings: [Instant; 2],
+    ) -> Receiver<()> {
+        let (entered, observed): (Sender<()>, Receiver<()>) = mpsc::channel();
+        self.round.before_connect_dispatch.readings = Some(readings);
+        self.round.before_connect_dispatch.wait =
+            Some(Box::new(move || entered.send(()).map_err(io::Error::other)));
+        observed
+    }
 }
 
 /// Require the signed prefix to stay in place and check whether the new reply published.

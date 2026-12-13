@@ -1174,6 +1174,7 @@ fn try_publish_series_reply(
         control,
         staged,
         deadline,
+        super::source_policy::observations::InstantRead::hardware(),
         || {
             #[cfg(test)]
             if let Some(value) = &observer {
@@ -1189,6 +1190,29 @@ fn try_publish_series_reply(
     )
 }
 
+/// Exercise the serial entry with one modeled reading and a withdrawal point.
+/// Retain the actual final guard, policy read and contention disposition.
+#[cfg(test)]
+#[must_use = "inspect the final control state and any outstanding reply"]
+pub(super) fn test_series_processing_entry(
+    slot: &mut LiveSlot,
+    control: &mut watch::Receiver<Control>,
+    staged: Result<StagedReply, Rejection>,
+    deadline: Instant,
+    first_read: super::source_policy::observations::InstantRead,
+    before_final_guard: impl FnOnce(),
+) -> (Control, Option<StagedReply>) {
+    try_publish_series_reply_observing(
+        slot,
+        control,
+        staged,
+        deadline,
+        first_read,
+        before_final_guard,
+        || {},
+    )
+}
+
 /// Run the same publication with bounded invocation-local checkpoint observers.
 /// The callbacks run outside watch/policy custody, immediately before the final
 /// control guard and after that guard has completed. Production supplies no-ops;
@@ -1199,6 +1223,7 @@ fn try_publish_series_reply_observing(
     control: &mut watch::Receiver<Control>,
     staged: Result<StagedReply, Rejection>,
     deadline: Instant,
+    first_read: super::source_policy::observations::InstantRead,
     before_final_guard: impl FnOnce(),
     after_final_guard: impl FnOnce(),
 ) -> (Control, Option<StagedReply>) {
@@ -1207,21 +1232,19 @@ fn try_publish_series_reply_observing(
         slot.rejected += 1;
     }
     let state: Control = latest(control);
-    let processing = Instant::now();
+    let processing: Instant = first_read.read();
     refresh_slot(slot, state, processing, deadline);
     if slot.done() {
         if staged.is_ok() {
             slot.rejected += 1;
         }
     } else if let Ok(candidate) = staged {
+        let candidate: StagedReply = candidate.begin_processing(processing);
         before_final_guard();
         let (observed, result): (Control, ReplyCommit) =
             try_publish_under_control(slot, control, &candidate, deadline);
         after_final_guard();
-        return (
-            observed,
-            matches!(result, ReplyCommit::Contended).then_some(candidate),
-        );
+        return (observed, result.retain(candidate));
     }
     (state, None)
 }
@@ -1244,7 +1267,13 @@ fn try_publish_under_control(
         slot.finish(TerminalOutcome::Stale);
         ReplyCommit::Finished
     } else {
-        try_commit_reply(slot, candidate, Instant::now(), deadline)
+        try_commit_reply(
+            slot,
+            candidate,
+            Instant::now(),
+            deadline,
+            super::source_policy::observations::InstantRead::hardware(),
+        )
     };
     (*current, result)
 }
@@ -1280,6 +1309,7 @@ fn publish_series_reply_observing(
         control,
         staged,
         deadline,
+        super::source_policy::observations::InstantRead::hardware(),
         before_final_guard,
         after_final_guard,
     );
@@ -1400,7 +1430,7 @@ async fn drive_serial_read(
         let (observed, result): (Control, ReplyCommit) =
             try_publish_under_control(slot, control, &candidate, window.deadline);
         state = observed;
-        retained = matches!(result, ReplyCommit::Contended).then_some(candidate);
+        retained = result.retain(candidate);
     }
     state
 }

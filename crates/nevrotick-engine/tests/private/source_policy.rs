@@ -1400,6 +1400,114 @@ async fn reply_observing(
     Ok(())
 }
 
+/// Deliver a charged DENY through the actual immediate or serial processing owner.
+/// Sample the first processing clock one tick before the observed receive tail.
+/// The final Control check and original receive expiry must still take precedence.
+///
+/// # Errors
+/// Propagate socket, staging, deadline arithmetic and owner observation failures.
+/// # Panics
+/// Fail on missing checks, wrong retirement, a repeated charge or a policy effect.
+async fn processing_entry_case(
+    serial: bool,
+    late: bool,
+    withdrawal: Option<Control>,
+    expected: Option<Status>,
+) -> Check<()> {
+    let mut fixture: IoFixture = io_fixture()?;
+    let query: [u8; RECEIVE_BYTES] = query(&mut fixture).await?;
+    let before: [RecordFacts; 2] = facts(&fixture.binding)?;
+    let mut packet: [u8; PACKET_BYTES] = [0; PACKET_BYTES];
+    packet[0] = 0x24;
+    packet[12..16].copy_from_slice(&DENY.to_be_bytes());
+    packet[24..32].copy_from_slice(&query[40..48]);
+    let mut bytes: [u8; RECEIVE_BYTES] = [0; RECEIVE_BYTES];
+    let (length, source): (usize, SocketAddr) =
+        tokio::time::timeout(Duration::from_secs(2), async {
+            assert_eq!(
+                fixture.peers[0]
+                    .send_to(&packet, fixture.slots[0].local)
+                    .await?,
+                PACKET_BYTES
+            );
+            fixture.slots[0].socket.recv_from(&mut bytes).await
+        })
+        .await??;
+    let selected =
+        crate::classify_read_result(NativeDatagramPlatform::current(), Ok((length, source)));
+    assert!(crate::charge_selected_datagram(
+        &mut fixture.slots[0],
+        &selected
+    ));
+    let mut read: SoftwareClock = SoftwareClock::capture();
+    assert!(read.mono_after < fixture.deadline);
+    let first: Instant = read
+        .mono_after
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or("first read predecessor")?;
+    if late {
+        read.mono_after = fixture.deadline;
+    }
+    let (clock, count): (observations::InstantRead, observations::ReadCount) =
+        observations::InstantRead::fixed(first);
+    let datagram: crate::ReadDatagram<'_> = crate::ReadDatagram {
+        bytes: &bytes[..length],
+        source,
+        read: ApplicationClockCapture::software_only(read),
+    };
+    let limits: ntp_wire::FrameLimits =
+        ntp_wire::FrameLimits::new(PACKET_BYTES, 0).map_err(|_| "frame limit")?;
+    let mut visited: bool = false;
+    let withdraw = || {
+        visited = true;
+        if let Some(state) = withdrawal {
+            let _previous: Control = fixture.control_owner.send_replace(state);
+        }
+    };
+    if serial {
+        let staged =
+            crate::stage_observed_reply(&mut fixture.slots[0], &datagram, limits, fixture.deadline);
+        assert!(staged.is_ok());
+        let (current, retained): (Control, Option<StagedReply>) =
+            crate::series::test_series_processing_entry(
+                &mut fixture.slots[0],
+                &mut fixture.control,
+                staged,
+                fixture.deadline,
+                clock,
+                withdraw,
+            );
+        assert!(retained.is_none());
+        let state: Control = *fixture.control.borrow();
+        assert_eq!((current.stop, current.epoch), (state.stop, state.epoch));
+    } else {
+        crate::process_reply_observing(
+            &mut fixture.slots,
+            &mut fixture.control,
+            0,
+            &datagram,
+            limits,
+            fixture.deadline,
+            (clock, withdraw, || {}),
+        );
+    }
+    assert!(visited && Instant::now() < fixture.deadline);
+    assert_eq!(count.reads(), 1);
+    let slot: &LiveSlot = &fixture.slots[0];
+    assert_eq!(
+        slot.terminal().map(TerminalOutcome::status),
+        expected,
+        "serial={serial}, late={late}"
+    );
+    assert_eq!((slot.received, slot.rejected), (1, 1));
+    assert_eq!(facts(&fixture.binding)?, before);
+    if expected.is_none() {
+        assert!(matches!(slot.phase, Phase::Pending(_)));
+        healthy_deny_after_reversal(&mut fixture, &query).await?;
+    }
+    Ok(())
+}
+
 /// Original or modeled coordinate placement at the same receive boundary.
 #[derive(Clone, Copy)]
 enum ReceiveCutoffCapture {
@@ -1506,6 +1614,14 @@ fn managed_plain_receive_cutoff_charges_once_before_policy_effect() -> Check<()>
                     "late receive changed managed policy for {name}"
                 );
             }
+        }
+        for serial in [false, true] {
+            processing_entry_case(serial, true, Some(stop), Some(Status::Stopped)).await?;
+            processing_entry_case(serial, true, Some(stale), Some(Status::Stale)).await?;
+            processing_entry_case(serial, true, None, Some(Status::Timeout)).await?;
+        }
+        for serial in [false, true] {
+            processing_entry_case(serial, false, None, None).await?;
         }
         Ok(())
     })
@@ -2332,6 +2448,19 @@ async fn ordinary_candidate_observing(
     packet[24..32].copy_from_slice(&query[40..48]);
     packet[32..40].copy_from_slice(&1_u64.to_be_bytes());
     packet[40..48].copy_from_slice(&2_u64.to_be_bytes());
+    stage_real_reply(fixture, packet, modeled_read).await
+}
+
+/// Send, charge and stage one complete response at its actual pending socket.
+/// # Errors
+/// Propagate native I/O, framing, owner and staging refusals.
+/// # Panics
+/// Fail if the supplied bracket, datagram length or receive charge is wrong.
+async fn stage_real_reply(
+    fixture: &mut IoFixture,
+    packet: [u8; PACKET_BYTES],
+    modeled_read: Option<SoftwareClock>,
+) -> Check<StagedReply> {
     let mut bytes = [0_u8; RECEIVE_BYTES];
     let (length, source) = tokio::time::timeout(Duration::from_secs(2), async {
         assert_eq!(
@@ -4605,7 +4734,7 @@ async fn modeled_commit_boundary_case(boundary: ModeledCommitBoundary) -> Check<
     let StagedKind::Managed { stamp, .. } = &candidate.policy.kind else {
         return Err("genuine modeled candidate lost its pending stamp".into());
     };
-    assert!(at >= stamp.sent_at);
+    assert!(fixture.slots[0].registered_at <= stamp.sent_at && stamp.sent_at <= at);
     assert!(read_return < original_deadline);
     let retained = facts(&fixture.binding)?;
     let (read, count) = observations::InstantRead::fixed(at);
@@ -4791,6 +4920,194 @@ async fn modeled_send_time_commit_boundary(later: bool) -> Check<()> {
     Ok(())
 }
 
+/// Enter the real processing owner with two distinct observations under control.
+/// Return the disposition and exact count of deferred policy observations.
+///
+/// # Panics
+/// Fails if the fixture has stopped or changed epoch before publication.
+fn process_at(
+    fixture: &mut IoFixture,
+    candidate: &StagedReply,
+    processing: Instant,
+    final_read: Instant,
+) -> (crate::ReplyCommit, usize) {
+    let (read, count): (observations::InstantRead, observations::ReadCount) =
+        observations::InstantRead::fixed(final_read);
+    let control: watch::Ref<'_, Control> = fixture.control.borrow();
+    assert!(!control.stop && control.epoch == 0);
+    let result: crate::ReplyCommit = crate::try_commit_reply(
+        &mut fixture.slots[0],
+        candidate,
+        processing,
+        fixture.deadline,
+        read,
+    );
+    drop(control);
+    (result, count.reads())
+}
+
+/// Compare a fresh guarded policy read with the outer processing observation.
+/// # Errors
+/// Preserve real UDP, staging, policy and history observation failures.
+/// # Panics
+/// Fail on a premature header, wrong elapsed age or lost receive charge.
+async fn compare_processing_reads() -> Check<()> {
+    // First processing, control, policy (nanoseconds since receipt), policy reads, publication.
+    // None models one tick before receipt, before either final guard can run.
+    let cases: [(Option<u64>, u64, u64, usize, bool); 5] = [
+        (None, 1, 2, 0, false),
+        (Some(0), 2, 1, 1, false),
+        (Some(3), 2, 4, 0, false),
+        (Some(2), 2, 2, 1, true),
+        (Some(1), 2, 3, 1, true),
+    ];
+    for (first, outer, age_ns, reads, published) in cases {
+        let mut fixture: IoFixture = io_fixture()?;
+        let candidate: StagedReply = seeded_final_commit_candidate(&mut fixture).await?;
+        let retained: [RecordFacts; 2] = facts(&fixture.binding)?;
+        let received: Instant = candidate.read.software().mono_after;
+        let initial: Instant = match first {
+            None => received.checked_sub(Duration::from_nanos(1)),
+            Some(ns) => received.checked_add(Duration::from_nanos(ns)),
+        }
+        .ok_or("initial processing")?;
+        let ready: StagedReply = candidate.begin_processing(initial);
+        let processing: Instant = received
+            .checked_add(Duration::from_nanos(outer))
+            .ok_or("processing")?;
+        let age: Duration = Duration::from_nanos(age_ns);
+        let observed: Instant = received.checked_add(age).ok_or("policy read")?;
+        assert!(observed < fixture.deadline);
+        let (result, count): (crate::ReplyCommit, usize) =
+            process_at(&mut fixture, &ready, processing, observed);
+        assert!(matches!(result, crate::ReplyCommit::Finished));
+        assert_eq!(count, reads);
+        assert_eq!(facts(&fixture.binding)?, retained);
+        if published {
+            assert_modeled_committed_history(&mut fixture, &ready, observed, 4, 3)?;
+            let history: &crate::TransportFacts = fixture.slots[0]
+                .terminal()
+                .and_then(TerminalOutcome::facts)
+                .ok_or("missing processed header")?;
+            assert_eq!(history.receive_to_commit_age(), Some(age));
+        } else {
+            assert!(matches!(fixture.slots[0].phase, Phase::Pending(_)));
+            assert_eq!(
+                (fixture.slots[0].received, fixture.slots[0].rejected),
+                (4, 4)
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Which observation reverses relative to its required predecessor.
+enum ProcessingReversal {
+    /// Isolate policy's receive bound while retaining a genuine sent request.
+    BeforeReceipt,
+    /// Retry after two busy policy acquisitions.
+    AtRetry,
+    /// Guarded policy observation after successful retry.
+    UnderPolicy,
+}
+
+/// Refuse one real DENY at a selected boundary and accept a new reply.
+/// # Errors
+/// Preserve query, selection, locking, observation and healthy retry errors.
+/// # Panics
+/// Fail on a premature restriction, lost work, replay or missed release.
+async fn deny_reversal_case(reversal: ProcessingReversal) -> Check<()> {
+    let mut fixture: IoFixture = io_fixture()?;
+    let packet: [u8; RECEIVE_BYTES] = query(&mut fixture).await?;
+    let mut deny: [u8; PACKET_BYTES] = [0; PACKET_BYTES];
+    deny[0] = 0x24;
+    deny[12..16].copy_from_slice(&DENY.to_be_bytes());
+    deny[24..32].copy_from_slice(&packet[40..48]);
+    let mut read: SoftwareClock = SoftwareClock::capture();
+    read.mono_after = read
+        .mono_after
+        .checked_add(Duration::from_nanos(1))
+        .ok_or("receipt")?;
+    let mut candidate: StagedReply = stage_real_reply(&mut fixture, deny, Some(read)).await?;
+    let retained: [RecordFacts; 2] = facts(&fixture.binding)?;
+    let cell: Arc<PolicyCell> = Arc::clone(&fixture.binding.source.cell);
+    let received: Instant = candidate.read.software().mono_after;
+    if matches!(reversal, ProcessingReversal::BeforeReceipt) {
+        let predecessor: Instant = received
+            .checked_sub(Duration::from_nanos(1))
+            .ok_or("predecessor")?;
+        let (read, count): (observations::InstantRead, observations::ReadCount) =
+            observations::InstantRead::fixed(predecessor);
+        assert!(matches!(
+            modeled_final_leaf(&mut fixture, &candidate, read),
+            ManagedEffect::Handled
+        ));
+        assert_eq!(count.reads(), 1);
+    } else {
+        let at = |ns: u64| -> Result<Instant, &'static str> {
+            received
+                .checked_add(Duration::from_nanos(ns))
+                .ok_or("clock range")
+        };
+        for ns in [1_u64, 3] {
+            let held: PolicyGuard<'_> = cell.lock()?;
+            let (result, reads): (crate::ReplyCommit, usize) =
+                process_at(&mut fixture, &candidate, at(ns)?, at(6)?);
+            drop(held);
+            assert_eq!(reads, 0);
+            candidate = result.retain(candidate).ok_or("lost pending reply")?;
+            assert_eq!(candidate.processing_floor, at(ns)?);
+            assert_eq!(
+                (fixture.slots[0].received, fixture.slots[0].rejected),
+                (1, 0)
+            );
+        }
+        let (outer, inner, expected_reads): (u64, u64, usize) =
+            if matches!(reversal, ProcessingReversal::AtRetry) {
+                (2, 5, 0)
+            } else {
+                (4, 3, 1)
+            };
+        let (result, reads): (crate::ReplyCommit, usize) =
+            process_at(&mut fixture, &candidate, at(outer)?, at(inner)?);
+        assert!(result.retain(candidate).is_none());
+        assert_eq!(reads, expected_reads);
+    }
+    assert_eq!(facts(&fixture.binding)?, retained);
+    assert!(matches!(fixture.slots[0].phase, Phase::Pending(_)));
+    assert_eq!(
+        (fixture.slots[0].received, fixture.slots[0].rejected),
+        (1, 1)
+    );
+    healthy_deny_after_reversal(&mut fixture, &packet).await
+}
+
+/// Submit a fresh datagram for the pending request and check both policy records.
+/// # Errors
+/// Propagate socket, control and retained policy observation failures.
+/// # Panics
+/// Fail on missing restriction or incorrect cumulative receive accounting.
+async fn healthy_deny_after_reversal(
+    fixture: &mut IoFixture,
+    packet: &[u8; RECEIVE_BYTES],
+) -> Check<()> {
+    reply(fixture, packet, 0, DENY).await?;
+    assert_eq!(
+        fixture.slots[0].terminal().map(TerminalOutcome::status),
+        Some(Status::Control)
+    );
+    assert_eq!(
+        (fixture.slots[0].received, fixture.slots[0].rejected),
+        (2, 1)
+    );
+    assert!(
+        facts(&fixture.binding)?
+            .iter()
+            .all(|record: &RecordFacts| record.2)
+    );
+    Ok(())
+}
+
 /// Model exact read-return and original-cutoff decisions through the real final kernel.
 /// # Errors
 /// Preserve runtime and independently bounded genuine UDP/owner scenario failures.
@@ -4820,6 +5137,7 @@ fn modeled_final_commit_read_equality_and_original_deadline_preserve_history() -
             )
             .await??;
         }
+        tokio::time::timeout(Duration::from_secs(2), compare_processing_reads()).await??;
         Ok(())
     })
 }
@@ -4897,6 +5215,13 @@ fn modeled_contended_send_and_commit_leave_deferred_observations_unread() -> Che
         assert_eq!(facts(&fixture.binding)?, retained);
         assert_final_genuine_commit_once(&mut fixture, &candidate)?;
         assert_eq!(facts(&fixture.binding)?, retained);
+        for reversal in [
+            ProcessingReversal::BeforeReceipt,
+            ProcessingReversal::AtRetry,
+            ProcessingReversal::UnderPolicy,
+        ] {
+            tokio::time::timeout(Duration::from_secs(2), deny_reversal_case(reversal)).await??;
+        }
         Ok(())
     })
 }

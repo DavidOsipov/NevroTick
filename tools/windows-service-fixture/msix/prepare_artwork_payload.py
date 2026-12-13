@@ -56,10 +56,11 @@ MANIFEST_BOTTOM: bytes = br'''  <Dependencies><TargetDeviceFamily Name="Windows.
 
 
 class UiBuildInputs(NamedTuple):
-    """The verifier's selected dependency profile and frozen source map."""
+    """The verifier's selected dependency profile, frozen source map and claimed RC hashes."""
 
     profile: str
     source_sha256: dict[str, str]
+    rc_sha256: dict[str, str]
 
     def service_matching_sources(self) -> dict[str, str]:
         """Project the shared product pins without the UI verifier's extra inputs."""
@@ -91,7 +92,10 @@ def ui_build_inputs(report: dict[str, Any]) -> UiBuildInputs:
                        for pin in source.values())):
         raise ValueError("UI build receipt lacks the frozen source map.")
     verify.check_version_tool_receipt(report, "ui")
-    return UiBuildInputs(profile, cast(dict[str, str], source))
+    rc_sha256: dict[str, str] = {"ui": verify.version_source_sha256(report, "ui")}
+    if "observe_versioninfo" in report:
+        rc_sha256["observe"] = verify.version_source_sha256(report, "observe")
+    return UiBuildInputs(profile, cast(dict[str, str], source), rc_sha256)
 
 
 def handoff_snapshot(
@@ -158,6 +162,12 @@ def guarded_ui_snapshot(
             "Guarded UI requires the same authoring generation and its baseline entry receipt.",
         )
         guarded_build: UiBuildInputs = ui_build_inputs(report)
+        # The ordinary handoff checked both RC hashes against the original generation.
+        # A UI-only receipt need not claim Observe, but any supplied claim must match.
+        stage.require(
+            guarded_build.rc_sha256.items() <= matching_build.rc_sha256.items(),
+            "Guarded UI version sources differ from the selected handoff.",
+        )
         entry_sources: set[str] = {verify.UI_ENTRY_SOURCE, verify.UI_ENTRY_CONTROL_SOURCE}
         stage.require(
             guarded_build.profile == matching_build.profile

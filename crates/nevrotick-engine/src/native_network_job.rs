@@ -143,6 +143,15 @@ impl JoinWitness {
         }
         self.state.settlement.get().copied()
     }
+
+    /// Read this worker's completed join without reaping it or touching the shared lane.
+    #[cfg(test)]
+    pub(crate) fn recorded_settlement(&self) -> Option<Settlement> {
+        if self.state.phase.load(Ordering::Acquire) != JOINED {
+            return None;
+        }
+        self.state.settlement.get().copied()
+    }
 }
 
 /// Exclusive typed receiver owned by the original native invocation.

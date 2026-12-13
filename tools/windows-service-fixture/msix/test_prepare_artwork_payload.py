@@ -50,6 +50,11 @@ GUARDED_ROLE_SOURCES: dict[str, str] = {
 }
 
 
+def ui_metadata_success() -> dict[str, str]:
+    """Describe the original successful generation without any recovery attempt."""
+    return {"publication": "acknowledged", "first_check": "passed", "readback": "passed"}
+
+
 def ui_version_tools() -> dict[str, dict[str, str]]:
     """Use configured digests with inert host labels that readers must never open."""
     return {
@@ -70,7 +75,13 @@ def ui_version_lanes() -> list[dict[str, object]]:
             "--file-headers", "--coff-resources", "/work/target/x86_64-pc-windows-msvc/release/nevrotick-ui.exe",
         ]),
     )
-    return [
+    metadata: list[dict[str, object]] = [
+        {"lane": "ui-metadata-" + action, "command": [
+            "python3", "-I", "-B", "metadata/pipeline/__main__.py", action, "--output", "/metadata-output/tree",
+        ], "exit_code": 0, "failure": None}
+        for action in ("generate", "check")
+    ]
+    return metadata + [
         {"lane": lane, "command": command, "sandbox_command": ["/fixture/runner", "--", *command],
          "exit_code": 0, "failure": None}
         for lane, command in commands
@@ -79,17 +90,36 @@ def ui_version_lanes() -> list[dict[str, object]]:
 
 def changed_ui_version_reports(report: dict[str, object]) -> tuple[tuple[str, dict[str, object]], ...]:
     """Leave the original intact and change one producer fact per repinned receipt."""
-    wrong_tool: dict = deepcopy(report)
-    tools: dict[str, dict[str, str]] = wrong_tool["ui_versioninfo"]["tools"]
+    wrong_tool: dict[str, object] = deepcopy(report)
+    version: object = wrong_tool["ui_versioninfo"]
+    if type(version) is not dict:
+        raise AssertionError("missing version fixture")
+    missing: dict[str, object] = deepcopy(version)
+    del missing["rc_sha256"]
+    tools: dict[str, dict[str, str]] = version["tools"]
     reader: str = "/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-readobj"
     tools["/tools/llvm/bin/llvm-rc"]["sha256"] = tools[reader]["sha256"]
-    wrong_command: dict = deepcopy(report)
-    readback: dict = next(row for row in wrong_command["lanes"] if row["lane"] == "ui-versioninfo-readback")
+    wrong_command: dict[str, object] = deepcopy(report)
+    lanes: object = wrong_command["lanes"]
+    if type(lanes) is not list:
+        raise AssertionError("missing command fixture")
+    readback: dict[str, object] = next(row for row in lanes if row["lane"] == "ui-versioninfo-readback")
     # The recorded command and dispatch agree and both name the wrong image.
     other: str = "/work/target/x86_64-pc-windows-msvc/release/nevrotick-observe.exe"
-    readback["command"][-1] = other
-    readback["sandbox_command"][-1] = other
-    return (("tool", wrong_tool), ("command", wrong_command))
+    for name in ("command", "sandbox_command"):
+        args: object = readback[name]
+        if type(args) is not list:
+            raise AssertionError("missing readback fixture")
+        args[-1] = other
+    wrong_check: dict[str, object] = deepcopy(report)
+    metadata_lanes: object = wrong_check["lanes"]
+    if type(metadata_lanes) is not list:
+        raise AssertionError("missing generated metadata commands")
+    check: dict[str, object] = next(row for row in metadata_lanes if row["lane"] == "ui-metadata-check")
+    check["exit_code"] = 1
+    failed: dict[str, str] = {**ui_metadata_success(), "first_check": "failed"}
+    return (("tool", wrong_tool), ("command", wrong_command), ("check", wrong_check),
+            ("metadata", {**report, "windows_metadata": failed}), ("source", {**report, "ui_versioninfo": missing}))
 
 
 class ArtworkPayloadInputs(unittest.TestCase):
@@ -704,16 +734,19 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         }
         ordinary_receipt: bytes = json.dumps({
             "source_sha256": {**SHARED_GUI_BUILD_SOURCES, **ui_only_inputs}, "dependency_profile": "default",
-            "ui_versioninfo": {"tools": ui_version_tools()}, "lanes": ui_version_lanes(),
+            "windows_metadata": ui_metadata_success(),
+            "ui_versioninfo": {"tools": ui_version_tools(), "rc_sha256": "5" * 64},
+            "observe_versioninfo": {"rc_sha256": "6" * 64}, "lanes": ui_version_lanes(),
         }).encode("utf-8")
         (self.handoff / "verification.json").write_bytes(ordinary_receipt)
         self.handoff_pin = sha256(ordinary_receipt).hexdigest()
         guarded_inputs: dict[str, str] = {**GUARDED_ROLE_SOURCES, **ui_only_inputs}
         if stale_tray:
             guarded_inputs["crates/nevrotick-ui/src/native_tray.rs"] = "a" * 64
-        receipt: dict = {
+        receipt: dict[str, object] = {
             "status": "passed", "native_windows_execution": "not performed",
             "source_sha256": guarded_inputs, "dependency_profile": "default",
+            "windows_metadata": ui_metadata_success(),
             "lanes": ui_version_lanes(),
             "artifact": {
                 "path": "original/nevrotick-ui.exe", "sha256": image_hash, "profile": "release",
@@ -722,7 +755,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                             "guid": "12345678-9abc-def0-1234-56789abcdef0", "age": 1},
             },
             "ui_versioninfo": {
-                "tools": ui_version_tools(),
+                "tools": ui_version_tools(), "rc_sha256": "5" * 64,
                 "image_sha256": image_hash, "generation_sha256": generation,
                 "strings": strings, "fixed": list(_FIXED), "translation": [1033, 1200],
                 "execution_manifest": {
@@ -736,7 +769,9 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                 "object_sha256": object_hash, "map_sha256": sha256(link_map).hexdigest(),
             },
         }
-        versioninfo: dict[str, object] = receipt["ui_versioninfo"]
+        versioninfo: object = receipt["ui_versioninfo"]
+        if type(versioninfo) is not dict:
+            self.fail("missing version fixture")
         versioninfo["pe_declarations"] = pe_image_declarations(
             guarded, Path(self.ui_path.name), subsystem="gui", imports=True,
         )
@@ -779,6 +814,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
 
     def test_guarded_ui_requires_version_evidence_on_both_receipts_before_publication(self) -> None:
         linked: Path = self.role_directory / (self.role_receipt.stem + "-artifacts")
+        role_report: dict[str, object]
         _, _, role_report = write_guarded_role_export(linked)
         role_report["source_sha256"] = {
             **GUARDED_ROLE_SOURCES, "tools/windows-service-fixture/msix/service_entry.c": "b" * 64,
@@ -787,6 +823,12 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         self.role_receipt.write_bytes(roles)
         role_args: tuple[str, ...] = (*self.role_args[:-1], sha256(roles).hexdigest())
         ordinary: Path = self.handoff / "verification.json"
+        options: tuple[str, ...]
+        image: bytes
+        status: int
+        original_stdout: str
+        stdout: str
+        stderr: str
         for with_object in (False, True):
             options, image = self.guarded_fixture(with_entry_object=with_object)
             guarded: Path = Path(options[1]) / "verification.json"
@@ -807,7 +849,9 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                         status, stdout, stderr = self.invoke(role_args + selected)
                         self.assertEqual(status, 1, stderr)
                         self.assertEqual(stdout, "")
-                        self.assertIn(f"Windows ui version {fact} evidence differs.", stderr)
+                        # Both the metadata check and image readback are command results.
+                        cause: str = "command" if fact == "check" else fact
+                        self.assertIn(f"Windows ui version {cause} evidence differs.", stderr)
                         self.assertNotIn("/fixture/", stderr)
                         self.assertFalse(self.output.exists())
                         self.assertEqual(set(self.root.iterdir()), before)
@@ -818,6 +862,46 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             self.assertEqual((status, stderr), (0, ""))
             self.assertEqual(stdout, original_stdout)
             self.assertEqual(json.loads(stdout)["guarded_ui_receipt_sha256"], options[3])
+            self.assertEqual((self.output / self.ui_path.name).read_bytes(), image)
+
+    def test_guarded_ui_requires_the_ordinary_version_sources(self) -> None:
+        """Stage each guarded role only with the RC checked by the ordinary handoff."""
+        options: tuple[str, ...]
+        image: bytes
+        options, image = self.guarded_fixture()
+        receipt: Path = Path(options[1]) / "verification.json"
+        report: dict[str, object] = json.loads(receipt.read_bytes())
+        report["observe_versioninfo"] = {"rc_sha256": "6" * 64}
+        version: object = report["ui_versioninfo"]
+        if type(version) is not dict:
+            self.fail("missing version fixture")
+
+        def stage_with(claims: dict[str, object]) -> tuple[int, str, str]:
+            """Repin only the guarded receipt and keep the ordinary handoff unchanged."""
+            raw: bytes = json.dumps(claims).encode()
+            receipt.write_bytes(raw)
+            selected: tuple[str, ...] = (*options[:3], sha256(raw).hexdigest(), *options[4:])
+            return self.invoke(self.role_args + selected)
+
+        images: dict[str, bytes] = {
+            "nevrotick-lab-s02-engine.exe": b"engine", "nevrotick-lab-s02-broker.exe": b"broker",
+        }
+        with patch.object(producer.stage, "role_images", side_effect=lambda *_a, **_kw: images.copy()) as read_roles:
+            self.output = self.root / "original"
+            healthy: tuple[int, str, str] = stage_with(report)
+            self.assertEqual(healthy[0], 0, healthy[2])
+            self.assertEqual((self.output / self.ui_path.name).read_bytes(), image)
+            read_roles.reset_mock()
+            for role, changed in (("ui", {**version, "rc_sha256": "6" * 64}), ("observe", {"rc_sha256": "5" * 64})):
+                with self.subTest(role=role):
+                    self.output = self.root / f"refused-{role}"
+                    refusal: tuple[int, str, str] = stage_with({**report, role + "_versioninfo": changed})
+                    self.assertEqual(refusal[:2], (1, ""), refusal[2])
+                    self.assertIn("Guarded UI version sources differ", refusal[2])
+                    self.assertFalse(self.output.exists())
+                    read_roles.assert_not_called()
+            self.output = self.root / "restored"
+            self.assertEqual(stage_with(report), healthy)
             self.assertEqual((self.output / self.ui_path.name).read_bytes(), image)
 
     def test_guarded_ui_requires_its_own_successful_calendar_source_check(self) -> None:

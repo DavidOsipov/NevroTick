@@ -122,6 +122,15 @@ OPTIMIZED_DISCRIMINATORS = {
     "nevrotick-engine": ("nevrotick-engine::prepare_entered", "prepare_rejects_entered_runtime_before_native_startup"),
 }
 ENGINE_PROCESSING_GUARD = "processing_guard_tests::processing_uses_fresh_deadline_and_current_control"
+ENGINE_UDP_TIMING_CASES: frozenset[str] = frozenset((
+    "processing_guard_tests::unmanaged_send_cutoff_uses_both_clock_readings",
+    "source_policy::tests::managed_send_cutoff_uses_both_clock_readings",
+    "processing_guard_tests::pilot_final_guard_time_cutoff_rejects_selected_reply_once",
+    "series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint",
+    "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect",
+    "source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread",
+    "source_policy::tests::modeled_final_commit_read_equality_and_original_deadline_preserve_history",
+))
 ENGINE_RETAINED_REPLY_CASES = {
     "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
     "series::tests::managed_serial_reply_preserves_queued_second_datagram",
@@ -2159,6 +2168,7 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
         required.add(("nevrotick-engine::quality",
                       "actual_series_quality_retains_signed_intervals_source_and_original_age"))
         required.update(("nevrotick-engine::series", case) for case in ENGINE_SERIES_REBIND_CASES)
+        required.update((package, case) for case in ENGINE_UDP_TIMING_CASES)
         required.update((package, case) for case in {ENGINE_PROCESSING_GUARD, *ENGINE_RETAINED_REPLY_CASES})
         if profile == SLINT.EP1_PROFILE:
             required.update((package, case) for case in ENGINE_KE_TEST_CASES)
@@ -2776,8 +2786,7 @@ def generate_windows_metadata(directory: Path, run, source: Path, frozen: dict[s
         publish: bool = lane == METADATA_GENERATE
         operation: str = "generate" if publish else "check"
         require_metadata_sources(source, frozen)
-        command: list[str] = ["python3", "-I", "-B", "metadata/pipeline/__main__.py",
-                              operation, "--output", "/metadata-output/tree"]
+        command: list[str] = _metadata_command(operation)
         mount: str = "--bind" if publish else "--ro-bind"
         output: str = run(lane, command, extra=(mount, str(generation), "/metadata-output", "--remount-ro", "/work"))
         try:
@@ -3464,14 +3473,26 @@ def _version_read_command(role: str) -> list[str]:
             f"/work/target/{ENV.WINDOWS_TARGET}/release/{binary}.exe"]
 
 
-def check_version_tool_receipt(report: dict[str, Any], role: str) -> None:
-    """Require current tool pins and ordered compiler and reader results for one linked role.
+def _metadata_command(operation: str) -> list[str]:
+    """Build the exact private generation or check command without consulting a receipt."""
+    return ["python3", "-I", "-B", "metadata/pipeline/__main__.py",
+            operation, "--output", "/metadata-output/tree"]
+
+
+def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
+    """Require original metadata success, current tools and ordered results for one linked role.
 
     Raise ValueError before consuming mismatched evidence. Host paths are provenance
     labels only. Never open them or execute commands from a relocated receipt.
     """
     if role not in ("ui", "observe"):
         raise ValueError("Unknown Windows version resource role.")
+    # A successful recovery readback cannot establish the original acknowledgement or check.
+    metadata: object = report.get("windows_metadata")
+    if type(metadata) is not dict or metadata != {
+        "publication": "acknowledged", "first_check": "passed", "readback": "passed",
+    }:
+        raise ValueError(f"Windows {role} version metadata evidence differs.")
     version: object = report.get(f"{role}_versioninfo")
     tools: object = version.get("tools") if type(version) is dict else None
     tool_error: str = f"Windows {role} version tool evidence differs."
@@ -3488,6 +3509,8 @@ def check_version_tool_receipt(report: dict[str, Any], role: str) -> None:
             raise ValueError(tool_error)
 
     commands: dict[str, list[str]] = {
+        METADATA_GENERATE: _metadata_command("generate"),
+        METADATA_CHECK: _metadata_command("check"),
         f"{role}-versioninfo-compile": list(VERSION_COMPILE_COMMAND),
         f"{role}-versioninfo-readback": _version_read_command(role),
     }
@@ -3495,23 +3518,66 @@ def check_version_tool_receipt(report: dict[str, Any], role: str) -> None:
     error: str = f"Windows {role} version command evidence differs."
     if type(lanes) is not list:
         raise ValueError(error)
-    selected: list[dict] = []
+    selected: list[dict[str, object]] = []
     for row in lanes:
         if type(row) is not dict or type(row.get("lane")) is not str:
             raise ValueError(error)
+        if row["lane"] == METADATA_RECONCILE:
+            raise ValueError(error)
         if row["lane"] in commands:
+            if len(selected) == len(commands):
+                raise ValueError(error)
             selected.append(row)
     if [row["lane"] for row in selected] != list(commands):
         raise ValueError(error)
-    for row in selected:
-        command: list[str] = commands[row["lane"]]
-        dispatched: object = row.get("sandbox_command")
+    command: list[str]
+    for row, command in zip(selected, commands.values(), strict=True):
         if (row.get("command") != command or type(row.get("exit_code")) is not int
-                or row["exit_code"] != 0 or "failure" not in row or row["failure"] is not None
-                or type(dispatched) is not list or len(dispatched) <= len(command) + 1
+                or row["exit_code"] != 0 or "failure" not in row or row["failure"] is not None):
+            raise ValueError(error)
+        # The producer omits private host mounts and raw output for both metadata lanes.
+        if row["lane"] in (METADATA_GENERATE, METADATA_CHECK):
+            if "sandbox_command" in row or "output" in row:
+                raise ValueError(error)
+            continue
+        dispatched: object = row.get("sandbox_command")
+        if (type(dispatched) is not list or len(dispatched) <= len(command) + 1
                 or not all(type(arg) is str and "\x00" not in arg for arg in dispatched)
                 or dispatched[-len(command) - 1:] != ["--", *command]):
             raise ValueError(error)
+
+
+def version_source_sha256(report: dict[str, object], role: str) -> str:
+    """Read one canonical RC hash or refuse. The generation owner must still verify its binding."""
+    if role not in ("ui", "observe"):
+        raise ValueError("Unknown Windows version resource role.")
+    version: object = report.get(f"{role}_versioninfo")
+    pin: object = version.get("rc_sha256") if type(version) is dict else None
+    if type(pin) is not str or re.fullmatch(r"[0-9a-f]{64}", pin) is None:
+        raise ValueError(f"Windows {role} version source evidence differs.")
+    return pin
+
+
+def _check_msix_version_sources(files: object, expected: dict[str, str]) -> None:
+    """Require one exact generated file per checked RC path without opening receipt-selected paths."""
+    error: str = "Windows MSIX handoff version source evidence differs."
+    if type(files) is not list or not 0 < len(files) < 64:
+        raise ENV.Incomplete(error)
+    seen: set[str] = set()
+    for row in files:
+        if type(row) is not dict or type(row.get("path")) is not str:
+            raise ENV.Incomplete(error)
+        path: str = row["path"]
+        if path not in expected:
+            continue
+        size: object = row.get("bytes")
+        if (path in seen or row.keys() != {"path", "bytes", "sha256"}
+                or type(size) is not int or not 0 < size <= 64 * 1024
+                or row["sha256"] != expected[path]):
+            raise ENV.Incomplete(error)
+        seen.add(path)
+    if seen != expected.keys():
+        raise ENV.Incomplete(error)
 
 
 def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, receipt_sha256: str) -> dict:
@@ -3519,16 +3585,18 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
     anchor = Path(f"/proc/self/fd/{descriptor}")
     receipt_bytes = read_bound_msix_leaf(anchor / "verification.json", receipt_sha256,
                                           staging_descriptor=descriptor, maximum=MSIX_HANDOFF_RECEIPT_MAX_BYTES)
-    report = json.loads(receipt_bytes.decode("utf-8"), object_pairs_hook=unique_msix_json_fields)
+    report: dict[str, Any] = json.loads(receipt_bytes.decode("utf-8"), object_pairs_hook=unique_msix_json_fields)
     if report["status"] != "passed" or report["native_windows_execution"] != "not performed":
         raise ENV.Incomplete("Windows MSIX handoff does not identify a successful cross-build export.")
     inspection = report["msix_assembly_inputs"]
     if type(inspection) is not dict:
         raise ENV.Incomplete("Windows MSIX handoff assembly inputs must be an object.")
     calendar: dict[str, object] | None = read_msix_calendar_receipt(source, report, inspection)
+    version_sources: dict[str, str] = {}
     try:
         for role in ("ui", "observe"):
             check_version_tool_receipt(report, role)
+            version_sources[f"rc/{role}.rc"] = version_source_sha256(report, role)
     except ValueError as error:
         raise ENV.Incomplete(str(error)) from error
     inspection = inspection.copy()
@@ -3675,8 +3743,9 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
     for name, digest in msix_authoring_digests(inspection).items():
         if claimed_authoring["files"][name]["sha256"] != digest:
             raise ENV.Incomplete("Windows MSIX handoff private authoring generation differs.")
-    source_receipt = authoring["receipt.json"]
-    source_inventory: dict = decode_msix_authoring(source_receipt)
+    source_receipt: bytes = authoring["receipt.json"]
+    source_inventory: dict[str, object] = decode_msix_authoring(source_receipt)
+    _check_msix_version_sources(source_inventory.get("files"), version_sources)
     check_msix_inspection(inspection, source_inventory, generation, source=source)
     check_msix_ui_versioninfo(source, source_inventory.get("inputs"), observed_versioninfo)
     document = decode_msix_authoring(authoring[MSIX_AUTHORING_INPUT])

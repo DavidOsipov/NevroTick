@@ -313,7 +313,7 @@ class RunnerControls(unittest.TestCase):
         for reason in ("SEMANTIC_DISK_RESERVE", "SEMANTIC_DEADLINE", "SEMANTIC_DISK_UNAVAILABLE"):
             with self.subTest(reason=reason), patch.object(env.subprocess, "Popen") as launch, \
                     patch.object(env.selectors, "DefaultSelector") as selectors, patch.object(env.os, "killpg"):
-                selector = selectors.return_value.__enter__.return_value
+                selector = selectors.return_value
                 selector.get_map.side_effect = [True, False]
                 selector.select.return_value = []
 

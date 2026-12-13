@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 import errno
 import hashlib
 import importlib
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -195,8 +196,8 @@ RESOURCE: bytes = (
 
 
 @contextmanager
-def event_publication(faults: dict[str, OSError]) -> Iterator[list[str]]:
-    """Substitute the SDK and link, tracing the builder's own two directory releases."""
+def event_publication(faults: dict[str, OSError], *, actual_link: bool = False) -> Iterator[list[str]]:
+    """Substitute the SDK and optionally the link, tracing publication directory releases."""
     inventory: dict[str, tuple[int, str]] = {
         name: (len(raw), hashlib.sha256(raw).hexdigest())
         for name, raw in (("service-events.res", RESOURCE), ("MSG00001.bin", b"MSG"),
@@ -234,7 +235,7 @@ def event_publication(faults: dict[str, OSError]) -> Iterator[list[str]]:
                 builder, _new_staging_directory=acquire,
                 _compiler_artifacts=mock.Mock(return_value=inventory),
                 _linker=mock.Mock(return_value=(Path("unused"), "a" * 64, (), "b" * 64)),
-                _link=mock.Mock(return_value=IMAGE),
+                _link=builder._link if actual_link else mock.Mock(return_value=IMAGE),
                 read_resource_dll=mock.Mock(return_value={(11, 1, 1033): b"MSG",
                                                           ("WEVT_TEMPLATE", 1, 1033): b"WEVT"}),
                 verify_event_resources=mock.Mock(return_value={})),
@@ -282,6 +283,86 @@ class EventPublicationTests(SourceFixture):
         self.assertEqual(sum("cleanup" in note for note in notes), int(cleanup))
         self.assertNotIn(REJECTED_SENTINEL, str(notes))
         self.assertNotIn(str(self.base), str(notes))
+
+    def test_link_scratch_cleanup_preserves_original_exception(self) -> None:
+        """The direct caller receives the original failure and only a fixed cleanup note."""
+        primary: OSError = OSError(errno.EIO, "link failed")
+        cleanup: Callable[[tempfile.TemporaryDirectory[str]], None] = tempfile.TemporaryDirectory.cleanup
+
+        def release(directory: tempfile.TemporaryDirectory[str]) -> None:
+            cleanup(directory)
+            raise OSError(errno.EIO, REJECTED_SENTINEL, directory.name)
+
+        with (mock.patch.object(builder.ANALYSIS.RUNTIME, "sandbox_command", return_value=["inert-link"]),
+              mock.patch.object(builder.ENV, "run", side_effect=primary),
+              mock.patch.object(tempfile.TemporaryDirectory, "cleanup", release),
+              self.assertRaises(OSError) as caught):
+            builder._link(Path("unused"), (), RESOURCE, DLL, self.base)
+        self.assertIs(caught.exception, primary)
+        self.assertEqual(getattr(primary, "__notes__", []), ["event-link-scratch-cleanup-failed"])
+        self.assertEqual(list(self.base.glob(".nevrotick-event-link-*")), [])
+
+    def test_link_scratch_cleanup_controls_publication_and_diagnostics(self) -> None:
+        """Exercise the real link checks and CLI with independent input and cleanup faults."""
+        cleanup: Callable[[tempfile.TemporaryDirectory[str]], None] = tempfile.TemporaryDirectory.cleanup
+        changed_error: str = "Event resource error: event-link-input-changed\n"
+        cleanup_error: str = "Event resource error: event-link-scratch-cleanup-failed\n"
+        for changed, failed, diagnostic in (
+            (False, False, ""), (True, False, changed_error),
+            (False, True, cleanup_error), (True, True, changed_error + cleanup_error),
+        ):
+            with self.subTest(changed=changed, cleanup_failed=failed):
+                target: Path = self.base / f"link-{changed}-{failed}"
+                linked: list[Path] = []
+                cleaned: list[Path] = []
+
+                def run(command: list[str], *, cwd: Path, **options: object) -> dict[str, object]:
+                    """Stand in for the child process only. Leave the input check to the builder."""
+                    self.assertEqual(command, ["inert-link"])
+                    linked.append(cwd)
+                    fixture: Path = cwd / "fixture"
+                    resource: Path = fixture / "service-events.res"
+                    self.assertEqual(resource.read_bytes(), RESOURCE)
+                    (fixture / DLL).write_bytes(IMAGE)
+                    if changed:
+                        resource.write_bytes(RESOURCE + b"x")
+                    return {"exit_code": 0, "failure": None}
+
+                def release(directory: tempfile.TemporaryDirectory[str]) -> None:
+                    """Report a late failure after actual release, where retry would be wrong."""
+                    path: Path = Path(directory.name)
+                    self.assertFalse(target.exists())
+                    cleaned.append(path)
+                    cleanup(directory)
+                    if failed:
+                        raise OSError(errno.EIO, REJECTED_SENTINEL, str(path))
+
+                argv: list[str] = [
+                    "build_event_resource.py", "--root", str(self.root), "--generation", str(self.output),
+                    "--resource-object", str(self.resource), "--compiler-receipt", str(self.compiler),
+                    "--compiler-receipt-sha256", self.digest, "--output", str(target),
+                ]
+                stdout: StringIO = StringIO()
+                stderr: StringIO = StringIO()
+                with (event_publication({}, actual_link=True),
+                      mock.patch.object(builder.ANALYSIS.RUNTIME, "sandbox_command", return_value=["inert-link"]),
+                      mock.patch.object(builder.ENV, "run", run),
+                      mock.patch.object(tempfile.TemporaryDirectory, "cleanup", release),
+                      mock.patch.object(sys, "argv", argv), redirect_stdout(stdout), redirect_stderr(stderr)):
+                    status: int = builder.main()
+                self.assertEqual(len(linked), 1)
+                self.assertEqual(cleaned, linked)
+                self.assertFalse(linked[0].exists())
+                self.assertEqual(self.resource.read_bytes(), RESOURCE)
+                self.assertEqual(stderr.getvalue(), diagnostic)
+                if diagnostic:
+                    self.assertEqual(status, 1)
+                    self.assertEqual(stdout.getvalue(), "")
+                    self.assertFalse(target.exists())
+                    self.assertEqual(list(self.base.glob(".nevrotick-metadata-*")), [])
+                else:
+                    self.assertEqual(status, 0)
+                    self.assertEqual(json.loads(stdout.getvalue()), self.published(target))
 
     def test_close_failures_preserve_publication_and_first_cause(self) -> None:
         for failed in (("staging",), ("parent",), ("staging", "parent"), ("flush", "staging", "parent")):

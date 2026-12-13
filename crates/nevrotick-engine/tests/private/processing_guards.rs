@@ -1007,6 +1007,7 @@ async fn pilot_final_guard_case(
         limits,
         deadline,
         (
+            source_policy::observations::InstantRead::hardware(),
             || match action {
                 FinalReplyControl::Stop => control.stop(),
                 FinalReplyControl::Invalidate => delivery = control.invalidate(),

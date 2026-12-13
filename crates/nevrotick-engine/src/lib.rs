@@ -1705,8 +1705,9 @@ pub enum Rejection {
     Timestamp,
 }
 
-/// Fully checked immutable packet facts; current control/deadline remain unproved
-/// until the sole owner commits immediately after its final guards.
+/// Immutable packet facts and the current lower bound on processing time.
+/// Only the serial owner can retain the proposal after policy contention.
+/// Current control and deadline still require fresh checks before publication.
 struct StagedReply {
     /// Sealed actual managed request/source/endpoint epochs, or explicit unmanaged lab mode.
     policy: source_policy::StagedPolicy,
@@ -1728,6 +1729,8 @@ struct StagedReply {
     sent: SendBracket,
     /// Actual selected read-return observations.
     read: ApplicationClockCapture,
+    /// Last processing checkpoint for this candidate, initially the receive return.
+    processing_floor: Instant,
     /// Zero is control; ordinary values are one through fifteen.
     stratum: u8,
     /// Opaque reference-ID bits; only controls expose this value.
@@ -1736,6 +1739,15 @@ struct StagedReply {
     receive_bits: u64,
     /// Exact peer transmit bits; zero is permitted only for control.
     transmit_bits: u64,
+}
+
+impl StagedReply {
+    /// Retain the first processing read without deciding the reply. The final
+    /// guard must check withdrawal and the raw receive cutoff before ordering.
+    fn begin_processing(mut self, observed: Instant) -> Self {
+        self.processing_floor = observed;
+        self
+    }
 }
 
 /// Match a complete selected header to the original confirmed send.
@@ -1902,6 +1914,7 @@ fn stage_correlated_reply(
         profile: slot.profile,
         sent,
         read: datagram.read,
+        processing_floor: read_clock.mono_after,
         stratum,
         code: header.reference_id(),
         receive_bits: header.receive_timestamp().bits(),
@@ -2019,8 +2032,22 @@ struct ReadDatagram<'a> {
 enum ReplyCommit {
     /// The current attempt committed or was refused and has no retry custody.
     Finished,
-    /// The managed policy guard is busy. The original charged proposal remains.
-    Contended,
+    /// Policy was busy after this processing check under control custody.
+    Contended(Instant),
+}
+
+impl ReplyCommit {
+    /// Transfer the latest check with the charged proposal only on contention.
+    /// Completed or rejected proposals cannot return to the serial wait.
+    fn retain(self, mut candidate: StagedReply) -> Option<StagedReply> {
+        match self {
+            Self::Finished => None,
+            Self::Contended(observed) => {
+                candidate.processing_floor = observed;
+                Some(candidate)
+            }
+        }
+    }
 }
 
 /// Publish immediately on paths without a serial reply owner. A busy managed
@@ -2032,15 +2059,22 @@ fn commit_reply(
     deadline: Instant,
 ) {
     if matches!(
-        try_commit_reply(slot, candidate, processing, deadline),
-        ReplyCommit::Contended
+        try_commit_reply(
+            slot,
+            candidate,
+            processing,
+            deadline,
+            source_policy::observations::InstantRead::hardware(),
+        ),
+        ReplyCommit::Contended(_)
     ) {
         slot.rejected += 1;
     }
 }
 
 /// Commit checked packet facts only after the caller's fresh owner guards.
-/// The final processing observation is sampled under the caller's control guard.
+/// The control read must follow the first processing check and every contended
+/// attempt on this reply. Managed publication takes another read under policy.
 /// Either original receive reading or fresh processing can reach the cutoff.
 /// Reject late input once before policy admission. Earlier processing leaves it pending.
 fn try_commit_reply(
@@ -2048,6 +2082,7 @@ fn try_commit_reply(
     candidate: &StagedReply,
     processing: Instant,
     deadline: Instant,
+    policy_read: source_policy::observations::InstantRead,
 ) -> ReplyCommit {
     if !Arc::ptr_eq(&slot.identity, &candidate.identity)
         || !Arc::ptr_eq(&slot.run_context, &candidate.run_context)
@@ -2067,7 +2102,7 @@ fn try_commit_reply(
     // Windows can clamp a tiny negative checked duration to zero. Ordering must
     // reject that raw predecessor before accepting any computed age.
     let received_at: Instant = read.mono_after;
-    if processing < received_at {
+    if candidate.processing_floor < received_at || processing < candidate.processing_floor {
         slot.rejected += 1;
         return ReplyCommit::Finished;
     }
@@ -2075,8 +2110,14 @@ fn try_commit_reply(
         slot.rejected += 1;
         return ReplyCommit::Finished;
     };
-    match source_policy::try_commit_managed_reply(slot, candidate, deadline) {
-        source_policy::ManagedReplyCommit::Contended => return ReplyCommit::Contended,
+    match source_policy::try_commit_managed_reply(
+        slot,
+        candidate,
+        processing,
+        deadline,
+        policy_read,
+    ) {
+        source_policy::ManagedReplyCommit::Contended => return ReplyCommit::Contended(processing),
         source_policy::ManagedReplyCommit::Handled => return ReplyCommit::Finished,
         source_policy::ManagedReplyCommit::UnmanagedLab => {
             finish_valid_reply_with_age(slot, candidate, processing, age);
@@ -2158,7 +2199,11 @@ fn process_reply(
         datagram,
         limits,
         deadline,
-        (|| {}, || {}),
+        (
+            source_policy::observations::InstantRead::hardware(),
+            || {},
+            || {},
+        ),
     );
 }
 
@@ -2173,7 +2218,11 @@ fn process_reply_observing(
     datagram: &ReadDatagram<'_>,
     limits: FrameLimits,
     deadline: Instant,
-    (before_final_guard, after_final_guard): (impl FnOnce(), impl FnOnce()),
+    (first_read, before_final_guard, after_final_guard): (
+        source_policy::observations::InstantRead,
+        impl FnOnce(),
+        impl FnOnce(),
+    ),
 ) {
     let staged: Result<StagedReply, Rejection> =
         stage_observed_reply(&mut slots[index], datagram, limits, deadline);
@@ -2183,7 +2232,7 @@ fn process_reply_observing(
     }
     // No await separates this fresh owner guard and the result commit.
     retire_for_control(slots, latest(control));
-    let processing = Instant::now();
+    let processing: Instant = first_read.read();
     if processing >= deadline {
         if staged.is_ok() {
             slots[index].rejected += 1;
@@ -2198,6 +2247,7 @@ fn process_reply_observing(
         return;
     }
     if let Ok(candidate) = staged {
+        let candidate: StagedReply = candidate.begin_processing(processing);
         before_final_guard();
         {
             let state = control.borrow();

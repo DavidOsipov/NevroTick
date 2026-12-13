@@ -543,7 +543,17 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         "series::tests::post_commit_control_preserves_header_and_measurement_refusal",
         "series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration",
     )
+    UDP_TIMING_CASES: tuple[str, ...] = (
+        "processing_guard_tests::unmanaged_send_cutoff_uses_both_clock_readings",
+        "source_policy::tests::managed_send_cutoff_uses_both_clock_readings",
+        "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect",
+        "processing_guard_tests::pilot_final_guard_time_cutoff_rejects_selected_reply_once",
+        "series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint",
+        "source_policy::tests::modeled_final_commit_read_equality_and_original_deadline_preserve_history",
+        "source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread",
+    )
     COMMON_NEIGHBORS: tuple[str, ...] = (
+        *UDP_TIMING_CASES,
         *ATTEMPT_CASES,
         "processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
         "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
@@ -714,6 +724,18 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                 with self.subTest(case=case, unit_copy=unit_copy):
                     self._check_engine_replacement(self.OBSERVERS, rebind=substituted, unit_copy=unit_copy)
 
+    def test_udp_timing_cases_cannot_be_replaced_in_both_rosters(self) -> None:
+        """Hold the count and all neighbors fixed across discovery and execution."""
+        first: str = "relative::tests::shared_origin_distinguishes_equal_values_from_run_identity"
+        second: str = "series::tests::receiver_retains_original_monotonic_times_with_terminal_cause"
+        send: tuple[str, ...] = self.UDP_TIMING_CASES[:2]
+        for missing in (*((case,) for case in self.UDP_TIMING_CASES), send):
+            replacements: dict[str, str] = dict(zip(missing, (first, second)[:len(missing)], strict=True))
+            common: tuple[str, ...] = tuple(replacements.get(name, name) for name in self.COMMON_NEIGHBORS)
+            self.assertEqual(len(set(common)), len(self.COMMON_NEIGHBORS))
+            with self.subTest(missing=missing):
+                self._check_engine_replacement(self.OBSERVERS, common=common)
+
     def test_attempt_history_guards_cannot_be_replaced_in_both_rosters(self) -> None:
         """Challenge each transfer independently with another genuine Engine unit."""
         neighbor: str = "series::tests::receiver_retains_original_monotonic_times_with_terminal_cause"
@@ -810,7 +832,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     VERIFY.validate_test_result(lane, "", self.work, profile="engine-ke-association")
         # The original no-feature row continues to admit its own healthy report.
         self.junit_with(set())
-        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 16)
+        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 23)
 
     def test_names_from_other_binary_or_skipped_cases_cannot_stand_in_for_units(self):
         for suite, outcome in (("nevrotick-engine::unrelated", None), ("foreign", None),

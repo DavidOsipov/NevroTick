@@ -197,7 +197,14 @@ and [strict reader](scripts/check-strict.py) aligned with the callers of
 The [product verifier](scripts/verify.py) requires all seven names under
 `nevrotick-engine::series` in both discovery and successful JUnit execution.
 This applies to ordinary and optimized runs for both the default and KE profiles.
-The rule leaves other invocations and external processes independent.
+The same four profile and optimization combinations require the seven
+library cases in `ENGINE_UDP_TIMING_CASES`. They cover both pre-send
+cutoffs, raw receive expiry, guarded processing, contended publication
+and the immediate and serial final deadlines. The independent test
+roster substitutes each identity and both send checks together while
+preserving the count in discovery and JUnit.
+
+The serialization rule leaves other invocations and external processes independent.
 An occupied port still fails the run. The new parent diagnostic identifies
 the stage without printing child output.
 
@@ -3199,6 +3206,23 @@ Use a build that selected both `--export-msix-authoring` and
 report binds both PE/PDB pairs, checked authoring and artwork to the receipt
 and classifies the output without publishing a payload. Keep
 `assembly_ready=false` and the role dispositions in downstream decisions.
+
+Require acknowledged metadata publication and successful first check
+and readback. Retain the original `ui-metadata-generate` and
+`ui-metadata-check` commands in that order, each exactly once with
+integer exit zero and explicit null failure, before either role compiles.
+Keep private mounts and raw reports out of these command records.
+A reconciliation attempt disqualifies this handoff even if it succeeds.
+
+Keep a single entry for each of `rc/ui.rc` and `rc/observe.rc` in the
+generation inventory. Each role's `rc_sha256` must equal its own entry.
+Retain the original receipt pin independently. Internal agreement alone
+cannot establish the origin of consistently substituted evidence.
+
+Guarded staging matches each claimed RC hash to the ordinary handoff.
+The standalone archive has no generation inventory and can check only
+the RC hash format. Preserve the independently pinned ordinary export
+for source reconciliation, including for map-only receipts.
 
 For each UI and Observe version resource, retain all five tool records
 with their configured SHA-256 digests. The reader treats each absolute

@@ -46,6 +46,7 @@ MANIFEST = "authoring/service-events.man"
 RESOURCE_MAX = 64 * 1024
 TARGET = "x86_64-pc-windows-msvc"
 LINK_SECONDS = 15
+_LINK_SCRATCH_CLEANUP: str = "event-link-scratch-cleanup-failed"
 LINK_FLAGS = ("-flavor", "link", "/dll", "/noentry", "/machine:x64", "/nodefaultlib",
               "/manifest:no", "/noimplib", "/timestamp:0", "/threads:1", "/WX")
 BUILD_TOOLS = (
@@ -138,9 +139,13 @@ def _linker() -> tuple[Path, str, tuple[Path, ...], str]:
 
 
 def _link(linker: Path, readonly: tuple[Path, ...], resource: bytes, name: str, parent: Path) -> bytes:
-    """Run the selected resource-only link without Cargo, SDK libraries or imports."""
-    with tempfile.TemporaryDirectory(prefix=".nevrotick-event-link-", dir=parent) as scratch:
-        work = Path(scratch)
+    """Return checked link bytes only after cleanup. Preserve any earlier refusal."""
+    scratch: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory(
+        prefix=".nevrotick-event-link-", dir=parent,
+    )
+    failure: BaseException | None = None
+    try:
+        work: Path = Path(scratch.name)
         fixture = work / "fixture"
         fixture.mkdir(mode=0o700)
         link_input = fixture / "service-events.res"
@@ -160,6 +165,16 @@ def _link(linker: Path, readonly: tuple[Path, ...], resource: bytes, name: str, 
         if _read(link_input, RESOURCE_MAX) != resource:
             raise MetadataError("event-link-input-changed")
         return _read(fixture / name, RESOURCE_MAX)
+    except BaseException as primary:
+        failure = primary
+        raise
+    finally:
+        try:
+            scratch.cleanup()
+        except (OSError, RecursionError) as error:
+            if failure is None:
+                raise MetadataError(_LINK_SCRATCH_CLEANUP) from error
+            failure.add_note(_LINK_SCRATCH_CLEANUP)
 
 
 def _require_absent(parent: int, name: str) -> None:
@@ -311,17 +326,19 @@ def main() -> int:
         report = {"schema_version": 1, "status": "publication-uncertain",
                   "durability": "unconfirmed", "action": "check-existing-output-before-retry"}
         status = delivery_failure = 3
-    except MetadataError as error:
-        # Pipeline errors have closed codes. Parser/OS diagnostics and paths
-        # are deliberately omitted from this packaging-stage interface.
-        reason: str = str(error)
-        if not re.fullmatch(r"[a-z][a-z0-9-]{0,99}", reason):
-            reason = "invalid-input"
-        _write_line(sys.stderr, "Event resource error: " + reason)
-        return 1
     except (ANALYSIS.Incomplete, ENV.Incomplete, subprocess.SubprocessError,
-            KeyError, OSError, RecursionError, TypeError, ValueError):
-        _write_line(sys.stderr, "Event resource error: input-or-environment-invalid")
+            KeyError, OSError, RecursionError, TypeError, ValueError) as error:
+        # MetadataError is a ValueError with a closed code. Never print raw
+        # system messages, paths or arbitrary exception notes.
+        reason: str = "input-or-environment-invalid"
+        if isinstance(error, MetadataError):
+            reason = str(error)
+            if not re.fullmatch(r"[a-z][a-z0-9-]{0,99}", reason):
+                reason = "invalid-input"
+        diagnostic: str = "Event resource error: " + reason
+        if _LINK_SCRATCH_CLEANUP in getattr(error, "__notes__", ()):
+            diagnostic += "\nEvent resource error: " + _LINK_SCRATCH_CLEANUP
+        _write_line(sys.stderr, diagnostic)
         return 1
     if _write_line(sys.stdout, json.dumps(report, sort_keys=True, allow_nan=False)):
         return status

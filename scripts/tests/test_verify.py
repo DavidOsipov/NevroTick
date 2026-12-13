@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 import unittest
 from unittest.mock import MagicMock, patch
 import xml.etree.ElementTree as ET
@@ -87,6 +87,15 @@ CORE_FIT_JUNIT: str = "".join(f'<testcase name="{case}"/>' for case in CORE_FIT_
 ENGINE_MIDPOINT: str = "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"
 ENGINE_PEER_DISTANCE: str = "quality::tests::conditional_peer_distance_preserves_exchange"
 ENGINE_SERIES_QUALITY: str = "actual_series_quality_retains_signed_intervals_source_and_original_age"
+ENGINE_UDP_TIMING: tuple[str, ...] = (
+    "processing_guard_tests::unmanaged_send_cutoff_uses_both_clock_readings",
+    "source_policy::tests::managed_send_cutoff_uses_both_clock_readings",
+    "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect",
+    "processing_guard_tests::pilot_final_guard_time_cutoff_rejects_selected_reply_once",
+    "series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint",
+    "source_policy::tests::modeled_final_commit_read_equality_and_original_deadline_preserve_history",
+    "source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread",
+)
 ENGINE_REBIND_JUNIT: str = (
     '<testsuite name="nevrotick-engine::series">'
     + "".join(f'<testcase name="{case}"/>' for case in engine_fixtures.EngineKeExecutionAccountingControls.REBIND_CASES)
@@ -2741,6 +2750,34 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                 files = snapshot(tree)
             generated.update(files)
 
+        def generate_with_failed_close(command: list[str], source: Path, code: int) -> dict[str, Any]:
+            """Run generation in a real child, change its successful exit and fault after actual close."""
+            launch = subprocess.Popen
+
+            def start(*args: Any, **options: Any) -> subprocess.Popen[bytes]:
+                child: subprocess.Popen[bytes] = launch(*args, **options)
+                if child.stdout is None:
+                    self.fail("missing metadata pipe")
+                close = child.stdout.close
+
+                def fail_close() -> None:
+                    close()
+                    raise OSError("PRIVATE-INVALID-REPORT")
+
+                child.stdout.close = fail_close
+                return child
+
+            script: str = (
+                "import runpy, sys\n"
+                "code = int(sys.argv[1])\n"
+                "sys.argv = sys.argv[2:]\n"
+                "try: runpy.run_path(sys.argv[0], run_name='__main__')\n"
+                "except SystemExit as error: raise SystemExit(code if error.code == 0 else error.code)"
+            )
+            with patch.object(subprocess, "Popen", side_effect=start):
+                return real_run([*command[:3], "-c", script, str(code), *command[3:]],
+                                cwd=source, timeout=10, max_output=1024, stdout_only=True)
+
         def dispatch(invocation: list[str], **options) -> dict:
             """Run the actual metadata entry point, then vary one observed result or effect."""
             label, source = invocation[:2]
@@ -2779,6 +2816,11 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                     self.assertEqual(locations, [parent])
                 if fault == "reap" and operation == "check":
                     raise subprocess.TimeoutExpired(["PRIVATE-INVALID-REPORT"], 5)
+                if operation == "generate" and fault in ("uncertain-close", "lost-close"):
+                    code: int = 3 if fault == "uncertain-close" else 4
+                    result = generate_with_failed_close([*command[:-1], str(tree)], Path(source), code)
+                    inspect_generation(tree)
+                    return result
                 result = real_run([*command[:-1], str(tree)], cwd=Path(source), timeout=10,
                                   max_output=1024, stdout_only=True)
                 refused: bool = fault.startswith("coverage-") and operation == "check"
@@ -2908,7 +2950,13 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
             else:
                 self.assertEqual(metadata["publication"], {
                     "uncertain": "uncertain", "double": "uncertain", "reap": "uncertain",
+                    "uncertain-close": "uncertain", "lost-close": "acknowledged-report-lost",
                     "lost": "acknowledged-report-lost"}.get(fault, "unknown"))
+                if fault in ("uncertain-close", "lost-close"):
+                    generation, = [row for row in report["lanes"] if row["lane"] == "ui-metadata-generate"]
+                    self.assertEqual(generation["exit_code"], 3 if fault == "uncertain-close" else 4)
+                    self.assertEqual(generation["failure"], "stdout close failed")
+                    self.assertNotIn("output", generation)
                 self.assertNotIn("PASSED: ui-metadata-generate", stdout.getvalue())
             failed: bool = fault in ("double", "crossed-counts", "reap") or fault.startswith("coverage-")
             self.assertEqual(metadata["readback"], "failed" if failed else "passed")
@@ -2966,6 +3014,12 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                 self.assertIn(text, diagnostic)
             self.assertNotIn("PRIVATE-CLEANUP-DETAIL", diagnostic)
             self.assertNotIn(directory, diagnostic)
+
+    def test_build_retains_publication_exit_after_pipe_cleanup_failure(self) -> None:
+        """Reconcile the same privately retained tree without compiling or retrying publication."""
+        for fault in ("uncertain-close", "lost-close"):
+            with self.subTest(fault=fault):
+                self.exercise(fault)
 
     def test_publication_or_report_failure_never_reaches_compilation(self) -> None:
         for fault in ("precommit", "uncertain", "lost", "unexpected", "check-lost", "double"):
@@ -3618,12 +3672,23 @@ class DirectMsixArtworkTests(unittest.TestCase):
                         VERIFY.execute(ROOT, args, {})
 
 
+class _VersionCommandFixture(TypedDict):
+    """Fields deliberately altered on a role command in the handoff fixture."""
+
+    lane: str
+    command: list[str]
+    sandbox_command: NotRequired[list[str]]
+    exit_code: int
+    failure: NotRequired[str | None]
+
+
 class ExecutionAccountingTests(unittest.TestCase):
     ENGINE_COMMON_SUITES: str = (
         '<testsuite name="nevrotick-engine">'
         f'<testcase name="{ENGINE_MIDPOINT}"/>'
         f'<testcase name="{ENGINE_PEER_DISTANCE}"/>'
-        '<testcase name="processing_guard_tests::processing_uses_fresh_deadline_and_current_control"/>'
+        + "".join(f'<testcase name="{case}"/>' for case in ENGINE_UDP_TIMING)
+        + '<testcase name="processing_guard_tests::processing_uses_fresh_deadline_and_current_control"/>'
         '<testcase name="source_policy::tests::managed_series_retains_one_deny_across_final_policy_release"/>'
         '<testcase name="series::tests::managed_serial_reply_preserves_queued_second_datagram"/>'
         '<testcase name="series::tests::post_commit_control_preserves_header_and_measurement_refusal"/>'
@@ -3985,7 +4050,7 @@ class ExecutionAccountingTests(unittest.TestCase):
             with self.subTest(suite=suite, case=case):
                 report = ET.Element('testsuites')
                 unit = ET.SubElement(report, 'testsuite', name='nevrotick-engine')
-                for name in (processing, contention, ENGINE_MIDPOINT, ENGINE_PEER_DISTANCE,
+                for name in (processing, contention, ENGINE_MIDPOINT, ENGINE_PEER_DISTANCE, *ENGINE_UDP_TIMING,
                              "series::tests::post_commit_control_preserves_header_and_measurement_refusal",
                              "series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration"):
                     ET.SubElement(unit, 'testcase', name=name)
@@ -3997,7 +4062,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                 _write_nextest_fixture(self.junit, report)
                 if suite == 'nevrotick-engine' and case == queued:
                     result = VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)
-                    self.assertEqual(result["executed"], 15)
+                    self.assertEqual(result["executed"], 22)
                     self.assertIn(("nevrotick-engine::quality", ENGINE_SERIES_QUALITY), result["executed_cases"])
                 else:
                     with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
@@ -4131,7 +4196,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
                               '</testsuite></testsuites>')
         self.assertEqual(VERIFY.validate_test_result("optimized-tests:nevrotick-engine", "", self.work)
-                         ["executed"], 16)
+                         ["executed"], 23)
         _write_nextest_fixture(self.junit, '<testsuites>' + self.ENGINE_COMMON_SUITES +
                               '<testsuite name="nevrotick-engine::runtime_boundary">'
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
@@ -4158,7 +4223,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
             with self.subTest(lane=lane):
                 result = VERIFY.validate_test_result(lane, "", self.work)
-                self.assertEqual(result["executed"], 17)
+                self.assertEqual(result["executed"], 24)
                 self.assertIn("future_additional_cli_case", result["test_names"])
 
     def test_engine_processing_name_does_not_override_failed_or_wrong_owner_junit(self):
@@ -4419,14 +4484,15 @@ class ExecutionAccountingTests(unittest.TestCase):
         _, output, _ = self.windows_release_fixture(
             ui_resources=(version_resource(fixed=ui_fixed, fields=fields), _MANIFEST), static_imports=modules)
         output.rmdir()
-        generated = self.work / "generated"
-        command = [sys.executable, "-I", "-B", str(ROOT / "metadata/pipeline/__main__.py")]
-        subprocess.run([*command, "generate", "--output", str(generated)], cwd=ROOT,
-                       check=True, capture_output=True, timeout=10)
-        inspection = json.loads(subprocess.run(
-            [*command, "inspect-msix", "--output", str(generated)], cwd=ROOT,
+        generated: Path = self.work / "generated"
+        cli: list[str] = [sys.executable, "-I", "-B", str(ROOT / "metadata/pipeline/__main__.py")]
+        for action in ("generate", "check"):
+            subprocess.run([*cli, action, "--output", str(generated)], cwd=ROOT,
+                           check=True, capture_output=True, timeout=10)
+        inspection: dict[str, object] = json.loads(subprocess.run(
+            [*cli, "inspect-msix", "--output", str(generated)], cwd=ROOT,
             check=True, capture_output=True, timeout=10).stdout)
-        authoring = VERIFY.read_msix_authoring_snapshot(generated, inspection)
+        authoring: dict[str, bytes] = VERIFY.read_msix_authoring_snapshot(generated, inspection)
         inspection["ui_activation"] = json.loads(authoring["authoring/msix-inputs.json"])["ui_activation"]
         artwork = {name: name.encode() for name in VERIFY.MSIX_BASE_ARTWORK | VERIFY.MSIX_VARIANT_ARTWORK}
 
@@ -4438,17 +4504,25 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.enterContext(patch.object(
             VERIFY, "MSIX_VARIANT_ARTWORK", controlled_pins(VERIFY.MSIX_VARIANT_ARTWORK)))
         release = self.work / "target/x86_64-pc-windows-msvc/release"
-        records: dict[str, Any] = {}
+        records: dict[str, Any] = {
+            "windows_metadata": {"publication": "acknowledged", "first_check": "passed", "readback": "passed"},
+        }
         pe = VERIFY.windows_pe_reader(ROOT)
         entry_path: Path | None = None
         if guarded:
             _, entry_path = self.write_linked_ui_fixture(release)
-        lanes: list[dict[str, object]] = []
+        lanes: list[dict[str, object]] = [
+            {"lane": "ui-metadata-" + action, "command": [
+                "python3", "-I", "-B", "metadata/pipeline/__main__.py", action, "--output", "/metadata-output/tree",
+            ], "exit_code": 0, "failure": None}
+            for action in ("generate", "check")
+        ]
         for role, name in (("ui", "nevrotick-ui.exe"), ("observe", "nevrotick-observe.exe")):
             image: Path = release / name
             records[role + "_versioninfo"] = {
                 "tools": {mount: {"path": "/original" + mount, "sha256": pin}
                           for mount, (_, pin) in VERIFY.WINDOWS_UI_TOOL_PINS.items()},
+                "rc_sha256": digest((generated / "rc" / f"{role}.rc").read_bytes()),
                 "image_sha256": digest(image.read_bytes()),
                 "generation_sha256": inspection["generation_receipt_sha256"],
                 "strings": {"OriginalFilename": name},
@@ -4772,6 +4846,127 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.assertFalse(output.exists())
         self.assertEqual(list(self.work.glob(".windows-export-*")), [])
 
+    def test_msix_handoff_requires_original_metadata_success(self) -> None:
+        """A later successful readback cannot repair the original publication or first check."""
+        output: Path = self.complete_msix_handoff_fixture()
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        pin: str = digest(original)
+        healthy: tuple[int, str, str] = self.run_msix_handoff(output, pin)
+        self.assertEqual(healthy[0], 0, healthy[2])
+        changes: tuple[tuple[str, object], ...] = (
+            ("publication", "uncertain"), ("publication", "acknowledged-report-lost"),
+            ("first_check", "failed"), ("first_check", "not-run"), ("first_check", True),
+            ("readback", "failed"), ("recovery_id", "private-marker"),
+        )
+        for field, value in changes:
+            with self.subTest(field=field, value=value):
+                report: dict[str, object] = json.loads(original)
+                state: object = report["windows_metadata"]
+                if type(state) is not dict:
+                    self.fail("expected the original Windows metadata outcomes")
+                state[field] = value
+                raw: bytes = json.dumps(report).encode()
+                receipt.write_bytes(raw)
+                result: tuple[int, str, str] = self.run_msix_handoff(output, digest(raw))
+                self.assertEqual(result[:2], (1, ""))
+                self.assertIn("version metadata evidence differs", result[2])
+                self.assertNotIn("private-marker", result[2])
+        for fault in ("no generation", "no check", "duplicate", "reversed", "after compile",
+                      "lost report", "failed", "wrong command", "boolean", "reconciled", "private dispatch"):
+            with self.subTest(metadata=fault):
+                report = json.loads(original)
+                rows: list[dict[str, object]] = report["lanes"]
+                generation, check = rows[:2]
+                if fault == "no generation":
+                    rows.remove(generation)
+                elif fault == "no check":
+                    rows.remove(check)
+                elif fault == "duplicate":
+                    rows.append(check)
+                elif fault == "reversed":
+                    rows[:2] = [check, generation]
+                elif fault == "after compile":
+                    rows.remove(check)
+                    rows.append(check)
+                elif fault == "lost report":
+                    generation["exit_code"] = 4
+                elif fault == "failed":
+                    check["failure"] = "metadata report refused"
+                elif fault == "wrong command":
+                    check["command"] = generation["command"]
+                elif fault == "boolean":
+                    check["exit_code"] = False
+                elif fault == "reconciled":
+                    rows.append({**check, "lane": "ui-metadata-reconcile"})
+                else:
+                    check["sandbox_command"] = ["private-marker"]
+                raw = json.dumps(report).encode()
+                receipt.write_bytes(raw)
+                with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "version command evidence differs"):
+                    VERIFY.inspect_msix_handoff(ROOT, output, digest(raw))
+        report = json.loads(original)
+        del report["windows_metadata"]
+        raw = json.dumps(report).encode()
+        receipt.write_bytes(raw)
+        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "version metadata evidence differs"):
+            VERIFY.inspect_msix_handoff(ROOT, output, digest(raw))
+        receipt.write_bytes(original)
+        self.assertEqual(self.run_msix_handoff(output, pin), healthy)
+
+    def test_msix_handoff_binds_version_sources_to_generation(self) -> None:
+        """Repin each changed receipt through the real handoff while keeping the images intact."""
+        output: Path = self.complete_msix_handoff_fixture()
+        receipt: Path = output / "verification.json"
+        source: Path = output / "msix-authoring/receipt.json"
+        original: bytes = receipt.read_bytes()
+        generated: bytes = source.read_bytes()
+        pin: str = digest(original)
+        healthy: tuple[int, str, str] = self.run_msix_handoff(output, pin)
+        self.assertEqual(healthy[0], 0, healthy[2])
+        for role, other in (("ui", "observe"), ("observe", "ui")):
+            for fault in ("wrong pin", "crossed", "missing pin", "null pin", "missing row", "renamed",
+                          "duplicate", "conflicting duplicate", "changed row", "malformed pair", "bad size"):
+                with self.subTest(role=role, fault=fault):
+                    report: dict[str, Any] = json.loads(original)
+                    version: dict[str, object] = report[role + "_versioninfo"]
+                    inventory: dict[str, Any] = json.loads(generated)
+                    rows: list[dict[str, object]] = inventory["files"]
+                    row: dict[str, object] = next(item for item in rows if item["path"] == f"rc/{role}.rc")
+                    self.assertEqual(version["rc_sha256"], row["sha256"])
+                    if fault == "wrong pin":
+                        version["rc_sha256"] = "0" * 64
+                    elif fault == "crossed":
+                        version["rc_sha256"] = report[other + "_versioninfo"]["rc_sha256"]
+                    elif fault == "missing pin":
+                        del version["rc_sha256"]
+                    elif fault == "null pin":
+                        version["rc_sha256"] = None
+                    elif fault == "missing row":
+                        rows.remove(row)
+                    elif fault == "renamed":
+                        row["path"] = f"RC/{role}.rc"
+                    elif fault == "duplicate":
+                        rows.append(row.copy())
+                    elif fault == "conflicting duplicate":
+                        rows.insert(0, {**row, "sha256": "1" * 64})
+                    elif fault == "changed row":
+                        row["sha256"] = "2" * 64
+                    elif fault == "malformed pair":
+                        row["sha256"] = version["rc_sha256"] = "A" * 64
+                    else:
+                        row["bytes"] = True
+                    if inventory != json.loads(generated):
+                        self.repin_msix_generation(source, inventory, report)
+                    raw: bytes = json.dumps(report).encode()
+                    receipt.write_bytes(raw)
+                    result: tuple[int, str, str] = self.run_msix_handoff(output, digest(raw))
+                    self.assertEqual(result[:2], (1, ""))
+                    self.assertIn("version source evidence differs", result[2])
+                source.write_bytes(generated)
+        receipt.write_bytes(original)
+        self.assertEqual(self.run_msix_handoff(output, pin), healthy)
+
     def test_msix_handoff_requires_current_tools_for_each_role(self) -> None:
         """Keep original PE bytes while independently changing the evidence and the local policy."""
         output: Path = self.complete_msix_handoff_fixture()
@@ -4786,6 +4981,9 @@ class ExecutionAccountingTests(unittest.TestCase):
         def refused(data: bytes, role: str) -> None:
             """Recompute the receipt pin so a digest mismatch cannot mask the selected failure."""
             receipt.write_bytes(data)
+            code: int
+            stdout: str
+            stderr: str
             code, stdout, stderr = self.run_msix_handoff(output, digest(data))
             self.assertEqual((code, stdout), (1, ""))
             self.assertIn(f"Windows {role} version tool evidence differs.", stderr)
@@ -4793,17 +4991,21 @@ class ExecutionAccountingTests(unittest.TestCase):
         for role in ("ui", "observe"):
             for mount in VERIFY.WINDOWS_UI_TOOL_PINS:
                 with self.subTest(role=role, mount=mount):
-                    report: dict = json.loads(original)
+                    report: dict[str, Any] = json.loads(original)
                     report[role + "_versioninfo"]["tools"][mount]["sha256"] = "0" * 64
                     refused(json.dumps(report).encode(), role)
-        for fault in ("missing", "extra", "bad path", "matching wrong pins"):
+        for fault in ("missing", "four tools", "extra", "extra field", "bad path", "matching wrong pins"):
             with self.subTest(fault=fault):
                 report = json.loads(original)
-                tools: dict = report["ui_versioninfo"]["tools"]
+                tools: dict[str, dict[str, object]] = report["ui_versioninfo"]["tools"]
                 if fault == "missing":
                     del report["ui_versioninfo"]["tools"]
+                elif fault == "four tools":
+                    del tools[VERIFY.LINKER_LLVM]
                 elif fault == "extra":
                     tools["/other/compiler"] = tools[rc]
+                elif fault == "extra field":
+                    tools[rc]["unexpected"] = True
                 elif fault == "bad path":
                     tools[rc]["path"] = True
                 else:
@@ -4820,6 +5022,8 @@ class ExecutionAccountingTests(unittest.TestCase):
         report["ui_versioninfo"]["tools"][rc]["path"] = "/" + "x" * 4095
         accepted: bytes = json.dumps(report).encode()
         receipt.write_bytes(accepted)
+        code: int
+        stderr: str
         code, _, stderr = self.run_msix_handoff(output, digest(accepted))
         self.assertEqual((code, stderr), (0, ""))
         with patch.dict(VERIFY.WINDOWS_UI_TOOL_PINS, {rc: (202112, "1" * 64)}):
@@ -4836,10 +5040,12 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.assertEqual(healthy[0], 0, healthy[2])
         for role in ("ui", "observe"):
             for fault in ("absent", "duplicate", "order", "bool", "failed", "failure", "omitted",
-                          "codepage", "image", "wrong dispatch", "missing dispatch"):
+                          "codepage", "image", "wrong command", "wrong dispatch", "missing dispatch"):
                 with self.subTest(role=role, fault=fault):
-                    report: dict = json.loads(original)
-                    rows: list[dict] = report["lanes"]
+                    report: dict[str, Any] = json.loads(original)
+                    rows: list[_VersionCommandFixture] = report["lanes"]
+                    compiler: _VersionCommandFixture
+                    reader: _VersionCommandFixture
                     compiler, reader = [r for r in rows if r["lane"].startswith(role + "-versioninfo-")]
                     if fault == "absent":
                         rows.remove(reader)
@@ -4862,12 +5068,17 @@ class ExecutionAccountingTests(unittest.TestCase):
                         other: str = "observe" if role == "ui" else "ui"
                         image: str = f"/work/target/x86_64-pc-windows-msvc/release/nevrotick-{other}.exe"
                         reader["command"][-1] = reader["sandbox_command"][-1] = image
+                    elif fault == "wrong command":
+                        compiler["command"][3] = "1252"
                     elif fault == "wrong dispatch":
                         compiler["sandbox_command"][-5] = "1252"
                     else:
                         del reader["sandbox_command"]
                     raw: bytes = json.dumps(report).encode()
                     receipt.write_bytes(raw)
+                    code: int
+                    stdout: str
+                    stderr: str
                     code, stdout, stderr = self.run_msix_handoff(output, digest(raw))
                     self.assertEqual((code, stdout), (1, ""))
                     self.assertIn(f"Windows {role} version command evidence differs.", stderr)
@@ -5200,37 +5411,43 @@ class ExecutionAccountingTests(unittest.TestCase):
         receipt.write_bytes(original)
         self.assertEqual(VERIFY.inspect_msix_handoff(ROOT, output, original_pin)["status"], "handoff-verified")
 
-    def test_msix_handoff_requires_unique_generation_receipt_authoring_paths(self):
-        output = self.complete_msix_handoff_fixture()
-        handoff_receipt = output / "verification.json"
-        generation_receipt = output / "msix-authoring/receipt.json"
-        original_handoff = handoff_receipt.read_bytes()
-        original_generation = generation_receipt.read_bytes()
-        original_pin = digest(original_handoff)
+    @staticmethod
+    def repin_msix_generation(source: Path, inventory: dict[str, object], report: dict[str, Any]) -> None:
+        """Replace only the fixture inventory and update every generation reference before inspection."""
+        raw: bytes = json.dumps(inventory).encode()
+        source.write_bytes(raw)
+        pin: str = digest(raw)
+        inspection: dict[str, Any] = report["msix_assembly_inputs"]
+        inspection["generation_receipt_sha256"] = pin
+        inspection["authoring_export"]["files"]["receipt.json"] = {"bytes": len(raw), "sha256": pin}
+        for role in ("ui", "observe"):
+            report[role + "_versioninfo"]["generation_sha256"] = pin
+
+    def test_msix_handoff_requires_unique_generation_receipt_authoring_paths(self) -> None:
+        output: Path = self.complete_msix_handoff_fixture()
+        handoff_receipt: Path = output / "verification.json"
+        generation_receipt: Path = output / "msix-authoring/receipt.json"
+        original_handoff: bytes = handoff_receipt.read_bytes()
+        original_generation: bytes = generation_receipt.read_bytes()
+        original_pin: str = digest(original_handoff)
         self.assertEqual(self.run_msix_handoff(output, original_pin)[0], 0)
 
         for duplicate_hash in (None, digest(b"different synthetic authoring bytes")):
             with self.subTest(conflicting=duplicate_hash is not None):
-                generation = json.loads(original_generation)
-                selected_file = next(row for row in generation["files"]
-                                     if row["path"] == "authoring/msix-inputs.json")
-                duplicate = selected_file.copy()
+                generation: dict[str, Any] = json.loads(original_generation)
+                selected_file: dict[str, object] = next(
+                    row for row in generation["files"] if row["path"] == "authoring/msix-inputs.json")
+                duplicate: dict[str, object] = selected_file.copy()
                 if duplicate_hash is not None:
                     duplicate["sha256"] = duplicate_hash
                 generation["files"].insert(0, duplicate)
-                generation_bytes = json.dumps(generation).encode()
-                generation_receipt.write_bytes(generation_bytes)
-                generation_pin = digest(generation_bytes)
-                handoff = json.loads(original_handoff)
-                inspection = handoff["msix_assembly_inputs"]
-                inspection["generation_receipt_sha256"] = generation_pin
-                inspection["authoring_export"]["files"]["receipt.json"] = {
-                    "bytes": len(generation_bytes), "sha256": generation_pin,
-                }
-                for role in ("ui", "observe"):
-                    handoff[role + "_versioninfo"]["generation_sha256"] = generation_pin
-                handoff_bytes = json.dumps(handoff).encode()
+                handoff: dict[str, Any] = json.loads(original_handoff)
+                self.repin_msix_generation(generation_receipt, generation, handoff)
+                handoff_bytes: bytes = json.dumps(handoff).encode()
                 handoff_receipt.write_bytes(handoff_bytes)
+                result: int
+                stdout: str
+                stderr: str
                 result, stdout, stderr = self.run_msix_handoff(output, digest(handoff_bytes))
                 self.assertEqual((result, stdout), (1, ""))
                 self.assertIn("Duplicate Windows MSIX generation receipt authoring path", stderr)

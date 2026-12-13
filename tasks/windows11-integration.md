@@ -34244,3 +34244,131 @@ and decompression before removing the duplicate. The Linux volume
 then had 5,393,805,312 bytes free. Documentation checks use separate
 temporary storage. This host file operation supplies no native
 product evidence.
+
+### C53 resource source and first-check consistency — 13 December 2026
+
+[Shared C53 entry](engine-transport-pilot.md#c53-reply-processing-and-audit-follow-up--13-december-2026)
+owns the candidate, skills, budgets and integration. W11-W10, S6.1,
+MD-P4, AUD23-F2 and AUD22-Q6. Compare both role source hashes
+against unique exact generated RC entries. The original publication
+and first check must agree with the outcome before the real handoff
+or guarded readback succeeds. Exercise changed and recomputed receipt
+pins, missing and duplicate inputs, role substitution, failed first
+check, command and tool contradictions and restoration. Preserve
+current lab and native holds. No assembly or trust authority.
+
+**18:38 UTC.** The eight selected methods on the original reader
+exposed 44 assertions, then passed after F2 and summary binding.
+Fresh review identified missing reconciliation of the summary with
+the original command results. In private C49 copies six repinned
+command contradictions passed both readers. Crossed RC claims failed.
+The revised reader requires ordered successful generation and check
+before compilation and refuses recovery. The same six contradictions
+and both crossed RC inputs then failed. The original and restoration
+passed. The independently held original pin refused all changes.
+Four staging assertions expected the word check instead of command.
+Corrected the diagnostic fixture only and observed the exact refusal
+in the focused method. Retain md-red, md-green, probe-red, probe-green,
+md-review and md-diagnostic. Whole reader verification remains separate.
+A standalone archive lacks the original RC sources. Hash syntax and
+matching a held ordinary export establish different guarantees.
+
+**Independent cleanup owners during C53 checks.** AUD22-W1
+scripts/check-environment.py and AUD22-W2 metadata/build_event_resource.py
+retain separate ownership. Apply the C53 §5 P3/P6 lifecycle and
+metadata, contract, resource, fault, custody and integration checks.
+For W1 preserve returned exits 3/4 and fail a successful child on
+stream cleanup failure. For W2 preserve an earlier link refusal and
+report scratch cleanup separately, with no output on cleanup alone.
+Healthy, single and simultaneous failures at the actual owners are
+required. Separate isolated sibling clones process and event from
+bb79066c. Workers own those files and their own focused tests only,
+read-only elsewhere. No builds or shared edits. Return by 18:50 UTC.
+No change to C53's frozen inputs, limits or outstanding dependencies.
+Test each changed runner against the dependent consumer before using
+it. No new campaign or native dispatch.
+
+**Cleanup and hosted selection checkpoint, 18:50 UTC.**
+The original runner lost five known exits and two fault diagnoses.
+The build caller reported unknown twice on the injected exit 3
+and 4 with late pipe failure. Event linking lost both its primary
+exception and the combined CLI diagnosis. Keep cleanup-red and
+consumer-red. The integrated runner and CLI passed 28 selected
+methods, including the actual build caller and retained generation.
+A separate child exiting zero wrote inert bytes at the real event
+link boundary. Only healthy delivery returned bytes. Selector,
+stdout and combined close failures each withheld them. No native
+link, Windows process or installed outcome follows from those tests.
+
+The independent reviewer confirmed the earlier runner pins were
+stale. Updated the protected references and repeated admission.
+A private path variable error stopped the first binding setup
+before writes. Preserve rebind-setup. No product check ran there.
+Frozen combined diff 13bb1ce3f0c197468bace72ca4907af119e37612c24672f025fdc3a05caadb85
+on bb79066c. Product d02c7c8ebfc1ef17780faac0b55b3f7cdabcb46a34d4c876d5ebb7e59e63a82b,
+service c70e40a499a9bb36e9fbe0f9bc539e4e508d66085cd151e6bce6230b2c27e639.
+All Rust bytes remain as in the first C53 freeze. Only the host
+process runner changed within the 864-file product. Its identity
+and any new runs must be reported separately.
+
+QA-CI-1, security-build-deployment and qa-regression-selection.
+The two hosted metadata discovery roots omit the event builder.
+Add an explicit command for that existing module. Preserve current
+job permissions, tool pins and execution holds. Check the exact
+selection, healthy workflow controls and deliberate rejection cases.
+This is a separate workflow file outside both frozen maps. Retain
+the C53 time, repair and campaign boundaries.
+
+**C53 hosted selection and reader results.** Pinned offline
+actionlint, ShellCheck and pedantic zizmor passed on seven workflows,
+with two healthy and three rejection controls. No online audit or
+hosted C53 execution in this result. The independent event module
+had ten passing cases. In the combined off-network Linux check,
+checks/full.args and suite.py retain the 21 unittest discovery
+selections and full.log retains elapsed times. All 1,356 distinct
+methods matched discovery and execution without skips or failures in
+467 seconds. This includes 47 environment, 272 verifier, 89 release
+role, 47 artwork staging, 25 artwork archive, 31 payload and 17
+PRI laboratory cases, as well as service cross-link and journal
+reader controls. These counts overlap the focused selections.
+No genuine Windows tool dispatch or installed service result is
+attributed to Python controls. The standalone MSIX reader still needs
+the retained ordinary export for an independent RC source comparison.
+
+The archived C49 build comparison and C47 check records now use
+private per-user Windows storage. The original evidence owners
+p6-role-reuse-20261213.yqTaU448 and p2-evidence-20261213.m7hEl7qS
+retain archive.location and stored.sha256. The coordinator checked
+noninherited access, owner, exclusive readback, file identity, SHA-256,
+byte comparison and zstd integrity before releasing each identical
+WSL copy. The two local free-space observations were 5,373,095,936
+to 5,404,729,344 bytes and 5,374,877,696 to 5,419,102,208 bytes.
+These observations do not measure persistent savings across other
+work. The original receipts keep their historical scope.
+
+**C53 service source result, 19:10 UTC.** The current 1,015 inputs
+passed the source checkpoint on Linux. The fixture qualification
+reader passed 38 methods. The strict development checker matched all
+47 fixture, 12 pure API and 8 runner outcomes, including expected
+refusals. The changed Engine helper, event builder, verifier and
+environment runner matched their frozen input digests. This strict
+result applies to those controls only.
+
+Using qualification.py with a private scratch root and the admitted
+vendor, graph ran six commands, followed by privilege-checkpoint with
+12 commands on its exact graph. Index and source checks agreed at
+both ends. Ordinary and optimized results matched the held rosters
+for the fixture (245) and platform (107). The cross-link prerequisite
+reader accepted the original receipts. Retain the C53 checks labels
+c53-cs2ky8wy-s-graph and c53-cs2ky8wy-s, SHA-256 respectively
+0c92a3ae4f490193d09e41d955100a19456f7cde2fa1e5c6f33b27bcea67e5a4
+and 247e2cdea73ec5579b8f620ba20534f121c17e20e82707527a80bcbb91a24090.
+The service group took 292 seconds. See [C53 custody](engine-transport-pilot.md#c53-reply-processing-and-audit-follow-up--13-december-2026)
+for original files, admission and budget.
+
+For the next authorized package check use current matching UI and
+service exports with their actual shared verifier, graph and source
+receipts. Revalidate any moved prerequisite before consumption.
+C52 binaries remain historical. The configured build, link omissions,
+installed identity, native execution, signing, direct MSIX servicing
+and W11-W01 physical observation retain their previous conditions.

@@ -205,8 +205,10 @@ The [ordinary attempt controls](engine-transport-pilot.md#c33-enclose-ordinary-t
 cover registration through terminal transfer for series and address rounds.
 The [C47 checks](engine-transport-pilot.md#c47-original-acquisition-evidence-after-the-windows-cross-build--13-december-2026)
 cover registration before ordinary send and retry eligibility before
-scheduled TCP dispatch. The additional processing guard remains open
-after the receive cutoff regression.
+scheduled TCP dispatch. [C53](engine-transport-pilot.md#c53-reply-processing-and-audit-follow-up--13-december-2026)
+checks processing through contention and the final policy effect,
+preserves receive cutoff precedence and exercises the scheduled fallback
+at its original retry floor.
 The protected successor controls also cover the next read after a discarded
 capture with inverted endpoints.
 The [series close check](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
@@ -240,6 +242,8 @@ The [C51 record](engine-transport-pilot.md#c51-exact-compiler-and-service-consum
 holds the refreshed compiler and service checks and the next
 Engine chronology control. The [C52 record](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
 records the linked service pair and the refusal of the older UI.
+The [C53 reader](windows11-integration.md#c53-resource-source-and-first-check-consistency--13-december-2026)
+checks the original command outcomes and both version source hashes.
 The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 tracks input and output cleanup failures and the actual process exit
 after report loss.
