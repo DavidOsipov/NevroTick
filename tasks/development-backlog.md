@@ -2052,8 +2052,10 @@ stopped after compiling the UI resource. The [C46 experiment](windows11-integrat
 verified both linked images and the authoring handoff on revision 0.
 The [C49 comparison](windows11-integration.md#c49-version-resources-on-the-changed-engine-product--13-december-2026)
 confirmed reuse of the Slint and Engine libraries and matched both
-revised version resources to clean output. For MD-P4, exercise missing
-resources and a changed tool or configuration with the exact configured
+revised version resources to clean output. [C50](windows11-integration.md#c50-missing-windows-resources-and-changed-producer-inputs--13-december-2026)
+checked missing resources on copies, compiler admission and resource
+records through guarded archive readback. For MD-P4, exercise actual
+link omissions and a changed tool or configuration with the configured
 consumer. Reconcile the remaining consumed-file and environment rules.
 Keep the separate
 [event DLL and receipt](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)

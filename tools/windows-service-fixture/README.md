@@ -264,7 +264,11 @@ original map. The stager checks the same metadata generation and embedded
 resource bytes before substituting the guarded UI. The two pinned UI
 receipts must select the same dependency profile and source digests. A
 guarded receipt can add the baseline entry and its control source when the
-original handoff did not record them. The stager separately checks both
+original handoff did not record them. Both UI receipts must independently
+match the [current resource tool and command requirements](../../TOOLING.md#windows-metadata-and-resource-verification).
+The archive reader repeats this check on the guarded UI receipt. Keep
+the original external digests even when the records agree.
+The stager separately checks both
 service image pairs, the retained baseline object and role maps.
 The staging receipt retains both original handoff pins.
 An export built with the baseline entry, complete artwork and private
@@ -343,7 +347,8 @@ separately owned UI readers and service-only inputs keep their own scope.
 A receipt that declares the compiler object requires the same private
 sibling object during archive readback. The startup inventory records
 `ui_entry_object_verified` after the object-backed PE and map check.
-Historical map-only receipts retain their original report fields.
+Map-only receipts retain their original report fields when all five tool
+records and both command results are present and valid.
 
 ### Build a static Inert laboratory image in WSL
 

@@ -445,6 +445,10 @@ MSIX_VARIANT_ARTWORK = {
     ),
 }
 RC_COMPILER = "/tools/llvm/bin/llvm-rc"
+VERSION_COMPILE_COMMAND: tuple[str, ...] = (
+    RC_COMPILER, "/no-preprocess", "/C", "65001", "/FO", "/metadata-build/version.res",
+    "--", "/metadata-input/version.rc",
+)
 RC_LIBRARY = "/tools/llvm/lib/libLLVM.so.22.1"
 WINDOWS_UI_HOST_TOOLS = "lib/rustlib/x86_64-unknown-linux-gnu"
 READOBJ = f"{WINDOWS_UI_HOST_TOOLS}/bin/llvm-readobj"
@@ -3453,6 +3457,63 @@ def _msix_handoff_image(artifact: dict, versioninfo: dict, role: str, state: str
     return name + ".exe", symbol
 
 
+def _version_read_command(role: str) -> list[str]:
+    """Select the resource reader and exact release image for a known build role."""
+    binary: str = {"ui": PACKAGE, "observe": "nevrotick-observe"}[role]
+    return [f"/toolchain/{READOBJ}", "--file-headers", "--coff-resources",
+            f"/work/target/{ENV.WINDOWS_TARGET}/release/{binary}.exe"]
+
+
+def check_version_tool_receipt(report: dict[str, Any], role: str) -> None:
+    """Require current tool pins and ordered compiler and reader results for one linked role.
+
+    Raise ValueError before consuming mismatched evidence. Host paths are provenance
+    labels only. Never open them or execute commands from a relocated receipt.
+    """
+    if role not in ("ui", "observe"):
+        raise ValueError("Unknown Windows version resource role.")
+    version: object = report.get(f"{role}_versioninfo")
+    tools: object = version.get("tools") if type(version) is dict else None
+    tool_error: str = f"Windows {role} version tool evidence differs."
+    if type(tools) is not dict or tools.keys() != WINDOWS_UI_TOOL_PINS.keys():
+        raise ValueError(tool_error)
+    for mount, (_, digest) in WINDOWS_UI_TOOL_PINS.items():
+        record: object = tools[mount]
+        if (type(record) is not dict or record.keys() != {"path", "sha256"}
+                or type(record["sha256"]) is not str or record["sha256"] != digest):
+            raise ValueError(tool_error)
+        path: object = record["path"]
+        if (type(path) is not str or not 1 < len(path) <= 4096 or not path.startswith("/")
+                or "\x00" in path):
+            raise ValueError(tool_error)
+
+    commands: dict[str, list[str]] = {
+        f"{role}-versioninfo-compile": list(VERSION_COMPILE_COMMAND),
+        f"{role}-versioninfo-readback": _version_read_command(role),
+    }
+    lanes: object = report.get("lanes")
+    error: str = f"Windows {role} version command evidence differs."
+    if type(lanes) is not list:
+        raise ValueError(error)
+    selected: list[dict] = []
+    for row in lanes:
+        if type(row) is not dict or type(row.get("lane")) is not str:
+            raise ValueError(error)
+        if row["lane"] in commands:
+            selected.append(row)
+    if [row["lane"] for row in selected] != list(commands):
+        raise ValueError(error)
+    for row in selected:
+        command: list[str] = commands[row["lane"]]
+        dispatched: object = row.get("sandbox_command")
+        if (row.get("command") != command or type(row.get("exit_code")) is not int
+                or row["exit_code"] != 0 or "failure" not in row or row["failure"] is not None
+                or type(dispatched) is not list or len(dispatched) <= len(command) + 1
+                or not all(type(arg) is str and "\x00" not in arg for arg in dispatched)
+                or dispatched[-len(command) - 1:] != ["--", *command]):
+            raise ValueError(error)
+
+
 def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, receipt_sha256: str) -> dict:
     """Inspect one retained handoff without promoting any leaf to shipping payload."""
     anchor = Path(f"/proc/self/fd/{descriptor}")
@@ -3465,6 +3526,11 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
     if type(inspection) is not dict:
         raise ENV.Incomplete("Windows MSIX handoff assembly inputs must be an object.")
     calendar: dict[str, object] | None = read_msix_calendar_receipt(source, report, inspection)
+    try:
+        for role in ("ui", "observe"):
+            check_version_tool_receipt(report, role)
+    except ValueError as error:
+        raise ENV.Incomplete(str(error)) from error
     inspection = inspection.copy()
     inspection.pop("calendar_source", None)
     claimed_activation = inspection.pop("ui_activation")
@@ -3677,8 +3743,7 @@ def compile_windows_versioninfo(directory: Path, role: str, tools: dict, run,
     read_bound_msix_leaf(generation / "tree/receipt.json", inputs["generation_sha256"], maximum=64 * 1024)
     mounts = ("--ro-bind", str(rc), "/metadata-input/version.rc", "--bind", str(compiled), "/metadata-build",
               "--remount-ro", "/work", *windows_tool_mounts(tools, RC_COMPILER, RC_LIBRARY))
-    run(f"{role}-versioninfo-compile", [RC_COMPILER, "/no-preprocess", "/C", "65001", "/FO",
-                                      "/metadata-build/version.res", "--", "/metadata-input/version.rc"], extra=mounts)
+    run(f"{role}-versioninfo-compile", list(VERSION_COMPILE_COMMAND), extra=mounts)
     resource = compiled / "version.res"
     if resource.is_symlink() or not resource.is_file() or not 0 < resource.stat().st_size <= 4096:
         raise ENV.Incomplete(f"Missing or oversized compiled {role} version resource.")
@@ -3701,9 +3766,7 @@ def read_windows_versioninfo(work: Path, source: Path, role: str, expected: dict
     identity = declarations["image_sha256"]
     mounts = ("--remount-ro", "/work", *windows_tool_mounts(tools, f"/toolchain/{READOBJ}",
                                                             f"/toolchain/{READOBJ_LIBRARY}"))
-    report = run(f"{role}-versioninfo-readback", [f"/toolchain/{READOBJ}", "--file-headers",
-                                                "--coff-resources", f"/work/{relative}"],
-                 extra=mounts)
+    report = run(f"{role}-versioninfo-readback", _version_read_command(role), extra=mounts)
     execution_manifest = None
     if role == "ui":
         actual, execution_manifest = reader.decode_ui_resources(report)

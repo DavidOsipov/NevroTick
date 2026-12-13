@@ -33869,3 +33869,234 @@ Keep the materialized tree, 2,725-file comparison, product and build
 identities, local link results, full history and working tree scans,
 signed tree and remote head in the private `publication/` record.
 Separate any new hosted results from those on the tested product.
+
+### C50 missing Windows resources and changed producer inputs — 13 December 2026
+
+**Entry 17:24 UTC.** Previous turn made progress. C49 published
+on signed c9f05edd, tree e18187d7, clean main and remote head.
+All 41 checkpoint and eight publication checksums matched.
+Sixteen worktrees, no active build. Four new hosted runs pending
+at 17:22 UTC. Reconciled §7, the imported queue and the existing
+P6 MD-P4, W11-W10, ST-W07 and CHECK-18/19/20/23/26/27 owners.
+No changed service identity, event rights or serialization evidence
+through the Core commit. Preserve W11-W01/W05 and OPEN-4, the
+existing acquisition, AES, storage, fuzz, OD-10 and signing holds.
+No change to the gated ordinary receiver or C47 and C49 budgets.
+
+Scope and preflight | plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-environment-preflight, qa-test-planning,
+qa-data-flow-analysis, qa-regression-selection, qa-test-orchestrator,
+maintain-windows-metadata, security-build-deployment, dependency-updates
+and qa-package-artifacts. Use C49's frozen input and retained artifacts
+to investigate an independent MD-P4 control. Require original and
+restored admission, and refusal on missing resources or changed
+producer identity at the first real consumer. Exercise only owned
+copies. No new Cargo campaign, Windows execution or original file
+mutation. Private `~/.local/share/nevrotick/p6-resource-inputs-20261213.kCNI0bro`.
+
+Fresh c50_resource checks the actual linked resource readers and
+existing absence controls. Fresh c50_tool checks the configured
+tool selection, build receipt and consuming checks. Both read only
+on c9f05edd with this note. Return original requirements, source,
+healthy and refused cases and uncovered effects by 17:29 UTC.
+Coordinator owns selection, all shared writes, outputs and cleanup.
+One workload, at most two light readers, 5 GiB free disk and 1.5 GiB
+available memory or stricter. No new prerequisite or retry on an
+unchanged external input.
+
+**Design 17:27 UTC.** C49's retained tool and command evidence
+provides a new input. The build admits and stages pinned compiler,
+reader and LLVM library bytes. Reconcile those claims when consuming
+a receipt, including the separate guarded UI source and archive
+joins. Keep the independent receipt digest. Require the five selected
+mounts, current SHA-256 pins and bounded absolute source path labels.
+Never reopen a claimed host path. Require one successful role compiler
+then one version read with the configured arguments, matching actual
+dispatch suffix, integer zero and explicit null failure. Neither
+peer agreement nor a rehashed report supplies that evidence. Apply
+both roles at handoff and the UI at its guarded readers. No optional
+absence of the tool records. Preserve the independent historical
+calendar, map, object and static-import dispositions.
+
+P6 §5 implementation and compatibility | maintain-windows-metadata,
+evolve-data-contracts, security-build-deployment, security-privacy-logging,
+security-windows-privileges and security-crypto-secrets. Preserve
+existing IPC, privileges and private handling. No Rust, Garde, wire
+or generation schema changes. Reconcile changed verifier inputs.
+QA | qa-contract-tests, qa-positive-paths, qa-negative-paths,
+qa-boundary-edge-cases, qa-component-tests, qa-integration-tests,
+qa-security-boundaries, qa-state-concurrency-lifecycle, qa-fault-recovery,
+qa-performance-resources, qa-black-box-acceptance, qa-e2e-tests,
+qa-static-checks, qa-failure-triage, qa-independent-review,
+qa-coverage-gap-analysis and qa-final-qualification. Observe real
+report verdicts and output custody. No new package trust.
+
+Private checks clone at c9f05edd for c50_cases. Exclusive test changes
+in test_prepare_artwork_payload.py and test_check_artwork_package.py.
+One baseline selection at most, no integration writes. Coordinator
+owns common code, verifier tests, controls on original artifacts,
+identity checks and combined execution in the separate source clone.
+One pre-change observation per path. Up to two source corrections
+and one setup adjustment. Aggregate 4 CPUs and 4 GiB. Up to 180 s
+for initial controls, 180 s for focused checks and 480 s combined
+after freeze. One independent final review and one affected recheck.
+Stop by 18:05 UTC. No campaign, compiler qualification or Cargo retry.
+
+**C50-T1.** Both fresh source reviews completed. On C49 export
+`1e28db85` (all 63 hashes matched), `bash lab.sh before 48
+/tests/probe.py red` took 13 s. Original and restored UI admission
+passed. The old inspector and UI join also accepted a changed RC
+pin, identical wrong RC pins on both roles, the other role's
+readback, code page 1252, a changed dispatch alone and an unchanged
+receipt against a changed local compiler policy. The four original
+workflows were pending at entry. Keep C49 and the 21 November
+selector removal links with their original build inputs.
+
+Three focused handoff tests in the private source clone passed in
+3.70 s after the shared check. Select a separate artifact control
+on the linked UI and Observe bytes. Keep the UI manifest and no
+Observe leaf after removing the version resource from private copies.
+Require a successful configured LLVM read in all six cases. Refuse
+before imports on both absences. Restore exact bytes and require the
+original imports. For UI also require a refusal at the actual handoff
+after updating the image claims. At tool selection require the
+unchanged compiler, reject a different same-size file and restore.
+No altered executable may run. These controls characterize reader
+and admission behavior only. One artifact run and the previously
+declared setup allowance. No new compiler or selector-removal link.
+
+**Integrated source review entry, 17:33 UTC.** c50_cases returned
+private patch 11d4329d changing two tests. One source adjustment,
+no worker execution. The coordinator inspected and integrated the
+patch. Against unchanged readers the eight stager and four archive
+subcases returned success instead of failure. Both profiles passed
+after the repair. CLI and programmatic observations on C49 also
+discriminate all six original gaps. Tool and absence check complete.
+Fresh c50_review gets code and cases `source.patch` SHA-256
+`f90612c54f537aa8bfc34474a00acb90597b72cee491a76a8f0d637155452224`
+and the retained raw results for read-only independent review through
+17:39 UTC. Coordinator owns input registration and the combined
+checkpoint. No edits to reviewed files during independent review.
+
+**Review return and combined checkpoint selection.** c50_review
+matched the five files, manifest d0fc65c4, all 63 inputs and the
+logs. No material defect in scope. The original C49 contradictions
+stop at the UI input join. The independent staging tests substitute
+only the outer inspector. The synthetic archives use the CLI. Only
+UI is decoded again at handoff. The four-record producer 91265bd
+predates the fifth mount in 24442f83. Keep it historical. Do not
+infer eligibility for every historical map-only receipt.
+
+Use one source adjustment for the reviewer's missing path controls
+at lengths 4096/4097, root, relative and NUL. One affected recheck.
+No producer changes. Preserve the six digest updates and confirm
+the actual private candidate before the 480 s combined checkpoint.
+P6 QA and handoff apply the same §5 routes, qa-context-checkpoint,
+qa-test-orchestrator, qa-regression-selection and qa-pre-commit.
+Reconcile complete method identities for verifier, version, package,
+portable and affected policy readers. Reduce to the failed scope on
+a justified setup correction. Stop on evidence of product failure.
+
+**C50 results through source freeze.** Controlled handoff on Linux,
+using C49's original receipt `1e28db85`, the same copied images and
+the current reader. The original and restored CLI reports both
+retained 63 files and `assembly_ready=false`. With freshly computed
+receipt pins on changed inputs, all five contradictory reports and
+the unchanged one under a different compiler policy failed at the
+selected tool or command check, exit 1 with no result on stdout.
+The programmatic UI join also refused. The original and restored UI
+reached the guarded snapshot. The six faults had passed both readers
+before this change. `before.log`, `after.log` and `probe.py` keep
+the independent inputs and outcomes.
+
+`resource.py` ran ten actual LLVM reads against private copies,
+six resource and four static import reads. All ten exited zero.
+Original and restored readbacks agreed by role. Removing VERSIONINFO
+left only the UI manifest and no Observe resource. Both
+`read_windows_versioninfo` calls refused the incomplete resource
+tree before the import read. The handoff also refused the UI with
+its updated image claims and receipt digest. The configured RC at
+`4bc60402` passed admission, the same-size changed copy `543debde`
+failed before dispatch and the original passed again. See
+`resource.log` and `llvm/`. No second approved compiler is available
+for a comparison build. The experiment used no altered executable.
+
+`bash lab.sh cases-before` and `cases-after` used the two identities
+in `target` on the same mapped fixtures. With and without the
+object, the stager refused four evidence changes and the archive
+reader refused two. The original failures and subsequent two passes
+are retained separately. No native installer, signature, actual
+Windows dispatch, producer sandbox prefix, mount or link command
+verification follows. The guarded receipt checks complement the
+independent digest and retained artifact checks.
+
+The additional handoff test passed in 1.468 s. c50_review checked
+its five path cases and independently reconciled the 864 product
+and 73/34/25 protected inputs. All four workers returned. No worker
+launched a compiler or left a job. `verified.patch` SHA-256
+`0b1836ecd3a06b61037295d24b3d2e6fb61dca69954c34c05b72e00242dc80f1`
+contains eleven changes on c9f05edd. `scripts/verify.py` alone
+changes the product map to
+`9a8297fb7bb13bf82b8988788f83c9259a472c4a0c6d06d8a9ed82edf61aefff`.
+`rebind.py` updated six digest owners. `admit.py` accepted the
+new external roles with 13 Engine and 80 Domain identities and
+refused the old role and same-count path and byte substitutions.
+The grouped inventories remain at 878 and 729. Phase/Step mutation
+admission stays closed. These checks establish reader behavior.
+C47 compiler results still describe `8cfa3770`.
+
+**Combined verification.** The read-only source projection has
+2,725 files. `combined.files` SHA-256 `82561620` covers that projection.
+`bash combined.sh full 438` runs each selected Python module once
+in a private offline namespace with `-I -B -X dev -Werror`. Each
+method must match discovery in order, with no skips, duplications
+or unexpected outcomes. Keep the command and module list in
+`full.args` and the individual identity and diagnostic records in
+`full/`. The separate seven documentation edits do not change the
+product. The service README changes the service inventory, so check
+the complete final map again before handoff.
+
+**Disposition, 17:47 UTC.** All 1,250 distinct methods passed.
+`readback.py` matched discovery, observed names, exits and totals
+for 17 modules. Ordered lists and roster hash `6c4d527d` in the
+private record. The inner monotonic timer recorded 431.636 s.
+Outer UTC readings were 452 s apart, within 480 s. No retries.
+
+| Reader | Executed |
+| --- | ---: |
+| Verification, PE, VERSIONINFO, Windows roles | 269, 40, 23, 89 |
+| Artwork staging, archive, payload, PRI lab | 46, 25, 31, 17 |
+| Portable, Phase/Step, conditioned window and fit | 202, 120, 16, 14 |
+| Engine, Domain, prepared history | 230, 40, 15 |
+| Service cross-link and journal contracts | 48, 25 |
+
+The exact eleven-file patch applied to local main. Product readback
+matched. The first service read found 1,019 files. As in C47,
+four additional ignored Python caches belong to the working tree.
+No tracked input differed. Preserve these files. Use the full clean
+index projection for the 1,015-file reader and check the four extra
+hashes separately on main. The README changes the earlier private
+service identity `a442bf92` to
+`98bad8e30d5a5933ff6dcd99fe090cbbc75d05fda3dbab912907cae5f3d3c1dd`.
+After comparing both patches and the original export, the coordinator
+retired the two private development clones and copies. A temporary
+disk dip after retirement cleared before the next preflight.
+
+For the requested signed push use qa-pre-commit, qa-context-checkpoint
+and the §5 P6 roles above. Check the 18 paths, complete staged tree,
+source identities, documentation links and redacted history and tree
+scans in `publication/`. Verify the signature, tree and remote main
+independently. Keep hosted execution separate by commit.
+
+**Re-entry.** Preserve the configured Windows build and actual
+link omissions under MD-P4. Check the remaining consumed-file,
+environment, tool, configuration and SDK inputs at their original
+consumers. A new verifier input requires fresh external compiler
+execution and service graph admission before reusing those roles.
+No Rust source, dependency or public schema changed. Retain
+CHECK-25/27, 90% security-primitive lines and 95% mutation per
+critical file. Coverage, mutation, native, package, trust and
+release remain open. W11-W01 and OPEN-4 still need their original
+changed evidence. Keep the earlier stop conditions for production
+clock continuity and the OD-10 deferral.

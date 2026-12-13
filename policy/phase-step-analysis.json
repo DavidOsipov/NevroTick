@@ -1,7 +1,7 @@
 {
   "baseline_wall_seconds": 300,
   "campaigns_admitted": false,
-  "candidate_sha256": "8cfa37702e09f7cbdde7b3b1fdf870402c0e145f51780c94e267647376e44e7b",
+  "candidate_sha256": "9a8297fb7bb13bf82b8988788f83c9259a472c4a0c6d06d8a9ed82edf61aefff",
   "contracts_admitted": true,
   "contracts_wall_seconds": 300,
   "coverage_minimum_line_percent": 90,
@@ -85,7 +85,7 @@
     "scripts/core-selection-accounting.py": "b98e6c40b70cdf0c4965d1b7f9cd10b32606c4a965765429f8784ce3e5b6712c",
     "scripts/core-selection-contracts.py": "9ad09971c5fe86cfbc0e89b0a3cb9222768ebad8828da17bdeafe0e855663882",
     "scripts/core-test-layout.py": "9ea00668f912d64cb7985f39e12d44e566271e23b4970c1775835da48d2bb4f5",
-    "scripts/portable-analysis.py": "66ad12a58b0ffaf0b6bf13c71ec06fe1c5a616c5fa19a0cdb6459c3a593e89a4",
+    "scripts/portable-analysis.py": "f50dfaf2037df8964040e3e50b27a1bc96579d56a88d3d569c4ef899e3b5b195",
     "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
     "scripts/slint_dependency_profile.py": "386165994d919cacb3be715d687cdfe9b5664e3ba0828d9464cca82c9a75b137",
     "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
@@ -96,7 +96,7 @@
     "scripts/tests/test_portable_analysis.py": "f0a444c1ef2c85eced7f6b798464eda19abdf266710ca615f8f79adad61f3d06",
     "scripts/verify-core-analysis.py": "010c41be71c0fa111a7d43237122d35408b52f99cafc3b90b212f0da0ce86eff",
     "scripts/verify-time-domain-analysis.py": "59ab36d913611f76fa8549021261e6b7cc4e26353e7c1bbed9b92dc2959d9ad7",
-    "scripts/verify.py": "06c7471c72243ab2ca78ecbe6c8ccf28ab4b3768615398a9385e8f471b91ef27",
+    "scripts/verify.py": "3828a3257a4a0df10c96aec2758650460ae28314d6f606a64fe118b6e26a757d",
     "tasks/s0.1-chrony-ledger.json": "09a5aa23070473507a5901bb0d80d2f3196e6453c889f5f6b09b4c99efe3cfea",
     "tasks/s1.3-source-selection-readiness.md": "4be23f3dd6e522436cd8adeddd973579a9b941251c3afcf309ae7fa622bdf570"
   },

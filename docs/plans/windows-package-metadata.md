@@ -933,8 +933,14 @@ matched the corresponding clean build. The guarded UI reader refused
 the revised image against the original handoff.
 
 The diagnostic commands added Cargo JSON output to both release
-links. Retain the configured build checkpoint, absent-resource
-controls and the other MD-P4 input, environment and tool changes
+links. The [C50 resource checks](../../tasks/windows11-integration.md#c50-missing-windows-resources-and-changed-producer-inputs--13-december-2026)
+removed VERSIONINFO from private copies of both linked images. The
+build readers refused both copies. The handoff independently rejected
+the altered UI. It also checks the five configured tool hashes and
+ordered compilation and readback results on both roles. Guarded UI
+staging and archive readback check the UI evidence independently.
+Retain the configured build checkpoint, actual link omissions
+and the other MD-P4 input, environment and tool changes
 in the [acceptance matrix](#135-adopted-metadata-delivery-controls--7-november-2026).
 
 Acceptance retains the prior audit counterexamples: an isolated omission of the

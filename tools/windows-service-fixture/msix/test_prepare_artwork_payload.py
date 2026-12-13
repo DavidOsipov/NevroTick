@@ -3,6 +3,7 @@
 
 from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
 from hashlib import sha256
 import io
 import json
@@ -47,6 +48,48 @@ SHARED_GUI_BUILD_SOURCES: dict[str, str] = {
 GUARDED_ROLE_SOURCES: dict[str, str] = {
     **SHARED_GUI_BUILD_SOURCES, "crates/nevrotick-ui/startup/cpu_entry_control.c": "7" * 64,
 }
+
+
+def ui_version_tools() -> dict[str, dict[str, str]]:
+    """Use configured digests with inert host labels that readers must never open."""
+    return {
+        mount: {"path": "/fixture" + mount, "sha256": digest}
+        for mount, (_, digest) in producer.verify.WINDOWS_UI_TOOL_PINS.items()
+    }
+
+
+def ui_version_lanes() -> list[dict[str, object]]:
+    """Describe the C49 UI commands independently of the verifier's command builder."""
+    commands: tuple[tuple[str, list[str]], ...] = (
+        ("ui-versioninfo-compile", [
+            "/tools/llvm/bin/llvm-rc", "/no-preprocess", "/C", "65001", "/FO",
+            "/metadata-build/version.res", "--", "/metadata-input/version.rc",
+        ]),
+        ("ui-versioninfo-readback", [
+            "/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-readobj",
+            "--file-headers", "--coff-resources", "/work/target/x86_64-pc-windows-msvc/release/nevrotick-ui.exe",
+        ]),
+    )
+    return [
+        {"lane": lane, "command": command, "sandbox_command": ["/fixture/runner", "--", *command],
+         "exit_code": 0, "failure": None}
+        for lane, command in commands
+    ]
+
+
+def changed_ui_version_reports(report: dict[str, object]) -> tuple[tuple[str, dict[str, object]], ...]:
+    """Leave the original intact and change one producer fact per repinned receipt."""
+    wrong_tool: dict = deepcopy(report)
+    tools: dict[str, dict[str, str]] = wrong_tool["ui_versioninfo"]["tools"]
+    reader: str = "/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-readobj"
+    tools["/tools/llvm/bin/llvm-rc"]["sha256"] = tools[reader]["sha256"]
+    wrong_command: dict = deepcopy(report)
+    readback: dict = next(row for row in wrong_command["lanes"] if row["lane"] == "ui-versioninfo-readback")
+    # The recorded command and dispatch agree and both name the wrong image.
+    other: str = "/work/target/x86_64-pc-windows-msvc/release/nevrotick-observe.exe"
+    readback["command"][-1] = other
+    readback["sandbox_command"][-1] = other
+    return (("tool", wrong_tool), ("command", wrong_command))
 
 
 class ArtworkPayloadInputs(unittest.TestCase):
@@ -661,6 +704,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         }
         ordinary_receipt: bytes = json.dumps({
             "source_sha256": {**SHARED_GUI_BUILD_SOURCES, **ui_only_inputs}, "dependency_profile": "default",
+            "ui_versioninfo": {"tools": ui_version_tools()}, "lanes": ui_version_lanes(),
         }).encode("utf-8")
         (self.handoff / "verification.json").write_bytes(ordinary_receipt)
         self.handoff_pin = sha256(ordinary_receipt).hexdigest()
@@ -670,6 +714,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         receipt: dict = {
             "status": "passed", "native_windows_execution": "not performed",
             "source_sha256": guarded_inputs, "dependency_profile": "default",
+            "lanes": ui_version_lanes(),
             "artifact": {
                 "path": "original/nevrotick-ui.exe", "sha256": image_hash, "profile": "release",
                 "target": "x86_64-pc-windows-msvc", "component_role": "ui", "source_state": "fixture",
@@ -677,6 +722,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                             "guid": "12345678-9abc-def0-1234-56789abcdef0", "age": 1},
             },
             "ui_versioninfo": {
+                "tools": ui_version_tools(),
                 "image_sha256": image_hash, "generation_sha256": generation,
                 "strings": strings, "fixed": list(_FIXED), "translation": [1033, 1200],
                 "execution_manifest": {
@@ -731,6 +777,49 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             *self.artwork, *role_images, self.ui_path.name, "AppxManifest.xml", "resources.pri",
         })
 
+    def test_guarded_ui_requires_version_evidence_on_both_receipts_before_publication(self) -> None:
+        linked: Path = self.role_directory / (self.role_receipt.stem + "-artifacts")
+        _, _, role_report = write_guarded_role_export(linked)
+        role_report["source_sha256"] = {
+            **GUARDED_ROLE_SOURCES, "tools/windows-service-fixture/msix/service_entry.c": "b" * 64,
+        }
+        roles: bytes = json.dumps(role_report).encode("utf-8")
+        self.role_receipt.write_bytes(roles)
+        role_args: tuple[str, ...] = (*self.role_args[:-1], sha256(roles).hexdigest())
+        ordinary: Path = self.handoff / "verification.json"
+        for with_object in (False, True):
+            options, image = self.guarded_fixture(with_entry_object=with_object)
+            guarded: Path = Path(options[1]) / "verification.json"
+            self.output = self.root / f"original-{with_object}"
+            status, original_stdout, stderr = self.invoke(role_args + options)
+            self.assertEqual((status, stderr), (0, ""))
+            self.assertEqual((self.output / self.ui_path.name).read_bytes(), image)
+            for path in (ordinary, guarded):
+                original: bytes = path.read_bytes()
+                for fact, changed in changed_ui_version_reports(json.loads(original)):
+                    with self.subTest(entry_object=with_object, receipt=path.parent.name, fact=fact):
+                        self.output = self.root / f"refused-{with_object}-{path.parent.name}-{fact}"
+                        path.write_bytes(json.dumps(changed).encode("utf-8"))
+                        self.handoff_pin = sha256(ordinary.read_bytes()).hexdigest()
+                        pin: str = sha256(guarded.read_bytes()).hexdigest()
+                        selected: tuple[str, ...] = (*options[:3], pin, *options[4:])
+                        before: set[Path] = set(self.root.iterdir())
+                        status, stdout, stderr = self.invoke(role_args + selected)
+                        self.assertEqual(status, 1, stderr)
+                        self.assertEqual(stdout, "")
+                        self.assertIn(f"Windows ui version {fact} evidence differs.", stderr)
+                        self.assertNotIn("/fixture/", stderr)
+                        self.assertFalse(self.output.exists())
+                        self.assertEqual(set(self.root.iterdir()), before)
+                path.write_bytes(original)
+            self.handoff_pin = sha256(ordinary.read_bytes()).hexdigest()
+            self.output = self.root / f"restored-{with_object}"
+            status, stdout, stderr = self.invoke(role_args + options)
+            self.assertEqual((status, stderr), (0, ""))
+            self.assertEqual(stdout, original_stdout)
+            self.assertEqual(json.loads(stdout)["guarded_ui_receipt_sha256"], options[3])
+            self.assertEqual((self.output / self.ui_path.name).read_bytes(), image)
+
     def test_guarded_ui_requires_its_own_successful_calendar_source_check(self) -> None:
         fixture: tuple[tuple[str, ...], bytes] = self.guarded_fixture()
         options: tuple[str, ...] = fixture[0]
@@ -749,7 +838,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         }
         ordinary["source_sha256"].update(calendar_pins)
         ordinary["msix_assembly_inputs"] = {"calendar_source": calendar}
-        ordinary["lanes"] = [lane]
+        ordinary["lanes"].append(lane)
         self.handoff_report["calendar_source"] = calendar
         ordinary_raw: bytes = json.dumps(ordinary).encode("utf-8")
         ordinary_path.write_bytes(ordinary_raw)
@@ -784,7 +873,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                     assembly.pop("calendar_source", None)
                 else:
                     assembly["calendar_source"] = claimed
-                guarded["lanes"] = lanes
+                guarded["lanes"] = [*ui_version_lanes(), *lanes]
                 result: tuple[int, str, str] = self.invoke(self.role_args + selected_options())
                 self.assertEqual(result[:2], (1, ""))
                 self.assertIn(diagnostic, result[2])
@@ -792,7 +881,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                 self.assertFalse(self.output.exists())
 
         assembly["calendar_source"] = calendar
-        guarded["lanes"] = [lane]
+        guarded["lanes"] = [*ui_version_lanes(), lane]
         self.output = self.root / "restored"
         with patch.object(producer.stage, "role_images", return_value=role_images) as roles:
             accepted: tuple[int, str, str] = self.invoke(self.role_args + selected_options())

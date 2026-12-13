@@ -16,7 +16,9 @@ import unittest
 
 from prepare_payload import SDK_SHA256
 from test_check_package import block_map, make_zip, with_zip64_end_records
-from test_prepare_artwork_payload import ArtworkPayloadInputs, GUARDED_ROLE_SOURCES
+from test_prepare_artwork_payload import (
+    ArtworkPayloadInputs, GUARDED_ROLE_SOURCES, changed_ui_version_reports, ui_version_lanes, ui_version_tools,
+)
 from test_prepare_payload import write_guarded_role_export
 from test_windows_pe import PE, _ui_resource_image, linked_ui_entry_fixture
 from test_windows_versioninfo import _DESCRIPTION, _FIXED, _MANIFEST, version_resource
@@ -439,6 +441,7 @@ class CombinedPackageTests(unittest.TestCase):
             "status": "passed", "native_windows_execution": "not performed",
             "dependency_profile": "default",
             "source_sha256": ui_sources,
+            "lanes": ui_version_lanes(),
             "artifact": {
                 "component_role": "ui", "source_state": "fixture", "profile": "release",
                 "target": "x86_64-pc-windows-msvc", "sha256": image_pin,
@@ -449,6 +452,7 @@ class CombinedPackageTests(unittest.TestCase):
                 "tls_callback_table_rva": 0, "direct_import_modules": [],
             },
             "ui_versioninfo": {
+                "tools": ui_version_tools(),
                 "image_sha256": image_pin,
                 "pe_declarations": PE.pe_image_declarations(bytes(gui), Path(UI), subsystem="gui", imports=True),
                 "fixed": list(_FIXED), "translation": [1033, 1200],
@@ -493,6 +497,7 @@ class CombinedPackageTests(unittest.TestCase):
             })
         original_package: bytes = self.package.read_bytes()
         original_pins: bytes = self.pins.read_bytes()
+        self.assert_guarded_version_evidence(ui_report, write_receipt, healthy.stdout, pack_inputs)
         for field, claim in (("pdb_identity", []), ("selected_preentry_owner", "toolchain")):
             with self.subTest(broker_field=field):
                 altered: dict = json.loads(role_bytes)
@@ -603,6 +608,34 @@ class CombinedPackageTests(unittest.TestCase):
         )
         self.assert_recovery_dependency_target_profile(write_receipt(ui_report), default_receipt)
 
+    def assert_guarded_version_evidence(
+        self,
+        report: dict[str, object],
+        write_receipt: Callable[[dict[str, object]], tuple[str, ...]],
+        original_stdout: bytes,
+        pack_inputs: tuple[str, ...] = (),
+    ) -> None:
+        """Recheck the same archive with repinned UI evidence and restore the admitted report."""
+        package: bytes = self.package.read_bytes()
+        pins: bytes = self.pins.read_bytes()
+        entry: object = report["ui_preentry"]
+        if type(entry) is not dict:
+            self.fail("guarded UI fixture is missing its entry evidence")
+        for fact, changed in changed_ui_version_reports(report):
+            with self.subTest(version=fact, entry_object="object_artifact" in entry):
+                result: subprocess.CompletedProcess[bytes] = self.run_reader(
+                    guarded=write_receipt(changed), pack_inputs=pack_inputs,
+                )
+                self.assert_refusal(result, b"guarded UI build input evidence refused")
+                self.assertNotIn(b"/fixture/", result.stderr)
+                self.assertEqual(self.package.read_bytes(), package)
+                self.assertEqual(self.pins.read_bytes(), pins)
+        restored: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(report), pack_inputs=pack_inputs,
+        )
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+        self.assertEqual(restored.stdout, original_stdout)
+
     def assert_guarded_calendar(
         self,
         ui_report: dict[str, object],
@@ -639,11 +672,12 @@ class CombinedPackageTests(unittest.TestCase):
         role_pin: str = sha256(role_bytes).hexdigest()
         current: dict[str, object] = {
             **ui_report, "source_sha256": current_sources,
-            "msix_assembly_inputs": {"calendar_source": calendar}, "lanes": [lane],
+            "msix_assembly_inputs": {"calendar_source": calendar}, "lanes": [*ui_version_lanes(), lane],
         }
         faults: tuple[tuple[str, dict[str, object], bytes], ...] = (
-            ("missing lane", {"lanes": []}, b"requires one executed calendar source check"),
-            ("wrong command", {"lanes": [{**lane, "command": ["python3"]}]}, b"did not pass as configured"),
+            ("missing lane", {"lanes": ui_version_lanes()}, b"requires one executed calendar source check"),
+            ("wrong command", {"lanes": [*ui_version_lanes(), {**lane, "command": ["python3"]}]},
+             b"did not pass as configured"),
             ("wrong revision", {"msix_assembly_inputs": {"calendar_source": {**calendar, "data_revision": 2}}},
              b"differs from the checked generation"),
             ("missing claim", {"msix_assembly_inputs": {}}, b"differs from the checked generation"),
@@ -708,6 +742,7 @@ class CombinedPackageTests(unittest.TestCase):
             observed: dict[str, object] = json.loads(healthy.stdout)
             self.assertTrue(observed["startup_inventory"]["ui_entry_object_verified"])
             self.assertNotIn(object_leaf, observed["members"])
+            self.assert_guarded_version_evidence(asserted, write_receipt, healthy.stdout)
 
             false_imports: dict[str, list[str]] | None
             for false_imports in (

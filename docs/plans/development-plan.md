@@ -1511,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, signed baseline `b18f1af6` and local development receipts.** Use this routing with the
+**13 December 2026, signed baseline `c9f05edd` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1605,7 +1605,7 @@ All four hosted workflows passed on `b18f1af6`. The
 [product workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/49135843545)
 ran the default and explicit KE checks and skipped the PR41 service job.
 The [external compiler checks](../../tasks/engine-transport-pilot.md#c33-external-compiler-results-on-the-retained-index--13-december-2026)
-passed for this local Engine and Time Domain product. The corresponding
+passed for their recorded Engine and Time Domain inputs. The corresponding
 coverage, mutation and native obligations remain open.
 The [AUD20 selection](../../tasks/windows11-integration.md#integrated-metadata-reconciliation-and-aud20--13-december-2026)
 keeps those 864 product inputs unchanged. It repairs standalone
@@ -1628,9 +1628,13 @@ and confirmed their reuse in a second development build.
 The [C49 release comparison](../../tasks/windows11-integration.md#c49-version-resources-on-the-changed-engine-product--13-december-2026)
 changed only the file version revision. Both executables received
 the revised resources while Cargo reused Slint and the Engine library.
-The revised resources matched a clean build. MD-P4 still needs the
-configured build, missing-resource checks and separate invalidation
-checks for other inputs, environment settings and tools.
+The revised resources matched a clean build. The [C50 resource checks](../../tasks/windows11-integration.md#c50-missing-windows-resources-and-changed-producer-inputs--13-december-2026)
+rejected missing version resources in copies of both images and
+reconciled compiler and reader evidence through guarded UI archive
+inspection. The verifier change requires fresh compiler evidence for
+product `9a8297fb`. MD-P4 still needs the configured build, actual
+link omissions and independent changes to the remaining inputs,
+environment settings and selected tools.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.

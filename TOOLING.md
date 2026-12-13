@@ -3199,6 +3199,18 @@ Use a build that selected both `--export-msix-authoring` and
 report binds both PE/PDB pairs, checked authoring and artwork to the receipt
 and classifies the output without publishing a payload. Keep
 `assembly_ready=false` and the role dispositions in downstream decisions.
+
+For each UI and Observe version resource, retain all five tool records
+with their configured SHA-256 digests. The reader treats each absolute
+host path as a provenance label of 2–4096 characters without NUL. It
+does not reopen these paths. A four-record receipt predates this check
+and remains historical. Retain exactly one successful compilation with
+`/no-preprocess /C 65001` followed by one successful readback of the
+selected role. Each command must match its recorded dispatch suffix
+after `--`, with integer exit zero and an explicit null failure.
+This comparison covers neither the sandbox prefix nor the link command.
+Rebuild with the admitted tools if the recorded inputs no longer match.
+
 For a current calendar record, inspect against the matching source checkout.
 Readback checks the recorded generator command and result, source hashes and
 format revision. A historical handoff without this evidence returns

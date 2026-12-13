@@ -4438,14 +4438,17 @@ class ExecutionAccountingTests(unittest.TestCase):
         self.enterContext(patch.object(
             VERIFY, "MSIX_VARIANT_ARTWORK", controlled_pins(VERIFY.MSIX_VARIANT_ARTWORK)))
         release = self.work / "target/x86_64-pc-windows-msvc/release"
-        records = {}
+        records: dict[str, Any] = {}
         pe = VERIFY.windows_pe_reader(ROOT)
         entry_path: Path | None = None
         if guarded:
             _, entry_path = self.write_linked_ui_fixture(release)
+        lanes: list[dict[str, object]] = []
         for role, name in (("ui", "nevrotick-ui.exe"), ("observe", "nevrotick-observe.exe")):
             image: Path = release / name
             records[role + "_versioninfo"] = {
+                "tools": {mount: {"path": "/original" + mount, "sha256": pin}
+                          for mount, (_, pin) in VERIFY.WINDOWS_UI_TOOL_PINS.items()},
                 "image_sha256": digest(image.read_bytes()),
                 "generation_sha256": inspection["generation_receipt_sha256"],
                 "strings": {"OriginalFilename": name},
@@ -4454,6 +4457,15 @@ class ExecutionAccountingTests(unittest.TestCase):
                 "static_imports": {kind: [name.lower() for name in names]
                                    for kind, names in modules[role].items()},
             }
+            for suffix, command in (
+                ("compile", ["/tools/llvm/bin/llvm-rc", "/no-preprocess", "/C", "65001", "/FO",
+                             "/metadata-build/version.res", "--", "/metadata-input/version.rc"]),
+                ("readback", ["/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-readobj",
+                              "--file-headers", "--coff-resources",
+                              "/work/target/x86_64-pc-windows-msvc/release/" + name]),
+            ):
+                lanes.append({"lane": f"{role}-versioninfo-{suffix}", "exit_code": 0, "failure": None,
+                              "command": command, "sandbox_command": ["/usr/bin/prlimit", "--", *command]})
         records["ui_versioninfo"]["fixed"] = list(ui_fixed)
         records["ui_versioninfo"]["strings"] = ui_strings
         records["ui_versioninfo"]["translation"] = [1033, 1200]
@@ -4469,11 +4481,12 @@ class ExecutionAccountingTests(unittest.TestCase):
                                     for name in (*VERIFY.MSIX_CALENDAR_INPUTS, VERIFY.MSIX_CALENDAR_RUST)}
             inspection["calendar_source"] = {"data_revision": 1, "source_sha256": pins.copy()}
             records["source_sha256"] = pins
-            records["lanes"] = [{
+            lanes.insert(0, {
                 "lane": "windows-msix-calendar-source", "exit_code": 0, "failure": None,
                 "command": ["python3", "-I", "-B", "tools/leap-data/generate.py", "--check",
                             "--output", "crates/time-domain/src/leap/generated.rs"],
-            }]
+            })
+        records["lanes"] = lanes
         VERIFY.export_windows_build(
             self.work, output, source=ROOT,
             report={"msix_assembly_inputs": inspection, "native_windows_execution": "not performed", **records},
@@ -4545,7 +4558,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                     for source_map in (changed["source_sha256"], calendar["source_sha256"]):
                         source_map[VERIFY.MSIX_CALENDAR_RUST] = "0" * 64
                 elif fault == "missing generation check":
-                    changed["lanes"].clear()
+                    del changed["lanes"][0]
                 elif fault == "wrong generation target":
                     changed["lanes"][0]["command"][-1] = "tools/leap-data/generated-data.rs"
                 elif fault == "failed check":
@@ -4758,6 +4771,108 @@ class ExecutionAccountingTests(unittest.TestCase):
                                         base_artwork=None, authoring=None)
         self.assertFalse(output.exists())
         self.assertEqual(list(self.work.glob(".windows-export-*")), [])
+
+    def test_msix_handoff_requires_current_tools_for_each_role(self) -> None:
+        """Keep original PE bytes while independently changing the evidence and the local policy."""
+        output: Path = self.complete_msix_handoff_fixture()
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        pin: str = digest(original)
+        healthy: tuple[int, str, str] = self.run_msix_handoff(output, pin)
+        self.assertEqual(healthy[0], 0, healthy[2])
+        rc: str = "/tools/llvm/bin/llvm-rc"
+        self.assertEqual(len(VERIFY.WINDOWS_UI_TOOL_PINS), 5)
+
+        def refused(data: bytes, role: str) -> None:
+            """Recompute the receipt pin so a digest mismatch cannot mask the selected failure."""
+            receipt.write_bytes(data)
+            code, stdout, stderr = self.run_msix_handoff(output, digest(data))
+            self.assertEqual((code, stdout), (1, ""))
+            self.assertIn(f"Windows {role} version tool evidence differs.", stderr)
+
+        for role in ("ui", "observe"):
+            for mount in VERIFY.WINDOWS_UI_TOOL_PINS:
+                with self.subTest(role=role, mount=mount):
+                    report: dict = json.loads(original)
+                    report[role + "_versioninfo"]["tools"][mount]["sha256"] = "0" * 64
+                    refused(json.dumps(report).encode(), role)
+        for fault in ("missing", "extra", "bad path", "matching wrong pins"):
+            with self.subTest(fault=fault):
+                report = json.loads(original)
+                tools: dict = report["ui_versioninfo"]["tools"]
+                if fault == "missing":
+                    del report["ui_versioninfo"]["tools"]
+                elif fault == "extra":
+                    tools["/other/compiler"] = tools[rc]
+                elif fault == "bad path":
+                    tools[rc]["path"] = True
+                else:
+                    tools[rc]["sha256"] = report["observe_versioninfo"]["tools"][rc]["sha256"] = "1" * 64
+                refused(json.dumps(report).encode(), "ui")
+        for label in ("relative/llvm-rc", "/", "/llvm\0-rc", "/" + "x" * 4096):
+            with self.subTest(path_length=len(label)):
+                report = json.loads(original)
+                report["ui_versioninfo"]["tools"][rc]["path"] = label
+                refused(json.dumps(report).encode(), "ui")
+
+        # The absolute path is a bounded provenance label. It need not exist here.
+        report = json.loads(original)
+        report["ui_versioninfo"]["tools"][rc]["path"] = "/" + "x" * 4095
+        accepted: bytes = json.dumps(report).encode()
+        receipt.write_bytes(accepted)
+        code, _, stderr = self.run_msix_handoff(output, digest(accepted))
+        self.assertEqual((code, stderr), (0, ""))
+        with patch.dict(VERIFY.WINDOWS_UI_TOOL_PINS, {rc: (202112, "1" * 64)}):
+            refused(original, "ui")
+        self.assertEqual(self.run_msix_handoff(output, pin), healthy)
+
+    def test_msix_handoff_requires_successful_ordered_resource_commands(self) -> None:
+        """Require the compiler and readback for each role despite unchanged images and generation."""
+        output: Path = self.complete_msix_handoff_fixture()
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        pin: str = digest(original)
+        healthy: tuple[int, str, str] = self.run_msix_handoff(output, pin)
+        self.assertEqual(healthy[0], 0, healthy[2])
+        for role in ("ui", "observe"):
+            for fault in ("absent", "duplicate", "order", "bool", "failed", "failure", "omitted",
+                          "codepage", "image", "wrong dispatch", "missing dispatch"):
+                with self.subTest(role=role, fault=fault):
+                    report: dict = json.loads(original)
+                    rows: list[dict] = report["lanes"]
+                    compiler, reader = [r for r in rows if r["lane"].startswith(role + "-versioninfo-")]
+                    if fault == "absent":
+                        rows.remove(reader)
+                    elif fault == "duplicate":
+                        rows.append(compiler)
+                    elif fault == "order":
+                        rows.remove(compiler)
+                        rows.append(compiler)
+                    elif fault == "bool":
+                        compiler["exit_code"] = False
+                    elif fault == "failed":
+                        reader["exit_code"] = 1
+                    elif fault == "failure":
+                        compiler["failure"] = "timeout"
+                    elif fault == "omitted":
+                        del reader["failure"]
+                    elif fault == "codepage":
+                        compiler["command"][3] = compiler["sandbox_command"][-5] = "1252"
+                    elif fault == "image":
+                        other: str = "observe" if role == "ui" else "ui"
+                        image: str = f"/work/target/x86_64-pc-windows-msvc/release/nevrotick-{other}.exe"
+                        reader["command"][-1] = reader["sandbox_command"][-1] = image
+                    elif fault == "wrong dispatch":
+                        compiler["sandbox_command"][-5] = "1252"
+                    else:
+                        del reader["sandbox_command"]
+                    raw: bytes = json.dumps(report).encode()
+                    receipt.write_bytes(raw)
+                    code, stdout, stderr = self.run_msix_handoff(output, digest(raw))
+                    self.assertEqual((code, stdout), (1, ""))
+                    self.assertIn(f"Windows {role} version command evidence differs.", stderr)
+        receipt.write_bytes(original)
+        self.assertEqual(self.run_msix_handoff(output, pin), healthy)
 
     def test_msix_handoff_binds_both_static_import_lists_to_the_image(self) -> None:
         output: Path = self.complete_msix_handoff_fixture()

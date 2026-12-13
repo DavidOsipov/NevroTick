@@ -90,6 +90,7 @@ def ui_build_inputs(report: dict[str, Any]) -> UiBuildInputs:
             or not all(type(pin) is str and re.fullmatch(r"[0-9a-f]{64}", pin)
                        for pin in source.values())):
         raise ValueError("UI build receipt lacks the frozen source map.")
+    verify.check_version_tool_receipt(report, "ui")
     return UiBuildInputs(profile, cast(dict[str, str], source))
 
 

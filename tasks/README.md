@@ -233,6 +233,9 @@ explains how to locate the dependencies Cargo used on the Windows target.
 The [C49 release comparison](windows11-integration.md#c49-version-resources-on-the-changed-engine-product--13-december-2026)
 records the initial, same-target and clean builds, direct resource
 readback and refusal of a UI image from a different revision.
+The [C50 checks](windows11-integration.md#c50-missing-windows-resources-and-changed-producer-inputs--13-december-2026)
+cover missing resources on copied images, changed compiler bytes
+and the tool and command records required through archive inspection.
 The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 tracks input and output cleanup failures and the actual process exit
 after report loss.
