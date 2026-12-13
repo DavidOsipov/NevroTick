@@ -922,11 +922,20 @@ binds the generated inputs and compiled UI `.res` to the signed source.
 The build stopped during the UI release row. The [C46 follow-up](../../tasks/windows11-integration.md#c46-test-resource-invalidation-at-the-real-cargo-consumers--13-december-2026)
 verified both linked images and the exported receipt on the initial
 revision in an isolated development run. The experiment stopped at
-dependency selection before changing the revision. For MD-P4, establish
-which Slint and Engine artifacts Cargo reused on the same target,
-then compare both updated version resources with an independent clean
-build. Retain absent and crossed resource controls and the separate
-configured build checkpoint.
+dependency selection before changing the revision. The
+[C48 library observation](../../tasks/windows11-integration.md#c48-cargo-library-reuse-before-resource-replacement--13-december-2026)
+uses Cargo's emitted filenames to locate each dependency.
+The [C49 comparison](../../tasks/windows11-integration.md#c49-version-resources-on-the-changed-engine-product--13-december-2026)
+confirmed reuse of the Slint and Engine libraries on one target.
+Changing `file_version_revision` from 0 to 1 changed the two fixed
+version fields in each linked VERSIONINFO. Both complete payloads
+matched the corresponding clean build. The guarded UI reader refused
+the revised image against the original handoff.
+
+The diagnostic commands added Cargo JSON output to both release
+links. Retain the configured build checkpoint, absent-resource
+controls and the other MD-P4 input, environment and tool changes
+in the [acceptance matrix](#135-adopted-metadata-delivery-controls--7-november-2026).
 
 Acceptance retains the prior audit counterexamples: an isolated omission of the
 final generator-identity comparison must be caught through actual publication

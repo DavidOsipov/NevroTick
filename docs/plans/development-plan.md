@@ -1511,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, signed baseline `dc51ab72` and local development receipts.** Use this routing with the
+**13 December 2026, signed baseline `b18f1af6` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1601,6 +1601,9 @@ the scheduled Roughtime TCP worker to reach its original retry check
 before submission. The separate reply-processing proposal failed the
 receive cutoff control. Keep it out of the candidate. Preserve original
 expiry and withdrawal precedence when addressing that open obligation.
+All four hosted workflows passed on `b18f1af6`. The
+[product workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/49135843545)
+ran the default and explicit KE checks and skipped the PR41 service job.
 The [external compiler checks](../../tasks/engine-transport-pilot.md#c33-external-compiler-results-on-the-retained-index--13-december-2026)
 passed for this local Engine and Time Domain product. The corresponding
 coverage, mutation and native obligations remain open.
@@ -1618,9 +1621,16 @@ The scratch reserve stopped the UI release build before linking.
 With larger isolated scratch, the [C46 cold build](../../tasks/windows11-integration.md#c46-test-resource-invalidation-at-the-real-cargo-consumers--13-december-2026)
 produced both images. Each embedded resource matched its compiled
 input. The experiment stopped before the revision change because
-the dependency observer found no matching libraries. MD-P4 needs
-validated evidence of Cargo reuse for Slint and the Engine before
-the next same-target comparison against a clean build.
+the dependency observer found no matching libraries. The
+[C48 Engine library check](../../tasks/windows11-integration.md#c48-cargo-library-reuse-before-resource-replacement--13-december-2026)
+located the actual Windows dependency outputs using Cargo messages
+and confirmed their reuse in a second development build.
+The [C49 release comparison](../../tasks/windows11-integration.md#c49-version-resources-on-the-changed-engine-product--13-december-2026)
+changed only the file version revision. Both executables received
+the revised resources while Cargo reused Slint and the Engine library.
+The revised resources matched a clean build. MD-P4 still needs the
+configured build, missing-resource checks and separate invalidation
+checks for other inputs, environment settings and tools.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.

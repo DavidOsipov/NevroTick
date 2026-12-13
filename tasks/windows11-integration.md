@@ -33519,3 +33519,353 @@ and final tree in the C46 directory. No product changes or new Rust
 gate credit. Keep the 90% line and 95% per-critical-file mutation
 requirements and the original P2, native, storage, fuzz and OD-10
 dispositions.
+
+### C48 Cargo library reuse before resource replacement — 13 December 2026
+
+**Entry 16:45 UTC.** Progress in C47. Local and remote main and the
+clean index agree on signed b18f1af6. The 541 C47 checksums and
+eight publication checksums matched. All four new hosted runs were
+in progress at 16:43 UTC. Reconciled 16 worktrees, no active build
+and the §7 and imported queues. No new W11-W01 reference, W11-W05
+OPEN-4 actor, rights, provisioning, recovery or original channel
+loss evidence for the final Core commit. Keep MappingUnavailable and
+the C34, C43, C46 and C47 spent work, fuzz, storage, signing, native
+and OD-10 holds. Preserve the C46 stop and the omitted reply change.
+
+W11-W10, P6, MD-P4, ST-W07 and CHECK-18/20/23/26/27. §5
+plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch,
+qa-test-planning, qa-environment-preflight, qa-data-flow-analysis,
+qa-failure-triage, maintain-windows-metadata, security-build-deployment
+and qa-package-artifacts. Address the missing dependency observer
+prerequisite only. Do not launch the C46 build sequence again.
+
+Two fresh read-only investigations on this baseline and C46 receipts
+through 16:51 UTC. c48_layout owns Cargo layout and original artifact
+observation. c48_roles owns the Slint and Engine package, feature and
+profile obligations. No builds or writes by workers. Coordinator owns
+the integration, live controls, budget, shared files and cleanup.
+One isolated workload with two light readers at most. Preserve 5 GiB
+disk and 1 GiB available RAM or stricter. Evidence under
+`~/.local/share/nevrotick/p6-observer-20261213.FEg7jZcn`.
+
+**C48 development scope, 16:47 UTC.** Both source investigations
+identified a role-specific command constraint and the need to use
+actual Cargo compiler-artifact messages. The product is 8cfa3770.
+Six Engine inputs have changed since C46. Original Slint and Observe
+release commands require their exact argv. Preserve the configured
+resource gate. Use one separate development build of the actual
+Windows-target Engine library with bounded JSON output, then one
+unchanged invocation in the same target. The release image sequence
+is outside this probe. At the actual reader require newly built and
+then fresh objects, including the normal Windows dependency, custom
+build and host proc macro. Require the same target and output identity
+and bytes. Refuse wrong owner, target, profile, features, path, empty
+or ambiguous claims, non-fresh history and stale bytes. Reconcile the
+result with C46 and carry only the validated method forward.
+
+Apply §5 and testing CONTRACT with dependency-updates, implement-rust,
+implement-rust-contracts, qa-test-orchestrator, qa-static-checks,
+qa-regression-selection, qa-contract-tests, qa-positive-paths,
+qa-negative-paths, qa-boundary-edge-cases, qa-integration-tests,
+qa-fault-recovery, qa-state-concurrency-lifecycle, qa-performance-resources,
+qa-coverage-gap-analysis, qa-independent-review and qa-final-qualification.
+No production, codec, Garde, manifest, release policy or Windows change.
+Read only frozen inputs inside offline nested Bubblewrap. Aggregate
+6 CPUs and 8 GiB, 128 tasks. One preparation and one corrective round
+for setup only, two 120-second Cargo rows with standard bootstrap
+limits and one 300-second outer budget. One reader repair round,
+including recheck. Stop this prerequisite by 17:06 UTC. Preserve
+original outcomes. No generated campaigns or resets.
+
+**Receipt freeze.** C48 private input `scope.sha256` digest
+2544b45d5529700bf11a8dfbbee54e9f235325b28ea3e578540c8ff922dc45a7.
+c48_result gets those frozen raw files for a fresh independent read-only
+review of the debug library, two reported consumers, controls and limits
+by 16:57 UTC. No Cargo invocation, changes, worktree or mutable target
+inspection. Coordinator owns live files and any release re-entry decision.
+
+**C48 results.** Source and role reviews c48_layout and c48_roles
+completed independently. The historical receipt reports
+`/work/target` for both Cargo output roots and no library messages.
+The UI and Engine PDB object paths cannot locate the missing libraries.
+Never infer a dependency from a nearby file or from time-core on the
+UI graph. The six changed Engine files invalidate the earlier build.
+
+Under the pinned Rust 1.100.0, the C48 private driver used
+`python3 -IB outer.py pre 65`, then `probe 300`. The isolated
+development command after the normal vendor settings was
+`cargo build --package nevrotick-engine --lib --target x86_64-pc-windows-msvc --frozen --jobs 12 --message-format=json --quiet`.
+The first build passed in 6.195 s. The observer then tested for a
+newline on the stripped return from `require_ok`. The driver failed
+without submitting the second build. The original 23,476-byte output
+ends in the required newline after a successful terminal event.
+Use the original result after checking its exit. The raw configured
+runner merges diagnostics and stdout. Reject non-JSON lines or any
+replacement character. This evidence does not establish separate
+diagnostic delivery.
+
+`python3 -IB outer.py pre2 142` compared the original command, target
+and all 276 files before the sole warm dispatch. It ran in 0.179 s.
+The original launch and recovery together finished within 59 s of
+the first start. Both wrappers and the one setup correction are spent.
+The nested limits and source bookends matched. The unit arguments
+and native exit codes are covered by `extras.sha256`. No aggregate
+peak was measured. The 31 compiler artifacts changed from fresh
+false to true. All four build-script reports stayed identical.
+Those reports cannot establish new script executions. The 55 emitted
+files match in device, inode, size, modification and change times
+and SHA-256. All 276 file hashes match. Only the timestamps on
+libnevrotick_engine.d changed. The Engine top-level rlib and its
+hashed sibling share an inode. A normal Windows dependency instead
+appeared under `debug/build/ntp-wire/52865e9e5c6d4181/out`. Host
+macro and build-script outputs were under the separate host root.
+The old debug deps glob would have missed this population.
+
+`python3 -IB read.py`, `python3 -IB -X dev -Werror faults.py`
+and `remaining.py` consumed the retained records. Fifteen intended
+refusals preceded an incorrect macro control that hit duplicate path
+first. Cross only the macro's target prefix. That discriminator and
+the remaining fifteen cases passed, followed by healthy readback.
+Preserve the first stop. One reader correction spent. The static
+release selectors in `reader.py` remain unexecuted on release output.
+Fresh c48_result independently matched the input and artifact
+identities, observed stamps and control accounting. The coordinator
+compared all live files and retained both full inventories and raw
+rows before retiring 339,165,184 bytes of private storage. The first
+cleanup inspection stopped on the Cargo registry subdirectory. It
+contained only the verified Cargo cache tag. No change to the checkout,
+target policy or historical receipts followed.
+
+MD-P4 still requires the exact release dependencies for both links.
+Re-enter only with the changed product, the validated message method,
+an admitted command and a new empty target. Require a reused Slint
+library for UI and the actual nevrotick_engine dependency for Observe.
+Prove the changed resources on a warm target against clean output.
+A debug library check supplies no release-link, native or package result.
+
+### C49 version resources on the changed Engine product — 13 December 2026
+
+**Entry 16:56 UTC.** W11-W10, P6 MD-P4, ST-W07, CHECK-18/19/20/23/26/27.
+Preserve C46's failed selection, its three probes and one launch. C48
+confirmed the new layout and the difference between direct library
+and dependency output. The release links on b18f1af6 have no build
+receipt and six controlled source changes since C46. Validate the
+C48 reader on actual Slint and Engine releases with an independently
+checked diagnostic command. Carry all raw results and original
+inventories, including failures, to the real image and guarded UI
+consumers. No renewal of C46, no second attempt on this input.
+Reconcile §5 and §7, C48 and imported work. Preserve the existing
+W11-W01/W05, OPEN-4, storage, signing, package and proof dispositions.
+No product modifications, OS changes, elevation or Windows execution.
+Private `~/.local/share/nevrotick/p6-role-reuse-20261213.yqTaU448`.
+One controlled workload and at most two light reviews. All shared
+contracts, temporary files, admission and cleanup with the coordinator.
+
+Reuse unchanged §5 C48 skills and evidence. Apply the P6
+maintain-windows-metadata production and harvesting references,
+dependency-updates, security-build-deployment, security-privacy-logging,
+qa-static-checks, qa-performance-resources, qa-e2e-tests,
+qa-package-artifacts, qa-black-box-acceptance, qa-regression-selection,
+qa-test-orchestrator, qa-failure-triage, qa-independent-review,
+qa-context-checkpoint and qa-final-qualification. Preserve the release
+resource limits, Windows x86-64-v3 flags, entry and link configuration,
+provenance, tool and library inventories and immutable source inputs.
+Only the two development release rows gain quiet Cargo JSON.
+Keep the configured product command refusal unchanged. Require exact
+base, transformed command, user arguments, role, output root, CPU,
+AS, and wall limits. No claim for the standalone uninstrumented gate.
+
+Up to two preparation probes including command and fault controls,
+one pre-launch correction with one affected recheck only. Driver
+and reader review before launch. No launch on an unresolved input.
+One original current-pair build and two dependent comparisons. On
+complete cold evidence, change one metadata byte on the controlled
+copy. Require warm reuse on the same root with the same compiled
+library bytes, identities and freshness, and fresh binary outputs.
+Require the revision one version payload on both and equality with
+a separate empty target and clean Cargo home. Preserve each result
+before further admission. No failure retry or new mutation campaign.
+At most 1,500 seconds inside the supervisor, 6 CPUs, 8 GiB memory,
+128 tasks, 5 GiB free disk, extra 512 MiB on scratch and outputs,
+at least 1.5 GiB available memory. Up to six 55-second handoff cases
+and two 55-second independent readbacks. Stop by 17:40 UTC. Any
+failed prerequisite holds dependent actions. No native, installed,
+signature, clock, release or metric acceptance credit.
+
+**Driver review freeze.** Private `driver.sums` SHA-256
+ba1ff2a08e95190588d8ad45c2aa271664f480f0a231e8813d7f32d9f15cef16.
+Fresh c49_driver checks the actual runner, custody, observation
+semantics and integration. Fresh c49_dependency checks Cargo role
+and output identity assumptions and candidate prerequisites. Read-only,
+no execution, return by 17:02 UTC. The coordinator owns independent
+preflight controls and reconciliation before dispatch.
+
+**Pre-launch admission.** `python3 -IB outer.py pre 60` and
+`python3 -IB outer.py trial 85` passed on tree 1ae98a58, build
+source a8eb8b67 with projected one-byte successor e8cc9a55. All
+882 selected file hashes, 16 original commands, tool, vendor, xwin,
+wrapper, artwork, namespace and budget controls matched. Private
+release selectors accepted healthy, warm and restored synthetic
+role pairs. Eighteen faulty rows refused. The copied synthetic profile
+is shared between the roles, so both altered debug-level cases
+reach the first library check. No separate Engine profile refusal
+credit. The derivative commands retain their role limit, isolate
+diagnostic stderr from Cargo stdout, and report the actual argv.
+Keep the post-cold Cargo home configuration copied into the clean
+home as a limit. No independent equality observation of the writable
+config after the first link. The selected source and CLI vendor
+configuration remain pinned.
+
+C49-D1. Both independent reviewers found a conflicting local Python
+binding before dispatch. Preserve the first files under `review/`.
+The generator and driver now use metadata_reader on both metadata
+calls. `binding.diff` and `binding.log` retain the exact two-line
+change and compiler symbol-table comparison. Both rechecks confirmed
+global resolution at the Cargo calls, on driver 37bc7310. Original
+two probes and one pre-launch correction spent. The coordinator
+admits one launch from `frozen.sha256`. Keep all pre-launch refusals
+and any execution failure. The supplementary phases depend on reuse
+evidence and exact binary readback from the preceding phase.
+
+**First pair review, 17:13 UTC.** Both initial role inventories
+are closed. Fresh c49_cargo owns read-only review of the cold and
+same-target Cargo messages, library and binary identities, input
+change and command observations under `first-pair.sha256` and
+`frozen.sha256`. No writes or builds. Return to the coordinator
+by 17:18 UTC. The separate target comparison remains with the
+coordinator until it completes.
+
+**Result review, 17:17 UTC.** The original launch and both independent
+readback commands are terminal. Fresh c49_result owns the independent
+comparison of the three pairs of linked files, retained resources,
+role and handoff observations, source binding and limits. Use
+`post-review.sha256` and its raw inventory, one lightweight reader,
+no build or writes. Report to the coordinator by 17:22 UTC. Preserve
+the private generation evidence. No rerun or repair remains.
+
+**Execution.** Signed source `b18f1af6`, tree `1ae98a58`. Private
+`frozen.sha256` digest
+`e4d49d05cdd1437f63b6e14cc5e4426c1f9dc7efbf250551274d68a1f868b0cf`.
+The coordinator ran `bash dispatch.sh` once, 17:01:34–17:16:44 UTC.
+The offline Windows x64 cross-build used Rust 1.100.0,
+`x86_64-pc-windows-msvc`, the checked vendor tree, xwin inventory,
+LLVM resource compiler and pinned linker and entry inputs.
+`develop.args`, `invocation.json` and the actual sandbox commands
+in `build.json`, `warm.json` and `clean.json` record the environment.
+Only the isolated link commands added `--message-format=json --quiet`
+before the Cargo separator. The configured command checker rejects
+those changes outside this experiment.
+
+All 40 initial steps and both sets of 13 follow-up steps returned
+zero. Each metadata publication, initial check and readback passed.
+Each pair ran UI before Observe. The initial and warm target shared
+device and inode 96/1082. The clean target was empty at 96/17793.
+The only source edit in the isolated build changed one byte of
+`metadata/product.toml`, moving `file_version_revision` from 0 to 1.
+The 882 source inputs changed from `a8eb8b67` to `e8cc9a55`. These
+digests describe the source before the existing Windows projection
+of `deny.toml`. The effective file in the isolated target was
+`e552068b`. The new Cargo home used the saved configuration described
+at admission. Both supplementary generation directories in private
+recovery matched their archived inputs.
+
+| Cargo observation | Initial | Same target | Clean target |
+| --- | ---: | ---: | ---: |
+| UI artifacts reported fresh | 0/338 | 336/338 | 0/338 |
+| Observe artifacts reported fresh | 15/32 | 31/32 | 15/32 |
+| UI embedded version payload SHA-256 prefix | 6f1321de | 7c75876b | 7c75876b |
+| Observe embedded version payload SHA-256 prefix | 64382dc7 | f310f169 | f310f169 |
+
+Fresh c49_cargo checked the 12 original records and 838 Cargo
+messages from the first two pairs. The 15 shared artifacts in the
+first Observe link came from the preceding UI build. The Slint
+1.18.1 and nevrotick_engine libraries each retained the same
+`.rlib` and `.rmeta` files across the first two builds. Devices,
+inodes, modification and change times, lengths and hashes agreed.
+Both packages' selected dependency records changed from built to
+fresh. The UI crate's own library and both binaries rebuilt.
+The target still contained an older Observe image under another
+build directory. Read the exact top-level executable Cargo named.
+All six separate stderr files were empty. Each UI JSON stream
+reported two `spin_on` warnings about deprecated `spin_loop_hint`.
+
+**Effect and refusal checks.** The UI and Observe VERSIONINFO
+payloads have 784 and 880 bytes respectively. Each matched its
+compiled resource. Only offsets 52 and 60 changed, from 0 to 1
+in the low words of the fixed file and product versions. Both
+string versions remained `0.0.0`, translation 1033/1200.
+Generation, RC, compiled resource and payload digests agreed
+between the revised builds. `python3 -IB pe-delta.py` found 14 UI
+image bytes and six Observe bytes differing between those builds.
+In each, six were in the COFF and debug timestamp fields. The other
+eight UI bytes were in the CodeView identifier. No whole-image
+reproducibility claim follows.
+
+`python3 -IB controls.py` ran the six allowed isolated
+`scripts/verify.py --inspect-msix-handoff` cases on the original
+63-file export and a private copy. The original receipt and restored
+copy passed with identical output. The four rehashed variants
+changed the description, translation, fixed revision or calendar
+command individually. All four returned 1 at the intended checks.
+`python3 -IB observe.py` ran both readbacks. The artwork reader
+matched 51 assets, the UI, the calendar and 864 shared product inputs.
+The guarded consumer accepted the original image, refused the warm
+image against the original authoring resources and accepted the
+restored original. The second reader compared the actual six PE
+resource leaves to the compiled inputs. It replayed the retained
+LLVM observations through the version reader. Each image refused
+the opposite revision and the other component before accepting
+the original facts. No new LLVM executions are counted for replay.
+Assembly remains unavailable. The handoff reports all four package
+roles as `not-admitted`.
+
+**Resources and retention.** Wall time at dispatch was 910.31 s.
+The supervisor measured 867.47 s on its monotonic clock and exited
+without a stop reason. Across 4,320 readings, the free space minima
+in bytes were 13,094,940,672 on scratch, 7,186,755,584 on output
+and 5,533,429,760 on the persistent volume. Minimum available memory
+was 5,162,770,432 bytes. The service reported 7.6G peak memory,
+279.5M peak swap and 34 min 39.191 s aggregate CPU. Both elapsed
+measurements are below the 1,500 s limit. The private `c49.tar.zst`
+contains all 150 output files including both supplementary generations,
+the release images, Cargo messages, receipt, inventories and original
+observations. Archive SHA-256
+`afd58d38282ee72a621a72a18c9cc3bb3b08d1eb827eec6b925367b08771bd84`.
+`out.sha256` matched the independent review inventory. Compression,
+comparison against live files, persistent copy and digest checks
+passed. Keep the private artifacts outside the repository.
+
+**Disposition.** Fresh c49_result matched the 30 review entries
+and 150 raw entries. The reviewer independently derived both complete
+version payloads from TOML and Cargo manifests, checked all six PE
+files against them and the LLVM dumps, reconciled all 63 handoff
+files and reconstructed the four refusal input hashes. The guarded
+consumer and role refusals were reviewed from retained observations.
+All four C49 reviewers returned without writes. The coordinator
+confirmed the resource and image comparisons, actual coverage of
+each control and original inputs before retiring 647,446,528 bytes
+of temporary storage. Three processes were inaccessible during the
+ownership check. No assigned worker, build or cleanup remains.
+The two preliminary probes, one correction, one three-phase launch,
+six handoff cases and two readbacks are spent.
+
+This completes the MD-P4 development comparison for one revision
+change. Next check a missing resource and a different admitted tool
+or configuration at the configured consumer. Preserve the separate
+remaining input and environment checks in
+[metadata §13.5](../docs/plans/windows-package-metadata.md#135-adopted-metadata-delivery-controls--7-november-2026).
+No package assembly, native execution, signing, installation,
+coverage, generated mutation or release credit. The W11-W01 hold,
+W11-W05 OPEN-4 installed identities and channel loss through final
+Core commitment, storage and fuzz holds and OD-10 remain unchanged.
+
+All four hosted workflows passed for `b18f1af6` by 17:18 UTC.
+The [product job](https://github.com/DavidOsipov/NevroTick/actions/runs/49135843545)
+ran both portable profiles. The skipped PR41 job gives no service
+execution credit. For the authorized documentation commit, apply
+qa-pre-commit and qa-context-checkpoint to the five affected files.
+Keep the materialized tree, 2,725-file comparison, product and build
+identities, local link results, full history and working tree scans,
+signed tree and remote head in the private `publication/` record.
+Separate any new hosted results from those on the tested product.

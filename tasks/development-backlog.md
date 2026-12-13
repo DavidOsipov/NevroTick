@@ -2050,8 +2050,11 @@ checks the frozen metadata and keeps the failed first check separate
 from recovery. The [C45 Windows build](windows11-integration.md#c45-exercise-the-windows-resource-consumer--13-december-2026)
 stopped after compiling the UI resource. The [C46 experiment](windows11-integration.md#c46-test-resource-invalidation-at-the-real-cargo-consumers--13-december-2026)
 verified both linked images and the authoring handoff on revision 0.
-MD-P4 needs direct Slint and Engine artifact identities and a validated
-reuse check before the same-target revision change and clean comparison.
+The [C49 comparison](windows11-integration.md#c49-version-resources-on-the-changed-engine-product--13-december-2026)
+confirmed reuse of the Slint and Engine libraries and matched both
+revised version resources to clean output. For MD-P4, exercise missing
+resources and a changed tool or configuration with the exact configured
+consumer. Reconcile the remaining consumed-file and environment rules.
 Keep the separate
 [event DLL and receipt](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 after an uncertain publication or failed report. Verify the original
