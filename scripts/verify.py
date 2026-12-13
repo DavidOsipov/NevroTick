@@ -125,6 +125,16 @@ ENGINE_RETAINED_REPLY_CASES = {
     "source_policy::tests::managed_series_retains_one_deny_across_final_policy_release",
     "series::tests::managed_serial_reply_preserves_queued_second_datagram",
 }
+# Scheduling the socket rebind tests exclusively does not guarantee they ran.
+ENGINE_SERIES_REBIND_CASES = (
+    "three_real_requests_retain_distinct_identity_and_one_exact_origin",
+    "ipv6_real_requests_retain_distinct_identity_and_one_exact_origin",
+    "unavailable_measurements_still_consume_once_after_rejected_neighbors",
+    "middle_request_timeout_preserves_earlier_facts_and_starts_final_attempt",
+    "stop_preserves_first_completion_and_marks_third_not_started",
+    "invalidation_preserves_first_completion_and_marks_third_not_started",
+    "total_deadline_preserves_first_completion_and_prevents_third_send",
+)
 # Nonempty EP1 selection across actual private owners, required in ordinary and
 # optimized Engine unit binaries. These are component tests, not native KE proof.
 ENGINE_KE_TEST_CASES = {
@@ -150,6 +160,7 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::managed_preview_tests::managed_protected_requires_original_authentication_before_publication",
     "nts_ke_experiment::datagram::tests::protected_send_requires_an_ordered_bracket_before_the_original_deadline",
     "nts_ke_experiment::datagram::tests::managed_first_send_must_start_after_or_at_full_authentication",
+    "nts_ke_experiment::datagram::tests::managed_archive_and_send_follow_original_publication",
     "nts_ke_experiment::datagram::tests::managed_sender_refuses_authentication_after_final_send_observation",
     "nts_ke_experiment::datagram::tests::managed_protected_send_uses_the_exact_shared_floor",
     "nts_ke_experiment::datagram::tests::managed_successor_send_starts_at_or_after_first_commit",
@@ -2125,12 +2136,14 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
         required.add(("time-core::integration", "conditioned_fit::conditioned_append_replaces_full_population"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_append_preserves_late_failure"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_append_prunes_after_commit"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_append_evicts_auxiliary_before_current"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_append_refuses_crossed_inputs"))
     if package == "nevrotick-engine":
         required.add((package, "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"))
         required.add((package, "quality::tests::conditional_peer_distance_preserves_exchange"))
         required.add(("nevrotick-engine::quality",
                       "actual_series_quality_retains_signed_intervals_source_and_original_age"))
+        required.update(("nevrotick-engine::series", case) for case in ENGINE_SERIES_REBIND_CASES)
         required.update((package, case) for case in {ENGINE_PROCESSING_GUARD, *ENGINE_RETAINED_REPLY_CASES})
         if profile == SLINT.EP1_PROFILE:
             required.update((package, case) for case in ENGINE_KE_TEST_CASES)

@@ -391,11 +391,18 @@ fn split_requests_publish_once_and_charge_one_attempt() -> Result<(), Box<dyn Er
     ignore = "requires an explicitly admitted read-only Windows clock fixture"
 )]
 fn reply_write_retains_offset_and_original_cutoff() -> Result<(), Box<dyn Error>> {
-    let observed: Result<(), SessionFault> = with_broker::<17, _>(|owner, clock, stop| {
+    let observed: Result<bool, SessionFault> = with_broker::<17, _>(|owner, clock, stop| {
         let (mut session, mut client) =
             BrokerStatusSession::open(owner, clock, stop, LabRole::Engine)?;
+        let cutoff: Instant = session.cutoff;
         let pending: PendingStatus<'_> = client.request()?;
         let reply: Reply = session.receive(pending.delivery())?;
+        // A fresh lifetime at begin_reply would extend this session by one tick.
+        session.clock.now = session
+            .clock
+            .now
+            .checked_add(Duration::from_nanos(1))
+            .ok_or(SessionFault::Expired)?;
         let len: usize = reply.frame.as_bytes().len();
         let mut sent: [u8; MAX_FRAME_LEN] = [0; MAX_FRAME_LEN];
         let header: NonZeroUsize = NonZeroUsize::new(16).ok_or(SessionFault::WriteProgress)?;
@@ -425,14 +432,22 @@ fn reply_write_retains_offset_and_original_cutoff() -> Result<(), Box<dyn Error>
             return Err(SessionFault::WriteProgress);
         };
         assert!(transfer.resolve_received(pending, &received)?);
+        // Return discrepancies to the caller so Stop can retire the active broker.
+        if session.cutoff != cutoff {
+            return Ok(false);
+        }
 
         let pending: PendingStatus<'_> = client.request()?;
         let reply: Reply = session.receive(pending.delivery())?;
         let mut transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>> =
             session.begin_reply(reply)?;
         let count: usize = transfer.next_write(header)?.len();
-        transfer.receiver.clock.now = transfer.receiver.cutoff;
-        assert_eq!(transfer.complete_write(count), Err(SessionFault::Expired));
+        transfer.receiver.clock.now = cutoff;
+        if transfer.receiver.cutoff != cutoff
+            || transfer.complete_write(count) != Err(SessionFault::Expired)
+        {
+            return Ok(false);
+        }
         assert_eq!(transfer.next_write(header), Err(SessionFault::Closed));
         let late: Frame = encode_reply(pending.id, true);
         assert_eq!(
@@ -440,9 +455,9 @@ fn reply_write_retains_offset_and_original_cutoff() -> Result<(), Box<dyn Error>
             Err(SessionFault::Closed)
         );
         assert_eq!(client.request().err(), Some(SessionFault::Closed));
-        Ok(())
+        Ok(true)
     })?;
-    assert_eq!(observed, Ok(()));
+    assert_eq!(observed, Ok(true));
 
     let oversize: Result<(), SessionFault> = with_broker::<18, _>(|owner, clock, stop| {
         let (mut session, mut client) =
@@ -1502,6 +1517,8 @@ fn native_read_feeds_broker<const N: usize, const READS: u32>(
             stop,
             LabRole::Engine,
         ))?;
+        // Freeze the original deadline before connection, clock advance or reply I/O.
+        let cutoff: Instant = session.cutoff;
         let Some(mut reply_read) =
             connect_for_session(&mut session, &client, pipe_instance, process_identity, exit)?
         else {
@@ -1575,7 +1592,6 @@ fn native_read_feeds_broker<const N: usize, const READS: u32>(
         drop(request);
         let transfer: OutboundStatus<'_, '_, Reporter, ScriptClock<'_>, NativePipeWorker> =
             native_fixture_result(session.begin_reply(reply))?;
-        let cutoff: Instant = transfer.receiver.cutoff;
         let mut trial: split_reply::Trial = split_reply::Trial::new(scenario);
         let result: Result<bool, Box<dyn Error>> =
             receive_native_reply(transfer, pending, &mut reply_read, &mut trial);

@@ -829,7 +829,7 @@ The existing MD-P4–MD-P5 owners adopt these concrete exits before dependent wo
 | MD-P4, build/package owner | Bind observations to the actual selected resource compiler, linker, SDK, target, profile, generator and relevant configuration identities. Use admitted tool records and exact consumed bytes where applicable; version strings and ambient environment discovery alone are not executable custody. Keep the existing source receipt and later artifact observation distinct, with one frozen generation per build. |
 | MD-P4–MD-P5, package/export owner | Use an exact approved payload allowlist. Internal field/coverage registers, authoring records, private contact/regulatory values and unselected source inputs are not automatically shipped. Challenge accidental whole-directory copying and a private sentinel beside a healthy package/export. Inspect actual final payload paths and contents, not only the public source projection. |
 | MD-P4–MD-P5, W11-W05/W11-W08/W11-W10 identity owners | When actual SCM names, package/application identities, resource keys or provider GUIDs are selected, validate references and collisions using each namespace's real comparison rules. A display-name match cannot select another role; intended shared identities need an explicit contract. Do not impose global uniqueness across unrelated namespaces or invent values to exercise the check. |
-| MD-P5, package/native/release owner | Finalize generated resources, compile/link and package before signing; any later mutation produces a new candidate. Independently inspect the exact final signed package and directly downloaded artifact, then installed/resolved values in their actual contexts. Keep local, signed, downloaded and installed observations distinct. Existing signing, trust, lifecycle and release-authority checks remain; no Store processing or Store ID is required. |
+| MD-P5, package/native/release owner | Finish generation, compilation and linking. Follow [signing guide §4.1](../windows-time-signing-guide.md#41-required-signatures-for-the-shipped-inventory) when signing resumes. Sign and verify each required inner file, preserving approved upstream signatures. Assemble those exact bytes, signing nested containers inside out, then sign the outer MSIX. Independently verify the package, actual members and required inner signatures again on both the signed and directly downloaded MSIX. Check installed and resolved values in their actual contexts. Keep local, signed, downloaded and installed observations distinct. Any later content change creates a new candidate. Trust, lifecycle and release-authority checks remain in force. No Store processing or Store ID is required. |
 
 The independent controls must distinguish a healthy complete result from missing
 or empty output, wrong ownership with unchanged counts, stale generations and
@@ -879,14 +879,19 @@ Distinguish publication phases instead of equating every error with no effect:
 | --- | --- |
 | Admission or precommit write/flush/rename failure | Refuse success, remove only owned unpublished staging, preserve any existing candidate and foreign state. Retain independent healthy controls. |
 | Acknowledged publication | Write/flush files and their containing directories, flush the complete staging directory, rename the new tree and obtain the final parent-directory flush acknowledgement. Report only host-filesystem acknowledgement, not hardware or crash-durability proof. |
-| Rename succeeded, final flush acknowledgement failed | Preserve the committed complete tree and raise `PublicationUncertainError`, a `MetadataError` subtype. The CLI returns exit `3` with the bounded JSON outcome below, distinct from ordinary rejection exit `1`. Never delete, overwrite or automatically retry the committed tree. |
+| Rename succeeded, final parent flush or directory close failed | Preserve the complete tree and raise `PublicationUncertainError`, a `MetadataError` subtype. The CLI exits `3` even if it cannot deliver the bounded JSON outcome below. |
+| Publication acknowledged, stdout report failed or incomplete | The CLI exits `4`. A failed report for a read-only operation instead exits `1`. A secondary diagnostic failure must preserve the original exit status. |
 
 ```json
 {"schema_version":1,"status":"publication-uncertain","durability":"unconfirmed","action":"check-existing-output-before-retry"}
 ```
 
-After an uncertain result, `check` may reconcile the visible bytes against the
-frozen source; it cannot retroactively establish the missing flush acknowledgement.
+Accept `generate` success only with exit `0` and a complete valid report.
+After exit `3` or `4`, a missing or partial report, or an unexpected exit
+after a possible rename, preserve the destination. Run read-only `check`
+against the frozen inputs before deciding whether to retry. Visible bytes
+cannot establish a lost flush acknowledgement. Never delete the published
+tree as failed staging, overwrite it or automatically repeat generation.
 Repeated `generate` still refuses an existing destination. Keep invalid source,
 unsafe output, precommit failure, uncertain publication and successful readback
 distinct in logs and task evidence, without exposing raw values or private paths.

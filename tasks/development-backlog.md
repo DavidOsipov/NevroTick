@@ -36,10 +36,10 @@ GPS/PPS/refclock runtime or special timing-hardware requirement. Physical-refere
 qualification is [HELD/BLOCKED](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026),
 and ordinary resumption must not restart equipment inventory, procurement or a
 general hardware survey. The [original joined-receipt source child](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
-is implemented with selected development checks. Its
-[current qualification continuation](engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026)
-retains current-candidate evidence gates; qualified mapping and positive production
-history remain open. Khronos/Ananke, Chrony replacement and other post-V1 work stay deferred.
+passed its source checkpoint. Follow
+[development §7](../docs/plans/development-plan.md#current-v1-continuation)
+for the clock revision and withdrawal supplier. Qualified mapping and positive
+production history remain open. Khronos/Ananke, Chrony replacement and other post-V1 work stay deferred.
 
 Activate only the next bounded child when its named prerequisites and current
 authorization hold. In that existing chain, freeze candidate/source/graph,
@@ -2013,20 +2013,27 @@ phase exits control; a coverage row is neither an executed check nor a waiver.
 
 ## Current Core/Engine continuation — 26 November 2026
 
-**Routing amended 28 November 2026; heading retained for existing links.**
+**Routing amended 13 December 2026.** Follow
+[development §7](../docs/plans/development-plan.md#current-v1-continuation)
+for S2.1/S2.2. The [conditioned history handoff](engine-transport-pilot.md#exclusive-conditioned-history-append--13-december-2026)
+requires the original ages and processing offsets for all contributors.
+The [controlled fixture](engine-transport-pilot.md#c30-controlled-third-append-and-aud19--13-december-2026)
+committed at the modeled limit. One nanosecond later it retained the
+two earlier rows and precision and published no report. The [Engine-to-Core owner](engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026)
+must check withdrawal through publication at the final receiver guard.
 
-Follow the
-[dependency order in development §7](../docs/plans/development-plan.md#resume-in-dependency-order--23-november-2026)
-and the [actual Engine-to-Core handoff](engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026).
+**Historical qualification.**
 The rebuilt authenticated laboratory pair and the seven-owner Core fixture
 union completed their exact selected scopes. The
 [consume-once handoff for original joined protected receipts](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
-is implemented and development-checked. Follow its
-[current qualification continuation](engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026):
-independent basis readback and verification source/storage integration, then
-current candidate-specific graph, full roster and complete physical stock19
-capture under a reviewed budget. Earlier registration, combined captures and
-metric receipts retain their original candidates. CI-EF-01's fixture repair
+passed its source checkpoint. Keep the
+[28 November qualification record](engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026)
+and its spent budget with the original candidate. Stock19 remains closed.
+Before a new admission, check the 16 GiB floor on the actual execution
+volume and reconcile the current graph, bindings, rosters, inventories
+and work budget.
+
+CI-EF-01's fixture repair
 passed selected local explicit-feature compiler/Clippy and authentication
 controls; the complete hosted successor passed on exact commit `5411d8c`.
 Current receiving, metric and native qualification remain separate.
@@ -2475,7 +2482,7 @@ existing deferred cards.
 | S0.2 service tokens / platform/security | Intended account topology, admitted wrapper/graph, disposable Windows fixture and current native gates; prepare one two-service token/lifecycle experiment. Clock-writing subcase also needs the canonical temporary experiment card. | Intended broker operation succeeds within policy while engine/UI clock and broker-injection access fail; real callback/stop ownership remains bounded. CHECK-1/27 subset. |
 | S0.3 mutual IPC / IPC/security | Relevant S0.2 identity evidence and §5.4 endpoint/caller-lifetime contract; specify one real status method plus one protected method and their allowed/denied principals. | Correct caller/server pair succeeds; fake server, wrong/revoked role, old session and restart/PID-reuse cases cannot gain effects. CHECK-2 subset; retain the canonical local-RPC alternative if pipe proof fails. |
 | S0.4 backend semantics / clock/platform | Owned guest, controlled reference, current owner, independent recovery and predeclared operation/phase/rate/duration/attempt bounds; apply W11-W02/leap child and begin read-only/denied calls. | Measured sign/units/quantization and delivered/cancelled effects match independent time; kill/restart/power and ambiguous outcomes do not imply a finite-expiry guarantee. CHECK-10/11/12. Unset write bounds mean no write. |
-| S0.5 Slint replacement and full UI feasibility / UI/accessibility + dependency/licence | Accepted [Slint default, OD-13](../docs/nevrotick-owner-decisions.md#17-od-13--slint-as-the-default-ui-toolkit) and the [current GUI handoff](slint-gui-handoff.md). Consume the implemented v0.4 fixture GUI, compatible original GUI GPL3 scope and exact branch evidence; reconcile the merged candidate and remaining backend/native/text/hardening gaps before dependent work. Full window/source/settings/elevation/tray feasibility retains its own scope and D1/D3 triggers. No new toolkit selection or Win32 fallback. | Named keyboard/Narrator/UIA journeys work at required contrast/scales; missing focus/labels or unusable scaling fails feasibility. CHECK-22; historical Win32/private-pilot or portable fixture success alone cannot close it. |
+| S0.5 Slint replacement and full UI feasibility / UI/accessibility + dependency/licence | Accepted [Slint default, OD-13](../docs/nevrotick-owner-decisions.md#17-od-13--slint-as-the-default-ui-toolkit) and the [current GUI handoff](slint-gui-handoff.md). Consume the implemented v0.4 fixture GUI, compatible original GUI GPL3 scope and exact branch evidence; reconcile the merged candidate and remaining backend/native/text/hardening gaps before dependent work. Full window/source/settings/elevation/tray feasibility retains its own scope and D1/D3 triggers. No new toolkit selection or Win32 fallback. | Named keyboard/Narrator/UIA journeys work at required contrast/scales; missing focus/labels or unusable scaling fails feasibility. Measure resource use against the declared budgets. CHECK-21/22 require native evidence beyond historical Win32/private-pilot or portable fixture results. |
 | S0.7 decision freeze / architecture/policy/security | Relevant P0 measurements, accepted owner decisions and remaining OPEN issues; prepare the next dependent decision card rather than guessing production limits. | ASVS/native-profile, step/date/holdover, supported-build, service trust/revocation/egress and native-work limits have explicit decisions or blockers. Unsupported alternatives remain blocked; CHECK-4/9/10/16/27 as applicable. |
 
 **S0.4/S0.7 clock-limit preparation:** apply the [existing W11 matrix](windows11-integration.md#431-clock-correction-limits-preparation--5-november-2026)
@@ -2727,12 +2734,23 @@ must still fail explicitly instead of becoming Direct.
 | [S2.2 ordinary composition](engine-transport-pilot.md#ordinary-full-nts-composition--s22-preparation-5-november-2026) / engine/protocol/security | The private two-leg KE/UDP pair advanced the earlier never-send lab witness. Its scoped evidence and the current facade/peer build retain separate identities. Actual issuers, admitted provider/trust/AEAD graph, runtime/lifetime and cookie-policy gates precede production use. | Fresh KE publishes one complete association and current eligible protected UDP evidence reaches the actual Core consumer exactly once. Authentic but stale, unmapped or out-of-envelope neighbors add zero current history or freshness. Paired path/packet/resource/trust controls retain independent vectors/interoperability. CHECK-6/7/8/9/17/20/21/25/26/27, AC-04. |
 | S2.3 reuse/recovery / engine/security/storage | Qualified ordinary NTS first; selected V1 protected restoration under OD-04 §6.8.1, OPEN-8 and optional-state construction/provider/pause gates; freeze one compatible-restart or selected coarse-recovery child under TA §4.7. TLS session resumption remains a separate unselected choice. | Compatible reuse succeeds beside unavailable/stale/substituted state; strict authentication remains and pending requests are not restored. Qualified Roughtime effects use only the existing broker with current authority and durable accounting; plain hints add no vote or direct effect. Two-helper failure creates no silent one-helper path. CHECK-8/9/10/12/15/25/26, AC-02/09/10; applicable ST-T cases. |
 | S2.4 adversarial closure / protocol/security/QA | Reached S2.1–S2.3 entrypoints and frozen retry/endpoint/native-job contracts; choose the remaining discriminating failure case. | Replay/endpoint changes, storms, stuck native work and cancellation preserve bounded real-job custody, atomic state and redacted output while valid neighboring acquisition works. CHECK-6/8/9/17/26/27; complete the linked checklist. |
-| RGT-0 V1 bootstrap / time-assurance, protocol/security/Engine/platform with broker/GUI | Existing time-assurance task; activate the next bounded child under current §7 order and applicable dependency/native gates. Qualify the selected direct profile from NV-TA-001 §9.6; do not require deferred Khronos/Ananke or a universal isolated whole-interval PKI path. | RGT-C01/TA §4.7 qualify full enclosure/fault/age/provenance through one existing-broker coarse effect, ordinary strict NTS and later normal refinement. Pair useful restoration with strict NTS still unavailable: retain justified approximate time, age uncertainty, show precision pending and retry at the effective GUI period without rollback/repeated jump/restart reset. Wrong-key/signature/nonce/replay/conflict/stale evidence, denied authority and floor/mapping failures prevent new effects. No engine clock privilege, NTS vote or substitute physical calibration; disclose absent reserve. |
+| RGT-0 V1 bootstrap / time-assurance, protocol/security/Engine/platform with broker/GUI | Follow [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026) and NV-TA-001 §9.6 under current §7 order. Keep Khronos/Ananke deferred and isolated whole-interval PKI separately scoped. | P2 CHECK-9 verifies one bounded proposal with full enclosure, fault, age and provenance checks. Prefer eligible cached or healthy strict NTS. Wrong keys, invalid signatures or nonces, replay, conflict, stale evidence, denied authority and floor or mapping failures prevent new effects. No Engine clock privilege, NTS vote or substitute physical calibration. Disclose absent reserve. P4 owns the native effect and P7 the integrated RGT-C01/AC-09 journey. |
 
 Before ordinary runtime use, implement and qualify the accepted policy through
 the [R-05 lifetime/trust issuer](s0.1-crypto-feasibility.md#ordinary-s22-lifetime-and-trust-issuer--1-december-2026)
 and [S2.2 Engine handoff](engine-transport-pilot.md#ordinary-s22-lifetime-integration--1-december-2026).
-S2.3 selective protected association restoration is selected for V1 under OD-04 §6.8.1; actual construction, current trust/original age, cookie non-reuse, restart and native qualification remain open. TLS session resumption and cumulative resumed lineage remain separate unselected decisions.
+Keep S2.2 initially in memory. Under [OD-04 §6.2](../docs/nevrotick-owner-decisions.md#62-s22-zero-replacement-cookies),
+reject an authenticated response with zero replacement cookies. Publish
+neither an observation nor new cookies. Preserve a healthy pending request
+under its original deadline and remaining receive-work budget so a
+conforming reply can still complete it once.
+[OD-04 §6.8.1](../docs/nevrotick-owner-decisions.md#681-protected-selective-restoration--2-december-2026)
+requires S2.3 selective protected restoration support in V1. Without a
+usable cache, establish the association through fresh strict KE where
+permitted. Construction, original age, current trust, cookie non-reuse,
+restart and native qualification
+remain open. TLS session resumption and cumulative resumed lineage remain
+separate unselected decisions.
 Before persisted-floor recovery or production voting, close the corresponding
 S0.7 research contract above. These are dependent-behavior gates, not a new wait
 for unrelated research before ordinary full NTS acquisition.
@@ -3046,6 +3064,14 @@ combined movement and late durable outcomes even when Core rejects publication;
 qualify holdover assumptions and conditional recovery exposure. OPEN-5/7/13 and
 all current holds remain; no parallel clock task or numerical envelope is added.
 
+For CHECK-9/10/15 and AC-09, join S4.1/S4.2/S4.4 at the native Broker
+under [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026).
+With a qualified [P2 proposal](#p2-acquisition), durable reservation, budget
+and current ownership, independently observe one coarse correction and its
+acknowledgement. On lost acknowledgement or restart, retain the reservation
+and reconcile the actual outcome before any further effect. Never repeat
+the step blindly or refill the budget.
+
 | Future card / role owner | Prerequisites and next bounded action | Independent observation required for exit |
 | --- | --- | --- |
 | S4.1 backend/accounting / clock/Core | Start with read-only backend and simulated accounting. Freeze the first product-backed operation and lost-acknowledgement case. Require the minimum joined S4.2 durable reservation/cumulative budget and S4.4 current ownership/recovery guards before enabling that write. Separate S0.4 lab measurements retain their own admitted bounds. | Independent time matches delivered effect. Unknown/duplicate outcomes cannot trigger a blind repeat or mischarge requested effects as achieved. CHECK-10/15/25/27, AC-19. |
@@ -3121,7 +3147,9 @@ results without inferring native, fuzz, semantic approval or combined-tree succe
 Before each relevant S5 child, read the
 current [design v0.4](../docs/nevrotick-design-v0.4/README.md) and
 [current HTML updater checkpoint](slint-gui-handoff.md#html-updater-prototype--25-november-2026),
-including its open browser review and separate pending Rust/Slint integration.
+including its open browser review. Reuse the
+[Check/Yes/Later simulation](slint-gui-handoff.md#implement-the-one-consent-about-simulation--26-november-2026).
+Production UP-UI acceptance remains open.
 The retained [tray audit](../docs/nevrotick-design-v0.4/review/tray/REPORT-RU.md)
 qualifies only its historical candidate.
 Use the retained v0.2
@@ -3198,9 +3226,14 @@ required supported execution stays incomplete. Existing CFG/CET deployment
 qualification remains required through its current owners. Conditional DFSan and
 RTSan results retain their explicit flow-model or prohibited-operation limits.
 
-Include V1 RGT-C01 and applicable TA-W/TA-C evidence from the existing
-time-assurance task. Its revised V1 schedule supplies no implementation pass and
-does not move the conditional Khronos/Ananke reserve or Chrony replacement into V1.
+For RGT-C01, CHECK-9 and AC-09, follow [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
+through the [P4 Broker effect](#p4-clock-integration) and applicable TA-W/TA-C
+cases. Verify fresh strict NTS recovery and normal refinement. Force continued
+transport, trust or quorum failure and observe justified approximate time,
+aged uncertainty, precision pending and the next eligible retry at the
+effective GUI period subject to backoff and limits. Exclude rollback,
+repeated steps, restart resets and invented freshness. Khronos/Ananke and
+Chrony replacement remain outside V1.
 AC-21/22 retain their [OD-11 scope split](../docs/windows-time-features.md#8-acceptance-scenarios-and-evidence):
 current direct-path/shared cases remain required; proxy-specific cases keep
 their later activation criteria. Missing
@@ -3222,12 +3255,12 @@ status and real read-only UI observations, not on separate child reports.
 
 | Slice | Parent tasks and observable combined exit |
 | --- | --- |
-| S-0 foundations | P0 cards, including existing S0.1/S0.6 owners: finite platform/authority/UI/package evidence and explicit dependent decisions/blockers. UI-M0 alone does not close S-0. |
+| S-0 foundations | P0 cards, including S0.1/S0.6 and [DEV-01–03](../docs/windows-time-features.md#9-delivery-slices-for-agentic-development). Require tool, environment, privilege, platform, UI and package evidence and explicit dependent decisions or blockers. UI-M0 alone cannot close S-0. |
 | S-1 checked model | Existing P1 children plus deferred Core completion: independent admission, trajectories, selection/principal/supporters and applicable critical-file gates. |
 | S-2 observe-only client | P2 acquisition + P3 secured service status + early P5/S5.1 with real D2 re-entry. Actual admitted NTS/explicit NTP, denied controls and ordinary-user real read-only UI; no global clock writes. Headless pilot or fixture window alone is insufficient. |
 | S-3 unattended sync | P3/P4 plus existing installation owner: real bounded clock trajectory before login/with UI closed, actual ownership, stop/restart/recovery and handover. |
 | S-4 recovery/admin | P2/P4/P5 under applicable OPEN-5/6/8 decisions: AC-07–14 valid/failure pairs, current one-use approval and no downgrade/hint-derived clock authority. |
-| S-5 finished experience | P5 plus existing P6 owner: usable real screens/tray/export, keyboard/Narrator/scaling, resource and interrupted-maintenance observations. |
+| S-5 finished experience | [P5/P6 with W11-W08/W09](../docs/windows-time-features.md#9-delivery-slices-for-agentic-development) require usable screens, optional tray, export, keyboard/Narrator/scaling, resources and interrupted maintenance. Observe emergency reporting on success, failure, suppression and observer loss. Qualify the single-consent complete-package update under AC-23–26 with trust, time, storage and surviving Windows recovery before live Apply. |
 | S-6 exact release | Existing P6 owner + P7: complete hardened direct MSIX, exact signed/downloaded/installed identity and trust, WGT-C01, full applicable acceptance, independent CHECK-24 and David's exact-candidate approval before public release. WGT-C02 records availability after authorized publication. |
 
 Later [roadmap handoffs](../docs/plans/development-plan.md#86-handoff-after-the-windows-plan)

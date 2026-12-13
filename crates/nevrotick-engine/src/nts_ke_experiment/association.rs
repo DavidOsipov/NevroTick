@@ -82,8 +82,8 @@ impl CheckedPopulation {
 pub(super) struct AssociationOwner<'a> {
     /// Complete immutable custody from the genuine consuming transfer.
     material: AssociationCandidate<'a>,
-    /// Exact source-issued negotiated UDP lease, present only for managed protection.
-    protected_endpoint: Option<crate::source_policy::ProtectedEndpoint>,
+    /// The original publication observation and its optional negotiated lease.
+    publication: super::KePublication,
     /// Charged before entropy; rejection/drop never replenishes this allowance.
     preview_spent: bool,
     /// One same-context request owner and its nonrenewable aggregate budgets.
@@ -180,11 +180,11 @@ impl<'a> AssociationOwner<'a> {
             return Err(Failure::Cookies);
         }
         let ledger: ledger::LedgerState<'a> = ledger::LedgerState::new()?;
-        let protected_endpoint: Option<crate::source_policy::ProtectedEndpoint> =
+        let publication: super::KePublication =
             config.publish_ke(control, candidate.udp, &candidate.profile)?;
         Ok(Self {
             material: candidate,
-            protected_endpoint,
+            publication,
             preview_spent: false,
             ledger,
         })
@@ -206,7 +206,7 @@ impl<'a> AssociationOwner<'a> {
     pub(super) fn protected_endpoint(
         &self,
     ) -> Result<Option<&crate::source_policy::ProtectedEndpoint>, Failure> {
-        match (&self.material.config.mode, &self.protected_endpoint) {
+        match (&self.material.config.mode, &self.publication.endpoint) {
             (super::ExchangeMode::ManagedProtected(_), Some(endpoint)) => Ok(Some(endpoint)),
             (super::ExchangeMode::Preview | super::ExchangeMode::ProtectedDatagram, None) => {
                 Ok(None)

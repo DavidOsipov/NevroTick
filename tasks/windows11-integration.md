@@ -1033,6 +1033,13 @@ retrieval; DNS-C14/17 when the DNS service participates.
 
 ### W11-W05 Observe effective SCM, maintenance and process policy
 
+**Privilege evidence — 13 December 2026.** The [configured privilege list comparison](#configured-service-privilege-observations-before-activation--13-december-2026)
+passed its ordinary source checks. Keep November scores with their original
+candidate. [Service analysis schema 7](../policy/service-analysis.json)
+selects only diagnostics and lacks a binding. W11-W05 and W11-W10 still need current
+platform, SCM and privilege selection, reviewed inventories, 90% executable-line
+coverage for security primitives and a 95% mutation score per critical file.
+
 **Service privileges, 9 November 2026:** consume
 [architecture §4.1.1](../docs/windows-time-architecture.md#411-service-privilege-profiles)
 and [the bounded continuation in §4.38](#438-service-privilege-profile-handoff--9-november-2026)
@@ -2804,10 +2811,11 @@ The current Core queue and all other execution holds remain unchanged.
 The [conditional research](../docs/plans/windows11-integration.md#9-conditional-mechanisms-worth-understanding)
 and [second-pass reserves](../docs/plans/windows11-integration-follow-up.md#6-conditional-mechanisms)
 own source contracts and limits. These reserves are not a prerequisite list.
-The later OD-05 decision selects the MSIX row for preparation; the 6 November
-clarification also selects strict-CET build declarations and required applicable
-runtime hardening. Other rows retain their own conditional triggers. The heading
-is preserved for existing links.
+Follow [§4.39](#439-direct-msix-distribution-decision--21-november-2026) for
+direct MSIX preparation under OD-05 §7.9. It supersedes the November Store
+route, including its metadata requirements. Keep strict-CET
+build declarations and required applicable runtime hardening. Other rows
+retain their own conditional triggers.
 
 | Reserve / existing owner | Re-entry condition and bounded exit |
 | --- | --- |
@@ -2816,7 +2824,7 @@ is preserved for existing links.
 | Strict CET and EHCONT support / build/security | CET plus strict-CET image markers are now selected; require effective strict enforcement on the supported hardware/OS class. EHCONT generation remains limited by the pinned stable compiler and cannot be supplied by a linker-only switch. Inspect the exact metadata/module closure and legitimate provider/callback behavior under CHECK-16/20/26 and the current build-task amendment. |
 | Full VBS enclave / storage/release | **Source planning requested 24 November 2026:** use the [NTS boundary/feasibility plan](../docs/plans/windows-vbs-enclave.md) and [existing storage-task card](windows-protected-storage.md#8-custom-enclave-planning--24-november-2026). Freeze one operation's ingress/authority/ABI/outcomes and exact two-family runtime/build/signing rows. ST-T11/12/13 and related existing owners remain; adoption and implementation are conditional and the native storage pause remains. |
 | External-location identity or WinGet / UI/packaging | External executable content is excluded by the selected MSIX profile; reconsider only through a later explicit architecture decision, not to bypass packaging gates. An additional WinGet acquisition path needs the same complete-package identity/lifecycle and CHECK-18/23 evidence. Local notifications alone do not select another updater. |
-| Complete hardened MSIX with Store distribution / packaging/release/security | **Selected preparation target under amended OD-05.** Execute the source/design work in [section 4.8](#48-owner-selected-hardened-msix--3-november-2026) using the [focused plan](../docs/plans/windows-msix-store.md). Explicit content integrity, immutable executable paths, Store-compatible CIG and per-role protections join supported service provisioning and complete recovery. Store preapproval is not a preparation gate; actual signed-artifact qualification follows David's controlled Store attempt. All existing §19.4/CHECK owners and execution holds remain; MSI is a retained alternative for a later owner decision. |
+| Complete hardened direct MSIX / packaging, release and security | Prepare one complete package under the [MSIX plan](../docs/plans/windows-msix-store.md). Keep content integrity, immutable executable paths, per-role protections, service provisioning and recovery. Requalify CIG against actual direct-signed payloads. Signing and trust selection remain deferred. Preserve §19.4/CHECK owners and execution holds. MSI needs a later owner decision. |
 | W32Time provider DLL / architecture/clock | An explicitly different Windows-managed-discipline goal. First reconcile controller ownership, trust and restoration in a source-only decision card; never add it as a competing controller. Existing CHECK-5/10/13 remain. |
 | VBS key claims / storage/security | Actual-key origin evidence is the named blocking question. The new `NCryptCreateClaim`/`NCryptVerifyClaim` extensions are prerelease; the base API floor does not qualify them. Define trusted anchor, subject/freshness binding, replay/version/debug/update policy and attestation-key/hash/padding prerequisites. Do not add roles to wrapping/signing roots or adopt a new root, cloud service or hardware rollback claim. Reuse the storage reserve and ST-T01/05/13. |
 | Side-channel policy fields / per-process security | A named threat, process role and supported hardware/build justify one field. Account for irreversible enablement, scheduler dependencies and common-page exceptions; readback is not an enforcement measurement. Compare healthy timing/crypto/IPC and CPU/energy costs under CHECK-16/21, without raising privileges or enabling every bit. |
@@ -2831,12 +2839,13 @@ rehearsals remain open at their existing phase gates.
 
 **Metadata requirement, 5 November 2026:** W11-W10/P6 consumes the
 [product/package metadata contract](../docs/plans/windows-package-metadata.md)
-under OD-05 §7.6. Before the package slice, inventory applicable fields and their
-authoritative values, unresolved Store/support/version inputs and per-component
-resources. Then generate from one maintained record and independently inspect
-emitted PE resources, selected MSIX or conditionally selected MSI metadata,
-localization and actual installed surfaces. Use the verified Windows API map;
-source binding presence is not dependency or native qualification. Existing
+under OD-05 §§7.6 and 7.9. Check the applicable fields, their authorities,
+pending direct publisher, support and version inputs, and per-component
+resources in [the maintained record](../metadata/product.toml).
+Generate from that record and independently inspect emitted PE resources,
+direct MSIX metadata, localization and actual installed surfaces. Use the
+verified Windows API map. Source bindings alone cannot qualify dependencies
+or native behavior. Existing
 CHECK-18/20/23/26/27 and W11-W05's service-description/lifecycle ownership apply.
 This source handoff selects no new crate, package tool, identity or release.
 
@@ -2845,28 +2854,28 @@ This source handoff selects no new crate, package tool, identity or release.
 now supplies the reusable collection, authority/conflict, storage, generation and
 independent-readback procedure. Its four references and illustrative TOML/JSON
 records extend the [contract's workflow recommendation](../docs/plans/windows-package-metadata.md#11-harvesting-storage-and-use-workflow--5-november-2026).
-Use repository-owned values and assigned Store identity, retain raw observations
-separately, and reuse the frozen CycloneDX/package evidence owners. Do not use
-Win32_Product for harvesting, equate Cargo resolution with shipped payloads, or
-treat MSIX reader success as signature verification. This is source preparation;
-the production record/schema, generator, package and native evidence remain open.
-Next W11-W10/P6 action is to populate the current field register and resolve its
-required-stage inputs before implementing the admitted build/readback path.
-The current Core priority and native/fuzz/storage holds remain unchanged.
+Use repository-owned values and the approved direct package identity once
+resolved. Keep Store-only fields historical and out of direct delivery.
+Retain raw observations separately and reuse the CycloneDX/package evidence
+owners. Avoid Win32_Product for harvesting. Cargo resolution cannot prove
+the shipped inventory and MSIX reader success cannot verify a signature.
+W11-W10/P6 must resolve required inputs for the [source pipeline](../metadata/README.md)
+at each stage and independently verify emitted, packaged and installed
+metadata. Follow [current §7](../docs/plans/development-plan.md#current-v1-continuation)
+for the next delivery work and preserve existing native, fuzz and storage holds.
 
 **Service/artifact/diagnostics catalogue, 7 November 2026:** [metadata §12](../docs/plans/windows-package-metadata.md#12-service-and-diagnostics-metadata-refinement--7-november-2026)
 now retains the reviewed bounded field catalogue once. The metadata/service and
 package-QA skills route field kind, applicability, stable identity, resource/locale
 projection and independent readers through this existing owner. SCM update wording
 and package-ledger declaration wording were corrected during integration; unknown
-service names, provider GUIDs, release/Store identity and public endpoints remain
-pending rather than plausible placeholders. Proposed engine/broker wording is not
+service names, provider GUIDs, direct release identity and public endpoints
+stay pending until resolved by their owners. Proposed engine/broker wording is not
 approved shipping behavior. Resolve each selected field as populated, derived,
-pending with owner or not applicable with reason. This is documentation/source
-preparation only, not a completed product register or resource generator.
-Next action remains the field-register resolution above, now including SCM/MUI
-servicing and event-resource rendering with W11-W05/W11-W08. Preserve authored,
-generated, embedded, installed, signed/submitted and Store-delivered observations
+pending with owner or not applicable with reason. The catalogue supplies
+field definitions. Reconcile SCM/MUI servicing and event-resource rendering
+with W11-W05/W11-W08 at the applicable stages. Preserve authored,
+generated, embedded, signed, directly distributed and installed observations
 and existing CHECK-18/20/23/26/27. No current Core prerequisite, new service,
 provider/counter set, dependency, native probe, signing or publication is selected.
 
@@ -2904,7 +2913,7 @@ a dependency, weaker fallback, service topology or machine-wide policy here.
 | W11-W01 source contract | Partially prepared in [§4.26](#426-s21-timestamp-provenance-preparation--5-november-2026); the engine handoff identifies current producers/consumers and evidence gaps. Finite mapping/profile, selected SDK/backend questions and complete card exit remain open. |
 | Portable implementation/model | No W11 work-item, CHECK, DNS-C or ST-T implementation pass established by this integration. |
 | Native Windows/service identity | No product qualification established by this integration; section 4.19's scoped Sandbox permission and all remaining artifact/fuzz/storage and environment gates apply. |
-| Installed MSIX and release | Unexecuted; local test-signed mechanics, Store acceptance and actual Store-delivered trust/mitigation qualification remain separate evidence layers. |
+| Installed MSIX and release | Open under [§4.39](#439-direct-msix-distribution-decision--21-november-2026). Separate local test-signed mechanics from trust and mitigation evidence on the actual directly distributed and installed bytes. |
 | Stable-release operations and incident recovery | Written source-based specification and proposed support baseline in section 4.21; actual support approval, account readiness, rehearsals and native recovery remain pending. |
 
 For later work, record the selected item and existing acceptance IDs, exact
@@ -3262,6 +3271,10 @@ The next permitted packaging action remains the source-only card in section 4.6
 when that owner is assigned; current Core work and execution holds remain.
 
 ### 4.8 Owner-selected hardened MSIX — 3 November 2026
+
+**Historical distribution route.** [§4.39](#439-direct-msix-distribution-decision--21-november-2026)
+supersedes the Store attempt and refusal condition. Retain the complete
+package, service, hardening and recovery obligations below.
 
 **Request and authority:** David asked to maximize MSIX protection, then try
 Microsoft Store publication with the services himself; after a refusal he will
@@ -3863,8 +3876,9 @@ source card inventories the six-member workspace, missing production roles,
 future manifest fields and role-specific activation owners. Its prepared source
 profile does not qualify a package, service bootstrap, mitigation or Store result.
 Earlier MSI-first and conditional W11-W10 entries in sections 4.10–4.12 retain
-their historical scope; this later disposition governs current delivery work.
-MSI remains an alternative requiring a later owner decision.
+their historical scope. [§4.39](#439-direct-msix-distribution-decision--21-november-2026)
+supersedes this checkpoint's Store instructions. MSI remains an alternative
+requiring a later owner decision.
 
 | Assignment and owner | Current disposition | Next dependent action |
 | --- | --- | --- |
@@ -5221,26 +5235,27 @@ assignments above; documentation acceptance does not lift their prerequisites.
 W11-W10 remains the production P6 parent, with W11-W05 supplying service
 provisioning and recovery; no second package task is created. The
 [task index](README.md) maps the stages to the selected complete-MSIX contract.
-Preparation, admitted laboratory execution, David's Store action and actual
-Store-delivered qualification remain distinct. Current execution holds remain.
+Apply [§4.39](#439-direct-msix-distribution-decision--21-november-2026) to
+the original stage map. Keep source preparation, admitted laboratory work
+and qualification of the directly distributed and installed package separate.
+Signing and trust selection remain deferred. Existing execution holds remain.
 
 | Canonical stage | Owner and bounded continuation | Required observation / exit |
 | --- | --- | --- |
 | S6.1 | W11-W10 with platform/security; freeze per-binary mitigation/DLL policy including the actual Slint/backend/generated/native module closure | Effective installed-role protections for engine, broker, helper and UI, including permitted Slint rendering/editing and applicable assistive/IME workflows beside tamper/load refusals; compiler flags or old Win32/pilot evidence alone are insufficient. |
 | S6.2 | W11-W05/W11-W10 lifecycle; resolve supported provisioning/removal and recovery before the admitted lab card | Install/update/repair/Reset/interruption/removal preserve ownership and restoration; failed recovery is visible and safe. |
 | S6.3 | W11-W10 with service/UI owners; integrate the actual Slint executable/runtime/assets into complete one-product behavior | Unelevated launch, close-versus-service behavior, old-component refusal, downgrade policy and unattended/last-user removal preserve all required components and mandatory authority; the standalone pilot EXE is no package pass. |
-| S6.4 | W11-W10 with release/license owner and independent QA; prepare exact submission then qualify delivered bytes | Reconcile exact Slint/framework/backend/features, generated code, executable/runtime/assets, grants/notices and complete SBOM/payload/size inventory; bind submitted/delivered identities, every required individual signature under guide §4.1, package trust and installed contents. Qualify post-Store inner-signature preservation; Store signing is not helper authorization. |
+| S6.4 | W11-W10 with release/licence owner and independent QA for direct distribution | Reconcile exact Slint/framework/backend/features, generated code, executable/runtime/assets, grants/notices and complete SBOM/payload/size inventory. Follow [signing guide §4.1](../docs/windows-time-signing-guide.md#41-required-signatures-for-the-shipped-inventory). Sign and verify required inner files, assemble those verified bytes, then sign and verify the outer MSIX. Recheck members and individual signatures on the downloaded package and reconcile installed contents. Helper authorization remains separate. |
 
 The full [P6 exit](../docs/plans/development-plan.md#p6--complete-installation-hardening-and-release-artifacts)
-remains CHECK-13/16/18/20/23, applicable CHECK-5/15/26/27 and AC-15/20 on
+requires CHECK-13/16/18/20/23/26, applicable CHECK-5/15/27 and AC-15/20 on
 supported clean Windows fixtures, with the applicable operational evidence in
 [release-policy §9](../docs/release-policy.md#9-qualification-matrix-and-remaining-decisions).
-Selected storage adds only its applicable ST-T12/13/17 gates. Store submission
-and exact-candidate public release remain David's actions/approvals. Before broad
+Selected storage adds only its applicable ST-T12/13/17 gates. Before broad
 release, release/security consumes the prepared procedures in section 4.21 and
 rehearses the selected profile's renewal, revocation, access-removal and recovery
 under [signing guide §8](../docs/windows-time-signing-guide.md#8-completion-checklist-and-ownership).
-David retains account, Store submission and publication authority; retained MSI
+David retains account and exact-candidate publication authority. Retained MSI
 profiles add no prerequisite. OPEN-11 and CHECK-18/23/24 own this operational exit.
 P7's whole-product reconciliation is the separate
 [final qualification parent](development-backlog.md#p7-final-qualification).
@@ -5263,7 +5278,7 @@ before dependent consumer integration and the S6.4 release checkpoint.
 | --- | --- |
 | Reached metadata/helper/loader/maintenance consumer owner; CHECK-18/25 | Trace artifact bytes through parsing/admission to a command, destination, configuration or load decision. Excluded certificate content supplies no application authority; harmless hostile markers have no protected effect while admitted input works. Preserve actual verified-object identity through use; record a source-based applicability decision where no such consumer exists. |
 | Every shipped PE under the later 8 November owner amendment; release/security verifier, CHECK-18 | Freeze actual Windows/tool/architecture, embedded signature source, trust action/flags, effective padding policy and restart evidence. Healthy embedded-signed PE succeeds; the otherwise-valid nonzero-padding case fails for that condition. A catalog result or unrelated chain failure cannot qualify this row. |
-| W11-W10/S6.4 with independent QA; CHECK-18/23/26 | Bind full-file SHA-256 and lengths to the protected approved stage record. Reject substituted final bytes or components; reconcile local, signed, submitted, Store-delivered and installed identities at their actual stages. Provider documentation alone supplies no candidate-bound verification result. |
+| W11-W10/S6.4 with independent QA; CHECK-18/23/26 | Bind full-file SHA-256 and lengths to the protected approved stage record. Reject substituted final bytes or components. Reconcile local, signed, directly distributed and installed identities at their actual stages. Provider documentation alone supplies no candidate-bound verification result. |
 
 The existing candidate receipt must retain each applicable input/source identity,
 expected and observed result, healthy control, signature mechanism and reasoned
@@ -5275,8 +5290,8 @@ added. These observations join existing S6.4/P7 evidence before broad release.
 **Next action:** at the next affected source integration, identify actual
 consumers and their enforcement owners in this task. At the admitted artifact
 checkpoint, qualify the existing guide's finite controls against the exact
-candidate. Keep complete MSIX/Store selected and individual/package results distinct,
-all native holds, and David's submission/publication authority. No new downloader,
+candidate. Keep individual and package results distinct on the complete
+direct MSIX. Preserve native holds and David's publication authority. No new downloader,
 updater, custom PE parser, customer-registry change or production signing is
 authorized by this documentation amendment.
 
@@ -5312,15 +5327,15 @@ native qualification remain **open / not run**, not waived by documentation.
 | --- | --- |
 | W11-W10/S6.4, package/build owner; CHECK-18/23/26 | Derive the complete shipping signature inventory from real format/container/stream contents, including nonstandard-extension PE and existing nonbinary signables. Bind expected project/upstream signer, supported signing/verifier profile, source, component/release identity and stage-specific exact bytes. Remaining data has explicit package coverage; lack of a key/provider is open work, not N/A. |
 | Release/security owner with R-06; CHECK-18 | Resolve production signer capability for required inner artifacts on the selected MSIX, provider eligibility and protected approval/rotation/revocation custody. SignPath is only a candidate. Preserve upstream signatures; resolve unsigned third-party inputs through provenance/licence/provider policy before shipment. No unsigned-MSI/OpenPGP release exception remains. |
-| Package owner and independent artifact QA; CHECK-18/23/26 | Finish metadata, sign/verify inner files and then containers inside-out. On the actual returned and Store-delivered candidate verify both individual and package signatures, inventory and required inner-signature survival. Qualify missing/removed/invalid/wrong-signer signatures, omitted nested PE, modified signed script and mismatched inventory beside a fully covered valid candidate. |
+| Package owner and independent artifact QA; CHECK-18/23/26 | Finish metadata, sign/verify inner files and then containers inside-out. Verify individual and package signatures, inventory and required inner-signature survival on the returned and directly downloaded artifacts. Qualify missing/removed/invalid/wrong-signer signatures, omitted nested PE, modified signed script and mismatched inventory beside a fully covered valid candidate. |
 | Existing installed-code/consumer owners; CHECK-16/18/23, CHECK-25/27 only when reached | Identify real launch/load/verifier boundaries. Signature presence does not prove automatic checking; keep PackageIntegrity, required CIG, protected paths and helper/IPC admission. Apply the existing PE-padding/content-trust and finite native-work controls without a new scanner or runtime download path. |
 
 **Release disposition:** missing required signatures, unresolved production
-capability or incompatible Store transformation blocks release pending resolution
-or an explicit owner decision. No catalog-only substitution, manual detached
-consumer verification or automatic MSI fallback can close the gap. Independent
-source preparation continues; complete MSIX/Store, Core priority, native/fuzz/
-storage/UI holds, David's submission/release authority and optional enhanced
+capability or incompatible package transformation blocks release pending
+resolution or an explicit owner decision. No catalog-only substitution, manual
+detached consumer verification or automatic MSI fallback can close the gap.
+Independent source preparation continues. Complete direct MSIX, Core priority,
+native/fuzz/storage/UI holds, David's release authority and optional enhanced
 provenance retain their existing scope.
 
 **Next action:** at the next assigned S6.4 source checkpoint, populate the
@@ -7198,10 +7213,10 @@ instrumented versus uninstrumented measurements. Client results cannot fill
 Server cells. Short Slint idle samples do not replace CHECK-21; full production
 UI/accessibility checks retain their existing re-entry gates.
 
-Directly cover known interactions: final Store signer × actual SCM activation ×
-complete early/lazy module graph × enforced role policy; service/update startup ×
-CPU admission; and interrupted removal × pending recovery. Pairwise coverage
-percentages cannot waive these interactions. Keep clock-limit policy and
+Test the final direct-signing profile with actual SCM activation,
+the complete early/lazy module graph and enforced role policy. Exercise
+CPU admission at service and update startup, and interrupted removal
+with pending recovery. Pairwise coverage cannot waive these interactions. Keep clock-limit policy and
 measurement ownership in [§4.31](#431-clock-correction-limits-preparation--5-november-2026).
 
 #### Three admission obligations and Server delivery
@@ -7229,10 +7244,10 @@ Current App Installer/WinGet support for Server 2025 does not establish this
 complete service-bearing package's supported acquisition, licensing or update
 route. Conversely, older Server 2019 Store restrictions do not prove universal
 Server 2025 impossibility. Keep this precise delivery input unresolved. [WM4]
-Local test-signed mechanics precede David's controlled Store attempt; actual
-Store-delivered bytes and effective protections require their own checks before
-broad release. No ordinary-utility custom action, alternate installer or split
-package is selected to bypass the gap.
+Under [§4.39](#439-direct-msix-distribution-decision--21-november-2026),
+qualify the actual directly distributed bytes and effective protections
+separately from local test-signed mechanics before broad release. No ordinary-utility
+custom action, alternate installer or split package is selected to bypass the gap.
 
 #### Receipt identity and ordered handoff
 
@@ -7245,7 +7260,7 @@ CI, Windows cross-builds and hosted Server image descriptions qualify no current
 client or complete-product row.
 
 Bind each eventual receipt to source plus relevant dirty bytes; toolchain/SDK,
-features and native/generated closure; local/submitted/delivered package hashes;
+features and native/generated closure; local, signed, distributed and installed hashes;
 OS edition/channel/install mode/build/UBR/KB and pending reboot; CPU/vector state,
 firmware/VM exposure; actual tokens, protection, domain/GPO, time providers,
 power/network/trust; CHECK owner, independent oracle, useful/denied observations,
@@ -7262,13 +7277,12 @@ The next owners proceed at existing prerequisites: platform/package/build resolv
 the three admissions and delivery question, then freeze candidate/profile;
 fixture owner establishes actual availability, fitness and restoration; admitted
 mechanism/authority checks precede persistent lifecycle and row-specific timing,
-power/resources; David performs the controlled Store attempt; W11-W10/P7 qualify
-delivered bytes and obtain the support/release decision. No hardware or arbitrary
+power/resources. W11-W10/P7 qualify directly distributed and installed bytes
+and obtain David's support/release decision. No hardware or arbitrary
 UBR choice is required to complete this documentation card.
 
-[Development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
-stays first: qualified comparison/complement, open timed-out addition and the
-conditional bounded Verus pilot retain their stated scopes and fallback.
+[Current development §7](../docs/plans/development-plan.md#current-v1-continuation)
+governs scheduling. OD-10 defers formal work until after V1.
 Native/S134 stop, separate fuzz no-retry hold, optional-storage pause, limited
 Sandbox scope, UI-M0 D1–D3, Direct-first, Slint, complete MSIX and optional
 enhanced release provenance remain. This card creates no immediate campaign.
@@ -31969,3 +31983,84 @@ production admission still needs qualified mapping, quality and
 freshness. Continue S1.2 geometry independently. Physical W11-W01,
 fuzz and optional storage holds, OD-10 deferral and acceptance
 criteria remain unchanged.
+
+### Metadata receipt delivery after rename — 13 December 2026
+
+**W11-W10, C29-A6/A7.** Preserve the earlier Linux exit 120 results
+and their spent repair budget. The subsequent planning audit and
+David’s correction request cover the actual process exit. See the
+[combined evidence](engine-transport-pilot.md#c29-audit-corrections--13-december-2026)
+and [operator procedure](../metadata/README.md). After a rename,
+missing durability or close acknowledgement retains exit 3 even if
+the report is lost. Exit 4 distinguishes an acknowledged publication
+whose stdout report failed. Preserve the visible tree and run the
+read-only check before deciding on recovery. Do not repeat generation
+or infer a flush from readable bytes. Read-only report loss exits 1.
+
+The new command bytes change the generated source receipt. Renew
+typing, coverage, mutation and generated evidence on those inputs.
+Do not transfer the result to the separate event-resource or payload
+commands. MD-P5 still requires signing and verifying supported inner
+files before assembly, then the package and delivered inventory.
+Direct MSIX signing, installation, servicing and release remain open.
+
+**MD-P4 follow-up.** The private build in `scripts/verify.py` currently
+discards the two reports and retires its temporary directory even on
+failure. A failed generation stops the build before compilation without
+automatic retry. Before claiming integrated recovery, validate both
+reports, preserve the outcome and any possibly published tree for
+read-only reconciliation, and exercise lost reports and uncertain
+publication through that caller. The MD-P1–3 tests cover the operator
+CLI only.
+
+### Original session cutoff before reply I/O — 13 December 2026
+
+**C32, W11-W05, AUD19-W1.** The C20 Windows run on 28cfd397
+observed one healthy and four withdrawal cases on one elevated
+account. Its final comparison used a deadline captured after
+`begin_reply`. That comparison could miss a deadline renewed on
+entry. Retain the recorded outcomes and this limit on their meaning.
+
+[The Windows trial](../tools/windows-service-fixture/src/private_clock_status_tests.rs)
+now captures the cutoff immediately after opening the Broker session,
+before connecting or changing scripted time. Each path advances from
+T to T+1 s during the pending header read. The final
+[trial check](../tools/windows-service-fixture/src/private_clock_status_tests/split_reply.rs)
+requires T+5 s. A renewed T+6 s would fail even if the counts,
+cancellation, bytes and revision all matched. The portable write test
+advances by one nanosecond, checks the original cutoff after the
+healthy first reply and requires expiry exactly at that same cutoff
+during the next partial write. The result of these checks returns
+through Stop before assertion. This compares the observed boundaries.
+It cannot detect a transient change restored before observation.
+
+c32_cutoff reviewed the paths and 14 service inputs. Initial patch
+1ba27c30 asserted a cutoff discrepancy with an active invocation.
+Revised patch 9c6998ca returns it for post-Stop assertion. No build
+of that earlier patch. The owner, deadline, IPC, rights, service
+implementation and installed behavior remain unchanged.
+
+**Execution.** See [C32](engine-transport-pilot.md#c32-conditioned-compiler-and-session-cutoff-controls--13-december-2026)
+and joined/split-kgowj6ru-a under the C30 private root. Service
+1e54cb6058ded3e1622744bca165f7f9e8896b8fb8bf1dbe5cd237d0181e89a0
+contains 1,015 inputs including product be1c894a. On GNU x64,
+qualification.py graph passed six commands (4475fb49). Its
+privilege-checkpoint passed twelve (473c4ad0), including Windows
+MSVC-target Clippy. Ordinary and optimized rosters matched on
+245 platform and 107 fixture tests. Both ran the portable cutoff
+case. The original command records and index bookends passed.
+The follow-up cross-link reader rejected the copied receipt outside
+the record directory. See service.control. Compared both copies
+byte for byte and supplied the originals from the same materialized
+checkout. roster-admitted.log reconciles both rosters and the
+source prerequisite without repeating a build.
+
+**Re-entry.** C20 is spent. W11-W05 must use a current source
+receipt from its admitted origin, verify the linked TEST image and
+paired symbols, admit the exact offline disposable Windows inputs
+and reserve cleanup before a new native run. Require all five
+paths, the original cutoff, byte counts, terminal retirement and
+verified disposal. No new native execution, live host action,
+physical timing, production service identity or installed MSIX
+claim here. Effective identity and withdrawal through publication
+remain separate obligations.

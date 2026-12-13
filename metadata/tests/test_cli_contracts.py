@@ -183,3 +183,27 @@ class CliContractTests(SourceFixture):
         self.assertEqual(status, 0, stderr.getvalue())
         self.assertEqual(stderr.getvalue(), "")
         self.assertEqual(json.loads(stdout.getvalue())["status"], "valid-source")
+
+    def test_programmatic_report_requires_a_complete_write_and_flush(self) -> None:
+        """A redirected text stream can lose the last character or fail after accepting it."""
+        class ShortWrite(io.StringIO):
+            def write(self, line: str) -> int:
+                return super().write(line[:-1])
+
+        class LostFlush(io.StringIO):
+            def flush(self) -> None:
+                raise OSError("private diagnostic")
+
+        sys.path.insert(0, str(REPOSITORY))
+        try:
+            cli = importlib.import_module("metadata.pipeline.__main__")
+        finally:
+            sys.path.remove(str(REPOSITORY))
+        for stream in (ShortWrite(), LostFlush()):
+            with self.subTest(stream=type(stream).__name__):
+                stderr = io.StringIO()
+                with contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stderr):
+                    status = cli.main(["validate", "--root", str(self.root)])
+                self.assertEqual(status, 1)
+                self.assertEqual(stderr.getvalue(), "Metadata error: report-delivery-unconfirmed\n")
+                self.assertEqual(json.loads(stream.getvalue())["status"], "valid-source")

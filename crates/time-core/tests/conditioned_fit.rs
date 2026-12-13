@@ -3334,9 +3334,14 @@ fn full_history_bits(
     assert_eq!(report.fitted_runs(), runs);
     assert_eq!(report.critical_runs(), 26);
     assert_eq!(report.degrees_of_freedom(), 62);
+    Ok(report_enclosures(report))
+}
+
+/// Capture the point, endpoints and radius of each committed scalar without refitting.
+fn report_enclosures(report: &time_core::ConditionedHistoryReport) -> [[u64; 4]; 5] {
     let slope: ConditionedRateStandardError = report.rate_standard_error();
     let intercept: ConditionedPhaseStandardError = report.phase_standard_error();
-    Ok([
+    [
         phase(report.phase_correction_seconds()),
         rate(report.frequency_ratio()),
         sse(report.weighted_seconds_squared()),
@@ -3353,7 +3358,54 @@ fn full_history_bits(
             intercept.absolute_error(),
         ],
     ]
-    .map(|fields: [f64; 4]| fields.map(f64::to_bits)))
+    .map(|fields: [f64; 4]| fields.map(f64::to_bits))
+}
+
+/// Attempt one refused append on a fitted owner and inspect it before any retry.
+/// # Errors
+/// Reject a missing report or committed precision.
+/// # Panics
+/// Require the exact cause, both original slices, precision and every report field.
+fn assert_append_refused(
+    history: &mut time_core::ConditionedHistory,
+    row: ExactObservationRow,
+    precision: f64,
+    expected: time_core::ConditionedHistoryError,
+) -> TestResult {
+    let counts = |report: &time_core::ConditionedHistoryReport| -> [usize; 8] {
+        [
+            report.start(),
+            report.minimum(),
+            report.decision_start(),
+            report.decision_count(),
+            report.decision_runs(),
+            report.fitted_runs(),
+            report.critical_runs(),
+            report.degrees_of_freedom(),
+        ]
+    };
+    let decision: Vec<RowSnapshot> = snapshot(history.decision_rows());
+    let current: Vec<RowSnapshot> = snapshot(history.original_rows());
+    let prior_precision: f64 = history
+        .current_precision_seconds()
+        .ok_or("missing precision")?;
+    let prior: &time_core::ConditionedHistoryReport = history.report().ok_or("missing report")?;
+    let prior_counts: [usize; 8] = counts(prior);
+    let stop: ConditionedSelectionStop = prior.stop();
+    let enclosures: [[u64; 4]; 5] = report_enclosures(prior);
+
+    assert_eq!(history.prepare_append(row, precision).err(), Some(expected));
+    assert_eq!(snapshot(history.decision_rows()), decision);
+    assert_eq!(snapshot(history.original_rows()), current);
+    assert_eq!(
+        history.current_precision_seconds().map(f64::to_bits),
+        Some(prior_precision.to_bits())
+    );
+    let after: &time_core::ConditionedHistoryReport = history.report().ok_or("lost report")?;
+    assert_eq!(counts(after), prior_counts);
+    assert_eq!(after.stop(), stop);
+    assert_eq!(report_enclosures(after), enclosures);
+    Ok(())
 }
 
 /// The pulse at 63 has weight 1/16 after replacement. At 64 the exact
@@ -3546,6 +3598,87 @@ fn conditioned_append_preserves_late_failure() -> TestResult {
     Ok(())
 }
 
+/// At quarter-second spacing the m=6 pulse in `conditioned_selection_preserves_failure`
+/// leaves one least subnormal of residual variance at precision one. Division by
+/// the total weight of two ties to zero after the rate calculation succeeds.
+/// With unit weights the pulse has zero sum and first moment, so the fitted line
+/// is zero both before and after adding the final zero.
+/// # Errors
+/// Propagate checked construction, warmup, missing report or retry failures.
+/// # Panics
+/// Require terminal refusal without publication and a single commit on retry.
+#[test]
+fn conditioned_append_preserves_terminal_error() -> TestResult {
+    use time_core::{ConditionedHistory, ConditionedHistoryError};
+
+    let c: i128 = 6 * (DENOMINATOR >> 28);
+    let amplitude: f64 = 6.0 / 268_435_456.0;
+    let input: Vec<ExactObservationRow> = rows(
+        &[
+            (0, false),
+            (250_000_000, false),
+            (500_000_000, false),
+            (750_000_000, false),
+            (1_000_000_000, false),
+        ],
+        &[0, c, -2 * c, c, 0],
+        &[1.0, LARGE_DISTANCE, LARGE_DISTANCE, LARGE_DISTANCE, 1.0],
+    )?;
+    let (last, prior): (&ExactObservationRow, &[ExactObservationRow]) =
+        input.split_last().ok_or("missing final pulse row")?;
+    let mut history: ConditionedHistory = ConditionedHistory::new(context(), 3)?;
+    for &row in prior {
+        history.prepare_append(row, LARGE_DISTANCE)?.commit();
+    }
+    assert_eq!(snapshot(history.decision_rows()), snapshot(prior));
+    assert_eq!(snapshot(history.original_rows()), snapshot(prior));
+    let initial: &time_core::ConditionedHistoryReport = history.report().ok_or("prior pulse")?;
+    assert_eq!(
+        initial.phase_correction_seconds().value().to_bits(),
+        (-amplitude).to_bits()
+    );
+    let source: ConditionedFitError = ConditionedFitError::Arithmetic {
+        stage: ConditionedFitStage::PhaseStandardError,
+        index: None,
+        operation: ConditionedFitOperation::Divide,
+        issue: ConditionedFitIssue::PointUnderflow,
+    };
+    assert_append_refused(
+        &mut history,
+        *last,
+        1.0,
+        ConditionedHistoryError::Selection(ConditionedSelectionError::Candidate {
+            start: 0,
+            source,
+        }),
+    )?;
+    let pending: time_core::PreparedConditionedAppend<'_> =
+        history.prepare_append(*last, LARGE_DISTANCE)?;
+    assert_eq!(pending.input_prefix(), 0);
+    assert_eq!(snapshot(pending.input_rows()), snapshot(&input));
+    pending.commit();
+    assert_eq!(snapshot(history.decision_rows()), snapshot(&input));
+    assert_eq!(snapshot(history.original_rows()), snapshot(&input));
+    assert_eq!(
+        history.current_precision_seconds().map(f64::to_bits),
+        Some(LARGE_DISTANCE.to_bits())
+    );
+    let report: &time_core::ConditionedHistoryReport = history.report().ok_or("retry pulse")?;
+    assert_eq!(report.stop(), ConditionedSelectionStop::RunsPassed);
+    assert_eq!(report.decision_runs(), 5);
+    assert_eq!(report.fitted_runs(), 5);
+    assert_eq!(report.degrees_of_freedom(), 3);
+    assert_eq!(report.phase_correction_seconds().value().to_bits(), 0);
+    assert_eq!(report.frequency_ratio().value().to_bits(), 0);
+    assert_eq!(
+        report.weighted_seconds_squared().value().to_bits(),
+        (6.0 * amplitude * amplitude).to_bits()
+    );
+    assert!(report.phase_standard_error().lower() > 0.0);
+    assert!(report.rate_standard_error().lower() > 0.0);
+    Ok(())
+}
+
 /// Form the first nine observations of the independent C27 trajectory and its continuation.
 /// # Errors
 /// Propagate construction or bounded index conversion failure.
@@ -3657,6 +3790,7 @@ fn conditioned_append_prunes_after_commit() -> TestResult {
 
 /// Alternating large phases after the ninth row keep the fitted start at
 /// second four through the 68th observation. At 69 it must advance to five.
+/// Key one still belongs to the decision prefix when row 65 arrives.
 /// # Errors
 /// Propagate admission errors or an unexpectedly absent terminal report.
 /// # Panics
@@ -3673,8 +3807,28 @@ fn conditioned_append_evicts_auxiliary_before_current() -> TestResult {
         let first: usize = (index + 1).saturating_sub(64);
         let prior_start: usize = if index < 9 { 0 } else { 4 };
         let fitted: usize = if index < 8 { 0 } else { 4.max(first) };
+        let precision: f64 = if index == 64 { 0.5 } else { 0.25 };
+        if index == 64 {
+            // Only the key differs from the retry. Checking after eviction or
+            // checking just the current rows would miss this duplicate.
+            assert_eq!(row.observation_key().get(), 65);
+            let duplicate: ExactObservationRow = ExactObservationRow::new(
+                context(),
+                NonZeroU64::MIN,
+                row.reference_whole_ns(),
+                row.reference_half(),
+                row.corrected_phase_numerator(),
+                row.peer_distance_seconds(),
+            )?;
+            assert_append_refused(
+                &mut history,
+                duplicate,
+                precision,
+                time_core::ConditionedHistoryError::DuplicateObservationKey,
+            )?;
+        }
         let prepared: time_core::PreparedConditionedAppend<'_> =
-            history.prepare_append(row, 0.25)?;
+            history.prepare_append(row, precision)?;
         assert_eq!(prepared.input_prefix(), prior_start.saturating_sub(first));
         assert_eq!(
             snapshot(prepared.input_rows()),
@@ -3690,6 +3844,10 @@ fn conditioned_append_evicts_auxiliary_before_current() -> TestResult {
             snapshot(&input[first..=index])
         );
         assert_eq!(history.retained_prefix(), fitted - first);
+        assert_eq!(
+            history.current_precision_seconds().map(f64::to_bits),
+            Some(precision.to_bits())
+        );
         if index >= 63 {
             let report: &time_core::ConditionedHistoryReport =
                 history.report().ok_or("missing 64-row report")?;

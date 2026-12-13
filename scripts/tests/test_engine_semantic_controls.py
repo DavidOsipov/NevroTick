@@ -37,6 +37,8 @@ class SemanticControls(unittest.TestCase):
             "owner": ('assert!(matches!(result, Err(Failure::Control)));',),
             "lifecycle": ('assert!(matches!(target.prepare(), Err(Failure::Control)));',),
         }
+        # Pin each shared assertion to the file-level helper that owns it.
+        helpers = {"timestamp": "check_scripted_return", "identity": "assert_retained_history"}
         for challenge, fault in controls.CHALLENGES.items():
             with self.subTest(source=fault.source, name=fault.observer):
                 file, line, column = fault.assertion_site.split(":")
@@ -45,6 +47,14 @@ class SemanticControls(unittest.TestCase):
                 indent = " " * (int(column) - 1)
                 expected = [indent + part for part in statements[challenge]]
                 self.assertEqual(observer[start:start + len(expected)], expected)
+                if challenge in helpers:
+                    first = observer.index(f"fn {helpers[challenge]}(")
+                    self.assertLess(first, start)
+                    self.assertLessEqual(start + len(expected), observer.index("}", first))
+                if challenge == "timestamp":
+                    self.assertEqual(fault.observer,
+                                     "datagram::tests::managed_send_return_and_first_read_require_ordered_observations")
+                    self.assertEqual(observer[start - 1], indent + "assert_eq!(observed.send_calls, 1);")
                 if challenge == "lifecycle":
                     # A second identical preparation check follows a repeated suspend.
                     self.assertEqual(observer[start - 1], indent + "drop(active);")
@@ -101,7 +111,7 @@ class SemanticControls(unittest.TestCase):
              "assertion failed: matches!(duplicate.activate_scope(second.clone()), Err(Failure::Control))"),
             ("owner", "recovery/receiving_tests.rs:139:17",
              "assertion failed: matches!(result, Err(Failure::Control))"),
-            ("timestamp", "datagram/tests.rs:5993:5",
+            ("timestamp", "datagram/tests.rs:6180:5",
              "assertion `left == right` failed: return start Instant { tv_sec: 4, tv_nsec: 999999999 }, "
              "tail Fixed(Instant { tv_sec: 5, tv_nsec: 2 })\n  left: 1\n right: 0"),
         )
@@ -122,8 +132,12 @@ class SemanticControls(unittest.TestCase):
             wrong = [xml.replace(location.encode(), f"{file}:{int(line) + 2}:{column}".encode()),
                      xml.replace(b"assertion ", b"unrelated panic containing assertion ")]
             if kind == "timestamp":
-                wrong.extend((xml.replace(b"tv_nsec: 2", b"tv_nsec: 1"),
-                              xml.replace(b"left: 1", b"left: 0")))
+                wrong.extend((xml.replace(location.encode(), b"datagram/tests.rs:5993:5"),
+                              xml.replace(f"thread '{target}'".encode(), f"thread '{controls.NEIGHBOR}'".encode()),
+                              xml.replace(b"tail Fixed(", b"tail FromRead("),
+                              xml.replace(b"tv_nsec: 2", b"tv_nsec: 1"),
+                              xml.replace(b"left: 1", b"left: 0"),
+                              xml.replace(b"right: 0", b"right: 1")))
             else:
                 wrong.append(xml.replace(b"Failure::Control", b"Failure::Deadline"))
             for variant in wrong:

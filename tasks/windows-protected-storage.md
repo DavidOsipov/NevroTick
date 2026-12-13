@@ -13,9 +13,9 @@ has its own source-only scope and review status below; it does not complete C1.
 
 ## Current delivery supersession — 4 November 2026
 
-Amended [OD-05](../docs/nevrotick-owner-decisions.md#7-od-05--signing-and-release-ownership)
-selects one complete hardened MSIX. Use the
-[current package adoption](windows11-integration.md#417-primary-coordinator-adoption-of-the-selected-msix-profile--3-november-2026)
+[OD-05 §7.9](../docs/nevrotick-owner-decisions.md#79-direct-msix-distribution-microsoft-store-rejected--21-november-2026)
+now selects one complete hardened MSIX for direct distribution. Use the
+[current package handoff](windows11-integration.md#439-direct-msix-distribution-decision--21-november-2026)
 and W11-W05/W11-W10 for service provisioning, account/SID/ACL ownership,
 servicing and removal. MSI-specific cases in the dated §6.5/§6.6 receipts are
 retained source/history for a later owner-selected alternative; they are not
@@ -73,7 +73,7 @@ receipt refresh.
 | --- | --- |
 | Existing VBS/TPM/fresh optional state/no-cache direction, exact committed envelope, installation witness and finite slots | Retained; exact construction, default and provider/build/account/profile row remain open. No error-induced DPAPI/software/plaintext fallback. |
 | Operation errors, file authority, CNG calls, durability and completion | Refined into the concrete assignments below, under existing ST-T owners. Much of the policy already exists; upstream examples supply implementation and test detail. |
-| RedirectionGuard | Added as a research candidate in the existing mitigation matrix. Required/optional disposition, OS support, activation and compatibility are not selected. |
+| RedirectionGuard | The original research identified a candidate. [ST-W05](#st-w05-qualify-mitigation-startup-and-actual-behavior) now requires a decision for each role and OS under architecture §15.4. Native support and compatibility remain unqualified. |
 | Hardware epochs, attestation/PCR, chunking and database choice | Conditional reserves with explicit triggers; no current prerequisite or adoption. Authentic rollback, offline catalogue/witness replacement and full VM/vTPM rollback remain residuals. |
 | Current product work and qualification | Current P1/S1.3 priority, held TLS/provider choices, P0–P7 order and UI-M0/D2 boundaries remain unchanged. No implementation, native, performance or conformance result follows from this document. |
 
@@ -265,15 +265,22 @@ and [behavioral lessons](../docs/plans/windows-protected-storage-upstream-lesson
 **Work:** enforce startup transitions in release and keep requested policy,
 successful query, actual denial and legitimate provider behavior separate.
 Preserve status-bearing observations; unsupported/terminating/query failure is
-not a trustworthy zero. Add [RedirectionGuard](../docs/plans/windows-protected-storage-upstream-lessons-2.md#2-redirectionguard-one-additional-windows-defense-worth-investigating)
-as a candidate row with unresolved support/disposition, not an enabled default.
+not a trustworthy zero. Evaluate [RedirectionGuard](../docs/plans/windows-protected-storage-upstream-lessons-2.md#2-redirectionguard-one-additional-windows-defense-worth-investigating)
+(`ProcessRedirectionTrustPolicy`) separately for the file-owning service
+and the elevated lifecycle helper on each supported OS build. Enforce it
+where supported and compatible with required work. For each exclusion,
+record the exact toolchain or platform limitation, or the reproduced
+conflict with required work, its evidence and owner. Missing evaluation
+remains open. David owns any weaker supported release exception.
+Provider and native holds remain.
 
 **Controls/exit:** distinguish ACG denial for executable/writable allocation,
 existing code-page protection changes and anonymous/file-backed mappings, with
 healthy controls. Qualify CNG/TLS/files/IPC together in cold startup and first
-lazy use for the exact artifact, role and SCM token. If RedirectionGuard is
-selected, distinguish audit/enforce, in-scope unprivileged junctions and
-legacy/admin-created/out-of-scope controls; own file checks still apply. No
+lazy use for the exact artifact, role and token, including the actual SCM
+token for the service. Check effective RedirectionGuard enforcement
+separately from audit mode on in-scope unprivileged junctions. Include legacy, administrator-created and
+out-of-scope controls. Retain independent directory and handle checks. No
 provider failure permits a weaker startup phase or required-policy exception.
 Use owner-mediated ACL and handle-duplication challenges for the existing
 second-service isolation requirement. **Mapping:** ST-T01/03/12/13/17.
@@ -607,7 +614,7 @@ storage experiment or create a new prerequisite for this Core slice.
 | ST-W02 | Storage/model QA; planned after relevant frozen ST-W01 contract and implementation admission | Separate owner usability from operation outcome; model issued/live/durable/acknowledged state and recovery failures. |
 | ST-W03 | Windows filesystem/lifecycle; phase-gated, native held | Carry actual directory/object authority, service-managed lifetime and final MSI account/SID/ACL cases into P3/S3.3/P6 before destructive effects. |
 | ST-W04 | CNG/crypto/platform; construction-gated, native held | Freeze each operation's status/parameters/lengths and no-UI/refusal behavior; VBS actual-key claims remain conditional and introduce no root or role. |
-| ST-W05 | Process-policy/platform/service-lifecycle; phase-gated, native held | Preserve startup order/status and healthy/refused cases; side-channel fields and RedirectionGuard remain candidates until their named evidence/decision gate. |
+| ST-W05 | Process-policy/platform/service-lifecycle; phase-gated, native held | Preserve startup order, status and healthy/refused cases. Apply the [current RedirectionGuard rule](#st-w05-qualify-mitigation-startup-and-actual-behavior) per role and OS. Side-channel fields retain their separate trigger. |
 | ST-W06 | IPC/platform/storage; completion-contract-gated, native held | Preserve stop-new-work, publication revocation, actual native completion and custody/reconciliation before related P3/storage integration. |
 | ST-W07 | Secret-memory/diagnostics/privacy; reached-path-gated, native held | Add synthetic-sentinel WER/LocalDumps/debugger artifact cases and allocation/locking/wipe lifetime; coordinate ETW/session/retention with W11-W08. |
 

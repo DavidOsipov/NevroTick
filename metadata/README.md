@@ -92,17 +92,23 @@ The source record and its pending production inputs remain authoritative.
 `--root PATH` selects an explicit source checkout; `--source PATH` selects a
 different admitted source file within that checkout. Neither controls Python
 imports, output names, templates, executable commands or network access.
-Successful commands print a bounded JSON result. Rejections return nonzero and
-omit raw values/private paths; inspect the reviewed pending entries or a valid
-generated descriptor for owner actions.
-If rename succeeded but the final parent-directory flush failed, the CLI instead
-returns exit `3` with `status: "publication-uncertain"` and
-`durability: "unconfirmed"`. Preserve that candidate and inspect it with read-only
-`check` before deciding a next action; do not retry generation into the existing
-directory or remove it as failed staging. A passing `check` confirms visible
-contents, not the missing flush acknowledgement. Direct API callers receive
-`PublicationUncertainError`, a `MetadataError` subtype. Ordinary rejection remains
-exit `1`; command-argument errors retain their separate parser outcome.
+Require both exit `0` and a complete valid JSON result for success. Ordinary
+rejection and failed read-only report delivery return `1`. Argument errors
+return `2`. Metadata errors omit raw values and private paths.
+
+- **Exit `3`** means rename succeeded but the final parent flush or directory
+  close failed. Direct `generate()` callers receive `PublicationUncertainError`,
+  a `MetadataError` subtype. When stdout works the CLI reports
+  `status: "publication-uncertain"` and `durability: "unconfirmed"`.
+  Loss of that report leaves the exit status at `3`.
+- **Exit `4`** means the filesystem acknowledged publication but the CLI
+  could not deliver the complete report.
+
+For either outcome, a missing or partial report, or an unexpected exit after
+a possible rename, preserve the destination. Run read-only `check` against
+the same frozen inputs before deciding whether to retry. It confirms visible
+contents and cannot recover a lost flush acknowledgement. Never delete the
+tree as failed staging, overwrite it or retry generation automatically.
 
 The result includes `field_count` and `unresolved_field_count`. The second count
 covers current pending fields and unobserved derived values, excluding historical

@@ -16,8 +16,8 @@ use zeroize::Zeroizing;
 
 #[cfg(any(windows, test))]
 use super::super::datagram::{
-    Attempts, ConsumedDatagram, GuardedSender, RetiredProtectedControl, RetiredReply,
-    RetiredReplyParts,
+    ArchiveAdmission, Attempts, ConsumedDatagram, GuardedSender, RetiredProtectedControl,
+    RetiredReply, RetiredReplyParts,
 };
 use super::super::handoff::{self, PreparedRequest};
 use super::super::request::{DirectionalKeys, RequestError};
@@ -1251,7 +1251,8 @@ impl<'a> AssociationOwner<'a> {
     }
 
     /// Archive under the single concrete sender's actual held Control.
-    /// A refusal after archive retains Invoked custody and the original cause.
+    /// A reversed archive read leaves the prepared request occupied. A
+    /// refusal after archive retains Invoked custody and the original cause.
     /// # Errors
     /// Preserve actual request, currentness, archive and adapter refusals.
     #[cfg(any(windows, test))]
@@ -1265,8 +1266,6 @@ impl<'a> AssociationOwner<'a> {
         sender: GuardedSender<'_, '_>,
     ) -> Result<(), Failure> {
         self.check_send_owner(&ticket, sender.control())?;
-        let at: Instant = sender.archive_entry()?;
-        let identity: Arc<()> = Arc::clone(sender.request_identity());
         let remote: SocketAddr = self.material.udp;
         let authentication: Option<super::super::profile::FullAuthenticationBracket> =
             self.material.profile.full_authentication_bracket();
@@ -1275,10 +1274,13 @@ impl<'a> AssociationOwner<'a> {
             .prior_authentication
             .as_ref()
             .map(|prior: &PriorAuthentication| prior.committed_at);
-        let packet: &[u8] = self.archive_request(at)?;
+        let admission: ArchiveAdmission<'_, '_> =
+            sender.archive_entry(self.publication.observed_at, prior_commit)?;
+        let identity: Arc<()> = Arc::clone(admission.request_identity());
+        let packet: &[u8] = self.archive_request(admission.observed_at())?;
         let expected: usize = packet.len();
         let (outcome, stamp): (SendOutcome, Option<ProtectedSendStamp>) =
-            sender.submit(packet, remote, authentication, prior_commit)?;
+            admission.submit(packet, remote, authentication)?;
         self.finish_submission(
             outcome,
             expected,
@@ -1389,7 +1391,7 @@ impl<'a> AssociationOwner<'a> {
             SendOutcome::Completed(_) => {
                 let result: Result<(), Failure> = (|| {
                     let guard: DatagramAuthorityGuard<'_> =
-                        DatagramAuthorityGuard::lock(control, self.protected_endpoint.as_ref())?;
+                        DatagramAuthorityGuard::lock(control, self.publication.endpoint.as_ref())?;
                     guard.receiving(submission.policy_provenance())?;
                     guard.control.published(Instant::now())?;
                     let active: &mut Active<'_> = self

@@ -194,6 +194,9 @@ its [nextest invocation](https://nexte.st/docs/configuration/threads-required/).
 Keep the seven exact names in the [runner configuration](.config/nextest.toml)
 and [strict reader](scripts/check-strict.py) aligned with the callers of
 `common_report_checks` in the [series suite](crates/nevrotick-engine/tests/series.rs).
+The [product verifier](scripts/verify.py) requires all seven names under
+`nevrotick-engine::series` in both discovery and successful JUnit execution.
+This applies to ordinary and optimized runs for both the default and KE profiles.
 The rule leaves other invocations and external processes independent.
 An occupied port still fails the run. The new parent diagnostic identifies
 the stage without printing child output.
@@ -1589,6 +1592,14 @@ the existing admitted stable-core Session:
 python3 -B scripts/verify-prepared-history-development.py --vendor-dir /absolute/admitted/vendor --output-dir /fresh/private/Linux/output
 ```
 
+For [conditioned history](tasks/engine-transport-pilot.md#c32-conditioned-compiler-and-session-cutoff-controls--13-december-2026)
+add `--conditioned` and use a separate fresh output. This selection
+executes a legal warmup append through a generic forwarding function.
+A second caller must fail at the discarded forwarder result with
+`unused_must_use`, the type `PreparedConditionedAppend` and its
+specific handling note. Check the two named controls and the four
+commands. The forwarded lint is separate from E-code refusals.
+
 Use a fresh allowed Linux output with at least the Session's existing two-GiB
 free-space reserve. The fixed lane uses one build job, a single 300-second
 deadline and no mutants. Require the frontend exit result together with its
@@ -1952,48 +1963,55 @@ scope. Use a fresh external Linux output and the complete admitted vendor. The
 records actual results and remaining gates; installing or enumerating the role
 does not supply qualification or production history admission.
 
-The new whole-window variance-divisor owner uses the same Core wrapper with
-`--subject window_variance --lane enumerate`, then reviewed inventory binding
-and `--lane all` for sequential coverage and mutation under one tool admission.
-Use `--tool-admission-profile full`, the current complete admitted vendor and a
-fresh external Linux `--output-dir`. Its separate
-[policy](policy/window-variance-analysis.json) binds the complete current product
-and protected helpers; older Core/engine policies are preserved on their original
-candidates. The [S1.2 task](tasks/s1.2-regression-readiness.md#source-quality-window-divisors--6-november-2026)
+The standalone `--subject window_variance` command and its
+[policy](policy/window-variance-analysis.json) refer to the earlier
+370-input product. For the current variance-divisor code, use
+`--subject conditioned_window` under the grouped checks below.
+The [S1.2 task](tasks/s1.2-regression-readiness.md#source-quality-window-divisors--6-november-2026)
 owns actual results and exact equivalence review. This pure numeric owner adds no
 production history, source eligibility or physical uncertainty qualification.
 
-N1 conditioned-window preparation uses the additive Core
-`--subject conditioned_window` role and its separate
-[policy](policy/conditioned-window-analysis.json). It selects both the new
-conditioned-window module and the reused window-variance owner. Freeze the
-complete product/protected-input identities and actual ordinary/private/doctest
-inventories, enumerate both complete mutation inventories with `--lane enumerate`,
-review and bind their descriptors, then use `--lane all` under the full tool
-admission profile and a fresh external Linux output. The role retains per-owner
-90% executable-line and 95% viable-mutation gates and six build jobs. N1 now uses
-eight mutation workers after the observed ten-worker disk overrun, with a
-five-GiB free-space admission floor and no inherited equivalences. The
-[existing N1 task](tasks/engine-transport-pilot.md#n1b-correction-review-and-source-implementation--7-november-2026)
-owns actual results; installing the role or passing an individual lane supplies
-no complete N1, fit/history, production, native or release qualification.
+### Grouped conditioned Core checks
 
-N2 conditioned affine fitting uses the separate Core `--subject conditioned_fit`
-role and [policy](policy/conditioned-fit-analysis.json). It reuses the same sealed
-custodian through a code-owned two-file selection for `conditioned_fit.rs` and
-`conditioned_fit/arithmetic.rs`; N1's policy and receipts remain historical.
-The N2 role freezes 33 new controls, the actual 154-test selected coverage cohort
-and 484 ordinary/doctest baseline identities. Enumerate complete inventories with
-`--lane enumerate`, review and bind both descriptor maps before mutation, and
-retain 90% executable-line/95% viable-mutation gates independently per file.
-Coverage selects `--lib --test conditioned_fit`; mutation retains eight outer,
-one inner worker, the 512-task profile, existing finite budgets and five-GiB free
-preflight. Use a fresh external Linux directory and the full admission profile.
-The [N2a final record](tasks/engine-transport-pilot.md#n2a-final-qualification--two-selected-core-owners)
-owns the completed selected Linux qualification, exact two reviewed equivalents,
-scoped producer-control reuse and raw native2/0. Its historical candidate bindings
-remain exact; a role, ordinary pass or enumeration alone supplies no full
-numerical, production, native or release qualification.
+Use `scripts/verify-core-analysis.py` with the full tool admission
+profile, an admitted frozen vendor and a new external Linux output for
+each invocation. Choose the subject by the files whose line and mutation
+results are required.
+
+| Subject | Files measured independently |
+| --- | --- |
+| [`conditioned_window`](policy/conditioned-window-analysis.json) | Window preparation and variance divisors |
+| [`conditioned_fit`](policy/conditioned-fit-analysis.json) | Fit, arithmetic and exclusive history |
+
+The [Core manifest](crates/time-core/Cargo.toml) declares one integration
+target. Coverage uses `--lib --test integration`. Both subjects check all
+721 ordinary identities in the current roster. The baseline adds 145
+doctests, including the legal history example and four compile failures.
+On source or helper changes reconcile the complete product, target layout,
+exact grouped names, private controls, doctest owners and protected inputs.
+Check discovery and execution independently before renewing a roster.
+
+Run `--lane baseline` and `--lane coverage` for their respective results.
+A true `qualification_passed` applies only to the selected lane. Check its
+subject and `selected_lane` before citing any result.
+Use `--lane enumerate` to list every selected owner and review the full
+descriptor inventories before admitting `--lane mutation` or `--lane all`.
+Empty inventories withhold both campaign paths. Keep six build jobs, eight
+mutation workers with one inner job, the five GiB mutation entry floor,
+the 512-variant combined campaign cap and existing time limits. An
+oversized listing requires a reviewed execution method. Do not truncate
+a file or infer qualification from enumeration. Each owner still needs
+90% executable-line coverage and 95% viable mutations caught, with
+independent accounting of uncovered scope.
+
+The [N1b result](tasks/engine-transport-pilot.md#n1b-final-qualification--two-selected-core-owners)
+and [N2a result](tasks/engine-transport-pilot.md#n2a-final-qualification--two-selected-core-owners)
+retain their original scopes. The policies at `d7b86979` preserve the
+five window and two fit equivalence decisions. None transfers to the
+grouped candidate. See the [current task](tasks/engine-transport-pilot.md#c29-audit-corrections--13-december-2026)
+for execution and outstanding gates.
+
+### Engine analysis profiles and historical receipts
 
 The historical qualified [N3a series checkpoint](tasks/engine-transport-pilot.md#n3a-final-qualification--two-selected-engine-owners)
 uses `verify-engine-analysis.py --profile series --subject all`, with the separate
@@ -3164,7 +3182,9 @@ selections; other package checks retain their default scope. Ordinary and
 optimized Engine reports must include the selected private KE-owner controls.
 For `ManagedProtected`, require the original authentication test at
 [association publication](tasks/engine-transport-pilot.md#require-tls-completion-before-managed-protected-publication--13-december-2026)
-as well as the independent protected send tests. A simultaneous change
+and the [archive and send boundary cases](tasks/engine-transport-pilot.md#c31-ordered-sender-and-joined-regressions--13-december-2026).
+Check publication ≤ archive ≤ leading capture on each leg and require
+the successor archive at or after the first commit. A simultaneous change
 to discovery and JUnit that preserves the count must still fail if
 either stage loses its required identity.
 For the six-row Windows timing export, both receipts must have the
@@ -3265,12 +3285,14 @@ and optimized Core profiles.
   requires the late arithmetic cause and a successful retry.
 - `conditioned_fit::conditioned_append_prunes_after_commit`
   checks the complete input before publication and survivors after it.
+- `conditioned_fit::conditioned_append_evicts_auxiliary_before_current`
+  rejects reuse of the auxiliary victim's key before eviction and
+  checks six full-history reports through the first fitted-row eviction.
 - `conditioned_fit::conditioned_append_refuses_crossed_inputs`
   checks context, order, precision and quality during warmup.
 
-Also exercise `conditioned_append_evicts_auxiliary_before_current`
-through all six capacity transitions. Keep the compiler checks for
-exclusive access, consumed preparations and ignored wrapper results.
+Keep the compiler checks for exclusive access, consumed preparations
+and ignored wrapper results.
 
 For [retained observations](tasks/engine-transport-pilot.md#retained-observations-in-conditioned-history--13-december-2026),
 require all three history cases in discovery and JUnit on both profiles.

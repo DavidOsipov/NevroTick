@@ -30,14 +30,21 @@ EXPECTED = {
     "adaptive_prepared_copy_bound": "E0277",
     "adaptive_prepared_forwarded_append": "unused_must_use",
 }
+CONDITIONED_EXPECTED = {
+    "legal_prepared_conditioned_append": None,
+    "conditioned_prepared_forwarded_append": "unused_must_use",
+}
+EXPECTED_NOTE = "check every contributing observation before committing or cancelling the append"
 
 
-def diagnostic(source: str, specimen: dict) -> str:
+def diagnostic(source: str, specimen: dict, *, note: str | None = None) -> str:
     """Build a controlled rustc envelope for the real diagnostic reader."""
+    children: list[dict[str, object]] = [] if note is None else [{
+        "message": note, "level": "note", "code": None, "children": [], "spans": [], "rendered": None}]
     return json.dumps({
         "$message_type": "diagnostic", "level": "error",
         "code": {"code": specimen["code"], "explanation": None},
-        "message": " ".join(specimen["tokens"]), "children": [], "rendered": None,
+        "message": " ".join(specimen["tokens"]), "children": children, "rendered": None,
         "spans": [{"file_name": source, "byte_start": 0, "byte_end": 1,
                    "line_start": specimen["line"], "line_end": specimen["line"],
                    "column_start": 1, "column_end": 2, "is_primary": True,
@@ -51,12 +58,13 @@ def diagnostic(source: str, specimen: dict) -> str:
 class PreparedDevelopmentTests(unittest.TestCase):
     """The fake execution boundary preserves actual dispatch and attribution."""
 
-    def exercise(self, *, fault: str = "", publication_elapsed: float | None = None
-                 ) -> tuple[int, dict, list, int]:
+    def exercise(self, *, fault: str = "", publication_elapsed: float | None = None,
+                 conditioned: bool = False) -> tuple[int, dict, list, int]:
         """Run the actual entry/registry with controlled subprocess observations."""
         calls: list = []
         finishes: list = []
         deadlines: list[float] = []
+        subjects: list[dict[str, str]] = []
         helper = VERIFY["ADAPTIVE_CONTRACTS"]
         original_timeout = COMMON.remaining_timeout
 
@@ -76,6 +84,8 @@ class PreparedDevelopmentTests(unittest.TestCase):
                 self.stable = Path("/admitted/stable")
                 self.product_identity = {"Cargo.toml": "test-product"}
                 self.identity = {name: "test-helper" for name in inputs}
+                subjects.append(scope.select("all"))
+                deadlines.append(options["wall_deadline"])
                 calls.append(("session", settings, inputs))
 
             def protect(self, path):
@@ -97,13 +107,28 @@ class PreparedDevelopmentTests(unittest.TestCase):
                         actual["code"] = "E0308"
                     result.update(exit_code=1, output=diagnostic(source, actual))
                 elif options.get("negative"):
-                    actual = helper.prepared_append_must_use_example()
+                    note: str | None = None
+                    if conditioned:
+                        path: Path = self.work / "prepared-lint-input" / Path(source).name
+                        line: int = path.read_text().splitlines().index("    wrapper(attempt);") + 1
+                        actual = {
+                            "code": "unused_must_use", "line": line + 1 if fault == "wrong-line" else line,
+                            "tokens": ["unused `PreparedConditionedAppend` that must be used"],
+                            "call": "wrapper();" if fault == "wrong-call" else "wrapper(attempt);",
+                        }
+                        if fault == "wrong-type":
+                            actual["tokens"] = ["unused `PreparedFixtureAdaptiveAppend` that must be used"]
+                        if fault != "missing-note":
+                            note = EXPECTED_NOTE + ("!" if fault == "wrong-note" else "")
+                    else:
+                        actual = helper.prepared_append_must_use_example()
                     if fault == "wrong-lint":
                         actual = {**actual, "tokens": ["unused", "UnrelatedType"]}
-                    result.update(exit_code=1, output=diagnostic(source, actual))
+                    result.update(exit_code=1, output=diagnostic(source, actual, note=note))
                 elif label == "external-legal-execution":
-                    result["output"] = ("unrelated\n" if fault == "failed-legal" else
-                                        "legal-prepared-adaptive-append\n")
+                    marker: str = ("legal-prepared-conditioned-append\n" if conditioned else
+                                   "legal-prepared-adaptive-append\n")
+                    result["output"] = "unrelated\n" if fault == "failed-legal" else marker
                     if fault == "failed-legal-exit":
                         result["exit_code"] = 1
                 elif source:
@@ -161,12 +186,17 @@ class PreparedDevelopmentTests(unittest.TestCase):
                     patch.object(COMMON, "library_artifact", return_value="fake artifact"), \
                     patch.object(COMMON, "remaining_timeout", side_effect=remaining), \
                     patch.dict(globals_, {"copy_contract_dependencies": dependencies}):
-                status = MODULE.main([
-                    "--output-dir", str(output), "--vendor-dir", temporary])
+                args: list[str] = ["--output-dir", str(output), "--vendor-dir", temporary]
+                if conditioned:
+                    args.append("--conditioned")
+                status = MODULE.main(args)
             report = json.loads((output / "development.json").read_text())
         if not fault:
-            self.assertGreaterEqual(len(deadlines), 9)
+            self.assertGreaterEqual(len(deadlines), 5 if conditioned else 10)
             self.assertEqual(len(set(deadlines)), 1)
+            if conditioned:
+                self.assertEqual(subjects, [
+                    {"conditioned_history": "crates/time-core/src/conditioned_fit/history.rs"}])
         return status, report, calls, len(finishes)
 
     def test_exact_seven_dispatch_and_independent_development_scope(self):
@@ -198,6 +228,36 @@ class PreparedDevelopmentTests(unittest.TestCase):
                 self.assertNotIn("completed_controls", report)
                 self.assertIn("unrelated code", report["error"])
                 self.assertEqual(finishes, 1)
+
+    def test_conditioned_pair_has_its_own_scope_dispatch_and_receipt(self):
+        status, report, calls, finishes = self.exercise(conditioned=True)
+        self.assertEqual((status, report["status"], finishes), (0, "passed", 1))
+        self.assertFalse(report["qualification_passed"])
+        self.assertFalse(report["historical_metric_policy_admitted"])
+        self.assertIn("conditioned-history", report["scope"])
+        self.assertEqual(report["selected_controls"], CONDITIONED_EXPECTED)
+        self.assertEqual(report["completed_controls"], list(CONDITIONED_EXPECTED))
+        self.assertEqual(calls[0][1]["contracts_wall_seconds"], 300)
+        self.assertIn("scripts/tests/test_prepared_history_development.py", calls[0][2])
+        self.assertEqual([command[command.index("--crate-name") + 1] for _, command, _ in calls
+                          if "--crate-name" in command], list(CONDITIONED_EXPECTED))
+        self.assertEqual(report["external_contracts"]["legal_executions"], 1)
+        self.assertEqual(report["external_contracts"]["negative_compilations"], 0)
+        self.assertEqual(report["prepared_forwarder_specimen"]["note"], EXPECTED_NOTE)
+        self.assertTrue(report["prepared_forwarder_lint_attributed"])
+
+    def test_conditioned_requires_legal_execution_and_exact_forwarded_cause(self):
+        for fault, message in (("failed-legal", "exact marker"), ("wrong-lint", "unrelated code"),
+                               ("wrong-type", "unrelated code"),
+                               ("wrong-line", "primary span"), ("wrong-call", "owned wrapper call"),
+                               ("missing-note", "exact must-use note"),
+                               ("wrong-note", "exact must-use note")):
+            with self.subTest(fault=fault):
+                status, report, _, finishes = self.exercise(conditioned=True, fault=fault)
+                self.assertEqual((status, report["status"], finishes), (1, "incomplete", 1))
+                self.assertIn(message, report["error"])
+                self.assertNotIn("completed_controls", report)
+                self.assertNotIn("prepared_forwarder_lint_attributed", report)
 
     def test_failed_legal_stops_negative_dispatch_and_retains_failure(self):
         for fault, message in (("failed-legal", "exact marker"),

@@ -625,3 +625,8 @@ impl PreparedConditionedAppend<'_> {
         self.history.population = Some(self.next);
     }
 }
+
+/// Observe inactive slots on the committed owner after actual suffix selection.
+#[cfg(test)]
+#[path = "../../tests/private/conditioned_history.rs"]
+mod tests;

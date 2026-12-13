@@ -375,26 +375,65 @@ mod reached {
         guard: DatagramAuthorityGuard<'control>,
     }
 
-    impl GuardedSender<'_, '_> {
+    impl<'backend, 'control> GuardedSender<'backend, 'control> {
         /// Borrow the actual Control for the ledger's same-owner check.
         #[must_use]
         pub(in super::super) const fn control(&self) -> &Control {
             self.guard.control.control
         }
 
-        /// Borrow the actual socket instance for Pending correlation.
-        pub(in super::super) const fn request_identity(&self) -> &Arc<()> {
-            &self.backend.identity
-        }
-
-        /// Check the actual original authority at a fresh archive observation.
+        /// Check the actual authority at the irreversible archive boundary.
         /// # Errors
-        /// Preserve stopped, non-Published and expired authority refusal.
-        pub(in super::super) fn archive_entry(&self) -> Result<Instant, Failure> {
+        /// Refuse unavailable Control or endpoint, then a reading before
+        /// publication or the first leg's commit. No cookie has moved yet.
+        pub(in super::super) fn archive_entry(
+            self,
+            published_at: Instant,
+            prior_commit: Option<Instant>,
+        ) -> Result<ArchiveAdmission<'backend, 'control>, Failure> {
+            #[cfg(test)]
+            let now: Instant = match &self.backend.io {
+                #[cfg(any(windows, target_os = "linux"))]
+                Io::Native(_) => Instant::now(),
+                Io::Script(script) => script.archive_read.unwrap_or_else(Instant::now),
+            };
+            #[cfg(not(test))]
             let now: Instant = Instant::now();
             self.guard.control.published(now)?;
             self.guard.endpoint(self.backend.remote)?;
-            Ok(now)
+            check_capture_order(published_at, now)?;
+            if let Some(committed_at) = prior_commit {
+                check_capture_order(committed_at, now)?;
+            }
+            Ok(ArchiveAdmission {
+                sender: self,
+                observed_at: now,
+                prior_commit,
+            })
+        }
+    }
+
+    /// One checked observation for both the ledger and its consuming adapter.
+    /// Dropping this value releases the original guards without submitting.
+    #[must_use = "archive this request before submitting with the same guarded sender"]
+    pub(in super::super) struct ArchiveAdmission<'backend, 'control> {
+        /// Original socket and uninterrupted authority.
+        sender: GuardedSender<'backend, 'control>,
+        /// Lower bound for both the leading capture and reply admission.
+        observed_at: Instant,
+        /// Preserve the original first-leg boundary at the adapter as well.
+        prior_commit: Option<Instant>,
+    }
+
+    impl ArchiveAdmission<'_, '_> {
+        /// Borrow the actual socket instance for Pending correlation.
+        pub(in super::super) const fn request_identity(&self) -> &Arc<()> {
+            &self.sender.backend.identity
+        }
+
+        /// Return the original observation for this ledger entry only.
+        pub(in super::super) const fn observed_at(&self) -> Instant {
+            self.observed_at
         }
 
         /// Consume this admitted adapter once after the owning ledger archives.
@@ -403,7 +442,8 @@ mod reached {
         /// under this guard. The closed test branch returns predeclared facts.
         /// # Errors
         /// Preserve endpoint, repeat, capture and original-deadline refusal.
-        /// The entire pre-send bracket must fit the original invocation window.
+        /// The entire pre-send bracket must fit the original invocation window
+        /// and start no earlier than the retained archive reading.
         /// Managed capture may begin only once the full handshake has completed.
         /// The trailing observation still governs expiry and both policy floors.
         /// A successor's entire pre-send bracket must follow the first commit
@@ -413,9 +453,12 @@ mod reached {
             packet: &[u8],
             remote: SocketAddr,
             authentication: Option<FullAuthenticationBracket>,
-            prior_commit: Option<Instant>,
         ) -> Result<(SendOutcome, Option<ProtectedSendStamp>), Failure> {
-            let Self { backend, mut guard } = self;
+            let Self {
+                sender: GuardedSender { backend, mut guard },
+                observed_at,
+                prior_commit,
+            } = self;
             if remote != backend.remote || backend.send.is_some() {
                 return Err(Failure::Endpoint);
             }
@@ -451,6 +494,7 @@ mod reached {
             if let Some(committed_at) = prior_commit {
                 check_capture_order(committed_at, bracket.monotonic())?;
             }
+            check_capture_order(observed_at, bracket.monotonic())?;
             let stamp: Option<ProtectedSendStamp> =
                 guard.reserve(remote, &backend.identity, bracket.monotonic_after())?;
             let work: Option<&ProtectedDatagramWork> =
@@ -2528,12 +2572,12 @@ pub(super) use reached::{exchange, exchange_initial, exchange_successor};
 
 #[cfg(any(windows, test))]
 pub(super) use reached::{
-    Attempts, BoundFirstHistory, CommittedFirstProtected, CommittedProtected, CompletionProjection,
-    ConsumedDatagram, GuardedSender, JoinedDatagramWork, ManagedProtectedHistory,
-    ManagedProtectedProjection, ObservedRetiredSuccessor, PendingJoinedOrdinary,
-    ProtectedCompletion, ProtectedDatagramWork, ProtectedHistory, ReceivedCompletion,
-    ReceivedInvocation, RetiredProtectedControl, RetiredProtectedResponse, RetiredReply,
-    RetiredReplyParts, SuccessorFailure, receive_joined,
+    ArchiveAdmission, Attempts, BoundFirstHistory, CommittedFirstProtected, CommittedProtected,
+    CompletionProjection, ConsumedDatagram, GuardedSender, JoinedDatagramWork,
+    ManagedProtectedHistory, ManagedProtectedProjection, ObservedRetiredSuccessor,
+    PendingJoinedOrdinary, ProtectedCompletion, ProtectedDatagramWork, ProtectedHistory,
+    ReceivedCompletion, ReceivedInvocation, RetiredProtectedControl, RetiredProtectedResponse,
+    RetiredReply, RetiredReplyParts, SuccessorFailure, receive_joined,
 };
 
 #[cfg(test)]

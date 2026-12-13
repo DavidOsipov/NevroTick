@@ -9,11 +9,12 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import subprocess
 import sys
 import unittest
 from unittest import mock
 
-from test_pipeline import EXPECTED_FILES, REJECTED_SENTINEL, REPOSITORY, SourceFixture, snapshot
+from test_pipeline import CLI_RUNTIME_FLAGS, EXPECTED_FILES, REJECTED_SENTINEL, REPOSITORY, SourceFixture, snapshot
 
 
 class LifecycleFixture(SourceFixture):
@@ -282,7 +283,8 @@ class PublicationFaultTests(LifecycleFixture):
         self.require_rejection(self.cli("generate", output=self.output))
         self.assertEqual(snapshot(self.output), before)
 
-    def test_cli_publication_uncertainty_has_distinct_redacted_outcome(self) -> None:
+    def install_parent_flush_fault(self) -> None:
+        """Fail only the final parent flush in a triggered copy of the real CLI."""
         self.copy_tool("""
 _qa_fsync = _qa_generator.os.fsync
 _qa_close = _qa_generator.os.close
@@ -306,6 +308,9 @@ def _qa_close_after_flush(descriptor):
 _qa_generator.os.fsync = _qa_fsync_parent
 _qa_generator.os.close = _qa_close_after_flush
 """)
+
+    def test_cli_publication_uncertainty_has_distinct_redacted_outcome(self) -> None:
+        self.install_parent_flush_fault()
         healthy = self.base / "healthy"
         self.require_success(self.cli("generate", output=healthy))
         self.require_success(self.cli("check", output=healthy))
@@ -329,6 +334,83 @@ _qa_generator.os.close = _qa_close_after_flush
                 self.assertEqual(snapshot(output), expected)
                 self.assert_no_staging()
         self.assertEqual((self.root / "qa-trigger").read_text().count(" close"), 2)
+
+    def failed_delivery(self, command: str, output: Path, sink: str) -> subprocess.CompletedProcess[str]:
+        """Observe the interpreter's actual exit after losing its report destination."""
+        if sink == "closed-reader":
+            reader, writer = os.pipe()
+            os.close(reader)
+        else:
+            writer = os.open("/dev/full", os.O_WRONLY)
+        try:
+            return subprocess.run(
+                [sys.executable, *CLI_RUNTIME_FLAGS, str(self.entrypoint), command,
+                 "--root", str(self.root), "--output", str(output)],
+                cwd=self.base, stdout=writer, stderr=writer if sink == "both-full" else subprocess.PIPE,
+                text=True, encoding="utf-8", timeout=15, check=False,
+            )
+        finally:
+            os.close(writer)
+
+    def test_cli_lost_report_preserves_publication_and_uncertainty(self) -> None:
+        """Neither a failed receipt nor a failed diagnostic may mask the rename outcome."""
+        for uncertain in (False, True):
+            if uncertain:
+                self.install_parent_flush_fault()
+            healthy = self.base / f"healthy-{uncertain}"
+            report = self.require_success(self.cli("generate", output=healthy))
+            self.assertEqual(report["status"], "generated-source")
+            expected = snapshot(healthy)
+            self.assertEqual(set(expected), EXPECTED_FILES)
+            if uncertain:
+                self.trigger()
+            for sink in ("full", "closed-reader", "both-full"):
+                with self.subTest(uncertain=uncertain, sink=sink):
+                    output = self.base / f"published-{uncertain}-{sink}"
+                    result = self.failed_delivery("generate", output, sink)
+                    self.assertEqual(snapshot(output), expected)
+                    self.assert_no_staging()
+                    checked = self.require_success(self.cli("check", output=output))
+                    self.assertEqual(checked["status"], "checked-source")
+                    self.require_rejection(self.cli("generate", output=output))
+                    self.assertEqual(snapshot(output), expected)
+                    self.assertEqual(result.returncode, 3 if uncertain else 4, result.stderr)
+                    if sink != "both-full":
+                        self.assertEqual(result.stderr, "Metadata error: report-delivery-unconfirmed\n")
+
+    def test_cli_short_report_after_acknowledged_publication(self) -> None:
+        """Leave space for one byte at stdout's offset, with room for every generated file."""
+        limit = 1024 * 1024
+        self.copy_tool(f"""
+import resource
+resource.setrlimit(resource.RLIMIT_FSIZE, ({limit}, resource.getrlimit(resource.RLIMIT_FSIZE)[1]))
+""")
+        healthy = self.base / "healthy"
+        self.require_success(self.cli("generate", output=healthy))
+        with (self.base / "short.stdout").open("w+b") as stream:
+            offset = limit - 1
+            stream.seek(offset)
+            result = subprocess.run(
+                [sys.executable, *CLI_RUNTIME_FLAGS, str(self.entrypoint), "generate",
+                 "--root", str(self.root), "--output", str(self.output)],
+                cwd=self.base, stdout=stream, stderr=subprocess.PIPE, timeout=15, check=False,
+            )
+            stream.seek(offset)
+            self.assertEqual(stream.read(), b"{")
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertEqual(result.stderr, b"Metadata error: report-delivery-unconfirmed\n")
+        self.assertEqual(snapshot(self.output), snapshot(healthy))
+        self.require_success(self.cli("check", output=self.output))
+        self.assert_no_staging()
+
+    def test_cli_lost_read_only_report_does_not_claim_publication(self) -> None:
+        self.generate()
+        before = snapshot(self.output)
+        result = self.failed_delivery("check", self.output, "full")
+        self.assertEqual(snapshot(self.output), before)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stderr, "Metadata error: report-delivery-unconfirmed\n")
+        self.require_success(self.cli("check", output=self.output))
 
     def test_directory_close_faults_preserve_cause_and_attempt_both_releases(self) -> None:
         """Observe each real close before injecting its error, including a failed final flush."""

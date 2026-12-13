@@ -96,8 +96,8 @@ ENGINE_CONTRACT_SUBJECTS = (("library", "crates/nevrotick-engine/src/lib.rs"),)
 # Ordinary compiler contracts have their own reviewed current product snapshot.
 # Historical coverage/mutation/fuzz candidates and their closed gates stay fixed.
 CONTRACT_PRODUCT_BINDING = {
-    "source_file_count": 863,
-    "candidate_sha256": "be1c14eb18d6cea38c78443f57ec105fd5c8959f2cc629dd03c5fa539b84f8c0",
+    "source_file_count": 864,
+    "candidate_sha256": "be1c894ae98f7c063c604a22e500367d147b30cfc25bf1a4fd5aa1dd342bfe06",
 }
 SERVICE_LIFECYCLE_SUBJECTS = (("lifecycle", "crates/windows-platform/src/service.rs"),)
 SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-platform/src/scm.rs"))

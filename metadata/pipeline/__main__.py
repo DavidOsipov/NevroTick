@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TextIO
 import sys
 
 # `python -I path/to/__main__.py` deliberately omits the script directory from
@@ -28,8 +29,28 @@ class _Arguments(argparse.Namespace):
     output: Path | None
 
 
+def _write_line(stream: TextIO | None, message: str) -> bool:
+    """Deliver one complete report or diagnostic. Never retry a partial write."""
+    if stream is None:
+        return False
+    line = message + "\n"
+    try:
+        if stream is sys.__stdout__ or stream is sys.__stderr__:
+            # A buffered tail can fail again at shutdown and replace the exit
+            # status with 120, even if an explicit flush already caught the error.
+            raw = line.encode("utf-8")
+            return os.write(stream.fileno(), raw) == len(raw)
+        # Respect redirected text streams supplied by in-process callers.
+        if stream.write(line) != len(line):
+            return False
+        stream.flush()
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def main(arguments: list[str] | None = None) -> int:
-    """Validate, generate, check or inspect one candidate without native/build effects."""
+    """Run one command and preserve its publication outcome if reporting fails."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("validate", "generate", "check", "inspect-msix"))
     parser.add_argument("--root", type=Path, default=Path(__file__).absolute().parents[2])
@@ -40,6 +61,8 @@ def main(arguments: list[str] | None = None) -> int:
     if (args.command == "validate") != (args.output is None):
         parser.error("validate has no output; generate/check/inspect-msix require --output")
     report: dict[str, object]
+    status = 0
+    delivery_failure = 1
     try:
         if args.command == "validate":
             model = load_metadata(args.root, args.source, stage=args.stage)
@@ -48,6 +71,7 @@ def main(arguments: list[str] | None = None) -> int:
         elif args.command == "generate":
             assert args.output is not None
             report = dict(generate(args.root, args.output, args.source, stage=args.stage))
+            delivery_failure = 4  # Publication acknowledged, report lost.
         elif args.command == "inspect-msix":
             assert args.output is not None
             report = inspect_msix(args.root, args.output, args.source, stage=args.stage)
@@ -57,18 +81,18 @@ def main(arguments: list[str] | None = None) -> int:
     except PublicationUncertainError:
         # A complete rename is already visible. Report the distinct outcome
         # without deleting it, exposing raw errors or automatically retrying.
-        uncertain: dict[str, object] = {"schema_version": 1, "status": "publication-uncertain",
-                          "durability": "unconfirmed",
-                          "action": "check-existing-output-before-retry"}
-        print(json.dumps(uncertain, sort_keys=True, allow_nan=False))
-        return 3
+        report = {"schema_version": 1, "status": "publication-uncertain",
+                  "durability": "unconfirmed", "action": "check-existing-output-before-retry"}
+        status = delivery_failure = 3
     except (MetadataError, OSError, UnicodeError, RecursionError, ValueError):
         # Raw rejected values, source paths and platform errors may be private.
         # Detailed valid pending owners are part of metadata.json, not stderr.
-        print("Metadata error: metadata-input-or-output-invalid", file=sys.stderr)
+        _write_line(sys.stderr, "Metadata error: metadata-input-or-output-invalid")
         return 1
-    print(json.dumps(report, sort_keys=True, allow_nan=False))
-    return 0
+    if _write_line(sys.stdout, json.dumps(report, sort_keys=True, allow_nan=False)):
+        return status
+    _write_line(sys.stderr, "Metadata error: report-delivery-unconfirmed")
+    return delivery_failure
 
 
 if __name__ == "__main__":

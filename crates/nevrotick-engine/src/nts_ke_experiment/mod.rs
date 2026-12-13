@@ -622,6 +622,15 @@ impl ConfigurationGuard<'_> {
 }
 
 #[cfg(any(windows, test))]
+/// One KE publication under the original authority. Keep the guard's
+/// observation alongside the endpoint issued by this same transaction.
+struct KePublication {
+    /// The reading which allowed the phase transition.
+    observed_at: Instant,
+    /// Only a managed protected association publishes a negotiated lease.
+    endpoint: Option<crate::source_policy::ProtectedEndpoint>,
+}
+
 impl Config {
     /// Acquire scope, phase, then the source policy and check the actual selected endpoint.
     /// No provider, entropy, callback, allocation, retirement or join occurs here.
@@ -685,7 +694,7 @@ impl Config {
         control: &Control,
         endpoint: SocketAddr,
         profile: &profile::StrictProfile,
-    ) -> Result<Option<crate::source_policy::ProtectedEndpoint>, Failure> {
+    ) -> Result<KePublication, Failure> {
         let mut guard: ConfigurationGuard<'_> = self.guard(control, Some(endpoint))?;
         if let ExchangeMode::ManagedProtected(source) = &self.mode {
             let authentication: profile::FullAuthenticationBracket = profile
@@ -701,10 +710,20 @@ impl Config {
             #[cfg(not(test))]
             let now: Instant = Instant::now();
             guard.control.publish_ke(now, Some(authentication))?;
-            return Ok(Some(staged.publish()));
+            return Ok(KePublication {
+                observed_at: now,
+                endpoint: Some(staged.publish()),
+            });
         }
-        guard.publish_ke(Instant::now())?;
-        Ok(None)
+        #[cfg(test)]
+        let now: Instant = control.publication_read.unwrap_or_else(Instant::now);
+        #[cfg(not(test))]
+        let now: Instant = Instant::now();
+        guard.publish_ke(now)?;
+        Ok(KePublication {
+            observed_at: now,
+            endpoint: None,
+        })
     }
 }
 

@@ -169,6 +169,8 @@ pub(super) struct Script {
     /// Apply the closed event on the selected completed receive capture.
     revoke_after_read: Option<(usize, ScriptReceiveRevocation)>,
     send: ScriptSend,
+    /// Independent ledger observation before any pre-send capture.
+    pub(super) archive_read: Option<Instant>,
     /// Optional fixed sample at the final pre-send capture position.
     send_before: Option<SoftwareClock>,
     /// Optional scripted return bracket for a single completed send.
@@ -213,6 +215,7 @@ impl Script {
             zero_width_receive_capture: false,
             revoke_after_read: None,
             send,
+            archive_read: None,
             send_before: None,
             send_return: None,
             fixed_utc: None,
@@ -525,6 +528,22 @@ fn with_config_owner(
     with_config_control(config, &control, response_key, cookie_values, exercise)
 }
 
+/// For scripted historical sends, publish at the fixture's fixed origin.
+/// Other component and native paths continue to take live observations.
+/// # Errors
+/// Preserve the actual profile, guarded publication and operation refusals.
+fn with_fixed_publication(
+    config: &Config,
+    start: Instant,
+    response_key: [u8; 32],
+    cookie_values: &[(u8, usize)],
+    exercise: impl FnOnce(&mut AssociationOwner<'_>, &Control, SocketAddr) -> Result<(), Failure>,
+) -> Result<(), Failure> {
+    let mut control: Control = Control::new(start)?;
+    control.publication_read = Some(start);
+    with_config_control(config, &control, response_key, cookie_values, exercise)
+}
+
 /// Publish a component association with the caller's checked original cutoff.
 /// # Errors
 /// Retain actual provider, endpoint publication and operation refusals.
@@ -641,6 +660,7 @@ pub(in crate::nts_ke_experiment) fn managed_component_exchange<'a>(
                         .checked_sub(Duration::from_secs(60))
                         .ok_or(Failure::Control)?,
                 );
+                script.archive_read = Some(control.origin);
                 script.send_before = Some(SoftwareClock {
                     mono,
                     utc: UNIX_EPOCH
@@ -1435,6 +1455,59 @@ fn cancellation_before_and_after_exposure_preserves_send_facts() -> Result<(), F
     Ok(())
 }
 
+/// Capture positions around archive, bracket order and cutoff.
+#[derive(Clone, Copy)]
+enum SendBracketCase {
+    Ordered,
+    AfterOrigin,
+    Touching,
+    Reversed,
+    Cutoff,
+    BeforeOrigin,
+}
+
+/// Construct the independent leading and trailing readings and expected refusal.
+/// # Errors
+/// Return setup failure for unrepresentable neighbors without touching the sender.
+fn send_bracket_expectation(
+    case: SendBracketCase,
+    origin: Instant,
+    open: Instant,
+    deadline: Instant,
+) -> Result<(Instant, Instant, Option<Failure>), Failure> {
+    let (mono, mono_after, refusal): (Instant, Instant, Option<Failure>) = match case {
+        SendBracketCase::Ordered => (origin, open, None),
+        SendBracketCase::AfterOrigin => (
+            origin
+                .checked_add(Duration::from_nanos(1))
+                .ok_or(Failure::Control)?,
+            open,
+            None,
+        ),
+        SendBracketCase::BeforeOrigin => (
+            origin
+                .checked_sub(Duration::from_nanos(1))
+                .ok_or(Failure::Control)?,
+            open,
+            Some(Failure::Datagram(DatagramError::Capture)),
+        ),
+        SendBracketCase::Touching => (open, open, None),
+        SendBracketCase::Reversed => (
+            deadline,
+            open,
+            Some(Failure::Datagram(DatagramError::Capture)),
+        ),
+        SendBracketCase::Cutoff => (
+            deadline
+                .checked_sub(Duration::from_nanos(1))
+                .ok_or(Failure::Deadline)?,
+            deadline,
+            Some(Failure::Deadline),
+        ),
+    };
+    Ok((mono, mono_after, refusal))
+}
+
 /// Check capture order and cutoff at the actual protected sender boundary.
 /// # Errors
 /// Preserve unexpected fixture setup or healthy-path failure.
@@ -1443,102 +1516,73 @@ fn cancellation_before_and_after_exposure_preserves_send_facts() -> Result<(), F
 #[test]
 fn protected_send_requires_an_ordered_bracket_before_the_original_deadline() -> Result<(), Failure>
 {
-    enum Case {
-        Ordered,
-        AfterOrigin,
-        Touching,
-        Reversed,
-        Cutoff,
-        BeforeOrigin,
-    }
-
     let open: Instant = Instant::now();
     let origin: Instant = open
         .checked_sub(Duration::from_millis(1))
         .ok_or(Failure::Deadline)?;
     for case in [
-        Case::Ordered,
-        Case::AfterOrigin,
-        Case::Touching,
-        Case::Reversed,
-        Case::Cutoff,
-        Case::BeforeOrigin,
+        SendBracketCase::Ordered,
+        SendBracketCase::AfterOrigin,
+        SendBracketCase::Touching,
+        SendBracketCase::Reversed,
+        SendBracketCase::Cutoff,
+        SendBracketCase::BeforeOrigin,
     ] {
-        with_owner_start(origin, S2C, |owner, control, remote| {
-            let deadline: Instant = control.expiry;
-            let (mono, mono_after, refusal): (Instant, Instant, Option<Failure>) = match case {
-                Case::Ordered => (origin, open, None),
-                Case::AfterOrigin => (
-                    origin
-                        .checked_add(Duration::from_nanos(1))
-                        .ok_or(Failure::Control)?,
-                    open,
-                    None,
-                ),
-                Case::BeforeOrigin => (
-                    origin
-                        .checked_sub(Duration::from_nanos(1))
-                        .ok_or(Failure::Control)?,
-                    open,
-                    Some(Failure::Datagram(DatagramError::Capture)),
-                ),
-                Case::Touching => (open, open, None),
-                Case::Reversed => (
-                    deadline,
-                    open,
-                    Some(Failure::Datagram(DatagramError::Capture)),
-                ),
-                Case::Cutoff => (
-                    deadline
-                        .checked_sub(Duration::from_nanos(1))
-                        .ok_or(Failure::Deadline)?,
-                    deadline,
-                    Some(Failure::Deadline),
-                ),
-            };
-            let before: SoftwareClock = SoftwareClock {
-                mono,
-                utc: UNIX_EPOCH,
-                mono_after,
-            };
-            let mut selected: Script = Script::new(
-                ScriptSend::Full,
-                vec![ScriptRead::Packet(fixtures::HEALTHY, remote)],
-            );
-            selected.send_before = Some(before);
-            let mut backend: Backend = backend(remote, selected);
-            let original: Status = owner.status();
-            let result: Result<OperationCompletion<'_>, Failure> =
-                runtime()?.block_on(operation(owner, control, entropy, &mut backend));
-            let script: &Script = script(&backend)?;
-            let status: Status = owner.status();
-
-            assert_eq!(control.expiry, deadline);
-            assert_eq!(status.used, 1);
-            if let Some(expected) = refusal {
-                assert_eq!(
-                    (script.send_calls, script.receive_calls),
-                    (0, 0),
-                    "a refused pre-send capture must never enter the synchronous adapter"
+        let config: Config = Config::new("127.0.0.1:4460".into(), "Time.Example".into())?;
+        with_fixed_publication(
+            &config,
+            origin,
+            S2C,
+            &[(0x11, 12)],
+            |owner, control, remote| {
+                let deadline: Instant = control.expiry;
+                let (mono, mono_after, refusal): (Instant, Instant, Option<Failure>) =
+                    send_bracket_expectation(case, origin, open, deadline)?;
+                let before: SoftwareClock = SoftwareClock {
+                    mono,
+                    utc: UNIX_EPOCH,
+                    mono_after,
+                };
+                let mut selected: Script = Script::new(
+                    ScriptSend::Full,
+                    vec![ScriptRead::Packet(fixtures::HEALTHY, remote)],
                 );
-                assert_eq!(result.err(), Some(expected));
-                assert!(backend.send.is_none());
-                assert!(owner.last_receipt().is_none());
-                assert_eq!(status.phase, RequestPhase::Invoked);
-                assert_eq!(status.available, 0);
-                assert_eq!(status.frames, original.frames);
-                assert_eq!(status.bytes, original.bytes);
-            } else {
-                let completion: OperationCompletion<'_> = result?;
-                assert_eq!((script.send_calls, script.receive_calls), (1, 1));
-                let receipt: Receipt = completion.history.receipt;
-                assert_eq!(receipt.fields().header().origin_timestamp().bits(), WIRE);
-                assert_eq!(completion.history.send_before.monotonic(), mono);
-                assert_eq!(completion.history.send_before.monotonic_after(), mono_after);
-                assert_eq!(completion.history.send_before.utc(), UNIX_EPOCH);
-            }
-            Ok(())
-        })?;
+                selected.archive_read = Some(origin);
+                selected.send_before = Some(before);
+                let mut backend: Backend = backend(remote, selected);
+                let original: Status = owner.status();
+                let result: Result<OperationCompletion<'_>, Failure> =
+                    runtime()?.block_on(operation(owner, control, entropy, &mut backend));
+                let script: &Script = script(&backend)?;
+                let status: Status = owner.status();
+
+                assert_eq!(control.expiry, deadline);
+                assert_eq!(status.used, 1);
+                if let Some(expected) = refusal {
+                    assert_eq!(
+                        (script.send_calls, script.receive_calls),
+                        (0, 0),
+                        "a refused pre-send capture must never enter the synchronous adapter"
+                    );
+                    assert_eq!(result.err(), Some(expected));
+                    assert!(backend.send.is_none());
+                    assert!(owner.last_receipt().is_none());
+                    assert_eq!(status.phase, RequestPhase::Invoked);
+                    assert_eq!(status.available, 0);
+                    assert_eq!(status.frames, original.frames);
+                    assert_eq!(status.bytes, original.bytes);
+                } else {
+                    let completion: OperationCompletion<'_> = result?;
+                    assert_eq!((script.send_calls, script.receive_calls), (1, 1));
+                    let receipt: Receipt = completion.history.receipt;
+                    assert_eq!(receipt.fields().header().origin_timestamp().bits(), WIRE);
+                    assert_eq!(completion.history.send_before.monotonic(), mono);
+                    assert_eq!(completion.history.send_before.monotonic_after(), mono_after);
+                    assert_eq!(completion.history.send_before.utc(), UNIX_EPOCH);
+                }
+                Ok(())
+            },
+        )?;
     }
     Ok(())
 }
@@ -1595,7 +1639,7 @@ fn managed_protected_send_uses_the_exact_shared_floor() -> Result<(), Failure> {
                 .authorize_protected_ke(&expected)
                 .map_err(Failure::SourcePolicy)?,
         );
-        with_config_owner(
+        with_fixed_publication(
             &config,
             start,
             S2C,
@@ -1605,6 +1649,7 @@ fn managed_protected_send_uses_the_exact_shared_floor() -> Result<(), Failure> {
                     ScriptSend::Full,
                     vec![ScriptRead::Packet(fixtures::HEALTHY, negotiated)],
                 );
+                selected.archive_read = Some(start);
                 selected.send_before = Some(SoftwareClock {
                     mono,
                     mono_after,
@@ -2160,7 +2205,7 @@ fn check_managed_attempt(
     let prior_endpoint_floor: Instant = earlier.checked_add(doubled).ok_or(Failure::Deadline)?;
     let (config, source, _authority): (Config, SourceHandle, SourcePolicyAuthority) =
         managed_attempt_config(earlier, interval, doubled)?;
-    with_config_owner(
+    with_fixed_publication(
         &config,
         earlier,
         S2C,
@@ -2176,6 +2221,7 @@ fn check_managed_attempt(
                 send,
                 vec![ScriptRead::Packet(fixtures::HEALTHY, negotiated)],
             );
+            selected.archive_read = Some(earlier);
             selected.send_before = Some(SoftwareClock {
                 mono: observation,
                 mono_after: observation,
@@ -2909,6 +2955,7 @@ fn first_managed_exchange<'a>(
             .collect();
         reads.push(ScriptRead::Packet(fixtures::HEALTHY, remote));
         let mut script: Script = Script::new(ScriptSend::Full, reads);
+        script.archive_read = Some(control.origin);
         script.send_before = Some(SoftwareClock {
             mono: due,
             mono_after: due,
@@ -2935,7 +2982,7 @@ fn with_managed_successor(
         .ok_or(Failure::Deadline)?;
     let (config, source, mut authority): (Config, crate::SourceHandle, SourcePolicyAuthority) =
         managed_attempt_config(start, Duration::from_millis(4), Duration::from_millis(8))?;
-    with_config_owner(
+    with_fixed_publication(
         &config,
         start,
         S2C,
@@ -3334,12 +3381,18 @@ fn assert_first_commit(
 
 /// Supply the original successor response and one scripted pre-send bracket.
 /// Delay write readiness until the tail so the real send return cannot predate it.
-fn successor_with_send_clock(peer: SocketAddr, start: Instant, tail: Instant) -> Backend {
+fn successor_with_send_clock(
+    peer: SocketAddr,
+    archive: Instant,
+    start: Instant,
+    tail: Instant,
+) -> Backend {
     let mut script: Script = Script::new(
         ScriptSend::Full,
         vec![ScriptRead::Packet(fixtures::SUCCESSOR_OLD_S2C, peer)],
     );
     script.ready.push_back(ScriptReady::After(tail));
+    script.archive_read = Some(archive);
     script.send_before = Some(SoftwareClock {
         mono: start,
         mono_after: tail,
@@ -3348,7 +3401,33 @@ fn successor_with_send_clock(peer: SocketAddr, start: Instant, tail: Instant) ->
     backend(peer, script)
 }
 
-/// Compare the next leading capture with the actual first commit, holding
+/// Choose the exact tick relative to commit without reading another clock.
+/// # Errors
+/// Reject overflow when moving one nanosecond before or after commit.
+fn commit_neighbor(boundary: Instant, edge: std::cmp::Ordering) -> Result<Instant, Failure> {
+    let tick: Duration = Duration::from_nanos(1);
+    match edge {
+        std::cmp::Ordering::Less => boundary.checked_sub(tick),
+        std::cmp::Ordering::Equal => Some(boundary),
+        std::cmp::Ordering::Greater => boundary.checked_add(tick),
+    }
+    .ok_or(Failure::Deadline)
+}
+
+/// Wait for one distinct tick after acceptance so the commit guard is discriminating.
+/// # Errors
+/// Fail on overflow or runtime setup before committing anything.
+fn after_acceptance(accepted: Instant) -> Result<Instant, Failure> {
+    let earliest: Instant = accepted
+        .checked_add(Duration::from_nanos(1))
+        .ok_or(Failure::Deadline)?;
+    runtime()?.block_on(async {
+        tokio::time::sleep_until(tokio::time::Instant::from_std(earliest)).await;
+    });
+    Ok(earliest)
+}
+
+/// Compare the next archive and leading capture with the actual first commit, holding
 /// the trailing reading fixed and both policy floors already due.
 /// # Errors
 /// Preserve setup, checked timestamp arithmetic or unexpected exchange failure.
@@ -3362,8 +3441,14 @@ fn managed_successor_send_starts_at_or_after_first_commit() -> Result<(), Failur
     use super::ProtectedDatagramWork;
     use crate::{SourceHandle, SourcePolicySnapshot};
 
-    let tick: Duration = Duration::from_nanos(1);
-    for edge in [Equal, Greater, Less] {
+    for (archive_edge, leading_edge) in [
+        (Equal, Equal),
+        (Equal, Greater),
+        (Equal, Less),
+        (Greater, Greater),
+        (Greater, Equal),
+        (Less, Greater),
+    ] {
         let origin: Instant = Instant::now()
             .checked_sub(Duration::from_millis(20))
             .ok_or(Failure::Deadline)?;
@@ -3375,6 +3460,7 @@ fn managed_successor_send_starts_at_or_after_first_commit() -> Result<(), Failur
             .ok_or(Failure::Control)?;
         let work: Arc<ProtectedDatagramWork> = Arc::new(ProtectedDatagramWork::new(definition));
         let mut control: Control = Control::new(origin)?;
+        control.publication_read = Some(origin);
         control.datagram_work = Some(Arc::clone(&work));
         with_config_control(
             &config,
@@ -3387,23 +3473,15 @@ fn managed_successor_send_starts_at_or_after_first_commit() -> Result<(), Failur
                 let receipt: Receipt = first.history().receipt;
                 // Separate acceptance from commit even when both could share
                 // a host tick. A guard using only acceptance must miss the fault.
-                let earliest: Instant = receipt
-                    .accepted_at()
-                    .checked_add(tick)
-                    .ok_or(Failure::Deadline)?;
-                runtime()?.block_on(async {
-                    tokio::time::sleep_until(tokio::time::Instant::from_std(earliest)).await;
-                });
+                let earliest: Instant = after_acceptance(receipt.accepted_at())?;
                 let committed: super::CommittedFirstProtected<'_> =
                     first.commit_first_for_successor(owner)?;
                 let boundary: Instant = committed.observation().2;
                 assert!(earliest <= boundary);
-                let tail: Instant = boundary.checked_add(tick).ok_or(Failure::Deadline)?;
-                let start: Instant = match edge {
-                    Less => boundary.checked_sub(tick).ok_or(Failure::Deadline)?,
-                    Equal => boundary,
-                    Greater => tail,
-                };
+                let tail: Instant = commit_neighbor(boundary, Greater)?;
+                let archive: Instant = commit_neighbor(boundary, archive_edge)?;
+                let start: Instant = commit_neighbor(boundary, leading_edge)?;
+                assert!(receipt.accepted_at() <= archive);
                 assert!(receipt.accepted_at() <= start);
                 assert_eq!(work.snapshot(), (1, 1, 61));
                 let prior: Status = owner.status();
@@ -3415,9 +3493,11 @@ fn managed_successor_send_starts_at_or_after_first_commit() -> Result<(), Failur
                         owner,
                         control,
                         successor_entropy,
-                        |peer: SocketAddr| Ok(successor_with_send_clock(peer, start, tail)),
+                        |peer: SocketAddr| {
+                            Ok(successor_with_send_clock(peer, archive, start, tail))
+                        },
                     );
-                if edge == Less {
+                if archive_edge == Less || start < archive {
                     assert_eq!(work.snapshot(), (1, 1, 60));
                     assert_eq!(
                         result.err(),
@@ -3427,10 +3507,14 @@ fn managed_successor_send_starts_at_or_after_first_commit() -> Result<(), Failur
                     assert_eq!(
                         owner.status(),
                         Status {
-                            phase: RequestPhase::Invoked,
+                            phase: if archive_edge == Less {
+                                RequestPhase::Prepared
+                            } else {
+                                RequestPhase::Invoked
+                            },
                             attempts: 30,
                             available: 0,
-                            used: 2,
+                            used: if archive_edge == Less { 1 } else { 2 },
                             uids: 2,
                             ..prior
                         }
@@ -4500,7 +4584,7 @@ fn check_protected_rate_send_floor(
         .checked_sub(Duration::from_nanos(1))
         .ok_or(Failure::Deadline)?;
     for (at, should_send) in [(early, false), (floor, true)] {
-        with_config_owner(
+        with_fixed_publication(
             config,
             start,
             S2C,
@@ -4514,6 +4598,7 @@ fn check_protected_rate_send_floor(
                     vec![ScriptRead::Packet(fixtures::HEALTHY, remote)],
                 );
                 selected.ready.push_back(ScriptReady::After(floor));
+                selected.archive_read = Some(start);
                 selected.send_before = Some(SoftwareClock {
                     mono: at,
                     mono_after: at,
@@ -4605,7 +4690,7 @@ fn managed_retired_rate_preserves_independent_intervals_and_exact_next_send() ->
             .ok_or(Failure::Deadline)?;
         let (config, source, authority): (Config, SourceHandle, SourcePolicyAuthority) =
             managed_attempt_config(start, Duration::from_millis(4), Duration::from_millis(10))?;
-        with_config_owner(
+        with_fixed_publication(
             &config,
             start,
             S2C,
@@ -5865,20 +5950,16 @@ fn capture_order_has_inclusive_equal_and_adjacent_neighbors() -> Result<(), Fail
     Ok(())
 }
 
-/// Hold the first send bracket and both policy floors fixed. Vary only the
-/// end of the original full handshake across the leading clock read.
+/// Hold the first send bracket and both policy floors fixed. Move TLS completion,
+/// publication and archive together across the leading read. When all three are
+/// late, expect the TLS refusal even though the leading read also precedes archive.
 /// # Errors
 /// Preserve fixture setup, time conversion or healthy exchange refusal.
 /// # Panics
 /// Fail on a premature send, a refunded archive or any missing lawful exchange.
 #[test]
 fn managed_first_send_must_start_after_or_at_full_authentication() -> Result<(), Failure> {
-    use super::ProtectedDatagramWork;
-    use crate::{SourceHandle, SourcePolicySnapshot};
-
     let tick: Duration = Duration::from_nanos(1);
-    let interval: Duration = Duration::from_millis(4);
-    let doubled: Duration = Duration::from_millis(8);
     let tail: Instant = Instant::now();
     let leading: Instant = tail
         .checked_sub(Duration::from_millis(1))
@@ -5892,86 +5973,192 @@ fn managed_first_send_must_start_after_or_at_full_authentication() -> Result<(),
         (leading, true),
         (leading.checked_add(tick).ok_or(Failure::Deadline)?, false),
     ] {
-        let (config, source, _authority): (Config, SourceHandle, SourcePolicyAuthority) =
-            managed_attempt_config(origin, interval, doubled)?;
-        let definition: SourceConfigurationSnapshot = source
-            .configuration_snapshot()
-            .map_err(Failure::SourcePolicy)?
-            .ok_or(Failure::Control)?;
-        let work: Arc<ProtectedDatagramWork> = Arc::new(ProtectedDatagramWork::new(definition));
-        let mut control: Control = Control::new(origin)?;
-        control.datagram_work = Some(Arc::clone(&work));
-        let authentication: FullAuthenticationBracket = FullAuthenticationBracket::within(
-            started,
-            completed,
-            origin,
-            control.handshake_deadline,
-        )
-        .ok_or(Failure::Control)?;
-        with_config_control_profile(
-            &config,
-            &control,
-            StrictProfile::component_with_authentication_bracket(authentication),
-            S2C,
-            &[(0x11, 12)],
-            |owner, control, remote| {
-                let prior: SourcePolicySnapshot = source
-                    .policy_snapshot(remote)
-                    .map_err(Failure::SourcePolicy)?;
-                let mut selected: Script = Script::new(
-                    ScriptSend::Full,
-                    vec![ScriptRead::Packet(fixtures::HEALTHY, remote)],
-                );
-                selected.send_before = Some(SoftwareClock {
-                    mono: leading,
-                    mono_after: tail,
-                    utc: UNIX_EPOCH,
-                });
-                let mut sender: Backend = backend(remote, selected);
-                let result: Result<OperationCompletion<'_>, Failure> =
-                    runtime()?.block_on(operation(owner, control, entropy, &mut sender));
-                let after: SourcePolicySnapshot = source
-                    .policy_snapshot(remote)
-                    .map_err(Failure::SourcePolicy)?;
-                let observed: &Script = script(&sender)?;
-                assert_eq!(observed.send_calls, usize::from(permitted));
-                assert_eq!(observed.receive_calls, usize::from(permitted));
-                assert_eq!(sender.send.is_some(), permitted);
-                let status: Status = owner.status();
-                assert_eq!(
-                    (status.attempts, status.uids, status.used, status.available),
-                    (31, 1, 1, 0)
-                );
-                assert_eq!(owner.cookie_population()?, (0, 0));
-                if permitted {
-                    let completion: OperationCompletion<'_> = result?;
-                    assert_eq!(completion.history.send_before.monotonic(), leading);
-                    assert_eq!(completion.history.send_before.monotonic_after(), tail);
-                    assert_eq!(completion.history.receipt.serial(), 1);
-                    assert!(owner.last_receipt() == Some(completion.history.receipt));
-                    assert_eq!(work.snapshot(), (1, 1, 61));
-                    assert_eq!(status.phase, RequestPhase::Idle);
-                    assert_eq!(
-                        (status.frames, status.bytes),
-                        (31, 131_072 - fixtures::HEALTHY.len())
-                    );
-                    assert_eq!(after.source().floor(), tail.checked_add(interval));
-                    assert_eq!(after.endpoint().floor(), tail.checked_add(doubled));
-                    assert_eq!(after.source().revision(), prior.source().revision() + 1);
-                    assert_eq!(after.endpoint().revision(), prior.endpoint().revision() + 1);
-                } else {
-                    assert_eq!(result.err(), Some(Failure::TlsProfile));
-                    assert_eq!(status.phase, RequestPhase::Invoked);
-                    assert_eq!((status.frames, status.bytes), (32, 131_072));
-                    assert!(owner.last_receipt().is_none());
-                    assert_eq!(work.snapshot(), (0, 0, 63));
-                    assert_policy_wait_kept_records(&prior, &after);
-                }
-                Ok(())
-            },
+        let expected: FirstSend = if permitted {
+            FirstSend::Admitted
+        } else {
+            FirstSend::AuthenticationRefused
+        };
+        check_first_send(
+            [
+                origin, started, completed, completed, completed, leading, tail,
+            ],
+            expected,
         )?;
     }
     Ok(())
+}
+
+/// Fix publication two nanoseconds after TLS completion and keep the trailing
+/// capture fixed. Vary archive time around publication and the leading capture
+/// around archive time, with every leading capture after TLS completion.
+/// # Errors
+/// Propagate fixture setup, time arithmetic and healthy exchange failures.
+/// # Panics
+/// Reject premature submission, lost custody or a missing lawful receipt.
+#[test]
+fn managed_archive_and_send_follow_original_publication() -> Result<(), Failure> {
+    let tail: Instant = Instant::now();
+    let origin: Instant = tail
+        .checked_sub(Duration::from_millis(20))
+        .ok_or(Failure::Deadline)?;
+    let base: Instant = tail
+        .checked_sub(Duration::from_millis(1))
+        .ok_or(Failure::Deadline)?;
+    let at = |ns: u64| {
+        base.checked_add(Duration::from_nanos(ns))
+            .ok_or(Failure::Deadline)
+    };
+    for (archive, leading, expected) in [
+        (2, 2, FirstSend::Admitted),
+        (3, 4, FirstSend::Admitted),
+        (3, 3, FirstSend::Admitted),
+        (1, 4, FirstSend::ArchiveRefused),
+        (4, 3, FirstSend::CaptureRefused),
+    ] {
+        check_first_send(
+            [
+                origin,
+                origin,
+                base,
+                at(2)?,
+                at(archive)?,
+                at(leading)?,
+                tail,
+            ],
+            expected,
+        )?;
+    }
+    Ok(())
+}
+
+/// Independent effect oracle for the first protected submission.
+#[derive(Clone, Copy)]
+enum FirstSend {
+    /// Successful first send and authenticated receive.
+    Admitted,
+    /// The leading capture precedes TLS completion.
+    AuthenticationRefused,
+    /// The archive precedes publication.
+    ArchiveRefused,
+    /// The leading capture precedes an already recorded archive.
+    CaptureRefused,
+}
+
+/// Run the real guarded adapter with seven readings that may share a timestamp.
+/// # Errors
+/// Propagate setup or healthy operation failures.
+/// # Panics
+/// Require the chosen receipt or refusal and exact work, phase and policy effects.
+fn check_first_send(
+    [
+        origin,
+        started,
+        completed,
+        publication,
+        archive,
+        leading,
+        tail,
+    ]: [Instant; 7],
+    expected: FirstSend,
+) -> Result<(), Failure> {
+    use super::ProtectedDatagramWork;
+    use crate::{SourceHandle, SourcePolicySnapshot};
+
+    let interval: Duration = Duration::from_millis(4);
+    let doubled: Duration = Duration::from_millis(8);
+    let capture: Failure = Failure::Datagram(DatagramError::Capture);
+    let (expected_phase, refusal): (RequestPhase, Option<Failure>) = match expected {
+        FirstSend::Admitted => (RequestPhase::Idle, None),
+        FirstSend::AuthenticationRefused => (RequestPhase::Invoked, Some(Failure::TlsProfile)),
+        FirstSend::ArchiveRefused => (RequestPhase::Prepared, Some(capture)),
+        FirstSend::CaptureRefused => (RequestPhase::Invoked, Some(capture)),
+    };
+    let permitted: bool = refusal.is_none();
+    let (config, source, _authority): (Config, SourceHandle, SourcePolicyAuthority) =
+        managed_attempt_config(origin, interval, doubled)?;
+    let definition: SourceConfigurationSnapshot = source
+        .configuration_snapshot()
+        .map_err(Failure::SourcePolicy)?
+        .ok_or(Failure::Control)?;
+    let work: Arc<ProtectedDatagramWork> = Arc::new(ProtectedDatagramWork::new(definition));
+    let mut control: Control = Control::new(origin)?;
+    control.publication_read = Some(publication);
+    control.datagram_work = Some(Arc::clone(&work));
+    let authentication: FullAuthenticationBracket =
+        FullAuthenticationBracket::within(started, completed, origin, control.handshake_deadline)
+            .ok_or(Failure::Control)?;
+    with_config_control_profile(
+        &config,
+        &control,
+        StrictProfile::component_with_authentication_bracket(authentication),
+        S2C,
+        &[(0x11, 12)],
+        |owner, control, remote| {
+            let prior: SourcePolicySnapshot = source
+                .policy_snapshot(remote)
+                .map_err(Failure::SourcePolicy)?;
+            let mut selected: Script = Script::new(
+                ScriptSend::Full,
+                vec![ScriptRead::Packet(fixtures::HEALTHY, remote)],
+            );
+            selected.archive_read = Some(archive);
+            selected.send_before = Some(SoftwareClock {
+                mono: leading,
+                mono_after: tail,
+                utc: UNIX_EPOCH,
+            });
+            let mut sender: Backend = backend(remote, selected);
+            let result: Result<OperationCompletion<'_>, Failure> =
+                runtime()?.block_on(operation(owner, control, entropy, &mut sender));
+            let after: SourcePolicySnapshot = source
+                .policy_snapshot(remote)
+                .map_err(Failure::SourcePolicy)?;
+            let observed: &Script = script(&sender)?;
+            assert_eq!(observed.send_calls, usize::from(permitted));
+            assert_eq!(observed.receive_calls, usize::from(permitted));
+            assert_eq!(sender.send.is_some(), permitted);
+            let status: Status = owner.status();
+            assert_eq!(
+                (status.attempts, status.uids, status.used, status.available),
+                (
+                    31,
+                    1,
+                    usize::from(expected_phase != RequestPhase::Prepared),
+                    0
+                )
+            );
+            assert_eq!(owner.cookie_population()?, (0, 0));
+            assert!(matches!(
+                *control.guard()?.phase,
+                crate::nts_ke_experiment::Phase::Published
+            ));
+            if permitted {
+                let completion: OperationCompletion<'_> = result?;
+                assert_eq!(completion.history.send_before.monotonic(), leading);
+                assert_eq!(completion.history.send_before.monotonic_after(), tail);
+                assert_eq!(completion.history.receipt.serial(), 1);
+                assert!(owner.last_receipt() == Some(completion.history.receipt));
+                assert_eq!(work.snapshot(), (1, 1, 61));
+                assert_eq!(status.phase, RequestPhase::Idle);
+                assert_eq!(
+                    (status.frames, status.bytes),
+                    (31, 131_072 - fixtures::HEALTHY.len())
+                );
+                assert_eq!(after.source().floor(), tail.checked_add(interval));
+                assert_eq!(after.endpoint().floor(), tail.checked_add(doubled));
+                assert_eq!(after.source().revision(), prior.source().revision() + 1);
+                assert_eq!(after.endpoint().revision(), prior.endpoint().revision() + 1);
+            } else {
+                assert_eq!(result.err(), refusal);
+                assert_eq!(status.phase, expected_phase);
+                assert_eq!((status.frames, status.bytes), (32, 131_072));
+                assert!(owner.last_receipt().is_none());
+                assert_eq!(work.snapshot(), (0, 0, 63));
+                assert_policy_wait_kept_records(&prior, &after);
+            }
+            Ok(())
+        },
+    )
 }
 
 /// Verify what the adapter delivered and return the first observed read, if any.
@@ -6056,6 +6243,7 @@ fn managed_send_return_and_first_read_require_ordered_observations() -> Result<(
             .ok_or(Failure::Control)?;
         let work: Arc<ProtectedDatagramWork> = Arc::new(ProtectedDatagramWork::new(definition));
         let mut control: Control = Control::new(origin)?;
+        control.publication_read = Some(origin);
         control.datagram_work = Some(Arc::clone(&work));
         with_config_control(
             &config,
@@ -6070,6 +6258,7 @@ fn managed_send_return_and_first_read_require_ordered_observations() -> Result<(
                     ScriptSend::Full,
                     vec![ScriptRead::Packet(fixtures::HEALTHY, remote)],
                 );
+                selected.archive_read = Some(origin);
                 selected.send_before = Some(SoftwareClock {
                     mono: base,
                     mono_after: sent,

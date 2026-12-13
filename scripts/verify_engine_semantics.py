@@ -50,7 +50,7 @@ CHALLENGES = {
     "timestamp": Challenge(
         "datagram.rs", "send_before.software().monotonic_after(),", "send_before.software().monotonic(),",
         "datagram::tests::managed_send_return_and_first_read_require_ordered_observations",
-        "datagram/tests.rs:5993:5", "assertion `left == right` failed: return start "),
+        "datagram/tests.rs:6180:5", "assertion `left == right` failed: return start "),
     "generation": Challenge(
         "power_target.rs", "state.epoch = self.epoch.checked_add(1);", "state.epoch = Some(self.epoch);",
         "power_target::tests::retirement_fences_old_preparation_and_stop_scope",

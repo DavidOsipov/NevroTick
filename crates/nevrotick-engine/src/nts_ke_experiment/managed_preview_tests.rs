@@ -912,10 +912,13 @@ fn component_provider(claim: ProcessClaim<'_>) -> Result<ProviderScope<'_>, Fail
 fn component_operation<'scope>(
     config: &'scope Config,
     provider: &'scope ProviderScope<'scope>,
-    control: Control,
+    mut control: Control,
     mut producer: PreviewProducer,
     observed: &SyncSender<Work>,
 ) -> Operation {
+    if matches!(producer.scenario, Scenario::ProtectedPlacementAfterCommit) {
+        control.publication_read = Some(control.origin);
+    }
     let mut invocation: Invocation<'scope> =
         Invocation::one_shot(config, provider, control).map_err(Failed::from)?;
     let before: Snapshot = invocation.snapshot();

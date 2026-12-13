@@ -26,8 +26,10 @@ distinguish withdrawal before an offer from withdrawal with bytes in flight.
 The [Windows transfer test](windows11-integration.md#original-split-reply-through-windows-io-retirement--13-december-2026)
 linked before the first guest refused setup. A [fresh service build and
 offline Windows run](windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026)
-then passed the healthy reply and all four withdrawal cases. The fixture
-used one elevated account. Intended service identities and continuous
+then passed the healthy reply and all four withdrawal cases on one
+elevated account. The [original cutoff control](windows11-integration.md#original-session-cutoff-before-reply-io--13-december-2026)
+passed portable checks and needs a fresh Windows run.
+Intended service identities and continuous
 withdrawal through Core publication remain open.
 The [midpoint controls](engine-transport-pilot.md#common-midpoint-and-rate-controls--13-december-2026)
 check the Engine's time labels and the corresponding Core rate estimates.
@@ -48,7 +50,9 @@ stages the full numerical decision before pruning or replacement.
 The receiver still owns revalidation at publication.
 The [loopback handoff](engine-transport-pilot.md#controlled-loopback-quality-through-a-conditioned-fit--13-december-2026)
 checked both statistics using the three actual conditional Engine
-observations in a private numerical test. No history entry was made.
+observations in a private numerical test. The later
+[controlled append](engine-transport-pilot.md#c30-controlled-third-append-and-aud19--13-december-2026)
+exercised publication, refusal and retry on an isolated history.
 The [permanent Engine check](engine-transport-pilot.md#direct-quality-results-on-each-original-loopback-observation--13-december-2026)
 reconstructs the returned phase, age and relative midpoint for all
 three completions. Both Engine profiles require that integration test.
@@ -73,7 +77,8 @@ The [managed protected publication check](engine-transport-pilot.md#require-tls-
 refuses a clock reading before TLS completion while the endpoint
 is still unpublished. The [paired timing observer](engine-transport-pilot.md#p2-receiving-prerequisites-after-protected-publication--13-december-2026)
 also checks the original TLS bounds at both sends and across jobs.
-The sender archive checkpoint remains incomplete. The
+The [sender archive checkpoint](engine-transport-pilot.md#c31-ordered-sender-and-joined-regressions--13-december-2026)
+passed the local chronology and directed controls. The
 [ordinary compiler checks](engine-transport-pilot.md#current-engine-and-time-domain-compiler-admission--13-december-2026)
 exercised the calendar boundary through an external Rust caller.
 Renew service evidence before cross-linking.
@@ -139,10 +144,11 @@ Physical qualification and dependent production mapping/history admission remain
 **Selected coarse recovery — 29 November 2026:**
 [OD-02 §4.7](../docs/nevrotick-owner-decisions.md#47-brokered-roughtime-coarse-recovery--29-november-2026)
 and [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026)
-route qualified Roughtime → existing broker coarse correction → ordinary strict
-NTS → refinement through the current owners. NTS failure retains justified aged
-approximate time with precision pending. The isolated whole-interval verifier
-is a separate alternative; current source priority and native holds remain.
+assign CHECK-9 and AC-09 across three phases. P2 validates the bounded
+Roughtime proposal. P4 qualifies the Broker correction and lost acknowledgement.
+P7 verifies fresh strict NTS and refinement or, during a continued outage,
+justified approximate time with aged uncertainty and precision pending.
+Keep the isolated whole-interval verifier separate and retain existing holds.
 
 **Post-V1 routing — 29 November 2026:** [OD-16 §20.4](../docs/nevrotick-owner-decisions.md#204-nts-pool-srv-first--29-november-2026)
 places [NTS-SRV-0/NTS-SRV-C01](engine-transport-pilot.md#post-v1-nts-pool-discovery--nts-srv-0)
@@ -189,15 +195,21 @@ routes remaining native/critical-text evidence and broader production contracts.
 Live trust, installation and full UP-UI acceptance remain open under P5/W11;
 fixture completion does not change the product dependency order below.
 
-**Current dependency order — reconciled 28 November 2026:** [development §7](../docs/plans/development-plan.md#resume-in-dependency-order--23-november-2026)
-routes the implemented consume-once receiving handoff to its
-[current qualification continuation](engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026),
-separately from blocked physical qualification. Independent basis readback and
-verification source/storage integration precede current candidate-specific graph,
-roster and complete capture; historical registrations and receipts retain their
-original candidates. The first positive production Engine-to-Core
-history admission still needs its qualified mapping, date/scale and quality inputs. The
-[seven-owner Core union](s1.3-source-selection-readiness.md#complete-the-current-seven-owner-phasestep-union--23-november-2026)
+**Current dependency order — 13 December 2026.** Follow
+[development §7](../docs/plans/development-plan.md#current-v1-continuation)
+for S2.1/S2.2 with W11-W01 and S1.2/S1.4. Continue the clock revision
+and withdrawal supplier through the final Engine check at Core publication.
+The [third append](engine-transport-pilot.md#c30-controlled-third-append-and-aud19--13-december-2026)
+used complete timing evidence in a plain loopback experiment.
+Production admission still needs qualified full-span mapping, current strict
+NTS trust, date, era, scale and quality. Physical qualification remains held.
+
+The [28 November qualification record](engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026)
+is historical. Do not restart that campaign. At `d7b86979`, 33 of 60
+Engine KE inputs differed from their binding. Before preparing another
+stock19 run, check the 16 GiB floor on its execution volume. Require current
+bindings, complete rosters, reviewed inventories and a new bounded admission.
+The [seven-owner Core union](s1.3-source-selection-readiness.md#complete-the-current-seven-owner-phasestep-union--23-november-2026)
 retains its selected GNU scope. The
 [service and direct-MSIX handoff](windows11-integration.md#service-provisioning-and-direct-msix-order--23-november-2026)
 orders handle-only rights, pre-exposure admission, independent recovery and
@@ -235,7 +247,7 @@ separate five-minute default, new task sequence or hold lift follows.
 | P0 S0.2 | [W11-W05 source handoff](windows11-integration.md#4358-service-source-handoff-and-integration-prerequisites--8-november-2026), [platform parent](development-backlog.md#p0-platform-and-policy), platform/security | The [November privilege checkpoint](windows11-integration.md#portable-service-privilege-checkpoint-final-qualification--9-november-2026) closed ordinary and per-file metrics for its recorded source. The [configured-list comparison](windows11-integration.md#configured-service-privilege-observations-before-activation--13-december-2026) needs current metric evidence. The [standard-user status check](windows11-integration.md#original-standard-user-service-types-at-pre-start--13-december-2026) binds both denial rows to the original roles. Final accounts, native admission and an admitted disposable fixture still precede allowed/denied CHECK-1/27 observations. |
 | P0 S0.3 | [Platform parent](development-backlog.md#p0-platform-and-policy); IPC/security | Deferred mutual-identity experiment after token/endpoint contracts; real permitted/denied status/protected calls and fake endpoints establish CHECK-2 subset. |
 | P0 S0.4 | [Platform parent](development-backlog.md#p0-platform-and-policy), [W11-W02](windows11-integration.md#w11-w02-reconcile-sleep-timers-and-clock-presentation); clock/platform | Deferred measured backend experiment; bounded owned guest/reference/recovery precede sign/rate/step/power/cancel CHECK-10/11/12 observations. |
-| P0 S0.5 | [Slint GUI continuation](s0.5-ui-comparison.md#active-goal--finish-the-complete-slint-gui), [handoff](slint-gui-handoff.md); UI/accessibility + dependency/licence | OD-13 selects Slint. The v0.4 fixture GUI, original GUI GPL3 grant and branch portable/capture/source-control evidence are delivered; merged-candidate, backend/native, critical-text approval and hardening work remain open. Full CHECK-22 feasibility retains D1/D3 triggers; historical Win32/toolkit results do not transfer. |
+| P0 S0.5 | [Slint GUI continuation](s0.5-ui-comparison.md#active-goal--finish-the-complete-slint-gui), [handoff](slint-gui-handoff.md); UI/accessibility + dependency/licence | OD-13 selects Slint. The v0.4 fixture GUI, original GUI GPL3 grant and branch portable/capture/source-control evidence are delivered; merged-candidate, backend/native, critical-text approval and hardening work remain open. Apply CHECK-21/22 for resource and accessibility feasibility at the existing D1/D3 triggers. Historical Win32/toolkit results do not transfer. |
 | P0 S0.6 | [W11-W05](windows11-integration.md#w11-w05-observe-effective-scm-maintenance-and-process-policy), [W11-W10](windows11-integration.md#w11-w10-re-enter-conditional-mechanisms-only-for-a-concrete-need); packaging/platform/security | Existing owner for selected complete MSIX laboratory mechanics; provisioning/recovery and admitted guest gates precede CHECK-5/13/23 subset. No duplicate package task. |
 | P0 S0.7 | [Platform parent](development-backlog.md#p0-platform-and-policy); architecture/policy/security | Deferred finite decision freeze after relevant evidence; explicit decisions or dependent blockers, including native-work and supported-environment limits. |
 | P1 S1.1a–b | [Header](s1.1-header.md), [framing](s1.1-framing.md); protocol | Existing inert `ntp-wire` tasks; candidate-specific framing/admission evidence, not acquisition/authentication/sample authority. |
@@ -246,9 +258,9 @@ separate five-minute default, new task sequence or hold lift follows.
 | P1 S1.5 | [Core completion / verifier maintenance](development-backlog.md#p1-core-completion); tooling/dependency/QA | Cross-cutting verification and eventual phase closure; existing actual gates remain mandatory. Deferred maintenance is not a new implementation prerequisite. |
 | P2 S2.1–S2.4 | [Acquisition parent](development-backlog.md#p2-acquisition), [observation-to-Core contract](engine-transport-pilot.md#next-source-checkpoint-observation-to-core-admission); engine/protocol/security | Earlier bridge, numerical, session, formatter and laboratory handoff children retain their scoped exits. The [12 November source checkpoint](engine-transport-pilot.md#materialized-cutoff-control-gnu-checkpoint--12-november-2026) owns EP2–EP4 association/protected-datagram, receipt/history custody and bounded same-invocation recovery. Signed [13 November checkpoint](engine-transport-pilot.md#complete-current-inventory-and-data-only-adoption--13-november-2026) `5dd75df` records actual worker join, sealed history and historical 607/E9 accounting. The [Rust 1.100 receiver continuation](engine-transport-pilot.md#receiver-qualification-continuation--13-november-2026) passes 410 ordinary/410 optimized tests, 34 ownership/privacy controls and 69 doctests; synthetic forwarding faults receive no generated-mutation credit. That dated conditional receiver supplied `None`. Future KE metric campaigns require complete fresh source/helper, roster and reviewed-inventory admission before 90% coverage/95% mutation qualification; campaigns stay closed until admission. The probe stays one-shot/never-send by default. The [time-assurance task](time-assurance-integration.md) owns V1 Roughtime bootstrap and RGT-C01 at P2/P7. Its controlled wire/verifier, traversal/interval/date, conflict/withdrawal and retry components are implemented with recorded development checks; production integration, current-candidate per-file metrics, provider interoperability and native Windows qualification remain open under the [current reconciliation](time-assurance-integration.md#2-current-evidence-and-reconciliation). The later [rebuilt authenticated timing pair](engine-transport-pilot.md#replay-the-rebuilt-authenticated-timing-pair) completes its bounded offline Windows laboratory scope with original application captures and no eligible measurement. Independent reference/mapping, production date/scale/quality and Core history, remaining critical-owner and native per-role gates remain open. Reuse existing owners without inheriting production qualification or lifting holds. |
 | P3 S3.1–S3.4 | [Service-boundary parent](development-backlog.md#p3-service-boundary), [source handoff](windows11-integration.md#4358-service-source-handoff-and-integration-prerequisites--8-november-2026); platform/IPC/security/Core | S3.1 integration preparation reuses the implemented service foundation; product/native adoption remains gated. Authenticated handlers → the [first S3.3 broker-ledger proof](development-backlog.md#s33-broker-ledger-proof--29-november-2026) → simulated-backend integration retain their prerequisites. W11/ST-W assignments apply; optional storage retains its separate pause. |
-| P4 S4.1–S4.5 | [Clock parent](development-backlog.md#p4-clock-integration); clock/platform/security/QA | Deferred measured backend/accounting → finite policy → power generations → ownership/recovery → soak; relevant P0/P3 evidence and bounded native admission precede effects. |
+| P4 S4.1–S4.5 | [Clock parent](development-backlog.md#p4-clock-integration); clock/platform/security/QA | Deferred measured backend/accounting → finite policy → power generations → ownership/recovery → soak; relevant P0/P3 evidence and bounded native admission precede effects. Include CHECK-9/10 brokered coarse correction and lost acknowledgement, CHECK-15 state protection and AC-20 resource evidence. |
 | P5 S5.1–S5.4 | [Production-UI parent](development-backlog.md#p5-production-ui); UI/accessibility/platform | Deferred Slint status → settings/helper → diagnostics/tray → accessibility/resources, consuming the admitted adapter and its exact feature graph. Restore D2 before live status/commands and D1/D3 at their preview/qualification triggers. |
-| P6 S6.1–S6.4 | [Existing Windows package owner](windows11-integration.md); W11-W10 with W11-W05/release/security | Selected complete hardened MSIX remains in this task: mitigations, lifecycle, one-product behavior, then direct-distribution provenance. CHECK-20/SBOM covers the full payload, including non-Cargo files; source/local mechanics and final signed/distributed/native exits differ. Signing resolution is deferred under OD-05 §7.9. |
+| P6 S6.1–S6.4 | [Existing Windows package owner](windows11-integration.md); W11-W10 with W11-W05/release/security | W11-W10 owns the complete hardened MSIX, mitigations, lifecycle, one-product behavior and direct-distribution provenance. CHECK-20/26 require the complete SBOM, build graph, licence and shipped inventory, including non-Cargo files. Keep source, local, signed, distributed and installed evidence separate. Signing resolution is deferred under OD-05 §7.9. |
 | P7 | [Final-qualification parent](development-backlog.md#p7-final-qualification); independent QA/release, David approves release | Deferred exact integrated candidate after applicable phase evidence; reconcile CHECK-1–27, applicable AC-01–26 and V1 RGT-C01, installed bytes, unresolved blockers and actual release-profile trust. AC-21/22 preserve OD-11's direct-path/proxy split; AC-23–26 cover the adopted updater. |
 
 The [clock-limit preparation card](windows11-integration.md#431-clock-correction-limits-preparation--5-november-2026)

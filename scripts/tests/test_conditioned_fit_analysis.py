@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("conditioned_fit_controls", ROOT / "scripts/verify-core-analysis.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
-FIT_CASES = frozenset({"exact_fit_control", "conditioned_fit::arithmetic::tests::validator_control"})
+FIT_CASES = frozenset({"conditioned_fit::exact_fit_control", "conditioned_fit::arithmetic::tests::validator_control"})
 FIT_DOCS = (("crates/time-core/src/conditioned_fit.rs", "conditioned_fit::ConditionedFit", False, 1),
             ("crates/time-core/src/conditioned_fit.rs", "conditioned_fit::ConditionedFit", True, 1))
 
@@ -25,6 +25,59 @@ def native_log(names):
             + "".join("test " + name + " ... ok\n" for name in names)
             + "test result: ok. " + str(len(names))
             + " passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n")
+
+
+class GroupedConditionedControls(unittest.TestCase):
+    """Exercise real current policy inventories without charging synthetic execution as qualification."""
+
+    def test_full_rosters_reject_simultaneous_name_substitution(self):
+        cases = (
+            (MODULE._conditioned_fit_role(), (
+                "conditioned_fit::conditioned_append_evicts_auxiliary_before_current",
+                "conditioned_fit::conditioned_append_preserves_late_failure",
+                "conditioned_fit::conditioned_append_preserves_terminal_error",
+                "conditioned_fit::history::tests::commit_overwrites_only_discarded_slots",
+                "conditioned_fit::tests::conditioned_history_follows_pruning",
+                "conditioned_fit::arithmetic::tests::directed_roots_preserve_zero_and_positive_endpoints")),
+            (MODULE._conditioned_window_role(), (
+                "conditioned_window::tests::conditioned_history_checks_raw_bounds",
+                "conditioned_window::frozen_exact_and_ieee_conditioning_facts",
+                "window_variance::whole_window_quality_uses_precision_and_squared_scale")),
+        )
+        for role, required in cases:
+            self.assertEqual(role.test_layout, "grouped")
+            policy = json.loads((ROOT / role.scope.policy).read_bytes())
+            good = MODULE._conditioned_test_inventories(policy, role)
+            self.assertEqual(len(good["coverage"]), 721)
+            self.assertEqual(len(good["baseline"]), 866)
+            for name in required:
+                self.assertIn(name, MODULE._conditioned_required_test_names(role))
+                for replacement in (name.split("::", 1)[1], "foreign::" + name.split("::")[-1]):
+                    with self.subTest(name=name, replacement=replacement):
+                        bad = copy.deepcopy(policy)
+                        for names in bad["test_inventories"].values():
+                            names[names.index(name)] = replacement
+                            names.sort()
+                        raw = native_log(bad["test_inventories"]["coverage"])
+                        with self.assertRaises(MODULE.Incomplete):
+                            MODULE._conditioned_test_execution(raw, bad, role, doctests=False)
+
+    def test_history_doctests_and_terminal_errors_cannot_disappear(self):
+        role = MODULE._conditioned_fit_role()
+        policy = json.loads((ROOT / role.scope.policy).read_bytes())
+        names = policy["test_inventories"]["baseline"]
+        history = [name for name in names if name.startswith("crates/time-core/src/conditioned_fit/history.rs - ")]
+        self.assertEqual(len(history), 5)
+        self.assertEqual(sum(name.endswith(" - compile fail") for name in history), 4)
+        raw = native_log(names)
+        MODULE._conditioned_test_execution(raw, policy, role, doctests=True)
+        with self.assertRaises(MODULE.Incomplete):
+            MODULE._conditioned_test_execution(raw + "error: unexpected failure\n", policy, role, doctests=True)
+        for name in history:
+            with self.subTest(name=name), self.assertRaises(MODULE.Incomplete):
+                bad = copy.deepcopy(policy)
+                bad["test_inventories"]["baseline"].remove(name)
+                MODULE._conditioned_test_inventories(bad, role)
 
 
 class ConditionedFitAnalysisTests(unittest.TestCase):
@@ -52,8 +105,9 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
         role = MODULE._conditioned_fit_role()
         self.assertEqual(role.scope.select("all"), {
             "conditioned_fit": "crates/time-core/src/conditioned_fit.rs",
-            "conditioned_arithmetic": "crates/time-core/src/conditioned_fit/arithmetic.rs"})
-        self.assertEqual(role.coverage_tests, ("conditioned_fit",))
+            "conditioned_arithmetic": "crates/time-core/src/conditioned_fit/arithmetic.rs",
+            "conditioned_history": "crates/time-core/src/conditioned_fit/history.rs"})
+        self.assertEqual(role.coverage_tests, ("integration",))
         self.assertNotEqual(role.scope.policy, MODULE.CONDITIONED_WINDOW_SCOPE.policy)
         self.assertEqual(set(MODULE.CONDITIONED_WINDOW_SCOPE.select("all")),
                          {"conditioned_window", "window_variance"})
@@ -85,12 +139,13 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
              self.assertRaises(MODULE.Incomplete):
             MODULE._conditioned_window_role()
 
-    def test_mutant_bindings_require_both_new_owners_and_combined_cap(self):
+    def test_mutant_bindings_require_all_three_owners_and_combined_cap(self):
         healthy = self.policy()
         role = MODULE._conditioned_fit_role()
         self.assertEqual(set(MODULE._conditioned_inventory_bindings(healthy, role, required=True)),
                          set(MODULE.CONDITIONED_FIT_SUBJECTS))
-        for bindings in ({}, {"conditioned_fit": {"count": 1, "sha256": "b" * 64}},
+        for bindings in ({}, {k: v for k, v in healthy["mutation_inventories"].items()
+                              if k != "conditioned_history"}, {"conditioned_fit": {"count": 1, "sha256": "b" * 64}},
                          {name: {"count": 1, "sha256": "b" * 64}
                           for name in MODULE.CONDITIONED_WINDOW_SUBJECTS},
                          {name: {"count": 300, "sha256": "b" * 64}
@@ -130,7 +185,7 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
                         MODULE._conditioned_baseline(work, policy, subject, role)
 
     def test_each_owner_coverage_and_finalization_failure_prevent_pass(self):
-        for failure in (None, "conditioned_fit", "conditioned_arithmetic", "finish"):
+        for failure in (None, "conditioned_fit", "conditioned_arithmetic", "conditioned_history", "finish"):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temporary:
                 work = Path(temporary)
                 role, policy, report, events = MODULE._conditioned_fit_role(), self.policy(), {}, []
@@ -143,7 +198,7 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
                         return native_log(policy["test_inventories"]["baseline"])
                     self.assertEqual(label, "coverage")
                     self.assertEqual([command[i + 1] for i, value in enumerate(command) if value == "--test"],
-                                     ["conditioned_fit"])
+                                     ["integration"])
                     (work / "coverage.json").write_text(json.dumps({"data": [{"files": [
                         {"filename": "/work/source/" + filename,
                          "summary": {"lines": {"count": 10, "covered": 8 if owner == failure else 9}}}
@@ -348,7 +403,7 @@ class CoreH02PreparationTests(unittest.TestCase):
                 "--tool-admission-profile", "stable-core", "--output-dir", "/owned/output"]), 0)
             current.assert_called_once()
             previous.assert_not_called()
-        self.assertEqual(MODULE._conditioned_fit_role().coverage_tests, ("conditioned_fit",))
+        self.assertEqual(MODULE._conditioned_fit_role().coverage_tests, ("integration",))
         self.assertEqual(set(MODULE._core_h02_role().scope.select("all")), {"principal", "combination_lifecycle"})
 
     def test_h02_closed_role_refuses_policy_relaxation_and_direct_campaigns(self):

@@ -4149,7 +4149,7 @@ durability, and production and native protection retain their own checks.
 **DATA-19 / Q-S04, host-only fixture schema 1.5.** This implementation stage
 applied `evolve-data-contracts`, `qa-contract-tests`, `qa-fault-recovery` and
 the shared testing contract to the existing task and acceptance owner. The
-[schema candidate](../tools/statistics-q0/schema-candidate.md#q-s04-exact-skipped-sequence-prefix)
+[schema candidate](../tools/statistics-q0/schema-candidate.md#q-s04-exact-skipped-sequence-prefix-and-loss-only-commit)
 now admits one explicit, exact skipped-sequence prefix in a genuine terminal
 batch. For example, after frontier 4, recorded loss 5–6 precedes actual facts
 7–8. The batch receipt and frontier cover 5–8; the quality bucket covers 7–8;

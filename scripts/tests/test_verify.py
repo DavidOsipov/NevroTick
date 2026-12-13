@@ -18,6 +18,11 @@ import unittest
 from unittest.mock import MagicMock, patch
 import xml.etree.ElementTree as ET
 
+if __package__:
+    from . import test_engine_ke_dependency_profile as engine_fixtures
+else:
+    import test_engine_ke_dependency_profile as engine_fixtures
+
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("product_verify", ROOT / "scripts/verify.py")
 VERIFY = importlib.util.module_from_spec(SPEC)
@@ -57,20 +62,26 @@ CORE_HISTORY_CROSSED: str = "conditioned_fit::conditioned_history_rejects_crosse
 CORE_APPEND_REPLACEMENT: str = "conditioned_fit::conditioned_append_replaces_full_population"
 CORE_APPEND_FAILURE: str = "conditioned_fit::conditioned_append_preserves_late_failure"
 CORE_APPEND_PRUNING: str = "conditioned_fit::conditioned_append_prunes_after_commit"
+CORE_APPEND_EVICTION: str = "conditioned_fit::conditioned_append_evicts_auxiliary_before_current"
 CORE_APPEND_CROSSED: str = "conditioned_fit::conditioned_append_refuses_crossed_inputs"
 CORE_FIT_OBSERVERS: tuple[str, ...] = (
     CORE_MIDPOINT, CORE_PEER_DISTANCE, CORE_SCALE_SUFFIX, CORE_SCALE_ZERO_LOSS,
     CORE_ERROR_GEOMETRY, CORE_ERROR_REFUSAL, CORE_RUNS_SIGNS, CORE_RUNS_WINDOW,
     CORE_SELECTION_FIRST_PASS, CORE_SELECTION_MINIMUM, CORE_SELECTION_FAILURE,
     CORE_HISTORY_ROWS, CORE_HISTORY_WINDOW, CORE_HISTORY_CROSSED,
-    CORE_APPEND_REPLACEMENT, CORE_APPEND_FAILURE, CORE_APPEND_PRUNING, CORE_APPEND_CROSSED,
+    CORE_APPEND_REPLACEMENT, CORE_APPEND_FAILURE, CORE_APPEND_PRUNING, CORE_APPEND_EVICTION, CORE_APPEND_CROSSED,
 )
-# The regression discriminator, automatic history and eighteen fit observers.
-CORE_REQUIRED_COUNT: int = 20
+# The regression discriminator, automatic history and nineteen fit observers.
+CORE_REQUIRED_COUNT: int = 21
 CORE_FIT_JUNIT: str = "".join(f'<testcase name="{case}"/>' for case in CORE_FIT_OBSERVERS)
 ENGINE_MIDPOINT: str = "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"
 ENGINE_PEER_DISTANCE: str = "quality::tests::conditional_peer_distance_preserves_exchange"
 ENGINE_SERIES_QUALITY: str = "actual_series_quality_retains_signed_intervals_source_and_original_age"
+ENGINE_REBIND_JUNIT: str = (
+    '<testsuite name="nevrotick-engine::series">'
+    + "".join(f'<testcase name="{case}"/>' for case in engine_fixtures.EngineKeExecutionAccountingControls.REBIND_CASES)
+    + '</testsuite>'
+)
 # Independent fixture identities: no production helper supplies these expectations.
 SELECTED_VERSIONS = {
     "castaway": "0.2.4", "cfg-if": "1.0.5", "compact_str": "0.9.1", "garde": "0.23.0",
@@ -573,11 +584,7 @@ class CompileResourceControls(unittest.TestCase):
     @staticmethod
     def ep1_required_cases() -> set[tuple[str, str]]:
         """Reuse the independent optimized roster without exposing another TestCase to discovery."""
-        if __package__:
-            from .test_engine_ke_dependency_profile import EngineKeExecutionAccountingControls
-        else:
-            from test_engine_ke_dependency_profile import EngineKeExecutionAccountingControls
-        return EngineKeExecutionAccountingControls.expected_cases(optimized=True)
+        return engine_fixtures.EngineKeExecutionAccountingControls.expected_cases(optimized=True)
 
     def exercise_ep1(self, report, launches, *, compile_elapsed=175, compile_exit=0,
                      changed_runtime=False, produce_archive=True, stale_path=None,
@@ -3263,6 +3270,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         '<testsuite name="nevrotick-engine::quality">'
         f'<testcase name="{ENGINE_SERIES_QUALITY}"/>'
         '</testsuite>'
+        + ENGINE_REBIND_JUNIT
     )
 
     def setUp(self):
@@ -3420,11 +3428,12 @@ class ExecutionAccountingTests(unittest.TestCase):
             self._check_core_replacement(substitutes)
 
     def test_core_conditioned_append_cannot_be_replaced_in_both_rosters(self) -> None:
-        """Reject matching discovery and execution substitutions for each append case and all four."""
+        """Reject matching discovery and execution substitutions for each append case and all five."""
         substitutes: dict[str, str] = {
             CORE_APPEND_REPLACEMENT: "conditioned_fit::one_legal_subnormal_precision_has_a_healthy_line",
             CORE_APPEND_FAILURE: "conditioned_fit::conditioned_standard_errors_require_positive_geometry_margin",
             CORE_APPEND_PRUNING: "conditioned_fit::conditioned_residual_scale_encloses_rounded_and_exact_trajectories",
+            CORE_APPEND_EVICTION: "conditioned_fit::maximum_population_exact_dyadic_line",
             CORE_APPEND_CROSSED: "conditioned_fit::conditioned_standard_errors_enclose_lost_curvature",
         }
         for case, neighbor in substitutes.items():
@@ -3590,12 +3599,13 @@ class ExecutionAccountingTests(unittest.TestCase):
                     ET.SubElement(unit, 'testcase', name=name)
                 quality: ET.Element = ET.SubElement(report, 'testsuite', name='nevrotick-engine::quality')
                 ET.SubElement(quality, 'testcase', name=ENGINE_SERIES_QUALITY)
+                report.append(ET.fromstring(ENGINE_REBIND_JUNIT))
                 selected = unit if suite == 'nevrotick-engine' else ET.SubElement(report, 'testsuite', name=suite)
                 ET.SubElement(selected, 'testcase', name=case)
                 _write_nextest_fixture(self.junit, report)
                 if suite == 'nevrotick-engine' and case == queued:
                     result = VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)
-                    self.assertEqual(result["executed"], 6)
+                    self.assertEqual(result["executed"], 13)
                     self.assertIn(("nevrotick-engine::quality", ENGINE_SERIES_QUALITY), result["executed_cases"])
                 else:
                     with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
@@ -3729,7 +3739,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
                               '</testsuite></testsuites>')
         self.assertEqual(VERIFY.validate_test_result("optimized-tests:nevrotick-engine", "", self.work)
-                         ["executed"], 7)
+                         ["executed"], 14)
         _write_nextest_fixture(self.junit, '<testsuites>' + self.ENGINE_COMMON_SUITES +
                               '<testsuite name="nevrotick-engine::runtime_boundary">'
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
@@ -3756,7 +3766,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
             with self.subTest(lane=lane):
                 result = VERIFY.validate_test_result(lane, "", self.work)
-                self.assertEqual(result["executed"], 8)
+                self.assertEqual(result["executed"], 15)
                 self.assertIn("future_additional_cli_case", result["test_names"])
 
     def test_engine_processing_name_does_not_override_failed_or_wrong_owner_junit(self):

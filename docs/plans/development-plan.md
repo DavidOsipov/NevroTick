@@ -98,20 +98,23 @@ records what remains and how each guarantee closes. Completed helpers and green
 tooling do not complete their parent algorithm; this amendment schedules no
 pre-V1 formal work and changes no current product acceptance gate.
 
-**Immediate priority:** follow [section 7's dependency order](#resume-in-dependency-order--23-november-2026).
+**Immediate priority.** Follow the [current V1 continuation](#current-v1-continuation)
+for the clock revision and withdrawal supplier through the receiver’s last
+check at Core publication. Use the [dependency order](#resume-in-dependency-order--23-november-2026)
+for prerequisites and independent work. The dates on historical instructions
+identify their candidates. They do not schedule another run.
+
 The [rebuilt authenticated timing pair](../../tasks/engine-transport-pilot.md#replay-the-rebuilt-authenticated-timing-pair)
 completed its exact offline Windows laboratory scope. Physical-reference
 qualification is **HELD/BLOCKED**: no admitted reference/evidence route is
 identified. Ordinary resumption does not restart equipment questions, procurement
 or a general hardware survey. The
 [consume-once handoff for original joined protected receipts](../../tasks/engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
-is implemented and has selected development checks. Its
-[current qualification continuation](../../tasks/engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026)
-now retains the [complete stock19 checkpoint](../../tasks/engine-transport-pilot.md#complete-current-stock19-capture--29-november-2026)
-on `d1981b3`: independent basis/graph/roster readback and bounded WSL service
-execution with actual resource retirement. Continue with current per-file
-receiving qualification and re-admit changed dependent inputs. Earlier
-registration, combined captures and metric receipts retain their original candidates.
+passed its source checkpoint. Continue from the
+[conditioned history handoff](../../tasks/engine-transport-pilot.md#exclusive-conditioned-history-append--13-december-2026).
+The [November stock19 run](../../tasks/engine-transport-pilot.md#complete-current-stock19-capture--29-november-2026)
+on `d1981b3` remains historical. Renew affected source, tool, graph,
+roster and resource admission before any new per-file campaign.
 Qualified mapping/withdrawal, date, era, scale and uncertainty remain prerequisites
 for positive production Engine-to-Core history admission. The seven-owner Core union and earlier KE
 Preview, configuration and worker-custody receipts retain their original
@@ -174,8 +177,8 @@ that workstream's experiment pause or select its product default.
 | UI | `main` → `slint_host` → checked fixture/presentation/native-input owners → v0.4 Slint views. The original GUI is GPL-3.0-only; Core/engine retains GPL-2.0-only. Win32 is retained historical source. | Follow the [GUI handoff](../../tasks/slint-gui-handoff.md) and [S0.5 active goal](../../tasks/s0.5-ui-comparison.md#active-goal--finish-the-complete-slint-gui). Keep backend effects unavailable until their actual owners/contracts; reconcile the combined candidate before reusing branch receipts. One Slint product UI, no automatic Win32 fallback. |
 | UI evidence | [S0.5](../../tasks/s0.5-ui-comparison.md) retains historical GUI42/43/44 and separate final-head/merge hosted results in the [GUI handoff](../../tasks/slint-gui-handoff.md#hosted-merge-reconciliation--6-november-2026). [UI-M0](../../tasks/ui-m0.md) retains exact Win32 history and its incomplete native-memory instrumentation. | Reconcile actual receipt inputs before reuse; private cloud raw evidence is absent locally. At the recorded hosted readback, portable/security/secret-scan passes coexisted with failed PR aggregate CodeQL/GitGuardian and open external dispositions; this audit does not refresh those external statuses. Native/backend/text approval, GUI coverage/mutation and package qualification remain open. The old Win32 instrumentation gap does not qualify or block independent Slint source work. |
 | Production software | Header/framing, checked arithmetic, fixture exchange, pure regression/history/selection and achieved-baseline feedback exist, alongside bounded Engine acquisition and the default-off NTS association/protected-datagram/recovery prototype. Production sample admission, acquisition, broker, SCM services, production IPC and the complete MSIX remain incomplete. | Follow exact-candidate task receipts; create only what an authorized slice needs. |
-| Dependencies | The workspace combines the Slint GUI GPL3 graph and minimal Engine Tokio/getrandom graph, plus the default-off `ke-association-prototype` TLS/provider/AEAD feature graph admitted for the bounded experiment. Exchange and Core keep reviewed local edges; production provider adoption and service integration remain gated. | Preserve both owners' exact feature/grant/source constraints and the compatible compiler repair; qualify the combined graph/configuration separately. Branch receipts and the [engine checkpoint](../../tasks/engine-transport-pilot.md#current-acquisition-evidence--1-november-2026) apply only to their recorded inputs. |
-| Protected optional storage | [NV-STORAGE-PLAN-001 revision 1.3](windows-protected-storage.md) and its pinned upstream inventory exist; exact construction/provider/account/profile freeze and native qualification remain open. | Prepare the bounded design handoff in section 8.4. Root protection does not qualify live-secret isolation, NTS restoration or mandatory broker-state continuity. |
+| Dependencies | The workspace combines the Slint GUI GPL3 graph and minimal Engine Tokio/getrandom graph, plus the default-off `ke-association-prototype` TLS/provider/AEAD feature graph admitted for the bounded experiment. The separate default-off [Roughtime profile](../../crates/nevrotick-engine/Cargo.toml) uses `roughtime-verification`. The Roughtime and combined profiles in the product verifier admit dependency checks only. Exchange and Core keep reviewed local edges; production provider adoption and service integration remain gated. | Preserve both owners' exact feature/grant/source constraints and the compatible compiler repair; qualify the combined graph/configuration separately. Branch receipts and the [engine checkpoint](../../tasks/engine-transport-pilot.md#current-acquisition-evidence--1-november-2026) apply only to their recorded inputs. |
+| Protected optional storage | [NV-STORAGE-PLAN-001 revision 1.5](windows-protected-storage.md) includes the V1 selective restoration amendment; exact construction/provider/account/profile freeze and native qualification remain open. | Prepare the bounded design handoff in section 8.4. Root protection does not qualify live-secret isolation, NTS restoration or mandatory broker-state continuity. |
 | Windows 11 integration research | [Completed Microsoft-source investigation](windows11-integration.md) and [bounded agent assignments](../../tasks/windows11-integration.md) refine existing platform, DNS, lifecycle and resource owners. | Source-only follow-up is ready when its slice is assigned; documentation establishes no implemented mechanism, native support or installed-package result. Current task ordering and the native-experiment pause remain. |
 
 Keep one evidence chain: this plan records phase readiness and links to concrete
@@ -912,7 +915,8 @@ compatible neighboring graph passes (CHECK-20/26). Real final-account token and
 SCM observations establish CHECK-1/27 subsets. One real status and one protected
 IPC operation exercise allowed/denied callers and fake endpoints (CHECK-2).
 Clock experiments establish measured limits (CHECK-10/11/12). UI feasibility
-uses CHECK-22; laboratory package uses CHECK-5/13/23. Review CHECK-4 applicability
+uses CHECK-21 for resource fit and CHECK-22 for accessibility.
+The laboratory package uses CHECK-5/13/23. Review CHECK-4 applicability
 and current OPEN decisions without claiming compliance.
 
 For S0.5, the owner has selected Slint under OD-13 and the v0.4 fixture GUI is
@@ -996,8 +1000,11 @@ prepares fresh, normally verified KE → complete current association → protec
 UDP → the same admitted numerical consumer. It assigns concrete producer/owner
 transitions and paired useful/refused observations, reusing the protocol checklist.
 Freeze the exact provider/transport and ordinary Windows profile, finite budgets/
-lifetimes and local zero-replacement-cookie disposition before dependent runtime
-work. Intermediate authentication success does not close the numerical bridge,
+lifetimes before dependent runtime work. Apply the
+[accepted zero-cookie rule](../nevrotick-owner-decisions.md#62-s22-zero-replacement-cookies).
+Refuse the response without publishing an observation or cookies.
+Keep a healthy request pending only under its original deadline and
+[remaining receive-work budget](../nevrotick-owner-decisions.md#63-mandatory-cookie-policy-acceptance--11-november-2026). Intermediate authentication success does not close the numerical bridge,
 full S2.2 or P2. A declared ordinary-validation lab path has narrower evidence
 than final service/store qualification; P3/P6 retain those installed-product checks.
 
@@ -1078,14 +1085,17 @@ not production NTS replay qualification; retain OPEN-5/6's unresolved bounds.
 | RFC 8915 and cipher preference | Close the linked checklist with actual entry-point cases for KE errors/warnings/closure, exporter/nonce/AD, cookies, trailing fields, NTS KoD/NAK and retry reset. Observe AES-GCM offer order and negotiated suites; qualify provider acceleration/fallback without raising the CPU floor or admitting a new graph. | CHECK-6/9/17/26 |
 | NTS packets | Independent exporter/AEAD known-answer and peer tests cover direction, UID, origin, replay, corrupt tag and wrong key. Fresh request UID has at least 32 CSPRNG octets; use the required AES-SIV-CMAC-256 profile through an admitted maintained library, not new cryptographic primitives. | CHECK-6/20/26 |
 | Atomic association state | Commit cookie/key/time changes only after the complete protected response validates. Invalid responses leave healthy state intact. Correlated NAK permits bounded re-establishment only; uncorrelated storms create no downgrade or unbounded work. | CHECK-6/17/27 |
-| Optional association restoration — S2.3/S2.4 | After construction/provider and existing NTS/OPEN-8 gates, accept the exact committed, independently authenticated envelope only after bounded decoding and current source/trust/algorithm/policy/age checks. A compatible restart succeeds beside unavailable, stale, substituted and well-formed unauthorized records. Restore no pending exchange or old request identity. Cache loss preserves TLS checks, trusted floors and NTS-only policy; it creates no clock authority. | [Section 8.4](#84-protected-optional-storage-design-and-qualification); ST-T02/05/08/09/18; CHECK-6/8/9/15/17/25/26/27 |
+| [V1 selective association restoration](../nevrotick-owner-decisions.md#681-protected-selective-restoration--2-december-2026) — S2.3/S2.4 | Support is required. A usable cache may be absent. After construction/provider and existing NTS/OPEN-8 gates, accept the exact committed, independently authenticated envelope only after bounded decoding and current source/trust/algorithm/policy/age checks. A compatible restart succeeds beside unavailable, stale, substituted and well-formed unauthorized records. Restore no pending exchange or old request identity. Cache loss preserves TLS checks, trusted floors and NTS-only policy; it creates no clock authority. | [Section 8.4](#84-protected-optional-storage-design-and-qualification); ST-T02/05/08/09/18; CHECK-6/8/9/15/17/25/26/27 |
 | Endpoint policy | Revalidate actual destination at initial connection, reconnect and DNS/delegation change. Authenticated delegation cannot reach unapproved local/private/other destinations; explicitly approved LAN sources still work. | THR-21, CHECK-6/8/9 |
-| Trust and recovery | Cached NTS then strict KE precede any qualified provisional-time path. Test service-account roots/distrust, expired/future/revoked/unknown/offline certificates and extreme-date conversions. Plain hints never change global time or become authenticated votes; two-helper failure never silently becomes one-helper mode. | CHECK-8/9, AC-02/04/09/10 |
+| Trust and recovery | Cached NTS then strict KE precede any qualified provisional-time path. Test service-account roots/distrust, expired/future/revoked/unknown/offline certificates and extreme-date conversions. Plain hints never change global time or become authenticated votes; two-helper failure never silently becomes one-helper mode. | CHECK-8/9, AC-02/04/10 and proposal portion of AC-09 |
 | Runtime ownership | Stalled DNS/certificate/KE work does not block lifecycle/control. Cancelling the awaiter retains native-job capacity until actual completion; old-generation results have no state effect. No replacement pools/retry threads evade saturation. | CHECK-27 |
 | Useful interoperability | Real normal NTS acquisition succeeds against at least two independent implementations where practical, with a controlled bad peer beside healthy peers. An unavailable second implementation remains an explicit evidence gap. | P2 exit, CHECK-6/9 |
 
 Normal NTS communication is a separately reportable milestone while exceptional
-recovery remains open. Full P2 exit requires CHECK-6/8/9/17, NTS CHECK-26 and engine
+recovery remains open. P2 covers the bounded proposal and refusal cases of
+[CHECK-9 and AC-09](../../tasks/time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026).
+The native correction belongs to P4 and the integrated outcome to P7.
+Full P2 exit requires its portions of CHECK-6/8/9/17, NTS CHECK-26 and engine
 CHECK-27, plus the applicable timing, admission and diagnostic checks in the
 table. No global clock writes are needed. Keep plain NTP explicitly selected
 and labelled unauthenticated; no mixed votes or silent fallback from NTS failure.
@@ -1197,8 +1207,12 @@ automatic/exceptional correction envelopes and one-use approval rules before
 enabling them. OD-02's approximately 100-year
 authenticated-recovery target is not an unlimited step policy. “12 hours” is not
 an approved plain-NTP constant. Test valid neighbors and forbidden effects for
-CHECK-5/10/11/12/13, applicable CHECK-3/25/27 and AC-08/11/12/13/14/19. P4
-performance/lifetime evidence includes the applicable CHECK-21 measurements.
+CHECK-5/10/11/12/13/15, applicable CHECK-3/25/27 and AC-08/11/12/13/14/19.
+Measure resource use and lifetime under CHECK-21 and AC-20. For the P4
+portion of [CHECK-9 and AC-09](../../tasks/time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026),
+observe one qualified coarse Broker correction under current ownership
+and durable reservation. On a lost acknowledgement or restart, reconcile
+the effect, preserve spent authority and prevent a repeated step.
 
 ### P5 — truthful, accessible production UI
 
@@ -1211,14 +1225,16 @@ owns fixture/receiver/text work; [W11 §4.40](../../tasks/windows11-integration.
 owns the trust/time and Windows recovery joins. D2 precedes live checking/status
 and commands; fixture source does not enable networking or privileged Apply.
 The [HTML updater checkpoint](../../tasks/slint-gui-handoff.md#html-updater-prototype--25-november-2026)
-records delivered offline presentation with browser review still open; the
-Rust/Slint fixture and production UP-UI acceptance remain separate pending work.
+records the offline presentation. Browser review remains open. Reuse the
+[implemented Check/Yes/Later simulation](../../tasks/slint-gui-handoff.md#implement-the-one-consent-about-simulation--26-november-2026).
+Live UP-UI acceptance remains open.
 
 The [28 November About outcome continuation](../../tasks/slint-gui-handoff.md#continue-the-about-check-outcomes--28-november-2026)
 advances the independent fixture child of UP-UI-09 / AC-26. Its code separates
-no eligible update from unavailable and externally managed checks; current
-compiler/callback execution, native observations and live P5 remain open under
-the task's recorded prerequisites.
+no eligible update from unavailable and externally managed checks. The
+later hosted UI tests and doctests passed on `ef446b9f`. That observation
+does not renew the exhausted local run. Verify the current candidate and
+obtain native observations before accepting the corresponding P5 behavior.
 
 **Default toolkit — 5 November 2026:** [OD-13](../nevrotick-owner-decisions.md#17-od-13--slint-as-the-default-ui-toolkit)
 selects Rust/Slint and incorporates the accepted local fixture migration and
@@ -1410,7 +1426,7 @@ publication. Planned commands, a PR or catalog merge supply no native pass.
 Keep OS/CPU admission and package/recovery gates even when YAML cannot express
 them. Current Core order and execution holds remain.
 
-P6 exit: CHECK-13/16/18/20/23, applicable CHECK-5/15/26/27 and AC-15/20, with
+P6 requires CHECK-13/16/18/20/23/26, applicable CHECK-5/15/27 and AC-15/20, with
 profile-specific signing/lifecycle evidence on supported clean Windows machines
 and the applicable [operational evidence](../release-policy.md#9-qualification-matrix-and-remaining-decisions)
 under existing CHECK-17/18/23/24/26 owners.
@@ -1430,8 +1446,11 @@ packaged/installed bytes. Reconcile all applicable CHECK-1–CHECK-27 and
 AC-01–AC-26, phase receipts, changed contracts and open findings. AC-23–26 cover
 the adopted updater's consent, independent admission, lifecycle and truthful
 presentation under W11 §4.40; every case remains planned until actually observed.
-For AC-21/22,
-retain the [OD-11 scope split](../windows-time-features.md#8-acceptance-scenarios-and-evidence):
+For CHECK-9 and AC-09, follow the P4 effect through fresh strict NTS
+and normal refinement. During continued outage require justified
+approximate time, aged uncertainty and precision pending. Exclude automatic
+rollback, another coarse step and any restart budget reset.
+For AC-21/22, retain the [OD-11 scope split](../windows-time-features.md#8-acceptance-scenarios-and-evidence):
 direct-family/interface, path-history and shared Apply/reconciliation cases apply
 to first delivery; proxy-specific cases retain their later SOCKS owners and
 activation criteria. Reuse earlier
@@ -1492,7 +1511,7 @@ explicit residual populations.
 
 ### Current V1 continuation
 
-**13 December 2026, base `ad9b29b` and local development receipts.** Use this routing with the
+**13 December 2026, signed source `d7b86979` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 The dated results below retain their original candidate and environment.
@@ -1564,10 +1583,12 @@ chronology cases in both discovery and execution.
 The [paired timing observer](../../tasks/engine-transport-pilot.md#p2-receiving-prerequisites-after-protected-publication--13-december-2026)
 checks both original TLS intervals against their own leading sends
 and checks the second job's start against the previous join. Retain
-the native handoff check. The separate sender change ordering
-publication, archive and pre-send failed its development checkpoint.
-Keep it out of the verified candidate until the fixture documentation
-and directed assertion location pass their gates on a new admission.
+the native handoff check. The [sender checkpoint](../../tasks/engine-transport-pilot.md#c31-ordered-sender-and-joined-regressions--13-december-2026)
+now preserves the publication time through archival and the archive
+time through the leading send capture. An early archive leaves the
+prepared request occupied. A later capture refusal keeps the request
+archived and submits nothing. Retain the original costs on either path.
+Both EP1 profiles require the first and successor chronology cases.
 The [Broker wake checks](../../tasks/windows11-integration.md#broker-clock-admission-on-a-failed-scm-wake--12-december-2026)
 close the local mailbox on a failed control signal and carry the original
 failure to connection admission and the terminal decision. Exercise the
@@ -1677,9 +1698,21 @@ The [coefficient standard errors](../../tasks/engine-transport-pilot.md#coeffici
 now use the weight sum, weighted center and centered time sum from that
 fit. A refusal leaves the scale and the fit available. Keep the fixture
 uncertainty path separate. The historical N2a campaign predates these
-APIs. Reconcile the grouped tests, compiler controls and full two-file
-inventory before new metric admission. None of these diagnostics
-authorizes a history append.
+APIs. The [grouped Core checks](../../TOOLING.md#grouped-conditioned-core-checks)
+select the complete ordinary roster. Require separate line and mutation
+results for window preparation and variance, and for fit, arithmetic
+and history. Preserve the independent compiler controls. Earlier N1
+and N2a scores and equivalences stay with their original candidates.
+The [13 December check](../../tasks/engine-transport-pilot.md#c29-audit-corrections--13-december-2026)
+passed all five line gates on the earlier product. The
+[current grouped rosters](../../tasks/engine-transport-pilot.md#c31-ordered-sender-and-joined-regressions--13-december-2026)
+include the terminal rollback and storage checks. Renew affected
+coverage and enumeration on a stable candidate. Retain the earlier
+counts for planning. Review the 319 window and variance cases
+before mutation admission. The 555 fit, arithmetic and history cases
+exceed the combined 512 limit. Resolve complete, bounded execution
+before dispatch. No mutation score transfers.
+None of these diagnostics authorizes a history append.
 
 The [residual runs](../../tasks/engine-transport-pilot.md#residual-runs-on-one-original-conditioned-fit--13-december-2026)
 now compare the extended decision count against its own threshold
@@ -1695,9 +1728,16 @@ floor. The [S1.2 history owner](../../tasks/engine-transport-pilot.md#exclusive-
 now stages one original observation and its selection. The caller
 can inspect all contributors before committing the next population.
 Cancellation keeps the previous rows, precision and statistics.
-Exercise that boundary with the original Engine observations below.
-Keep the final authority check with the receiver. Include the new
-history file in critical-file and coverage accounting.
+The [controlled third append](../../tasks/engine-transport-pilot.md#c30-controlled-third-append-and-aud19--13-december-2026)
+carried the original trailing receive and processing offsets for
+three plain loopback observations. Publication succeeded at the
+oldest contributor’s modeled age limit. One nanosecond later it
+preserved the two earlier rows, precision and absence of a report.
+For production, bind each row to its original authenticated receipt
+and clock revision. Keep all contributors subject to the receiver’s
+last freshness, precision, authority and withdrawal checks through
+commit. Recheck the controlled handoff on changed inputs before
+relying on it. The earlier experiment grants no production authority.
 
 The [controlled loopback transfer](../../tasks/engine-transport-pilot.md#controlled-loopback-quality-through-a-conditioned-fit--13-december-2026)
 preserved three original midpoint coordinates, phase numerators and
@@ -1716,12 +1756,11 @@ the exact relative midpoint. Both Engine profiles require the
 integration binary and case in discovery and successful execution.
 The underlying loopback observations remain unauthenticated.
 
-Nineteen of 1,013 service inputs changed and the history owner
-added one input after the
-[offline split reply](../../tasks/windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026).
-Keep those five observations with service source `28cfd397`. Re-admit
-the source, graph and privilege checkpoint before linking a new build
-for `552fd153`. The next production crossing still requires the original
+Keep the five [offline split reply observations](../../tasks/windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026)
+with service source `28cfd397`. The [cutoff control](../../tasks/windows11-integration.md#original-session-cutoff-before-reply-io--13-december-2026)
+on `1e54cb60` takes the expected deadline at session creation.
+Recheck the graph and full source receipt before linking and running
+the new Windows trial. The next production crossing still requires the original
 clock mapping, current quality and uninterrupted authority through
 publication under the intended identities.
 
@@ -3637,7 +3676,7 @@ the continuation. No proof deferral, execution hold or acceptance gate changes.
 ### Qualification coordination and evidence reuse — 30 November 2026
 
 Apply the existing [execution-efficiency contract](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)
-to the active [Engine receiving qualification](../../tasks/engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026)
+to [current Engine and Core work](#current-v1-continuation)
 and [S1.3 Core continuation](../../tasks/s1.3-source-selection-readiness.md).
 This is an execution-order clarification within the existing ready/held work,
 not a new acceptance gate or a change to the phase order.
@@ -3699,7 +3738,7 @@ earlier “next reference” directions in dated receipts do not restart that ho
 | Order and owner | Entry and allowed parallel work | Discriminating exit |
 | --- | --- | --- |
 | **Completed lab timing pair — S2.1/W11-W01, Engine and Windows platform** | The [rebuilt native pair](../../tasks/engine-transport-pilot.md#replay-the-rebuilt-authenticated-timing-pair) binds the admitted facade, peer and controller to the same-session loader and held-file parser. The two authenticated exchanges and their trust and resource retirement passed in the offline guest. | The retained candidate establishes relative order at application capture points. The report preserves unavailable measurement and zero sample eligibility. |
-| **Implemented source child — S2.1/W11-W01 receiving handoff** | The [consume-once admission handoff for original joined protected receipts](../../tasks/engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026) passed the selected GNU/MSVC development checks. The handoff preserves original receipt custody and refuses unavailable or withdrawn mapping before report projection. Production eligibility remains unavailable. | Follow the [current qualification continuation](../../tasks/engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026): the [complete stock19 checkpoint](../../tasks/engine-transport-pilot.md#complete-current-stock19-capture--29-november-2026) passed on `d1981b3` with independent readback and actual resource retirement. The staged-index stock19 and changed-input admission passed for the `0ca3e11e` candidate; current receiving coverage passed 93/94 executable lines. The [bounded receiving mutation result](../../tasks/engine-transport-pilot.md#bounded-receiving-mutation-result--29-november-2026) caught 8/8 viable mutants from 15 pinned descriptors, closing that file's 95% gate for the recorded candidate and helper snapshot. The [current process-admission result](../../tasks/engine-transport-pilot.md#current-process-admission-per-file-result--29-november-2026) passed 41/42 lines and caught its one viable mutant from three pinned descriptors on the same source map; its constructor, atomic ordering and native provider lifetime remain open as separate checks. Earlier registration/captures remain historical; CI-EF-01's fixture repair passed selected local explicit-feature compiler/Clippy and authentication controls; the complete hosted successor passed on `5411d8c`. The [current handoff per-file result](../../tasks/engine-transport-pilot.md#current-handoff-per-file-result--29-november-2026) passed 88/92 lines and caught 11/11 viable mutants from 18 pinned descriptors on that same source map; ungenerated and native behavior remain separate. The [current request result](../../tasks/engine-transport-pilot.md#current-request-per-file-result--29-november-2026) passed 48/50 lines and caught 3/3 viable mutants from six descriptors on that same candidate. The [current preview-target result](../../tasks/engine-transport-pilot.md#current-preview-target-per-file-result--29-november-2026) independently separates 40/43 production lines from 35/35 inline test lines and passed both line and independently classified mutation gates with 11/11 viable catches from 18 descriptors; the compiler-unviable Display replacement provides no runtime-format assertion. The [current association-custody result](../../tasks/engine-transport-pilot.md#current-association-custody-per-file-result--30-november-2026) passed its conservative 148/155 production coverage accounting and caught 35/35 viable mutants from 50 descriptors. The same section retains the incomplete full 15-file coverage checkpoint: all 695 ordinary tests passed, but recovery 804/904 (88.938%) refused the 90% gate. Its source/test partition and uncovered probe/cleanup paths are independently reconciled; the [combined test-hardening checks](../../tasks/engine-transport-pilot.md#combined-test-hardening-development-entry--30-november-2026) subsequently passed selected Engine default 318 ordinary/90 doctests and KE 698 ordinary/91 doctests, with fresh independent source/evidence review. The [current clean stock19 and metric readmission](../../tasks/engine-transport-pilot.md#current-clean-stock19-and-metric-readmission--30-november-2026) passed the full 19-lane capture on `5665967`, with the same 840-input `40fcde7d` product map, independent physical readback and actual resource retirement. The public readers now bind its exact 698/91 KE and 318/90 default rosters; focused source and actual-reader controls passed. The complete configured 15-owner GNU coverage checkpoint then passed all 698 ordinary cases and all per-file 90% gates; recovery reached 824/904 (91.150442%) with its denominator unchanged. The [current GNU KE inventory and bounded admission](../../tasks/engine-transport-pilot.md#current-gnu-ke-inventory-and-bounded-mutation-admission--30-november-2026) freshly lists and reviews all 1,339 descriptors across 15 files. Focused controls admit bounded KE cohorts and refuse all 1,339 under the unchanged 512-cohort cap; source-policy campaigns remain held. The [first recovery cohort](../../tasks/engine-transport-pilot.md#recovery-mutation-attempt-stopped-incomplete--30-november-2026) exhausted its original deadline with 90 completed variants and 53 without completed outcomes; no score is awarded. Independent classification confirmed the partial outcomes. The [matching-writer control](../../tasks/engine-transport-pilot.md#matching-writer-plan-guard-regression-control--30-november-2026) passed focused compiler/Clippy, 699 ordinary cases, 91 doctests and exact-survivor sensitivity. The changed `ddddb08d` source and 699-case roster were re-admitted through physical stock19 and both public readers. The complete configured DDDD coverage checkpoint then passed all 15 per-file 90% gates; recovery retained its 904-line denominator and reached 824 covered lines. The fresh DDDD listing and independent raw readback found 1,339 descriptors across all 15 files, with no baseline or mutant execution; the unchanged production sources and descriptor bindings permit the prior function map only as a review aid. The selected request cohort has since completed under separate temporary admission, as recorded below. Other cohorts require their own guard reconciliation and admission. Do not repeat the exhausted recovery cohort unchanged. The other registered GNU mutation owners, native Windows qualification, original mapping and positive Core admission remain open. The direct placeholder-boundary and literal Display controls are integrated in that development candidate; the recorded old scores retain their original `0ca3e11e` identities and do not qualify its changed test bytes. |
+| **Implemented source child — S2.1/W11-W01 receiving handoff** | The [consume-once admission handoff for original joined protected receipts](../../tasks/engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026) passed the selected GNU/MSVC development checks. The handoff preserves original receipt custody and refuses unavailable or withdrawn mapping before report projection. Production eligibility remains unavailable. | Follow the [current V1 continuation](#current-v1-continuation). In the [historical qualification record](../../tasks/engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026), the [complete stock19 checkpoint](../../tasks/engine-transport-pilot.md#complete-current-stock19-capture--29-november-2026) passed on `d1981b3` with independent readback and actual resource retirement. The staged-index stock19 and changed-input admission passed for the `0ca3e11e` candidate. Its receiving coverage passed 93/94 executable lines. The [bounded receiving mutation result](../../tasks/engine-transport-pilot.md#bounded-receiving-mutation-result--29-november-2026) caught 8/8 viable mutants from 15 pinned descriptors, closing that file's 95% gate for the recorded candidate and helper snapshot. The [current process-admission result](../../tasks/engine-transport-pilot.md#current-process-admission-per-file-result--29-november-2026) passed 41/42 lines and caught its one viable mutant from three pinned descriptors on the same source map; its constructor, atomic ordering and native provider lifetime remain open as separate checks. Earlier registration/captures remain historical; CI-EF-01's fixture repair passed selected local explicit-feature compiler/Clippy and authentication controls; the complete hosted successor passed on `5411d8c`. The [current handoff per-file result](../../tasks/engine-transport-pilot.md#current-handoff-per-file-result--29-november-2026) passed 88/92 lines and caught 11/11 viable mutants from 18 pinned descriptors on that same source map; ungenerated and native behavior remain separate. The [current request result](../../tasks/engine-transport-pilot.md#current-request-per-file-result--29-november-2026) passed 48/50 lines and caught 3/3 viable mutants from six descriptors on that same candidate. The [current preview-target result](../../tasks/engine-transport-pilot.md#current-preview-target-per-file-result--29-november-2026) independently separates 40/43 production lines from 35/35 inline test lines and passed both line and independently classified mutation gates with 11/11 viable catches from 18 descriptors; the compiler-unviable Display replacement provides no runtime-format assertion. The [current association-custody result](../../tasks/engine-transport-pilot.md#current-association-custody-per-file-result--30-november-2026) passed its conservative 148/155 production coverage accounting and caught 35/35 viable mutants from 50 descriptors. The same section retains the incomplete full 15-file coverage checkpoint: all 695 ordinary tests passed, but recovery 804/904 (88.938%) refused the 90% gate. Its source/test partition and uncovered probe/cleanup paths are independently reconciled; the [combined test-hardening checks](../../tasks/engine-transport-pilot.md#combined-test-hardening-development-entry--30-november-2026) subsequently passed selected Engine default 318 ordinary/90 doctests and KE 698 ordinary/91 doctests, with fresh independent source/evidence review. The [current clean stock19 and metric readmission](../../tasks/engine-transport-pilot.md#current-clean-stock19-and-metric-readmission--30-november-2026) passed the full 19-lane capture on `5665967`, with the same 840-input `40fcde7d` product map, independent physical readback and actual resource retirement. The public readers now bind its exact 698/91 KE and 318/90 default rosters; focused source and actual-reader controls passed. The complete configured 15-owner GNU coverage checkpoint then passed all 698 ordinary cases and all per-file 90% gates; recovery reached 824/904 (91.150442%) with its denominator unchanged. The [current GNU KE inventory and bounded admission](../../tasks/engine-transport-pilot.md#current-gnu-ke-inventory-and-bounded-mutation-admission--30-november-2026) freshly lists and reviews all 1,339 descriptors across 15 files. Focused controls admit bounded KE cohorts and refuse all 1,339 under the unchanged 512-cohort cap; source-policy campaigns remain held. The [first recovery cohort](../../tasks/engine-transport-pilot.md#recovery-mutation-attempt-stopped-incomplete--30-november-2026) exhausted its original deadline with 90 completed variants and 53 without completed outcomes; no score is awarded. Independent classification confirmed the partial outcomes. The [matching-writer control](../../tasks/engine-transport-pilot.md#matching-writer-plan-guard-regression-control--30-november-2026) passed focused compiler/Clippy, 699 ordinary cases, 91 doctests and exact-survivor sensitivity. The changed `ddddb08d` source and 699-case roster were re-admitted through physical stock19 and both public readers. The complete configured DDDD coverage checkpoint then passed all 15 per-file 90% gates; recovery retained its 904-line denominator and reached 824 covered lines. The fresh DDDD listing and independent raw readback found 1,339 descriptors across all 15 files, with no baseline or mutant execution; the unchanged production sources and descriptor bindings permit the prior function map only as a review aid. The selected request cohort has since completed under separate temporary admission, as recorded below. Other cohorts require their own guard reconciliation and admission. Do not repeat the exhausted recovery cohort unchanged. The other registered GNU mutation owners, native Windows qualification, original mapping and positive Core admission remain open. The direct placeholder-boundary and literal Display controls are integrated in that development candidate; the recorded old scores retain their original `0ca3e11e` identities and do not qualify its changed test bytes. |
 | **Implemented and development-checked source children — P2 TA-W03/04/06 Roughtime** | The [controlled three-traversal round](../../tasks/time-assurance-integration.md#312-rfc-m02-controlled-three-traversal-measurement) requires all nine replies from one fixed three-operator selection. The [shared binding](../../tasks/time-assurance-integration.md#314-rfc-w01-controlled-tcp-connect-and-shared-retry-floor) guards actual UDP and TCP effects across aliases. The [bound UDP recovery invocation](../../tasks/time-assurance-integration.md#316-rfc-w01-bound-recovery-and-retained-conflict) carries retry debt through both rounds and bars final date reset while a signed conflict stands. The [controlled fallback](../../tasks/time-assurance-integration.md#317-rfc-w01-controlled-udp-to-tcp-fallback-and-fresh-chain) reuses that debt and the original cutoff, starting a fresh chain on a selected TCP route after UDP silence. The [scheduled fallback admission](../../tasks/time-assurance-integration.md#318-rfc-w01-schedule-controlled-fallback-at-the-original-retry-floor) waits under that same floor and cutoff and wakes on acknowledged withdrawal. The [controlled worker handoff](../../tasks/time-assurance-integration.md#319-ta-w06-scheduled-tcp-connect-with-shared-worker-custody) dispatches through the shared DNS/TCP lane and retains retry custody through join. The [transport-qualified binding](../../tasks/time-assurance-integration.md#320-ta-w06-bind-retry-admission-to-the-selected-transport) checks both the address and transport before either adapter can act. The [controlled randomized selector](../../tasks/time-assurance-integration.md#321-ta-w06-select-one-retry-ready-independent-roughtime-round) chooses one feasible independent trio and retains that order and the original retry bindings through fallback. The same checkpoint separates Appendix B signature rejection and authenticated disagreement from healthy loopback agreement. The [historical conflict receiver](../../tasks/time-assurance-integration.md#322-ta-w04-reconstruct-the-retained-signed-conflict) rechecks the exact selected roots, frames, nonce links and first witness after retirement. The [audit controls](../../tasks/time-assurance-integration.md#323-ta-w06-independently-check-emitted-padding-and-reserved-tcp-withdrawal) check actual emitted padding and independent Stop paths before TCP dispatch. The [hostile-input checkpoint](../../tasks/time-assurance-integration.md#324-ta-w03-hostile-wire-and-keyed-verifier-coverage) adds generated wire cases, keyed verifier refusals and an isolated wire-only libFuzzer run. The [second-audit controls](../../tasks/time-assurance-integration.md#325-ta-w030406-second-audit-regression-controls) exercise the exact date-admission cutoff, deep signed Merkle proofs, actual UDP/TCP framing, TCP request padding and the retained retry count after Stop. | Carry [the retry contract](time-assurance-integration.md#842-acquisition-retries-and-the-complete-measurement) through production integration and restart. The [guarded Engine Roughtime GNU line lane](../../tasks/time-assurance-integration.md#326-ta-w030406-exact-engine-roughtime-line-coverage) met all ten per-file gates for the selected cohort. The [historical ten-file inventory](../../tasks/time-assurance-integration.md#327-ta-w030406-engine-roughtime-mutation-inventory) lists 601 descriptors for its recorded candidate. The [generation-gap controls](../../tasks/time-assurance-integration.md#328-ta-w030406-controls-for-gaps-in-the-generated-inventory) and [public cardinality follow-up](../../tasks/time-assurance-integration.md#329-ta-w06-public-roster-cardinality-controls) close their targeted gaps. The [partial TCP checkpoint](../../tasks/time-assurance-integration.md#330-ta-w06-partial-tcp-request-writes-and-retirement) passed its 90 selected GNU cases and all ten line gates for that candidate. The [private request-encoder controls](../../tasks/time-assurance-integration.md#333-ta-w03-private-request-encoder-command-and-result-controls) exercise the planned command and result checks and the Linux runtime's isolation and stop paths. The [exact unmodified GNU rehearsal](../../tasks/time-assurance-integration.md#334-ta-w03-exact-unmodified-request-encoder-rehearsal) passed all 90 selected cases with its original Build and Test vectors. The [request-encoder per-file result](../../tasks/time-assurance-integration.md#335-ta-w03-request-encoder-per-file-mutation-result) passed the 95% gate with five of five viable variants caught and three compiler-unviable variants. The fresh GNU mutation baseline passed all 90 selected cases. At that checkpoint, the other nine critical files still required per-file mutation evidence. The [conflict proof rehearsal](../../tasks/time-assurance-integration.md#336-ta-w04-conflict-proof-baseline-and-campaign-boundary) passed its eight focused GNU cases and bound its 26-descriptor file. The first campaign [stopped at graph input admission after the host linker update](../../tasks/time-assurance-integration.md#337-ta-w04-campaign-preflight-refusal-after-the-host-linker-update). The updated linker passed the P0 controls. Both affected dependency profiles passed and, at that checkpoint, the line and listing policies bound the refreshed product. The [renewed GNU metrics and proof rehearsal](../../tasks/time-assurance-integration.md#338-ta-w030406-renewed-gnu-metrics-and-proof-cohort-after-linker-refresh) passed 90 instrumented cases, all ten line gates and the eight uninstrumented proof cases. The listing reproduced all 601 descriptors. The [historical conflict-proof per-file result](../../tasks/time-assurance-integration.md#339-ta-w04-conflict-proof-per-file-mutation-result) met the 95% gate with all 22 viable variants caught and four compiler-unviable. Its fresh campaign baseline passed all eight cases. The [public reconstruction refusal](../../tasks/time-assurance-integration.md#340-ta-w04-public-conflict-reconstruction-refusal) checks the exact first witness on genuine authenticated receipts. Carry forward both earlier mutation results at their original candidate identities and bind the current per-file campaigns to the updated tests. Carry the controlled disclosure into the authorized production DATA-18 recipient when its identity, disclosure and custody contracts are ready. Bind live catalogue, key, policy, clock-frame and scale issuers to the controlled selection and qualify the live work budget. Qualify conflict resolution and [the selected coarse-recovery contract](time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026): complete Roughtime evidence, broker outcome/new generation and ordinary strict NTS with original ancestry. The [OPEN-8 offline matrix](../../tasks/s0.1-crypto-feasibility.md#open-8-certificate-interval-and-revocation-fixtures) supplies fresh laboratory certificates and CRLs for TA-W07. Its candidate/ambient split and exact image/controller requirements retain their scope for the separately selected isolated profile. Direct recovery instead requires its own admitted coarse effect and ordinary Windows PKI observations; no current native hold or spent budget is lifted. Per-file metrics, native Windows, TA-W06 trust/transport and interoperability prerequisites remain. |
 | **HELD/BLOCKED — physical reference and positive mapping qualification, S2.1/W11-W01** | The [finite disposition and current routing](../../tasks/windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026) identify no admitted reference/evidence route. Resume only for changed concrete reference/access/calibration/route evidence or an explicit owner decision changing the approach. Do not ask for a recurring device inventory, procurement or general hardware research. Independent service, package and UI source work continues under its own gates. | The [bench trial](../../tasks/windows11-integration.md#w11-w01-application-timing-reference-trial--20-november-2026) still needs traceable UTC, original-event pairing, finite placement/residual/drift bounds and full-span validity. Actual mapping/withdrawal and independent date/era/scale issuers must be qualified before positive production admission. Unavailability is not a pass. |
 | **First admitted sample — S2.1/S2.2 with S1.2/S1.4** | Join ordinary authenticated KE/UDP and original receipt custody with the qualified mapping, date/scale and quality/reference-time inputs. Use the existing [Engine receiving owner and Core handoff](../../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026). Finish reached Core and Engine gates on the combined candidate. | A current exchange enters checked history once. Unmapped, stale, foreign, duplicate, crossing-span and excessive-error exchanges leave history and freshness unchanged. Insufficient agreement stays below Tracking and no clock write occurs. Direct address progress, KoD and exceptional-recovery gates retain their own exits. |
@@ -7677,7 +7716,7 @@ At each bounded checkpoint:
 
 | Owner / existing workstream | Disposition and next action |
 | --- | --- |
-| UI/dependency/licence, [current S0.5 goal](../../tasks/s0.5-ui-comparison.md#active-goal--finish-the-complete-slint-gui) and [GUI handoff](../../tasks/slint-gui-handoff.md) | Reconcile the implemented v0.4 fixture GUI and original GUI GPL3 graph against the combined candidate. The later [HTML updater checkpoint](../../tasks/slint-gui-handoff.md#html-updater-prototype--25-november-2026) has separate open browser review and pending Rust/Slint fixture work; HTML delivery supplies no Slint implementation credit. Retain exact branch receipts, main's pilots/reaffirmation and the planned P3/P5/P6 hardening handoff; native/backend/critical-text approval and release gaps remain. No additional toolkit selection or legacy Win32 instrumentation prerequisite; live P5 and D1–D3 retain their triggers. Serialize shared graph/schema changes; native/fuzz/storage holds remain. |
+| UI/dependency/licence, [current S0.5 goal](../../tasks/s0.5-ui-comparison.md#active-goal--finish-the-complete-slint-gui) and [GUI handoff](../../tasks/slint-gui-handoff.md) | Reconcile the implemented v0.4 fixture GUI and original GUI GPL3 graph against the combined candidate. The later [HTML updater checkpoint](../../tasks/slint-gui-handoff.md#html-updater-prototype--25-november-2026) still needs browser review. Reuse the [implemented Rust/Slint simulation](../../tasks/slint-gui-handoff.md#implement-the-one-consent-about-simulation--26-november-2026). Retain exact branch receipts, main's pilots/reaffirmation and the planned P3/P5/P6 hardening handoff; native/backend/critical-text approval and release gaps remain. No additional toolkit selection or legacy Win32 instrumentation prerequisite; live P5 and D1–D3 retain their triggers. Serialize shared graph/schema changes; native/fuzz/storage holds remain. |
 | Domain/core → P2 → S0.4/P4, [S1.4 leap policy](../../tasks/s1.4-leap-policy.md) | Pure checked knowledge/interpretation and offline generation have completed their recorded final host qualification; preserve those receipts and route the current product continuation through section 7. Its [entry table and finite contract](../../tasks/s1.4-leap-policy.md#11-entry-conditions-after-the-current-core-checkpoint) preserve completed predecessor scopes. Route protocol admission and native mapping/recovery to their later owners; do not require all production S1.3/Windows work for static calendar construction. No execution hold is lifted. |
 | Build/CPU/hardening, [section 8.1](#81-x64-baseline-and-runtime-optimization-workstream) | The Windows target and exact checker select the required x86-64-v3 floor under the 6 November owner clarification. Apply the [28 November closure queue](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026) to actual target/native/prebuilt/generated inputs and per-artifact gates; common flags do not qualify every module. Prepare lower-baseline-compatible launch admission and role-specific source work with W11-W05/W11-W10 and the GUI owner. Native CPU/OS/VM, runtime enforcement and final signed-artifact evidence remain open. Coordinate shared inputs with the lint/Core owner and preserve historical receipts. |
 | Storage, [ST-W01–ST-W07 queue](#imported-hardening-work-queue) | The [10 November ST-W01 card](../../tasks/windows-protected-storage.md#7-st-w01-documentary-card--10-november-2026) completes the bounded documentary handoff with one proposed row, outcomes, ownership, eight planned traces and exact engineering blockers. No executable construction, ST-W02 admission or native pass follows. Other contracts apply before dependent adapters; implementation admission and the storage pause retain their separate gates. |
@@ -8087,8 +8126,9 @@ documentation, this plan and executable agent assignments. The
 [second source inventory](windows-protected-storage-upstream-lessons-2.md)
 adds directory authority, indeterminate commit/recovery semantics, durability
 models and event monitoring, per-call CNG contracts, behavioral mitigation
-checks, completion ownership and memory/output privacy. It retains
-RedirectionGuard as a candidate and attestation/hardware rollback as conditional
+checks, completion ownership and memory/output privacy. ST-W05 applies
+[architecture §15.4](../windows-time-architecture.md#154-per-process-mitigation-profiles-and-startup-admission)
+to RedirectionGuard. Attestation and hardware rollback remain conditional
 investigations. The [protected-storage task](../../tasks/windows-protected-storage.md)
 owns ST-W01–ST-W07 assignments, prerequisites and future candidate evidence;
 these work-item labels introduce no acceptance catalogue.
@@ -8160,12 +8200,10 @@ their ready/open/held dispositions before dependent P5/P6/P7 work. Both trust/ti
 storage and surviving Windows recovery exits precede live Apply. Current §7 order,
 UI-M0/D2 re-entry, exact dependency/signing admission and execution holds remain;
 this planning integration grants no runtime, key or hosting operation.
-The [HTML checkpoint](../../tasks/slint-gui-handoff.md#html-updater-prototype--25-november-2026)
-is complete within its recorded source/model/structure scope. Import its
-[open browser review](../../tasks/slint-gui-handoff.md#remaining-html-browser-review)
-and the [pending Rust/Slint fixture](../../tasks/s0.5-ui-comparison.md#manual-updater-ui-handoff--25-november-2026)
-as separate S0.5/P5 actions; neither changes the current Core dependency order
-or supplies native updater qualification.
+S0.5 retains the [open HTML browser review](../../tasks/slint-gui-handoff.md#remaining-html-browser-review).
+P5 should reuse the [implemented Slint preview](../../tasks/slint-gui-handoff.md#implement-the-one-consent-about-simulation--26-november-2026).
+Its callbacks simulate Check, Yes and Later. Live trust, deployment and
+recovery still require independent qualification.
 
 **9 November service privileges:** consume
 [architecture §4.1.1](../windows-time-architecture.md#411-service-privilege-profiles)
@@ -8173,9 +8211,14 @@ and [W11 §4.38](../../tasks/windows11-integration.md#438-service-privilege-prof
 before dependent S0.2/S0.3/P3/P4/P6 work. W11-W05 owns full per-role token
 observation/admission and scoped broker clock privilege; W11-W10 owns supported
 pre-start provisioning and servicing. The complete portable representation and
-both-role comparison are implemented, with the current selected platform and
-standalone caller ordinary/90%/95% gates independently accepted. Earlier three-fact evidence retains its historical
-scope. Reviewed native guest jobs follow the owned-Sandbox authorization in W11
+both-role comparison are implemented. The [9 November results](../../tasks/windows11-integration.md#portable-service-privilege-checkpoint-final-qualification--9-november-2026)
+for ordinary tests, line coverage and mutation apply only to their named
+inputs. The [later privilege checks](../../tasks/windows11-integration.md#configured-service-privilege-observations-before-activation--13-december-2026)
+cover the source changes. [Service analysis](../../policy/service-analysis.json)
+selects diagnostics only and has no current binding. W11-W05/W10 must
+admit the current platform, SCM and privilege subjects and inventories
+before claiming 90% executable-line coverage for security primitives
+or 95% mutation per critical file. Reviewed native guest jobs follow the owned-Sandbox authorization in W11
 §4.19; no live-host mutation or installed-service pass follows. Continue §7.
 
 **8 November OS-integration research:** use the
@@ -8205,7 +8248,7 @@ not additional acceptance IDs or evidence that another running agent has read th
 | [ST-W02](../../tasks/windows-protected-storage.md#st-w02-enforce-operation-outcomes-and-model-durability) — storage/model QA | Planned portable slice after relevant ST-W01 contracts and implementation admission. Separate operation outcome from owner usability; model issued/live/durable/acknowledged state and failure during recovery. |
 | [ST-W03](../../tasks/windows-protected-storage.md#st-w03-constrain-directory-authority-before-destructive-effects) — Windows/filesystem/lifecycle | Apply before P3/S3.3 or P6 file adapters: admit directory authority and actual opened objects before destructive effects; bind replacement and handle release to the owner. Native proof remains held. |
 | [ST-W04](../../tasks/windows-protected-storage.md#st-w04-qualify-each-cng-call-and-its-crypto-result) — crypto/platform | Apply when freezing the construction and before selected CNG adapters: per-call no-UI/refusal contracts, bounded returned-property decoding, exact parameters/lengths and independent crypto expectations. Actual provider qualification remains held. |
-| [ST-W05](../../tasks/windows-protected-storage.md#st-w05-qualify-mitigation-startup-and-actual-behavior) — process-hardening/platform | Apply before P3/P6 startup/profile integration: release-enforced phase order, status-preserving queries, distinct ACG behaviors and cold/lazy provider paths. RedirectionGuard is still a candidate; no new required policy is selected. |
+| [ST-W05](../../tasks/windows-protected-storage.md#st-w05-qualify-mitigation-startup-and-actual-behavior) — process-hardening/platform | Apply before P3/P6 startup/profile integration: release-enforced phase order, status-preserving queries, distinct ACG behaviors and cold/lazy provider paths. Evaluate RedirectionGuard on each supported OS for the file-owning service and lifecycle helper separately. Enforce it where supported and compatible or document the concrete limitation or reproduced required-feature conflict, its evidence and owner. David owns any weaker supported release exception. |
 | [ST-W06](../../tasks/windows-protected-storage.md#st-w06-keep-ipc-ownership-and-native-completion-explicit) — IPC/native-lifecycle | Apply before related P3 IPC/storage completion work: distinguish close request, publication revocation and actual drained completion; preserve native resource custody through reconciliation and privacy barriers. |
 | [ST-W07](../../tasks/windows-protected-storage.md#st-w07-verify-sensitive-memory-lifetime-and-actual-output-privacy) — secrets/diagnostics/privacy | Apply before the relevant sensitive-memory/output path and future DNS persistence: checked allocation/locking/use/wipe lifetime and synthetic-secret exclusion from actual permitted artifacts. UI and DNS re-entry gates remain. |
 
@@ -8261,7 +8304,8 @@ requirements or completed acceptance:
 Apply [ST-W03–ST-W07](../../tasks/windows-protected-storage.md#3-later-implementation-and-qualification-work)
 within the applicable native/P3/P6 owners for directory authority, individual CNG
 operations, mitigation behavior, actual completion and sensitive-memory/output
-privacy. RedirectionGuard support/disposition remain unresolved; native work is held.
+privacy. ST-W05 still owes effective RedirectionGuard observations or
+concrete exclusions. Native work remains held.
 
 | Existing stage / owner | Prerequisites and bounded work | Observable exit and evidence boundary |
 | --- | --- | --- |

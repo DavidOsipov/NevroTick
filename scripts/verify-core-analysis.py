@@ -7927,6 +7927,8 @@ CONDITIONED_WINDOW_SCOPE = COMMON.Scope(
     "time-core", tuple(CONDITIONED_WINDOW_SUBJECTS.items()), CONDITIONED_WINDOW_POLICY)
 CONDITIONED_WINDOW_BOUND_INPUTS = (
     *WINDOW_VARIANCE_BOUND_INPUTS,
+    "scripts/core-test-layout.py", "crates/time-core/tests/integration.rs",
+    "scripts/tests/test_core_test_layout.py",
     CONDITIONED_WINDOW_FILE, CONDITIONED_WINDOW_TEST_FILE,
     "crates/time-core/tests/private/conditioned_window.rs",
     "crates/time-domain/src/rational_seconds.rs",
@@ -7945,32 +7947,40 @@ CONDITIONED_WINDOW_FIXED = {
     "mutation_minimum_free_bytes": 5 * 1024 ** 3,
     "maximum_mutants": 512, "maximum_listed_per_file": 512, "maximum_listed_total": 1024,
 }
-# Freeze independent source-owned cases/examples after the implementation is
-# complete; policy-only names cannot replace these required controls.
+# Complete ordinary and ordinary-plus-doc identities, independently reconciled
+# against both Nextest profiles and rustdoc. Policy-only substitutions must
+# fail even when the submitted log repeats them. Keep case names below as a
+# separate minimum for the selected owners when renewing the full roster.
+CONDITIONED_GROUPED_ROSTERS = {
+    "coverage": (721, "dc2ea96da714812868cb1fe79587176b35e9f868d7a4dbfae5fefc350d445de0"),
+    "baseline": (866, "aa82848ce65c5ac21d85864772cd259a797c0f1fddc03953456a96dff9a37cc9"),
+}
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
-    "distinct_declared_labels_and_observation_key_retain_their_exact_fields",
-    "diagnostics_redact_payloads_and_preserve_typed_causes",
-    "frozen_exact_and_ieee_conditioning_facts",
-    "insufficient_counts_retain_anchors_rows_precision_and_divisors",
-    "maximum_and_one_over_counts_preserve_original_population",
-    "row_constructor_enforces_reference_and_distance_rules",
-    "invalid_precision_precedes_all_row_membership_checks",
-    "positive_precision_extremes_reach_the_prepared_receiver",
-    "every_context_label_is_checked_before_duplicate_order_and_quality",
-    "duplicate_and_nonincreasing_reference_errors_have_defined_precedence",
-    "uncapped_and_subnormal_quality_vectors_are_retained_unchanged",
-    "quality_failures_are_preserved_for_one_two_and_three_rows",
-    "rounded_reference_collisions_reject_early_and_late_without_partial_payload",
-    "conditioned_window::tests::raw_row_rules_reject_with_full_domain_legal_neighbors",
-    "conditioned_window::tests::raw_count_precision_and_membership_rules_are_mandatory",
-    "conditioned_window::tests::integer_ceiling_exponent_endpoints_and_exact_neighbors",
-    "conditioned_window::tests::scale_output_rules_enforce_the_frozen_integer_envelope",
+    "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",
+    "conditioned_window::distinct_declared_labels_and_observation_key_retain_their_exact_fields",
+    "conditioned_window::duplicate_and_nonincreasing_reference_errors_have_defined_precedence",
+    "conditioned_window::every_context_label_is_checked_before_duplicate_order_and_quality",
+    "conditioned_window::frozen_exact_and_ieee_conditioning_facts",
+    "conditioned_window::insufficient_counts_retain_anchors_rows_precision_and_divisors",
+    "conditioned_window::invalid_precision_precedes_all_row_membership_checks",
+    "conditioned_window::maximum_and_one_over_counts_preserve_original_population",
+    "conditioned_window::positive_precision_extremes_reach_the_prepared_receiver",
+    "conditioned_window::quality_failures_are_preserved_for_one_two_and_three_rows",
+    "conditioned_window::rounded_reference_collisions_reject_early_and_late_without_partial_payload",
+    "conditioned_window::row_constructor_enforces_reference_and_distance_rules",
+    "conditioned_window::tests::conditioned_history_checks_raw_bounds",
+    "conditioned_window::tests::conditioned_history_uses_last_prefix_slot",
     "conditioned_window::tests::exact_binary_scaling_preserves_literal_bits",
     "conditioned_window::tests::exact_binary_scaling_refuses_loss_and_invalid_inputs",
-    "conditioned_window::tests::transformed_coordinate_faults_cannot_publish_without_validation",
-    "conditioned_window::tests::transformed_bound_faults_cannot_publish_without_validation",
-    "conditioned_window::tests::transformed_divisor_faults_cannot_publish_without_validation",
     "conditioned_window::tests::insufficient_extrema_retain_only_original_quality_metadata",
+    "conditioned_window::tests::integer_ceiling_exponent_endpoints_and_exact_neighbors",
+    "conditioned_window::tests::raw_count_precision_and_membership_rules_are_mandatory",
+    "conditioned_window::tests::raw_row_rules_reject_with_full_domain_legal_neighbors",
+    "conditioned_window::tests::scale_output_rules_enforce_the_frozen_integer_envelope",
+    "conditioned_window::tests::transformed_bound_faults_cannot_publish_without_validation",
+    "conditioned_window::tests::transformed_coordinate_faults_cannot_publish_without_validation",
+    "conditioned_window::tests::transformed_divisor_faults_cannot_publish_without_validation",
+    "conditioned_window::uncapped_and_subnormal_quality_vectors_are_retained_unchanged",
 })
 CONDITIONED_WINDOW_REQUIRED_DOCTESTS = (
     (CONDITIONED_WINDOW_FILE, "conditioned_window::DeclaredObservationContext", True, 2),
@@ -7984,12 +7994,13 @@ CONDITIONED_WINDOW_REQUIRED_DOCTESTS = (
 )
 
 
-# N2 owns new gates and bindings; historical N1 policy/receipts stay unchanged.
+# The fit, arithmetic and history files have separate denominators. No N1 scores transfer.
 CONDITIONED_FIT_SUBJECT = "conditioned_fit"
 CONDITIONED_FIT_POLICY = "policy/conditioned-fit-analysis.json"
 CONDITIONED_FIT_SUBJECTS = {
     CONDITIONED_FIT_SUBJECT: "crates/time-core/src/conditioned_fit.rs",
     "conditioned_arithmetic": "crates/time-core/src/conditioned_fit/arithmetic.rs",
+    "conditioned_history": "crates/time-core/src/conditioned_fit/history.rs",
 }
 CONDITIONED_FIT_SCOPE = COMMON.Scope(
     "time-core", tuple(CONDITIONED_FIT_SUBJECTS.items()), CONDITIONED_FIT_POLICY)
@@ -7998,6 +8009,7 @@ CONDITIONED_FIT_BOUND_INPUTS = (
     *CONDITIONED_FIT_SUBJECTS.values(),
     "crates/time-core/tests/conditioned_fit.rs",
     "crates/time-core/tests/private/conditioned_fit.rs",
+    "crates/time-core/tests/private/conditioned_history.rs",
     "crates/time-core/tests/private/conditioned_arithmetic.rs",
     "scripts/tests/test_conditioned_fit_analysis.py",
     "tasks/s0.1-chrony-ledger.json",
@@ -8009,7 +8021,8 @@ CONDITIONED_FIT_FIXED = {
 # Frozen from independently authored controls and the actual healthy ordinary run.
 # Empty or missing minima fail closed; policies cannot supply their meaning.
 CONDITIONED_FIT_REQUIRED_TESTS = frozenset({
-    'all_large_divisor_suffixes_keep_original_sse_scale',
+    'conditioned_fit::all_large_divisor_suffixes_keep_original_sse_scale',
+    'conditioned_fit::arithmetic::tests::directed_roots_preserve_zero_and_positive_endpoints',
     'conditioned_fit::arithmetic::tests::interval_exact_identities_preserve_zero_one_and_independence',
     'conditioned_fit::arithmetic::tests::interval_failures_keep_positive_margin_and_finite_outward_bounds',
     'conditioned_fit::arithmetic::tests::interval_four_corners_and_square_use_exact_sign_geometry',
@@ -8022,28 +8035,68 @@ CONDITIONED_FIT_REQUIRED_TESTS = frozenset({
     'conditioned_fit::arithmetic::tests::raw_point_admission_is_mandatory_with_subnormal_neighbors',
     'conditioned_fit::arithmetic::tests::scalar_hull_and_outward_error_cover_zero_cancellation_and_outside_points',
     'conditioned_fit::arithmetic::tests::scalar_raw_faults_cannot_bypass_mandatory_output_admission',
+    'conditioned_fit::conditional_peer_distance_uses_current_precision',
+    'conditioned_fit::conditioned_append_evicts_auxiliary_before_current',
+    'conditioned_fit::conditioned_append_preserves_late_failure',
+    'conditioned_fit::conditioned_append_preserves_terminal_error',
+    'conditioned_fit::history::tests::commit_overwrites_only_discarded_slots',
+    'conditioned_fit::conditioned_append_prunes_after_commit',
+    'conditioned_fit::conditioned_append_refuses_crossed_inputs',
+    'conditioned_fit::conditioned_append_replaces_full_population',
+    'conditioned_fit::conditioned_history_rejects_crossed_inputs',
+    'conditioned_fit::conditioned_history_retains_decision_rows',
+    'conditioned_fit::conditioned_history_truncates_decision_window',
+    'conditioned_fit::conditioned_residual_scale_encloses_rounded_and_exact_trajectories',
+    'conditioned_fit::conditioned_residual_scale_refuses_positive_zero_loss',
+    'conditioned_fit::conditioned_residual_scale_uses_original_suffix',
+    'conditioned_fit::conditioned_runs_count_every_zero',
+    'conditioned_fit::conditioned_runs_keep_parent_window',
+    'conditioned_fit::conditioned_runs_use_computed_signs',
+    'conditioned_fit::conditioned_selection_distinguishes_minimum',
+    'conditioned_fit::conditioned_selection_preserves_failure',
+    'conditioned_fit::conditioned_selection_stops_at_first_pass',
+    'conditioned_fit::conditioned_standard_errors_enclose_lost_curvature',
+    'conditioned_fit::conditioned_standard_errors_preserve_scale_on_refusal',
+    'conditioned_fit::conditioned_standard_errors_require_positive_geometry_margin',
+    'conditioned_fit::conditioned_standard_errors_use_original_geometry',
+    'conditioned_fit::frozen_tiny_geometry_underflow_unresolved_and_healthy_neighbors',
+    'conditioned_fit::huge_anchor_adjacent_half_ticks_keep_small_relative_correction',
+    'conditioned_fit::huge_anchor_constant_phase_keeps_exact_anchor_and_zero_corrections',
+    'conditioned_fit::late_sse_lifting_underflow_is_atomic',
+    'conditioned_fit::maximum_population_exact_dyadic_line',
+    'conditioned_fit::midpoint_rate_excludes_receipt_time_bias',
+    'conditioned_fit::negative_phase_and_rate_preserve_weighted_sse',
+    'conditioned_fit::nonconstant_zero_covariance_is_not_point_underflow',
+    'conditioned_fit::nondyadic_subnormal_precision_reports_original_geometry_index',
+    'conditioned_fit::one_legal_subnormal_precision_has_a_healthy_line',
+    'conditioned_fit::rounded_perfect_line_keeps_original_rational_curvature_in_error_bounds',
+    'conditioned_fit::suffix_preserves_full_population_quality_chart_and_rows',
+    'conditioned_fit::suffix_range_short_results_and_all_getter_boundaries',
+    'conditioned_fit::tests::coefficient_time_lifts_bind_original_limits',
+    'conditioned_fit::tests::conditioned_history_follows_pruning',
+    'conditioned_fit::tests::conditioned_runs_reject_invalid_primitives',
+    'conditioned_fit::tests::conditioned_selection_checks_minimum',
+    'conditioned_fit::tests::conditioned_selection_searches_maximum_batch',
     'conditioned_fit::tests::diagnostic_projection_preserves_all_causes_without_numeric_payloads',
     'conditioned_fit::tests::late_lifting_refusals_follow_normalized_success_without_partial_publication',
     'conditioned_fit::tests::lift_power_validation_is_mandatory_with_exact_endpoint_controls',
     'conditioned_fit::tests::local_index_context_rejects_suffix_count_with_last_valid_neighbor',
     'conditioned_fit::tests::real_constant_fit_retains_actual_borrows_and_exact_zero_results',
+    'conditioned_fit::tests::residual_scale_guards_private_invariants',
     'conditioned_fit::tests::suffix_range_admission_is_mandatory_at_the_actual_consumer',
     'conditioned_fit::tests::unit_wrappers_preserve_checked_fields_and_redact_debug',
-    'frozen_tiny_geometry_underflow_unresolved_and_healthy_neighbors',
-    'huge_anchor_adjacent_half_ticks_keep_small_relative_correction',
-    'huge_anchor_constant_phase_keeps_exact_anchor_and_zero_corrections',
-    'late_sse_lifting_underflow_is_atomic',
-    'maximum_population_exact_dyadic_line',
-    'negative_phase_and_rate_preserve_weighted_sse',
-    'nonconstant_zero_covariance_is_not_point_underflow',
-    'nondyadic_subnormal_precision_reports_original_geometry_index',
-    'one_legal_subnormal_precision_has_a_healthy_line',
-    'rounded_perfect_line_keeps_original_rational_curvature_in_error_bounds',
-    'suffix_preserves_full_population_quality_chart_and_rows',
-    'suffix_range_short_results_and_all_getter_boundaries',
-    'three_point_nonunit_exact_facts_and_lifting',
+    'conditioned_fit::three_point_nonunit_exact_facts_and_lifting',
 })
 CONDITIONED_FIT_REQUIRED_DOCTESTS = (
+    ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedPhaseStandardError', True, 1),
+    ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedRateStandardError', True, 1),
+    ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedResidualRuns', True, 4),
+    ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedResidualScale', True, 6),
+    ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedSelection', True, 4),
+    ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedStandardErrors', True, 5),
+    ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedHistory', False, 1),
+    ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedHistory', True, 1),
+    ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::PreparedConditionedAppend', True, 3),
     ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedFit', True, 4),
     ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedNormalizedEstimate', True, 3),
     ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedPhaseSeconds', True, 3),
@@ -8629,20 +8682,21 @@ def _conditioned_window_role() -> ConditionedAnalysisRole:
     return ConditionedAnalysisRole(
         CONDITIONED_WINDOW_SUBJECT, "Conditioned-window", CONDITIONED_WINDOW_SCOPE,
         CONDITIONED_WINDOW_FIXED, CONDITIONED_WINDOW_BOUND_INPUTS,
-        CONDITIONED_WINDOW_REQUIRED_TESTS | WINDOW_VARIANCE_REQUIRED_TESTS,
+        CONDITIONED_WINDOW_REQUIRED_TESTS | frozenset(
+            "window_variance::" + name for name in WINDOW_VARIANCE_REQUIRED_TESTS),
         (*CONDITIONED_WINDOW_REQUIRED_DOCTESTS,
          *((WINDOW_VARIANCE_FILE, owner, negative, count)
            for owner, negative, count in WINDOW_VARIANCE_REQUIRED_DOCTESTS)),
-        ("conditioned_window", "window_variance"))
+        ("integration",), "grouped")
 
 
 def _conditioned_fit_role() -> ConditionedAnalysisRole:
-    """Resolve only the new fit/arithmetic selection; import no historical credit."""
+    """Require fit, arithmetic and exclusive history on the current grouped target."""
     return ConditionedAnalysisRole(
         CONDITIONED_FIT_SUBJECT, "Conditioned-fit", CONDITIONED_FIT_SCOPE,
         CONDITIONED_FIT_FIXED, CONDITIONED_FIT_BOUND_INPUTS,
         CONDITIONED_FIT_REQUIRED_TESTS, CONDITIONED_FIT_REQUIRED_DOCTESTS,
-        ("conditioned_fit",))
+        ("integration",), "grouped")
 
 
 def _phase_plan_role() -> ConditionedAnalysisRole:
@@ -8670,7 +8724,7 @@ def _phase_step_legacy_decoder_role() -> ConditionedAnalysisRole:
 
 
 def _conditioned_inventory_bindings(policy, role, *, required=False):
-    """Admit no review yet or both exact nonempty inventories within one cap."""
+    """Admit no review yet or all exact nonempty inventories within one cap."""
     if role.selector == FREQUENCY_PRIOR_SUBJECT:
         return frequency_inventory_bindings(policy, required=required)
     if role.selector == BASELINE_FEEDBACK_SUBJECT:
@@ -8683,7 +8737,7 @@ def _conditioned_inventory_bindings(policy, role, *, required=False):
     if not bindings and not required:
         return bindings
     if set(bindings) != set(role.scope.select("all")):
-        raise Incomplete(f"{role.label} mutation requires both reviewed owner inventories.")
+        raise Incomplete(f"{role.label} mutation requires all reviewed owner inventories.")
     total = 0
     for row in bindings.values():
         if (type(row) is not dict or set(row) != {"count", "sha256"}
@@ -8705,6 +8759,9 @@ def _conditioned_required_test_names(role: ConditionedAnalysisRole) -> frozenset
     compiler-target checks independently own source and execution provenance.
     """
     if role.test_layout == "legacy":
+        return role.required_tests
+    if role.test_layout == "grouped" and role.selector in {CONDITIONED_WINDOW_SUBJECT, CONDITIONED_FIT_SUBJECT}:
+        # These roles name the actual grouped controls directly.
         return role.required_tests
     if role.test_layout != "grouped" or role.selector != PHASE_STEP_SUBJECT:
         raise Incomplete("Core analysis role has no admitted grouped test layout.")
@@ -8739,6 +8796,9 @@ def _conditioned_test_inventories(policy, role):
     if (not _conditioned_required_test_names(role) <= coverage
             or not coverage <= baseline or any(" (line " in name for name in coverage)):
         raise Incomplete(f"{role.label} inventories omit selected ordinary/private controls.")
+    if (role.selector in {CONDITIONED_WINDOW_SUBJECT, CONDITIONED_FIT_SUBJECT}
+            and coverage != {name for name in baseline if " (line " not in name}):
+        raise Incomplete(f"{role.label} coverage must include every ordinary Core case.")
     if role.selector == PHASE_STEP_SUBJECT and coverage != {name for name in baseline if " (line " not in name}:
         raise Incomplete("Phase-step coverage must name the complete ordinary Core roster.")
     if role.selector == CORE_QUORUM_SUBJECT and coverage != {name for name in baseline if " (line " not in name}:
@@ -8758,7 +8818,7 @@ def _conditioned_test_inventories(policy, role):
 
 
 def _read_conditioned_policy(root, role, *, allow_pending_rosters=False):
-    """Admit this exact two-owner child; never import historical scope or scores."""
+    """Admit this exact set of owners; never import historical scope or scores."""
     policy = inventory_document(root / role.scope.policy)
     if role.selector == CORE_QUORUM_SUBJECT:
         COMMON.require_core_quorum_role(role.scope, policy)
@@ -8802,7 +8862,11 @@ def _read_conditioned_policy(root, role, *, allow_pending_rosters=False):
         if re.search(r"#\s*\[\s*test\s*\]", (root / filename).read_text()):
             raise Incomplete(f"{role.label} production coverage cannot contain inline test bodies.")
     if not (allow_pending_rosters and policy.get("test_inventories") == {"baseline": [], "coverage": []}):
-        _conditioned_test_inventories(policy, role)
+        rosters = _conditioned_test_inventories(policy, role)
+        if role.selector in {CONDITIONED_WINDOW_SUBJECT, CONDITIONED_FIT_SUBJECT}:
+            for lane, (count, digest) in CONDITIONED_GROUPED_ROSTERS.items():
+                if len(rosters[lane]) != count or COMMON.canonical_sha256(rosters[lane]) != digest:
+                    raise Incomplete(f"{role.label} requires the exact grouped Core {lane} roster.")
     _conditioned_inventory_bindings(policy, role)
     COMMON.admit_mutation_equivalences(root, role.scope, policy)
     return policy
@@ -8813,9 +8877,10 @@ def _conditioned_test_execution(text, policy, role, *, doctests):
     if type(doctests) is not bool:
         raise Incomplete(f"{role.label} doctest selection must be Boolean.")
     inventories = _conditioned_test_inventories(policy, role)
-    if (role.selector in {FREQUENCY_PRIOR_SUBJECT, BASELINE_FEEDBACK_SUBJECT, PHASE_STEP_SUBJECT}
+    if (role.selector in {FREQUENCY_PRIOR_SUBJECT, BASELINE_FEEDBACK_SUBJECT, PHASE_STEP_SUBJECT,
+                          CONDITIONED_WINDOW_SUBJECT, CONDITIONED_FIT_SUBJECT}
             and re.search(r"(?m)^(?:thread .+ panicked at|Error:|error(?:\[|:)|fatal runtime error)", text)):
-        raise Incomplete("Frequency-prior successful execution contains a panic or compiler/harness error.")
+        raise Incomplete(f"{role.label} successful execution contains a panic or compiler/harness error.")
     records = successful_test_records(text, label=role.label)
     normalized = [name.removeprefix("/work/source/") for name in records]
     lane = "baseline" if doctests else "coverage"
@@ -8849,7 +8914,7 @@ def _conditioned_baseline(work, policy, subject, role):
 
 
 def _enumerate_conditioned(session, policy, report, role):
-    """Discover both bounded inventories without granting campaign admission."""
+    """Discover all bounded inventories without granting campaign admission."""
     discovery = COMMON.enumerate_mutation_inventories(
         role.scope, role.scope.select("all"), policy, session.tools,
         session.run, report, deadline=time.monotonic() + policy["enumeration_wall_seconds"],
@@ -8904,13 +8969,13 @@ def configure_phase_plan_mutation(session, policy, report, role):
 
 
 def _execute_conditioned(args, report, role, *, read_policy):
-    """Run this two-owner child through unchanged shared custody and gate machinery."""
+    """Run this selection through unchanged shared custody and gate machinery."""
     if (args.subject != role.selector
             or args.lane not in {"baseline", "enumerate", "coverage", "mutation", "all"}
             or args.tool_admission_profile != "full"
             or any(getattr(args, name, None) for name in
                    ("inventory_admission", "cohort_plan", "cohort_id", "cohort_receipt"))):
-        raise Incomplete(f"{role.label} requires its two-owner full-profile role.")
+        raise Incomplete(f"{role.label} requires its full-profile role.")
     policy = read_policy(ROOT)
     if args.lane in {"mutation", "all"}:
         _conditioned_inventory_bindings(policy, role, required=True)
@@ -8971,7 +9036,7 @@ def _execute_conditioned(args, report, role, *, read_policy):
 def _main_conditioned(args, role, *, execute_role):
     """Report this bounded child without promoting prior Core or native receipts."""
     report = {"status": "incomplete", "selected_lane": args.lane,
-              "scope": "Pure " + role.label.lower() + " two-owner " + args.lane,
+              "scope": "Pure " + role.label.lower() + " " + args.lane,
               "qualification_passed": False, "native_qualification": "not performed"}
     try:
         if args.vendor_dir is None:

@@ -18,11 +18,9 @@ This is a continuation guide, not a second implementation plan. The
 [S0.5 task](s0.5-ui-comparison.md) owns candidate history and evidence.
 Remote review: [PR10](https://github.com/DavidOsipov/NevroTick/pull/10).
 
-**Current scheduling — 28 November 2026:** [development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
-records the original joined-receipt handoff as implemented with selected
-development checks. Follow the existing
-[current receiving qualification continuation](engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026)
-for its next action and candidate-specific prerequisites.
+**Current scheduling — 13 December 2026.** Use
+[development §7](../docs/plans/development-plan.md#current-v1-continuation)
+for the S2.1/S2.2 clock revision, withdrawal and Core admission work.
 Physical-reference qualification is [HELD/BLOCKED](windows11-integration.md#v1-reference-routing-and-documentation-reconciliation--27-november-2026),
 with no recurring hardware inventory or procurement on resumption. Independent
 GUI source work continues under its own prerequisites; live backend, D1–D3,
@@ -2293,9 +2291,7 @@ kernel handles before disposing of the guest. Application Verifier and
 debugger coverage of the changed Shell/FFI paths remains pending.
 
 1. Resume from the actual checkout and
-   [development section 7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent),
-   then follow the implemented receiving handoff's
-   [current qualification continuation](engine-transport-pilot.md#current-receiving-qualification-continuation--28-november-2026).
+   [current development §7](../docs/plans/development-plan.md#current-v1-continuation).
    Physical-reference qualification stays HELD/BLOCKED under the W11 changed-input
    re-entry rule; no device inventory or procurement is a GUI-source prerequisite.
    PR10 and the numerical checkpoint above

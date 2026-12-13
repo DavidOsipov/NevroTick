@@ -848,7 +848,7 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.Incomplete, "Fuzz source"):
             MODULE.read_policy(root)
         self.assertEqual(path.read_bytes(), original)
-        self.assertEqual(healthy["source_file_count"], 863)
+        self.assertEqual(healthy["source_file_count"], 864)
         self.assertEqual(healthy["candidate_sha256"], hashlib.sha256(
             json.dumps(self.identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
         self.assertEqual(healthy["critical_files"], list(MODULE.SUBJECTS.values()))
@@ -860,7 +860,7 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
             wrong = True if type(value) is not bool else None
             deltas = [{**healthy, key: wrong}, {k: v for k, v in healthy.items() if k != key}]
             if key == "candidate_sha256":deltas.append({**healthy, key: "0" * 64})
-            if key == "source_file_count":deltas.extend({**healthy, key: n} for n in (166, 595, 861, 862, 864))
+            if key == "source_file_count":deltas.extend({**healthy, key: n} for n in (166, 595, 861, 862, 863, 865))
             for delta in deltas:
                 changed = json.loads(json.dumps(parent)); changed["external_contracts"] = delta
                 path.write_text(json.dumps(changed))
