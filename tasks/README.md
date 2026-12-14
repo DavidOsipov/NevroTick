@@ -1,5 +1,19 @@
 # NevroTick task map
 
+**Chrony comparison follow-through — 14 December 2026:** the
+[review and deviation register](../docs/supporting-reviews/chrony-core-engine-deviations.md)
+route actual history replay/resource evidence to
+[S1.2](s1.2-regression-readiness.md#chrony-regression-follow-through--14-december-2026),
+anchor/policy/controller completion to
+[S1.3](s1.3-source-selection-readiness.md#chrony-selection-follow-through--14-december-2026),
+quality/path-bias and the production join to
+[Engine](engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026),
+and startup/holdover evidence to
+[W11 §4.31](windows11-integration.md#chrony-startup-and-holdover-follow-through--14-december-2026).
+These are existing-owner obligations with explicit open exits. Source/model
+evidence and the startup wording correction complete no production gate;
+development §7 and all accepted policy/deferral/hold dispositions remain.
+
 **13 December 2026.** The [signed Core and Engine checkpoint](engine-transport-pilot.md#signed-core-and-engine-source-checkpoint--12-december-2026)
 records the verified source and [service fixture results](windows11-integration.md#service-source-checkpoint-for-1a96b43).
 The [Engine follow-up](engine-transport-pilot.md#engine-series-and-calendar-checkpoint)

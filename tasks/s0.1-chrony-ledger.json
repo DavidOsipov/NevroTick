@@ -2465,7 +2465,7 @@
       "deliberate_deviations": [
         "borrow actual immutable TransportFacts and checked declared assumptions; retain producer and assumption association",
         "checked exact corrected local/peer/RTT differences with separate once-rounded rational representations",
-        "explicit finite numeric quantum/capture/frequency/limit inputs; no upstream threshold or startup zero-skew default",
+        "explicit finite numeric quantum/capture/frequency/limit inputs; no upstream threshold or startup policy adopted; Chrony starts with zero frequency estimate and nonzero 2000 ppm uncertainty, not zero skew",
         "check every intermediate; closed typed failure; no partial state, ambient reads, age renewal or panic-based admission",
         "conditional computed-value quality only, including gradual underflow; no conservative physical/arithmetic enclosure, chronology policy, authentication, source eligibility or Core/history edge",
         "omit interleaved/symmetric/PTP corrections, warm-up, delay-ratio/deviation/quantile and loop admission; their existing product owners remain open"
@@ -2474,6 +2474,39 @@
       "code_imported": false,
       "selected_equations_adapted": true,
       "release_or_product_claim": false
+    },
+    {
+      "task": "Core/Engine Chrony deviation review and existing-owner follow-through",
+      "date": "2026-12-14",
+      "status": "source/rationale review and isolated C/model replay complete; actual current Rust replay, physical benefit measurements and production integration remain open",
+      "revision": "8df4f1263e206585e6c4e61352d042c2dd12916a",
+      "nevrotick_reviewed_revision": "e3288717bc11bac9c3aea3bb0e27b8754f8c4d0b",
+      "task_record": "docs/supporting-reviews/chrony-core-engine-deviations.md",
+      "owner_task_records": [
+        "tasks/s1.2-regression-readiness.md#chrony-regression-follow-through--14-december-2026",
+        "tasks/s1.3-source-selection-readiness.md#chrony-selection-follow-through--14-december-2026",
+        "tasks/engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026",
+        "tasks/windows11-integration.md#chrony-startup-and-holdover-follow-through--14-december-2026"
+      ],
+      "observations": [
+        "CHR-D01/D02: preserve checked exact coordinates, separate uncertainty meanings and failure-atomic exclusively owned history; no physical accuracy or speed advantage established",
+        "CHR-D03: strict runs/sign semantics match; 64 combined rows is an explicit resource adaptation from Chrony current plus auxiliary storage, with observed modeled fit divergence at row 66",
+        "CHR-D04: Chrony chooses a raw held sample by aged root distance; current conditioned fixture uses newest raw phase with fitted rate; automatic anchor policy was deliberately outside the earlier slice",
+        "CHR-D05: unique maximum component and common witness are accepted OD-23 policy; retain them and evaluate availability without reducing quorum or discarding dissenters",
+        "CHR-D06: corrected misleading startup zero-skew description; zero estimated frequency accompanies WORST_CASE_FREQ_BOUND=2000/1e6 uncertainty; no Windows bound is adopted",
+        "CHR-D07/D08: basic V1 bias/quality and actual receipt-to-Core/controller/scheduler completion remain existing work; advanced estimation stays post-V1 MATH-0"
+      ],
+      "independent_comparator": "selected original Chrony C routines with exact file hashes, independent rational history calculations and finite integer/half-step interval model; current Rust not executed",
+      "retained_results": "docs/supporting-reviews/chrony-comparison-2026-12-14/results.json",
+      "retained_history_input": "docs/supporting-reviews/chrony-comparison-2026-12-14/history-66.csv",
+      "reproduced_results_sha256": "9587468b545fe5394233b8818d896e3f5b9eaa3598236eb3b2fe707e32f5171c",
+      "execution_scope": "Python 3.12.16 and GCC 14.2.0; selected C routines/models only; exit 0 and parsed output equals original archive; no full daemon, network, physical clock or Windows execution",
+      "upstream_execution": true,
+      "current_rust_execution": false,
+      "historical_source_review_preserved": true,
+      "code_imported": false,
+      "release_or_product_claim": false,
+      "license": "Existing GPL-2.0-only source/adaptation notices and historical provenance remain unchanged"
     }
   ]
 }

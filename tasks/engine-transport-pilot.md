@@ -163,6 +163,59 @@ compiler/Clippy and 213 verification-harness controls. Fresh enumeration lists
 [per-file mutation gates](#s43-complete-current-engine-mutation-checkpoint) pass.
 Earlier receipts retain their original candidates.
 
+## Chrony Engine follow-through — 14 December 2026
+
+**Owner:** current S2.1/S2.2 receiving/quality/scheduler work with S1.2/S1.4
+and W11-W01/W02; existing CHECK-6/7/8/9/11/14/21/25/27. **Disposition:**
+comparison documentation and factual correction complete; the dependent
+production and measurement exits remain open. The
+[review](../docs/supporting-reviews/chrony-core-engine-deviations.md)
+maps CHR-D06–D08 without replacing the
+[current admission handoff](#current-engine-to-core-admission-handoff--23-november-2026)
+or [development §7](../docs/plans/development-plan.md#current-v1-continuation).
+
+- [ ] **Bind a justified startup prior to the real quality consumer.** Chrony
+  starts its estimate at zero with nonzero 2,000 ppm uncertainty; the old
+  “startup zero-skew” wording is corrected in this task, the port ledger and
+  `quality.rs` documentation. NevroTick still needs its own documented source,
+  units, environment, validity and conservative bounds for the declared
+  frequency/capture/mapping terms. Pair a healthy qualified prior with missing,
+  expired, withdrawn and changed-chart inputs at actual sample admission. Zero
+  must not stand in for missing evidence. Coordinate physical evidence with
+  the [W11 uncertainty owner](windows11-integration.md#chrony-startup-and-holdover-follow-through--14-december-2026).
+- [ ] **Complete bounded V1 path-bias/quality controls.** Reuse the existing
+  literature and quality cases at reached consumers; add missing independent
+  symmetric and one-way-delay cases, real-offset cancellation, shared-path
+  bias, transient latency and persistent route-change traces. Hold original
+  captures fixed when changing processing delay, and preserve original age.
+  Old favorable delay history must not silently qualify an incompatible new
+  path. Observe quality/refusal, untouched history and fresh healthy recovery.
+  Do not infer physical accuracy from authentication, small residuals or narrow
+  overlap. Alternative filters or advanced asymmetry estimators beyond the
+  retained V1 contract remain MATH-0 post-V1 candidates. Missing required
+  baseline delay/outlier admission and quality work remain V1 obligations.
+- [ ] **Finish original-receipt → Core admission.** Ordinary receiving still
+  reaches `MappingUnavailable` after preceding checks. Use actual qualified
+  mapping/withdrawal, date/era/scale, quality and source/trust issuers. One
+  healthy original receipt must enter history once, with a useful fresh receipt
+  after qualified reissue. Wrong, expired, replaced, duplicate or late evidence
+  must preserve committed history and original age with zero new freshness.
+  Keep the final guard after numerical preparation, without an intervening
+  await/callback/unlock. Existing physical/native holds are unchanged.
+- [ ] **Qualify real polling and controller feedback consumers.** Couple the
+  selected V1 quality/history output to actual next-send/backoff behavior and
+  acknowledged correction feedback at the existing scheduler/P4 checkpoints.
+  Preserve KoD, retry/cancellation, per-source and aggregate work limits.
+  Compare stable-path useful polling with loss, path changes and stale/unknown
+  correction outcomes. A one-shot probe or a correct isolated helper does not
+  establish the complete continuous clock loop.
+
+Freeze one finite slice, independent healthy/refused expectations and its
+required gates before dependent implementation. Historical quality metrics
+remain historical: the comment-only `quality.rs` correction changes a bound
+input, so configured admission must be renewed before claiming current metrics.
+No executable Rust change or product/native qualification is claimed here.
+
 ## Authority and current inputs
 
 Use architecture [§7.3](../docs/windows-time-architecture.md#73-ntp-client-behavior),
@@ -13569,7 +13622,10 @@ Pinned source was rechecked locally: `ntp_core.c` SHA256
 lines2061,2161–2199,2221–2225, and `util.c` SHA256
 `c0e80e237ceb9705fb42407ab9dd4dffbb29c711e48ccca30f925d716d0cd9dd`,
 lines651–654,908–920, match the retained S0.1 ledger. Import no upstream threshold
-or startup zero-skew assumption. Preserve the actual GPL-2.0-only notices and
+or startup policy. **Source-description correction, 14 December 2026:** Chrony's
+initial frequency estimate is zero but its uncertainty is nonzero (2,000 ppm);
+the earlier zero-skew description was inaccurate. NevroTick's declared prior
+still needs independent justification. Preserve the actual GPL-2.0-only notices and
 record adaptation in the existing port ledger before source translation.
 
 Q1's finite implementation exit is actual producer-to-conditional-result host

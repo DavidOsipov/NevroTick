@@ -1,0 +1,237 @@
+{
+  "chrony": "8df4f1263e206585e6c4e61352d042c2dd12916a",
+  "nevrotick_model": "e3288717bc11bac9c3aea3bb0e27b8754f8c4d0b",
+  "intervals": {
+    "counts": {
+      "both": 49690,
+      "neither": 4299,
+      "chrony_only": 11538,
+      "of_chrony_only_below_three": 84,
+      "of_chrony_only_ambiguous": 11454
+    },
+    "examples": [
+      {
+        "intervals": [
+          [
+            0,
+            10
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "nevrotick_rule": "below_three",
+        "chrony_survivors": 3,
+        "maximum_depth": 2,
+        "chrony_envelope_if_majority": [
+          1,
+          5
+        ]
+      },
+      {
+        "intervals": [
+          [
+            0,
+            10
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "nevrotick_rule": "ambiguous",
+        "chrony_survivors": 4,
+        "maximum_depth": 3,
+        "chrony_envelope_if_majority": [
+          1,
+          5
+        ]
+      },
+      {
+        "intervals": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            2,
+            4
+          ]
+        ],
+        "nevrotick_rule": "unique",
+        "chrony_survivors": 3,
+        "maximum_depth": 3,
+        "chrony_envelope_if_majority": [
+          2,
+          2
+        ]
+      },
+      {
+        "intervals": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "nevrotick_rule": "no_majority",
+        "chrony_survivors": 0,
+        "maximum_depth": 2,
+        "chrony_envelope_if_majority": null
+      },
+      {
+        "intervals": [
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            7,
+            8
+          ]
+        ],
+        "nevrotick_rule": "unique",
+        "chrony_survivors": 3,
+        "maximum_depth": 3,
+        "chrony_envelope_if_majority": [
+          2,
+          5
+        ]
+      }
+    ]
+  },
+  "history": {
+    "phase_unit_s": 9.5367431640625e-07,
+    "timestep_s": 1,
+    "phase_multipliers": [
+      1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      -1
+    ],
+    "results": [
+      {
+        "total_cap": 128,
+        "prior_rows": 2,
+        "initial_fitted_rows": 64,
+        "first_runs": 28,
+        "first_critical": 27,
+        "accepted_fit_count": 64,
+        "fitted_rate_ns_per_s": -1.7029898507254464,
+        "fitted_offset_ns": -619.8883056640625,
+        "final_runs": 28,
+        "final_critical": 27
+      },
+      {
+        "total_cap": 64,
+        "prior_rows": 0,
+        "initial_fitted_rows": 64,
+        "first_runs": 26,
+        "first_critical": 26,
+        "accepted_fit_count": 30,
+        "fitted_rate_ns_per_s": -5.09192071051168,
+        "fitted_offset_ns": -646.0374401461693,
+        "final_runs": 25,
+        "final_critical": 24
+      }
+    ]
+  }
+}

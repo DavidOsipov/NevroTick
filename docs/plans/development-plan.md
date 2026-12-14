@@ -1533,6 +1533,22 @@ explicit residual populations.
 
 ### Current V1 continuation
 
+**Chrony comparison intake — 14 December 2026.** The
+[deviation register](../supporting-reviews/chrony-core-engine-deviations.md)
+completes the requested source/rationale handoff and assigns concrete work to
+[S1.2](../../tasks/s1.2-regression-readiness.md#chrony-regression-follow-through--14-december-2026),
+[S1.3](../../tasks/s1.3-source-selection-readiness.md#chrony-selection-follow-through--14-december-2026),
+[Engine](../../tasks/engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026)
+and [W11 §4.31](../../tasks/windows11-integration.md#chrony-startup-and-holdover-follow-through--14-december-2026).
+Use these checklists at the existing dependent checkpoints below; they add no
+serial phase or imported-hardening lane. Actual conditioned-Rust replay,
+anchor-policy completion and justified startup/path uncertainty remain open.
+Keep the 64-row cap and unique-component/common-witness policy until their
+existing authorities admit any evidence-backed change. Basic V1 consumer and
+bias checks remain required; advanced estimation stays post-V1 MATH-0 after
+NTS-SRV-C01. The immediate production mapping/withdrawal/Core-admission priority,
+native holds, formal deferral and existing historical receipt scopes remain.
+
 **13 December 2026, signed baseline `bb79066c` and local development receipts.** Use this routing with the
 [dependency order](#resume-in-dependency-order--23-november-2026) and
 [evidence reuse rules](#qualification-coordination-and-evidence-reuse--30-november-2026).

@@ -29,8 +29,10 @@
 //! `8df4f1263e206585e6c4e61352d042c2dd12916a`, `ntp_core.c` lines 2061,
 //! 2161–2199 and 2221–2225, and `util.c` lines 651–654 and 908–920. The existing
 //! engine task and port ledger retain the exact source hashes and adaptation.
-//! Explicit caller limits replace upstream constants; no startup zero-skew
-//! assumption, interleaved mode, admission authority or source history is ported.
+//! Explicit caller limits replace upstream constants; no upstream startup policy,
+//! interleaved mode, admission authority or source history is ported. Chrony's
+//! initial frequency estimate is zero, with nonzero 2,000 ppm uncertainty;
+//! this module's declared prior still needs independent physical justification.
 //!
 //! One immutable result borrows the actual transport facts or a joined protected
 //! receipt and the checked declared assumptions. Exact intervals are formed before

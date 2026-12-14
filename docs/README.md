@@ -13,6 +13,19 @@ The earlier guide inventory recorded eleven principal Markdown documents, seven 
 
 ## Plans, acceptance and execution evidence
 
+**Chrony Core/Engine comparison — 14 December 2026:** the
+[deviation register and measured model differences](supporting-reviews/chrony-core-engine-deviations.md)
+preserve the resource and policy reasons for deliberate adaptations, useful
+checked-coordinate/transactional work, unfinished anchor/integration work and
+the corrected startup-uncertainty description. Its existing
+[Core](../tasks/s1.2-regression-readiness.md#chrony-regression-follow-through--14-december-2026),
+[selection](../tasks/s1.3-source-selection-readiness.md#chrony-selection-follow-through--14-december-2026),
+[Engine](../tasks/engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026)
+and [Windows](../tasks/windows11-integration.md#chrony-startup-and-holdover-follow-through--14-december-2026)
+owners retain concrete replay, measurement and completion exits. Current §7
+priority, accepted quorum, physical holds and post-V1 MATH-0 remain. The isolated
+comparisons establish neither current Rust replay nor better physical UTC accuracy.
+
 For the [12 December source checkpoint](../tasks/engine-transport-pilot.md#signed-core-and-engine-source-checkpoint--12-december-2026),
 read the [qualification limits](../TOOLING.md#distinguish-ci-checks-from-qualification)
 alongside the [Windows service results](../tasks/windows11-integration.md#service-source-checkpoint-for-1a96b43).

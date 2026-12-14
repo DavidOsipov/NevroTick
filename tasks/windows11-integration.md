@@ -6862,6 +6862,36 @@ THR-19 and §17.1, [R-02/R-03](../docs/nevrotick-research-handoff.md), and
 [OD-02/04](../docs/nevrotick-owner-decisions.md). All numerical production inputs
 below remain unresolved; the matrix is a worksheet, not a new IPC schema.
 
+#### Chrony startup and holdover follow-through — 14 December 2026
+
+**Owner:** this existing §4.31 uncertainty/limits matrix, Core/Engine/S0.7 →
+S4.3/S4.5, with W11-W01/W02 for capture, mapping and power evidence;
+OPEN-5/7/13 and CHECK-7/11/14. **Disposition:** measurement design/refinement
+is ready within existing scope; physical qualification remains held on its
+recorded prerequisites. [CHR-D06](../docs/supporting-reviews/chrony-core-engine-deviations.md#corrected-startup-uncertainty-and-path-bias-scope)
+corrects the reference comparison, not a Windows runtime default.
+
+- [ ] Derive the initial uncertainty and growth inputs from the actual supported
+  clock/capture/mapping chain. Distinguish assumed, documented, observed and
+  statistically estimated terms, units, population and validity interval. A
+  zero nominal drift estimate is not zero uncertainty; Chrony's 2,000 ppm is
+  reference behavior and is not adopted as NevroTick's bound.
+- [ ] At the existing qualification checkpoint, cover cold boot, service
+  restart, load changes, suspend/resume and clock/mapping revision changes.
+  Pair usable bounded prediction and fresh reacquisition with missing/expired
+  priors, discontinuity and unknown applied correction. Observe actual consumers,
+  uncertainty/holdover expiry and absence of unauthorized clock effects.
+- [ ] Reconcile each proposed bound with the admitted independent reference,
+  timestamp placement and environmental assumptions. Record unsupported cases
+  and stop when the required evidence route is unavailable. Resume the held
+  physical trial only for changed concrete evidence/method or an owner decision,
+  under the [existing disposition](#v1-reference-routing-and-documentation-reconciliation--27-november-2026).
+  This follow-up requests no recurring equipment inventory and lifts no hold.
+
+The existing field matrix below remains the canonical place for numerical
+policy and producer/consumer admission. Keep §7's production source priority;
+this review supplies no calibrated Windows bound or native pass.
+
 #### Field, provenance, measurement and admission matrix
 
 Each future record names units/domain, source revision, supported population,
