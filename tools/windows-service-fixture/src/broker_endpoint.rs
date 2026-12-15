@@ -806,7 +806,8 @@ where
     /// Advance the exact accept or armed first read under the host's fresh clock and Stop checks.
     ///
     /// # Errors
-    /// A refused operation fences Running. Unconfirmed work stays charged through Stop.
+    /// On a failed Running operation or cleanup, withdraw the original reader before
+    /// returning the error. Unconfirmed work stays charged through Stop.
     fn poll_running_with_connection<C: Clock>(
         &mut self,
         _wake: &WorkerWake,
@@ -815,7 +816,7 @@ where
         let State::Running(endpoint, state) = &mut self.state else {
             return Err(WorkerFailure::Operation(WorkerError::Running));
         };
-        match state {
+        let result: Result<ConnectionWait, WorkerFailure> = match state {
             Running::Unsubmitted => {
                 if !matches!(connection.edge(), ConnectionEdge::Open(_)) {
                     return Ok(ConnectionWait::Service);
@@ -876,7 +877,11 @@ where
             Running::FencedQueued(_) | Running::Retired => {
                 Err(WorkerFailure::Operation(WorkerError::Running))
             }
+        };
+        if result.is_err() {
+            connection.withdraw_reader();
         }
+        result
     }
 
     /// Respond only to the guarded result passed back by this Running host call.

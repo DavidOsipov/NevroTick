@@ -527,6 +527,38 @@ impl<'a> MeasuredReceipt<'a> {
     }
 }
 
+/// Borrow the private joint handoff without creating a two-operation report.
+/// Only conditional calculations leave this observer, never current authority.
+#[cfg(test)]
+impl super::receiving::FixtureHistory<'_> {
+    /// Project the checked originals with their individual delays, then use
+    /// the pre-submission declaration for all three measurements. The callback
+    /// borrows these projections only during the guarded receiving decision.
+    pub(super) fn with_measurements<T>(
+        &self,
+        observe: impl FnOnce(&[ManagedProtectedReceipt; 3], [MeasuredReceipt<'_>; 3]) -> T,
+    ) -> T {
+        let originals: [ManagedProtectedReceipt; 3] = self.originals().map(
+            |(history, delay): (&Arc<ManagedProtectedHistory>, Duration)| {
+                ManagedProtectedReceipt::project(
+                    Arc::clone(history),
+                    ProtectedReceiptAdmission::FixtureHandoff,
+                    Some(delay),
+                    #[cfg(windows)]
+                    None,
+                )
+            },
+        );
+        let measurements: [MeasuredReceipt<'_>; 3] =
+            originals
+                .each_ref()
+                .map(|receipt: &ManagedProtectedReceipt| {
+                    receipt.conditional_measurement(self.profile())
+                });
+        observe(&originals, measurements)
+    }
+}
+
 impl ManagedProtectedReceipt {
     /// Retain historical facts from a path that did not enter managed receiving.
     fn from_history(managed: &Arc<ManagedProtectedHistory>) -> Self {

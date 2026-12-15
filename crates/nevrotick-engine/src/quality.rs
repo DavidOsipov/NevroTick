@@ -1008,6 +1008,19 @@ impl ManagedProtectedReport {
     }
 }
 
+#[cfg(all(test, feature = "ke-association-prototype"))]
+impl<'a> MeasuredReceipt<'a> {
+    /// Compare one controlled history contributor under the original guard.
+    /// # Errors
+    /// Preserve the checked measurement and quality refusals for that leg.
+    pub(crate) fn fixture_quality(
+        self,
+        assumptions: &'a DeclaredQualityAssumptions,
+    ) -> Result<ConditionalQuality<'a, ManagedProtectedReceipt>, QualityRefusal> {
+        evaluate_protected_quality(self, assumptions)
+    }
+}
+
 /// Evaluate only the ordinary receipt and measurement paired by the original report.
 /// # Errors
 /// Preserve the original measurement refusal before reaching the shared quality checks.

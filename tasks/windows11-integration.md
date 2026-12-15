@@ -35473,3 +35473,689 @@ retire the guest and verify the original PRI, detailed XML and independent
 receipt together. Neither reviewer nor coordinator found that paired
 evidence for this candidate. No MakePRI, MakeAppx, installation, signing
 or release credit.
+
+### C89 revoke the Broker revision at the connection decision — 15 December 2026
+
+W11-W05, OPEN-4, S2.1/S2.2, CHECK-2/3/6/11/19/25/27. The
+[coordinator record](engine-transport-pilot.md#c89-original-revision-at-the-closing-decision--15-december-2026)
+owns the plan, skill record, first failures, budget, reviews and
+private receipts. On the started Broker the [accept worker](../tools/windows-service-fixture/src/broker_endpoint.rs)
+borrows the host's service deadline and reader. A terminal
+[connection decision](../tools/windows-service-fixture/src/host.rs)
+now withdraws that reader before returning to the worker. The host
+still owns the first failure and terminal report. No new credential,
+IPC field, clock change, native handle or installation operation.
+
+The [started-host observer](../tools/windows-service-fixture/src/broker_endpoint_host_tests.rs)
+dispatches a time change after the real accept poll, before outer
+cleanup. The healthy accept and the exact five-second connection
+timeout retained the first revision. Both returned 0, advanced to
+revision 2, signaled and unparked. The exact sixty-second service
+deadline, clock reversal, independently set Stop bit and first
+cutoff overflow returned 120. None allowed the original revision,
+a successor or a new wake. A separate mailbox numbered 1 stayed live.
+The original sample survived in the terminal receipt.
+
+The local timeout cancelled the queued accept while Running.
+Otherwise the queued operations cancelled at StopPending. One
+pending completion preserved the original permit until the terminal
+observation. An unrepresentable first cutoff submitted nothing. Its
+primary ClockOverflow survived the separate shutdown deadline
+overflow and failed terminal report. C56's original recorded wake
+failure controls remain. A callback already admitted before closure
+can finish. The new control does not interleave a wake failure
+between recording and callback closure at the worker.
+
+Frozen service source
+`070b8f26dd35be66786377a28ce2a7915dc7e62126ff2e9d8cad5aecbdbde7c2`.
+The configured `qualification.py graph` and `privilege-checkpoint`
+passed in 26.36 and 235.46 seconds respectively. Private checkpoint
+`3efe0aee7db4a1358ea4bc41633c184566f155efcc8ecdbb4cd92d19edecc4dc`.
+Both GNU profiles passed 247 fixture and 107 platform tests. Platform
+doctests passed 39. The fixture has zero doctests. The internal
+ignored journal worker and its nested child results remain outside
+the ordinary tally. Both formatting commands, the three Clippy
+commands including Windows x64 MSVC, and fixture Rustdoc passed.
+The real cross-link prerequisite reader rejected a missing or
+replaced wake-source identity in each profile. No Windows process,
+service installation or new package link ran.
+
+**Metric and native re-entry.** The fixed metric cache volume had
+4,484,657,152 bytes free, leaving 189,689,856 bytes above its
+4 GiB reserve. The ordinary fixture workspace alone occupied
+312,975,360 bytes. Only graph and the two source lanes used the
+separate temporary filesystem. Reassess the actual instrumented
+build and export space on the supported storage route before starting
+metrics. Re-admit the whole current source, graph, test and tool
+inputs and review complete enumeration before mutation. The previous
+host measurement and 167 descriptors remain historical. No current
+90% executable-line or 95% critical-file result follows.
+
+Keep the current physical timing and deployment holds. Re-enter
+with supported service provisioning, independent recovery, intended
+token and object access, observation of a live Broker with its event
+clear and proof of loss of the original channel at final consumption.
+An in-process mailbox cannot establish that cross-process ordering.
+
+### C92 withdraw the Broker reader on failed Running polls — 15 December 2026
+
+W11-W05, S3.1, OPEN-4. [C89](#c89-revoke-the-broker-revision-at-the-connection-decision--15-december-2026)
+covered the service decision within the worker. A failed accept
+operation could still return to the host with its original reader
+live. In that interval a time-change notice advanced to revision 2
+and requested both wakes. The [endpoint](../tools/windows-service-fixture/src/broker_endpoint.rs)
+now withdraws its attached reader before returning a failed Running
+poll. The [host](../tools/windows-service-fixture/src/host.rs)
+still closes admission independently and owns error precedence,
+cancellation, drain and the permit. A callback admitted before
+withdrawal can finish. No protocol, privilege or handle changed.
+
+The [started-host control](../tools/windows-service-fixture/src/broker_endpoint_host_tests.rs)
+checks seven histories. With a notice between the inner return and
+host handling, Pending and successful local cancellation at five
+seconds returned 0, issued revision 2 and requested signal and
+unpark. A failed completion observation and a failed cancellation
+returned 120 with neither a successor nor a new wake. A second
+mailbox at revision 1 stayed current. Two original cases without
+a notice and a separate host fault after inner success check the
+host independently. Each queued operation cancelled once. Pending
+drain kept the charge until actual completion. The terminal receipt
+retained the first reading of 47 under revision 1.
+
+See the [C92 sequence](engine-transport-pilot.md#c92-terminal-accept-result-and-the-original-broker-reader--15-december-2026)
+for the initial compiler failure, reproducer, rejected broad closure
+and host-only substitution. The clean 1,015-file service projection
+`529937fd0dfa6d576c510cb9deeeaad447fdb44fae235cdd3d53d983b1f46234`
+passed the configured graph and privilege checkpoint
+`0014c59f7ab597fc5efdf3a0ab0b1f9d274c5829e2b8741f535e56d766c1a711`.
+Both ordinary and optimized GNU profiles passed the same 247 fixture
+and 107 platform tests. There were 39 platform and zero fixture
+doctests. Windows x64 MSVC Clippy supplies source evidence only.
+Four prior ignored Python caches account for the separate 1,019-file
+local inventory. Use the clean projection for fresh service checks.
+
+**Re-entry.** The supported metric cache had 4,331,024,384 bytes
+available at checkpoint readback. Its 4 GiB reserve left 36,057,088
+bytes. The ordinary fixture workspace alone used 313,065,472.
+Before instrumentation establish space for the complete build and
+export on that volume, re-admit exact graph, source, tools and tests
+and review the full mutation inventory. Coverage at 90% and mutation
+at 95% per critical file remain open. Keep C89's independent recovery,
+provisioning, intended identities, unsignalled event and original
+channel-loss observations through the actual final consumer. No
+new native, package, installation or production authority evidence.
+
+### C95 Observe version selection and the consumed file — 15 December 2026
+
+Planning and bounded feasibility, 17:41 UTC | W11-W10, P6
+MD-P4, CHECK-18/20/23/26/27. C94 closeout on 40615ffa,
+2,742 entries ffaeac77, prior patch 34f3dd0b, index 3d40e957,
+16 worktrees. Reconciled §5, §7, imported queue, routing and
+the unchanged full guidance under 808b366d. P2 needs the original
+clock-revision and withdrawal supplier through Core commit.
+No changed evidence for OPEN-4, W11-W01, C34, storage, native
+service or guest entry, direct production graph, restricted
+fuzz, OD-10 after V1, OD-22/23, signing or release.
+Metric reserve on persistent WSL storage remains unavailable.
+
+P6 scope | plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch,
+qa-data-flow-analysis, qa-environment-preflight, qa-test-orchestrator,
+qa-test-planning, qa-regression-selection, maintain-windows-metadata,
+security-build-deployment, security-windows-privileges, security-local-ipc,
+security-crypto-secrets, security-privacy-logging, dependency-updates,
+implement-rust, implement-rust-contracts, qa-package-artifacts,
+qa-security-boundaries, qa-static-checks and qa-performance-resources.
+Apply the metadata and build references and exact C75 evidence.
+No new dependency, identity, installed field or packaging choice.
+Observe remains a separate diagnostic consumer. Reconcile a warm
+link on its actual build script with independent VERSIONINFO
+readback. C75 covered the UI. Check feasibility of the analogous
+Observe transition, resource omission despite a mounted file,
+restoration and file-only change. Check the old file on failed
+build separately. Keep all PE inspection inert. No native launch,
+signing, guest or installation. Preserve shared files and evidence.
+
+Coordinator owns jdAfn2XK, all writes and methods. Read-only
+c95_inputs inspects actual consumers, role-specific expectations
+and prior C64/C75 coverage before choosing discriminating cases.
+One CPU, 512 MiB, 35 command seconds through 17:49 UTC. Plan and
+admit within 160 aggregate command seconds through 17:53 UTC.
+No build before admission. Preserve the same 5.5 GiB temporary
+reserve, V3 and role policy as C75. No persistent build writes
+on ext4. Refuse the exercise if the same guarantee cannot be
+preserved. Keep historical spent work with the original owners.
+
+**Decision before implementation, 17:45 UTC.** Correct the
+initial premise. The diagnostic binary has no build script.
+C75’s UI selector does not control Observe. SocratiCode completed
+incremental indexing at 60,420 chunks, 1,198 graph files. Search
+returned the metadata contract. The prospective Engine build.rs
+was absent. Impact on scripts/verify.py returned two script
+owners. Directly checked Cargo.toml, TOOLING, actual commands,
+compile_windows_versioninfo, link_observe_resource, execute,
+read_windows_versioninfo and the original C49/57/64/75 effects.
+Observe uses cargo rustc with the digest of the selected .res
+in the final link argument. The configured consumer checks that
+input after the command and independently reads the linked image.
+
+Accept the independent c95_inputs same-generation discriminator.
+Keep a single clean source, no new product or tool, private
+Linux cross-link, production inputs unchanged. Compile both
+role resources with their full independent role predictions.
+Use the original C57 resource fields as a second check, separate
+from current source admission. C57 verification 47b85cba and all
+63 export pins matched. Its 882 roles differ at 24 paths from
+current source, including verify.py. Re-admit all current inputs.
+C49 already measured a revision change with clean comparison.
+
+Implementation, integration and verification | carry the prior
+P6 skills and references plus qa-positive-paths, qa-negative-paths,
+qa-boundary-edge-cases, qa-golden-fixture-parity, qa-contract-tests,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-integration-tests,
+qa-black-box-acceptance, qa-failure-triage, qa-independent-review
+and qa-final-qualification. The scoped observer uses the actual
+configured commands and role readers. It does not call the
+configured export, launch Windows or change PE authoring.
+qa-e2e-tests and native observations stay with W11-W10 and
+service owners. No data migration or changed product schema.
+
+Require eight ordered Cargo calls on one private default target.
+A selects Observe by its real digest. Check cold, unchanged warm
+and mtime-only A. Keep A mounted but omit the selector via the
+admitted base cargo build. Expect the LLVM reader to refuse
+absent VERSIONINFO, then restore A. For the first use of B select
+the genuine UI .res digest at Observe's leaf only but withhold
+the mount. Require the actual linker missing-input refusal.
+Observe the prior image separately. Do not credit or export
+any image from the failed command. Mount B under that same
+argument. Require a successful link with one valid leaf,
+component mismatch before the dedicated static-import lane,
+and recovery on restoring A. Compare all resources with the
+compiled payload and independent raw PE traversal, preserve
+the actual linker observations and library reuse evidence.
+No Cargo rerun promise for the timestamp alone. No change to
+the approved role or build configuration.
+
+Admission and limits | 1,420 aggregate command seconds through
+18:18 UTC including the original planning allowance, at most
+two 85-second admissions on changed setup, one supervised
+660-second sequence under the original per-command ceilings,
+one pre-link correction and one evidence-reader correction.
+No repetition of successfully linked observations. One fresh
+result review within 45 command seconds. Six CPUs, 8 GiB,
+128 tasks, one compiler owner. Check over 6 GiB free and
+8 GiB memory before launch. Retain C75's 5.5 GiB free at three
+temporary paths and 1.5 GiB available memory inside. Preserve
+host storage, disposable isolation, raw evidence, exact guards
+and the initial failure on any stop. Recheck source, tools, SDK,
+libraries and vendor after use. Hold only affected work.
+
+**C95 independent plan review and setup, 17:46 UTC.**
+Fresh c95_inputs completed. See qa/plan-review.txt. Charge
+six command seconds including one list-shape correction. No
+worker writes or cleanup. Confirmed the 24 changed paths from
+C57, 14 from C75 and all current selected role identities.
+Keep a first-use missing B free of mount placeholders. A has
+an 880-byte version payload 64382dc70f9f. B has a 784-byte UI
+payload 6f1321def819. Both use resource 16/1/1033 and translation
+1033/1200. Require only five dedicated import reads following
+seven version reads. Observe uses 300 CPU and wall seconds per
+Cargo invocation and a 4 GiB address-space ceiling. There is
+no UI entry or selector in those invocations. An exploratory
+commands listing omitted patched packages and returned 14 rows.
+The real 16 commands with admitted patches match the original
+roster. The private source and all three input inventories
+reproduced exactly. Offline vendor restored 29,772 files 7cdfac7c.
+Use only private scratch and recovery. No issued build yet.
+
+**C95 execution entry, 17:48 UTC.** Reuse the planned verification
+and P6 implementation set. The frozen working copy matches 551a893b,
+patch 118d5e7f, supervisor 60495211 and private controller 5b478347.
+Independent design readback 1edfaa5f. bash qa/dispatch.sh pre passed
+on the first launch. Original C57 reference, 16 configured commands,
+882 selected sources d0478cf0, 529 libraries, SDK configuration
+and inventory, assets, compiler, wrapper, tooling and vendor matched.
+The controlled namespace and exact bootstrap limits passed. Keep
+the original Observe release limits. Run bash qa/dispatch.sh
+observe and inspect the actual PE and LLVM records, job outcomes
+and guards. No export. Re-admit the original inputs after completion.
+
+**C95 review entry, 17:50 UTC.** qa-failure-triage,
+qa-independent-review, qa-context-checkpoint, qa-subagent-dispatch,
+qa-package-artifacts, qa-black-box-acceptance, qa-final-qualification
+and the above P6 set. Both units exited zero and the original
+product, SDK, vendor, library, entry and UI tool readback passed.
+Preserve the expected two reader refusals and the compiler refusal.
+C95-E1. Auxiliary fingerprint and library globs matched zero in
+all eight operations. The missing-input log names the actual output
+under release/build/nevrotick-engine/<unit>/out, outside the
+selected deps and fingerprint globs. No direct library or
+intermediate executable custody claim. Compare the retained
+top-level files and independent resource trees. No replay of a
+successful build just to repair observations. Use Cargo-reported
+files if that separate claim becomes necessary.
+
+Fresh c95_result owns the independent readback within 45 command
+seconds through 18:01 UTC, one CPU and 512 MiB. Read only, no
+build or execution of generated programs. Coordinator owns the
+integrated comparison, raw custody, documentation and cleanup.
+
+**C95 observed execution.** The preflight ran at 17:47:57–17:48:25 UTC.
+The comparison ran at 17:48:34–17:49:13 UTC. The private supervisor
+observed 37.330 seconds with no stop reason. It retained 150
+samples. Free scratch bottomed at 16,622,768,128 bytes. Output
+and recovery shared the temporary volume with 7,153,364,992
+bytes free at the low point. Lowest available memory in these
+samples was 9,529,290,752 bytes. The preflight and comparison
+used the same isolated current sources, frozen vendor, approved
+Windows target, guarded resource tools and x64 MSVC configuration.
+The actual Engine changes from C57 are included. This comparison
+uses the default diagnostic role.
+
+| Cargo call on one target | Seconds | Exit | Top-level EXE SHA-256 prefix | Observation |
+| --- | ---: | ---: | --- | --- |
+| Cold A | 10.686 | 0 | 65576c670735 | Observe resource and imports accepted |
+| Warm A | 0.193 | 0 | 65576c670735 | Same file identity |
+| Change A timestamp only | 0.194 | 0 | 65576c670735 | Same file identity and modification time |
+| Keep A mounted, use base build | 1.751 | 0 | 8e65ed3cddd5 | Empty resource directory. VERSIONINFO absent |
+| Restore A selector | 0.195 | 0 | 65576c670735 | Original Observe identity recovered |
+| New B selector without B mount | 1.773 | 101 | 65576c670735 retained | rust-lld could not open the selected file. No image readback or export |
+| Mount B on that same selector | 1.806 | 0 | a00e477489c7 | One genuine UI leaf in a console executable. Role mismatch |
+| Restore A | 0.195 | 0 | 65576c670735 | Original Observe identity recovered again |
+
+The coordinator reconciled 27 ordered records in qa/reconcile.py
+8774ff6f. The generation expectation, generation, read-only check
+and two predictions and compiles passed. The first B attempt had
+neither a mounted file nor a placeholder. Cargo reported a failed
+link with the exact new B path and missing file diagnosis. The
+original image metadata, size and digest survived that call.
+On all seven successful commands the raw PE resource tree,
+held compiler output and LLVM dump agreed for the actual
+selection, including the omitted and wrong role. Both refusals
+preceded the dedicated LLVM import lane. The PE reader itself
+inspects the binary import records. All five A readbacks found
+28 direct descriptors and zero delayed, with the same original
+modules. The A image recovered its original device, inode,
+length, modification time and digest. Its change time differed
+after restoration. C95-E1 limits statements about Cargo internals.
+The auxiliary glob reused an older layout despite C75's earlier
+observation. Use the artifact paths emitted by the admitted
+invocation or its verified actual layout for future unit checks.
+
+python3 -IB -X dev -Werror qa/bookend.py passed after unit
+retirement, checking product, 29,772 vendor inputs, xwin configuration
+d8a7b7a2, acquisition record 48114afe, 529 libraries, linker,
+entry and role tools. Keep the live and post-run comparisons
+separate. No continuous custody claim. Raw inventory 2008cd33
+includes 107 files, original outcomes and generated inputs.
+The prior C49 role and C75 UI observations retain their scope.
+
+Documentation and handoff | plan-code-change, qa-context-checkpoint,
+qa-regression-selection, qa-final-qualification and the above
+P6 owners. Reconcile the metadata plan, TOOLING, §7 and the
+existing handoff. Check the workspaces, sources and private
+evidence before disposal. Keep all current holds.
+
+**C95 independent disposition, 17:55 UTC.** Fresh c95_result
+completed, read only. Charge six command seconds including its
+initial case-normalization and diagnostic-output corrections.
+See qa/result-review.txt. Independent TOML and Cargo reconstruction,
+GNU objdump 2.42 and raw offsets agreed on both payloads and all
+seven successful files. All seven code sections matched. The
+eight invocations and five dedicated import results reconcile.
+Three observed paths occupy two devices. The omission used
+cargo build in place of cargo rustc with its link arguments.
+It tests omitting the configured route as a whole. The selected
+field in that before.json describes the mount. The missing-file
+test used a new digest. Removing a previously successful input
+remains a separate question. Retain C95-E1 for intermediate files.
+Both reviewers returned and no build, worker or service remains
+active for C95.
+
+Handoff | qa-context-checkpoint and the documentation owners above.
+The five documentation edits leave product f7c08c29 and Observe
+input d0478cf0 unchanged. The main service inventory 103cb8b6
+still includes the four original ignored caches. The isolated
+service projection remains separate. Current conditioned window,
+fit and Phase/Step inputs matched 25/34/73 with campaigns closed.
+Link and JSON checks found no broken or ambiguous local targets.
+Preserve the raw results and restore private scratch capacity.
+W11-W10 owns remaining MD-P4 inputs, change before export and the
+separate native PRI and package holds. P2 still needs continuous
+clock authority through Core publication. No native or release
+credit follows from these cross-links.
+
+**C95 custody, 17:57 UTC.** Before this receipt 2,742 entries
+ef54dc85 and tracked patch bac56bc1. The only changes since C94
+are TOOLING, the development and metadata plans, the task map and
+this record. qa/links.py checked 6,536 local targets and parsed
+101 JSON documents. Private profile copy
+NevroTick/p6-observe-20261215.jdAfn2XK/ordered.tar.zst,
+822,318 bytes, SHA-256
+`23e57a7b5689a942835ce32dc9605de8e8cf76ad383400f3e9568270ec2692e3`.
+Verified owner and noninherited access. Two complete readbacks
+matched all 186 files and manifest b7e9e22d, workspace and vendor
+pins. No visible reader. Inspection was limited for systemd,
+sd-pam and an exited shell. Retired only jdAfn2XK and recovered
+1,539,706,880 temporary bytes. The persistent filesystem still
+had less than the metric reserve of 4 GiB. Charge a conservative
+1,050 of 1,420 command seconds including reviews and custody,
+one admission and one sequence. No pre-link or reader retry.
+C95-E1 remains open for library reuse. No phase exit changes.
+C87–C95 remain local at this checkpoint. Index 3d40e957 and the
+16 registered worktrees are unchanged.
+
+### C96 Service metric storage re-entry — 15 December 2026
+
+**Scope, 18:05 UTC.** W11-W05 with CHECK-25/27. plan-code-change,
+qa-context-checkpoint, wsl-cleanup and its evidence and worktree
+reference, qa-environment-preflight, qa-performance-resources,
+qa-subagent-dispatch and qa-independent-review. Reuse the unchanged
+§5 and C92 service guidance. Local C95 on 40615ffa, 2,742 files
+b7168814, patch 55b43b5c, logical index 3d40e957, 16 worktrees.
+Keep that candidate distinct. No staging or publication.
+No new evidence for the P2, OPEN-4, physical, native, storage design,
+fuzz or signing holds. OD-10 remains post-V1.
+
+The WSL 2 Ubuntu 24.04 ext4 root had 4,253,515,776 bytes available
+at 18:02 UTC, below the 4 GiB reserve. The durable fixture stage
+also requires 6 GiB at launch. Check the persistent volume first.
+The shared tool and vendor inputs, every Git tree, active work,
+current evidence, failed trials, sources and raw reports stay
+in place. Only consider the generated contract-deps libraries of
+33 completed December 13 compiler checks. Use a reversible private
+archive and a full trial restoration with original paths and modes.
+Refuse changed, open, linked or unmatched files. Compare protected
+state, available bytes and remaining prerequisites afterwards.
+
+Coordinator owns RaNgo0Sm and all operations. Independent c96_inputs
+reviews consumer and preservation scope read-only within 40 command
+seconds, one CPU, 512 MiB through 18:14 UTC. Allow 600 total
+command seconds through 18:27 UTC including the first survey and
+review. One archive, one restoration, one pre-removal correction,
+one bounded cleanup pass. No build or instrumentation in this
+storage check. Keep all previous attempts and estimates separate.
+
+**Review, 18:09 UTC.** Fresh c96_inputs matched the nine owners
+in qa/roles 1485be16, all 33 final reports, exits and 977 command
+records. No live service consumer of those historical copies.
+Six command seconds, no writes or live jobs. Keep C43's restoration
+method. Verify every Cargo name, every available recorded hash,
+original library and full private restore. Of 1,140 copies, the
+original reports bind 705. Four projection manifests and one
+closure inventory bind another 261. The other 174 inputs to
+six Core checks can only be matched to the present files. Keep
+the excluded AUD20 experiment separate from its successful compiler
+calls. No historical qualification transfer. Check startup locks,
+native reader use, both Git states and protected files on exit.
+
+**C96 recovery and disposition, 18:19 UTC.** The coordinator ran
+`python3 -IB` with guard.py, pack.py, restore-libraries.py and
+retire.py (check, then retire) under the C96 limits. The C43
+method stored 59 different payloads plus the full path manifest.
+Windows owner, private ACL, exclusive flush and SHA-256 readback
+passed. The single fresh restoration from the Windows copy matched
+all 1,140 path names, byte hashes, lengths, modes, modification times
+and separate single-link identities. This establishes the present
+bytes for the 174 copies without historical digests.
+
+Keep the private controls and removal ledger under
+`~/.local/share/nevrotick/w05-libraries-20261215.RaNgo0Sm/`.
+Check close.sums (SHA-256 `817e9623123bd1ac178ae75278d37cf81c72cfd604602003ae2e5cb2ca352bd5`),
+retained.sha256, control.sums, state.sums and stored.sha256 before
+recovery. The 59,241,907-byte archive is in Windows LocalAppData
+at `NevroTick/w05-libraries-20261215.RaNgo0Sm/libraries.zip`,
+SHA-256 `2b8257144f2fce2f76be49075be41d5ccadcb6df00601be60e65b1800b307b00`.
+Run `python3 -IB restore-libraries.py NEW_ABSOLUTE_DESTINATION` from
+the controls directory with a private parent and more than 5 GiB
+plus 2,270,000,000 free bytes. Before any historical replay, verify
+the manifest and restore the required independent copies to their
+original vacant names under the owner locks.
+
+All 17 locks acquired. Rechecked readers, bytes and original identities
+before retiring only the selected copies. The 33 directories remain
+empty. The 30,932 other files in scope, seven nested checkouts,
+main source inventory 63ec4256, raw and logical index and all 16
+worktree registrations matched before this note. No visible reader.
+Three same-user processes had limited visibility, 43–44 other-UID
+processes and six inaccessible temporary entries were outside the
+inspection. All original reports, source, failed trials, tools,
+vendor inputs and private recovery records remain.
+
+The first temporary cleanup check stopped on an ext4 lock after
+retirement. The kernel had reused inode 442312 for a live Codex
+SQLite shared-memory file outside both trees. Left it untouched.
+dispose2.py verified the absent original names and the actual tmpfs
+identities and locks, rechecked the archive, trial and protected
+state, then reclaimed 2,327,199,744 temporary bytes. One observer
+correction, no repeated retirement. No live C96 jobs. Charge a
+conservative 410 of 600 command seconds including review and cleanup.
+
+**W11-W05 next condition.** At 18:19 UTC the cache and receipt
+volume reported 6,519,083,008 bytes available, up 2,265,567,232
+from 18:02 (95% to 92% used). This leaves 76,632,064 bytes above
+the durable 6 GiB launch floor and 2,224,115,712 above the 4 GiB
+reserve. No Windows VHD size claim. SocratiCode and the live
+metrics.py Session and export_tree confirm the separate graph, test
+and export requirements. qualification.py source_identity returned
+1,019 inputs 103cb8b6. Excluding only the four existing ignored
+caches reproduces C92's 1,015 inputs 529937fd. None of the 27
+top-level JSON records in the required receipt directory contains
+either digest (metric-prerequisites.log ace09dd2). Admit a clean
+current graph and ordinary tests in the canonical directory with
+matching tool, vendor and configuration identities. Recheck capacity
+for the instrumented build and retained export together before
+dispatch. Review full enumeration before mutation. No gate ran or
+changed. Keep CHECK-25/27, OPEN-4, P2 and all native holds open.
+Only this task record changed since C95. No new publication.
+
+### C97 Current fixture coverage at the Broker handoff — 15 December 2026
+
+**Entry 18:22 UTC.** W11-W05, S3.1, CHECK-25/27. C96 restored
+the disk entry condition. Start on 40615ffa plus the C96 local
+tree a3b7ce90, full-index patch bb0c810e, logical index 3d40e957.
+All 16 registrations unchanged. Keep main, caches and previous
+evidence intact. Reuse the unchanged §5 skills and references
+808b366d. Planning and feasibility use plan-code-change,
+qa-context-checkpoint, qa-environment-preflight, qa-test-planning,
+qa-regression-selection, qa-test-orchestrator, qa-performance-resources,
+qa-coverage-gap-analysis, qa-subagent-dispatch and qa-independent-review.
+Use the C92 P3 implementation, service and security owners and
+their contract, static, lifecycle, error and integration checks
+for the existing consumer. No new Rust, protocol, service or native
+design. P2, OPEN-4, physical, fuzz, storage, native, public release
+and OD-10 holds stay with their original owners.
+
+Require the exact clean service graph and ordinary fixture roster
+at metrics.py Session. Refuse a changed binding or substituted test.
+Measure the five coverage owners on that source once if admitted.
+Reconcile complete executable lines, misses, 90% per file, raw
+observations, bookends and actual retained export. Keep the separate
+platform policy, native execution and 95% mutation gates distinct.
+Stop before launch on missing storage, graph, test, tool or custody
+conditions. Keep first failures. Coordinator owns ZiXQ8PXN, private
+projection, shared writer and outputs. Budget 1,350 command seconds
+including setup and reviews through 18:53 UTC. One graph and one
+ordinary test if prior receipts cannot transfer, one coverage
+dispatch, two setup corrections and one evidence-reader correction
+without re-execution. Four CPU, 6 GiB build unit, 128 tasks. Fresh
+c97_space checks durable capacity independently within one CPU,
+512 MiB and 45 command seconds through 18:31. No worker writes.
+
+**Admission 18:24 UTC.** SocratiCode and direct reader checks
+matched the archived C92 graph 96a7fe46 and C92 checkpoint
+0014c59f. All 1,015 bound files match the current intended bytes.
+Ordinary admission accepted the original 247 at their original path.
+It refused moving just the graph then separately changing just the
+vendor root, and readmitted the original records. See qa/reuse.log.
+The historical receipt names a retired tmpfs checkout. The durable
+stage requires ext4 for records and cache. Use new graph and ordinary
+receipts. Reuse the other C92 source observations within their scope.
+
+Use the unmodified qualification.py and metrics.py in a private
+ext4 sparse checkout of the current code, scripts, policies and
+manifests. Require byte equality for the whole selected inventory.
+Keep temporary build and vendor outside the checkout. Keep the
+durable metric workspace and its receipts through full review.
+Use qa-static-checks, qa-contract-tests, qa-integration-tests,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-security-boundaries,
+qa-adversarial-inputs and qa-performance-resources at the corresponding
+Linux controls. Keep the original P3 and security, service, memory
+and build guidance. No change to packaging, dependencies or runtime
+authority. Neither fuzz nor sanitizer entry conditions changed.
+
+**C97 result review entry, 18:28 UTC.** qa-independent-review,
+qa-coverage-gap-analysis, qa-final-qualification, qa-context-checkpoint
+and C97 service owners. c97_space completed read only. It checked
+1,478 files in the earlier clock report c215cd94 and estimated
+672,206,848 bytes for work and export together. Use as a capacity
+estimate only. Corrected the tentative /dev/shm example to the
+supported /mnt/wsl scratch route before use. Four command seconds,
+no worker effects. Main observations still separate. The durable
+source checkout has 1,667 files matching main, including the
+1,015 selected files 529937fd. No main or source edit during
+execution. Skills 808b366d, code patch 50568826. Regenerate
+only invalidated prerequisites. Fresh c97_result reviews graph
+12c8a202, fixture-test ecd250bf and coverage 717ef9e2 against
+the original consumers and raw observations. One CPU, 512 MiB,
+60 command seconds through 18:42 UTC, no writes. Review additional
+measured manifest files as diagnostics and keep missing native
+rows separate. Preserve the original checkout, logs and holds.
+
+**Linux results, 18:33 UTC.** The C92 vendor recipe checked 29,772
+files (7cdfac7c) in 20.99 seconds. The private ext4 checkout used
+58 MiB or less before receipts, with Git objects read from local
+40615ffa. Both source lanes used a private /mnt/wsl work root.
+Commands and exact arguments are in qa/launch.sh and qa/*.argv.
+Ran `python3 -IBu tools/windows-service-fixture/qualification.py`
+with graph then fixture-test. The six graph commands passed in a
+26.626 second lane. The ordinary lane passed in 43.166 seconds.
+qa/accept.py rechecked both readers, the recipe, tool, vendor,
+graph and exact roster 81f75bae. It rejected a changed source
+binding and each of four same-count Broker substitutions. The
+restored receipt passed. Both runs of the fixture tests reported
+244 ordinary library tests, two prestart tests, one entrypoint
+test and zero in each service binary. The ignored journal worker
+and nested observations are separate. No repeated action credit.
+
+`python3 -IBu tools/windows-service-fixture/metrics.py coverage`
+ran the configured one-job offline GNU instrumented build and
+serial tests. Stage c97-zixq8pxn bound 450 seconds including
+admission, execution and export, with a 300 second command limit.
+The lane completed in 51.841 seconds. The 28 observations from
+before launch to return (two second sampling) showed 6,481,416,192
+bytes available initially and a minimum of 5,799,350,272.
+Transient usage between samples is unknown. The producer used
+330,465,280 allocated bytes. Independent readback matched all 1,479
+files, 342,345,405 bytes, zero exclusions, both inventories, progress
+rows, ledger and actual hashes. The mount, stage, index and source
+bookends matched. The coverage report is 28ea55db, map 25f50597.
+
+| Selected service fixture file | Executed / executable lines | Remaining examples |
+| --- | ---: | --- |
+| host.rs | 1,132 / 1,204 | Late wait, unavailable outcome and abort branches |
+| error.rs | 150 / 164 | Formatting and nested error source |
+| diagnostics.rs | 167 / 177 | Refusal, phase and loss reporting |
+| engine_worker.rs | 280 / 291 | Worker failure paths and fallback |
+| diagnostics_thread.rs | 218 / 237 | Close, thread and loss paths |
+
+Each selected file exceeds 90%. The same report identifies a
+separate security module gap in **broker_endpoint.rs**, 289/383
+(75.46%), 31/37 functions. At this denominator 345 lines are
+required. A six-file average would hide this gap. The unarmed
+read and reply defaults, unexpected accept cancellation, ambiguous
+write completion and retiring cleanup need direct controls. The
+Windows-only endpoint and wait files have no Linux observations.
+The eight other portable fixture manifest files each clear 90%
+in this diagnostic readback. No additional registered lane ran.
+
+The first auxiliary LLVM file selector also matched dependency
+files. Its cardinality assertion stopped before LLVM. Retained
+qa/llvm-first.files. Used the five actual test launches and three
+fixture executables from the export with their original profile.
+The pinned LLVM 23.1.5 Rust toolchain reproduced all six file totals
+without a new build. qa/observed.py reconciled the 22 file summaries.
+Of 3,867 function records, 2,765 start in these files. Count lines
+for each instantiation from its primary code regions. Taking the
+largest total and largest hit count separately at each function
+start and summing by file reproduced the LLVM denominators and
+numerators. A merged source display alone cannot establish them.
+There were no instrumented branches. No mutation result, native
+proof, installed execution or completion of CHECK-25/27 follows.
+
+Handoff | plan-code-change, qa-context-checkpoint, qa-regression-selection,
+qa-final-qualification and wsl-cleanup. Update the task map and §7,
+verify current source pins and links, retain all selected evidence
+and verify the private archive before retiring derived copies.
+
+**Integrated review, 18:37 UTC.** Both independent reviewers finished
+read only. c97_result used about six command seconds, including
+a corrected list display. It matched the 1,667 source files, six
+graph observations, both five-role executions, all 22 line summaries
+and all 1,479 pairs of original and exported files. An altered
+zero-test Engine source label survived the merged name check but
+failed the separate role check. Both actual executions matched role,
+executable and per-role names. Keep that additional check for the next
+report. The 94 Broker misses span 63 distinct coordinates. Six
+unexercised reservation defaults contribute 36. Poll has 28/44.
+Prioritize a late retirement failure on the original operation and
+a healthy neighbor. See qa/result-review.txt and qa/observed.log.
+
+C97 custody | retain the private projection, commands, raw export,
+manifests and independent reviews together. Check each member after
+transfer. Retire only the verified duplicate work, isolated disposable
+clone and temporary C97 inputs after checking current owners and users.
+Keep the main checkout, writer lock, vendor recipe, original source
+objects and previous archives. No commit or release action.
+
+**C97 custody, 18:41 UTC.** Before this paragraph, 2,742 entries
+5aa96dca and tracked patch c8c5c791. The main product f7c08c29,
+UI d0478cf0, clean service 529937fd and separate four ignored
+files match. The 25/34/73 analysis pins still match with campaigns
+closed. Checked 6,538 local links and 101 JSON documents. Private
+Windows profile archive NevroTick/w05-coverage-20261215.ZiXQ8PXN/ordered.tar.zst
+has 84,036,045 bytes, SHA-256
+`c3cba65f612fa5dd82aa56ed85979cebc17ecd391aad4370bdc319c4aad4566d`.
+Checked the noninherited private ACL, flush and digest under an
+exclusive handle, then both readbacks of 3,266 files including
+the manifest. Preserve qa and source together. The projection
+references the original Git object store. Restore archival inputs
+only to private storage. Recheck paths, vendor and binding before
+using historical results. Relocation alone grants no readmission.
+
+No visible readers, three limited process inspections. Under the
+original writer lock rechecked the entire source and export,
+all 29,772 vendor files, duplicate raw work and two build inputs.
+Retired only these C97 scratch roots, including the disposable
+independent clone. The deletion raised ext4 availability from
+5,780,492,288 to 6,522,122,240 bytes. The net increase from archive
+preparation was 735,055,872 bytes. Temporary availability increased
+by 1,216,483,328 bytes on retirement. Windows holds the archive.
+See the private nevrotick-c97.ZiXQ8PXN custody and cleanup logs.
+Main and all 16 worktrees, original index and caches remain intact.
+Charge 620 of 1,350 command seconds including setup, reviews,
+the one evidence selector correction and retention. No repeated
+measurement or pending worker. Continue the Broker controls above
+at the next W11-W05 checkpoint. Retain OPEN-4 and P2 requirements.
+
+**C87–C97 publication entry, 18:42 UTC.** David authorized the
+signed follow-up on main. Apply qa-pre-commit and staged-candidate,
+qa-context-checkpoint, qa-static-checks, qa-contract-tests,
+qa-regression-selection, security-build-deployment, qa-subagent-dispatch,
+qa-independent-review and qa-final-qualification. Base 40615ffa,
+logical index 3d40e957. Reuse unchanged §5 owners and references.
+Require the 26 selected paths, complete staged tree, history,
+product, UI and clean service projections. Reconcile C91 Engine
+and reader checks, C92 fixture checkpoints, C93 external compiler
+and C94 replay, C95 cross-links and C97 measurement within their
+exact boundaries. Check formatting, static policy, links, history
+and working source scans. Fresh pub97_engine and pub97_replay
+review the Engine handoff and comparison respectively, read only,
+70 command seconds each. Coordinator owns combined custody and
+publication in nevrotick-pub-c97.QXhnqOuX. Four CPUs, 575 total
+command seconds including reviewers through 19:06 UTC, excluding
+interactive signing. One setup correction. Require signature,
+exact tree, parent and remote agreement. No change to release,
+qualification gates, native holds or the current §7 order.

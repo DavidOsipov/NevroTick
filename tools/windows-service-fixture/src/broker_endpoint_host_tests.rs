@@ -1215,8 +1215,10 @@ fn check_signal_at_accept() {
 struct ArmAtConnection<'a, P> {
     /// The original worker with its reservation intact.
     worker: P,
-    /// The delivery barrier shared with the observation clock.
-    armed: &'a Cell<bool>,
+    /// Run immediately before the endpoint can observe admission.
+    before: &'a dyn Fn(),
+    /// Observe success before the host acts. An injected failure can only replace success.
+    after: &'a dyn Fn(bool) -> Result<(), WorkerFailure>,
 }
 
 #[cfg(not(windows))]
@@ -1235,17 +1237,18 @@ impl<P: Worker> Worker for ArmAtConnection<'_, P> {
 
     /// Enable the one-shot callback only within the borrowed connection poll.
     /// # Errors
-    /// Return the original worker failure after disarming delivery.
+    /// Preserve the worker failure, or report the separate host-only fault after success.
     fn poll_running_with_connection<C: Clock>(
         &mut self,
         wake: &WorkerWake,
         connection: &mut RunningConnection<'_, C>,
     ) -> Result<ConnectionWait, WorkerFailure> {
-        self.armed.set(true);
+        (self.before)();
         let wait: Result<ConnectionWait, WorkerFailure> =
             self.worker.poll_running_with_connection(wake, connection);
-        self.armed.set(false);
-        wait
+        let observation: Result<(), WorkerFailure> = (self.after)(wait.is_ok());
+        let decision: ConnectionWait = wait?;
+        observation.map(|()| decision)
     }
 
     /// Relay cancellation to the same owner without acknowledging completion.
@@ -1294,7 +1297,11 @@ fn broker_running_accept_observes_its_original_wake_source() -> Result<(), Fixtu
         let worker: ArmAtConnection<'_, BrokerEndpointWorker<_, TestEndpoint<'_>>> =
             ArmAtConnection {
                 worker: BrokerEndpointWorker::new(acquire),
-                armed: &armed,
+                before: &|| armed.set(true),
+                after: &|_| {
+                    armed.set(false);
+                    Ok(())
+                },
             };
         let mut invocation: ServiceInvocation<Reporter, ArmAtConnection<'_, _>> =
             start_broker_worker(
@@ -1351,6 +1358,301 @@ fn broker_running_accept_observes_its_original_wake_source() -> Result<(), Fixtu
         }
         assert!(changes.revision().is_none());
     }
+    check_accept_withdrawal()
+}
+
+/// The connection borrow must stop offering new revisions before the outer
+/// host sees a terminal result. A local timeout only retires this accept.
+#[cfg(not(windows))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum AcceptBoundary {
+    /// Accept remains pending under the original cutoff.
+    Live,
+    /// Only the connection's five seconds have elapsed.
+    Connection,
+    /// The service reaches its original deadline during submission.
+    Service,
+    /// The trailing observation precedes the leading one.
+    Reversal,
+    /// The owner receives Stop during submission.
+    Stop,
+    /// The service deadline fits but a first connection cutoff does not.
+    Overflow,
+}
+
+/// Independent `TIME_CHANGE` effects before the connection returns to its host.
+#[cfg(not(windows))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct NoticeEffects {
+    /// Whether the original read still had authority just before delivery.
+    original: bool,
+    /// Handler result for the new control.
+    status: u32,
+    /// Original mailbox revision observed after dispatch.
+    revision: Option<u64>,
+    /// Native signal was requested.
+    signal: bool,
+    /// Fallback unpark was requested.
+    unpark: bool,
+}
+
+/// Expected first control delivery on the original open and withdrawn mailboxes.
+#[cfg(not(windows))]
+fn notice_outcomes() -> (NoticeEffects, NoticeEffects) {
+    let live: NoticeEffects = NoticeEffects {
+        original: true,
+        status: 0,
+        revision: Some(2),
+        signal: true,
+        unpark: true,
+    };
+    let closed: NoticeEffects = NoticeEffects {
+        original: false,
+        status: 120,
+        revision: None,
+        signal: false,
+        unpark: false,
+    };
+    (live, closed)
+}
+
+/// Compare the original accept with both service and connection withdrawal.
+/// # Errors
+/// Propagate a missing startup, clock fixture, delivery or terminal observation.
+/// # Panics
+/// Fails if an unrelated clock is revoked or the wrong worker or result retires.
+#[cfg(not(windows))]
+fn check_accept_withdrawal() -> Result<(), FixtureError> {
+    use AcceptBoundary::{Connection, Live, Overflow, Reversal, Service, Stop};
+    static SOURCES: [BrokerClockChanges; 6] = [const { BrokerClockChanges::new() }; 6];
+    let cases: [AcceptBoundary; 6] = [Live, Connection, Service, Reversal, Stop, Overflow];
+    let mut observed: Vec<NoticeEffects> = Vec::with_capacity(cases.len());
+    for (case, changes) in cases.into_iter().zip(&SOURCES) {
+        observed.push(observe_accept_boundary(case, changes)?);
+    }
+    let (live, closed): (NoticeEffects, NoticeEffects) = notice_outcomes();
+    assert_eq!(observed, [live, live, closed, closed, closed, closed]);
+    Ok(())
+}
+
+/// Collect the callback decision on a fully started service and drain its worker.
+/// # Errors
+/// Propagate a missing clock fixture, startup, callback or terminal receipt.
+/// # Panics
+/// Fails on activation, identity, sample or retirement mismatches.
+#[cfg(not(windows))]
+fn observe_accept_boundary(
+    case: AcceptBoundary,
+    changes: &'static BrokerClockChanges,
+) -> Result<NoticeEffects, FixtureError> {
+    use AcceptBoundary::{Connection, Live, Overflow, Reversal, Service, Stop};
+    let other: BrokerClockChanges = BrokerClockChanges::new();
+    assert!(changes.arm() && other.arm());
+    let original: ClockRevision<'_> = changes.revision().ok_or(FixtureError::OutcomeUnavailable)?;
+    let unrelated: ClockRevision<'_> = other.revision().ok_or(FixtureError::OutcomeUnavailable)?;
+    assert_eq!(original.number(), unrelated.number());
+    let trace: RefCell<EndpointTrace> = RefCell::default();
+    let observations: Rc<RefCell<Observations>> = Rc::default();
+    let mut factory: Factory = Factory {
+        observations: Rc::clone(&observations),
+        failure: None,
+    };
+    let stop: StopNotification = StopNotification::new();
+    let mut clock: TestClock = fixed_accept_clock();
+    let time: Rc<RefCell<Time>> = Rc::clone(&clock.0);
+    if case == Overflow {
+        let near: Instant =
+            super::representability_fixture_origin().map_err(|_| FixtureError::ClockOverflow)?;
+        time.borrow_mut().current = near
+            .checked_sub(Duration::from_secs(30))
+            .ok_or(FixtureError::ClockOverflow)?;
+    }
+    let start: Instant = time.borrow().current;
+    let on_begin: &dyn Fn() = &|| match case {
+        Connection => time.borrow_mut().current += Duration::from_secs(5),
+        Service => time.borrow_mut().current += Duration::from_secs(60),
+        Reversal => time.borrow_mut().backwards_once = true,
+        Stop => {
+            let _request: ScmControl = stop.handle_control(1);
+        }
+        Live | Overflow => (),
+    };
+    let acquire = || -> Result<TestEndpoint<'_>, NativeError> {
+        Ok(TestEndpoint {
+            observations: &observations,
+            endpoints: &trace,
+            failure: None,
+            accept: AcceptScript {
+                on_begin: Some(on_begin),
+                polls: &[
+                    Ok(Poll::Pending),
+                    Ok(Poll::Ready(AcceptCompletion::Cancelled)),
+                ],
+                ..CANCELLABLE_ACCEPT
+            },
+            polls: 0,
+        })
+    };
+    let effects: Cell<Option<NoticeEffects>> = Cell::new(None);
+    let worker: ArmAtConnection<'_, BrokerEndpointWorker<_, TestEndpoint<'_>>> = ArmAtConnection {
+        worker: BrokerEndpointWorker::new(acquire),
+        before: &|| {
+            if case == Overflow {
+                // Four seconds of representable time remain before the
+                // service cutoff. Do not wait for a nonexistent accept.
+                time.borrow_mut().current += Duration::from_secs(56);
+            }
+        },
+        after: &|_| {
+            effects.set(Some(observe_notice(changes, &stop, &original)));
+            Ok(())
+        },
+    };
+    let mut invocation: ServiceInvocation<Reporter, ArmAtConnection<'_, _>> = start_broker_worker(
+        0,
+        &mut factory,
+        &mut HealthyTokenObserver(LabRole::ClockBroker),
+        &mut clock,
+        &stop,
+        NativeBrokerReader::new(changes, || Ok(47)),
+        worker,
+    )
+    .map_err(startup_error)?;
+    invocation.prepare(&mut clock, &stop);
+    let wait: ConnectionWait = invocation.run(&mut clock, &stop);
+    finish_boundary(
+        case,
+        start,
+        &mut invocation,
+        &mut clock,
+        &stop,
+        &wait,
+        &trace,
+    )?;
+    assert!(unrelated.admits() && changes.revision().is_none());
+    effects.get().ok_or(FixtureError::OutcomeUnavailable)
+}
+
+/// Send one control through the original callback without waiting for outer cleanup.
+#[cfg(not(windows))]
+fn observe_notice(
+    changes: &BrokerClockChanges,
+    stop: &StopNotification,
+    original: &ClockRevision<'_>,
+) -> NoticeEffects {
+    let current: bool = original.admits();
+    let signal: Cell<bool> = Cell::new(false);
+    let unpark: Cell<bool> = Cell::new(false);
+    let status: u32 = crate::broker_clock_change::dispatch(
+        Some(changes),
+        stop,
+        16,
+        0,
+        || {
+            signal.set(true);
+            Some(Ok(()))
+        },
+        || unpark.set(true),
+    );
+    NoticeEffects {
+        original: current,
+        status,
+        revision: changes
+            .revision()
+            .map(|r: ClockRevision<'_>| r.number().get()),
+        signal: signal.get(),
+        unpark: unpark.get(),
+    }
+}
+
+/// Retire the queued operation before checking its admission and result.
+/// # Errors
+/// Propagate a missing terminal receipt.
+/// # Panics
+/// Fails if the wrong cause survives, or the reservation or sample is lost.
+#[cfg(not(windows))]
+fn finish_boundary(
+    case: AcceptBoundary,
+    start: Instant,
+    invocation: &mut ServiceInvocation<Reporter, impl Worker>,
+    clock: &mut TestClock,
+    stop: &StopNotification,
+    wait: &ConnectionWait,
+    trace: &RefCell<EndpointTrace>,
+) -> Result<(), FixtureError> {
+    use AcceptBoundary::{Connection, Live, Overflow, Reversal, Service, Stop};
+    let closed: bool = invocation.admission_closed();
+    let held: bool = invocation.outstanding_work() == 1 && invocation.take_receipt().is_none();
+    let expected_failure: Option<FixtureError> = match case {
+        Service => Some(FixtureError::RunLimitElapsed),
+        Reversal => Some(FixtureError::ClockReversed),
+        Overflow => Some(FixtureError::ClockOverflow),
+        Live | Connection | Stop => None,
+    };
+    let retained: bool = invocation.failure() == expected_failure.as_ref();
+    if !closed {
+        let _request: ScmControl = stop.handle_control(1);
+    }
+    let first: InvocationPoll = invocation.poll(clock, stop);
+    let charged: u32 = invocation.outstanding_work();
+    let premature: bool = first != InvocationPoll::Finished && invocation.take_receipt().is_some();
+    let terminal: InvocationPoll = if first == InvocationPoll::Finished {
+        first
+    } else {
+        invocation.poll(clock, stop)
+    };
+    assert_eq!(terminal, InvocationPoll::Finished, "{case:?}");
+    assert!(held && retained && !premature, "{case:?}");
+    assert_eq!(closed, !matches!(case, Live | Connection), "{case:?}");
+    assert_eq!(invocation.outstanding_work(), 0);
+
+    let receipt: HostReceipt = invocation
+        .take_receipt()
+        .ok_or(FixtureError::OutcomeUnavailable)?;
+    assert!(invocation.take_receipt().is_none());
+    assert!(
+        matches!(receipt.broker_clock_read(), Some(crate::BrokerClockRead::Completed {
+            revision, result: Ok(47), ..
+        }) if revision.get() == 1)
+    );
+    if case == Overflow {
+        assert_eq!(*wait, ConnectionWait::Service);
+        assert_eq!(charged, 0);
+        assert_eq!(trace.borrow().calls, [EndpointCall::Close(Some(4))]);
+        assert!(
+            matches!(receipt.result(), Err(FixtureError::Cleanup(failure))
+            if failure.primary() == &FixtureError::ClockOverflow
+            && failure.stop_report() == Some(&LifecycleError::DeadlineOverflow)
+            && failure.terminal_report() == Some(&LifecycleError::InvalidTransition))
+        );
+    } else {
+        assert_eq!(receipt.result(), &expected_failure.map_or(Ok(()), Err));
+        assert_eq!(
+            *wait,
+            match case {
+                Live => ConnectionWait::Cutoff(start + Duration::from_secs(5)),
+                Connection => ConnectionWait::Drain,
+                _ => ConnectionWait::Service,
+            }
+        );
+        assert_eq!(
+            first,
+            InvocationPoll::NativeDrain(Duration::from_millis(20))
+        );
+        assert_eq!(charged, 1);
+        let cancel: u32 = if case == Connection { 4 } else { 3 };
+        assert_eq!(
+            trace.borrow().calls,
+            [
+                EndpointCall::Begin(Some(4)),
+                EndpointCall::Cancel(Some(cancel)),
+                EndpointCall::Poll(Some(3)),
+                EndpointCall::Poll(Some(3)),
+                EndpointCall::Close(Some(3)),
+            ]
+        );
+    }
+
     Ok(())
 }
 
@@ -1414,74 +1716,189 @@ fn finish_accept_signal(
     Ok(())
 }
 
-/// A failed accept observation withdraws the sampled revision before shutdown.
+/// The first queued completion separates worker withdrawal from host withdrawal.
+#[cfg(not(windows))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum AcceptPoll {
+    /// No control delivery. The original revision must survive.
+    Pending,
+    /// No control delivery. The failed observation must revoke the original revision.
+    Refused,
+    /// Only the enclosing host sees this fault, after a successful inner poll.
+    HostFailure,
+    /// Deliver a control while the accept remains pending.
+    LiveNotice,
+    /// Deliver after successful cancellation at the connection deadline.
+    ExpiredNotice,
+    /// Deliver after an indeterminate accept observation while both deadlines are live.
+    RefusedNotice,
+    /// Deliver after the local cancellation request itself fails.
+    CancelFailureNotice,
+}
+
+/// Compare delivery before outer handling and the host's own independent fence.
 ///
 /// # Errors
-/// Returns a startup refusal or a missing terminal receipt.
+/// Returns a startup refusal or missing original observation or terminal receipt.
 ///
 /// # Panics
-/// Panics if the original revision, native operation custody or receipt disagrees.
+/// Panics if revision, delivery, native operation custody or receipt disagrees.
 #[test]
 #[cfg(not(windows))]
 fn broker_accept_failure_withdraws_clock_before_draining() -> Result<(), FixtureError> {
-    static CHANGES: [BrokerClockChanges; 2] = [const { BrokerClockChanges::new() }; 2];
-    let refused: NativeError = NativeError::new(NativeOperation::BrokerEndpointAcceptCompletion, 6);
-    for (first, changes) in [Ok(Poll::Pending), Err(refused)].into_iter().zip(&CHANGES) {
-        let observations: Rc<RefCell<Observations>> = Rc::default();
-        let trace: RefCell<EndpointTrace> = RefCell::default();
-        let stop: StopNotification = StopNotification::new();
-        let mut clock: TestClock = fixed_accept_clock();
-        let mut factory: Factory = Factory {
-            observations: Rc::clone(&observations),
-            failure: None,
-        };
-        let polls: [Result<Poll<AcceptCompletion>, NativeError>; 3] = [
-            first,
-            Ok(Poll::Pending),
-            Ok(Poll::Ready(AcceptCompletion::Cancelled)),
-        ];
-        let acquire = || -> Result<TestEndpoint<'_>, NativeError> {
-            Ok(TestEndpoint {
-                observations: &observations,
-                endpoints: &trace,
-                failure: None,
-                accept: AcceptScript {
-                    polls: &polls,
-                    ..CANCELLABLE_ACCEPT
-                },
-                polls: 0,
-            })
-        };
-        assert!(changes.arm());
-        let reader: NativeBrokerReader = NativeBrokerReader::new(changes, || Ok(47));
-        let mut invocation: ServiceInvocation<Reporter, BrokerEndpointWorker<_, TestEndpoint<'_>>> =
-            start_broker_worker(
-                0,
-                &mut factory,
-                &mut HealthyTokenObserver(LabRole::ClockBroker),
-                &mut clock,
-                &stop,
-                reader,
-                BrokerEndpointWorker::new(acquire),
-            )
-            .map_err(startup_error)?;
-        let expected: Option<FixtureError> = first
-            .err()
-            .map(|cause: NativeError| FixtureError::Worker(WorkerError::EndpointAccept(cause)));
-        check_accept_clock_fence(&mut invocation, &mut clock, &stop, changes, expected)?;
-        assert_eq!(
-            trace.borrow().calls,
-            [
-                EndpointCall::Begin(Some(4)),
-                EndpointCall::Poll(Some(4)),
-                EndpointCall::Cancel(Some(3)),
-                EndpointCall::Poll(Some(3)),
-                EndpointCall::Poll(Some(3)),
-                EndpointCall::Close(Some(3)),
-            ]
-        );
+    use AcceptPoll::{
+        CancelFailureNotice, ExpiredNotice, HostFailure, LiveNotice, Pending, Refused,
+        RefusedNotice,
+    };
+    static CHANGES: [BrokerClockChanges; 7] = [const { BrokerClockChanges::new() }; 7];
+    let cases: [AcceptPoll; 7] = [
+        Pending,
+        Refused,
+        HostFailure,
+        LiveNotice,
+        ExpiredNotice,
+        RefusedNotice,
+        CancelFailureNotice,
+    ];
+    let mut observed: Vec<Option<NoticeEffects>> = Vec::with_capacity(cases.len());
+    for (case, changes) in cases.into_iter().zip(&CHANGES) {
+        observed.push(observe_accept_poll(case, changes)?);
     }
+    let (live, closed): (NoticeEffects, NoticeEffects) = notice_outcomes();
+    assert_eq!(
+        observed,
+        [
+            None,
+            None,
+            None,
+            Some(live),
+            Some(live),
+            Some(closed),
+            Some(closed)
+        ]
+    );
     Ok(())
+}
+
+/// Run one original queued accept. Collect the callback before the host can fence it.
+/// # Errors
+/// Propagate missing observations and host startup or receipt failure.
+/// # Panics
+/// Fails on a crossed reader, misplaced fault or incorrect retirement.
+#[cfg(not(windows))]
+fn observe_accept_poll(
+    case: AcceptPoll,
+    changes: &'static BrokerClockChanges,
+) -> Result<Option<NoticeEffects>, FixtureError> {
+    use AcceptPoll::{
+        CancelFailureNotice, ExpiredNotice, HostFailure, LiveNotice, Pending, Refused,
+        RefusedNotice,
+    };
+    let other: BrokerClockChanges = BrokerClockChanges::new();
+    assert!(changes.arm() && other.arm());
+    let original: ClockRevision<'_> = changes.revision().ok_or(FixtureError::OutcomeUnavailable)?;
+    let unrelated: ClockRevision<'_> = other.revision().ok_or(FixtureError::OutcomeUnavailable)?;
+    assert_eq!(original.number(), unrelated.number());
+    let refused: NativeError = NativeError::new(NativeOperation::BrokerEndpointAcceptCompletion, 6);
+    let cleanup: NativeError = NativeError::new(NativeOperation::BrokerEndpointAcceptCancel, 5);
+    let observations: Rc<RefCell<Observations>> = Rc::default();
+    let trace: RefCell<EndpointTrace> = RefCell::default();
+    let stop: StopNotification = StopNotification::new();
+    let mut clock: TestClock = fixed_accept_clock();
+    let time: Rc<RefCell<Time>> = Rc::clone(&clock.0);
+    let mut factory: Factory = Factory {
+        observations: Rc::clone(&observations),
+        failure: None,
+    };
+    let during: Cell<bool> = Cell::new(false);
+    let expiry: bool = matches!(case, ExpiredNotice | CancelFailureNotice);
+    let on_poll = || {
+        during.set(true);
+        if expiry {
+            time.borrow_mut().current += Duration::from_secs(5);
+        }
+    };
+    let polls: [Result<Poll<AcceptCompletion>, NativeError>; 3] = [
+        if matches!(case, Refused | RefusedNotice) {
+            Err(refused)
+        } else {
+            Ok(Poll::Pending)
+        },
+        Ok(Poll::Pending),
+        Ok(Poll::Ready(AcceptCompletion::Cancelled)),
+    ];
+    let acquire = || -> Result<TestEndpoint<'_>, NativeError> {
+        Ok(TestEndpoint {
+            observations: &observations,
+            endpoints: &trace,
+            failure: None,
+            accept: AcceptScript {
+                cancel: if case == CancelFailureNotice {
+                    Err(cleanup)
+                } else {
+                    Ok(())
+                },
+                polls: &polls,
+                on_first_poll: Some(&on_poll),
+                ..CANCELLABLE_ACCEPT
+            },
+            polls: 0,
+        })
+    };
+    let effects: Cell<Option<NoticeEffects>> = Cell::new(None);
+    let live_before_fault: Cell<bool> = Cell::new(false);
+    let worker: ArmAtConnection<'_, BrokerEndpointWorker<_, TestEndpoint<'_>>> = ArmAtConnection {
+        worker: BrokerEndpointWorker::new(acquire),
+        before: &|| {},
+        after: &|success: bool| {
+            if during.replace(false) {
+                match case {
+                    HostFailure => {
+                        live_before_fault.set(success && original.admits());
+                        return Err(WorkerFailure::Operation(WorkerError::Running));
+                    }
+                    Pending | Refused => (),
+                    LiveNotice | ExpiredNotice | RefusedNotice | CancelFailureNotice => {
+                        effects.set(Some(observe_notice(changes, &stop, &original)));
+                    }
+                }
+            }
+            Ok(())
+        },
+    };
+    let mut invocation: ServiceInvocation<Reporter, ArmAtConnection<'_, _>> = start_broker_worker(
+        0,
+        &mut factory,
+        &mut HealthyTokenObserver(LabRole::ClockBroker),
+        &mut clock,
+        &stop,
+        NativeBrokerReader::new(changes, || Ok(47)),
+        worker,
+    )
+    .map_err(startup_error)?;
+    check_accept_clock_fence(&mut invocation, &mut clock, &stop, changes, case)?;
+    assert_eq!(live_before_fault.get(), case == HostFailure);
+    assert!(unrelated.admits() && changes.revision().is_none());
+    check_accept_retirement(&trace.borrow(), expiry);
+    Ok(effects.get())
+}
+
+/// Check the sole accept's cancel and physical release after service retirement.
+/// # Panics
+/// Fails if the worker resubmits, loses the live operation or requests cancellation twice.
+#[cfg(not(windows))]
+fn check_accept_retirement(trace: &EndpointTrace, expiry: bool) {
+    assert_eq!(
+        trace.calls,
+        [
+            EndpointCall::Begin(Some(4)),
+            EndpointCall::Poll(Some(4)),
+            EndpointCall::Cancel(Some(if expiry { 4 } else { 3 })),
+            EndpointCall::Poll(Some(3)),
+            EndpointCall::Poll(Some(3)),
+            EndpointCall::Close(Some(3)),
+        ]
+    );
 }
 
 /// Observe the worker failure before the enclosing invocation can begin Stop.
@@ -1497,12 +1914,33 @@ fn check_accept_clock_fence(
     clock: &mut TestClock,
     stop: &StopNotification,
     changes: &BrokerClockChanges,
-    expected: Option<FixtureError>,
+    case: AcceptPoll,
 ) -> Result<(), FixtureError> {
+    use AcceptPoll::{
+        CancelFailureNotice, ExpiredNotice, HostFailure, LiveNotice, Pending, Refused,
+        RefusedNotice,
+    };
+    let expected: Option<FixtureError> = match case {
+        Refused | RefusedNotice => Some(WorkerError::EndpointAccept(NativeError::new(
+            NativeOperation::BrokerEndpointAcceptCompletion,
+            6,
+        ))),
+        HostFailure => Some(WorkerError::Running),
+        CancelFailureNotice => Some(WorkerError::EndpointAcceptCleanup(NativeError::new(
+            NativeOperation::BrokerEndpointAcceptCancel,
+            5,
+        ))),
+        Pending | LiveNotice | ExpiredNotice => None,
+    }
+    .map(FixtureError::Worker);
+    let start: Instant = clock.0.borrow().current;
     let initial: InvocationPoll = invocation.poll(clock, stop);
     let revision: Option<ClockRevision<'_>> = changes.revision();
     let admitted_before: bool = revision.as_ref().is_some_and(ClockRevision::admits);
-    let _wait: ConnectionWait = invocation.run(clock, stop);
+    let wait: ConnectionWait = invocation.run(clock, stop);
+    let current: Option<u64> = changes
+        .revision()
+        .map(|value: ClockRevision<'_>| value.number().get());
     let admitted_after: bool = revision.as_ref().is_some_and(ClockRevision::admits);
     let fenced: bool = invocation.admission_closed();
     let original_failure: bool = invocation.failure() == expected.as_ref();
@@ -1521,15 +1959,32 @@ fn check_accept_clock_fence(
         .take_receipt()
         .ok_or(FixtureError::OutcomeUnavailable)?;
 
-    assert!(matches!(initial, InvocationPoll::Pending(_)));
+    assert_eq!(initial, InvocationPoll::Pending(Duration::from_secs(5)));
+    assert_eq!(
+        wait,
+        match case {
+            Pending | LiveNotice => ConnectionWait::Cutoff(start + Duration::from_secs(5)),
+            ExpiredNotice => ConnectionWait::Drain,
+            _ => ConnectionWait::Service,
+        }
+    );
+    assert_eq!(
+        current,
+        match case {
+            Pending => Some(1),
+            LiveNotice | ExpiredNotice => Some(2),
+            _ => None,
+        },
+        "revision before Stop for {case:?}"
+    );
     assert!(
         admitted_before,
         "original revision must admit before the selected observation"
     );
     assert_eq!(
         admitted_after,
-        expected.is_none(),
-        "withdraw the original revision before Stop"
+        case == Pending,
+        "original revision before Stop for {case:?}"
     );
     assert_eq!(fenced, expected.is_some());
     assert!(original_failure && before_stop);
@@ -1537,6 +1992,7 @@ fn check_accept_clock_fence(
     assert!(matches!(pending, InvocationPoll::NativeDrain(_)) && draining);
     assert_eq!(finished, InvocationPoll::Finished);
     assert_eq!(invocation.outstanding_work(), 0);
+    assert!(invocation.take_receipt().is_none());
     assert_eq!(receipt.result(), &expected.map_or(Ok(()), Err));
     assert!(
         matches!(receipt.broker_clock_read(), Some(crate::BrokerClockRead::Completed {

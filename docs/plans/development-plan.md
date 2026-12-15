@@ -1603,7 +1603,21 @@ acknowledgment. Intended service tokens, object rights and the final Core
 history consumer remain the next continuity boundary.
 The [C56 Broker guard](../../tasks/windows11-integration.md#c56-recorded-broker-wake-failures-at-reply-admission--15-december-2026)
 checks the first recorded wake failure at capture and reply admission
-before the callback closes the mailbox. Keep the earlier C55 lint failure
+before the callback closes the mailbox. The
+[C89 connection guard](../../tasks/windows11-integration.md#c89-revoke-the-broker-revision-at-the-connection-decision--15-december-2026)
+also withdraws the original reader before a terminal service decision
+returns to the worker. [C92](../../tasks/windows11-integration.md#c92-withdraw-the-broker-reader-on-failed-running-polls--15-december-2026)
+withdraws it before a failed Running poll returns to the host.
+The five-second connection timeout keeps the mailbox live when
+cancellation succeeds. Both GNU profiles passed these controls.
+The [C97 coverage report](../../tasks/windows11-integration.md#c97-current-fixture-coverage-at-the-broker-handoff--15-december-2026)
+passed the five selected Linux file gates. The same report
+measured 289/383 executable lines in the separate Broker endpoint.
+Exercise unarmed operations, terminal failures and retirement at
+the worker before the next measurement. Preserve the per-file floors
+and the separate Windows-only obligations.
+Cross-process withdrawal through Core publication remains open.
+Keep the earlier C55 lint failure
 with its original source. Reenter native continuity with supported
 provisioning and an independent observer for the intended service tokens.
 Keep the Broker alive and the original event clear while breaking the
@@ -1715,9 +1729,12 @@ still needs an independent date basis, clock revision and continuous
 withdrawal through final publication.
 [C76](../../tasks/engine-transport-pilot.md#c76-external-compiler-consumers-on-the-managed-declaration-candidate--15-december-2026)
 rechecked all 102 host compiler specimens on `91378fce` with the
-default Engine library. Re-admit changed bound inputs before reuse.
-Keep the KE graph, per-file measurements, mutation campaigns and
-native admission separate.
+default Engine library. [C93](../../tasks/engine-transport-pilot.md#c93-external-compiler-consumers-on-the-three-receipt-candidate--15-december-2026)
+re-admitted the changed product `f7c08c29` and ran the same four
+selections. Five legal callers ran and 97 invalid callers produced
+the intended compiler errors. Re-admit changed bound inputs before
+reuse. Keep the KE graph, per-file measurements, mutation campaigns
+and native admission separate.
 [C79](../../tasks/engine-transport-pilot.md#c79-controlled-protected-measurements-at-the-history-boundary--15-december-2026)
 checked those protected measurement records in separate Core test
 builds. The last successful calculation belongs to a different KE
@@ -1737,10 +1754,48 @@ retains three original receipts on one managed association.
 [C86](../../tasks/engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
 carries them through physical worker join and guarded receipt transfer.
 Both are private controlled selections. The public plan still ends
-after its first successor. Next, evaluate every contributor at one
-final observation before attempting the controlled Core history
-handoff. Preserve C79's refusal of a foreign association. Ordinary
-admission still needs current trust, mapping and continuous withdrawal.
+after its first successor.
+[C87](../../tasks/engine-transport-pilot.md#c87-joint-decision-for-the-original-three-receipts--15-december-2026)
+checks the three contributors together at the terminal observation.
+The controlled numerical comparison requires the original power,
+Stop, policy and mapping gates.
+[C88](../../tasks/engine-transport-pilot.md#c88-same-association-measurements-at-conditioned-history--15-december-2026)
+replays one complete decision in a separate Core test. The third
+measurement produced a fit at the oldest inclusive receive cutoff.
+Core refused the late append and preserved both warmup rows. A
+changed precision required a new preparation. The fixture's large
+date difference cannot produce a signed Q33 raw interval even
+though numerical projection succeeds. Keep C79's foreign-owner
+refusal and distinguish these three observations from three
+independent operators.
+
+[C90](../../tasks/engine-transport-pilot.md#c90-recheck-the-prepared-three-measurements-before-publication--15-december-2026)
+closes the interval between the joint decision and controlled
+Engine publication. On the same power binding the collector
+rechecks Stop, source policy, mapping identity and revision, time,
+weighting precision and each contributor’s two ages. Loss of the
+original authority withholds all three rows. An identical mapping
+issued again cannot restore them.
+
+[C91](../../tasks/engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
+carries each published phase, peer distance and last eligible tick
+into the controlled replay. The oldest acceptance sets the first
+series limit. In the other series the oldest receive sets it, and
+Engine publication follows the joint decision. Core must preserve
+the two original warmup rows if the third commit misses its limit.
+[C94](../../tasks/engine-transport-pilot.md#c94-precision-and-reweighting-at-a-prepared-retry--15-december-2026)
+reuses the original observations to check a fresh preparation
+after a precision change. Both Core profiles distinguished all
+seven fitted and projected quantities from the stale calculation.
+This fixture precision supplies no calibration for the live path.
+
+The separate Core replay still occurs after Engine releases its
+guards. Next retain the original authority through the actual
+Core commit, including withdrawal after Engine publication.
+Keep the live path on the existing prerequisite order. A file,
+a receipt age or the fitted line cannot establish that continuity.
+Require current trust, source scale and a qualified clock mapping
+before positive production admission.
 [C81](../../tasks/engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
 applies C73's common processing observation to the six-row timing
 export and both jobs of the Windows facade. An ordered native capture
@@ -1818,6 +1873,12 @@ target. Removing the selector alone produced a manifest-only image.
 Restoration and a later timestamp-only change each relinked the
 expected resource bytes. With a selected but missing file, Cargo
 failed before image admission. The previous output still existed.
+[C95](../../tasks/windows11-integration.md#c95-observe-version-selection-and-the-consumed-file--15-december-2026)
+compared Observe’s configured link with the base build on a reused
+target. The reader
+refused an omitted resource and a valid UI version leaf. A missing
+input at a new digest failed in the linker while the previous image
+remained. Restoring the original selection recovered the same file.
 MD-P4 still needs independent checks of the remaining consumed files
 and environment settings and of changes between admission and export.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)

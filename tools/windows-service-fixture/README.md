@@ -919,6 +919,17 @@ delivered suspend blocks capture until the broker observes automatic resume,
 which opens a fresh revision. The owner rechecks Stop and the original
 monotonic deadline after every wake.
 
+When the connection worker observes Stop, a reversed clock, the service
+deadline, a failed wake or an unrepresentable connection cutoff, it closes
+the original broker mailbox before returning the terminal decision. A new
+time-change notice can no longer issue a revision or request a wake. A
+callback already admitted can finish. Expiry of the five-second connection
+alone retires that accept and leaves the service mailbox live. If a
+Running endpoint poll reports an operation or cleanup failure, including
+a failed cancellation at that cutoff, the worker withdraws the reader
+before returning the error. The host still fences admission independently
+and retains the original work permit until the worker finishes cleanup.
+
 A failed native control signal retains the first Win32 code, including
 zero, and closes the original broker mailbox before the fallback thread
 notification. A later resume cannot reopen it. The owner checks the same

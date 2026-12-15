@@ -28,7 +28,10 @@ use crate::{SourcePolicyError, SourceScale};
 #[cfg(test)]
 mod fixture;
 #[cfg(test)]
-pub(super) use fixture::{FixtureLeap, FixtureMapping, FixtureMappingOwner};
+pub(super) use fixture::{
+    FixtureHistory, FixtureLeap, FixtureMapping, FixtureMappingOwner, PreparedSeries,
+    PublicationRefusal, PublishedSeries,
+};
 
 /// What the original leap indicator establishes under the controlled calendar.
 #[cfg(test)]
@@ -436,6 +439,8 @@ impl ManagedReceiving<'_> {
                             #[cfg(test)]
                             history: false,
                             #[cfg(test)]
+                            series: Some(fixture::Series::First),
+                            #[cfg(test)]
                             pair_commit: None,
                             #[cfg(test)]
                             retained: None,
@@ -452,6 +457,7 @@ impl ManagedReceiving<'_> {
                 context,
                 refusal: None,
                 last_read: None,
+                series: None,
                 history: false,
                 pair_commit: None,
                 retained: None,
@@ -485,6 +491,9 @@ pub(super) struct GuardedReceiving<'a> {
     /// A controlled series never invokes a two-row fixture decision.
     #[cfg(test)]
     history: bool,
+    /// Only observed custody can retain a series through its final gated decision.
+    #[cfg(test)]
+    series: Option<fixture::Series>,
     /// Anchor for controlled paired readings, supplied only by the joined receiver.
     #[cfg(test)]
     pair_commit: Option<Instant>,

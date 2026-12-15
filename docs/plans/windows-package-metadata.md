@@ -966,8 +966,19 @@ build script refused the input before image admission. The previous
 executable remained on disk. Require the corresponding successful
 command before reading or exporting an image. Keep unchanged warm
 image reuse separate from direct observation of the build script.
-Changes to other consumed inputs and changes between tool admission
-and export still need their own observations.
+
+[C95](../../tasks/windows11-integration.md#c95-observe-version-selection-and-the-consumed-file--15-december-2026)
+held the Observe resource mount in place and omitted the final
+link argument by selecting the approved base build. The executable
+had no version leaf. On that same Cargo target, the first use of a
+new digest without its file failed in the linker and left the previous
+image intact. Supplying the valid UI resource at that digest linked
+successfully. The Observe reader refused the wrong component even
+though the leaf count, ID, language and translation matched.
+Restoring the original digest and file restored the original
+executable. Verify the exact selected path, command result and
+consumed bytes together. Changes to other consumed inputs and
+changes between tool admission and export still need separate checks.
 
 Acceptance retains the prior audit counterexamples: an isolated omission of the
 final generator-identity comparison must be caught through actual publication

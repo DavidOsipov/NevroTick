@@ -469,19 +469,33 @@ impl<C: Clock> RunningConnection<'_, C> {
         matches!(self.edge(), ConnectionEdge::Open(_))
     }
 
+    /// Revoke the attached broker revision before reporting a terminal decision.
+    /// Repeated withdrawal leaves the first failure, permit and cleanup with the host.
+    pub(super) fn withdraw_reader(&self) {
+        if let Some(reader) = self.status_source {
+            reader.close();
+        }
+    }
+
+    /// Close admission at the service edge before returning control to the worker.
+    fn close_service(&mut self) -> ConnectionEdge {
+        self.closed = true;
+        self.withdraw_reader();
+        ConnectionEdge::Closed
+    }
+
     /// Observe current owner time and Stop before or after one native connection call.
     /// An expired connection alone does not close the service or return its permit.
     pub(super) fn edge(&mut self) -> ConnectionEdge {
         if self.closed {
             return ConnectionEdge::Closed;
         }
-        self.closed = self.notification.stop_requested();
+        let stopping: bool = self.notification.stop_requested();
         let now: Instant = match self.observed.observe(self.clock) {
             Ok(now) => now,
             Err(error) => {
-                self.closed = true;
                 self.failure = Some(error);
-                return ConnectionEdge::Closed;
+                return self.close_service();
             }
         };
         // A control may arrive inside the time observation. Keep the
@@ -492,18 +506,16 @@ impl<C: Clock> RunningConnection<'_, C> {
                 .and_then(NativeBrokerReader::signal_failure)
                 .map(FixtureError::Native)
         });
-        self.closed |= self.notification.stop_requested() || self.failure.is_some();
-        if self.closed {
-            return ConnectionEdge::Closed;
+        if self.notification.stop_requested() || stopping || self.failure.is_some() {
+            return self.close_service();
         }
         match *self.cutoff {
             Some(cutoff) if now >= cutoff => ConnectionEdge::Expired,
             Some(cutoff) => ConnectionEdge::Open(cutoff),
             None => {
                 let Some(cutoff) = now.checked_add(LAB_CONNECTION) else {
-                    self.closed = true;
                     self.failure = Some(FixtureError::ClockOverflow);
-                    return ConnectionEdge::Closed;
+                    return self.close_service();
                 };
                 *self.cutoff = Some(cutoff);
                 ConnectionEdge::Open(cutoff)

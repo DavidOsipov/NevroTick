@@ -3,7 +3,7 @@
 
 use std::num::NonZeroU64;
 use std::ops::Range;
-use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
+use std::sync::{Arc, Mutex, MutexGuard, TryLockError, Weak};
 use std::time::{Duration, Instant};
 
 use ntp_wire::{NtpTimestamp, RawHeader};
@@ -14,9 +14,10 @@ use time_domain::{
 
 use super::super::datagram::ProtectedHistory;
 use super::{
-    FixtureLeapWarning, GuardedReceiving, JoinedRead, ManagedProtectedHistory,
-    ProtectedReceiptAdmission, ReceivedOrdinaryReceipt, ReceivingDecision, ReceivingGuards,
-    peer_timestamp_refusal, source_scale_refusal,
+    ActivePower, FixtureLeapWarning, GuardedReceiving, JoinedRead, ManagedPowerObservation,
+    ManagedProtectedHistory, ManagedReceivingContext, ProtectedReceiptAdmission,
+    ReceivedOrdinaryReceipt, ReceivingDecision, ReceivingGuards, peer_timestamp_refusal,
+    source_scale_refusal,
 };
 use crate::{SoftwareClock, SourceConfigurationSnapshot};
 
@@ -242,6 +243,330 @@ struct FixtureMappingState {
 /// neither the pending history nor a way to supply the receiving decision.
 type BeforeReceipt = Box<dyn Fn(&FixtureMappingOwner) + Send + Sync>;
 
+/// The guarded history observer borrows the result synchronously. It cannot
+/// supply the originals, revisions or the processing observation.
+type HistoryProbe = Box<
+    dyn Fn(&FixtureMappingOwner, Result<FixtureHistory<'_>, ProtectedReceiptAdmission>)
+        + Send
+        + Sync,
+>;
+
+/// One ordered take. Advancing consumes the previous stage. No third receipt
+/// or missing member can start a replacement series under the same guard.
+pub(super) enum Series {
+    /// No original has yet been passed to the controlled mapping.
+    First,
+    /// The first successful individual reading under this same power gate.
+    Middle(JoinedRead),
+    /// Exactly two successful original readings, in acquisition order.
+    Terminal([JoinedRead; 2]),
+}
+
+/// A joint observation borrowed only while the third leg holds all four gates.
+/// Keep the individual reads for historical projection even when their ages
+/// differ from the rechecked ages at the common terminal instant.
+pub(in super::super) struct FixtureHistory<'a> {
+    /// Original pre-acquisition lease, never supplied by the observer.
+    context: &'a ManagedReceivingContext,
+    /// Two retained originals and the actual terminal read.
+    members: [&'a JoinedRead; 3],
+    /// The original pre-submission measurement declaration.
+    profile: Option<crate::ExperimentalProfile>,
+    /// Delays from each acceptance to the very same terminal read.
+    ages: [Duration; 3],
+}
+
+impl FixtureHistory<'_> {
+    /// Consume the joint decision with its three conditional calculations.
+    /// Capture authority from the original receiving context under its gates.
+    /// # Errors
+    /// Reject a missing lease or invalid numerical weight declaration.
+    pub(in super::super) fn prepare<T>(
+        self,
+        rows: [T; 3],
+        receive_limit: Duration,
+        precision: f64,
+    ) -> Result<PreparedSeries<T>, PublicationRefusal> {
+        if !precision.is_finite() || precision <= 0.0 {
+            return Err(PublicationRefusal::Precision);
+        }
+        let lease: &FixtureMappingLease = self
+            .context
+            .fixture
+            .as_ref()
+            .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)?;
+        Ok(PreparedSeries {
+            issuer: Arc::downgrade(&lease.owner),
+            revision: lease.revision,
+            originals: self
+                .members
+                .map(|member: &JoinedRead| Arc::clone(&member.history)),
+            terminal: self.members[2].observed_at,
+            receive_limit,
+            precision,
+            rows,
+        })
+    }
+
+    /// Borrow the exact allocations and their individual processing delays.
+    pub(in super::super) fn originals(&self) -> [(&Arc<ManagedProtectedHistory>, Duration); 3] {
+        self.members
+            .map(|member: &JoinedRead| (&member.history, member.since_acceptance))
+    }
+
+    /// Return only the declaration retained outside the worker.
+    pub(in super::super) const fn profile(&self) -> Option<crate::ExperimentalProfile> {
+        self.profile
+    }
+
+    /// Keep the common endpoint and acceptance ages distinct from receive ages.
+    pub(in super::super) const fn timing(&self) -> (Instant, [Duration; 3]) {
+        (self.members[2].observed_at, self.ages)
+    }
+}
+
+/// A private calculation is neither a fresh sample nor a live clock lease.
+/// Consume the original three allocations together or discard the whole attempt.
+#[must_use = "publish under the original gates or discard the calculation"]
+pub(in super::super) struct PreparedSeries<T> {
+    /// Weak custody avoids a cycle through the issuer's test observer.
+    issuer: Weak<FixtureMappingOwner>,
+    /// Original pre-acquisition revision, even if the mapping is reissued.
+    revision: NonZeroU64,
+    /// Original histories in the same order as the numerical payload.
+    originals: [Arc<ManagedProtectedHistory>; 3],
+    /// Greatest processing observation already used by the calculation.
+    terminal: Instant,
+    /// Independent maximum from the trailing receive edge, inclusive.
+    receive_limit: Duration,
+    /// The weighting declaration, distinct from the combined peer precision.
+    precision: f64,
+    /// No numerical row may leave before all three qualify together.
+    rows: [T; 3],
+}
+
+/// Historical numerical publication on the original invocation chart.
+/// These upper bounds cannot establish that the authority is still live.
+pub(in super::super) struct PublishedSeries<T> {
+    /// Numerical payload in original receipt order.
+    pub(in super::super) rows: [T; 3],
+    /// Actual observation under the closing guards, which can be later than preparation.
+    pub(in super::super) at: Instant,
+    /// Last usable nanosecond relative to `at`, inclusive, one per original row.
+    pub(in super::super) remaining: [Duration; 3],
+}
+
+/// Disposition of the separate, one-shot controlled publication.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in super::super) enum PublicationRefusal {
+    /// The original job or one of its contributors is no longer current.
+    Receiving(ProtectedReceiptAdmission),
+    /// The declared weighting precision changed since preparation.
+    Precision,
+    /// The exclusive destination already contains a result.
+    Occupied,
+}
+
+impl From<ProtectedReceiptAdmission> for PublicationRefusal {
+    fn from(reason: ProtectedReceiptAdmission) -> Self {
+        Self::Receiving(reason)
+    }
+}
+
+impl<T> PreparedSeries<T> {
+    /// Reenter the same power binding after preparation. Preserve the original
+    /// terminal floor and consume the attempt even if observation now fails.
+    /// The scripted fourth reading is local to this test and never does I/O.
+    /// # Errors
+    /// Refuse unavailable power, lost authority, expiry, changed weighting
+    /// or a populated destination without modifying that destination.
+    pub(in super::super) fn publish(
+        self,
+        context: &ManagedReceivingContext,
+        power: &ActivePower<'_>,
+        observe: impl FnOnce() -> (Instant, f64),
+        slot: &mut Option<PublishedSeries<T>>,
+    ) -> Result<(), PublicationRefusal> {
+        power.while_observed(&context.scope, |power: Option<ManagedPowerObservation>| {
+            match power {
+                Some(ManagedPowerObservation::NoEventObserved) => {}
+                Some(ManagedPowerObservation::Invalidated) => {
+                    return Err(ProtectedReceiptAdmission::PowerInvalidated.into());
+                }
+                Some(ManagedPowerObservation::Unavailable) => {
+                    return Err(ProtectedReceiptAdmission::PowerUnavailable.into());
+                }
+                None => return Err(ProtectedReceiptAdmission::ForeignReceipt.into()),
+            }
+            let guards: ReceivingGuards<'_> = context.lock()?;
+            for original in &self.originals {
+                context.check_current(&guards, original)?;
+            }
+            let lease: &FixtureMappingLease = context
+                .fixture
+                .as_ref()
+                .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)?;
+            if !self.issuer.ptr_eq(&Arc::downgrade(&lease.owner)) {
+                return Err(ProtectedReceiptAdmission::ForeignMapping.into());
+            }
+            let state: MutexGuard<'_, FixtureMappingState> = lease
+                .owner
+                .state
+                .try_lock()
+                .map_err(|_| ProtectedReceiptAdmission::MappingWithdrawn)?;
+            let mapping: &FixtureMapping = state
+                .mapping
+                .as_ref()
+                .filter(|_| {
+                    lease.revision == self.revision && state.revision == Some(self.revision)
+                })
+                .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)?;
+            let (closing, precision): (Instant, f64) = observe();
+            if closing < self.terminal || closing >= context.deadline {
+                return Err(ProtectedReceiptAdmission::Deadline.into());
+            }
+            if precision.to_bits() != self.precision.to_bits() {
+                return Err(PublicationRefusal::Precision);
+            }
+            let remaining: [Duration; 3] = self.remaining(mapping, closing, context.deadline)?;
+            if slot.is_some() {
+                return Err(PublicationRefusal::Occupied);
+            }
+            *slot = Some(PublishedSeries {
+                rows: self.rows,
+                at: closing,
+                remaining,
+            });
+            Ok(())
+        })
+    }
+
+    /// Intersect each original's inclusive age limits with both exclusive ends.
+    /// Work in elapsed nanoseconds so a long allowance never advances an Instant.
+    /// # Errors
+    /// Reject invalid mapping evidence, reversal, expiry or either age overrun.
+    fn remaining(
+        &self,
+        mapping: &FixtureMapping,
+        closing: Instant,
+        deadline: Instant,
+    ) -> Result<[Duration; 3], ProtectedReceiptAdmission> {
+        let exclusive: Instant = deadline.min(mapping.validity.end);
+        let mut remaining: [Duration; 3] = [Duration::ZERO; 3];
+        for (original, bound) in self.originals.iter().zip(&mut remaining) {
+            let current: JoinedRead =
+                JoinedRead::at(Arc::clone(original), closing).map_err(|(_, refusal)| refusal)?;
+            let decision: ProtectedReceiptAdmission = mapping.evaluate(&current);
+            if decision != ProtectedReceiptAdmission::FixtureHandoff {
+                return Err(decision);
+            }
+            let capture: SoftwareClock = original.history().captures()[2];
+            let age: Duration = closing
+                .checked_duration_since(capture.monotonic_after())
+                .ok_or(ProtectedReceiptAdmission::Deadline)?;
+            let receive: Duration = self
+                .receive_limit
+                .checked_sub(age)
+                .ok_or(ProtectedReceiptAdmission::ReceiptAge)?;
+            let acceptance: Duration = mapping
+                .age_limit
+                .checked_sub(current.since_acceptance)
+                .ok_or(ProtectedReceiptAdmission::ReceiptAge)?;
+            // Both exclusive guards already passed. Only the duration is
+            // narrowed by one tick, never either inclusive age allowance.
+            let last: Duration = exclusive
+                .checked_duration_since(closing)
+                .and_then(|span: Duration| span.checked_sub(Duration::from_nanos(1)))
+                .ok_or(ProtectedReceiptAdmission::Deadline)?;
+            *bound = receive.min(acceptance).min(last);
+        }
+        Ok(remaining)
+    }
+}
+
+impl Series {
+    /// Retain individual observations only in the two prescribed slots, then
+    /// consume those slots during the terminal lease visit. Missing or refused
+    /// members, reordered serials and a spent take cannot issue a joint result.
+    fn visit(
+        self,
+        read: &JoinedRead,
+        context: &ManagedReceivingContext,
+        guards: &ReceivingGuards<'_>,
+        mapping: &FixtureMapping,
+        owner: &FixtureMappingOwner,
+        probe: &HistoryProbe,
+    ) -> Option<Self> {
+        let retain = || JoinedRead {
+            history: Arc::clone(&read.history),
+            since_acceptance: read.since_acceptance,
+            observed_at: read.observed_at,
+        };
+        match (self, read.history.history().receipt().serial()) {
+            (Self::First, 1) => Some(Self::Middle(retain())),
+            (Self::Middle(first), 2) => Some(Self::Terminal([first, retain()])),
+            (Self::Terminal([first, middle]), 3) => {
+                let result: Result<FixtureHistory<'_>, ProtectedReceiptAdmission> =
+                    mapping.recheck(context, guards, [&first, &middle, read]);
+                probe(owner, result);
+                None
+            }
+            _ => None,
+        }
+    }
+}
+
+impl FixtureMapping {
+    /// Recheck both previous approvals at the third original's own approved
+    /// observation, without acquiring another lock or advancing the clock.
+    /// # Errors
+    /// Refuse a crossed chart or exchange, an early first read, changed
+    /// authority or a stale contributor. Individual results remain unchanged.
+    fn recheck<'a>(
+        &self,
+        context: &'a ManagedReceivingContext,
+        guards: &ReceivingGuards<'_>,
+        members: [&'a JoinedRead; 3],
+    ) -> Result<FixtureHistory<'a>, ProtectedReceiptAdmission> {
+        let [first, middle, last]: [&JoinedRead; 3] = members;
+        let terminal: &ProtectedHistory = last.history.history();
+        if !super::joined_reads_ordered(
+            terminal.committed_at(),
+            first.observed_at,
+            middle.observed_at,
+        ) || middle.observed_at > last.observed_at
+        {
+            return Err(ProtectedReceiptAdmission::Deadline);
+        }
+        let mut ages: [Duration; 3] = [last.since_acceptance; 3];
+        for (index, earlier) in [first, middle].into_iter().enumerate() {
+            let original: &ProtectedHistory = earlier.history.history();
+            if !Arc::ptr_eq(original.run_context(), terminal.run_context())
+                || members[index + 1..].iter().any(|later: &&JoinedRead| {
+                    Arc::ptr_eq(original.identity(), later.history.history().identity())
+                })
+            {
+                return Err(ProtectedReceiptAdmission::ForeignReceipt);
+            }
+            context.check_current(guards, &earlier.history)?;
+            let current: JoinedRead =
+                JoinedRead::at(Arc::clone(&earlier.history), last.observed_at)
+                    .map_err(|(_, refusal)| refusal)?;
+            let decision: ProtectedReceiptAdmission = self.evaluate(&current);
+            if decision != ProtectedReceiptAdmission::FixtureHandoff {
+                return Err(decision);
+            }
+            ages[index] = current.since_acceptance;
+        }
+        Ok(FixtureHistory {
+            context,
+            members,
+            profile: context.fixture_measurement(),
+            ages,
+        })
+    }
+}
+
 /// The actual issuing and withdrawing owner for joined source controls.
 pub(in super::super) struct FixtureMappingOwner {
     /// Carries current validity through each receiving transfer.
@@ -250,6 +575,8 @@ pub(in super::super) struct FixtureMappingOwner {
     before_receipt: Option<BeforeReceipt>,
     /// Observe custody only after the actual consumer admits the original history.
     receiving_probe: Option<Box<dyn Fn() + Send + Sync>>,
+    /// Scope an optional three-row comparison to the actual final mapping guard.
+    history_probe: Option<HistoryProbe>,
     /// Separate controlled two-row decision, never a second per-packet handoff.
     pair_probe: Option<Box<dyn Fn(ProtectedReceiptAdmission) + Send + Sync>>,
 }
@@ -264,6 +591,7 @@ impl FixtureMappingOwner {
             }),
             before_receipt: None,
             receiving_probe: None,
+            history_probe: None,
             pair_probe: None,
         }
     }
@@ -295,6 +623,23 @@ impl FixtureMappingOwner {
     ) -> Self {
         self.pair_probe = Some(Box::new(probe));
         self
+    }
+
+    /// Install a bounded nonblocking observer before submitting the worker.
+    pub(in super::super) fn with_history_probe(
+        mut self,
+        probe: impl Fn(&Self, Result<FixtureHistory<'_>, ProtectedReceiptAdmission>)
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.history_probe = Some(Box::new(probe));
+        self
+    }
+
+    /// Inspect custody without acquiring the held lock or replacing its revision.
+    pub(in super::super) fn gate_is_held(&self) -> bool {
+        matches!(self.state.try_lock(), Err(TryLockError::WouldBlock))
     }
 
     /// Bind this actual currently issued revision, without allowing later rebinding.
@@ -383,9 +728,21 @@ impl FixtureMappingLease {
             }
         };
         let admission: ProtectedReceiptAdmission = mapping.evaluate(&read);
-        if !receiving.history
-            && let Some(probe) = &self.owner.pair_probe
-        {
+        if receiving.history {
+            if let (Some(series), Some(probe)) =
+                (receiving.series.take(), &self.owner.history_probe)
+                && admission == ProtectedReceiptAdmission::FixtureHandoff
+            {
+                receiving.series = series.visit(
+                    &read,
+                    receiving.context,
+                    guards,
+                    mapping,
+                    &self.owner,
+                    probe,
+                );
+            }
+        } else if let Some(probe) = &self.owner.pair_probe {
             if let Some((first, initial)) = receiving.retained.take() {
                 // The second leg still owns Stop, policy and the original mapping
                 // revision. A later refusal cannot rewrite either leg's history.

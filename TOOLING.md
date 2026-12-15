@@ -3188,6 +3188,12 @@ The resource compiler uses UTF-8 code page 65001 with preprocessing disabled.
 Each link receives only its own read-only resource. The UI build script
 uses its existing digest input. The Observe release row passes the digest
 in the resource filename to the final executable's `cargo rustc` invocation.
+On a reused target, require the selected command to succeed before
+inspecting or copying the executable. The [Observe comparison](tasks/windows11-integration.md#c95-observe-version-selection-and-the-consumed-file--15-december-2026)
+found the previous executable still present after a missing-input link
+failure. For a claim about reuse of an intermediate library, capture
+the actual artifact paths and identities during the build. A matching
+final image establishes only the observed image comparison.
 The bounded PE reader checks the emitted machine, subsystem, relocation,
 CFG, ASLR, DEP, strict CET, dependent-load and section declarations of both
 images. The pinned LLVM reader independently checks their VERSIONINFO fields.
@@ -3694,7 +3700,7 @@ it. Keep both earlier histories. These fixed public vectors and
 scripted adapters exercise controlled receipt handling only.
 
 For [C86](tasks/engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
-select all seven `history_worker_` cases under
+retain the seven original `history_worker_` cases under
 `nts_ke_experiment::datagram::tests::recovery_tests::worker_tests`
 in ordinary and optimized KE discovery and execution. Choose the
 private three-operation plan before spawning. After physical join,
@@ -3714,6 +3720,129 @@ the last visit or reverse the last reading by one nanosecond. Require
 refusal at that visit without changing either prior observation.
 Reject projection into a two-operation report even when establishment
 failed. These controls confer no live mapping or publication rights.
+
+For [C87](tasks/engine-transport-pilot.md#c87-joint-decision-for-the-original-three-receipts--15-december-2026)
+retain the C86 cases and require the four additional worker identities
+in ordinary and optimized KE discovery and execution. Run with host
+wall time inside the explicit era-zero date model. The scripted
+monotonic readings remain local to one invocation.
+
+- `history_worker_checks_oldest_at_terminal` compares the oldest
+  acceptance plus one second with the next nanosecond. Keep both
+  later observations fresh and the original job window open.
+- `history_worker_requires_complete_ordered_reads` checks an early
+  initial reading, reversed middle and original job expiry. Retain
+  the greatest actual reading even at expiry.
+- `history_worker_requires_observed_power` checks three individually
+  accepted receipts without the power gate. Withhold joint use.
+- `history_worker_keeps_original_declaration` changes the bound
+  before submission. Only the middle conditional calculation fits
+  the narrow profile. The wide one permits all three. Compare the
+  actual protected measurements with the fixed packet fields.
+  These three messages have zero advertised root terms.
+
+For the isolated age substitution use the member's original read
+in the mapping comparison while retaining the common timing record.
+Only the first case above should fail at the late boundary. Retain
+the 19 healthy neighbors named in C87 and the original cutoff.
+Keep all diagnostic output private. Conditional success has no
+production time or publication authority.
+
+For [C90](tasks/engine-transport-pilot.md#c90-recheck-the-prepared-three-measurements-before-publication--15-december-2026)
+keep all eleven earlier cases and require two more in ordinary and
+optimized KE selection. Run the actual joined receiver with a
+single-use pending batch. Observe the original power, Stop, policy
+and mapping gates again after preparing the measurements. Check
+publication before retiring the original power binding.
+
+- `history_worker_rechecks_receive_and_acceptance` separates
+  the trailing receive and acceptance deadlines. For each clock
+  origin check its inclusive one-second limit and refuse the next
+  nanosecond with the other limit open. Refuse reversal and the
+  exact job deadline. Separately bind the job first and the mapping
+  first. Require zero time remaining on the last eligible nanosecond
+  and refusal at the exclusive end. In separate copies substitute
+  acceptance only when the receive allowance has expired, omit
+  the exclusive last-tick adjustment or change only the published
+  middle distance by one binary64 step. Require each fault to
+  fail its intended assertion alone in the 22-case Engine selection.
+- `history_worker_rechecks_prepared_authority` withdraws or
+  reissues the same mapping, substitutes a distinct issuer also
+  numbered one, delivers a resume, stops the scope, changes the
+  source epoch or advances the assumed weighting precision by one
+  representable value. Refuse all seven publications. Keep the
+  original decisions, delays, ledger and driver work in every case.
+
+For the [C91 observations](tasks/engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
+and [C94 precision retry](tasks/engine-transport-pilot.md#c94-precision-and-reweighting-at-a-prepared-retry--15-december-2026),
+continue the [C88 comparison](tasks/engine-transport-pilot.md#c88-same-association-measurements-at-conditioned-history--15-december-2026)
+in private Linux copies of the same current product, toolchain and
+vendor. Apply the C87 source profile and clock assumptions.
+Keep the default Core and KE Engine builds separate. For a Core-only
+replay, reuse original Engine files only after verifying the successful
+producer run, exact source and tool inputs, case selection and digests
+for that profile. Keep the earlier observations and their original
+224-byte target files unchanged. No new Cargo dependency is needed.
+
+1. Load [protected_series.py](tools/chrony-comparison/protected_series.py)
+   with Python 3.12 and bytecode writes disabled. Apply its
+   `instrument` function to the text of the disposable copy of
+   `nts_ke_experiment/recovery/worker_tests.rs`. Put
+   [protected_series.rs](tools/chrony-comparison/protected_series.rs)
+   beside that copy. Require all thirteen worker cases including
+   the C90 closing decisions. Use one test thread and fresh private
+   /work. Refuse an already instrumented worker. Each trace row
+   travels with the calculation through the closing decision.
+2. Require every selected case to pass before reading
+   `/work/series.observations` (AgeLimit with Equal) and
+   `/work/receive.observations` (Healthy with ReceiveLimit). Each
+   file is written once after publication and cleanup. Require
+   two distinct regular 672-byte files with one link each. Pin
+   each SHA-256. The three original 208-byte rows carry the
+   published phase and peer distance. Six little-endian u64
+   nanosecond coordinates follow them in order of publication,
+   job end, mapping end and the three inclusive cutoffs.
+   Pass the bytes and retained digest to `expected` with
+   `acceptance=True` and `acceptance=False` respectively.
+   It checks the original limits, then computes seven rational
+   brackets at publication for each of two precisions. Pin each
+   224-byte result as `series.targets` or `receive.targets`.
+   Pass the same three arguments to `reweighted`. Pin the additional
+   112-byte result as `series.reweighted` or `receive.reweighted`.
+   The fixed 2^-24 second test precision must change a retained
+   weight and the incoming weight. An input without that contrast
+   leaves this check incomplete. Keep the input and outcome.
+   Check all digests before and after use. Keep records, diagnostics
+   and binaries private. Even the phase can disclose a date.
+3. In the disposable checkout, copy all six files and
+   [series_history.rs](tools/chrony-comparison/series_history.rs)
+   into `crates/time-core/tests/`. Append
+   `#[path = "series_history.rs"] mod series_history;` to
+   `crates/time-core/tests/conditioned_fit.rs`, the module selected by
+   [integration.rs](crates/time-core/tests/integration.rs).
+   Run its four `conditioned_fit::series_history`
+   cases and the existing `conditioned_append_refuses_crossed_inputs`,
+   `conditioned_agreement_uses_raw_anchor` and
+   `conditioned_receipts_preserve_failed_append` controls.
+4. Reconcile ordinary and optimized discovery and JUnit separately.
+   Each profile needs its own actual Engine output. Preserve the
+   52 record controls per series. Also change each of the six
+   footer words independently and reverse the expected series
+   choice. Require 59 refusals per series on each reader. Retain
+   both C88 directed trials for joint receive age and late Core commit.
+   Keep the one-bit precision change in `reconcile_and_retry`.
+   In `reweight_and_retry`, check the two warmup rows after refusal.
+   Require a fresh fit on retry. All five fit enclosures and both
+   projected enclosures must contain the corresponding new brackets
+   and exclude the original brackets, including after duplicate refusal.
+   For the C94 directed trial give only `derive_divisors` the old
+   1/2048 second precision on the new trial in a disposable copy.
+   Leave declared and stored precision intact. Require a missed
+   rational target in that case alone and six passing neighbors.
+   Require an era-zero wall and the checked negative Q33 shift before
+   predicting the raw enclosure refusal. The experiment uses the
+   original receiver's conditional results. It supplies no live
+   mapping, continuous withdrawal or production history authority.
 
 For the [C84 quorum comparison](tasks/s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
 copy [quorum_cycle.rs](tools/chrony-comparison/quorum_cycle.rs)

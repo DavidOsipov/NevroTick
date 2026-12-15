@@ -8710,7 +8710,11 @@ mod history_worker {
 
     use zeroize::Zeroizing;
 
-    use super::{Gate, component_provider, owner_gate};
+    use super::{
+        Gate, ReceiptTiming, assert_joined_quality, assert_peer_quality, assert_peer_timestamps,
+        component_provider, loopback_quality_assumptions, numerics_tests, original_receipt_timing,
+        owner_gate, valid_loopback_measurement_profile,
+    };
     use crate::nts_ke_experiment::association::ledger::Status;
     use crate::nts_ke_experiment::association::{AssociationCandidate, AssociationOwner};
     use crate::nts_ke_experiment::datagram::tests::{
@@ -8727,12 +8731,16 @@ mod history_worker {
         CollectError, Hooks, JoinedOutcome, ManagedWorker, Operation, ReceivingOutcome,
         SubmittedJob, Termination, WorkerSlot,
     };
-    use crate::nts_ke_experiment::power_target::{ManagedPowerObservation, PowerTarget};
+    use crate::nts_ke_experiment::managed_preview::MeasuredReceipt;
+    use crate::nts_ke_experiment::power_target::{
+        ActivePower, ManagedPowerObservation, PowerTarget,
+    };
     use crate::nts_ke_experiment::process::{ProcessAdmission, ProviderScope};
     use crate::nts_ke_experiment::profile::{FullAuthenticationBracket, StrictProfile};
     use crate::nts_ke_experiment::receiving::{
-        FixtureMapping, FixtureMappingOwner, ManagedReceiving, ManagedReceivingContext,
-        OrdinaryReportFacts, ReceivedOrdinaryReceipt,
+        FixtureHistory, FixtureMapping, FixtureMappingOwner, ManagedReceiving,
+        ManagedReceivingContext, OrdinaryReportFacts, PreparedSeries, PublicationRefusal,
+        PublishedSeries, ReceivedOrdinaryReceipt,
     };
     use crate::nts_ke_experiment::recovery::Producer;
     use crate::nts_ke_experiment::response::fixtures;
@@ -8744,9 +8752,10 @@ mod history_worker {
     };
     use crate::source_policy::observations::{InstantRead, ReadCount};
     use crate::{
-        ManagedProtectedReport, ProtectedReceiptAdmission, SoftwareClock,
-        SourceConfigurationSnapshot, SourceHandle, SourcePolicyAuthority, SourcePolicyError,
-        SourcePolicyTarget,
+        ConditionalQuality, DeclaredQualityAssumptions, ExperimentalProfile,
+        ManagedProtectedReceipt, ManagedProtectedReport, MeasurementRefusal,
+        ProtectedReceiptAdmission, QualityRefusal, SoftwareClock, SourceConfigurationSnapshot,
+        SourceHandle, SourcePolicyAuthority, SourcePolicyError, SourcePolicyTarget,
     };
 
     /// Each case gets one static slot, one process claim and a new managed source.
@@ -8754,6 +8763,20 @@ mod history_worker {
     pub(super) enum Case {
         /// Consume three original allocations with ordered, equal final observations.
         Healthy,
+        /// Common observation exactly one second after the oldest acceptance.
+        AgeLimit,
+        /// The oldest alone expires before the last original is processed.
+        PastLimit,
+        /// All three reads are individually valid but the first predates the final commit.
+        BeforeCommit,
+        /// A timely terminal cannot replace a refused middle visit.
+        MiddleReversal,
+        /// Reaching job expiry prevents even the terminal mapping observation.
+        JobCutoff,
+        /// Three individual controls without a power gate cannot form a joint decision.
+        Unobserved,
+        /// Only the middle peer receive stamp lies in the narrower declared era.
+        Narrow,
         /// A correlated NAK precedes the middle ordinary packet.
         Nak,
         /// A read after the middle reverts to a still otherwise valid instant.
@@ -8782,6 +8805,320 @@ mod history_worker {
         EmptyPair,
     }
 
+    /// Weight assumed by the private Core comparison, unrelated to peer precision.
+    const WEIGHT_PRECISION: f64 = 1.0 / 2048.0;
+
+    /// The numeric payload must survive the unlocked interval intact.
+    struct Row {
+        /// Original exact phase before conversion to seconds.
+        phase: i128,
+        /// Conditional peer distance, never the root-distance substitute.
+        distance: f64,
+    }
+
+    /// The receiving callback only prepares. The collector alone takes the rows.
+    struct Handoff {
+        /// Only the selected history routes have this independent consumer.
+        selected: bool,
+        /// One pending calculation, inaccessible to the worker.
+        pending: Mutex<Option<PreparedSeries<Row>>>,
+        /// Fixed pre-submission limit on age from the trailing receive edge.
+        receive_limit: Duration,
+    }
+
+    impl Handoff {
+        /// Stage only the complete result of this original guarded visit.
+        /// # Errors
+        /// Refuse any previous calculation, missing custody or unusable declaration.
+        fn stage(&self, history: FixtureHistory<'_>, rows: [Row; 3]) -> Result<(), Failure> {
+            let mut pending: std::sync::MutexGuard<'_, Option<PreparedSeries<Row>>> =
+                self.pending.try_lock().map_err(|_| Failure::Control)?;
+            if pending.is_some() {
+                return Err(Failure::Control);
+            }
+            *pending = Some(
+                history
+                    .prepare(rows, self.receive_limit, WEIGHT_PRECISION)
+                    .map_err(|_| Failure::Control)?,
+            );
+            Ok(())
+        }
+
+        /// Take at most once, releasing this private slot before entering power.
+        /// # Errors
+        /// Fail on unavailable custody. Never substitute a prior result.
+        fn take(&self) -> Result<Option<PreparedSeries<Row>>, Failure> {
+            Ok(self
+                .pending
+                .try_lock()
+                .map_err(|_| Failure::Control)?
+                .take())
+        }
+    }
+
+    /// A controlled change after the third guarded processing observation.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(super) enum Closing {
+        /// Reuse the terminal tick for an independent read at equal time.
+        Equal,
+        /// The oldest receive is exactly one second old.
+        ReceiveLimit,
+        /// Only the oldest trailing receive is stale.
+        ReceiveLate,
+        /// Only the oldest acceptance is stale.
+        AcceptanceLate,
+        /// Admit at the last tick of a shorter job.
+        JobLast,
+        /// Refuse at the earlier job end with the mapping still valid.
+        JobEnd,
+        /// Admit at the last tick of a shorter mapping.
+        MappingLast,
+        /// Refuse at the earlier mapping end with the job still live.
+        MappingEnd,
+        /// The original deadline is exclusive.
+        Deadline,
+        /// The closing observation must not precede preparation.
+        Reversed,
+        /// Withdraw the original evidence.
+        Withdraw,
+        /// Replace the original revision with numerically identical evidence.
+        Reissue,
+        /// Attempt a substitution by a different owner on revision one.
+        Foreign,
+        /// Deliver a real controlled resume immediately after releasing power.
+        Resume,
+        /// Stop the original scope independently of power.
+        Stop,
+        /// Reissue the source epoch using the real authority.
+        Policy,
+        /// Change only the current weighting by one representable value.
+        Precision,
+    }
+
+    impl Closing {
+        /// Fix the independent job and mapping ends before starting any worker.
+        /// # Errors
+        /// Reject overflow in either exclusive cutoff.
+        fn ends(self, start: Instant) -> Result<(Instant, Instant), Failure> {
+            let later: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
+            let earlier_end: Instant = start.checked_add(AGE).ok_or(Failure::Deadline)?;
+            Ok(match self {
+                Closing::JobLast | Closing::JobEnd => (earlier_end, later),
+                Closing::MappingLast | Closing::MappingEnd => (later, earlier_end),
+                _ => (later, later),
+            })
+        }
+
+        /// Script the fourth read independently from the original three.
+        /// # Errors
+        /// Refuse missing originals or unrepresentable boundaries.
+        /// # Panics
+        /// Establish that the chosen expiry discriminates just one age.
+        fn reading(
+            self,
+            facts: &Expected,
+            cutoff: Instant,
+            mapping_end: Instant,
+        ) -> Result<Instant, Failure> {
+            let terminal: Instant = facts.readings[2];
+            let tick: Duration = Duration::from_nanos(1);
+            let prior: &Originals = &facts.receipts;
+            let first: ReceiptTiming =
+                original_receipt_timing(prior[0].as_deref().ok_or(Failure::Control)?)?;
+            let from_receive: Instant = first.captures[2]
+                .2
+                .checked_add(AGE)
+                .ok_or(Failure::Deadline)?;
+            let from_accept: Instant = first
+                .accepted_at
+                .checked_add(AGE)
+                .ok_or(Failure::Deadline)?;
+            let now: Instant = match self {
+                Self::ReceiveLimit => from_receive,
+                Self::ReceiveLate => from_receive.checked_add(tick).ok_or(Failure::Deadline)?,
+                Self::AcceptanceLate => from_accept.checked_add(tick).ok_or(Failure::Deadline)?,
+                Self::JobLast => cutoff.checked_sub(tick).ok_or(Failure::Deadline)?,
+                Self::MappingLast => mapping_end.checked_sub(tick).ok_or(Failure::Deadline)?,
+                Self::MappingEnd => mapping_end,
+                Self::Deadline | Self::JobEnd => cutoff,
+                Self::Reversed => terminal.checked_sub(tick).ok_or(Failure::Deadline)?,
+                _ => terminal,
+            };
+            if matches!(
+                self,
+                Self::ReceiveLimit | Self::ReceiveLate | Self::AcceptanceLate
+            ) {
+                assert!(terminal <= now && now < cutoff);
+                if self == Self::AcceptanceLate {
+                    assert_eq!(terminal, from_accept);
+                    assert!(now.duration_since(first.captures[2].2) < super::WAIT);
+                } else {
+                    assert!(now < from_accept);
+                }
+                for later in &prior[1..] {
+                    let timing: ReceiptTiming =
+                        original_receipt_timing(later.as_deref().ok_or(Failure::Control)?)?;
+                    assert!(now.duration_since(timing.captures[2].2) < AGE);
+                }
+            }
+            if matches!(
+                self,
+                Self::JobLast | Self::JobEnd | Self::MappingLast | Self::MappingEnd
+            ) {
+                assert!(terminal < now);
+                assert_ne!(cutoff, mapping_end);
+                assert_eq!(
+                    cutoff < mapping_end,
+                    matches!(self, Self::JobLast | Self::JobEnd)
+                );
+                assert!(now.duration_since(first.captures[2].2) < AGE);
+                assert!(now.duration_since(first.accepted_at) < AGE);
+            }
+            Ok(now)
+        }
+
+        /// Fixed expectations for the effect, independent of the historical reports.
+        /// # Errors
+        /// Return only the refusal required by the selected scenario.
+        const fn expected(self) -> Result<(), PublicationRefusal> {
+            use ProtectedReceiptAdmission as Admission;
+            let reason: Admission = match self {
+                Self::Equal | Self::ReceiveLimit | Self::JobLast | Self::MappingLast => {
+                    return Ok(());
+                }
+                Self::MappingEnd => Admission::MappingValidity,
+                Self::ReceiveLate | Self::AcceptanceLate => Admission::ReceiptAge,
+                Self::JobEnd | Self::Deadline | Self::Reversed => Admission::Deadline,
+                Self::Withdraw | Self::Reissue => Admission::MappingWithdrawn,
+                Self::Foreign => Admission::ForeignMapping,
+                Self::Resume => Admission::PowerInvalidated,
+                Self::Stop => Admission::ControlUnavailable,
+                Self::Policy => Admission::SourcePolicy(SourcePolicyError::Stale),
+                Self::Precision => return Err(PublicationRefusal::Precision),
+            };
+            Err(PublicationRefusal::Receiving(reason))
+        }
+    }
+
+    /// Production uses no closing adapter. This one can affect only local tests.
+    struct Trial<'a> {
+        /// Scripted event after preparation.
+        action: Closing,
+        /// Original prepared collector, never a new acquisition.
+        context: ManagedReceivingContext,
+        /// Identity and live state of the original issuer.
+        mapping: &'a Arc<FixtureMappingOwner>,
+        /// Exact configured definition and half-open mapping lifetime.
+        issue: FixtureMapping,
+        /// The source owner remains here unless needed in the worker.
+        authority: Option<SourcePolicyAuthority>,
+        /// Independent power custody observer.
+        power: &'a PowerTarget,
+        /// Independent exclusive end of this mapping, fixed before the worker.
+        mapping_end: Instant,
+        /// Unchanged absolute job cutoff.
+        cutoff: Instant,
+    }
+
+    impl Trial<'_> {
+        /// Exercise the unlocked interval before taking the prepared decision.
+        /// # Errors
+        /// Preserve an unexpected control, policy, mapping or clock refusal.
+        /// # Panics
+        /// Require the exact result, one take, whole payload and all live gates.
+        fn close(
+            mut self,
+            handoff: &Handoff,
+            active: &ActivePower<'_>,
+            facts: &Expected,
+        ) -> Result<Option<PublishedSeries<Row>>, Failure> {
+            let mut published: Option<PublishedSeries<Row>> = None;
+            let Some(prepared): Option<PreparedSeries<Row>> = handoff.take()? else {
+                assert_eq!(self.action, Closing::Equal);
+                return Ok(None);
+            };
+            match self.action {
+                Closing::Withdraw => assert_eq!(self.mapping.replace(None), Ok(())),
+                Closing::Reissue => assert_eq!(self.mapping.replace(Some(self.issue)), Ok(())),
+                Closing::Foreign => {
+                    let other: Arc<FixtureMappingOwner> =
+                        Arc::new(FixtureMappingOwner::new(NonZeroU64::MIN, self.issue));
+                    self.context = self.context.with_fixture_mapping(&other);
+                }
+                Closing::Stop => assert_eq!(facts.stop.request_stop()?, StopDisposition::Latched),
+                Closing::Policy => {
+                    let authority: &mut SourcePolicyAuthority =
+                        self.authority.as_mut().ok_or(Failure::Control)?;
+                    let target: SourcePolicyTarget = authority
+                        .source_target(&facts.source)
+                        .map_err(Failure::SourcePolicy)?;
+                    authority
+                        .reenable(&[target])
+                        .map_err(Failure::SourcePolicy)?;
+                }
+                _ => {}
+            }
+            let at: Instant = self.action.reading(facts, self.cutoff, self.mapping_end)?;
+            let mut sampled: bool = false;
+            assert!(published.is_none());
+            let result: Result<(), PublicationRefusal> = prepared.publish(
+                &self.context,
+                active,
+                || {
+                    facts.gates(self.power, self.mapping);
+                    sampled = true;
+                    let precision: f64 = if self.action == Closing::Precision {
+                        WEIGHT_PRECISION.next_up()
+                    } else {
+                        WEIGHT_PRECISION
+                    };
+                    (at, precision)
+                },
+                &mut published,
+            );
+            assert_eq!(result, self.action.expected(), "{:?}", self.action);
+            assert_eq!(
+                sampled,
+                matches!(
+                    self.action,
+                    Closing::Equal
+                        | Closing::ReceiveLimit
+                        | Closing::ReceiveLate
+                        | Closing::AcceptanceLate
+                        | Closing::JobLast
+                        | Closing::JobEnd
+                        | Closing::MappingLast
+                        | Closing::MappingEnd
+                        | Closing::Deadline
+                        | Closing::Reversed
+                        | Closing::Precision
+                )
+            );
+            assert_eq!(published.is_some(), result.is_ok());
+            assert!(handoff.take()?.is_none());
+            Ok(published)
+        }
+    }
+
+    /// Independent observations available only after joining the worker.
+    struct Expected {
+        /// Original fixed quality input, independently bound before acquisition.
+        assumptions: DeclaredQualityAssumptions,
+        /// The latch and policy cell that must still be held on the final visit.
+        stop: StopHandle,
+        /// Second handle to the source installed before preparation.
+        source: SourceHandle,
+        /// Original policy endpoint.
+        peer: SocketAddr,
+        /// Retained before any individual processing, never used to issue a decision.
+        receipts: Originals,
+        /// Actual scripted individual endpoints, in receipt order.
+        readings: [Instant; 3],
+    }
+
+    /// A refusal before calculation or the three separate conditional quality outcomes.
+    type Joint = Result<[Option<QualityRefusal>; 3], ProtectedReceiptAdmission>;
+
     /// Independent witnesses, never inputs to commit or worker retirement.
     #[derive(Default)]
     struct Witness {
@@ -8793,6 +9130,10 @@ mod history_worker {
         visits: AtomicUsize,
         /// Actual admissions to the mapping guard.
         probes: AtomicUsize,
+        /// Established after physical retirement and before entering the actual take.
+        expected: OnceLock<Expected>,
+        /// At most one decision may reach the real guarded calculation.
+        joint: OnceLock<Joint>,
         /// A two-row decision is never available to this series.
         pairs: AtomicUsize,
     }
@@ -8804,7 +9145,7 @@ mod history_worker {
         /// Same source as the preparation, used for the policy floor.
         source: SourceHandle,
         /// Original owner for the administrative epoch change.
-        authority: SourcePolicyAuthority,
+        authority: Option<SourcePolicyAuthority>,
         /// Exact endpoint charged for each send.
         peer: SocketAddr,
         /// No receipt or commit authority crosses this observation channel.
@@ -8936,11 +9277,12 @@ mod history_worker {
 
         fn before_successor_commit(&mut self) -> Result<(), Failure> {
             if self.case == Case::Stale {
-                let target: SourcePolicyTarget = self
-                    .authority
+                let authority: &mut SourcePolicyAuthority =
+                    self.authority.as_mut().ok_or(Failure::Control)?;
+                let target: SourcePolicyTarget = authority
                     .source_target(&self.source)
                     .map_err(Failure::SourcePolicy)?;
-                self.authority
+                authority
                     .reenable(&[target])
                     .map_err(Failure::SourcePolicy)?;
             }
@@ -9055,6 +9397,13 @@ mod history_worker {
                 Self::Read => ((3, 3, 54), Some((29, 29, 130_708))),
                 Self::Nak => ((3, 3, 54), Some((29, 28, 130_568))),
                 Self::Healthy
+                | Self::AgeLimit
+                | Self::PastLimit
+                | Self::BeforeCommit
+                | Self::MiddleReversal
+                | Self::JobCutoff
+                | Self::Unobserved
+                | Self::Narrow
                 | Self::Reversed
                 | Self::Withdrawn
                 | Self::Retirement
@@ -9194,6 +9543,309 @@ mod history_worker {
         }
     }
 
+    /// Separate the fixture acceptance lifetime from the strict job expiry.
+    const AGE: Duration = Duration::from_secs(1);
+
+    impl Case {
+        /// Choose the genuine pre-submission declaration. Only the two outside
+        /// peer receive stamps fall below the narrow profile's lower boundary.
+        /// # Errors
+        /// Preserve a checked declaration or era bound refusal.
+        fn profile(self) -> Result<ExperimentalProfile, Failure> {
+            if self == Self::Narrow {
+                ExperimentalProfile::new(
+                    0x2233_4456,
+                    u64::from(u32::MAX),
+                    super::LOOPBACK_MEASUREMENT_ALLOWANCE_NS,
+                )
+                .map_err(|_| Failure::Control)
+            } else {
+                valid_loopback_measurement_profile()
+            }
+        }
+
+        /// Script the joined observations independently of the mapping owner.
+        /// # Errors
+        /// Fail on an absent origin or unrepresentable boundary.
+        /// # Panics
+        /// Require exactly the intended contributor to cross the age limit.
+        fn readings(self, receipts: &Originals, cutoff: Instant) -> Result<[Instant; 3], Failure> {
+            let tick: Duration = Duration::from_nanos(1);
+            let base: Instant = Instant::now();
+            let middle: Instant = base
+                .checked_add(Duration::from_nanos(3))
+                .ok_or(Failure::Deadline)?;
+            match self {
+                Self::AgeLimit | Self::PastLimit => {
+                    let [Some(first), Some(second), Some(last)] = receipts else {
+                        return Err(Failure::Control);
+                    };
+                    let limit: Instant = first
+                        .history()
+                        .receipt()
+                        .accepted_at()
+                        .checked_add(AGE)
+                        .ok_or(Failure::Deadline)?;
+                    let closing: Instant = if self == Self::PastLimit {
+                        limit.checked_add(tick).ok_or(Failure::Deadline)?
+                    } else {
+                        limit
+                    };
+                    assert!(middle < limit && closing < cutoff);
+                    for later in [second, last] {
+                        assert!(
+                            closing
+                                .checked_duration_since(later.history().receipt().accepted_at())
+                                .is_some_and(|age: Duration| age < AGE)
+                        );
+                    }
+                    Ok([base, middle, closing])
+                }
+                Self::BeforeCommit => {
+                    let last: Instant = receipts[2]
+                        .as_ref()
+                        .ok_or(Failure::Control)?
+                        .history()
+                        .committed_at();
+                    Ok([
+                        last.checked_sub(tick).ok_or(Failure::Deadline)?,
+                        last,
+                        middle,
+                    ])
+                }
+                Self::Reversed => Ok([
+                    base,
+                    middle,
+                    middle.checked_sub(tick).ok_or(Failure::Deadline)?,
+                ]),
+                Self::MiddleReversal => Ok([middle, base, middle]),
+                Self::JobCutoff => Ok([base, middle, cutoff]),
+                _ => Ok([base, middle, middle]),
+            }
+        }
+
+        /// Check the actual observer. An earlier read or an individual decision
+        /// may never substitute for a missing terminal observation.
+        /// # Panics
+        /// Fail if even one quality outcome or the reason for refusal changes.
+        fn assert_joint(self, actual: Option<&Joint>) {
+            let excluded: Option<QualityRefusal> = Some(QualityRefusal::Measurement(
+                MeasurementRefusal::EraNoCandidate,
+            ));
+            let expected: Option<Joint> = match self {
+                Self::Healthy | Self::AgeLimit | Self::Nak | Self::Pair => Some(Ok([None; 3])),
+                Self::Narrow => Some(Ok([excluded, None, excluded])),
+                Self::PastLimit => Some(Err(ProtectedReceiptAdmission::ReceiptAge)),
+                Self::BeforeCommit => Some(Err(ProtectedReceiptAdmission::Deadline)),
+                Self::Reversed
+                | Self::MiddleReversal
+                | Self::JobCutoff
+                | Self::Unobserved
+                | Self::Withdrawn
+                | Self::Establish
+                | Self::Expiry
+                | Self::Stale
+                | Self::Stop
+                | Self::Read
+                | Self::Unwind
+                | Self::Retirement
+                | Self::Poison
+                | Self::EmptyPair => None,
+            };
+            assert_eq!(actual, expected.as_ref(), "joint decision for {self:?}");
+        }
+    }
+
+    impl Witness {
+        /// Compare the guarded joint observation before any held gate is dropped.
+        /// # Errors
+        /// Refuse absent expectations, failed comparisons and repeat deliveries.
+        fn observe(
+            &self,
+            handoff: &Handoff,
+            power: &PowerTarget,
+            owner: &FixtureMappingOwner,
+            result: Result<FixtureHistory<'_>, ProtectedReceiptAdmission>,
+        ) -> Result<(), Failure> {
+            let facts: &Expected = self.expected.get().ok_or(Failure::Control)?;
+            facts.gates(power, owner);
+            let decision: Joint = match result {
+                Ok(history) => Ok(facts.compare(history, handoff)?),
+                Err(refusal) => Err(refusal),
+            };
+            self.joint.set(decision).map_err(|_| Failure::Control)
+        }
+
+        /// Inspect all visit counts and outcomes after releasing the original binding.
+        /// # Panics
+        /// Refuse missing, duplicated or shortened observations.
+        fn assert_visits(&self, case: Case, receipts: &Originals) {
+            let expected: usize = if case.termination() == Termination::Returned {
+                receipts.iter().flatten().count()
+            } else {
+                0
+            };
+            assert_eq!(self.visits.load(Ordering::Acquire), expected);
+            let probes: usize = if matches!(case, Case::Stop | Case::Stale) {
+                0
+            } else {
+                expected
+            };
+            assert_eq!(self.probes.load(Ordering::Acquire), probes);
+            assert_eq!(self.pairs.load(Ordering::Acquire), 0);
+            case.assert_joint(self.joint.get());
+        }
+    }
+
+    impl Expected {
+        /// Check all four live gates without acquiring them or changing the clock.
+        /// # Panics
+        /// Fail if the conditional comparison runs after any gate was released.
+        fn gates(&self, target: &PowerTarget, owner: &FixtureMappingOwner) {
+            assert!(target.receiving_gate_is_held());
+            assert!(matches!(
+                self.stop.scope.stopped.try_lock(),
+                Err(std::sync::TryLockError::WouldBlock)
+            ));
+            assert!(matches!(
+                self.source.policy_snapshot(self.peer),
+                Err(SourcePolicyError::Contended)
+            ));
+            assert!(owner.gate_is_held());
+        }
+
+        /// Compare each conditional calculation with its pre-take origin and
+        /// literal peer fields. The quality result cannot grant clock authority.
+        /// # Errors
+        /// Preserve an absent original, inconsistent capture order or invalid local date.
+        /// # Panics
+        /// Reject substitution of any processing age, packet, midpoint or quality term.
+        fn compare(
+            &self,
+            history: FixtureHistory<'_>,
+            handoff: &Handoff,
+        ) -> Result<[Option<QualityRefusal>; 3], Failure> {
+            let (closing, ages): (Instant, [Duration; 3]) = history.timing();
+            assert_eq!(closing, self.readings[2]);
+            let assumptions: &DeclaredQualityAssumptions = &self.assumptions;
+            let mut rows: [Option<Row>; 3] = [None, None, None];
+            let outcomes: [Option<QualityRefusal>; 3] = history.with_measurements(
+                |receipts: &[ManagedProtectedReceipt; 3], measured: [MeasuredReceipt<'_>; 3]| {
+                    let mut refusals: [Option<QualityRefusal>; 3] = [None; 3];
+                    for (index, (receipt, measurement)) in receipts.iter().zip(measured).enumerate()
+                    {
+                        let original: &ManagedProtectedHistory =
+                            self.receipts[index].as_deref().ok_or(Failure::Control)?;
+                        assert!(std::ptr::eq(receipt.original_worker_history(), original));
+                        assert!(std::ptr::eq(measurement.original(), receipt));
+                        assert_eq!(
+                            receipt.admission(),
+                            ProtectedReceiptAdmission::FixtureHandoff
+                        );
+                        let timing: ReceiptTiming = original_receipt_timing(original)?;
+                        timing.assert_projection(receipt);
+                        assert_eq!(
+                            receipt.acceptance_to_join_delay(),
+                            self.readings[index].checked_duration_since(timing.accepted_at)
+                        );
+                        assert_eq!(timing.accepted_at.checked_add(ages[index]), Some(closing));
+                        let stamps: [u64; 2] = if index == 1 {
+                            [0x4455_6677_8899_aabb, 0x5566_7788_99aa_bbcc]
+                        } else {
+                            [0x2233_4455_6677_8899, 0x3344_5566_7788_99aa]
+                        };
+                        assert_peer_timestamps(receipt, stamps);
+                        assert_peer_quality(receipt, (2, 0, 0, 0));
+                        match measurement.fixture_quality(assumptions) {
+                            Ok(value) => {
+                                assert_joined_quality(
+                                    &value,
+                                    receipt,
+                                    assumptions,
+                                    (2, 0, 0, 0),
+                                    stamps,
+                                )?;
+                                assert_terms(&value, &timing, stamps, ages[index], closing)?;
+                                rows[index] = Some(Row {
+                                    phase: value.nominal_phase().numerator(),
+                                    distance: value.peer_distance_seconds(),
+                                });
+                            }
+                            Err(reason) => refusals[index] = Some(reason),
+                        }
+                    }
+                    Ok::<_, Failure>(refusals)
+                },
+            )?;
+            if handoff.selected
+                && let [Some(first), Some(second), Some(third)] = rows
+            {
+                handoff.stage(history, [first, second, third])?;
+            }
+            Ok(outcomes)
+        }
+    }
+
+    /// Check the phase by integer arithmetic over independent wall nanoseconds.
+    /// The advertised root terms are zero on these three literal messages.
+    /// # Errors
+    /// Reject a failed local conversion or a missing original elapsed time.
+    /// # Panics
+    /// Fail on the wrong age origin, numerator, weight or dispersion.
+    fn assert_terms(
+        value: &ConditionalQuality<'_, ManagedProtectedReceipt>,
+        timing: &ReceiptTiming,
+        [t2, t3]: [u64; 2],
+        elapsed: Duration,
+        closing: Instant,
+    ) -> Result<(), Failure> {
+        let t1: i128 = numerics_tests::ntp_nanoseconds(timing.captures[0].1)?;
+        let t4: i128 = numerics_tests::ntp_nanoseconds(timing.captures[2].1)?;
+        let expected: i128 = (i128::from(t2) + i128::from(t3)) * 1_000_000_000 - ((t1 + t4) << 32);
+        assert!(
+            value.nominal_phase().numerator() == expected,
+            "wrong nominal phase"
+        );
+        let age: Duration = closing
+            .checked_duration_since(timing.captures[2].2)
+            .ok_or(Failure::Deadline)?;
+        assert_eq!(value.acquisition_age().checked_add(elapsed), Some(age));
+        let precision: f64 = 1_025.0 / 1_024.0;
+        let dispersion: f64 = precision + value.local_interval().seconds().abs() / 64.0;
+        assert_eq!(
+            value.combined_precision_seconds().to_bits(),
+            precision.to_bits()
+        );
+        assert_eq!(
+            value.peer_dispersion_seconds().to_bits(),
+            dispersion.to_bits()
+        );
+        let distance: f64 = value.raw_round_trip().seconds().abs() / 2.0 + dispersion;
+        assert_eq!(value.peer_distance_seconds().to_bits(), distance.to_bits());
+        assert_eq!(value.root_distance_seconds().to_bits(), distance.to_bits());
+        Ok(())
+    }
+
+    /// Issue the same numerical bounds for initial, replaced and foreign evidence.
+    fn evidence(
+        case: Case,
+        definition: &SourceConfigurationSnapshot,
+        start: Instant,
+        cutoff: Instant,
+    ) -> FixtureMapping {
+        FixtureMapping::new(
+            definition.clone(),
+            start..cutoff,
+            Duration::ZERO,
+            Duration::ZERO,
+            if matches!(case, Case::Healthy | Case::AgeLimit | Case::PastLimit) {
+                AGE
+            } else {
+                super::WAIT
+            },
+        )
+    }
+
     /// Issue the controlled revision before reservation. Exercise reissue of
     /// identical evidence at member three and reject any two-row probe.
     /// # Panics
@@ -9205,24 +9857,19 @@ mod history_worker {
         cutoff: Instant,
         witness: &Arc<Witness>,
         power: &Arc<PowerTarget>,
+        handoff: Arc<Handoff>,
     ) -> Arc<FixtureMappingOwner> {
-        let issue = move || {
-            FixtureMapping::new(
-                definition.clone(),
-                start..cutoff,
-                Duration::ZERO,
-                Duration::ZERO,
-                super::WAIT,
-            )
-        };
+        let issue = move || evidence(case, &definition, start, cutoff);
         let visits: Arc<Witness> = Arc::clone(witness);
         let probes: Arc<Witness> = Arc::clone(witness);
+        let joint: Arc<Witness> = Arc::clone(witness);
+        let joint_target: Arc<PowerTarget> = Arc::clone(power);
         let pairs: Arc<Witness> = Arc::clone(witness);
         let target: Arc<PowerTarget> = Arc::clone(power);
         Arc::new(
             FixtureMappingOwner::new(NonZeroU64::MIN, issue())
                 .with_before_receipt(move |owner: &FixtureMappingOwner| {
-                    assert!(target.receiving_gate_is_held());
+                    assert_eq!(target.receiving_gate_is_held(), case != Case::Unobserved);
                     let previous: usize = visits.visits.fetch_add(1, Ordering::AcqRel);
                     assert!(previous < 3);
                     if previous == 2 && case == Case::Withdrawn {
@@ -9233,6 +9880,12 @@ mod history_worker {
                 .with_receiving_probe(move || {
                     probes.probes.fetch_add(1, Ordering::AcqRel);
                 })
+                .with_history_probe(
+                    move |owner: &FixtureMappingOwner,
+                          result: Result<FixtureHistory<'_>, ProtectedReceiptAdmission>| {
+                        assert_eq!(joint.observe(&handoff, &joint_target, owner, result), Ok(()));
+                    },
+                )
                 .with_pair_probe(move |_| {
                     pairs.pairs.fetch_add(1, Ordering::AcqRel);
                 }),
@@ -9311,7 +9964,9 @@ mod history_worker {
             assert!(Arc::ptr_eq(original, &facts.history));
             let expected: ProtectedReceiptAdmission = match (case, index) {
                 (Case::Withdrawn, 2) => ProtectedReceiptAdmission::MappingWithdrawn,
-                (Case::Reversed, 2) => ProtectedReceiptAdmission::Deadline,
+                (Case::Reversed | Case::JobCutoff, 2) | (Case::MiddleReversal, 1) => {
+                    ProtectedReceiptAdmission::Deadline
+                }
                 (Case::Stop, _) => ProtectedReceiptAdmission::ControlUnavailable,
                 (Case::Stale, _) => {
                     ProtectedReceiptAdmission::SourcePolicy(SourcePolicyError::Stale)
@@ -9319,9 +9974,16 @@ mod history_worker {
                 _ => ProtectedReceiptAdmission::FixtureHandoff,
             };
             assert_eq!(facts.admission, expected, "{case:?} member {index}");
+            // Expiry observes the cutoff but supplies no individual delay. A
+            // reversed sample cannot lower an earlier observation.
+            if matches!(
+                expected,
+                ProtectedReceiptAdmission::FixtureHandoff | ProtectedReceiptAdmission::Deadline
+            ) {
+                latest = latest.max(Some(readings[index]));
+            }
             let elapsed: Option<Duration> = if expected == ProtectedReceiptAdmission::FixtureHandoff
             {
-                latest = Some(readings[index]);
                 Some(
                     readings[index]
                         .checked_duration_since(original.history().receipt().accepted_at())
@@ -9344,27 +10006,47 @@ mod history_worker {
     /// Reject any missed visit, shortened pair, premature retirement or power leak.
     fn run(
         case: Case,
+        action: Closing,
         slot: &'static WorkerSlot,
         admission: &'static ProcessAdmission,
     ) -> Result<(), Failure> {
         let earlier: Instant = Instant::now()
             .checked_sub(Duration::from_millis(20))
             .ok_or(Failure::Deadline)?;
-        let (config, source, authority): (Config, SourceHandle, SourcePolicyAuthority) =
+        let (mut config, source, authority): (Config, SourceHandle, SourcePolicyAuthority) =
             managed_attempt_config(earlier, Duration::from_millis(4), Duration::from_millis(8))?;
         let original: SourceConfigurationSnapshot = source
             .configuration_snapshot()
             .map_err(Failure::SourcePolicy)?
             .ok_or(Failure::Control)?;
+        config.fixture_measurement = Some(case.profile()?);
+        let assumptions: DeclaredQualityAssumptions = loopback_quality_assumptions(131_072.0)?;
+        let probe_source: SourceHandle = authority.source(0).map_err(Failure::SourcePolicy)?;
         let witness: Arc<Witness> = Arc::new(Witness::default());
         let lifetime: Weak<()> = Arc::downgrade(&config.lifetime);
         let peer: SocketAddr = SocketAddr::new(config.peer.ip(), 123);
         let power: Arc<PowerTarget> = Arc::new(PowerTarget::new());
         let owner: ManagedWorker = ManagedWorker::new(slot);
         let start: Instant = Instant::now();
-        let cutoff: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
-        let mapping: Arc<FixtureMappingOwner> =
-            mapping_owner(case, original.clone(), start, cutoff, &witness, &power);
+        let (cutoff, mapping_end): (Instant, Instant) = action.ends(start)?;
+        let handoff: Arc<Handoff> = Arc::new(Handoff {
+            selected: matches!(case, Case::Healthy | Case::AgeLimit),
+            pending: Mutex::new(None),
+            receive_limit: if case == Case::Healthy {
+                AGE
+            } else {
+                super::WAIT
+            },
+        });
+        let mapping: Arc<FixtureMappingOwner> = mapping_owner(
+            case,
+            original.clone(),
+            start,
+            mapping_end,
+            &witness,
+            &power,
+            Arc::clone(&handoff),
+        );
         let ManagedObservedJob {
             reservation,
             active,
@@ -9375,11 +10057,17 @@ mod history_worker {
                 .map_err(|_| Failure::Control)?;
         let context: ManagedReceivingContext = receiving.with_fixture_mapping(&mapping);
         let worker_witness: Arc<Witness> = Arc::clone(&witness);
+        let (in_worker, retained): (Option<SourcePolicyAuthority>, Option<SourcePolicyAuthority>) =
+            if case == Case::Stale {
+                (Some(authority), None)
+            } else {
+                (None, Some(authority))
+            };
         let outcome: ReceivingOutcome =
             collect_history(reservation, slot, admission, case, move || Transport {
                 case,
                 source,
-                authority,
+                authority: in_worker,
                 peer,
                 witness: worker_witness,
                 cutoff_read: None,
@@ -9394,50 +10082,216 @@ mod history_worker {
         let receipts: Originals = originals(case, joined, &witness)?;
         assert_packets(&receipts, &original);
         assert_eq!(witness.visits.load(Ordering::Acquire), 0);
-        let base: Instant = Instant::now();
-        let middle: Instant = base
-            .checked_add(Duration::from_nanos(3))
-            .ok_or(Failure::Deadline)?;
-        let final_read: Instant = if case == Case::Reversed {
-            middle
+        let readings: [Instant; 3] = case.readings(&receipts, cutoff)?;
+        assert!(
+            witness
+                .expected
+                .set(Expected {
+                    assumptions,
+                    source: probe_source,
+                    peer,
+                    stop: stop.clone(),
+                    readings,
+                    receipts: receipts.clone(),
+                })
+                .is_ok()
+        );
+
+        let trial: Trial<'_> = Trial {
+            action,
+            context: context.with_history_reads(readings),
+            mapping: &mapping,
+            issue: evidence(case, &original, start, mapping_end),
+            mapping_end,
+            authority: retained,
+            power: &power,
+            cutoff,
+        };
+        trial.finish(case, outcome, active, &handoff, &witness, mark)
+    }
+
+    impl Trial<'_> {
+        /// Use the original prepared collector for both decisions and finish
+        /// retirement even if taking the numerical calculation reports an error.
+        /// # Errors
+        /// Return a missing fixture, failed power action or comparison.
+        /// # Panics
+        /// Refuse any change to the original reports, work, or publication.
+        fn finish(
+            self,
+            case: Case,
+            outcome: ReceivingOutcome,
+            active: ActivePower<'_>,
+            handoff: &Handoff,
+            witness: &Witness,
+            mark: Option<Instant>,
+        ) -> Result<(), Failure> {
+            let facts: &Expected = witness.expected.get().ok_or(Failure::Control)?;
+            let action: Closing = self.action;
+            let cutoff: Instant = self.cutoff;
+            let mapping_end: Instant = self.mapping_end;
+            let power: &PowerTarget = self.power;
+            let context: &ManagedReceivingContext = &self.context;
+            let take: ManagedReceiving<'_> = if case == Case::Unobserved {
+                ManagedReceiving::Controlled(context)
+            } else {
+                ManagedReceiving::Observed {
+                    context,
+                    power: &active,
+                }
+            };
+            if action == Closing::Resume {
+                power.schedule_receiving_resume()?;
+            }
+            let result: Result<ReceivedInvocation, RunFailed> = receive_joined(
+                outcome,
+                context.fixture_measurement(),
+                Some(take),
+                #[cfg(windows)]
+                || None,
+            );
+
+            let publication: Result<Option<PublishedSeries<Row>>, Failure> =
+                self.close(handoff, &active, facts);
+            let observed: ObservedInvocation =
+                finish_observing(result, &facts.stop, Some(active), || Ok(()));
+            assert_eq!(
+                observed.cleanup.managed_observation,
+                Some(if action == Closing::Resume {
+                    ManagedPowerObservation::Invalidated
+                } else {
+                    ManagedPowerObservation::NoEventObserved
+                })
+            );
+            assert!(
+                !observed.cleanup.stop_failed && observed.cleanup.unregistration_error.is_none()
+            );
+            assert!(power.prepare().is_ok());
+            witness.assert_visits(case, &facts.receipts);
+            check_transfer(case, observed, &facts.receipts, facts.readings, mark)?;
+            let published: Option<PublishedSeries<Row>> = publication?;
+            let eligible: bool =
+                matches!(case, Case::Healthy | Case::AgeLimit) && action.expected().is_ok();
+            assert_eq!(published.is_some(), eligible);
+            if let Some(batch) = published {
+                inspect_published(batch, facts, action, case, cutoff, mapping_end)?;
+            }
+            Ok(())
+        }
+    }
+
+    /// Compare the one taken batch with the retained pre-take receipt coordinates.
+    /// # Errors
+    /// Reject missing histories or unrepresentable reference arithmetic.
+    /// # Panics
+    /// Fail on a changed weight, phase, closing observation or contributor cutoff.
+    fn inspect_published(
+        batch: PublishedSeries<Row>,
+        facts: &Expected,
+        action: Closing,
+        case: Case,
+        cutoff: Instant,
+        mapping_end: Instant,
+    ) -> Result<(), Failure> {
+        let PublishedSeries {
+            rows,
+            at,
+            remaining,
+        }: PublishedSeries<Row> = batch;
+        assert_eq!(at, action.reading(facts, cutoff, mapping_end)?);
+        if matches!(action, Closing::JobLast | Closing::MappingLast) {
+            assert_eq!(remaining, [Duration::ZERO; 3]);
+        } else if case == Case::Healthy && action == Closing::Equal {
+            assert!(remaining[0] > Duration::ZERO);
+        } else {
+            assert_eq!(remaining[0], Duration::ZERO);
+            assert!(remaining[1] > Duration::ZERO && remaining[2] > Duration::ZERO);
+        }
+        for (index, (row, original)) in rows.iter().zip(&facts.receipts).enumerate() {
+            let timing: ReceiptTiming =
+                original_receipt_timing(original.as_deref().ok_or(Failure::Control)?)?;
+            let t1: i128 = numerics_tests::ntp_nanoseconds(timing.captures[0].1)?;
+            let t4: i128 = numerics_tests::ntp_nanoseconds(timing.captures[2].1)?;
+            let stamps: i128 = if index == 1 {
+                0x4455_6677_8899_aabb_i128 + 0x5566_7788_99aa_bbcc_i128
+            } else {
+                0x2233_4455_6677_8899_i128 + 0x3344_5566_7788_99aa_i128
+            };
+            assert!(
+                row.phase == stamps * 1_000_000_000 - ((t1 + t4) << 32),
+                "published phase changed"
+            );
+            assert!(
+                row.distance.to_bits() == expected_distance(t4 - t1)?.to_bits(),
+                "published distance changed"
+            );
+            // Compare independent absolute endpoints, not the duration calculation.
+            let receive: Instant = timing.captures[2]
+                .2
+                .checked_add(if case == Case::AgeLimit {
+                    super::WAIT
+                } else {
+                    AGE
+                })
+                .ok_or(Failure::Deadline)?;
+            let acceptance: Instant = timing
+                .accepted_at
+                .checked_add(AGE)
+                .ok_or(Failure::Deadline)?;
+            let last: Instant = cutoff
+                .min(mapping_end)
                 .checked_sub(Duration::from_nanos(1))
-                .ok_or(Failure::Deadline)?
-        } else {
-            middle
+                .ok_or(Failure::Deadline)?;
+            assert_eq!(
+                at.checked_add(remaining[index]),
+                Some(receive.min(acceptance).min(last)),
+                "changed contributor cutoff"
+            );
+        }
+        Ok(())
+    }
+
+    /// Reconstruct the published weight from the original wall difference.
+    /// Both peer pairs span `0x1111_1111_1111_1111` Q32 ticks. Round the raw
+    /// difference once. The isolated Python comparison also checks the conversion.
+    /// # Errors
+    /// Preserve an invalid rational or unrepresentable clock difference.
+    fn expected_distance(local_ns: i128) -> Result<f64, Failure> {
+        use time_domain::{RationalSign, RoundedRationalSeconds};
+
+        let seconds = |value: i128, scale: u64| -> Result<f64, Failure> {
+            let denominator: NonZeroU64 = NonZeroU64::new(scale).ok_or(Failure::Control)?;
+            RoundedRationalSeconds::new(RationalSign::Positive, value.unsigned_abs(), denominator)
+                .map(RoundedRationalSeconds::seconds)
+                .map_err(|_| Failure::Control)
         };
-        let readings: [Instant; 3] = [base, middle, final_read];
-        let context: ManagedReceivingContext = context.with_history_reads(readings);
-        let result: Result<ReceivedInvocation, RunFailed> = receive_joined(
-            outcome,
-            None,
-            Some(ManagedReceiving::Observed {
-                context: &context,
-                power: &active,
-            }),
-            #[cfg(windows)]
-            || None,
-        );
-        let observed: ObservedInvocation = finish_observing(result, &stop, Some(active), || Ok(()));
-        assert_eq!(
-            observed.cleanup.managed_observation,
-            Some(ManagedPowerObservation::NoEventObserved)
-        );
-        assert!(!observed.cleanup.stop_failed && observed.cleanup.unregistration_error.is_none());
-        assert!(power.prepare().is_ok());
-        let expected: usize = if case.termination() == Termination::Returned {
-            receipts.iter().flatten().count()
-        } else {
-            0
-        };
-        assert_eq!(witness.visits.load(Ordering::Acquire), expected);
-        let probes: usize = if matches!(case, Case::Stop | Case::Stale) {
-            0
-        } else {
-            expected
-        };
-        assert_eq!(witness.probes.load(Ordering::Acquire), probes);
-        assert_eq!(witness.pairs.load(Ordering::Acquire), 0);
-        check_transfer(case, observed, &receipts, readings, mark)
+        let raw: i128 = local_ns
+            .checked_mul(1_i128 << 32)
+            .and_then(|ticks: i128| ticks.checked_sub(0x1111_1111_1111_1111 * 1_000_000_000))
+            .ok_or(Failure::Control)?;
+        let precision: f64 = 1_025.0 / 1_024.0;
+        let dispersion: f64 = precision + seconds(local_ns, 1_000_000_000)? / 64.0;
+        let delay: f64 = seconds(raw, 4_294_967_296_000_000_000)?.max(precision);
+        Ok(delay / 2.0 + dispersion)
+    }
+
+    /// Run one distinct worker per intervening change.
+    /// # Errors
+    /// Stop on the first unexpected control, policy or acquisition result.
+    pub(super) fn closing<const N: usize>(
+        actions: [Closing; N],
+        slots: &'static [WorkerSlot; N],
+        admissions: &'static [ProcessAdmission; N],
+    ) -> Result<(), Failure> {
+        for ((action, slot), admission) in actions.into_iter().zip(slots).zip(admissions) {
+            let case: Case = if action == Closing::AcceptanceLate {
+                Case::AgeLimit
+            } else {
+                Case::Healthy
+            };
+            run(case, action, slot, admission)?;
+        }
+        Ok(())
     }
 
     /// Consume each independently selected case once with its own static resources.
@@ -9449,10 +10303,64 @@ mod history_worker {
         admissions: &'static [ProcessAdmission; N],
     ) -> Result<(), Failure> {
         for ((case, slot), admission) in cases.into_iter().zip(slots).zip(admissions) {
-            run(case, slot, admission)?;
+            run(case, Closing::Equal, slot, admission)?;
         }
         Ok(())
     }
+}
+
+/// Preserve three historical decisions across a separate closing observation.
+/// # Errors
+/// Propagate any unexpected worker, lifetime or resource failure.
+/// # Panics
+/// Fail if the guarded publication or retained work differs from the script.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_rechecks_receive_and_acceptance() -> Result<(), Failure> {
+    use history_worker::Closing;
+    static SLOTS: [WorkerSlot; 9] = [const { WorkerSlot::new() }; 9];
+    static ADMISSIONS: [ProcessAdmission; 9] = [const { ProcessAdmission::new() }; 9];
+    history_worker::closing(
+        [
+            Closing::ReceiveLimit,
+            Closing::ReceiveLate,
+            Closing::AcceptanceLate,
+            Closing::Reversed,
+            Closing::Deadline,
+            Closing::JobLast,
+            Closing::JobEnd,
+            Closing::MappingLast,
+            Closing::MappingEnd,
+        ],
+        &SLOTS,
+        &ADMISSIONS,
+    )
+}
+
+/// Preserve three historical decisions across a separate closing observation.
+/// # Errors
+/// Propagate any unexpected worker, lifetime or resource failure.
+/// # Panics
+/// Fail if the guarded publication or retained work differs from the script.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_rechecks_prepared_authority() -> Result<(), Failure> {
+    use history_worker::Closing;
+    static SLOTS: [WorkerSlot; 7] = [const { WorkerSlot::new() }; 7];
+    static ADMISSIONS: [ProcessAdmission; 7] = [const { ProcessAdmission::new() }; 7];
+    history_worker::closing(
+        [
+            Closing::Withdraw,
+            Closing::Reissue,
+            Closing::Foreign,
+            Closing::Resume,
+            Closing::Stop,
+            Closing::Policy,
+            Closing::Precision,
+        ],
+        &SLOTS,
+        &ADMISSIONS,
+    )
 }
 
 /// Require a single guarded take of three distinct original commitments.
@@ -9466,6 +10374,73 @@ fn history_worker_retains_originals() -> Result<(), Failure> {
     static SLOTS: [WorkerSlot; 1] = [const { WorkerSlot::new() }; 1];
     static ADMISSIONS: [ProcessAdmission; 1] = [const { ProcessAdmission::new() }; 1];
     history_worker::exercise([history_worker::Case::Healthy], &SLOTS, &ADMISSIONS)
+}
+
+/// Distinguish the inclusive acceptance age from both receive age and job expiry.
+/// # Errors
+/// Propagate unexpected worker, policy, clock or receiving failures.
+/// # Panics
+/// Reject any change to the original transfer or conditional result.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_checks_oldest_at_terminal() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    history_worker::exercise(
+        [
+            history_worker::Case::AgeLimit,
+            history_worker::Case::PastLimit,
+        ],
+        &SLOTS,
+        &ADMISSIONS,
+    )
+}
+
+/// Keep individually usable observations even when joint chronology fails.
+/// # Errors
+/// Propagate unexpected worker, policy, clock or receiving failures.
+/// # Panics
+/// Reject any change to the original transfer or conditional result.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_requires_complete_ordered_reads() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    history_worker::exercise(
+        [
+            history_worker::Case::BeforeCommit,
+            history_worker::Case::MiddleReversal,
+            history_worker::Case::JobCutoff,
+        ],
+        &SLOTS,
+        &ADMISSIONS,
+    )
+}
+
+/// Challenge the same healthy receipts without the observed power gate.
+/// # Errors
+/// Propagate unexpected worker, policy, clock or receiving failures.
+/// # Panics
+/// Reject any change to the original transfer or conditional result.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_requires_observed_power() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 1] = [const { WorkerSlot::new() }; 1];
+    static ADMISSIONS: [ProcessAdmission; 1] = [const { ProcessAdmission::new() }; 1];
+    history_worker::exercise([history_worker::Case::Unobserved], &SLOTS, &ADMISSIONS)
+}
+
+/// Admit only the middle calculation under the narrower original date window.
+/// # Errors
+/// Propagate unexpected worker, policy, clock or receiving failures.
+/// # Panics
+/// Reject any change to the original transfer or conditional result.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_keeps_original_declaration() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 1] = [const { WorkerSlot::new() }; 1];
+    static ADMISSIONS: [ProcessAdmission; 1] = [const { ProcessAdmission::new() }; 1];
+    history_worker::exercise([history_worker::Case::Narrow], &SLOTS, &ADMISSIONS)
 }
 
 /// Require the actual first NAK even after a clean final successor.

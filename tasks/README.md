@@ -230,8 +230,16 @@ also checks the first transfer on its own.
 [C56](engine-transport-pilot.md#c56-guarded-observations-at-send-and-withdrawal--15-december-2026)
 orders the guarded Pending observation between send return and the first
 protected read. The [Broker check](windows11-integration.md#c56-recorded-broker-wake-failures-at-reply-admission--15-december-2026)
-refuses a recorded wake failure even before mailbox closure. OPEN-4 still
-needs the intended service identities and an independent observation of
+refuses a recorded wake failure even before mailbox closure.
+[C89](windows11-integration.md#c89-revoke-the-broker-revision-at-the-connection-decision--15-december-2026)
+withdraws the original Broker revision at a terminal connection
+decision. [C92](windows11-integration.md#c92-withdraw-the-broker-reader-on-failed-running-polls--15-december-2026)
+covers worker failure before host cleanup and distinguishes successful
+local cancellation from a cancellation error.
+[C97](windows11-integration.md#c97-current-fixture-coverage-at-the-broker-handoff--15-december-2026)
+records current Linux coverage and the outstanding Broker endpoint
+and native evidence. OPEN-4 still needs
+the intended service identities and an independent observation of
 original channel loss through final publication.
 The protected successor controls also cover the next read after a discarded
 capture with inverted endpoints.
@@ -285,6 +293,9 @@ and compiles both version resources after restoring the inputs.
 [C75](windows11-integration.md#c75-ui-resource-selection-and-tracked-file-on-a-warm-target--15-december-2026)
 separates the UI selector, tracked file timestamp and missing-file
 cases on one Cargo target.
+[C95](windows11-integration.md#c95-observe-version-selection-and-the-consumed-file--15-december-2026)
+checks Observe’s final link argument, missing input, wrong
+component and recovery on a reused target.
 [C80](windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matches the UI and disabled services on product `91378fce`.
 [C81](windows11-integration.md#c81-windows-input-readiness--15-december-2026)
@@ -321,6 +332,10 @@ follows the controlled per-job declaration through both original
 measurements and quality decisions on `91378fce`.
 [C76](engine-transport-pilot.md#c76-external-compiler-consumers-on-the-managed-declaration-candidate--15-december-2026)
 records the four external compiler selections on that product.
+[C93](engine-transport-pilot.md#c93-external-compiler-consumers-on-the-three-receipt-candidate--15-december-2026)
+rechecks the same 102 cases on `f7c08c29`, including the original
+diagnostics for both prepared append types. Engine uses the default
+library for this check.
 [C77](s1.2-regression-readiness.md#c77-current-window-and-variance-review--15-december-2026)
 records fresh window and variance results for a private GNU
 campaign on those product inputs, including all five missed
@@ -345,9 +360,25 @@ association or a separately reviewed renewal transition.
 exercises a private three-operation selection through the original
 receiver. [C86](engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
 carries the original receipts through the joined worker and retains
-prior commits on failure. Check all contributors at the common final
-observation before attempting a three-row history. The public plan
-still ends after one successor.
+prior commits on failure.
+[C87](engine-transport-pilot.md#c87-joint-decision-for-the-original-three-receipts--15-december-2026)
+rechecks all three at the terminal read under the original guards.
+The controlled calculations retain each member's own processing
+delay. [C88](engine-transport-pilot.md#c88-same-association-measurements-at-conditioned-history--15-december-2026)
+uses these three measurements in one controlled Core fit.
+[C90](engine-transport-pilot.md#c90-recheck-the-prepared-three-measurements-before-publication--15-december-2026)
+consumes the three prepared rows under the original Engine gates
+before retirement. It rechecks the weighting declaration, both
+age limits and the original mapping revision. A separate replay
+in Core cannot observe a later withdrawal of that authority.
+[C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
+checks the published phase and peer distance for each row.
+The separate Core replay uses the original closing reading
+and all three cutoffs.
+[C94](engine-transport-pilot.md#c94-precision-and-reweighting-at-a-prepared-retry--15-december-2026)
+checks that a retry actually recomputes the weighted fit and
+projection after a change of precision. The public plan still
+ends after one successor.
 The [C81 Windows timing writer](engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
 uses the original joint processing observation for the six-row export
 and each job in the paired observer.
