@@ -19,7 +19,7 @@ use super::datagram::{
     CommittedFirstProtected, CommittedProtected, ObservedRetiredSuccessor, ProtectedCompletion,
     RetiredProtectedResponse, SuccessorFailure,
 };
-use super::job::FirstReceiptWriter;
+use super::job::{FirstReceiptWriter, MiddleReceiptWriter};
 use super::process::ProviderScope;
 #[cfg(test)]
 use super::response::ProtectedControlKind;
@@ -27,6 +27,7 @@ use super::{
     CancelOutcome, Config, Control, EXCHANGE_TIME, ExchangeMode, Failed, Failure,
     InvocationCompletion, ManagedSuccessorEffect, ManagedSuccessorTerminal, StopHandle, StopScope,
 };
+use crate::source_policy::observations::InstantRead;
 
 /// Fixed private experiment ceilings; none are shipped retry defaults.
 #[cfg(test)]
@@ -1054,7 +1055,13 @@ pub(super) trait Producer {
         Ok(())
     }
 
-    /// Drive the single earned continuation through this actual adapter.
+    /// Select an unsampled clock before entering the actual middle commit guard.
+    #[cfg(test)]
+    fn middle_clock(&mut self, _expiry: Instant) -> InstantRead {
+        InstantRead::hardware()
+    }
+
+    /// Drive one earned continuation through this actual adapter.
     /// Absence refuses this explicit selection without falling back.
     fn exchange_successor<'tx>(
         &mut self,
@@ -1183,7 +1190,7 @@ impl<'owner, 'control, 'scope> ActiveReceiver<'owner, 'control, 'scope> {
         association: &mut AssociationOwner<'control>,
         receiving: &BoundProtectedReceiver<'_, '_, '_, '_>,
         writer: FirstReceiptWriter<'scope>,
-    ) -> Result<(), Failure> {
+    ) -> Result<Option<MiddleReceiptWriter<'scope>>, Failure> {
         let committed: CommittedFirstProtected<'control> =
             first.commit_first_for_successor(association)?;
         writer.record(committed.into_first_history(receiving)?)
@@ -1203,13 +1210,14 @@ impl<'owner, 'control, 'scope> ActiveReceiver<'owner, 'control, 'scope> {
         let receiving: BoundProtectedReceiver<'_, '_, '_, '_> =
             self.bind_association(association)?;
         let first: ProtectedCompletion<'control> = producer.exchange(association, control)?;
-        Self::record_first(first, association, &receiving, writer)
+        Self::record_first(first, association, &receiving, writer).map(drop)
     }
 
-    /// Use exactly one previously authenticated continuation and preserve the NAK
-    /// observation even when the selected terminal commit refuses.
+    /// Ordinary jobs have one continuation. Only a sealed first checkpoint on
+    /// selected history work can issue the consuming middle writer. After it is
+    /// taken, the next operation must terminate. Each adapter binds its own pool.
     /// # Errors
-    /// Preserve first and second adapter, retirement and guarded commit refusals.
+    /// Keep earlier commits and the first NAK through transport and commit refusals.
     fn receive_bounded_successor<P: Producer>(
         &mut self,
         association: &mut AssociationOwner<'control>,
@@ -1224,46 +1232,58 @@ impl<'owner, 'control, 'scope> ActiveReceiver<'owner, 'control, 'scope> {
         let control: &'control Control = self.control;
         let receiving: BoundProtectedReceiver<'_, '_, '_, '_> =
             self.bind_association(association)?;
-        match producer.exchange_initial(association, control)? {
-            RetiredProtectedResponse::Ordinary(first) => {
-                Self::record_first(first, association, &receiving, writer)?;
-            }
-            RetiredProtectedResponse::Control(retired) => {
-                #[cfg(test)]
-                producer.before_initial_control_commit()?;
-                return association
-                    .commit_retired_protected_control(retired)
-                    .map(ManagedSuccessorEffect::Restriction);
-            }
-        }
-
-        let receiving: BoundProtectedReceiver<'_, '_, '_, '_> =
-            self.bind_association(association)?;
-        let (retired, observed): (RetiredProtectedResponse<'_>, Option<Instant>) = match producer
-            .exchange_successor(association, control)
-            .ok_or(Failure::Control)?
-        {
-            Ok(retired) => retired.into_parts(),
-            Err(failure) => {
-                *first_nak_at = failure.first_nak_at();
-                return Err(failure.cause());
-            }
-        };
-        *first_nak_at = observed;
-        #[cfg(test)]
-        producer.before_successor_commit()?;
-        match retired {
-            RetiredProtectedResponse::Ordinary(completion) => {
-                match receiving.accept(completion.commit(association)?)? {
-                    InvocationCompletion::ManagedProtected(history) => {
-                        Ok(ManagedSuccessorEffect::Ordinary(history))
-                    }
-                    _ => Err(Failure::Control),
+        let mut middle: Option<MiddleReceiptWriter<'scope>> =
+            match producer.exchange_initial(association, control)? {
+                RetiredProtectedResponse::Ordinary(first) => {
+                    Self::record_first(first, association, &receiving, writer)?
                 }
-            }
-            RetiredProtectedResponse::Control(retired) => association
-                .commit_retired_protected_control(retired)
-                .map(ManagedSuccessorEffect::Restriction),
+                RetiredProtectedResponse::Control(retired) => {
+                    #[cfg(test)]
+                    producer.before_initial_control_commit()?;
+                    return association
+                        .commit_retired_protected_control(retired)
+                        .map(ManagedSuccessorEffect::Restriction);
+                }
+            };
+
+        loop {
+            let receiving: BoundProtectedReceiver<'_, '_, '_, '_> =
+                self.bind_association(association)?;
+            let (retired, observed): (RetiredProtectedResponse<'_>, Option<Instant>) =
+                match producer
+                    .exchange_successor(association, control)
+                    .ok_or(Failure::Control)?
+                {
+                    Ok(retired) => retired.into_parts(),
+                    Err(failure) => {
+                        *first_nak_at = first_nak_at.or(failure.first_nak_at());
+                        return Err(failure.cause());
+                    }
+                };
+            *first_nak_at = first_nak_at.or(observed);
+            #[cfg(test)]
+            producer.before_successor_commit()?;
+            return match retired {
+                RetiredProtectedResponse::Ordinary(completion) => {
+                    if let Some(checkpoint) = middle.take() {
+                        #[cfg(test)]
+                        let clock: InstantRead = producer.middle_clock(control.expiry);
+                        #[cfg(not(test))]
+                        let clock: InstantRead = InstantRead::hardware();
+                        checkpoint.commit(completion, association, &receiving, clock)?;
+                        continue;
+                    }
+                    match receiving.accept(completion.commit(association)?)? {
+                        InvocationCompletion::ManagedProtected(history) => {
+                            Ok(ManagedSuccessorEffect::Ordinary(history))
+                        }
+                        _ => Err(Failure::Control),
+                    }
+                }
+                RetiredProtectedResponse::Control(retired) => association
+                    .commit_retired_protected_control(retired)
+                    .map(ManagedSuccessorEffect::Restriction),
+            };
         }
     }
 

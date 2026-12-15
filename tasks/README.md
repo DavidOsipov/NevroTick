@@ -341,6 +341,13 @@ history despite the shared configuration.
 traces that limit to the one-use continuation at the ledger. A third
 contributor needs an additional admitted operation on the original
 association or a separately reviewed renewal transition.
+[C85](engine-transport-pilot.md#c85-original-association-through-three-protected-observations--15-december-2026)
+exercises a private three-operation selection through the original
+receiver. [C86](engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
+carries the original receipts through the joined worker and retains
+prior commits on failure. Check all contributors at the common final
+observation before attempting a three-row history. The public plan
+still ends after one successor.
 The [C81 Windows timing writer](engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
 uses the original joint processing observation for the six-row export
 and each job in the paired observer.

@@ -59503,3 +59503,613 @@ signature, tree, clean index and remote ref. Keep receipts under
 nevrotick-c84-publish.m7QnxdHR. One coordinator, four CPU, one
 checkout, up to 550 machine seconds by 09:55 UTC excluding
 interactive signing. One setup correction. No release action.
+
+### C85 original association through three protected observations — 15 December 2026
+
+**Entry 09:48 UTC.** C84 publication made progress. Signed
+033889a3, tree 8cf72d9e, clean main and origin/main, 16 registered
+trees and index ad2935d2. The staged copy matched all 2,739 paths,
+with the recorded publication note. Format, staged comparison,
+projected inputs, strict workspace, 6,428 local links and repository
+scans passed. Verified archive d2236920 under the private
+nevrotick-c84-publish.m7QnxdHR record. GitHub reported two required
+checks pending during direct push. All four runs started. PR41 and
+four nested analysis jobs skipped. No live compiler unit or remaining
+review dependency from C84. Preserve earlier budgets and receipts.
+
+P2 S2.1/S2.2/S2.3, S1.2, REQ-8/14, BND-1, CHECK-6/7/8/11/14/19/25/27.
+C82 established the current two-request terminal limit. Assess a
+separate bounded three-observation owner starting on the original
+managed association. Require actual guarded commitments, fresh
+retired operations and distinct backend observations on the same
+association. No extra initial exchange, deadline renewal, authority
+from readback, fresh driver budget or pooling of different jobs.
+Keep OneAuthenticatedSuccessor and its refusal of a third operation.
+Neither a public plan change nor new live authority is part of this
+step. Require a useful receiving effect and observable conservation
+at the existing ledger before a further numerical handoff.
+
+Reconciled §5, §7, the imported queue, manifests and prior 191
+guidance hashes 808b366d. Use plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-environment-preflight, qa-data-flow-analysis,
+qa-test-orchestrator, qa-test-planning, qa-regression-selection,
+implement-rust, implement-rust-contracts, dependency-updates, the
+P2 protocol, crypto, privacy and build skills, and both contracts.
+No change in OPEN-4 service provisioning or independent channel-loss
+evidence, W11-W01 calibration, C34, storage, restricted fuzz, signing,
+OD-10 or OD-22. Preserve the ordinary mapping refusal and original
+withdrawal requirements. No live networking, credentials, service,
+package, clock or publication effects.
+
+Coordinator owns all writes and integration under JttQEsgB. Fresh
+read-only c85_limits checks policy and resource constraints. Fresh
+read-only c85_receiver checks real receipt and history consumption
+requirements. One CPU each, 10 and 11, 512 MiB and 30 command seconds
+each through 09:57 UTC. Scope and planning up to 150 aggregate
+command seconds through 10:01 UTC. Record the reviewed method,
+finite checks and exit before implementation.
+
+**C85 proposed transport stage, 09:54 UTC.** For independent
+review. Scope ends at the real ActiveReceiver, before worker join.
+Implement a distinct private series on the same protected owner.
+The existing job and public API retain the two-operation plan.
+Only the controlled component issuer may select the new plan, on
+the original Work before publication. Select no public route.
+Keep one irreversible initial entry even on failure before checkout.
+Reject fresh starts, attempts to promote an existing pair and any
+fourth operation before backend or entropy work.
+
+In datagram.rs and association/ledger.rs keep the genuine first
+commit and its serial-one condition. Admit a distinct middle
+continuation only for that plan, retired serial two, spent serial
+one continuation, matching Control, current managed policy and
+distinct original submission. Take the genuine remaining Attempts
+from that retired operation. Preserve the guarded commit time,
+submission and replacement for leg three. The original first
+fact must stay in its receiving owner's custody. Terminal commit
+must close the original Control. Denied work never comes back.
+Enforce the new state transition in the ledger. Restrict fixture
+construction to tests. No additional graph, worker or public caller.
+
+Exercise actual invocation admission, managed publication and
+retired Script operations with fixed public response vectors,
+per-leg binding before each operation, real historical projection
+and terminal accept. Keep original earlier receipts on subsequent
+failure. Require one chart, association and configuration,
+distinct backend allocations and identities 1/2/3. Require 3/3
+submissions and 55/64 driver credits remaining with no waits,
+ledger 29/29/130652 for three 140-byte replies. Include original
+alias pressure with due observations, a rejected old response,
+exhaustion across the middle, second-commit predecessor/equality,
+Stop and broken setup. Exercise the old plan and missing or spent
+permissions. Never treat a control response as a third observation.
+An isolated wrong predecessor should change a specific outcome.
+Use exact discovery and observed JUnit in the GNU KE graph. Recheck
+the Windows graph and changed product bindings before adoption.
+
+The real joined worker needs a separately owned middle checkpoint,
+abnormal retirement, terminal refusal and consume-once handling
+before activating this route. Test all three under one original
+guard in that next stage. C79's comparison remains a two-association
+negative control. No claims here for joint admission, measurement,
+TLS, production, native services or eligibility. Keep all three
+campaigns closed. Source and focused development budget through
+10:44 UTC up to 1,850 command seconds including all checks,
+up to two causal corrections and one setup correction, one Cargo
+owner, four CPUs, 6 GiB, 128 tasks, 5 GiB free minimum on active
+scratch. Include ordinary and optimized KE execution, Clippy and
+target check on the frozen source. Retain first failures privately.
+Stop before adoption for any wrong path, unresolved finding or
+failed prerequisite. Independent plan reviewer c85_plan, read
+only CPU 12, 512 MiB and 30 scope seconds through 10:01 UTC.
+
+**Review and implementation entry.** All three independent reads
+completed on 033889a3. c85_limits confirmed the separate driver,
+policy and ledger budgets and the need to spend initial authority
+before setup. c85_receiver identified the one prior slot and
+ownership through abnormal joins. Keep the proposed boundary.
+c85_plan reviewed 10297ad6 and required two additional cases.
+Accept P1, change the enabled source epoch before the middle
+commit and separately before third admission. Require Stale,
+prior receipts and costs retained, no replacement or new backend.
+Accept P2, challenge direct observed checkout and every fresh
+entry after initial setup fails. Require zero new setup, entropy
+or checkout. Keep the unchanged pair as control. The coordinator
+owns these additions. No jobs or review edits. Close planning at
+its original cap, accounting for all three allocations. Resume
+after compaction on matching patch, index, guidance and trees.
+
+Implementation and verification | Apply the entry skills and P2
+qa-component-tests, qa-integration-tests, qa-contract-tests,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-adversarial-inputs, qa-security-boundaries, qa-golden-fixture-parity,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-static-checks,
+qa-performance-resources, qa-coverage-gap-analysis, qa-mutation-testing,
+qa-independent-review and qa-final-qualification for the proposed
+acceptance set. Use qa-failure-triage and rust-compiler-errors for
+diagnostics. Carry qa-structured-fuzzing under the current hold.
+No new wire, dependency, native owner or persisted input. Preserve
+90/95, earlier consumption and holds. Use private source first,
+one writer and the original 10:44 cutoff. No staging or publication.
+
+**C85 freeze entry.** The first controlled GNU build on 0935504e
+stopped at three denied unused qualifications after adding imports.
+Zero tests. Narrowed the imports and isolated the history comparisons.
+All eleven selected cases executed on 824d7a03. Clippy correctly
+rejected a mismatched field order in the new source fixture.
+Reordered the initializer. These are the two source corrections.
+A local diff display ended at a short pipe before any dispatch.
+No new allowance. All checks use the original deadline.
+
+GNU Clippy and eleven cases on b5f7579f passed. In an isolated copy
+substituting acceptance for the second commit made the archive
+one tick early succeed. Only the predecessor test failed at the
+expected Capture assertion. Ten neighbors passed. No generated
+mutation credit. Source maps retain 864 product inputs, 882 UI and
+1,015 clean service. Six product changes. Service adds the portable
+helper change. All three previous Core policies refused the new
+candidate. Rebound the exact current product and changed helpers
+only. Preserve external-contract-only status, prior failures,
+closed campaigns and the entire configured denominators.
+
+Integration | qa-environment-preflight, qa-static-checks,
+qa-integration-tests, qa-regression-selection, qa-independent-review
+and qa-final-qualification under the entry P2 skills. Use the
+unmodified b5f7579f sources, exact discovery and JUnit results,
+optimized archive and Windows compiler graph. Exercise mandatory
+case replacements and affected policy readers. Freeze the combined
+development patch before execution. One Cargo owner. Fresh
+read-only c85_result may inspect the combined source, focused
+controls and raw results, CPU 8 with 512 MiB and 40 command
+seconds within the original budget. No overlap with Cargo.
+Require explicit disposition before any adoption.
+
+**C85 executed development checks.** Base 033889a3. Active private
+checkout under nevrotick-c85.JttQEsgB. The controlled issuer selects
+the new series on the original work object before publication.
+A one-use entry covers driver setup. Direct checkout cannot select
+that route. Only the actual driver can issue the checkout token.
+The ledger checks retired serial two, spent serial one, both
+submission witnesses, live policy and original Control before
+transferring the remaining work. The receiver retains the first
+fact, matches it to the preceding ledger receipt and keeps the
+second as history. The third terminal decision closes the Control.
+The middle commit has a narrow Windows non-test dead-code expectation
+until the receiving worker can own both earlier results. No public
+selection, new feature, dependency or new wire input. Existing
+private Garde configuration checks and provider ownership remain.
+
+The initial comparison deliberately uses the maintained changed
+origin against its own request. The second uses the successor
+vector. The final changed identifier also matches only its own
+request. This tests three distinct correlations with public fixture
+material, without a handshake or live peer. The true receiver kept
+one chart, configuration and KE association, with three distinct
+socket identities. Both policy floors were due before measuring.
+Immediate costs were three complete sends, 55/64 driver, 29/32
+checkout, 29/32 frame and 130652/131072 byte credits left.
+Thirteen and fourteen spurious reads in the first two operations
+left four driver credits. One old datagram allowed the last matching
+read at zero remaining. Two exhausted the driver while Pending.
+The earlier histories stayed intact. The refused early archive
+stayed Prepared with two submissions. Equality and one tick later
+succeeded. Both still-enabled epoch changes refused with Stale.
+Stop, authenticated DENY, pair promotion, a fourth operation and
+post-setup restart had no further send.
+
+Frozen patch 5658d1c8, including the entry. Implementation and
+verification delta 46d3b9aa across twelve existing files. Pre/post
+2,739-path source manifest ac830d45 and unchanged stage ad2935d2.
+The actual clean product hash uses canonical compact JSON. The
+per-run source.json in the raw runner logs uses spaced JSON. The
+decoded inventories agree. UI ab4cfa88 and clean service f3f88981
+need their own new exports. Retain C76 and all native and paired
+results at their original inputs.
+
+Private qa/snapshot.sh and dispatch.sh e.g. final 245 and ep1 273
+use run.py e4ac2675, offline vendored Rust 1.100.0, frozen Cargo
+and bounded systemd/Bubblewrap. Command vectors, exit status and
+output hashes are in the matching lane JSON and logs. Engine only,
+ke-association-prototype, GNU. Format, dependency metadata/tree,
+all-target compiler and Clippy with denied warnings, Rustdoc,
+786/786 ordinary tests, 103 doctests and 786/786 optimized tests
+passed. Optimized archive 6fd36f6f. Both exact discovery and JUnit
+sets agreed, zero filtered and five mandatory new cases in each
+profile. The earlier 11-case runs filtered 775 neighbors. The
+directed failure had expected Nextest exit 100. Windows x64 MSVC
+graph, all-target check and Clippy passed. No Windows execution.
+
+Private combined.sh readers 300 used the exact arguments retained
+in readers.args, isolated Python -IB -X dev -Werror. Nine modules,
+717 matching unique methods, no skips or failures, including the
+same-count substitution and wrong-binary controls. Both current
+Engine and Domain external-only policies read back. Their compiler
+executions remain open. Historical KE policy f7fc1049 still has
+35/60 mismatched inputs. Keep its 699-test and 91-doctest rosters
+historical. No fresh coverage, generated mutation, restricted fuzz,
+native application, ASVS, package or release qualification.
+No changes to native heap, FFI or handle ownership. Existing
+native diagnostics and current-candidate 90/95 gates remain due.
+
+The pre-copy helper initially compared against the pre-review
+task instead of the integration entry. It stopped without writing.
+The sole setup correction pins the actual freeze entry 8aacc1ef
+and the directed floor report. The fresh 2,739-path comparison
+then passed. Timed command groups consumed 650 wall seconds in
+aggregate, including 32 and 23 on the two failed groups, 110 for
+the ordinary and Windows group, 181 for optimized, 163 for Python.
+The optimized build consumed about 154 seconds after admission.
+Resource floors stayed intact. No new campaign or allowance.
+
+**C82–84 hosted follow-up.** On signed 033889a3, product 49510871896,
+repository security 49510871627, correctness 49510871576 and general
+analysis 49510869730 all completed successfully. Exclude the skipped
+PR41 job and the four skipped nested security jobs. GitHub query
+readback 26069dce. These runs precede the C85 local delta.
+
+**Independent review and adoption, 10:23 UTC.** Fresh c85_result
+completed before adoption. Compared the frozen source, original
+enforcement and callers, prior and current mandatory sets (43 to
+48), raw commands, discovery, XML, fault, checksums and policies.
+No blocking disagreement through ActiveReceiver. No reruns or
+worker writes. All four C85 assignments used fresh contexts.
+Coordinator inspected the original authorization and consumption
+paths, raw development results and 717 methods. Integrated only
+the twelve reviewed files. The full patch matched 5658d1c8 before
+this evidence update. Main product and UI agree with the private
+projection. The 1,019-file local service reading a13a6d58 includes
+the same four ignored Python cache entries as before. Keep them
+untouched. Require a clean service projection for builds.
+
+Review limits accepted for this controlled scope. The only production
+selection still has one continuation. For C85 the ledger witness can
+also be replaced by the middle commit. Archive and leading send
+must follow the immediately preceding commit. Carry this clarification
+into the single-continuation comments at ledger.rs:706 and
+datagram.rs:459,495,520,574 with the next worker edit. The receiver
+fixture assigns one context before successful establishment. The
+production driver assigns it after success. Assert only the observed
+successful establishment here. The three pre-operation populations
+all contain a single 12-byte cookie. Source inspection establishes
+binding order. The shared expiry checks remain, without a separate
+middle-expiry fault in this run.
+
+Handoff | plan-code-change and qa-context-checkpoint. Update §7,
+task map and TOOLING. Compare selected source and integrated inputs,
+check links, working tree, worker retirement and index. Retain the
+original private QA record and first failures. Charge a conservative
+1,000 of 1,850 execution seconds including coordinator operations,
+result review allocation and closeout. No new source or setup retry.
+Keep C85 local and unstaged. The earlier publication authorized C82–84.
+
+**Next P2 action.** Extend actual worker receipt custody before any
+public route. Preserve each nonterminal receipt independently
+on failure, cancellation and abnormal retirement. Require one
+consuming transfer under the original guard after physical join.
+Challenge distinct populations, establishment failure, the exact
+middle cutoff, stale policy and final withdrawal. Preserve C79's
+foreign-association control and the existing pair. This source work
+does not supply production mapping, clock revision, trust, scale,
+continuous withdrawal or authority through a Core history commit.
+Re-enter changed-bound-input gates on their exact candidate. Retain
+all prior physical, service, restricted fuzz and OD-10 holds.
+
+Closeout checks on local main matched all twelve selected hashes
+and the original index. The documentation scan resolved 6,431
+local links without ambiguous destinations. Reconciled §7 with
+the unchanged imported queue and execution holds. No active build
+or reviewer. Private store nevrotick-c85.JttQEsgB retains the
+QA files and full local patch. Retire only the byte-verified
+duplicate clone and temporary outputs after archive readback.
+
+### C86 Worker custody of three protected observations — 15 December 2026
+
+Entry 10:28 UTC | plan-code-change, qa-context-checkpoint,
+qa-subagent-dispatch, qa-environment-preflight, qa-test-planning,
+qa-regression-selection, qa-test-orchestrator and qa-data-flow-analysis.
+Rechecked §5/§7, routing, owners, imported hardening queue, manifests
+and the complete unchanged skill and reference set read at C85
+(808b366d). Local main and origin/main are signed 033889a3 for
+C82–84. The C85 patch a1c944d7, original index ad2935d2, worktree
+roster and four ignored cache entries match the handoff. No running
+project unit. Continue locally. Preserve the old archive and index.
+
+P2 S2.1/S2.2 | plan-architecture, plan-threat-model, implement-rust,
+implement-rust-contracts, security-protocol-inputs, security-crypto-secrets,
+security-privacy-logging, security-build-deployment and dependency-updates.
+Trace one private history selection from managed establishment through
+the original recovery worker to physical join and guarded receipt use.
+A healthy run must return three original histories in order. A failure
+after the middle commit must retain exactly the two earlier originals
+and charged work. No renewed send, shortened pair or authority on
+withdrawal. Compare real worker outcomes with raw vector and job facts.
+No changes to the default graph, wire, dependencies, public selection,
+signing, production admission or Windows hosts. Preserve the C85
+physical, service, fuzz, storage and formal holds.
+
+Coordinator owns contracts, edits, worktree, integration and all
+outputs in private nevrotick-c86.nH4CSja5. Read-only c86_join maps
+job retirement and c86_guard maps receiving continuity on frozen
+C85 source. Fresh plan-independent-review and qa-independent-review
+at design and result. Each reader has one reserved CPU, 512 MiB,
+40 command seconds and five minutes, no builds, writes or live effects.
+Total through 11:18 UTC, 1,950 command seconds including four readers,
+one build owner at a time, four build CPUs, 6 GiB, 128 tasks and
+5 GiB scratch reserve. Up to four causal source repairs, two setup
+corrections, one directed substitution and one integrated checkpoint.
+Preserve failures and consumed work. Exhaustion leaves scope open.
+
+**C86 design for independent review, 10:30 UTC.** REQ-8/14, BND-1,
+CHECK-6/7/8/11/14/19/25/27. Extend SubmissionReservation's actual
+managed worker with a private constructor choice before spawn.
+Keep every public caller on one successor. The first consuming
+writer seals its genuine bound history and, for the selected series
+only, issues a second single-use writer holding the same immutable
+first receipt. Commit retired serial two against this predecessor,
+its own binding, current authority and original cutoff. Seal it
+independently in Facts before any third-leg call. No lock spans
+transport, a callback or join. Keep a single earliest NAK, one
+transaction, original Control, policy and driver credits.
+
+Only after physical join drain both earlier cells, including on
+panic, and preserve poison as abnormal. Normal receipt use takes
+the original worker outcome once. Carry original selection even
+when setup fails. Transfer first, middle and terminal through the
+same observed guard and monotonically ordered processing reads.
+Keep any actual terminal restriction, failure and remaining work.
+Refuse history at pair-only projection, including partial series.
+No pair-specific mapping or native span can establish a triple.
+Eligibility, final Core publication and production routes stay open.
+
+Exercise the real worker, ledger and collector with three maintained
+public vectors, independently varied pre-operation cookie byte
+counts, exact ordinal and allocation identity, 3 sends, 55/64
+driver credits left, ledger 29/29/130652. Require first-only at
+an exact middle cutoff and after stale middle authority. Require
+both originals and spent work on failure, Stop or unwind entering
+leg three. Check establishment refusal before any receipt, a
+final receiving refusal with earlier reads intact, and no fresh
+take or projection to a pair. Keep C79 and C85 negative controls.
+Pin new identities in both KE profiles. Challenge one lost transfer
+with healthy neighbors. No new public API or trusted wire field.
+Check the changed source and verification bindings with the C85
+offline method, integrated GNU and Windows-target checks and
+original roster readers. Distinguish development and qualification.
+
+**Implementation entry 10:35 UTC.** Both read-only investigators
+completed on f0106412, with only the plan added during review.
+Confirmed C86's integration points in job, recovery, datagram and
+receiving, and the complete pair projection. SocratiCode's 10 and
+15 direct file references for job and datagram guided inspection.
+Fresh c86_plan on 8d48e347 required two additions. Original review
+paraphrase in private qa/plan-review.txt. No worker writes or jobs.
+Charge 160 command seconds including all three allocations.
+
+C86-P1. Admit the actual 84-byte correlated middle NAK and an
+ordinary response, then finish the third operation. Compare the
+independent adapter read with both marks. Expect 3/3/54 and
+29/28/130568. One extra read, no extra readiness wait. Challenge
+loss of that mark by directed substitution. C86-P2. Observe
+30/30/130792 at entry to third transport before a forced unwind.
+That is the last measured ledger, separate from joined driver
+2/2/58. Force middle-cell poison on otherwise normal return.
+Both must retain originals without normal receiving or another
+take. Preserve a genuinely recorded terminal operation across a
+retirement unwind. Use 16 and 20 byte initial cookies and require
+pre-operation totals 36, 32 and 24. Check reversal relative to
+middle independently of final withdrawal and pair projection.
+
+Apply entry skills with qa-component-tests, qa-contract-tests,
+qa-integration-tests, qa-positive-paths, qa-negative-paths,
+qa-boundary-edge-cases, qa-security-boundaries, qa-adversarial-inputs,
+qa-golden-fixture-parity, qa-state-concurrency-lifecycle,
+qa-fault-recovery, qa-static-checks, qa-performance-resources,
+qa-coverage-gap-analysis and qa-mutation-testing. Use qa-failure-triage,
+rust-compiler-errors and borrow or Send/Sync guidance for actual
+diagnostics. Existing cryptographic vectors only. No new framing,
+dependency or Garde DTO. qa-structured-fuzzing retains the restricted
+target and AES hold. No new public constructors or changed native
+FFI. Current policy, provider, actual authority, lock ordering and
+redaction remain required. This is new controlled capability absent
+at C85. Exercise legal and refused states and a causal fault. Use
+the original deadline and limits, private source only until review.
+
+**Integrated verification entry, 10:47 UTC.** Same P2 owners, coordinator
+and plan. After resumption, checked all 2,739 tracked inputs, index,
+worktrees, ignored entries and the 808b366d skill manifest. Signed
+033889a3 still matches origin/main. No other writer. Continue locally.
+Apply the entry set with qa-context-checkpoint, implement-rust,
+implement-rust-contracts, qa-contract-tests, qa-integration-tests,
+qa-test-orchestrator, qa-regression-selection, qa-static-checks,
+qa-environment-preflight, qa-failure-triage, qa-subagent-dispatch,
+qa-independent-review and qa-final-qualification. Preserve held
+work. No public or persisted representation change.
+
+Private qa/snapshot.sh focused 155 on c88cf4f7 stopped at E0277.
+The test adapter carried a non-Send Rc counter across spawn. Also a
+denied unnecessary thread qualification. No execution credit.
+Construct the adapter in the worker, use the imported module and keep
+the bounds. focused2 155 on 1ce06f50 passed all 16 of 793 selected
+cases. review-lint-core 128 stopped on similar names and a missing
+semicolon. Repair two fixed both, without suppression, and made a
+real middle NAK precede a failed third read. green 155 on afc128fe
+passed Clippy and all 16. fault-nak 155 overwrote the first NAK with
+the next operation's empty mark only in the isolated build. Nextest
+100. Only history_worker_keeps_middle_nak failed at original middle
+NAK with None versus the adapter's Some. The other 15 passed.
+Directed sensitivity only. First five dispatches took 24, 42, 24, 54
+and 43 seconds. Charge 460 seconds cumulatively including earlier
+allocations and setup. Two source repairs and one substitution used.
+No reset or new campaign. Same 11:18 cutoff and 1,950 second budget.
+
+Old Phase/Step, fit and window readers refused the changed product
+before rebinding. qa/rebind.py, verify-rebind.py and projection.py
+checked 12 changed product entries, one extra service helper and
+five policies. Preserve thresholds, budgets, unadmitted campaigns,
+original external contract scope and historical results. Recheck the
+18 paths on the frozen candidate. Run final 245 and ep1 273 in
+sequence, then combined.sh readers 300. Reconcile both KE profiles,
+seven mandatory identities, host docs and Windows-target builds.
+Fresh c86_result reads the original task, source, criteria and raw
+outputs independently. Adopt only after resolving findings and
+checking main, index, full diff and raw execution identities.
+
+**Windows build diagnosis, 10:49 UTC.** qa-failure-triage,
+rust-compiler-errors, implement-rust, implement-rust-contracts,
+qa-static-checks and the integrated entry apply. final 245 on
+355d8487 ran for 94 seconds. Host format, graph, compiler, Clippy,
+793 ordinary and 103 documentation tests, Rustdoc and Windows graph
+passed. Windows all-target compiler exit 101, E0560 at receiving.rs
+438. I inserted history under the test attribute that previously
+guarded pair_commit. The latter initializer became unconditional.
+The module is test-only on GNU and also compiled without test
+fields on Windows. Restore the same attribute on that initializer.
+Check both constructors against the declaration. Preserve final
+and first-freeze. No Windows Clippy or optimized result yet.
+
+This is source repair three. Resume the same checkpoint on changed
+source after rebinding. final2 245 must pass the complete selection
+before ep1 can read its account. The one directed check retains
+only its original GNU scope. The added attribute is active for that
+test target and preserves its field and value. Keep the diagnosis,
+old hashes, failed dispatch and total budget. Charge 580 seconds
+through diagnosis including preflight and coordinator reads.
+
+**C86 development evidence.** S2.1/S2.2 on signed base 033889a3
+plus the unstaged C85 work. Frozen combined patch 06b71bc4, all
+2,739 paths dae55f9f, canonical product fc6f0e77 (864 entries).
+The per-run spaced JSON 27bcfde1 decodes to the same inventory.
+See nevrotick-c86.nH4CSja5/qa for raw results. UI e2355b7b
+(882 entries) and clean service a40ad86f (1,015 entries) are
+source inventories only. Require new matching exports.
+
+The private pre-spawn selection keeps one worker, ledger and
+power observation interval. The original first commit supplies
+a consuming middle writer. It checks the actual predecessor and
+stores its own receipt before the third adapter can run. Each
+independent cell survives abnormal retirement. No cell is taken
+before physical join. A normal take transfers the first two
+originals in order, then the terminal result, under one receiving
+guard. Pair-only reporting refuses even an empty history selection.
+Ordinary users still receive at most one successor.
+
+The seven cases exercised 14 paths in each full profile. Three
+ordinary replies left driver 3/3/55 and ledger 29/29/130652.
+At entry to the last adapter an unwind left two originals, with
+driver 2/2/58 and last observed ledger 30/30/130792. No terminal
+record was inferred. A retirement panic after recording retained
+the terminal result. Poison and panic both prevented a normal take.
+A middle NAK survived a third success and a failed third read.
+Observed cookie totals 36/32/24 and request lengths 264/292/236
+distinguished the three original operations. The expiry and stale
+policy controls retained only the first commit. Stop preserved
+the two already committed histories. Identical mapping reissue or
+a final reading one nanosecond before the middle reading refused
+admission at the last visit without rewriting earlier decisions.
+No joint measurement or authority to publish follows from them.
+
+Private bash qa/snapshot.sh final2 245 used run.py 149e7cdf.
+For the repaired run the optimized reader names final2. Both older
+reader references and initial inputs remain under first-freeze.
+Same offline GNU Rust 1.100.0, admitted tools and vendor tree,
+bounded systemd and Bubblewrap, frozen Engine KE profile. Format,
+dependency metadata and tree, all-target check and Clippy, Rustdoc,
+793 ordinary and 103 documentation tests passed. Windows x64 MSVC
+graph, all-target check and Clippy passed. No Windows execution.
+bash qa/snapshot.sh ep1 273 built archive 061d72cd. All 793
+optimized identities matched ordinary discovery and JUnit with
+zero filtered. Both include all 55 mandatory KE cases, previously
+48. criteria.py compared the old and new rosters and the five
+policy objects independently. readback.py checked the two focused
+reports and both integrated attempts against actual execution.
+custody.py verified 42 command outputs, including the failures.
+All eight dispatches consumed 568 seconds, including 107 on final2
+and 180 on ep1. Lowest sampled available space 5,576,867,840 bytes.
+
+Private bash qa/combined.sh readers 300 used the nine selections
+in readers.args. Isolated Python -IB -X dev -Werror ran 717 unique
+methods in 159 seconds. reader-count.py matched all 717 without
+skips. This includes verification selection and same-count
+substitution controls. No default Engine behavior or feature graph
+change. No fresh default Engine compilation, live TLS, measurement
+authority, production source, Core calculation or native run claimed.
+
+Current product and helper bindings read back with 73 Phase/Step,
+34 conditioned fit and 25 conditioned window entries. Engine and
+Time Domain external-only policies describe 13 and 80 specimens.
+No compiler campaign or metric transfer from earlier candidates.
+Historical KE analysis still differs on 35 of 60 inputs. Keep the
+90% executable-line and 95% per-critical-file mutation requirements
+and the actual outstanding inventories and budgets. No new unsafe
+adapter, service token, Garde input, FFI or trust change. Keep
+module sanitizer, provider, restricted fuzz, clean package and native
+evidence at the existing checkpoints. Formal work remains post-V1.
+
+**C86 integration and handoff, 11:01 UTC.** Apply plan-code-change,
+qa-context-checkpoint, qa-regression-selection, qa-independent-review
+and qa-final-qualification for this controlled P2 stage. Fresh
+c86_result completed on 06b71bc4. Reconciled the independent
+account in qa/evidence-review.txt with the requirements, original
+callers, policies, commands and actual reports before local adoption.
+No blocking finding. All four C86 readers completed with fresh
+context and no writes or builds. Charge the full reader allowances.
+No independent rerun credit. The two corrected reviewer invocations
+affected only reads.
+
+Keep three limits. The fixture supplies no native span, so source
+inspection supports the suppression of the pair span. Separate
+terminal restrictions and two consecutive NAKs were not injected
+into this three-operation worker. Check those branches before
+extending their claims. No waiver of the native owner or other
+P2 gates.
+
+qa/adopt.py before, adopt and after matched the frozen 2,739-file
+tree and original index. Copied only the 18 reviewed changes since
+C85. The combined patch matched before the handoff updates. Main
+product and UI match. qa/combined-main.py also matched all clean
+service entries and found the same four ignored files at main
+(1,019 entries 46213883). Those files remain unchanged. Keep C85
+and C86 local. Publication through 033889a3 covered C82–84.
+
+**Next P2 action.** Recheck every contributor under the original
+chart, mapping revision, power, policy, source and Stop guards at
+one common final observation. Preserve each historical decision
+when the oldest is past its cutoff or the mapping changes before
+joint use. Distinguish job expiry from age, keep the current
+precision and refuse foreign associations. Check whether three
+original controlled measurements can then reach the C79 history
+consumer. Keep production admission closed pending current trust,
+clock revision and withdrawal through actual Core publication.
+No changed OPEN-4 service access or channel-loss evidence, physical
+W11-W01, C34, storage, fuzz, signing or OD-10/22 conditions.
+
+C86 closeout. Reconciled §7 and the unchanged imported assignments.
+The documentation check found 6,434 local links, no missing or
+ambiguous targets and 101 valid JSON files. All jobs and reviewers
+finished. Charge 1,270 of 1,950 aggregate seconds through closeout
+including coordinator work and four review allocations. Three
+source repairs, no setup reset, one directed change, one integrated
+checkpoint including its Windows correction. Retain the full QA
+archive, both freezes and failed results. Remove only the verified
+disposable duplicate source and build after readback.
+
+**C85–86 publication entry, 11:03 UTC.** David authorized signing
+and pushing this separate 23-file follow-up to origin/main. The
+C86 archive 8a8f0ba9 matched all 332 files and its manifest before
+retiring the duplicate checkout and build. Apply qa-pre-commit
+and staged-candidate, qa-context-checkpoint, qa-static-checks,
+qa-contract-tests, qa-regression-selection, security-build-deployment,
+qa-independent-review and qa-final-qualification. Keep the C86 review,
+failed attempts and successful results linked to their exact inputs.
+
+Base 033889a3. Verify every staged mode and blob, retained history,
+product, UI and clean service projections, closed analysis gates,
+format, workspace, links and repository scans in the private
+nevrotick-c86-publish.NvlpC1YB checkout. Reuse the identical C86
+source, feature, target, tool, vendor, fixture and reviewer evidence.
+Only the four handoff documents changed after full checks. Reconcile
+this entry separately. Require signed exact tree, parent, clean index
+and remote agreement. One owner, four CPUs, 550 command seconds
+through 11:17 UTC excluding interactive signing, one setup correction.
+No new qualification, public release or change to execution holds.

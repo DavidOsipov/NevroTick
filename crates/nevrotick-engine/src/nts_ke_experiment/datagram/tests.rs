@@ -7501,3 +7501,225 @@ impl ReceiveSchedule {
         }
     }
 }
+
+/// Exercise the original series entry with a distinct independently sealed origin.
+/// # Errors
+/// Preserve the original setup, send and retirement refusals.
+/// # Panics
+/// Reject a premature continuation or unexpected response kind.
+pub(in crate::nts_ke_experiment) fn history_initial<'control>(
+    owner: &mut AssociationOwner<'_>,
+    control: &'control Control,
+    spurious: usize,
+) -> Result<super::ProtectedCompletion<'control>, Failure> {
+    assert_successor_refused(owner, control, Failure::Control);
+    let selected: RetiredProtectedResponse<'_> = super::reached::exchange_initial_with(
+        owner,
+        control,
+        |output: &mut [u8; 56]| {
+            entropy(output)?;
+            output[..8].copy_from_slice(&(WIRE ^ 1).to_be_bytes());
+            Ok(())
+        },
+        |peer: SocketAddr| {
+            let mut reads: Vec<ScriptRead> =
+                (0..spurious).map(|_| ScriptRead::WouldBlock).collect();
+            reads.push(ScriptRead::Packet(fixtures::WRONG_ORIGIN, peer));
+            Ok(backend(peer, Script::new(ScriptSend::Full, reads)))
+        },
+    )?;
+    assert_successor_refused(owner, control, Failure::Control);
+    let RetiredProtectedResponse::Ordinary(first) = selected else {
+        return Err(Failure::Control);
+    };
+    Ok(first)
+}
+
+/// Retire the actual second request and separate acceptance from guarded commit.
+/// # Errors
+/// Preserve pending, driver, retirement and checked timestamp refusal.
+/// # Panics
+/// Reject an unexpected NAK, ordinal or premature continuation.
+pub(in crate::nts_ke_experiment) fn history_middle<'control>(
+    owner: &mut AssociationOwner<'_>,
+    control: &'control Control,
+    spurious: usize,
+) -> Result<super::ProtectedCompletion<'control>, Failure> {
+    let (selected, nak): (RetiredProtectedResponse<'_>, Option<Instant>) =
+        exchange_successor_observing(owner, control, successor_entropy, |peer: SocketAddr| {
+            let mut reads: Vec<ScriptRead> =
+                (0..spurious).map(|_| ScriptRead::WouldBlock).collect();
+            reads.push(ScriptRead::Packet(fixtures::SUCCESSOR_OLD_S2C, peer));
+            Ok(backend(peer, Script::new(ScriptSend::Full, reads)))
+        })
+        .map_err(|error: super::SuccessorFailure| error.cause())?
+        .into_parts();
+    assert_eq!(nak, None);
+    let RetiredProtectedResponse::Ordinary(middle) = selected else {
+        return Err(Failure::Control);
+    };
+    assert_eq!(middle.history().receipt.serial(), 2);
+    after_acceptance(middle.history().receipt.accepted_at())?;
+    assert_successor_refused(owner, control, Failure::Ledger(LedgerError::Ticket));
+    Ok(middle)
+}
+
+/// Retire a third distinct correlation, with the archived reading fixed independently.
+/// # Errors
+/// Retain actual driver exhaustion or premature archive refusal.
+/// # Panics
+/// Reject a NAK or the wrong third receipt.
+pub(in crate::nts_ke_experiment) fn history_final<'control>(
+    owner: &mut AssociationOwner<'_>,
+    control: &'control Control,
+    previous: Instant,
+    edge: std::cmp::Ordering,
+    discarded: usize,
+) -> Result<super::ProtectedCompletion<'control>, Failure> {
+    let archive: Instant = commit_neighbor(previous, edge)?;
+    let (selected, nak): (RetiredProtectedResponse<'_>, Option<Instant>) =
+        exchange_successor_observing(
+            owner,
+            control,
+            |output: &mut [u8; 56]| {
+                entropy(output)?;
+                output[8] ^= 1;
+                output[40..].fill(0x77);
+                Ok(())
+            },
+            |peer: SocketAddr| {
+                // The old correlation must spend work without selecting a receipt.
+                let mut reads: Vec<ScriptRead> = (0..discarded)
+                    .map(|_| ScriptRead::Packet(fixtures::WRONG_ORIGIN, peer))
+                    .collect();
+                reads.push(ScriptRead::Packet(fixtures::WRONG_UID, peer));
+                let mut script: Script = Script::new(ScriptSend::Full, reads);
+                script.archive_read = Some(archive);
+                Ok(backend(peer, script))
+            },
+        )
+        .map_err(|error: super::SuccessorFailure| error.cause())?
+        .into_parts();
+    assert_eq!(nak, None);
+    let RetiredProtectedResponse::Ordinary(last) = selected else {
+        return Err(Failure::Control);
+    };
+    assert_eq!(last.history().receipt.serial(), 3);
+    Ok(last)
+}
+
+/// Challenge a forbidden continuation at the observing adapter, before any setup.
+/// # Panics
+/// Reject any producer invocation, lost diagnosis or extra ledger activity.
+pub(in crate::nts_ke_experiment) fn history_cannot_continue(
+    owner: &mut AssociationOwner<'_>,
+    control: &Control,
+    expected: Failure,
+) {
+    let status: Status = owner.status();
+    let unexpected: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    let receipt: Option<Receipt> = owner.last_receipt();
+    let result: Result<super::ObservedRetiredSuccessor<'_>, super::SuccessorFailure> =
+        exchange_successor_observing(
+            owner,
+            control,
+            |_| {
+                unexpected.set(true);
+                Err(Failure::Entropy)
+            },
+            |_| {
+                unexpected.set(true);
+                Err(Failure::Endpoint)
+            },
+        );
+    assert_eq!(
+        result
+            .err()
+            .map(|error: super::SuccessorFailure| error.cause()),
+        Some(expected)
+    );
+    assert!(!unexpected.get());
+    assert_eq!(owner.status(), status);
+    assert!(owner.last_receipt() == receipt);
+}
+
+/// Spend initial entry on failure before checkout. Challenge each fresh route.
+/// # Errors
+/// Preserve actual runtime and association setup errors.
+/// # Panics
+/// Reject renewed setup, entropy, reservation, continuation or work.
+pub(in crate::nts_ke_experiment) fn history_start_failure(
+    owner: &mut AssociationOwner<'_>,
+    control: &Control,
+    remote: SocketAddr,
+) -> Result<(), Failure> {
+    let status: Status = owner.status();
+    let unexpected: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    let setup: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    let initial: Result<RetiredProtectedResponse<'_>, Failure> =
+        super::reached::exchange_initial_with(
+            owner,
+            control,
+            |_| {
+                unexpected.set(true);
+                Err(Failure::Entropy)
+            },
+            |peer: SocketAddr| {
+                assert_eq!(peer, remote);
+                setup.set(true);
+                Err(Failure::Endpoint)
+            },
+        );
+    assert!(setup.get());
+    assert_eq!(initial.err(), Some(Failure::Endpoint));
+    assert_eq!(
+        owner.reserve(RequestInput::Observed).err(),
+        Some(Failure::Control)
+    );
+    let fresh: Result<RetiredProtectedResponse<'_>, Failure> =
+        super::reached::exchange_initial_with(
+            owner,
+            control,
+            |_| {
+                unexpected.set(true);
+                Err(Failure::Entropy)
+            },
+            |_| {
+                unexpected.set(true);
+                Err(Failure::Endpoint)
+            },
+        );
+    assert_eq!(fresh.err(), Some(Failure::Control));
+    assert_eq!(
+        exchange_with(
+            owner,
+            control,
+            |_| {
+                unexpected.set(true);
+                Err(Failure::Entropy)
+            },
+            |_| {
+                unexpected.set(true);
+                Err(Failure::Endpoint)
+            }
+        )
+        .err(),
+        Some(Failure::Control)
+    );
+    let mut adapter: Backend = backend(remote, Script::new(ScriptSend::Full, Vec::new()));
+    let ordinary: Result<OperationCompletion<'_>, Failure> = runtime()?.block_on(operation(
+        owner,
+        control,
+        |_| {
+            unexpected.set(true);
+            Err(Failure::Entropy)
+        },
+        &mut adapter,
+    ));
+    assert_eq!(ordinary.err(), Some(Failure::Control));
+    history_cannot_continue(owner, control, Failure::Control);
+    assert!(!unexpected.get());
+    assert_eq!(owner.status(), status);
+    assert!(owner.last_receipt().is_none());
+    Ok(())
+}

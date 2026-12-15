@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! One private protected UDP operation and its earned same-association successor.
+//! Private protected UDP operations and their earned same-association continuations.
 //!
 //! The native backend owns its socket through synchronous syscall returns. A Linux
 //! loopback fixture and the deterministic backend use the same receiving owner.
@@ -63,8 +63,8 @@ mod reached {
     use crate::nts_ke_experiment::association::ledger::AppliedProtectedControl;
     use crate::nts_ke_experiment::association::ledger::{
         CookieReplacement, LedgerError, PendingSubmission, ProtectedControlLeg, Receipt,
-        RequestInput, RequestPhase, RetiredCommit, RetiredReplyCommit, SendOutcome,
-        StagedProtectedControl, StagedProtectedSuccessor, Ticket,
+        RequestPhase, RetiredCommit, RetiredReplyCommit, SendOutcome, StagedProtectedControl,
+        StagedProtectedSuccessor, Ticket,
     };
     use crate::nts_ke_experiment::job::{NormalOperation, ReceivingOutcome};
     use crate::nts_ke_experiment::profile::{CertificateTimeProvenance, FullAuthenticationBracket};
@@ -76,7 +76,6 @@ mod reached {
         Control, DatagramAuthorityGuard, Failed, Failure, InvocationCompletion, IoPhase,
         ManagedSuccessorTerminal, RunFailed, Summary,
     };
-    #[cfg(test)]
     use crate::source_policy::observations::InstantRead;
     use crate::source_policy::{
         LivePolicy, ProtectedEndpoint, ProtectedReceiptPolicy, ProtectedSendStamp,
@@ -97,11 +96,18 @@ mod reached {
     pub(in super::super) struct JoinedDatagramWork {
         /// Definition from the original submitted configuration.
         configuration: SourceConfigurationSnapshot,
+        /// Original selection, including failures before any datagram was sent.
+        history: bool,
         /// Send entries, full local submissions and unused driver credits.
         counts: (usize, usize, usize),
     }
 
     impl JoinedDatagramWork {
+        /// A partial or complete history selection cannot be projected as a pair.
+        pub(in super::super) const fn is_history(&self) -> bool {
+            self.history
+        }
+
         /// Move the detached history to the report without observing live state.
         pub(in super::super) fn into_parts(
             self,
@@ -124,6 +130,9 @@ mod reached {
         remaining_driver_work: AtomicUsize,
         /// First admitted NAK observed in the actual pending receive path.
         first_nak_at: OnceLock<Instant>,
+        /// Only an explicitly selected history series has this irreversible entry.
+        /// A failed setup consumes it even before the first cookie checkout.
+        history_start: Option<OnceLock<()>>,
     }
 
     impl ProtectedDatagramWork {
@@ -135,7 +144,48 @@ mod reached {
                 fully_submitted_sends: AtomicUsize::new(0),
                 remaining_driver_work: AtomicUsize::new(ATTEMPTS),
                 first_nak_at: OnceLock::new(),
+                history_start: None,
             }
+        }
+
+        /// Select three operations only at original controlled issuance.
+        /// The public worker still selects at most one successor.
+        #[cfg(test)]
+        pub(in super::super) fn for_history(configuration: SourceConfigurationSnapshot) -> Self {
+            Self {
+                history_start: Some(OnceLock::new()),
+                ..Self::new(configuration)
+            }
+        }
+
+        /// Distinguish selection from success, including before checkout.
+        pub(in super::super) const fn is_history(&self) -> bool {
+            self.history_start.is_some()
+        }
+
+        /// Spend the original series entry before setup without refund on failure.
+        /// # Errors
+        /// Refuse another definition, a different plan or any repeated start.
+        pub(in super::super) fn start_history(
+            &self,
+            configuration: &SourceConfigurationSnapshot,
+        ) -> Result<(), Failure> {
+            if !self.configuration.same_configuration(configuration) {
+                return Err(Failure::Control);
+            }
+            self.history_start
+                .as_ref()
+                .ok_or(Failure::Control)?
+                .set(())
+                .map_err(|()| Failure::Control)
+        }
+
+        /// A second continuation requires actual entry on the original selection.
+        pub(in super::super) fn history_started(&self) -> bool {
+            self.history_start
+                .as_ref()
+                .and_then(OnceLock::get)
+                .is_some()
         }
 
         /// Read attempted sends, full local submissions and unused driver credits, in order.
@@ -152,6 +202,7 @@ mod reached {
         pub(in super::super) fn joined(&self) -> JoinedDatagramWork {
             JoinedDatagramWork {
                 configuration: self.configuration.clone(),
+                history: self.is_history(),
                 counts: self.snapshot(),
             }
         }
@@ -165,6 +216,16 @@ mod reached {
     /// Preserve a closed adapter failure without formatting its source.
     const fn failed(error: DatagramError) -> Failure {
         Failure::Datagram(error)
+    }
+
+    /// Only the operating driver issues this checkout after checking its backend.
+    pub(in super::super) struct DriverCheckout<'control>(&'control Control);
+
+    impl<'control> DriverCheckout<'control> {
+        /// Transfer the original Control once to the reservation owner.
+        pub(in super::super) const fn into_control(self) -> &'control Control {
+            self.0
+        }
     }
 
     /// No reset is possible after a wake, refusal or received packet.
@@ -402,7 +463,7 @@ mod reached {
         /// Check the actual authority at the irreversible archive boundary.
         /// # Errors
         /// Refuse unavailable Control or endpoint, then a reading before
-        /// publication or the first leg's commit. No cookie has moved yet.
+        /// publication or the preceding commit. No cookie has moved yet.
         pub(in super::super) fn archive_entry(
             self,
             published_at: Instant,
@@ -438,7 +499,7 @@ mod reached {
         sender: GuardedSender<'backend, 'control>,
         /// Lower bound for both the leading capture and reply admission.
         observed_at: Instant,
-        /// Preserve the original first-leg boundary at the adapter as well.
+        /// Keep the immediately preceding commit as the adapter floor.
         prior_commit: Option<Instant>,
     }
 
@@ -463,7 +524,7 @@ mod reached {
         /// and start no earlier than the retained archive reading.
         /// Managed capture may begin only once the full handshake has completed.
         /// The trailing observation still governs expiry and both policy floors.
-        /// A successor's entire pre-send bracket must follow the first commit
+        /// A successor's entire pre-send bracket must follow its predecessor
         /// before charging either policy floor or sending. Keep the ledger archive.
         pub(in super::super) fn submit(
             self,
@@ -517,7 +578,7 @@ mod reached {
             let work: Option<&ProtectedDatagramWork> =
                 guard.control.control.datagram_work.as_deref();
             if let Some(work) = work {
-                // The initial operation and single earned continuation bound this addition.
+                // The initial operation and at most two earned continuations bound this addition.
                 let _previous: usize = work.attempted_sends.fetch_add(1, Ordering::Relaxed);
             }
             let (outcome, cancel_after, native_after): (
@@ -956,15 +1017,15 @@ mod reached {
 
     /// The selected path's normal retirement, original receiving decisions and work.
     pub(in super::super) struct ReceivedManagedSuccessor {
-        /// Present only after a genuine first commit.
-        first: Option<ReceivedOrdinaryReceipt>,
+        /// Each original nonterminal commit in order. Ordinary pairs have no middle.
+        earlier: [Option<ReceivedOrdinaryReceipt>; 2],
         /// Actual terminal result with the original NAK mark.
         terminal: ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
-        /// Original checked declaration shared by the two distinct ordinary receipts.
+        /// Original checked declaration for the ordinary pair projection.
         profile: Option<ExperimentalProfile>,
         /// Original submitted definition and final driver work.
         work: JoinedDatagramWork,
-        /// Latest time actually sampled under the receiving guards for either receipt.
+        /// Latest time actually sampled under the receiving guards for any receipt.
         greatest_receiving_read: Option<Instant>,
         /// Raw clock reads around this original submission and joined take.
         #[cfg(windows)]
@@ -978,7 +1039,7 @@ mod reached {
         /// Move the original ordinary histories through their joined receiving decisions.
         /// Preserve the bounded work and the closed terminal effect independently.
         fn from_joined(
-            first: Option<Arc<ManagedProtectedHistory>>,
+            earlier: [Option<Arc<ManagedProtectedHistory>>; 2],
             terminal: ManagedSuccessorTerminal,
             profile: Option<ExperimentalProfile>,
             work: JoinedDatagramWork,
@@ -993,14 +1054,18 @@ mod reached {
                 remaining_association_work,
             }: ManagedSuccessorTerminal = terminal;
             #[cfg(test)]
-            if let (Some(guard), Ok(ManagedSuccessorEffect::Ordinary(terminal))) =
-                (receiving.as_mut(), &result)
-            {
-                guard.set_pair_commit(terminal.history().committed_at());
+            if let Some(guard) = receiving.as_mut() {
+                if work.is_history() {
+                    guard.select_history();
+                } else if let Ok(ManagedSuccessorEffect::Ordinary(terminal)) = &result {
+                    guard.set_pair_commit(terminal.history().committed_at());
+                }
             }
-            let first: Option<ReceivedOrdinaryReceipt> =
-                first.map(|history: Arc<ManagedProtectedHistory>| {
-                    PendingJoinedOrdinary(history).receive(receiving.as_mut())
+            let earlier: [Option<ReceivedOrdinaryReceipt>; 2] =
+                earlier.map(|original: Option<Arc<ManagedProtectedHistory>>| {
+                    original.map(|history: Arc<ManagedProtectedHistory>| {
+                        PendingJoinedOrdinary(history).receive(receiving.as_mut())
+                    })
                 });
             let result: Result<ManagedSuccessorEffect<ReceivedOrdinaryReceipt>, Failed> = result
                 .map(|effect: ManagedSuccessorEffect| match effect {
@@ -1014,19 +1079,20 @@ mod reached {
             #[cfg(any(windows, all(test, target_os = "linux")))]
             let native_capture_span: Option<
                 Result<NativeCaptureExtent, ProtectedNativePairRefusal>,
-            > = match (&first, &result) {
-                (Some(first), Ok(ManagedSuccessorEffect::Ordinary(successor))) => {
+            > = match (&earlier[0], &result) {
+                (Some(first), Ok(ManagedSuccessorEffect::Ordinary(successor)))
+                    if !work.is_history() =>
+                {
                     first.native_capture().zip(successor.native_capture()).map(
                         |(first, successor): (NativeCaptureExtent, NativeCaptureExtent)| {
                             first.join(successor)
                         },
                     )
                 }
-                (None, Ok(ManagedSuccessorEffect::Ordinary(_)))
-                | (_, Ok(ManagedSuccessorEffect::Restriction(_)) | Err(_)) => None,
+                _ => None,
             };
             Self {
-                first,
+                earlier,
                 terminal: ManagedSuccessorTerminal {
                     result,
                     first_nak_at,
@@ -1068,7 +1134,9 @@ mod reached {
         /// Observe the exact first packet history in joined component assertions.
         #[cfg(test)]
         pub(in super::super) fn first_history(&self) -> Option<&ManagedProtectedHistory> {
-            self.first.as_ref().map(ReceivedOrdinaryReceipt::history)
+            self.earlier[0]
+                .as_ref()
+                .map(ReceivedOrdinaryReceipt::history)
         }
 
         /// Observe the exact terminal ordinary history in joined component assertions.
@@ -1091,11 +1159,11 @@ mod reached {
         pub(in super::super) fn into_parts(
             self,
         ) -> (
-            Option<ReceivedOrdinaryReceipt>,
+            [Option<ReceivedOrdinaryReceipt>; 2],
             ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
             JoinedDatagramWork,
         ) {
-            (self.first, self.terminal, self.work)
+            (self.earlier, self.terminal, self.work)
         }
     }
 
@@ -1316,6 +1384,7 @@ mod reached {
         let NormalOperation {
             operation,
             first_receipt,
+            middle_receipt,
             datagram_work,
         } = joined.into_normal().map_err(RunFailed::Abnormal)?;
         if let Some(work) = datagram_work {
@@ -1332,7 +1401,7 @@ mod reached {
             let clock_reads: Option<[super::super::ManagedClockRead; 2]> = closing_reads();
             let receive = |guard: Option<GuardedReceiving<'_>>| {
                 ReceivedManagedSuccessor::from_joined(
-                    first_receipt,
+                    [first_receipt, middle_receipt],
                     terminal,
                     profile,
                     work,
@@ -1351,7 +1420,7 @@ mod reached {
             };
             return Ok(ReceivedInvocation::ManagedSuccessor(Box::new(received)));
         }
-        if first_receipt.is_some() {
+        if first_receipt.is_some() || middle_receipt.is_some() {
             return Err(RunFailed::Operation(Failure::Control.into()));
         }
         let history: JoinedProtectedHistory = match operation.map_err(RunFailed::Operation)? {
@@ -1606,10 +1675,53 @@ mod reached {
             association: &mut AssociationOwner<'_>,
             observe_now: impl FnOnce() -> Instant,
         ) -> Result<CommittedProtected<'control>, Failure> {
+            self.commit_as(association, observe_now, |_| RetiredCommit::Terminal)
+        }
+
+        /// Keep the actual first receipt in custody across the middle commit.
+        /// Only historical facts leave this method. Only the ledger may continue.
+        /// # Errors
+        /// Refuse foreign first history or binding before advancing the ledger.
+        /// Preserve all currentness, ordinal, policy and time refusals.
+        pub(in super::super) fn commit_history_middle(
+            self,
+            association: &mut AssociationOwner<'_>,
+            receiving: &BoundProtectedReceiver<'_, '_, '_, '_>,
+            first: &ManagedProtectedHistory,
+            clock: InstantRead,
+        ) -> Result<Arc<ManagedProtectedHistory>, Failure> {
+            let control: &Control = self.operation.history.control;
+            receiving.historical_context(control)?;
+            if !Arc::ptr_eq(
+                &first.history.ke_association_identity,
+                &control.first_receipt_identity,
+            ) || first.history.receipt != association.previous_history_receipt()?
+            {
+                return Err(Failure::Control);
+            }
+            let committed: CommittedProtected<'_> =
+                self.commit_as(association, || clock.read(), RetiredCommit::HistoryMiddle)?;
+            let InvocationCompletion::ManagedProtected(history) =
+                committed.into_history(receiving)?
+            else {
+                return Err(Failure::Control);
+            };
+            Ok(history)
+        }
+
+        /// Commit a terminal or middle response using only its own retired allowance.
+        /// # Errors
+        /// Refuse absent managed configuration or a rejected guarded ledger transition.
+        fn commit_as(
+            self,
+            association: &mut AssociationOwner<'_>,
+            observe_now: impl FnOnce() -> Instant,
+            disposition: fn(Attempts) -> RetiredCommit,
+        ) -> Result<CommittedProtected<'control>, Failure> {
             let RetiredOperation {
                 history,
                 reply,
-                attempts: _,
+                attempts,
             }: RetiredOperation<'control> = self.into_retired();
             let configuration: Option<SourceConfigurationSnapshot> = association
                 .protected_endpoint()?
@@ -1621,7 +1733,7 @@ mod reached {
                 committed_at,
                 policy,
             }: RetiredReplyCommit =
-                association.commit_retired_reply(reply, RetiredCommit::Terminal, observe_now)?;
+                association.commit_retired_reply(reply, disposition(attempts), observe_now)?;
             Ok(CommittedProtected {
                 operation: history,
                 identity,
@@ -2092,7 +2204,7 @@ mod reached {
             let policy: LivePolicy = lease.observe_send_eligibility();
             wait_for_send_eligibility(control, &backend.identity, policy, attempts).await?;
         }
-        let ticket: Ticket<'_> = association.reserve(RequestInput::Observed)?;
+        let ticket: Ticket<'_> = association.reserve_driver(DriverCheckout(control))?;
         association.prepare_observed(&ticket, fill)?;
         drive_prepared(association, control, backend, attempts, ticket, state).await
     }
@@ -2267,7 +2379,7 @@ mod reached {
         if control.datagram_work.is_none() {
             return Err(Failure::Control);
         }
-        association.check_fresh_exchange()?;
+        association.begin_initial_exchange(control)?;
         let mut attempts: Attempts = Attempts(ATTEMPTS);
         let selected: SelectedOperation<'control> = retire_operation(
             association,
@@ -2592,7 +2704,7 @@ pub(super) use reached::{exchange, exchange_initial, exchange_successor};
 #[cfg(any(windows, test))]
 pub(super) use reached::{
     ArchiveAdmission, Attempts, BoundFirstHistory, CommittedFirstProtected, CommittedProtected,
-    CompletionProjection, ConsumedDatagram, GuardedSender, JoinedDatagramWork,
+    CompletionProjection, ConsumedDatagram, DriverCheckout, GuardedSender, JoinedDatagramWork,
     ManagedProtectedHistory, ManagedProtectedProjection, ObservedRetiredSuccessor,
     PendingJoinedOrdinary, ProtectedCompletion, ProtectedDatagramWork, ProtectedHistory,
     ReceivedCompletion, ReceivedInvocation, RetiredProtectedControl, RetiredProtectedResponse,

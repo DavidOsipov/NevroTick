@@ -1104,11 +1104,18 @@ impl ManagedProtectedReport {
         > = received.native_capture_span();
         let profile: Option<ExperimentalProfile> = received.profile();
         let greatest_receiving_read: Option<Instant> = received.greatest_receiving_read();
-        let (first, terminal, work): (
-            Option<ReceivedOrdinaryReceipt>,
+        let ([first, middle], terminal, work): (
+            [Option<ReceivedOrdinaryReceipt>; 2],
             super::ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
             super::datagram::JoinedDatagramWork,
         ) = received.into_parts();
+        // Even an unstarted history selection is not the public two-request plan.
+        if work.is_history() || middle.is_some() {
+            return Err(SourceProtectedProbeFailure::with_cleanup(
+                RunFailed::Operation(Failure::Control.into()),
+                cleanup,
+            ));
+        }
         let (configuration, (attempted_sends, fully_submitted_sends, remaining_driver_work)): (
             SourceConfigurationSnapshot,
             (usize, usize, usize),

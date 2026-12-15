@@ -3673,6 +3673,48 @@ adjusted and precision delay refusals. With no declaration an
 ordinary receipt must return Unavailable. Keep the existing
 single-job control, normal Windows absence and admission guards.
 
+For [C85](tasks/engine-transport-pilot.md#c85-original-association-through-three-protected-observations--15-december-2026)
+require all five `history_series_` cases in the KE profile under
+`nts_ke_experiment::recovery::receiving_tests`. Reconcile each full
+name in ordinary and optimized discovery and execution. Direct
+checkout and fresh entry must refuse after the initial setup fails.
+The original two-operation plan must refuse promotion. Test the
+third archive one nanosecond before the second guarded commit,
+at equality and one nanosecond later, with both readings after
+packet acceptance. Only the early archive must refuse. A control,
+Stop or still-enabled source epoch change must earn no further send.
+
+Three immediate replies each spend write readiness, read readiness
+and a read. Expect 55 driver credits left and 29 checkouts, 29
+datagrams and 130,652 bytes remaining. Split 27 spurious reads
+between the first and second operations. Each costs another read
+and readiness wait. One old packet on the third operation leaves
+exactly one read for the matching reply. A second old packet spends
+it. Keep both earlier histories. These fixed public vectors and
+scripted adapters exercise controlled receipt handling only.
+
+For [C86](tasks/engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
+select all seven `history_worker_` cases under
+`nts_ke_experiment::datagram::tests::recovery_tests::worker_tests`
+in ordinary and optimized KE discovery and execution. Choose the
+private three-operation plan before spawning. After physical join,
+check the original receipts in order and consume them once. The
+pre-send cookie totals must be 36, 32 and 24 bytes. Require one
+association and three exchange identities. The leading capture
+of each successor must be at or after the preceding commit.
+
+An 84-byte correlated middle NAK must survive either an ordinary
+third reply or a failed read. For the former expect three submitted
+sends, 54 driver credits left, 29 checkouts, 28 datagrams and
+130,568 bytes left. For an unwind on entry to the third adapter,
+distinguish the last observed ledger from an absent terminal result.
+Keep both earlier receipts across abnormal retirement. For an
+otherwise successful run, reissue identical mapping evidence on
+the last visit or reverse the last reading by one nanosecond. Require
+refusal at that visit without changing either prior observation.
+Reject projection into a two-operation report even when establishment
+failed. These controls confer no live mapping or publication rights.
+
 For the [C84 quorum comparison](tasks/s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
 copy [quorum_cycle.rs](tools/chrony-comparison/quorum_cycle.rs)
 into the isolated time-core tests directory. Append the following

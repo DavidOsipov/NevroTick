@@ -16,8 +16,8 @@ use zeroize::Zeroizing;
 
 #[cfg(any(windows, test))]
 use super::super::datagram::{
-    ArchiveAdmission, Attempts, ConsumedDatagram, GuardedSender, RetiredProtectedControl,
-    RetiredReply, RetiredReplyParts,
+    ArchiveAdmission, Attempts, ConsumedDatagram, DriverCheckout, GuardedSender,
+    RetiredProtectedControl, RetiredReply, RetiredReplyParts,
 };
 use super::super::handoff::{self, PreparedRequest};
 use super::super::request::{DirectionalKeys, RequestError};
@@ -335,6 +335,8 @@ pub(in super::super) enum RetiredCommit {
     Terminal,
     /// The first protected commit keeps the same invocation alive.
     FirstRequest(Attempts),
+    /// Only the explicitly selected series may continue after ordinal two.
+    HistoryMiddle(Attempts),
 }
 
 /// Original successful cookie commit and detached request policy facts.
@@ -349,14 +351,14 @@ pub(in super::super) struct RetiredReplyCommit {
     pub(in super::super) policy: Option<ProtectedReceiptPolicy>,
 }
 
-/// First authenticated request committed on this exact managed association.
+/// Latest nonterminal authentication committed on this exact managed association.
 struct PriorAuthentication {
     /// Exact original packet receipt and charged ordinal.
     receipt: Receipt,
-    /// Inclusive start bound for the successor, observed under the first
+    /// Inclusive start bound for the successor, observed under the preceding
     /// commit guard after the original receive operation retired.
     committed_at: Instant,
-    /// The first request's exact backend identity and policy epochs.
+    /// The preceding request's exact backend identity and policy epochs.
     submission: PendingSubmission,
     /// Original driver allowance, consumed once before entering the successor.
     attempts: Option<Attempts>,
@@ -701,7 +703,8 @@ pub(in super::super) struct LedgerState<'a> {
     uid_count: usize,
     /// Last accepted receipt; failed attempts never replace it.
     last: Option<Receipt>,
-    /// Only the private first-request retired commit can create this witness.
+    /// The first retired commit creates this witness. Only the selected history
+    /// middle commit can replace it for a second continuation.
     prior_authentication: Option<PriorAuthentication>,
     /// One fixture-only next-stage clock choice; taken before any fallible staging.
     #[cfg(test)]
@@ -887,6 +890,9 @@ impl<'a> AssociationOwner<'a> {
     /// # Errors
     /// Preserve currentness, Busy, spent budgets and empty fresh inventory.
     pub(in super::super) fn reserve(&mut self, input: RequestInput) -> Result<Ticket<'a>, Failure> {
+        if self.history_selected() {
+            return Err(Failure::Control);
+        }
         match (&self.material.config.mode, input) {
             (super::super::ExchangeMode::ManagedPreview(_), _)
             | (
@@ -895,6 +901,39 @@ impl<'a> AssociationOwner<'a> {
             ) => Err(Failure::Control),
             _ => self.reserve_inner(input),
         }
+    }
+
+    /// Only an original controlled history selection restricts direct checkout.
+    fn history_selected(&self) -> bool {
+        self.material
+            .control
+            .datagram_work
+            .as_deref()
+            .is_some_and(super::super::datagram::ProtectedDatagramWork::is_history)
+    }
+
+    /// Retain normal checkout rules unless the driver owns the selected series.
+    /// # Errors
+    /// Refuse foreign or unstarted custody and preserve original reservation failures.
+    pub(in super::super) fn reserve_driver(
+        &mut self,
+        checkout: DriverCheckout<'_>,
+    ) -> Result<Ticket<'a>, Failure> {
+        let control: &Control = checkout.into_control();
+        if !std::ptr::eq(self.material.control, control) {
+            return Err(Failure::Control);
+        }
+        if !self.history_selected() {
+            return self.reserve(RequestInput::Observed);
+        }
+        if !control
+            .datagram_work
+            .as_deref()
+            .is_some_and(super::super::datagram::ProtectedDatagramWork::history_started)
+        {
+            return Err(Failure::Control);
+        }
+        self.reserve_inner(RequestInput::Observed)
     }
 
     /// Share actual reservation accounting only inside the association ledger.
@@ -2282,7 +2321,7 @@ impl<'a> AssociationOwner<'a> {
     /// Only this admitted transfer installs replacement cookies in the live pool.
     /// Return the original submission identity and the single admitted processing
     /// observation from under the original guards. The caller distinguishes a
-    /// terminal commit from the private first-request disposition.
+    /// terminal commit from the private continuation dispositions.
     /// # Errors
     /// Refuse foreign/stale context, an active slot, or a noncurrent receipt/ordinal
     /// or processing time outside the accepted receipt and original cutoff.
@@ -2309,6 +2348,26 @@ impl<'a> AssociationOwner<'a> {
         {
             return Err(Failure::Control);
         }
+        if matches!(disposition, RetiredCommit::HistoryMiddle(_)) {
+            let prior: &PriorAuthentication = self
+                .ledger
+                .prior_authentication
+                .as_ref()
+                .ok_or(Failure::Control)?;
+            if lease.is_none()
+                || receipt.serial != 2
+                || prior.receipt.serial != 1
+                || prior.attempts.is_some()
+                || Arc::ptr_eq(&prior.submission.identity, &submission.identity)
+                || !control
+                    .datagram_work
+                    .as_deref()
+                    .is_some_and(super::super::datagram::ProtectedDatagramWork::history_started)
+            {
+                return Err(Failure::Control);
+            }
+            guard.receiving(prior.submission.policy_provenance())?;
+        }
         let now: Instant = observe_now();
         if now < receipt.accepted_at() {
             // Preserve current Control and original deadline refusal precedence.
@@ -2324,7 +2383,7 @@ impl<'a> AssociationOwner<'a> {
                 guard.control.commit(now)?;
                 submission.identity
             }
-            RetiredCommit::FirstRequest(attempts) => {
+            RetiredCommit::FirstRequest(attempts) | RetiredCommit::HistoryMiddle(attempts) => {
                 guard.control.published(now)?;
                 let identity: Arc<()> = Arc::clone(&submission.identity);
                 self.ledger.prior_authentication = Some(PriorAuthentication {
@@ -2346,17 +2405,53 @@ impl<'a> AssociationOwner<'a> {
         })
     }
 
-    /// After a private first commit, only the original remaining driver can run.
+    /// Match the retained first history before any series continuation effect.
+    /// # Errors
+    /// Refuse an association without a prior guarded receipt.
+    pub(in super::super) fn previous_history_receipt(&self) -> Result<Receipt, Failure> {
+        self.ledger
+            .prior_authentication
+            .as_ref()
+            .map(|prior: &PriorAuthentication| prior.receipt)
+            .ok_or(Failure::Control)
+    }
+
+    /// Admit the sole initial driver on the original history selection.
+    /// # Errors
+    /// Refuse spent work, other contexts and stale definitions before setup.
+    pub(in super::super) fn begin_initial_exchange(
+        &self,
+        control: &Control,
+    ) -> Result<(), Failure> {
+        if !self.history_selected() {
+            return self.check_fresh_exchange();
+        }
+        self.check_context(control)?;
+        if self.ledger.active.is_some()
+            || self.ledger.attempts != ATTEMPTS
+            || self.ledger.prior_authentication.is_some()
+        {
+            return Err(Failure::Control);
+        }
+        let lease: &ProtectedEndpoint = self.protected_endpoint()?.ok_or(Failure::Control)?;
+        control
+            .datagram_work
+            .as_deref()
+            .ok_or(Failure::Control)?
+            .start_history(lease.configuration().ok_or(Failure::Control)?)
+    }
+
+    /// History selection and any private continuation exclude a fresh driver.
     /// # Errors
     /// Refuse a fresh allowance on an association that already earned a successor.
     pub(in super::super) fn check_fresh_exchange(&self) -> Result<(), Failure> {
-        if self.ledger.prior_authentication.is_some() {
+        if self.history_selected() || self.ledger.prior_authentication.is_some() {
             return Err(Failure::Control);
         }
         Ok(())
     }
 
-    /// Spend the one continuation before entering a second backend or entropy.
+    /// Spend the earned continuation before entering the next backend or entropy.
     /// # Errors
     /// Refuse missing, foreign, stale, already spent or expired authority.
     pub(in super::super) fn take_authenticated_successor(

@@ -383,7 +383,9 @@ impl FixtureMappingLease {
             }
         };
         let admission: ProtectedReceiptAdmission = mapping.evaluate(&read);
-        if let Some(probe) = &self.owner.pair_probe {
+        if !receiving.history
+            && let Some(probe) = &self.owner.pair_probe
+        {
             if let Some((first, initial)) = receiving.retained.take() {
                 // The second leg still owns Stop, policy and the original mapping
                 // revision. A later refusal cannot rewrite either leg's history.

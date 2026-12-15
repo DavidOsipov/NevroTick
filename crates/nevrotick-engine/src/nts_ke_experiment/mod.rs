@@ -1187,9 +1187,9 @@ enum ManagedSuccessorEffect<Ordinary = Arc<datagram::ManagedProtectedHistory>> {
 
 /// Terminal operation result and the independently observed recovery indication.
 struct ManagedSuccessorTerminal<Ordinary = Arc<datagram::ManagedProtectedHistory>> {
-    /// Preserve original operation and cleanup failures beside the first receipt.
+    /// Preserve original operation and cleanup failures beside any earlier receipts.
     result: Result<ManagedSuccessorEffect<Ordinary>, Failed>,
-    /// Earliest admitted NAK within the original successor receive window.
+    /// Earliest admitted NAK across the original earned continuations.
     first_nak_at: Option<Instant>,
     /// Unspent checkout, frame and byte budgets from this actual association.
     remaining_association_work: Option<(usize, usize, usize)>,

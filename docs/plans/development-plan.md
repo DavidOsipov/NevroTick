@@ -1732,6 +1732,15 @@ A third contributor needs a bounded association lifecycle with its own
 admission checks. Keep the first two observations under their original
 ages and charges. Preserve the existing plan's refusal of a second
 continuation and the separate production prerequisites above.
+[C85](../../tasks/engine-transport-pilot.md#c85-original-association-through-three-protected-observations--15-december-2026)
+retains three original receipts on one managed association.
+[C86](../../tasks/engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
+carries them through physical worker join and guarded receipt transfer.
+Both are private controlled selections. The public plan still ends
+after its first successor. Next, evaluate every contributor at one
+final observation before attempting the controlled Core history
+handoff. Preserve C79's refusal of a foreign association. Ordinary
+admission still needs current trust, mapping and continuous withdrawal.
 [C81](../../tasks/engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
 applies C73's common processing observation to the six-row timing
 export and both jobs of the Windows facade. An ordered native capture

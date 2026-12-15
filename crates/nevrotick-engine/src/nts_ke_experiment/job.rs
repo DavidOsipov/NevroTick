@@ -14,12 +14,16 @@ use std::sync::{Mutex, OnceLock, TryLockError};
 use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
+use super::association::AssociationOwner;
 use super::datagram::{
-    BoundFirstHistory, JoinedDatagramWork, ManagedProtectedHistory, ProtectedDatagramWork,
+    BoundFirstHistory, JoinedDatagramWork, ManagedProtectedHistory, ProtectedCompletion,
+    ProtectedDatagramWork,
 };
 use super::process::{ProcessAdmission, ProcessClaim, ProviderScope};
+use super::recovery::BoundProtectedReceiver;
 use super::{Config, Control, Failed, Failure, InvocationCompletion, IoPhase, StopHandle};
 use crate::SourceConfigurationSnapshot;
+use crate::source_policy::observations::InstantRead;
 
 #[cfg(test)]
 #[path = "job_tests.rs"]
@@ -154,6 +158,8 @@ struct Facts {
     operation: OnceLock<Mutex<Option<Operation>>>,
     /// Genuine first committed history, written before the worker enters its successor.
     first_receipt: OnceLock<Mutex<Option<Arc<ManagedProtectedHistory>>>>,
+    /// Independent nonterminal commit, sealed before the final adapter can run.
+    middle_receipt: OnceLock<Mutex<Option<Arc<ManagedProtectedHistory>>>>,
     /// Exact work for the selected bounded operation, read only after actual join.
     datagram_work: OnceLock<Arc<ProtectedDatagramWork>>,
     /// True after retiring the prepared input and any acquired provider custody.
@@ -167,6 +173,7 @@ impl Facts {
         Self {
             operation: OnceLock::new(),
             first_receipt: OnceLock::new(),
+            middle_receipt: OnceLock::new(),
             datagram_work: OnceLock::new(),
             retired: AtomicBool::new(false),
         }
@@ -192,7 +199,37 @@ pub(super) struct FirstReceiptWriter<'worker> {
     control_identity: Arc<()>,
 }
 
-impl FirstReceiptWriter<'_> {
+/// A second checkpoint can only follow this worker's own sealed first receipt.
+#[must_use = "consume the middle checkpoint or stop the series"]
+pub(super) struct MiddleReceiptWriter<'worker> {
+    /// The same permanent slot. No lock is held across transport.
+    facts: &'worker Facts,
+    /// The exact first allocation already stored for abnormal retirement.
+    first: Arc<ManagedProtectedHistory>,
+}
+
+impl MiddleReceiptWriter<'_> {
+    /// Commit against the original predecessor and seal the new history before
+    /// the caller can start the third exchange. No history copy grants credit.
+    /// # Errors
+    /// Preserve ledger or binding refusal and never replace an earlier checkpoint.
+    pub(super) fn commit(
+        self,
+        completion: ProtectedCompletion<'_>,
+        association: &mut AssociationOwner<'_>,
+        receiving: &BoundProtectedReceiver<'_, '_, '_, '_>,
+        clock: InstantRead,
+    ) -> Result<(), Failure> {
+        let middle: Arc<ManagedProtectedHistory> =
+            completion.commit_history_middle(association, receiving, &self.first, clock)?;
+        self.facts
+            .middle_receipt
+            .set(Mutex::new(Some(middle)))
+            .map_err(|_| Failure::Control)
+    }
+}
+
+impl<'worker> FirstReceiptWriter<'worker> {
     /// Check attachment against the actual Control submitted to this worker.
     pub(super) fn owns(&self, control: &Control) -> bool {
         Arc::ptr_eq(&self.control_identity, &control.first_receipt_identity)
@@ -201,13 +238,26 @@ impl FirstReceiptWriter<'_> {
     /// Store original committed first history once, without exposing it to observers.
     /// # Errors
     /// Refuse a foreign or duplicate checkpoint without replacing the original.
-    pub(super) fn record(self, bound: BoundFirstHistory) -> Result<(), Failure> {
+    pub(super) fn record(
+        self,
+        bound: BoundFirstHistory,
+    ) -> Result<Option<MiddleReceiptWriter<'worker>>, Failure> {
         let history: Arc<ManagedProtectedHistory> =
             bound.into_worker_history(&self.control_identity)?;
+        let next: Option<MiddleReceiptWriter<'_>> = self
+            .facts
+            .datagram_work
+            .get()
+            .filter(|work| work.is_history())
+            .map(|_| MiddleReceiptWriter {
+                facts: self.facts,
+                first: Arc::clone(&history),
+            });
         self.facts
             .first_receipt
             .set(Mutex::new(Some(history)))
-            .map_err(|_| Failure::Control)
+            .map_err(|_| Failure::Control)?;
+        Ok(next)
     }
 }
 
@@ -267,6 +317,8 @@ pub(super) struct JoinedOutcome {
     pub(super) operation: Option<Operation>,
     /// First receipt available even when the operation unwound before recording.
     first_receipt: Option<Arc<ManagedProtectedHistory>>,
+    /// Genuine middle commit, also retained across failed or abnormal retirement.
+    middle_receipt: Option<Arc<ManagedProtectedHistory>>,
     /// The actual adapter's now-retired observations, including an admitted NAK.
     datagram_work: Option<Arc<ProtectedDatagramWork>>,
     /// Actual joined termination, never inferred from a timer or stop acknowledgement.
@@ -290,6 +342,12 @@ impl JoinedOutcome {
         self.first_receipt.as_ref()
     }
 
+    /// Compare the original allocation before consuming the joined take.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn middle_receipt(&self) -> Option<&Arc<ManagedProtectedHistory>> {
+        self.middle_receipt.as_ref()
+    }
+
     /// Observe the first admitted NAK after an actual join.
     pub(super) fn first_nak_at(&self) -> Option<Instant> {
         self.datagram_work
@@ -304,6 +362,8 @@ pub(super) struct NormalOperation {
     pub(super) operation: Operation,
     /// Genuine earlier success, if the worker selected a protected successor.
     pub(super) first_receipt: Option<Arc<ManagedProtectedHistory>>,
+    /// Present only after the second nonterminal guarded commit.
+    pub(super) middle_receipt: Option<Arc<ManagedProtectedHistory>>,
     /// Original definition and final work for a selected managed datagram invocation.
     pub(super) datagram_work: Option<JoinedDatagramWork>,
 }
@@ -339,12 +399,14 @@ impl ReceivingOutcome {
             JoinedOutcome {
                 operation: Some(operation),
                 first_receipt,
+                middle_receipt,
                 datagram_work,
                 termination: Termination::Returned,
                 retired: true,
             } => Ok(NormalOperation {
                 operation,
                 first_receipt,
+                middle_receipt,
                 datagram_work: datagram_work.as_deref().map(ProtectedDatagramWork::joined),
             }),
             abnormal => Err(abnormal),
@@ -491,6 +553,9 @@ pub(super) enum StackRequest {
 /// Pure submission-fault selection remains inside the custody transaction.
 #[cfg_attr(not(test), derive(Clone, Copy))]
 pub(super) struct Hooks {
+    /// Choose the longer controlled series before the original worker is submitted.
+    #[cfg(test)]
+    pub(super) history_series: bool,
     /// Trusted pre-Builder refusal; it is not an OS exhaustion observation.
     #[cfg(test)]
     pub(super) spawn_refusal: Option<io::ErrorKind>,
@@ -512,6 +577,8 @@ impl Hooks {
     /// Normal execution injects no callbacks, alternate provider or spawn failure.
     pub(super) const fn none() -> Self {
         Self {
+            #[cfg(test)]
+            history_series: false,
             #[cfg(test)]
             spawn_refusal: None,
             #[cfg(all(test, target_os = "linux", target_env = "gnu", target_arch = "x86_64"))]
@@ -759,7 +826,12 @@ impl WorkerSlot {
             take_recorded(&facts.operation);
         let (first_receipt, first_receipt_poisoned): (Option<Arc<ManagedProtectedHistory>>, bool) =
             take_recorded(&facts.first_receipt);
-        let facts_poisoned: bool = facts_poisoned || first_receipt_poisoned;
+        let (middle_receipt, middle_receipt_poisoned): (
+            Option<Arc<ManagedProtectedHistory>>,
+            bool,
+        ) = take_recorded(&facts.middle_receipt);
+        let facts_poisoned: bool =
+            facts_poisoned || first_receipt_poisoned || middle_receipt_poisoned;
         let datagram_work: Option<Arc<ProtectedDatagramWork>> = facts.datagram_work.get().cloned();
         let retired: bool = facts.retired.load(Ordering::Acquire);
         // No other operation mutates Joining, and observers never hold this gate.
@@ -785,6 +857,7 @@ impl WorkerSlot {
         custody.phase = Phase::Joined(JoinedOutcome {
             operation,
             first_receipt,
+            middle_receipt,
             datagram_work,
             termination,
             retired,
@@ -881,6 +954,26 @@ pub(super) struct SubmittedJob {
 }
 
 impl SubmittedJob {
+    /// Poison just the occupied middle cell while the fixture is held before retirement.
+    /// The unit unwind is local to the test controller and never touches the worker.
+    /// # Errors
+    /// Refuse an absent record or failure to poison this exact cell.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn poison_middle(&self) -> Result<(), Failure> {
+        let cell: &Mutex<Option<Arc<ManagedProtectedHistory>>> =
+            self.facts.middle_receipt.get().ok_or(Failure::Control)?;
+        let caught: thread::Result<()> = std::panic::catch_unwind(|| {
+            if let Ok(_held) = cell.lock() {
+                std::panic::resume_unwind(Box::new(()));
+            }
+        });
+        if caught.is_err() && cell.is_poisoned() {
+            Ok(())
+        } else {
+            Err(Failure::Control)
+        }
+    }
+
     /// Transfer only this actual joined result once.
     /// # Errors
     /// Keep the same generation available to the owner on transient refusal,
@@ -993,7 +1086,16 @@ impl SubmissionReservation {
             return Err(SubmitError::Control);
         }
         let configuration: SourceConfigurationSnapshot = source.definition().snapshot().clone();
-        prepared.control.datagram_work = Some(Arc::new(ProtectedDatagramWork::new(configuration)));
+        let select: fn(SourceConfigurationSnapshot) -> ProtectedDatagramWork =
+            ProtectedDatagramWork::new;
+        #[cfg(test)]
+        let select: fn(SourceConfigurationSnapshot) -> ProtectedDatagramWork =
+            if hooks.history_series {
+                ProtectedDatagramWork::for_history
+            } else {
+                select
+            };
+        prepared.control.datagram_work = Some(Arc::new(select(configuration)));
         let managed_provider: ManagedProvider = self
             .owner
             .clone()

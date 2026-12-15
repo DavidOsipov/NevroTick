@@ -375,9 +375,9 @@ pub(super) struct ManagedReceivingContext {
     /// Controlled issuer bound before acquisition. This input has no native route.
     #[cfg(test)]
     fixture: Option<fixture::FixtureMappingLease>,
-    /// Script both guarded readings in the original transfer order.
+    /// Fixed, independent guarded reads in transfer order. An absent slot refuses.
     #[cfg(test)]
-    observed_at: Option<[Instant; 2]>,
+    observed_at: Option<[Option<Instant>; 3]>,
     /// Controlled readings anchored at the actual joined terminal commit.
     #[cfg(test)]
     pair_clock: Option<Arc<PairReceivingClock>>,
@@ -391,7 +391,7 @@ pub(super) struct ManagedReceivingContext {
 
 /// Original receiving context paired with its live power binding.
 pub(super) enum ManagedReceiving<'a> {
-    /// Observe the actual binding while transferring both receipts.
+    /// Observe the actual binding while transferring the original receipts.
     Observed {
         /// Original receipt, Stop and source owner.
         context: &'a ManagedReceivingContext,
@@ -434,6 +434,8 @@ impl ManagedReceiving<'_> {
                             refusal,
                             last_read: None,
                             #[cfg(test)]
+                            history: false,
+                            #[cfg(test)]
                             pair_commit: None,
                             #[cfg(test)]
                             retained: None,
@@ -450,6 +452,7 @@ impl ManagedReceiving<'_> {
                 context,
                 refusal: None,
                 last_read: None,
+                history: false,
                 pair_commit: None,
                 retained: None,
                 scripted_reads: context.observed_at.map(IntoIterator::into_iter),
@@ -479,6 +482,9 @@ pub(super) struct GuardedReceiving<'a> {
     refusal: Option<ProtectedReceiptAdmission>,
     /// Greatest final read from this transfer, including a read refused at expiry.
     last_read: Option<Instant>,
+    /// A controlled series never invokes a two-row fixture decision.
+    #[cfg(test)]
+    history: bool,
     /// Anchor for controlled paired readings, supplied only by the joined receiver.
     #[cfg(test)]
     pair_commit: Option<Instant>,
@@ -487,17 +493,23 @@ pub(super) struct GuardedReceiving<'a> {
     retained: Option<(Arc<ManagedProtectedHistory>, Instant)>,
     /// Advance the fixture clock even if the receiver forgets a refused sample.
     #[cfg(test)]
-    scripted_reads: Option<std::array::IntoIter<Instant, 2>>,
+    scripted_reads: Option<std::array::IntoIter<Option<Instant>, 3>>,
     /// Checked result from the exact opening and closing Windows observations.
     #[cfg(windows)]
     clock_check: JobClockCheck,
 }
 
 impl GuardedReceiving<'_> {
-    /// Retain the greatest actual observation across both receipts, even after a
-    /// refusal. A gate that prevented both reads supplies no additional bound.
+    /// Retain the greatest actual observation across all receipts, even after a
+    /// refusal. A gate that prevented all reads supplies no additional bound.
     pub(super) const fn greatest_read(&self) -> Option<Instant> {
         self.last_read
+    }
+
+    /// Suppress the pair-only observer before consuming any history member.
+    #[cfg(test)]
+    pub(super) const fn select_history(&mut self) {
+        self.history = true;
     }
 
     /// Anchor the controlled clock at this job's actual terminal commit.
@@ -598,6 +610,7 @@ impl GuardedReceiving<'_> {
                 (None, Some(reads)) => (
                     reads
                         .next()
+                        .flatten()
                         .ok_or(ProtectedReceiptAdmission::ControlUnavailable)?,
                     deadline,
                 ),
@@ -705,7 +718,15 @@ impl ManagedReceivingContext {
     /// Script successive reads without changing either receipt or the cutoff.
     #[cfg(test)]
     pub(super) const fn with_observed_pair(mut self, readings: [Instant; 2]) -> Self {
-        self.observed_at = Some(readings);
+        let [first, second]: [Instant; 2] = readings;
+        self.observed_at = Some([Some(first), Some(second), None]);
+        self
+    }
+
+    /// Fix all three guarded reads separately without changing the original cutoff.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn with_history_reads(mut self, readings: [Instant; 3]) -> Self {
+        self.observed_at = Some(readings.map(Some));
         self
     }
 
