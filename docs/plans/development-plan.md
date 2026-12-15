@@ -1551,8 +1551,12 @@ a timed recovery with saved quorum three. The
 distinguished a two-source majority from the required three,
 withheld correction after loss and checked the residual against
 simulated delivery. A newer principal restored agreement with
-two older peers. Production freshness, authority and holdover
-remain open. In the
+two older peers.
+[C100](../../tasks/s1.3-source-selection-readiness.md#c100-fresh-surviving-peer-and-unequal-phase-weights--16-december-2026)
+checks the same surviving pair against saved minima of two and
+three. A separate three-source case makes the choice of weights
+observable in the correction branch and remaining phase.
+Production freshness, authority and holdover remain open. In the
 [C61 path experiment](../../tasks/engine-transport-pilot.md#c61-one-way-delay-through-engine-quality-and-core-history--15-december-2026),
 three synthetic histories agreed on a 62.5 ms apparent lead at true
 zero offset. The uncertainty interval still included zero.
@@ -1613,9 +1617,17 @@ cancellation succeeds. Both GNU profiles passed these controls.
 The [C97 coverage report](../../tasks/windows11-integration.md#c97-current-fixture-coverage-at-the-broker-handoff--15-december-2026)
 passed the five selected Linux file gates. The same report
 measured 289/383 executable lines in the separate Broker endpoint.
-Exercise unarmed operations, terminal failures and retirement at
-the worker before the next measurement. Preserve the per-file floors
-and the separate Windows-only obligations.
+The [C98 test patch](../../tasks/windows11-integration.md#c98-broker-operation-and-retirement-controls--15-december-2026)
+exercised unarmed operations, terminal failures and retirement.
+Keep its failed 341/383 result on that source.
+[C99](../../tasks/windows11-integration.md#c99-original-service-failures-and-execution-identities--15-december-2026)
+preserves the actual order of service and worker failures. The
+collection observer checks withdrawal before an inline read
+returns. The coverage reader enforces all five executable roles.
+[C103](../../tasks/windows11-integration.md#c103-current-service-graph-and-measurement-after-c101--16-december-2026)
+repeated the measurement after the Engine input changed. The
+Broker endpoint reached 358/384 executable lines on Linux.
+Both Windows-only endpoint files remain unmeasured.
 Cross-process withdrawal through Core publication remains open.
 Keep the earlier C55 lint failure
 with its original source. Reenter native continuity with supported
@@ -1788,6 +1800,20 @@ reuses the original observations to check a fresh preparation
 after a precision change. Both Core profiles distinguished all
 seven fitted and projected quantities from the stale calculation.
 This fixture precision supplies no calibration for the live path.
+[C99](../../tasks/engine-transport-pilot.md#c99-original-clock-evidence-at-the-guarded-receiver--15-december-2026)
+checks each original signed phase against the published bytes,
+including pending, refused and retried appends. It also checks the
+second contributor’s original cutoff, occupied publication and a
+peer distance that differs from the root distance. The unpaced
+receive-limited trial lacked a weight change. Keep it incomplete.
+Both profiles passed a separate trial that required a longer
+measured middle flight and new weights on the original inputs.
+
+[C101](../../tasks/engine-transport-pilot.md#c101-third-protected-operation-and-original-history--16-december-2026)
+checks the first NAK across and within requests. A terminal
+authenticated DENY keeps both earlier receipts and withholds the
+batch. A history with two compatible outer clock captures still
+cannot supply a pair span. These are controlled KE cases.
 
 The separate Core replay still occurs after Engine releases its
 guards. Next retain the original authority through the actual
@@ -1879,8 +1905,13 @@ target. The reader
 refused an omitted resource and a valid UI version leaf. A missing
 input at a new digest failed in the linker while the previous image
 remained. Restoring the original selection recovered the same file.
-MD-P4 still needs independent checks of the remaining consumed files
-and environment settings and of changes between admission and export.
+[C102](../../tasks/windows11-integration.md#c102-windows-build-tools-between-admission-and-export--16-december-2026)
+exercised the shared caller with both base link commands and
+modeled tool runs. Each of six changes after the second modeled
+read stopped export. Unchanged and restored inputs reached export
+once each. MD-P4 still needs checks of the schema-3 resource tools,
+other consumed files and environment settings, including changes
+during actual builds.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matched the guarded UI and both disabled service exports on the 864
 shared product inputs of `91378fce`.

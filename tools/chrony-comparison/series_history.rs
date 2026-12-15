@@ -78,6 +78,8 @@ impl Trial {
 struct Input {
     /// Original half-tick reference, phase, key and peer distance.
     row: ExactObservationRow,
+    /// Signed numerator bytes from the published record, independent of row construction.
+    original_phase: &'static [u8; 16],
     /// Trailing receive on the original invocation chart.
     received: MonotonicNs,
     /// Inclusive cutoff on that same chart.
@@ -103,7 +105,7 @@ impl Input {
     /// Reject missing identities, invalid inputs or exhausted expiry arithmetic.
     /// # Panics
     /// Fail on a crossed association, key, reference or age.
-    fn read(data: &[u8; 208], serial: u64, closing: u64, through: u64) -> TestResult<Self> {
+    fn read(data: &'static [u8; 208], serial: u64, closing: u64, through: u64) -> TestResult<Self> {
         let key: NonZeroU64 = NonZeroU64::new(word(&data[..8])?).ok_or("missing serial")?;
         let association: NonZeroU64 =
             NonZeroU64::new(word(&data[8..16])?).ok_or("missing association")?;
@@ -134,12 +136,27 @@ impl Input {
                 numerator,
                 peer,
             )?,
+            original_phase: data[112..128].try_into()?,
             received: MonotonicNs::new(trailing),
             through: MonotonicNs::new(through),
             terminal: MonotonicNs::new(terminal),
             closing: MonotonicNs::new(closing),
             terms: FixtureProjectionTerms::new(delay / 2.0, dispersion, 1.0 / 64.0)?,
         })
+    }
+
+    /// A common shift cancels from every relative fit. Check the absolute
+    /// phase against the original little-endian bytes at each handoff.
+    /// # Panics
+    /// Reject any changed bit without printing either date-sensitive value.
+    fn check_phase(&self, actual: &ExactObservationRow) {
+        assert!(
+            actual
+                .corrected_phase_numerator()
+                .to_le_bytes()
+                .eq(self.original_phase),
+            "changed absolute phase"
+        );
     }
 
     /// Stage exactly this input on the current owner, preserving typed refusal.
@@ -168,13 +185,14 @@ impl Input {
 /// # Panics
 /// Reject a changed timestamp, crossed contributor or renewed lifetime.
 fn observations(replay: Replay) -> TestResult<[Input; 3]> {
-    let trace: &[u8; 672] = replay.trace;
+    let trace: &'static [u8; 672] = replay.trace;
     let closing: u64 = word(&trace[624..632])?;
     let job: u64 = word(&trace[632..640])?;
     let mapping: u64 = word(&trace[640..648])?;
     let last: u64 = job.min(mapping).checked_sub(1).ok_or("empty lifetime")?;
-    let read = |serial: u64, bytes: &[u8], cutoff: &[u8]| -> TestResult<Input> {
+    let read = |serial: u64, bytes: &'static [u8], cutoff: &[u8]| -> TestResult<Input> {
         let row: Input = Input::read(bytes.try_into()?, serial, closing, word(cutoff)?)?;
+        row.check_phase(&row.row);
         let accepted: u64 = word(&bytes[48..56])?;
         let delay: u64 = if replay.acceptance {
             2_000_000_000
@@ -205,6 +223,21 @@ fn observations(replay: Replay) -> TestResult<[Input; 3]> {
     Ok([first, middle, last])
 }
 
+/// Compare the entire warmup or fitted population in original record order.
+/// # Panics
+/// Reject missing, extra or changed rows without displaying their contents.
+fn check_rows(actual: &[ExactObservationRow], rows: &[Input]) {
+    assert_eq!(actual.len(), rows.len());
+    for (observed, input) in actual.iter().zip(rows) {
+        input.check_phase(observed);
+    }
+    let expected: Vec<ExactObservationRow> = rows.iter().map(|input: &Input| input.row).collect();
+    assert!(
+        snapshot(actual).eq(&snapshot(&expected)),
+        "changed row data"
+    );
+}
+
 /// Inspect both populations, including original context, precision and row bits.
 /// # Panics
 /// Fail on any partial publication without printing date-sensitive row data.
@@ -218,15 +251,8 @@ fn population(owner: &FixtureConditionedSource, rows: &[Input], precision: f64) 
         history.current_precision_seconds().map(f64::to_bits),
         Some(precision.to_bits())
     );
-    let expected: Vec<ExactObservationRow> = rows.iter().map(|input: &Input| input.row).collect();
-    assert!(
-        snapshot(history.decision_rows()).eq(&snapshot(&expected)),
-        "changed committed data"
-    );
-    assert!(
-        snapshot(history.original_rows()).eq(&snapshot(&expected)),
-        "changed committed data"
-    );
+    check_rows(history.decision_rows(), rows);
+    check_rows(history.original_rows(), rows);
     assert_eq!(history.report().is_some(), rows.len() == 3);
 }
 
@@ -237,8 +263,10 @@ fn warm(rows: &[Input; 3]) -> TestResult<FixtureConditionedSource> {
     let mut owner: FixtureConditionedSource =
         FixtureConditionedSource::new(rows[0].row.context(), 3)?;
     for (index, row) in rows[..2].iter().enumerate() {
-        row.prepare(&mut owner, row.terminal, PRIOR)?
-            .commit_at(row.terminal, PRIOR)?;
+        let pending: PreparedFixtureConditionedAppend<'_> =
+            row.prepare(&mut owner, row.terminal, PRIOR)?;
+        inspect(&pending, &rows[..=index]);
+        pending.commit_at(row.terminal, PRIOR)?;
         population(&owner, &rows[..=index], PRIOR);
     }
     Ok(owner)
@@ -247,12 +275,9 @@ fn warm(rows: &[Input; 3]) -> TestResult<FixtureConditionedSource> {
 /// Check the full proposed numerical and timing population before consumption.
 /// # Panics
 /// Reject any renewal, substitution or lost contributor.
-fn inspect(pending: &PreparedFixtureConditionedAppend<'_>, rows: &[Input; 3]) {
-    assert!(
-        snapshot(pending.input_rows()).eq(&snapshot(&rows.map(|row: Input| row.row))),
-        "changed committed data"
-    );
-    assert_eq!(pending.contributors().len(), 3);
+fn inspect(pending: &PreparedFixtureConditionedAppend<'_>, rows: &[Input]) {
+    check_rows(pending.input_rows(), rows);
+    assert_eq!(pending.contributors().len(), rows.len());
     for (stamp, input) in pending.contributors().iter().zip(rows) {
         assert_eq!(stamp.key(), input.row.observation_key());
         assert_eq!(stamp.received_at(), input.received);
@@ -294,6 +319,7 @@ fn fitted(
     )?;
     let projection: ConditionedProjection<'_> =
         history.project(history.context(), last.closing, span)?;
+    last.check_phase(projection.newest_row());
     let ticks: u128 = u128::from(span.nanoseconds()) * 2 - u128::from(last.row.reference_half());
     assert_eq!(projection.elapsed().numerator_magnitude(), ticks);
     assert_eq!(projection.elapsed().denominator().get(), 2_000_000_000);
@@ -408,6 +434,25 @@ fn inclusive_and_expired() -> TestResult {
             Some(FixtureConditionedError::Expired)
         );
         population(&expired, &rows[..2], PRIOR);
+
+        // Only the second contributor remains valid at its inclusive cutoff.
+        // One tick later even a one-tick extension or leaked third row blocks restart.
+        assert_eq!(
+            expired.restart_after_expiry(second.through),
+            Err(FixtureConditionedError::RestartUnavailable)
+        );
+        population(&expired, &rows[..2], PRIOR);
+        let restart: MonotonicNs =
+            MonotonicNs::new(second.through.nanoseconds().checked_add(1).ok_or("tick")?);
+        assert!(restart <= last.through);
+        assert_eq!(expired.restart_after_expiry(restart), Ok(()));
+        let empty: &ConditionedHistory = expired.history();
+        assert_eq!(empty.context(), first.row.context());
+        assert_eq!(empty.configured_minimum(), 3);
+        assert!(empty.decision_rows().is_empty());
+        assert!(empty.original_rows().is_empty());
+        assert!(empty.current_precision_seconds().is_none());
+        assert!(empty.report().is_none());
     }
     Ok(())
 }
@@ -495,6 +540,7 @@ fn crossed_association() -> TestResult {
             )?,
             ..last
         };
+        last.check_phase(&crossed.row);
         let mut owner: FixtureConditionedSource = warm(&rows)?;
         assert_eq!(
             crossed.prepare(&mut owner, last.terminal, CURRENT).err(),

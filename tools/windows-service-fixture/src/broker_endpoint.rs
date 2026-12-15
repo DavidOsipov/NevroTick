@@ -545,6 +545,7 @@ where
         if !matches!(operation, Operation::InlineRead) && !matches!(edge, ConnectionEdge::Open(_)) {
             return Self::pending(endpoint, state, operation, edge);
         }
+        connection.begin_read_collection();
         #[cfg(all(windows, test))]
         let result: Result<Poll<FirstReadCompletion>, NativeError> =
             endpoint.poll_running_first_read(connection);

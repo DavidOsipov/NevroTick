@@ -977,8 +977,17 @@ successfully. The Observe reader refused the wrong component even
 though the leaf count, ID, language and translation matched.
 Restoring the original digest and file restored the original
 executable. Verify the exact selected path, command result and
-consumed bytes together. Changes to other consumed inputs and
-changes between tool admission and export still need separate checks.
+consumed bytes together.
+
+[C102](../../tasks/windows11-integration.md#c102-windows-build-tools-between-admission-and-export--16-december-2026)
+checked the shared Windows caller after the UI and Observe base
+link commands. With modeled links, changing the original linker,
+private linker, wrapper, Microsoft library, inventory or acquisition
+record individually prevented export. Both unchanged and restored
+inputs reached the export call. This covers the caller's final
+checks. Keep the schema-3 resource compiler, reader and libraries,
+other consumed inputs, environment changes and actual build
+observations separate.
 
 Acceptance retains the prior audit counterexamples: an isolated omission of the
 final generator-identity comparison must be caught through actual publication

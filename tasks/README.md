@@ -237,8 +237,18 @@ decision. [C92](windows11-integration.md#c92-withdraw-the-broker-reader-on-faile
 covers worker failure before host cleanup and distinguishes successful
 local cancellation from a cancellation error.
 [C97](windows11-integration.md#c97-current-fixture-coverage-at-the-broker-handoff--15-december-2026)
-records current Linux coverage and the outstanding Broker endpoint
-and native evidence. OPEN-4 still needs
+records Linux coverage on the published source.
+The separate [C98 test patch](windows11-integration.md#c98-broker-operation-and-retirement-controls--15-december-2026)
+missed its Broker endpoint gate at 341/383.
+[C99](windows11-integration.md#c99-original-service-failures-and-execution-identities--15-december-2026)
+preserves first failure at collection, verifies all five executable
+roles and reached 358/384 on the changed Linux candidate.
+[C103](windows11-integration.md#c103-current-service-graph-and-measurement-after-c101--16-december-2026)
+confirmed all six line results after C101 and rejected missing
+or relabeled zero-test launches at the coverage consumer.
+The [companion replay](engine-transport-pilot.md#c99-original-clock-evidence-at-the-guarded-receiver--15-december-2026)
+checks absolute phase, retained contributor lifetimes and publication
+ownership. OPEN-4 still needs
 the intended service identities and an independent observation of
 original channel loss through final publication.
 The protected successor controls also cover the next read after a discarded
@@ -296,6 +306,9 @@ cases on one Cargo target.
 [C95](windows11-integration.md#c95-observe-version-selection-and-the-consumed-file--15-december-2026)
 checks Observe’s final link argument, missing input, wrong
 component and recovery on a reused target.
+[C102](windows11-integration.md#c102-windows-build-tools-between-admission-and-export--16-december-2026)
+checks six changes before export through the shared Windows
+caller with modeled UI and Observe links.
 [C80](windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matches the UI and disabled services on product `91378fce`.
 [C81](windows11-integration.md#c81-windows-input-readiness--15-december-2026)
@@ -348,6 +361,9 @@ a reviewed method demonstrates capacity under the existing limits.
 checks both kinds of quorum loss, stale replay and partial delivery
 on one simulated three-source controller. Two older sources keep
 their original times on recovery.
+[C100](s1.3-source-selection-readiness.md#c100-fresh-surviving-peer-and-unequal-phase-weights--16-december-2026)
+checks a newly updated survivor after loss and follows three
+unequal estimates through correction, partial delivery and retry.
 [C79](engine-transport-pilot.md#c79-controlled-protected-measurements-at-the-history-boundary--15-december-2026)
 carries three conditional measurements through an offline Core
 check. Two share one association. The other must start a fresh
@@ -361,6 +377,9 @@ exercises a private three-operation selection through the original
 receiver. [C86](engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
 carries the original receipts through the joined worker and retains
 prior commits on failure.
+[C101](engine-transport-pilot.md#c101-third-protected-operation-and-original-history--16-december-2026)
+checks terminal restriction, NAK ordering and the exclusion of a
+pair span when only the outer receipts have compatible captures.
 [C87](engine-transport-pilot.md#c87-joint-decision-for-the-original-three-receipts--15-december-2026)
 rechecks all three at the terminal read under the original guards.
 The controlled calculations retain each member's own processing

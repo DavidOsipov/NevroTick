@@ -5818,7 +5818,8 @@ class ExecutionAccountingTests(unittest.TestCase):
     def test_windows_publication_cleans_original_parent_after_path_replacement(self):
         release, _, _ = self.windows_release_fixture()
         parent = self.work / "owned-parent"
-        parent.mkdir()
+        # Keep both parents private so umask 0002 still reaches the identity check.
+        parent.mkdir(mode=0o700)
         moved = self.work / "moved-parent"
         original = VERIFY.export_windows_artifacts
         replacement = []
@@ -5826,7 +5827,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         def move_parent(work, staging, **kwargs):
             [name] = [entry.name for entry in parent.iterdir()]
             parent.rename(moved)
-            parent.mkdir()
+            parent.mkdir(mode=0o700)
             foreign = parent / name
             foreign.mkdir()
             replacement.append(foreign)
@@ -6536,67 +6537,137 @@ class WindowsLibraryAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "different acquisition receipt"):
             VERIFY.windows_libraries(self.root, self.toolchain, self.config, self.work, self.receipt)
 
-    def test_configured_windows_link_refuses_linker_drift_before_export(self):
-        original = self.linker.read_bytes()
-        for changed in (False, True):
-            with self.subTest(changed=changed):
-                self.linker.write_bytes(original)
-                output = self.root.parent / (self.root.name + "-output")
-                args = argparse.Namespace(lane="windows", vendor_dir=self.splat,
-                                          toolchain_dir=self.toolchain, scratch_root=self.root.parent,
-                                          xwin_config=self.config, xwin_inventory=self.receipt,
-                                          output_dir=output)
-                names = {"deny.toml", ".config/nextest.toml", *VERIFY.CHECKER_FILES,
-                         *VERIFY.WINDOWS_PE_INPUT_FILES}
-                identity = {}
-                for name in names:
-                    path = self.root / name
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text("inert input\n")
-                    identity[name] = VERIFY.sha256(path)
-                command = dict(VERIFY.commands("windows", schema_version=2))["windows-link"]
-                wrapper_pins = []
+    def _link_mounts(self, invocation: list[str], command: list[str], linker_bytes: bytes) -> tuple[Path, Path, str]:
+        """Read the configured command and its private mounts or fail before any fixture change."""
+        self.assertEqual(invocation[-len(command):], command)
+        mount: str = "/toolchain/" + self.linker.relative_to(self.toolchain).as_posix()
+        self.assertIn('target.x86_64-pc-windows-msvc.linker="/work/linker"', command)
+        for destination in (mount, "/work/linker", "/xwin"):
+            self.assertEqual(invocation.count(destination), 1)
+            self.assertEqual(invocation[invocation.index(destination) - 2], "--ro-bind")
+        staged: Path = Path(invocation[invocation.index(mount) - 1])
+        wrapper: Path = Path(invocation[invocation.index("/work/linker") - 1])
+        self.assertEqual(Path(invocation[invocation.index("/xwin") - 1]), self.splat)
+        self.assertFalse(staged.samefile(self.linker))
+        self.assertEqual(staged, wrapper.parent / "build-tools" / mount.lstrip("/"))
+        self.assertEqual(staged.stat().st_mode & 0o777, 0o500)
+        self.assertEqual(wrapper.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(staged.read_bytes(), linker_bytes)
+        wrapper_bytes: bytes = wrapper.read_bytes()
+        self.assertIn(f"os.execv({mount!r}, ".encode(), wrapper_bytes)
+        return staged, wrapper, digest(wrapper_bytes)
 
-                def run(invocation, **_kwargs):
-                    if invocation[-len(command):] == command:
-                        mount = "/toolchain/" + self.linker.relative_to(self.toolchain).as_posix()
-                        position = invocation.index(mount)
-                        staged = Path(invocation[position - 1])
-                        self.assertEqual(invocation[position - 2], "--ro-bind")
-                        self.assertNotEqual(staged, self.linker)
-                        wrapper_position = invocation.index("/work/linker")
-                        wrapper = Path(invocation[wrapper_position - 1])
-                        self.assertEqual(invocation[wrapper_position - 2], "--ro-bind")
-                        self.assertEqual(staged, wrapper.parent / "build-tools" / mount.lstrip("/"))
-                        self.assertIn(f"os.execv({mount!r}, ", wrapper.read_text())
-                        wrapper_pins.append(VERIFY.sha256(wrapper))
-                        if changed:
-                            self.linker.write_bytes(original[::-1])
-                        self.assertEqual(staged.read_bytes(), original)
-                    return {"command": invocation, "exit_code": 0, "failure": None, "output": ""}
+    def _change_link_input(self, paths: dict[str, Path], selected: str) -> None:
+        """Change just one inert input after both reads, keeping its mode and byte count."""
+        before: dict[str, bytes] = {name: path.read_bytes() for name, path in paths.items()}
+        target: Path = paths[selected]
+        data: bytes = before[selected]
+        changed: bytes = data[::-1]
+        if selected in ("inventory", "acquisition"):
+            changed = data.replace(b'": ', b'":\t', 1)
+            self.assertEqual(json.loads(changed), json.loads(data))
+        self.assertNotEqual(changed, data)
+        self.assertEqual(len(changed), len(data))
+        if selected == "staged":
+            target.chmod(0o700)
+        try:
+            target.write_bytes(changed)
+        finally:
+            if selected == "staged":
+                target.chmod(0o500)
+        self.assertEqual({name: path.read_bytes() for name, path in paths.items()},
+                         {**before, selected: changed})
 
-                report = {"status": "incomplete"}
-                with (patch.object(VERIFY, "admit_product", return_value=({"schema_version": 2}, identity)),
+    def test_configured_windows_link_refuses_linker_drift_before_export(self) -> None:
+        """Model the two base link commands and observe the shared final checks at export."""
+        scratch: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="link-export-")))
+        output: Path = scratch / "output"
+        args: argparse.Namespace = argparse.Namespace(
+            lane="windows", vendor_dir=self.splat, toolchain_dir=self.toolchain, scratch_root=scratch,
+            xwin_config=self.config, xwin_inventory=self.receipt, output_dir=output)
+        names: set[str] = {"deny.toml", ".config/nextest.toml", *VERIFY.CHECKER_FILES,
+                           *VERIFY.WINDOWS_PE_INPUT_FILES}
+        identity: dict[str, str] = {}
+        for name in names:
+            path: Path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("inert input\n")
+            identity[name] = digest(path.read_bytes())
+
+        links: list[tuple[str, list[str]]] = [
+            (label, command) for label, command in VERIFY.commands("windows", schema_version=2)
+            if label in ("windows-link", "windows-engine-link")]
+        self.assertEqual([label for label, _ in links], ["windows-link", "windows-engine-link"])
+        files: dict[str, Path] = {"original": self.linker, "library": self.extra_library,
+                                  "inventory": self.receipt, "acquisition": self.config}
+        original: dict[str, bytes] = {key: path.read_bytes() for key, path in files.items()}
+        library_error: str = "Microsoft library inputs changed during product verification."
+        refusals: dict[str, str] = {
+            "original": "rust-lld executable digest differs from the reviewed tool manifest.",
+            "wrapper": "Windows linker wrapper digest changed before export.",
+            "staged": "Staged Windows tool digest changed before export: rust-lld",
+            "library": library_error, "inventory": library_error, "acquisition": library_error,
+        }
+        for selected in ("healthy", *refusals, "restored"):
+            with self.subTest(selected=selected):
+                self.assertEqual({key: path.read_bytes() for key, path in files.items()}, original)
+                mounted: list[tuple[Path, Path, str]] = []
+
+                def run(invocation: list[str], **_kwargs: object) -> dict[str, object]:
+                    """Observe the selected read-only mounts. Never execute the fixture bytes."""
+                    result: dict[str, object] = {"command": invocation, "exit_code": 0, "failure": None, "output": ""}
+                    if "test_windows_pe.py" in invocation:
+                        result["output"] = "Ran 1 test in 0.001s\n\nOK\n"
+                        return result
+                    command: list[str] = links[len(mounted)][1]
+                    mounted.append(self._link_mounts(invocation, command, original["original"]))
+                    if len(mounted) == 2 and selected in refusals:
+                        staged: Path
+                        wrapper: Path
+                        staged, wrapper, _ = mounted[-1]
+                        self._change_link_input({**files, "staged": staged, "wrapper": wrapper}, selected)
+                    return result
+
+                report: dict[str, object] = {"status": "incomplete"}
+                with (patch.object(VERIFY, "admit_product",
+                                   side_effect=lambda _: ({"schema_version": 2}, identity.copy())),
                       patch.object(VERIFY, "admit_vendor", return_value={}),
                       patch.object(VERIFY, "admit_tools", return_value={}),
-                      patch.object(VERIFY, "commands", return_value=[("windows-link", command)]),
+                      patch.object(VERIFY, "commands", return_value=links),
                       patch.object(VERIFY, "boundary_control"),
                       patch.object(VERIFY, "require_slint_capture", return_value=False),
-                      patch.object(VERIFY, "validate_text_control_result", return_value=1),
-                      patch.object(VERIFY, "sandbox", side_effect=lambda *a, **k: ["--", *a[4]]),
                       patch.object(VERIFY.ENV, "run", side_effect=run),
                       patch.object(VERIFY, "export_windows_build") as export,
                       redirect_stdout(io.StringIO())):
-                    if changed:
-                        with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "rust-lld.*digest"):
-                            VERIFY.execute(self.root, args, report)
-                        export.assert_not_called()
-                    else:
+                    refusal: str | None = None
+                    try:
                         VERIFY.execute(self.root, args, report)
+                    except VERIFY.ENV.Incomplete as error:
+                        refusal = str(error)
+                    finally:
+                        if selected in files:
+                            files[selected].write_bytes(original[selected])
+                    if selected in refusals:
+                        self.assertEqual(export.call_count, 0, "exported changed link inputs")
+                    else:
                         export.assert_called_once()
-                self.assertEqual(len(wrapper_pins), 1)
-                self.assertEqual(report["windows_linker"], {"path": str(self.linker), "sha256": digest(original),
-                                                           "wrapper_sha256": wrapper_pins[0]})
+                        self.assertEqual(export.call_args.args[1], output)
+                        self.assertIs(export.call_args.kwargs["report"], report)
+                    self.assertEqual(refusal, refusals.get(selected))
+                self.assertEqual(len(mounted), 2)
+                self.assertEqual(mounted[0], mounted[1])
+                self.assertFalse(any(path.exists() for path in mounted[0][:2]))
+                lanes: list[dict[str, object]] = [_fixture_object(row) for row in _fixture_array(report["lanes"])]
+                self.assertEqual(lanes[0]["lane"], "windows-pe-controls")
+                self.assertEqual(
+                    [(row["lane"], row["command"], row["exit_code"], row["failure"]) for row in lanes[1:]],
+                    [(label, command, 0, None) for label, command in links])
+                self.assertEqual(report["windows_linker"], {"path": str(self.linker),
+                                                           "sha256": digest(original["original"]),
+                                                           "wrapper_sha256": mounted[0][2]})
+                self.assertEqual(report["xwin_config_sha256"], digest(original["acquisition"]))
+                self.assertEqual(report["xwin_inventory_sha256"], digest(original["inventory"]))
+                self.assertEqual(report["windows_library_sha256"], json.loads(original["inventory"])["files"])
                 self.assertFalse(output.exists())
 
 

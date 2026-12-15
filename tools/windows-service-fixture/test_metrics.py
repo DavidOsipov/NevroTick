@@ -69,6 +69,42 @@ def journal_launch(*, profile: str = "debug", verbose: bool = False) -> str:
     return f"     Running `{path}`\n" if verbose else f"     Running unittests src/lib.rs ({path})\n"
 
 
+def coverage_observation(
+    extras: tuple[str, ...], *, journal: bool = True,
+) -> tuple[dict[str, tuple[str, ...]], dict[str, str]]:
+    """Author the five GNU roles and their libtest transcripts independently of the reader."""
+    library: tuple[str, ...] = tuple(JournalMetricControls.names(extras)) if journal else tuple(sorted(extras))
+    roles: dict[str, tuple[str, ...]] = {
+        "src/lib.rs": library,
+        "src/bin/broker.rs": (),
+        "src/bin/engine.rs": (),
+        "src/bin/prestart_compiler_owner.rs": (
+            "tests::canonical_run_id_only", "tests::original_cutoff_precedes_completed_compiler_observation"),
+        "tests/entrypoints.rs": ("gnu_entries_fail_windows_only_without_a_console_service_fallback",),
+    }
+    binaries: tuple[str, ...] = ("nevrotick_windows_service_fixture", "nevrotick_lab_s02_broker",
+                                "nevrotick_lab_s02_engine", "prestart_compiler_owner", "entrypoints")
+    blocks: dict[str, str] = {}
+    for index, ((source, names), binary) in enumerate(zip(roles.items(), binaries, strict=True)):
+        label: str = "unittests " + source if source.startswith("src/") else source
+        digest: str = f"{index + 1:016x}"
+        root: str = "/work/target/llvm-cov-target/debug/build/nevrotick-windows-service-fixture"
+        launch: str = f"     Running {label} ({root}/{digest}/out/{binary}-{digest})\n"
+        body: str = journal_execution(extras) if journal and source == "src/lib.rs" else (
+            f"\nrunning {len(names)} test{'s' if len(names) != 1 else ''}\n" + execution(names))
+        blocks[source] = launch + body + "\n"
+    return roles, blocks
+
+
+def coverage_session(
+    lane: str, roles: dict[str, tuple[str, ...]], work: Path = Path("/fixture-component"),
+) -> SimpleNamespace:
+    """Provide the independently expected source partitions without invoking the analyzer."""
+    return SimpleNamespace(args=SimpleNamespace(lane=lane), work=work, record={}, tests_by_role=roles,
+                           tests=sorted(name for group in roles.values() for name in group),
+                           admitted={"extensions": {"cargo-llvm-cov": Path("/selected/cov")}})
+
+
 def phases(summary):
     """Literal pinned Cargo phase grammar, distinct from assertion evidence."""
     result = []
@@ -379,6 +415,8 @@ class FixtureMetricControls(unittest.TestCase):
             (6, rows[5]["output"]),
             (6, rows[6]["output"].split("     Running unittests src/bin/broker.rs")[0]),
             (8, rows[8]["output"].replace("healthy_owner", "other_test")),
+            (8, rows[8]["output"].replace("healthy_owner", "temporary").replace("failed_cleanup", "healthy_owner")
+                                 .replace("temporary", "failed_cleanup")),
             (9, rows[9]["output"].replace("windows_platform", "other_package")),
             (8, rows[8]["output"].replace("test result: ok.", "test result: FAILED.")),
         ):
@@ -1278,21 +1316,23 @@ class FixtureMetricControls(unittest.TestCase):
                 with self.subTest(index=index, change=change_type), self.assertRaises(M.Incomplete):
                     M.metric_coverage(bad, lane)
         tests = sorted(set(M.CLOCK_ASSERTIONS[M.CHANGE_DIRECT]) | set(M.CLOCK_ASSERTIONS[M.CONTINUITY_DIRECT]))
-        all_tests = [*tests, "unrelated_ordinary_test"]
+        roles, blocks = coverage_observation((*tests, "unrelated_ordinary_test"), journal=False)
+        output: str = "".join(blocks.values())
         with tempfile.TemporaryDirectory() as temporary:
             work = Path(temporary)
             (work / "coverage.json").write_text(json.dumps(report))
-            session = SimpleNamespace(args=SimpleNamespace(lane=lane), work=work, tests=tests[1:], record={},
-                                      admitted={"extensions": {"cargo-llvm-cov": Path("/selected/cov")}})
+            session = coverage_session(lane, roles, work)
+            all_tests: list[str] = session.tests
+            session.tests = tests[1:]
             with patch.object(session, "run", create=True) as run:
                 with self.assertRaisesRegex(M.Incomplete, "omits a broker clock control"):
                     M.execute(session)
                 run.assert_not_called()
                 session.tests = all_tests
-                run.return_value = {"output": execution(tests)}
+                run.return_value = {"output": output.replace("unrelated_ordinary_test", "other_test")}
                 with self.assertRaises(M.Incomplete):
                     M.execute(session)
-                run.return_value = {"output": execution(all_tests)}
+                run.return_value = {"output": output}
                 M.execute(session)
                 self.assertEqual(session.record["coverage_tests"], sorted(all_tests))
                 self.assertEqual(set(session.record["coverage"]), {change, continuity})
@@ -2103,16 +2143,14 @@ class JournalMetricControls(unittest.TestCase):
                                                 | set(M.CLOCK_ASSERTIONS[M.CONTINUITY_DIRECT])))
         # cargo-llvm-cov's dedicated target tree must retain exact library role
         # and hash pairing. This is a receiving control, not an analyzer run.
-        launch: str = journal_launch().replace("/work/target/", "/work/target/llvm-cov-target/")
-        body: str = launch + journal_execution(required)
-        expected: list[str] = self.names(required)
+        roles, blocks = coverage_observation(required)
+        body: str = "".join(blocks.values())
+        expected: list[str] = sorted(name for group in roles.values() for name in group)
         report: dict = {"data": [{"files": [
             {"filename": "/work/source/tools/windows-service-fixture/src/" + name + ".rs",
              "summary": {"lines": {"count": 100, "covered": 90}}}
             for name in ("broker_clock_change", "broker_clock_continuity")]}]}
-        session: SimpleNamespace = SimpleNamespace(
-            args=SimpleNamespace(lane="broker-clock-coverage"), work=Path("/fixture-component"),
-            tests=expected, record={}, admitted={"extensions": {"cargo-llvm-cov": Path("/selected/cov")}})
+        session: SimpleNamespace = coverage_session("broker-clock-coverage", roles)
         with patch.object(session, "run", create=True, return_value={"output": body}) as run, \
                 patch.object(M.C, "read_analysis_json", return_value=report) as read:
             M.execute(session)
@@ -2121,7 +2159,8 @@ class JournalMetricControls(unittest.TestCase):
             self.assertEqual(run.call_args.args[1][-2:], ["--", "--test-threads=1"])
             read.assert_called_once_with(session.work / "coverage.json")
         session.record = {}
-        with patch.object(session, "run", create=True, return_value={"output": body[:-100]}), \
+        blocks["src/lib.rs"] = blocks["src/lib.rs"][:-100]
+        with patch.object(session, "run", create=True, return_value={"output": "".join(blocks.values())}), \
                 patch.object(M.C, "read_analysis_json", return_value=report) as read:
             with self.assertRaises(M.Incomplete):
                 M.execute(session)
@@ -2359,12 +2398,12 @@ class JournalOwnerMetricControls(unittest.TestCase):
             M.metric_coverage(self.coverage_report(), "journal-storage-coverage")
 
     def test_journal_coverage_dispatch_requires_its_roster_and_complete_runtime(self) -> None:
-        tests: list[str] = self.ordinary_tests()
-        extras: tuple[str, ...] = tuple(name for name in tests if "::tests::process::" not in name)
-        output: str = journal_launch().replace("/work/target/", "/work/target/llvm-cov-target/") + journal_execution(extras)
-        session: SimpleNamespace = SimpleNamespace(
-            args=SimpleNamespace(lane="journal-coverage"), work=Path("/fixture-component"),
-            tests=tests[1:], record={}, admitted={"extensions": {"cargo-llvm-cov": Path("/selected/cov")}})
+        extras: tuple[str, ...] = tuple(name for name in self.ordinary_tests() if "::tests::process::" not in name)
+        roles, blocks = coverage_observation(extras)
+        output: str = "".join(blocks.values())
+        session: SimpleNamespace = coverage_session("journal-coverage", roles)
+        tests: list[str] = session.tests
+        session.tests = self.ordinary_tests()[1:]
         run: MagicMock
         with patch.object(session, "run", create=True, return_value={"output": output}) as run, \
                 patch.object(M.C, "read_analysis_json", return_value=self.coverage_report()):
@@ -2378,7 +2417,8 @@ class JournalOwnerMetricControls(unittest.TestCase):
             self.assertEqual(run.call_args.args[1][-2:], ["--", "--test-threads=1"])
         session.record = {}
         read: MagicMock
-        with patch.object(session, "run", create=True, return_value={"output": output[:-100]}), \
+        blocks["src/lib.rs"] = blocks["src/lib.rs"][:-100]
+        with patch.object(session, "run", create=True, return_value={"output": "".join(blocks.values())}), \
                 patch.object(M.C, "read_analysis_json", return_value=self.coverage_report()) as read:
             with self.assertRaises(M.Incomplete):
                 M.execute(session)
@@ -2394,6 +2434,98 @@ class JournalOwnerMetricControls(unittest.TestCase):
                                              "journal_storage": "src/clock_journal_fixture/storage.rs"}), [codec, storage])
         with self.assertRaises(M.Incomplete):
             M.metric_native_gaps({"journal_storage": "crates/windows-platform/src/clock_journal.rs"})
+
+
+class CoverageRoleControls(unittest.TestCase):
+    """Challenge coverage before the score is read, preserving the combined test identities."""
+
+    def test_coverage_requires_the_admitted_source_partitions_before_dispatch(self) -> None:
+        roles, blocks = coverage_observation(tuple(M.WRITER_ASSERTIONS))
+        receipt: dict = JournalMetricControls.receipt("fixture-test")
+        # Ordinary and instrumented builds have different target trees and tags.
+        receipt["commands"][0]["output"] = "".join(blocks.values()).replace(
+            "/llvm-cov-target/", "/").replace("0" * 15, "a" * 15)
+        source: M.TestRoster = M._ordinary_fixture_roster(
+            receipt, receipt["graph_binding"], receipt["source_sha256"],
+            receipt["received_graph_path"], receipt["received_graph_sha256"])
+        self.assertEqual(source.by_role, roles)
+        self.assertEqual(source.journal_library, roles["src/lib.rs"])
+        self.assertEqual(source.names, sorted(name for group in roles.values() for name in group))
+        for case in ("absent", "missing empty role", "writer outside library"):
+            session: SimpleNamespace = coverage_session("coverage", source.by_role.copy())
+            session.run = MagicMock()
+            if case == "absent":
+                del session.tests_by_role
+            elif case == "missing empty role":
+                del session.tests_by_role["src/bin/broker.rs"]
+            else:
+                writer: str = next(iter(M.WRITER_ASSERTIONS))
+                session.tests_by_role["src/lib.rs"] = tuple(name for name in roles["src/lib.rs"] if name != writer)
+                session.tests_by_role["tests/entrypoints.rs"] += (writer,)
+            with self.subTest(case=case), self.assertRaisesRegex(M.Incomplete, "ordinary source roles|writer control"):
+                M.execute(session)
+            session.run.assert_not_called()
+            self.assertEqual(session.record, {})
+
+    def test_coverage_refuses_lost_or_reassigned_executable_results(self) -> None:
+        extras: set[str] = set(M.WRITER_ASSERTIONS)
+        for group in (*M.CLOCK_ASSERTIONS.values(), *M.JOURNAL_ASSERTIONS.values()):
+            extras.update(group)
+        extras.difference_update(JournalMetricControls.names(()))
+        roles, blocks = coverage_observation(tuple(sorted(extras)))
+        names: list[str] = sorted(name for group in roles.values() for name in group)
+        healthy: str = "".join(blocks.values()) + "\n    Finished report saved to /work/coverage.json\n"
+        engine: str = blocks["src/bin/engine.rs"]
+        broker: str = blocks["src/bin/broker.rs"]
+        compiler: str = roles["src/bin/prestart_compiler_owner.rs"][0]
+        entry: str = roles["tests/entrypoints.rs"][0]
+        variants: dict[str, str] = {
+            "omitted engine": healthy.replace(engine, ""),
+            "omitted broker": healthy.replace(broker, ""),
+            "repeated engine": healthy.replace(engine, engine + engine),
+            "other zero-test role": healthy.replace(engine, broker),
+            "relabelled source": healthy.replace("src/bin/engine.rs", "src/bin/foreign.rs"),
+            "wrong binary": healthy.replace("nevrotick_lab_s02_engine-", "nevrotick_lab_s02_broker-"),
+            "wrong profile": healthy.replace(engine, engine.replace("/debug/", "/release/")),
+            "wrong package": healthy.replace(engine, engine.replace("/nevrotick-windows-service-fixture/", "/other/")),
+            "ordinary tree": healthy.replace("/llvm-cov-target/", "/"),
+            "wrong hash": healthy.replace("nevrotick_lab_s02_engine-0", "nevrotick_lab_s02_engine-f"),
+            "unlaunched result": execution(()) + healthy,
+            "missing result": healthy.replace(engine, engine.split("test result:")[0]),
+            "duplicate result": healthy.replace(engine, engine + execution(())),
+            "failed result": healthy.replace(engine, engine.replace("test result: ok.", "test result: FAILED.")),
+            "truncated result": healthy.replace(engine, engine.replace("finished in 0.00s", "")),
+            "contradictory start": healthy.replace(engine, engine.replace("running 0 tests", "running 1 test")),
+            "crossed names": healthy.replace(compiler, "temporary_name").replace(entry, compiler)
+                                    .replace("temporary_name", entry),
+        }
+        for lane in ("coverage", "broker-clock-coverage", "journal-coverage"):
+            report: dict = {"data": [{"files": [
+                {"filename": "/work/source/tools/windows-service-fixture/" + file,
+                 "summary": {"lines": {"count": 100, "covered": 90}}}
+                for file in M.COVERAGE_LANES[lane].values()]}]}
+            for case, output in (("healthy", healthy), *variants.items()):
+                session: SimpleNamespace = coverage_session(lane, roles)
+                session.run = MagicMock(return_value={"output": output})
+                with self.subTest(lane=lane, case=case), \
+                        patch.object(M.C, "read_analysis_json", return_value=report) as read:
+                    if case == "healthy":
+                        M.execute(session)
+                        read.assert_called_once_with(session.work / "coverage.json")
+                        self.assertEqual(session.record["coverage_tests"], names)
+                        self.assertEqual(session.record["coverage_tests_by_role"], roles)
+                        self.assertTrue(session.record["metrics_passed"])
+                    else:
+                        self.assertNotEqual(output, healthy)
+                        self.assertCountEqual((line for line in output.splitlines() if line.startswith("test ")
+                                               and line.endswith(" ... ok")),
+                                              (line for line in healthy.splitlines() if line.startswith("test ")
+                                               and line.endswith(" ... ok")))
+                        with self.assertRaises(M.Incomplete):
+                            M.execute(session)
+                        read.assert_not_called()
+                        self.assertEqual(session.record, {})
+                    session.run.assert_called_once()
 
 
 if __name__ == "__main__":

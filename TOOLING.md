@@ -3184,6 +3184,13 @@ The [caller tests](scripts/tests/test_verify.py) exercise both compiler
 boundaries with controlled tools. Run them with
 `python3 -X dev -Werror -B -m unittest -v scripts.tests.test_verify.WindowsMetadataRecoveryTests`.
 
+For the final Windows linker and library checks, run
+`python3 -X dev -Werror -B -m unittest -v scripts.tests.test_verify.WindowsLibraryAdmissionTests.test_configured_windows_link_refuses_linker_drift_before_export`.
+The [C102 control](tasks/windows11-integration.md#c102-windows-build-tools-between-admission-and-export--16-december-2026)
+uses inert inputs and observes export dispatch after two modeled
+links. Require separate evidence for linked images and their
+actual resources.
+
 The resource compiler uses UTF-8 code page 65001 with preprocessing disabled.
 Each link receives only its own read-only resource. The UI build script
 uses its existing digest input. The Observe release row passes the digest
@@ -3721,6 +3728,28 @@ refusal at that visit without changing either prior observation.
 Reject projection into a two-operation report even when establishment
 failed. These controls confer no live mapping or publication rights.
 
+For [C101](tasks/engine-transport-pilot.md#c101-third-protected-operation-and-original-history--16-december-2026)
+keep the original seven identities. Give the third operation the
+request that matches both the sealed ordinary response and the
+sealed DENY. Use the other ordinary exchange in the middle.
+In `history_worker_keeps_middle_nak`, charge two correlated NAKs
+on the last request, then one on each continuation in a separate
+trial. Check the first mark against the actual adapter captures
+and the transferred result. Both histories must publish three rows.
+In `history_worker_retains_partial_results`, follow the two terminal
+NAKs with DENY. Require ordinal three, two original receipts,
+a disabled policy, the shared endpoint effect and no publication.
+Expect 53 driver credits, 29 attempts and 27 datagrams left.
+The byte balances are 130,484 for ordinary and 130,500 for DENY.
+
+For `history_worker_never_projects_a_pair`, bind compatible modeled
+captures to the outer receipts. Leave the middle one unbound. Verify
+that the outer extents compose, all three decisions retain their
+original readings and the triple yields no pair span. Keep the
+positive touching case in
+`managed_joined_receiving_distinguishes_native_wall_order`.
+Neither these modeled captures nor the NAK marks supply authority.
+
 For [C87](tasks/engine-transport-pilot.md#c87-joint-decision-for-the-original-three-receipts--15-december-2026)
 retain the C86 cases and require the four additional worker identities
 in ordinary and optimized KE discovery and execution. Run with host
@@ -3739,7 +3768,12 @@ monotonic readings remain local to one invocation.
   before submission. Only the middle conditional calculation fits
   the narrow profile. The wide one permits all three. Compare the
   actual protected measurements with the fixed packet fields.
-  These three messages have zero advertised root terms.
+  The original three messages have zero advertised root terms.
+  In the separate C99 control, decode the middle reply's root
+  delay and dispersion as unsigned 16.16 values. The delay has
+  its high bit set and the dispersion is nonzero. Require distinct
+  peer and root distances and compare the published peer value
+  at conversion.
 
 For the isolated age substitution use the member's original read
 in the mapping comparison while retaining the common timing record.
@@ -3772,6 +3806,9 @@ publication before retiring the original power binding.
   source epoch or advances the assumed weighting precision by one
   representable value. Refuse all seven publications. Keep the
   original decisions, delays, ledger and driver work in every case.
+  Also run a second eligible batch against the first batch's occupied
+  destination. Check the refusal and preserve the original allocation
+  witnesses, measurements, timestamps and remaining lifetimes.
 
 For the [C91 observations](tasks/engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 and [C94 precision retry](tasks/engine-transport-pilot.md#c94-precision-and-reweighting-at-a-prepared-retry--15-december-2026),
@@ -3793,6 +3830,11 @@ for that profile. Keep the earlier observations and their original
    the C90 closing decisions. Use one test thread and fresh private
    /work. Refuse an already instrumented worker. Each trace row
    travels with the calculation through the closing decision.
+   For a separately planned delayed trial select
+   `instrument_delayed_middle` in place of `instrument` before
+   dispatch. In Healthy and AgeLimit it keeps the middle write
+   ready and schedules read readiness four milliseconds after
+   script setup. Preserve any earlier unpaced result separately.
 2. Require every selected case to pass before reading
    `/work/series.observations` (AgeLimit with Equal) and
    `/work/receive.observations` (Healthy with ReceiveLimit). Each
@@ -3802,6 +3844,13 @@ for that profile. Keep the earlier observations and their original
    published phase and peer distance. Six little-endian u64
    nanosecond coordinates follow them in order of publication,
    job end, mapping end and the three inclusive cutoffs.
+   In the delayed trial, first apply `check_delayed_middle` to each
+   file with the same bytes, digest and acceptance flag as below.
+   Require the middle send-to-receive span to exceed both adjacent
+   spans by at least one millisecond and its peer distance to be
+   strictly smallest. Use the measured observations even when the
+   schedule fails to give that separation. Record incomplete and
+   stop on missing separation or weight contrast.
    Pass the bytes and retained digest to `expected` with
    `acceptance=True` and `acceptance=False` respectively.
    It checks the original limits, then computes seven rational
@@ -3835,6 +3884,18 @@ for that profile. Keep the earlier observations and their original
    Require a fresh fit on retry. All five fit enclosures and both
    projected enclosures must contain the corresponding new brackets
    and exclude the original brackets, including after duplicate refusal.
+   At the [C99 handoff](tasks/engine-transport-pilot.md#c99-original-clock-evidence-at-the-guarded-receiver--15-december-2026),
+   compare each signed phase directly with bytes 112 through 127
+   of its original record. Check the decoded row, pending inputs,
+   both history views, refused and retried states and newest
+   projection anchor. Keep these comparisons redacted. In a
+   disposable copy, add 1,000,000,000 numerator units after
+   decoding every row, one Q33 tick. Require all four replay
+   cases to fail on absolute phase and all three neighbors to pass.
+   After a late commit, require restart refusal at contributor
+   two’s inclusive cutoff and success one nanosecond later.
+   A one-nanosecond extension of that stored cutoff on refusal
+   must fail the inclusive_and_expired case alone.
    For the C94 directed trial give only `derive_divisors` the old
    1/2048 second precision on the new trial in a disposable copy.
    Leave declared and stored precision intact. Require a missed
@@ -3845,6 +3906,7 @@ for that profile. Keep the earlier observations and their original
    mapping, continuous withdrawal or production history authority.
 
 For the [C84 quorum comparison](tasks/s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
+with the [C100 controls](tasks/s1.3-source-selection-readiness.md#c100-fresh-surviving-peer-and-unequal-phase-weights--16-december-2026),
 copy [quorum_cycle.rs](tools/chrony-comparison/quorum_cycle.rs)
 into the isolated time-core tests directory. Append the following
 declaration to that copy of automatic_correction.rs.
@@ -3856,15 +3918,22 @@ declaration to that copy of automatic_correction.rs.
 mod quorum_cycle;
 ```
 
-Select all three cases under `automatic_correction::quorum_cycle`
+Select the original three cases under `automatic_correction::quorum_cycle`,
+both `fresh_survivor_cannot_lower_saved_quorum` and
+`unequal_distances_drive_physical_intent_and_residual` in that module
 and the two existing cases in `automatic_correction` named
 `no_effect_retry_preserves_selected_reference_window_and_original_deadlines`
 and `known_residual_uses_remaining_intent_and_original_reference_deadlines`.
 Use the portable default time-core integration target, ordinary and
 release profiles, one test thread and the frozen dependencies.
 Compare discovered and executed identities and the filtered remainder.
-The prescribed fault and exact predictions are in C84. Preserve the
-unmodified public controller and original test roster in the product.
+Keep C84's original loss fault with its source. For C100, run the
+two specified substitutions individually in disposable copies.
+Require only the fresh-survivor case to fail on a reduced saved
+minimum and only the unequal-distance case to fail on substituted
+phase deviations. Check each actual branch and all six neighbors.
+Preserve the unmodified public controller and original test roster
+in the product.
 
 For the offline [C79 comparison](tasks/engine-transport-pilot.md#c79-controlled-protected-measurements-at-the-history-boundary--15-december-2026),
 use only private Linux test copies. Include

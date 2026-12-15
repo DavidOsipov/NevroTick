@@ -486,50 +486,95 @@ def source_command_custody(row, argv, receipt, binding):
                 "Journal source receipt lacks the fixed serial captured environment.")
 
 
-def source_test_roster(output, argv):
-    """Read selected package/profile launches and each ordinary executable result."""
-    def require_launch_before_results(launch):
-        require(not any(line.startswith("test ") for line in output[:launch.start()].splitlines()),
-                "Source test results precede their launch.")
+class TestRoster(NamedTuple):
+    """Ordinary completions and their source roles, including empty programs."""
 
-    if "--doc" in argv:
-        package = LIBRARY if "--manifest-path" in argv else "windows_platform"
+    names: list[str]
+    by_role: dict[str, tuple[str, ...]]
+    journal_library: tuple[str, ...] | None
+
+
+def _coverage_result(block: str, count: int, *, last: bool) -> None:
+    """Require one complete nonjournal libtest run under its coverage launch."""
+    lines: list[str] = [line for line in block.splitlines()[1:] if line]
+    if last and lines and lines[-1] == "    Finished report saved to /work/coverage.json":
+        lines.pop()
+    require(len(lines) == count + 2 and lines[0] == f"running {count} test{'s' if count != 1 else ''}"
+            and re.fullmatch(r"test result: ok\. " + str(count)
+                             + r" passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; "
+                             r"finished in [0-9]{1,7}(?:\.[0-9]{1,9})?s", lines[-1]),
+            "Coverage executable has inconsistent discovery or completion.")
+
+
+def _test_roster(output: str, *, fixture: bool,
+                 profile: Literal["debug", "release", "doc", "llvm-cov-target/debug"]) -> TestRoster:
+    """Admit each launch and its own completions before merging any names.
+
+    Cargo's build directory and executable tag must agree within a launch.
+    Instrumentation changes the tag, so compare logical roles across builds.
+    """
+    require(type(output) is str and len(output) <= J.MAX_TEXT_BYTES and output.count("\n") < J.MAX_LINES,
+            "Test output exceeds the receipt limit or has an invalid representation.")
+    if profile == "doc":
+        package = LIBRARY if fixture else "windows_platform"
         launches = list(re.finditer(r"^   Doc-tests (\S+)$", output, re.M))
         require(len(launches) == 1 and launches[0][1] == package,
                 "Source doctest output differs from the selected package.")
-        require_launch_before_results(launches[0])
-        return executed_tests(output, allow_empty=package == LIBRARY)
-    profile = "release" if "--release" in argv else "debug"
-    fixture = "--manifest-path" in argv
+        require(not any(line.startswith("test ") for line in output[:launches[0].start()].splitlines()),
+                "Source test results precede their launch.")
+        return TestRoster(executed_tests(output, allow_empty=fixture), {}, None)
+    coverage: bool = profile == "llvm-cov-target/debug"
     package = PACKAGE if fixture else "windows-platform"
-    runs = list(re.finditer(r"^     Running (.+)$", output, re.M))
-    roles = []
+    binaries: dict[str, str] = {path: name.replace("-", "_") for name, (_, path) in FIXTURE_TARGETS.items()}
+    runs: list[re.Match[str]] = list(re.finditer(r"^[ \t]*Running\b.*$", output, re.M))
+    roles: list[str] = []
     for run in runs:
         match = re.fullmatch(
-            r"(unittests src/|tests/)([a-z0-9_/]+)\.rs \(/work/target/" + profile + r"/build/"
-            + package + r"/([0-9a-f]{16})/out/([a-z0-9_]+)-\3\)", run[1])
-        require(match is not None, "Source test launch differs from the selected package or profile.")
+            r"     Running (unittests src/|tests/)([a-z0-9_/]+)\.rs \(/work/target/" + re.escape(profile)
+            + r"/build/" + package + r"/([0-9a-f]{16})/out/([a-z0-9_]+)-\3\)", run[0])
+        require(match is not None, "Test launch differs from the selected package or profile.")
         category, source, _, executable = match.groups()
         path = ("src/" if category.startswith("unittests") else category) + source + ".rs"
-        name = package.replace("-", "_") if path == "src/lib.rs" else source.rsplit("/", 1)[-1]
-        if fixture and source in ("bin/broker", "bin/engine"):
-            name = "nevrotick_lab_s02_" + name
-        require(executable == name, "Source test launch names a different target executable.")
+        name: str | None = binaries.get(path) if fixture else (
+            "windows_platform" if path == "src/lib.rs" else source.rsplit("/", 1)[-1])
+        require(executable == name, "Test launch names a different target executable.")
         roles.append(path)
     require(roles and roles[0] == "src/lib.rs" and len(roles) == len(set(roles))
-            and (not fixture or set(roles) == {source for _, source in FIXTURE_TARGETS.values()}),
-            "Source test output lacks the selected executable roles.")
-    require_launch_before_results(runs[0])
-    for current, end in zip(runs, [run.start() for run in runs[1:]] + [len(output)], strict=True):
+            and (not fixture or set(roles) == set(binaries)),
+            "Test output lacks the selected executable roles.")
+    require(not any(line.startswith(("test ", "running ", "   Doc-tests "))
+                    for line in output[:runs[0].start()].splitlines()),
+            "Test results precede their launch.")
+    by_role: dict[str, tuple[str, ...]] = {}
+    journal_library: tuple[str, ...] | None = None
+    for path, current, end in zip(roles, runs, [run.start() for run in runs[1:]] + [len(output)], strict=True):
         block: str = output[current.start():end]
-        require(_journal_marker(block) or sum(line.startswith("test result:") for line in block.splitlines()) == 1,
-                "Source test executable lacks its own result.")
-        executed_tests(block, allow_empty=True)
-    return executed_tests(output)
+        by_role[path] = tuple(executed_tests(block, allow_empty=True))
+        if _journal_marker(block):
+            journal_library = by_role[path]
+        elif coverage:
+            _coverage_result(block, len(by_role[path]), last=end == len(output))
+        else:
+            require(sum(line.startswith("test result:") for line in block.splitlines()) == 1,
+                    "Source test executable lacks its own result.")
+    merged: list[str] = [name for group in by_role.values() for name in group]
+    return TestRoster(executed_tests(output, merged), by_role, journal_library)
 
 
-def ordinary_fixture_tests(receipt, binding, source, graph_path, graph_digest):
-    """Receive one ordinary fixture roster from a complete current source lane."""
+def _source_roster(output: str, argv: list[str]) -> TestRoster:
+    """Select the original source command's package and profile, without coverage aliases."""
+    return _test_roster(output, fixture="--manifest-path" in argv,
+                        profile="doc" if "--doc" in argv else "release" if "--release" in argv else "debug")
+
+
+def source_test_roster(output: str, argv: list[str]) -> list[str]:
+    """Keep the cross-link reader's merged-name interface after role admission."""
+    return _source_roster(output, argv).names
+
+
+def _ordinary_fixture_roster(receipt: dict[str, object], binding: dict[str, object], source: dict[str, str],
+                            graph_path: str, graph_digest: str) -> TestRoster:
+    """Receive the original ordinary roles from a complete current source lane."""
     require_source_receipt(receipt, binding, source)
     lane = receipt.get("lane")
     require(lane in ("fixture-test", "privilege-checkpoint")
@@ -541,11 +586,11 @@ def ordinary_fixture_tests(receipt, binding, source, graph_path, graph_digest):
     ordinary, = Q.lane_commands("fixture-test", cargo)
     require(type(receipt.get("commands")) is list and len(receipt["commands"]) == len(expected),
             "Ordinary fixture test receipt has incomplete commands.")
-    rosters = {}
+    rosters: dict[tuple[str, ...], TestRoster] = {}
     for row, command in zip(receipt["commands"], expected, strict=True):
         source_command_custody(row, command, receipt, binding)
         if command[1] == "test":
-            rosters[tuple(command)] = source_test_roster(row["output"], command)
+            rosters[tuple(command)] = _source_roster(row["output"], command)
     if lane == "privilege-checkpoint":
         for package in ("platform", "fixture"):
             debug, = Q.lane_commands(package + "-test", cargo)
@@ -553,6 +598,11 @@ def ordinary_fixture_tests(receipt, binding, source, graph_path, graph_digest):
             require(rosters[tuple(debug)] == rosters[tuple(optimized)],
                     "Source debug and optimized ordinary test rosters differ.")
     return rosters[tuple(ordinary)]
+
+
+def ordinary_fixture_tests(receipt, binding, source, graph_path, graph_digest) -> list[str]:
+    """Project the merged roster only after complete source admission."""
+    return _ordinary_fixture_roster(receipt, binding, source, graph_path, graph_digest).names
 
 
 def ordinary_fixture_library_tests(receipt: dict[str, object], binding: dict[str, object], source: dict[str, str],
@@ -564,26 +614,7 @@ def ordinary_fixture_library_tests(receipt: dict[str, object], binding: dict[str
     partition by test-name prefixes. No project command or filesystem read runs.
     None denotes an admitted older receipt without the journal process family.
     """
-    merged: list[str] = ordinary_fixture_tests(receipt, binding, source, graph_path, graph_digest)
-    ordinary: list[str]
-    ordinary, = Q.lane_commands("fixture-test", "/toolchain/bin/cargo")
-    rows: list[dict[str, object]] = [row for row in receipt["commands"] if row["argv"] == ordinary]
-    require(len(rows) == 1, "Source receipt lacks its unique ordinary fixture command.")
-    output: str = rows[0]["output"]
-    launches: list[re.Match[str]] = list(re.finditer(r"^     Running .+$", output, re.M))
-    require(bool(launches) and _journal_library_launch(launches[0][0]),
-            "Source library partition lacks its admitted first executable.")
-    end: int = launches[1].start() if len(launches) > 1 else len(output)
-    body: str = output[launches[0].end():end]
-    if not _journal_marker(body):
-        return None
-    try:
-        observation: J.CompleteJournalRun = J.parse_journal_library(body)
-    except J.ReceiptError as error:
-        raise Incomplete("Admitted source library partition is inconsistent.") from error
-    require(set(observation.ordinary_names) <= set(merged),
-            "Source library partition disagrees with its package roster.")
-    return observation.ordinary_names
+    return _ordinary_fixture_roster(receipt, binding, source, graph_path, graph_digest).journal_library
 
 
 def metric_coverage(report, lane: str = "coverage"):
@@ -1682,10 +1713,11 @@ class Session:
         Q.receive_graph(graph, self.binding, self.policy, "/toolchain/bin/cargo")
         graph_path = str(args.graph_receipt)
         test_receipt: dict = self.receipt(args.test_receipt)
-        self.tests: list[str] = ordinary_fixture_tests(test_receipt, self.binding, self.identity,
-                                                      graph_path, self.receipts[graph_path])
-        self.journal_library_tests: tuple[str, ...] | None = ordinary_fixture_library_tests(
+        roster: TestRoster = _ordinary_fixture_roster(
             test_receipt, self.binding, self.identity, graph_path, self.receipts[graph_path])
+        self.tests: list[str] = roster.names
+        self.tests_by_role: dict[str, tuple[str, ...]] = roster.by_role
+        self.journal_library_tests: tuple[str, ...] | None = roster.journal_library
         record["ordinary_tests"] = self.tests
         record["journal_library_tests"] = self.journal_library_tests
         self.check()
@@ -1759,20 +1791,29 @@ def execute(session):
         execute_direct(session, owner)
         return
     if args.lane in COVERAGE_LANES:
+        expected: dict[str, tuple[str, ...]] | None = getattr(session, "tests_by_role", None)
+        require(type(expected) is dict and set(expected) == {path for _, path in FIXTURE_TARGETS.values()}
+                and all(type(group) is tuple for group in expected.values()),
+                "Coverage requires the ordinary source roles.")
+        library: set[str] = set(session.tests).intersection(expected["src/lib.rs"])
         if args.lane == "coverage":
-            require(WRITER_ASSERTIONS.keys() <= set(session.tests), "Admitted test roster omits a writer control.")
+            require(WRITER_ASSERTIONS.keys() <= library, "Admitted test roster omits a writer control.")
         elif args.lane == "broker-clock-coverage":
-            require(all(assertions.keys() <= set(session.tests) for assertions in CLOCK_ASSERTIONS.values()),
+            require(all(assertions.keys() <= library for assertions in CLOCK_ASSERTIONS.values()),
                     "Admitted test roster omits a broker clock control.")
         else:
             require(args.lane == "journal-coverage"
-                    and all(assertions.keys() <= set(session.tests) for assertions in JOURNAL_ASSERTIONS.values()),
+                    and all(assertions.keys() <= library for assertions in JOURNAL_ASSERTIONS.values()),
                     "Admitted test roster omits a journal control.")
         command = [str(session.admitted["extensions"]["cargo-llvm-cov"]), "llvm-cov", "--package", PACKAGE,
                    "--frozen", "--offline", "--jobs", "1", "--lib", "--tests", "--json",
                    "--output-path", "/work/coverage.json", "--failure-mode", "any", "--", "--test-threads=1"]
         result = session.run("coverage", command, LIMITS["coverage_wall_seconds"])
-        record["coverage_tests"] = executed_tests(result["output"], session.tests)
+        observed: TestRoster = _test_roster(result["output"], fixture=True, profile="llvm-cov-target/debug")
+        require(observed.names == session.tests and observed.by_role == expected,
+                "Coverage execution disagrees with the admitted ordinary tests or their executable roles.")
+        record["coverage_tests"] = observed.names
+        record["coverage_tests_by_role"] = observed.by_role
         record["coverage"] = metric_coverage(C.read_analysis_json(session.work / "coverage.json"), args.lane)
         record["metrics_passed"] = True
         return

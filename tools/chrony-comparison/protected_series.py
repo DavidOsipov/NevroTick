@@ -62,6 +62,32 @@ mod protected_series;
 """
 
 
+def instrument_delayed_middle(worker: str) -> str:
+    """Delay read readiness for the middle packet in a disposable comparison.
+
+    Keep the write ready and the original send, receive, cutoff and quality
+    observations. Scheduling can still erase the intended weight contrast.
+    Refuse missing, duplicate or previously instrumented sites.
+    """
+    observed: str = instrument(worker)
+    prefix: str
+    marker: str
+    body: str
+    prefix, marker, body = observed.partition("mod history_worker {")
+    site: str = "                        let mut script: Script = Script::new(ScriptSend::Full, reads);"
+    require(body.count(site) == 1, "middle readiness site")
+    delay: str = """
+                        if matches!(self.case, Case::Healthy | Case::AgeLimit) {
+                            use crate::nts_ke_experiment::datagram::tests::ScriptReady;
+                            let due: Instant = Instant::now()
+                                .checked_add(Duration::from_millis(4))
+                                .ok_or(Failure::Deadline)?;
+                            script.ready.push_back(ScriptReady::Ready);
+                            script.ready.push_back(ScriptReady::After(due));
+                        }"""
+    return prefix + marker + body.replace(site, site + delay)
+
+
 @dataclass(frozen=True, slots=True, repr=False)
 class Point:
     """One privately checked row in half nanoseconds and exact phase units."""
@@ -253,3 +279,22 @@ def reweighted(data: bytes, digest: str, *, acceptance: bool) -> bytes:
     fresh: list[Fraction] = divisors(rows, trial)
     require(old[:2] != fresh[:2] and old[2] != fresh[2], "weight contrast")
     return targets(rows, closing, trial)
+
+
+def check_delayed_middle(data: bytes, digest: str, *, acceptance: bool) -> None:
+    """Require observed separation in the delayed trial, regardless of timer intent.
+
+    Check the monotonic spans and the independently validated peer distances.
+    The ordinary reweighting and numerical checks still apply separately.
+    """
+    rows: list[Point]
+    rows, _ = _pinned(data, digest, acceptance=acceptance)
+    spans: list[int] = []
+    index: int
+    for index in range(3):
+        send: int
+        lead: int
+        send, lead = struct.unpack_from("<QQ", data, index * 208 + 16)
+        spans.append(lead - send)
+    require(spans[1] >= max(spans[0], spans[2]) + 1_000_000, "middle flight")
+    require(rows[1].peer < min(rows[0].peer, rows[2].peer), "middle distance")

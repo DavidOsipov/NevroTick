@@ -978,10 +978,11 @@ The selected child-test runner must impose a finite deadline and disable core
 dumps. GNU child outcomes establish no Windows ABI or native execution result.
 
 The approved tool-only negative cleanup rule is narrower than normal time use.
-If a monotonic observation reverses, the fixture retains the last actually trusted
-observation solely for failed-stop bookkeeping, exits its control loop and
-completes that actual permit. It performs no further clock read, ordinary work,
-wait or budget renewal. The historical observation does not assert current time,
+If a monotonic observation reverses, the fixture retains the last trusted
+observation solely for failed-stop bookkeeping. It ends ordinary work, clock
+reads and deadline calculations. It still owns outstanding permits through
+physical retirement. Only the bounded relative cleanup waits described below
+remain available. The historical observation does not assert current time,
 restored clock validity or timely cleanup. `ClockReversed` remains the result
 when it is the first failure; an earlier original cause retains priority.
 Terminal status must be Failed in either case. This inert fixture exception is
@@ -1019,24 +1020,30 @@ guarantee: spurious/early wakes remain possible. Unmarked Pending stays event
 driven after expiry. On sticky clock reversal the host discards its phase deadline
 and performs no further Clock reads or fallback deadline arithmetic. Shared
 `ServiceLifecycle` failed-stop bookkeeping still consumes the historical last
-trusted observation; it supplies no trusted host allowance. Only this marked
-real-thread tail may request the fixed relative cleanup wait with unusable time.
-The default inert worker still completes without that wait. Neither path provides
-native recovery, termination or performance qualification.
+trusted observation; it supplies no trusted host allowance. The marked join tail and
+an outstanding native drain may each request a 20 ms relative cleanup wait
+after reversal. The drain observes the original operation until retirement.
+Neither path renews a budget or establishes timely cleanup. The default
+inert Engine worker completes without these waits.
 
-The native executable defaults create or change no service, account, token, privilege, protected
-file, policy, Windows clock, network connection, DNS request, IPC endpoint or
-persistent state. It has no installer, shell command execution, wrapper, automatic
-restart, elevation or additional runtime.
+The native Broker acquires one local laboratory named-pipe reservation. This
+default reservation is unarmed for request reads and replies. The private
+status exchange is test-only. The default executables do not install or
+replace a service, change accounts, tokens, privileges, protected files,
+policy or the Windows clock, or initiate network, DNS or persistent writes.
+They have no installer, shell command execution, wrapper, automatic restart,
+elevation or additional runtime.
 
-The exact external Windows edge is existing `windows-sys` 0.61.2, defaults off,
-with `Win32_Foundation`, `Win32_Security`, `Win32_System_Services` and
-`Win32_System_Threading`. The other direct edge is the existing path-owned
-`windows-platform`. The Windows executable graph also admits the existing
-local `windows-platform-native` leaf for the broker's clock reads. The private
-managed loopback composition adds the local Engine as a dev-dependency with
-defaults disabled and exercises owned loopback UDP and one joined thread. The
-Windows ETW and Time binding features remain test-only.
+The [fixture manifest](Cargo.toml) admits `windows-platform` and, on Windows,
+`windows-platform-native` for the Broker clock reads. Its direct Windows
+binding is `windows-sys` 0.61.2 with defaults off and `Win32_Foundation`,
+`Win32_Security`, `Win32_Security_Cryptography`, `Win32_Storage_FileSystem`,
+`Win32_System_IO`, `Win32_System_JobObjects`, `Win32_System_Pipes`,
+`Win32_System_Services` and `Win32_System_Threading`. The Windows test edge
+adds `Win32_Security_Authorization`, `Win32_System_Diagnostics_Etw` and
+`Win32_System_Time`. The private managed loopback composition adds the local
+Engine as a dev-dependency with defaults disabled and exercises owned
+loopback UDP and one joined thread.
 The lock preserves admitted registry identities. The retained
 graph/ordinary-check receipts cover their frozen candidate; changed source or
 features require refreshed admission before dependent checks.

@@ -335,6 +335,15 @@ pub(super) enum ConnectionWait {
     Drain,
 }
 
+/// Relative observation order when a poll reports both service and worker failures.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FailureOrder {
+    /// The worker reports a failure before the trailing service observation.
+    WorkerFirst,
+    /// Mandatory collection follows an already failed service observation.
+    ServiceFirst,
+}
+
 /// A short borrow of the serialized host's time and Stop authorities.
 pub(super) struct RunningConnection<'a, C> {
     /// The same monotonic history used by the service.
@@ -351,6 +360,8 @@ pub(super) struct RunningConnection<'a, C> {
     closed: bool,
     /// Keep the first service failure for the lifecycle owner.
     failure: Option<FixtureError>,
+    /// Preserve the order if the worker and service both fail.
+    failure_order: FailureOrder,
     /// The one original read's identity outcome, scoped to this Running poll.
     #[cfg(all(windows, test))]
     status_read: Option<Result<AttributedStatusRead, IdentifiedReadError>>,
@@ -467,6 +478,15 @@ impl<C: Clock> RunningConnection<'_, C> {
     #[must_use = "submit the first read only while the original connection is open"]
     pub(super) fn first_read_is_current(&mut self) -> bool {
         matches!(self.edge(), ConnectionEdge::Open(_))
+    }
+
+    /// An inline read still owes collection after service admission closes.
+    /// Preserve the order here, before the worker can report a collection error.
+    /// Stop and local connection expiry alone have no primary failure.
+    pub(super) fn begin_read_collection(&mut self) {
+        if self.failure.is_some() {
+            self.failure_order = FailureOrder::ServiceFirst;
+        }
     }
 
     /// Revoke the attached broker revision before reporting a terminal decision.
@@ -1294,6 +1314,7 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
             cutoff: &mut self.connection_cutoff,
             closed: false,
             failure: None,
+            failure_order: FailureOrder::WorkerFirst,
             #[cfg(all(windows, test))]
             status_read: None,
             #[cfg(all(windows, test))]
@@ -1307,13 +1328,17 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
         let RunningConnection {
             closed,
             failure,
+            failure_order,
             #[cfg(all(windows, test))]
             status_capture_observed,
             #[cfg(all(windows, test))]
             reply_written,
             ..
         } = connection;
-        if let Err(error) = wait {
+        // Submission or collection can fail before its trailing service check.
+        if failure_order == FailureOrder::WorkerFirst
+            && let Err(error) = wait
+        {
             self.worker_failed(error);
         }
         self.admission_closed |= closed;
@@ -1328,6 +1353,11 @@ impl<R: StatusReporter<Error = NativeError>, P: Worker, W: EventWriter> ServiceI
             }
             self.overdue |= error == FixtureError::RunLimitElapsed;
             self.fail(error);
+        }
+        if failure_order == FailureOrder::ServiceFirst
+            && let Err(error) = wait
+        {
+            self.worker_failed(error);
         }
         if self.admission_closed {
             return ConnectionWait::Service;

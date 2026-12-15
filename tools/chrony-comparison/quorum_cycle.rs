@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! CHR-D08. Three stable fixture labels, saved minimum three and two signs of phase.
+//! CHR-D08. Three stable fixture labels, saved minima of two and three, and both phase signs.
 //! Insert only as an offline child of the automatic_correction integration tests.
 //! This exercises numerical agreement and simulated feedback. The carried peers
 //! retain their original observations and convey no production freshness or authority.
@@ -13,8 +13,9 @@ use std::{io, num::NonZeroU64};
 use time_core::{
     FixtureAdaptiveChartView, FixtureAdaptiveHistory, FixtureAffineChart, FixtureAutomaticError,
     FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection, FixtureAutomaticStatus,
-    FixtureChartBatch, FixtureChartCombinationError, FixtureChartFrames, FixtureChartInterval,
-    FixtureChartOutcome, FixtureChartPrincipalError, FixtureChartProjection, FixtureChartSelection,
+    FixtureChartBatch, FixtureChartCombinationError, FixtureChartCombinationOutcome,
+    FixtureChartCombinedEstimate, FixtureChartFrames, FixtureChartInterval, FixtureChartOutcome,
+    FixtureChartPrincipalError, FixtureChartProjection, FixtureChartSelection,
     FixtureCombinationParameters, FixtureCombinationState, FixtureContext,
     FixtureControllerClockMap, FixtureControllerClockMapInput, FixtureMinimum, FixtureObservation,
     FixtureOutcomeKind, FixturePhaseBaseline, FixturePhaseError, FixturePhaseNow,
@@ -99,6 +100,7 @@ fn enclosure<'chart>(
     source: &Source,
     mapping: &'chart FixtureAffineChart,
     time: u64,
+    half_delay: f64,
 ) -> TestResult<FixtureChartInterval<'chart>> {
     let view: FixtureAdaptiveChartView<'_, '_> = product_ok(
         source
@@ -120,7 +122,7 @@ fn enclosure<'chart>(
         index,
         reference,
         at(time, time)?.monotonic(),
-        product_ok(FixtureProjectionTerms::new(1.0 / 512.0, 0.0, 0.0))?,
+        product_ok(FixtureProjectionTerms::new(half_delay, 0.0, 0.0))?,
         1.0 / 1024.0,
     ))?;
     product_ok(enclose_fixture_chart_projection(&projection))
@@ -136,9 +138,9 @@ fn rows<'chart>(
 ) -> TestResult<[FixtureChartInterval<'chart>; 3]> {
     let [a, b, c]: &[Source; 3] = sources;
     Ok([
-        enclosure(a, mapping, time)?,
-        enclosure(b, mapping, time)?,
-        enclosure(c, mapping, time)?,
+        enclosure(a, mapping, time, 1.0 / 512.0)?,
+        enclosure(b, mapping, time, 1.0 / 512.0)?,
+        enclosure(c, mapping, time, 1.0 / 512.0)?,
     ])
 }
 
@@ -156,7 +158,10 @@ fn metadata() -> TestResult<[FixturePrincipalStratum; 3]> {
 /// Seed once from the actual original projections, preserving the saved minimum.
 /// # Errors
 /// Reject invalid original charts, projections, fixed roster or numerical parameters.
-fn producer(entries: &[FixtureChartInterval<'_>; 3]) -> TestResult<FixtureCombinationState> {
+fn producer(
+    entries: &[FixtureChartInterval<'_>; 3],
+    minimum: usize,
+) -> TestResult<FixtureCombinationState> {
     let [a, b, c]: &[FixtureChartInterval<'_>; 3] = entries;
     let original: [FixtureProjectedInterval; 3] = [
         product_ok(enclose_fixture_projection(
@@ -179,7 +184,7 @@ fn producer(entries: &[FixtureChartInterval<'_>; 3]) -> TestResult<FixtureCombin
         &[label(11)?, label(12)?, label(13)?],
         product_ok(FixturePrincipalParameters::new(1.0 / 1024.0, 0.0))?,
         product_ok(FixtureCombinationParameters::new(4.0, 0.0))?,
-        product_ok(FixtureMinimum::new(3))?,
+        product_ok(FixtureMinimum::new(minimum))?,
         &batch,
         &metadata()?,
     ))
@@ -251,6 +256,7 @@ fn historical(
     owner: &FixturePhasePlanOwner<'_, '_>,
     round: u64,
     time: u64,
+    principal: u64,
     phase: f64,
 ) -> TestResult<FixtureAutomaticStatus> {
     let first: &FixturePhaseProvenance = owner
@@ -258,7 +264,7 @@ fn historical(
         .ok_or_else(|| io::Error::other("missing provenance"))?;
     let reading: MonotonicNs = at(time, time)?.monotonic();
     assert_eq!(first.emitted_round(), label(round)?);
-    assert_eq!(first.source_context().source_id(), label(11)?);
+    assert_eq!(first.source_context().source_id(), label(principal)?);
     assert_eq!(first.anchor_observed_at(), reading);
     assert_eq!(first.latest_observed_at(), reading);
     assert_eq!(first.fit_reference(), reading);
@@ -314,7 +320,7 @@ fn issue(
         round,
         FixtureAutomaticSelection::Phase,
     )?;
-    let status: FixtureAutomaticStatus = historical(owner, round, time, phase)?;
+    let status: FixtureAutomaticStatus = historical(owner, round, time, 11, phase)?;
     assert_eq!(status.selection(), FixtureAutomaticSelection::Phase);
     assert_eq!(owner.cursor().next_ordinal(), Some(label(round)?));
     let issued: Request = request(owner, map, now, false, phase)?;
@@ -394,6 +400,16 @@ fn unavailable<'chart>(
     let now: FixturePhaseNow = at(time, time)?;
     let outcome: FixtureAutomaticReferenceAdmission =
         product_ok(owner.receive_automatic_reference(batch, strata, now, map))?;
+    if let FixtureAutomaticReferenceAdmission::Accepted {
+        emitted_round,
+        selection,
+    } = &outcome
+    {
+        return Err(io::Error::other(format!(
+            "lost quorum admitted round {emitted_round} as {selection:?}"
+        ))
+        .into());
+    }
     assert!(matches!(
         outcome,
         FixtureAutomaticReferenceAdmission::AdmittedNoPlan {
@@ -410,7 +426,7 @@ fn unavailable<'chart>(
     assert_eq!(owner.active_deadline(), None);
     assert_eq!(owner.monotonic_deadline(), None);
     assert_eq!(
-        historical(owner, 1, 2, phase)?.selection(),
+        historical(owner, 1, 2, 11, phase)?.selection(),
         FixtureAutomaticSelection::Unavailable
     );
     assert!(matches!(
@@ -471,6 +487,40 @@ fn retry(
     Ok(())
 }
 
+/// Settle the simulated rate over the reported interval before resuming.
+/// # Errors
+/// Reject a foreign cursor, invalid span, chart replacement or failed retirement.
+fn cancelled<'producer>(
+    owner: FixturePhasePlanOwner<'producer, '_>,
+    ordinal: NonZeroU64,
+    start: FixturePhaseNow,
+    end: FixturePhaseNow,
+    achieved: f64,
+) -> TestResult<FixturePhaseRetirement<'producer>> {
+    let frames: FixtureChartFrames = owner.chart().frames();
+    let actual: FixtureSettledRateInterval = product_ok(FixtureSettledRateInterval::new(
+        clocks()?,
+        ordinal,
+        product_ok(FixtureRateSpan::new(
+            (start.active(), end.active()),
+            (start.monotonic(), end.monotonic()),
+        ))?,
+        achieved,
+        product_ok(FixtureChartFrames::new(
+            frames.target_frame(),
+            frames.target_generation(),
+            label(31)?,
+            label(37)?,
+        ))?,
+        owner.chart().domain(),
+    ))?;
+    known(owner.settle(
+        FixtureRateSettlement::Cancelled(actual),
+        Some(product_ok(FixturePhaseBaseline::new(0.0))?),
+        end,
+    ))
+}
+
 /// Compare physical intent and chart debt against the integral of the acknowledged
 /// motion. A requested-as-applied substitution would leave only 3/16 second.
 /// # Errors
@@ -483,30 +533,9 @@ fn feedback(
     issued: Request,
     sign: f64,
 ) -> TestResult {
-    let frames: FixtureChartFrames = owner.chart().frames();
-    let start: FixturePhaseNow = at(8, 8)?;
     let end: FixturePhaseNow = at(10, 10)?;
-    let actual: FixtureSettledRateInterval = product_ok(FixtureSettledRateInterval::new(
-        clocks()?,
-        issued.ordinal,
-        product_ok(FixtureRateSpan::new(
-            (start.active(), end.active()),
-            (start.monotonic(), end.monotonic()),
-        ))?,
-        sign / 128.0,
-        product_ok(FixtureChartFrames::new(
-            frames.target_frame(),
-            frames.target_generation(),
-            label(31)?,
-            label(37)?,
-        ))?,
-        owner.chart().domain(),
-    ))?;
-    let mut retired: FixturePhaseRetirement<'_> = known(owner.settle(
-        FixtureRateSettlement::Cancelled(actual),
-        Some(product_ok(FixturePhaseBaseline::new(0.0))?),
-        end,
-    ))?;
+    let mut retired: FixturePhaseRetirement<'_> =
+        cancelled(owner, issued.ordinal, at(8, 8)?, end, sign / 128.0)?;
     let residual: f64 = sign * 15.0 / 64.0;
     let status: FixtureAutomaticStatus = retired
         .automatic_status()
@@ -647,6 +676,24 @@ fn dispute(
     Ok(())
 }
 
+/// Lease a saved roster at second two with two available updates.
+/// # Errors
+/// Reject a mismatched chart, cursor, profile or initial baseline.
+fn controller<'producer, 'chart>(
+    state: &'producer mut FixtureCombinationState,
+    mapping: &'chart FixtureAffineChart,
+    threshold: f64,
+) -> TestResult<FixturePhasePlanOwner<'producer, 'chart>> {
+    product_ok(FixturePhasePlanOwner::new(
+        state,
+        mapping,
+        FixtureRateSettlementCursor::new(mapping, clocks()?, label(1)?),
+        at(2, 2)?,
+        profile(threshold, FixtureStepUpdateWindow::FirstUpdates(label(2)?))?,
+        product_ok(FixturePhaseBaseline::new(0.0))?,
+    ))
+}
+
 /// Independent continuations from the same no-effect event.
 #[derive(Clone, Copy)]
 enum Scenario {
@@ -676,15 +723,8 @@ fn cycle(scenario: Scenario) -> TestResult {
         for row in &entries {
             near(row.projection().center_seconds(), phase + NOISE);
         }
-        let mut state: FixtureCombinationState = producer(&entries)?;
-        let mut initial: FixturePhasePlanOwner<'_, '_> = product_ok(FixturePhasePlanOwner::new(
-            &mut state,
-            &mapping,
-            FixtureRateSettlementCursor::new(&mapping, clocks()?, label(1)?),
-            at(2, 2)?,
-            profile(0.5, FixtureStepUpdateWindow::FirstUpdates(label(2)?))?,
-            product_ok(FixturePhaseBaseline::new(0.0))?,
-        ))?;
+        let mut state: FixtureCombinationState = producer(&entries, 3)?;
+        let mut initial: FixturePhasePlanOwner<'_, '_> = controller(&mut state, &mapping, 0.5)?;
         let first: Request = issue(&mut initial, &map, &sources, 2, 1, phase)?;
         let mut owner: FixturePhasePlanOwner<'_, '_> = no_effect(initial, first, 2)?;
         let (rounds, latest): (u64, u64) = match scenario {
@@ -760,4 +800,245 @@ fn missing_principal_cannot_recover_by_replay() -> TestResult {
 #[test]
 fn disputed_majority_recovers_then_accounts_actual_delivery() -> TestResult {
     cycle(Scenario::Split)
+}
+
+/// Only 12 advances after 11 disappears. The tied best survivor has genuine
+/// observation credit, so it can issue immediately if the saved minimum permits.
+/// # Errors
+/// Preserve real fit, admission, issue and settlement failures.
+/// # Panics
+/// Detect a changed quorum, wrong winner, lost pending credit or stale issue.
+fn fresh_pair(sign: i8, minimum: usize) -> TestResult {
+    let ticks: i128 = i128::from(sign) << 30;
+    let phase: f64 = f64::from(sign) / 4.0;
+    let mut sources: [Source; 3] = [fitted(11, ticks)?, fitted(12, ticks)?, fitted(13, ticks)?];
+    let mapping: FixtureAffineChart = chart(0)?;
+    let map: FixtureControllerClockMap = clock(&mapping, 0, 0.0)?;
+    let initial: [FixtureChartInterval<'_>; 3] = rows(&sources, &mapping, 2)?;
+    let mut state: FixtureCombinationState = producer(&initial, minimum)?;
+    let mut first: FixturePhasePlanOwner<'_, '_> = controller(&mut state, &mapping, 0.5)?;
+    let issued: Request = issue(&mut first, &map, &sources, 2, 1, phase)?;
+    let mut owner: FixturePhasePlanOwner<'_, '_> = no_effect(first, issued, 2)?;
+    let now: FixturePhaseNow = at(3, 3)?;
+    let prior: [FixtureChartInterval<'_>; 3] = rows(&sources, &mapping, 3)?;
+    append(&mut sources[1], 3, ticks)?;
+    let entries: [FixtureChartInterval<'_>; 3] = rows(&sources, &mapping, 3)?;
+    let batch: FixtureChartBatch<'_, '_> = product_ok(FixtureChartBatch::new(
+        &mapping,
+        now.monotonic(),
+        &entries[1..],
+    ))?;
+    let geometry: FixtureChartSelection<'_, '_, '_> =
+        product_ok(batch.select(product_ok(FixtureMinimum::new(minimum))?))?;
+    assert_eq!(geometry.selection().minimum(), minimum);
+    assert_eq!(geometry.selection().population(), 2);
+    assert_eq!(geometry.selection().maximum_depth(), 2);
+    assert!(geometry.selection().strict_majority());
+    let strata: [FixturePrincipalStratum; 3] = metadata()?;
+    let allowed: bool = minimum == 2;
+    if allowed {
+        assert_eq!(
+            geometry.selection().outcome(),
+            FixtureOutcomeKind::WitnessedFixture
+        );
+        accepted(
+            product_ok(owner.receive_automatic_reference(&batch, &strata[1..], now, &map))?,
+            2,
+            FixtureAutomaticSelection::Phase,
+        )?;
+        let status: FixtureAutomaticStatus = historical(&owner, 2, 3, 12, phase)?;
+        assert_eq!(status.selection(), FixtureAutomaticSelection::Phase);
+        let second: Request = request(&mut owner, &map, now, false, phase)?;
+        assert_eq!((second.round, second.ordinal), (label(2)?, label(2)?));
+        assert_eq!(second.phase_rate, Some(phase / 8.0));
+        assert_eq!(second.active_end, at(11, 35)?.active());
+        assert_eq!(second.monotonic_end, at(11, 35)?.monotonic());
+        let settled: FixturePhasePlanOwner<'_, '_> = no_effect(owner, second, 3)?;
+        assert_eq!(settled.cursor().next_ordinal(), Some(label(3)?));
+    } else {
+        assert_eq!(minimum, 3);
+        assert_eq!(
+            geometry.selection().outcome(),
+            FixtureOutcomeKind::InsufficientPopulation
+        );
+        unavailable(&mut owner, &map, &batch, &strata[1..], 3, phase)?;
+        let regressed: FixtureChartBatch<'_, '_> = product_ok(FixtureChartBatch::new(
+            &mapping,
+            now.monotonic(),
+            &prior[1..],
+        ))?;
+        refused(
+            &owner.receive_automatic_reference(&regressed, &strata[1..], now, &map),
+            FixturePrincipalError::BackwardObservation { index: 0 },
+        )?;
+        assert_eq!(owner.cursor().next_ordinal(), Some(label(2)?));
+    }
+    let principal: &FixturePrincipalState = state.principal_state();
+    assert_eq!(principal.minimum().get(), minimum);
+    assert_eq!(principal.roster_len(), 3);
+    assert_eq!(principal.principal(), allowed.then_some(label(12)?));
+    assert_eq!(state.emitted_rounds(), 1 + u64::from(allowed));
+    for (id, time) in [(11, 2), (12, 3), (13, 2)] {
+        let member: &FixturePrincipalSourceState = principal
+            .source_state(label(id)?)
+            .ok_or_else(|| io::Error::other("lost original roster member"))?;
+        assert_eq!(
+            member.latest_observed_at(),
+            Some(at(time, time)?.monotonic())
+        );
+        assert_eq!(member.pending(), id == 12 && !allowed);
+    }
+    Ok(())
+}
+
+/// Change only the saved minimum between otherwise identical two-source observations.
+/// # Errors
+/// Propagate any lost control or failure of the expected refusal.
+#[test]
+fn fresh_survivor_cannot_lower_saved_quorum() -> TestResult {
+    for sign in [-1_i8, 1] {
+        fresh_pair(sign, 2)?;
+        fresh_pair(sign, 3)?;
+    }
+    Ok(())
+}
+
+/// Inspect the same inputs on a separate producer after checking the real effect.
+/// The three equal-noise fits each have phase variance 5c². Disagreement from
+/// the principal contributes another (2×9 + 64)c²/7 to the combined variance.
+/// # Errors
+/// Preserve the actual combination error or missing emission.
+/// # Panics
+/// Reject a changed contributor, a raw-anchor mean or a substituted uncertainty.
+fn check_supporters(
+    entries: &[FixtureChartInterval<'_>; 3],
+    chart: &FixtureAffineChart,
+    batch: &FixtureChartBatch<'_, '_>,
+    phase: f64,
+) -> TestResult {
+    let mut observer: FixtureCombinationState = producer(entries, 3)?;
+    let outcome: FixtureChartCombinationOutcome<'_, '_, '_> =
+        product_ok(observer.advance_chart(chart, batch, &metadata()?))?;
+    assert_eq!(outcome.witness_count(), Some(3));
+    assert_eq!(outcome.contributor_count(), Some(3));
+    let combined: &FixtureChartCombinedEstimate<'_, '_, '_> = outcome
+        .combined()
+        .ok_or_else(|| io::Error::other("missing three-source estimate"))?;
+    assert!(
+        combined
+            .supporters()
+            .eq([label(11)?, label(12)?, label(13)?])
+    );
+    near(combined.phase_seconds(), phase);
+    near(combined.phase_rate_seconds_per_second(), 0.0);
+    near(
+        combined.phase_standard_deviation_seconds(),
+        (117.0_f64 / 7.0).sqrt() * NOISE,
+    );
+    near(combined.rate_standard_deviation_seconds_per_second(), NOISE);
+    near(
+        combined.tracking_skew_seconds_per_second(),
+        4.0 * NOISE / 3.0_f64.sqrt(),
+    );
+    Ok(())
+}
+
+/// At second two reciprocal distances give 4:2:1 and magnitude 1026c.
+/// Equal weights give 1027⅔c and would cross the strict 1026½c Step limit.
+/// # Errors
+/// Preserve projection, physical selection, settlement and reissue failures.
+/// # Panics
+/// Reject a wrong branch or a residual based on requested motion.
+fn weighted_cycle(sign: i8) -> TestResult {
+    let scale: f64 = f64::from(sign);
+    let tick: i128 = i128::from(sign) * RESIDUAL_Q32;
+    let mapping: FixtureAffineChart = chart(0)?;
+    let map: FixtureControllerClockMap = clock(&mapping, 0, 0.0)?;
+    let entries: [FixtureChartInterval<'_>; 3] = [
+        enclosure(&fitted(11, 1024 * tick)?, &mapping, 2, 8.0 * NOISE)?,
+        enclosure(&fitted(12, 1027 * tick)?, &mapping, 2, 16.0 * NOISE)?,
+        enclosure(&fitted(13, 1032 * tick)?, &mapping, 2, 32.0 * NOISE)?,
+    ];
+    for (entry, (units, distance)) in
+        entries
+            .iter()
+            .zip([(1024.0, 8.0), (1027.0, 16.0), (1032.0, 32.0)])
+    {
+        let row: &FixtureChartProjection<'_> = entry.projection();
+        let fitted_phase: f64 = scale * units * NOISE;
+        near(row.center_seconds(), fitted_phase + NOISE);
+        near(row.source_projection().distance_seconds(), distance * NOISE);
+        near(
+            row.tracking()
+                .ok_or_else(|| io::Error::other("missing weighted fit"))?
+                .phase_seconds(),
+            fitted_phase,
+        );
+        near(row.phase_rate_seconds_per_second(), 0.0);
+    }
+    let batch: FixtureChartBatch<'_, '_> =
+        observed(&mapping, 2, &entries, FixtureOutcomeKind::WitnessedFixture)?;
+    let mut state: FixtureCombinationState = producer(&entries, 3)?;
+    let mut owner: FixturePhasePlanOwner<'_, '_> =
+        controller(&mut state, &mapping, 2053.0 / 8192.0)?;
+    let start: FixturePhaseNow = at(2, 2)?;
+    accepted(
+        product_ok(owner.receive_automatic_reference(&batch, &metadata()?, start, &map))?,
+        1,
+        FixtureAutomaticSelection::Phase,
+    )?;
+    let phase: f64 = scale * 513.0 / 2048.0;
+    let status: FixtureAutomaticStatus = historical(&owner, 1, 2, 11, phase)?;
+    assert_eq!(status.selection(), FixtureAutomaticSelection::Phase);
+    let error: f64 = status
+        .intent_error()
+        .ok_or_else(|| io::Error::other("missing intent bound"))?;
+    assert!((0.0..NOISE / 2.0).contains(&error));
+    let first: Request = request(&mut owner, &map, start, false, phase)?;
+    assert_eq!((first.round, first.ordinal), (label(1)?, label(1)?));
+    assert_eq!(first.phase_rate, Some(scale * 513.0 / 16384.0));
+    assert_eq!(first.active_end, at(10, 34)?.active());
+    assert_eq!(first.monotonic_end, at(10, 34)?.monotonic());
+
+    // Two seconds at 3/256 deliver 96c, leaving 930c over six seconds.
+    let end: FixturePhaseNow = at(4, 4)?;
+    let mut retired: FixturePhaseRetirement<'_> =
+        cancelled(owner, first.ordinal, start, end, scale * 3.0 / 256.0)?;
+    let residual: f64 = scale * 465.0 / 2048.0;
+    let remaining: FixtureAutomaticStatus = retired
+        .automatic_status()
+        .ok_or_else(|| io::Error::other("lost residual"))?;
+    assert_eq!(remaining.intent_point(), Some(residual));
+    assert_eq!(remaining.predicted_point(), Some(residual));
+    assert_eq!(retired.remaining_phase_seconds(), Some(residual));
+    near(
+        product_ok(retired.replacement())?.phase_at_reference_seconds(),
+        scale * 3.0 / 128.0,
+    );
+    let mut resumed: FixturePhasePlanOwner<'_, '_> =
+        product_ok(retired.resume(end, FixturePhaseResidualPermission::Allow))?;
+    let rebound: FixtureControllerClockMap = clock(resumed.chart(), 4, scale * 3.0 / 128.0)?;
+    let second: Request = request(&mut resumed, &rebound, end, false, residual)?;
+    assert_eq!((second.round, second.ordinal), (first.round, label(2)?));
+    assert_eq!(second.phase_rate, Some(scale * 155.0 / 4096.0));
+    assert_eq!(second.active_end, first.active_end);
+    assert_eq!(second.monotonic_end, first.monotonic_end);
+    let settled: FixturePhasePlanOwner<'_, '_> = no_effect(resumed, second, 4)?;
+    assert_eq!(
+        settled
+            .automatic_status()
+            .and_then(|s: FixtureAutomaticStatus| s.remaining_updates()),
+        Some(1)
+    );
+    assert_eq!(state.emitted_rounds(), 1);
+    check_supporters(&entries, &mapping, &batch, phase)
+}
+
+/// Exercise both clock directions with unequal agreeing fits and distances.
+/// # Errors
+/// Preserve the first unexpected controller outcome.
+#[test]
+fn unequal_distances_drive_physical_intent_and_residual() -> TestResult {
+    weighted_cycle(-1)?;
+    weighted_cycle(1)
 }
