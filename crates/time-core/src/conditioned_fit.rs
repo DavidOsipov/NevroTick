@@ -1421,7 +1421,7 @@ fn lift_estimate(
 ///     prepare_conditioned_batch, prepare_conditioned_suffix};
 /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// let tag = NonZeroU64::MIN;
-/// let context = DeclaredObservationContext::new(tag, tag, tag, tag, tag);
+/// let context = DeclaredObservationContext::new(tag, tag, tag, tag, tag, tag);
 /// let rows = [
 ///     ExactObservationRow::new(context, tag, 0, false, 7, 1.0)?,
 ///     ExactObservationRow::new(context, NonZeroU64::new(2).ok_or("key")?,

@@ -1755,7 +1755,11 @@ not execute Windows, register/start services, qualify provisioning or lift holds
 
 For the fixed service roles or a held Windows fixture test selector, reuse the
 current `qualification.py` graph and `privilege-checkpoint` receipts with
-`scripts/cross-link-service-fixture.py`. `libtest-link` emits the MSVC test
+`scripts/cross-link-service-fixture.py`. When a fixture test changes, derive
+the expected roster from the reviewed identity changes before execution.
+Check both profiles with the actual source prerequisite reader, including
+an omission and an unrelated replacement of the same count.
+`libtest-link` emits the MSVC test
 PE/PDB in WSL. `link` emits the two inert service roles. When the checkout has
 its 4 GiB reserve but lacks additional compiler space, supply
 `--scratch-root /absolute/private/work-parent`. Use a fresh owned
@@ -2021,8 +2025,15 @@ results are required.
 
 The [Core manifest](crates/time-core/Cargo.toml) declares one integration
 target. Coverage uses `--lib --test integration`. Both subjects check all
-729 ordinary identities in the current roster. The baseline adds 149
-doctests, including two legal history examples and seven compile failures.
+729 ordinary identities in the current roster. The baseline adds 154
+doctests, including three legal history examples and eleven compile
+failures. The five [paired publication cases](tasks/engine-transport-pilot.md#c69-contributor-checks-at-paired-publication--15-december-2026)
+cover one valid update, double use, overlapping path change, escaping
+timing records and a forwarded preparation ignored by the caller.
+Check the actual diagnostic and primary expression for refused uses.
+Compare the exact doc names across grouped baselines and the complete
+ordinary discovery against the executed cases. A nonempty passing
+doctest total alone cannot establish the five identities.
 On source or helper changes reconcile the complete product, target layout,
 exact grouped names, private controls, doctest owners and protected inputs.
 Check discovery and execution independently before renewing a roster.
@@ -2040,12 +2051,54 @@ a file or infer qualification from enumeration. Each owner still needs
 90% executable-line coverage and 95% viable mutations caught, with
 independent accounting of uncovered scope.
 
+For both grouped GNU roles the listing and prospective campaign must
+use `--jobs 8 --jobserver true --jobserver-tasks 0`. Each worker gets
+one implicit Cargo slot. Additional shared tokens can exceed that bound
+even with `CARGO_BUILD_JOBS=1`. Check for integer zero in the policy,
+one inner build job for mutation commands and one test thread throughout.
+An omitted or Boolean token count fails admission. Keep the historical
+standalone variance role separate.
+
+Verify the exact package, ordered owners, policy, lane and command at
+dispatch. Inspect the actual environment and both command paths on a
+change to the host, helpers, scheduler or toolchain. The [C67 private
+run](tasks/s1.2-regression-readiness.md#c67-window-and-variance-campaign-admission--15-december-2026)
+retains its original five unresolved misses. [C70](tasks/s1.2-regression-readiness.md#c70-grouped-core-scheduling--15-december-2026) checks
+the repository schedule and current inventories. Both repository campaigns
+remain closed. Reconcile every reviewed count and digest against the full
+current listing before any campaign. A command check alone supplies no
+observed campaign concurrency or mutation result.
+
+The [C77 execution](tasks/s1.2-regression-readiness.md#c77-current-window-and-variance-review--15-december-2026)
+on `91378fce` used a separate private policy for the two window
+owners. Its 328 outcomes include 153 unviable builds, 170 catches
+and five missed variants. Reconcile the [individual case reviews](tasks/conditioned-window-c77-equivalences.md)
+with each exact descriptor, source, rendered change and native
+miss. Preserve both raw and adjusted denominators. No excluded
+case adds a catch. Keep this evidence separate from repository
+admission, the historical C67 run and the fit group.
+
 The [N1b result](tasks/engine-transport-pilot.md#n1b-final-qualification--two-selected-core-owners)
 and [N2a result](tasks/engine-transport-pilot.md#n2a-final-qualification--two-selected-core-owners)
 retain their original scopes. The policies at `d7b86979` preserve the
 five window and two fit equivalence decisions. None transfers to the
-grouped candidate. See the [current task](tasks/engine-transport-pilot.md#c29-audit-corrections--13-december-2026)
-for execution and outstanding gates.
+grouped candidate. See [C29](tasks/engine-transport-pilot.md#c29-audit-corrections--13-december-2026)
+for the original listings and [C65](tasks/s1.2-regression-readiness.md#c65-current-conditioned-core-line-and-mutation-inventories--15-december-2026)
+for the baseline, line counts and enumeration on `1ea58f14`.
+The C70 baseline, line and listing results include the
+[C68 path inputs](tasks/engine-transport-pilot.md#c68-original-quality-and-path-history--15-december-2026)
+and C69 publication inputs on `467d8c32`.
+[C71](tasks/engine-transport-pilot.md#c71-bounded-path-delay-and-recovery--15-december-2026)
+changes the history owner and the assertions in two mandatory tests.
+Use its `a794d193` product inputs and `03b82d45` baseline when
+checking these changes. Its three fit owners list 268, 171 and
+284 descriptors. The [C78 capacity review](tasks/s1.2-regression-readiness.md#c78-fit-capacity-review--15-december-2026)
+confirmed that the current fit reader refuses every partial selection
+and all 723 together. Listing capacity is 512 per file and 1,024 total.
+Keep campaigns closed. A new method needs complete source and outcome
+reconciliation, measured capacity, independent review and one shared
+1,200-second mutation budget. Preserve every earlier attempt on its
+original inputs.
 
 ### Engine analysis profiles and historical receipts
 
@@ -3152,6 +3205,28 @@ unadmitted.
 Runtime mitigations, package, signing and installation retain their own gates.
 [Pinned LLVM RC options](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.8/llvm/tools/llvm-rc/Opts.td#L34-L39)
 
+For the [UI build script comparison](tasks/windows11-integration.md#c75-ui-resource-selection-and-tracked-file-on-a-warm-target--15-december-2026),
+keep the configured Cargo command, tool inputs, entry object, target
+directory and original read-only resource mount fixed. Keep the map
+and executable in place between calls. Compare the cold image with
+an unchanged warm call. Remove just `NEVROTICK_UI_VERSIONINFO_SHA256`,
+require a new manifest-only image and a refusal by the resource
+reader, then restore the selector and compare both resource payloads
+with the cold image. Separately advance the private resource's file
+time with the selector and bytes unchanged. Check that the build
+script ran and the linker wrote a new map and executable. A selected
+but missing resource must stop the build before image admission.
+Never read the previous image as the output of a failed command.
+
+Observe each script execution independently of the link. On the
+admitted Cargo layout, locate the UI unit under the target's
+`release/build/nevrotick-ui/<unit>/` directory. Capture `run/stdout`,
+`run/invoked.timestamp`, the run fingerprint and the modification
+time and digest of `out/app.rs`. Require one matching unit for the
+selected target. Check the selection value, tracked resource path
+and link directive against the requested operation. A log warning
+or a fast warm build cannot establish which commands ran.
+
 Add `--ui-baseline-entry` to the Windows artifact export to check OD-07 at
 the Slint fixture's PE entry. The runner executes the host selector controls,
 compiles the freestanding entry with the pinned Clang 18 inputs and mounts
@@ -3226,7 +3301,9 @@ A reconciliation attempt disqualifies this handoff even if it succeeds.
 
 The process runner must observe EOF and reap the child before the
 wall deadline. Reaching the cutoff during cleanup also fails the lane.
-Retain any confirmed child exit alongside a read or cleanup failure.
+After EOF, use a bounded child wait with the same deadline and resource
+guards. Retain any confirmed child exit alongside a selector, read or
+cleanup failure.
 On generation exits 3 and 4 preserve the original publication outcome
 and reconcile the existing tree without compiling. A read failure on
 exit zero also stops the build.
@@ -3235,8 +3312,15 @@ Check the generation prediction before generation and the applicable
 role prediction between the first metadata check and that role's
 compilation. Require one exact command per prediction, integer exit
 zero and explicit null failure. These rows have no separate dispatch
-vector. This checks recorded execution order and outcome. It does
-not recompute prediction output.
+vector. Check generation, checking and all prediction commands for
+duplicates across the complete receipt, including other lane names.
+Both role compilations may share their command. The reader verifies
+recorded execution order and outcome. The original build compares
+the predictions with the generated inventory and linked resources.
+
+When releasing the held handoff or staging directory fails alongside
+an earlier refusal, report the original failure and the bounded cleanup
+diagnosis. Attempt each directory release once.
 
 Keep a single entry for each of `rc/ui.rc` and `rc/observe.rc` in the
 generation inventory. Each role's `rc_sha256` must equal its own entry.
@@ -3445,6 +3529,10 @@ in the grouped coverage and baseline inventories.
   the full timing population after pruning, key reuse and eviction.
 - `conditioned_fit::conditioned_receipts_preserve_failed_append`
   checks chronology, expiration, rollback and the complete anchor.
+  Require the [path change cases](tasks/engine-transport-pilot.md#c68-original-quality-and-path-history--15-december-2026)
+  in this identity. A refused change preserves the prior fit. A valid
+  change retires it immediately and preserves the configured minimum.
+  Check the midpoint half a nanosecond early and at the change instant.
 - `conditioned_fit::conditioned_agreement_uses_raw_anchor` checks
   the signed lattice endpoints, skew at two ages, the common interval,
   and the unchanged quorum after a middle contributor expires.
@@ -3547,6 +3635,48 @@ Advancing only that read must increase the first age by the same amount.
 Check a missing first observation with a valid second one and the reverse.
 Neither supplies both ages.
 
+For [C73](tasks/engine-transport-pilot.md#c73-original-observation-through-managed-acquisition--15-december-2026), keep the
+first receipt's own admission distinct from combining both histories.
+With two distinct commits, take the first processing read one nanosecond
+before the second commit, exactly at it and one nanosecond later. Take
+the second read two nanoseconds after that commit. Preserve both
+individual ages in all three cases. Only the first case must withhold
+the common ages and refuse the controlled joint handoff. Repeat at
+each job position. Keep all four individual results and the original
+work. Reconstruct each available endpoint from the original receive
+capture. Verify the actual directed substitutions after any required
+assertion moves, including the socket identity observer.
+
+In [C74](tasks/engine-transport-pilot.md#c74-managed-measurement-declaration-review--15-december-2026)
+use the mandatory KE case
+`managed_joined_quality_keeps_each_leg_on_its_own_era`
+through both submissions. On one shared source definition,
+select a full profile and a narrow profile, then independently
+omit each job's declaration. The worker must see neither input.
+Check each original peer stamp and quality field even on refusal.
+The two peer intervals are identical. Comparing only their
+differences cannot distinguish the legs. Keep the Q1 delay ceiling
+at 8193 / 8388608 s for the equality check and require distinct
+adjusted and precision delay refusals. With no declaration an
+ordinary receipt must return Unavailable. Keep the existing
+single-job control, normal Windows absence and admission guards.
+
+For the offline [C79 comparison](tasks/engine-transport-pilot.md#c79-controlled-protected-measurements-at-the-history-boundary--15-december-2026),
+use only private Linux test copies. Include
+[protected_quality.rs](tools/chrony-comparison/protected_quality.rs)
+as a child of the KE recovery worker tests. Keep all four original
+admission decisions. Only the conditional calculations at positions
+1, 2 and 4 reach the private record. Require separate KE owners for
+the two jobs. Keep the exact phase private even without a date field.
+After checking the digest and the record contract in C79, place
+`protected.observations` beside
+[protected_history.rs](tools/chrony-comparison/protected_history.rs)
+as a child of the existing conditioned_fit integration tests.
+Use the two original reports with one shared processing endpoint per
+run. Current precision and the lifetime are experimental inputs.
+The two tools are outside both product graphs. Do not check in
+the records, binaries or diagnostics.
+
 For [two joined jobs](tasks/engine-transport-pilot.md#four-original-protected-ages-at-the-second-terminal-processing-read--13-december-2026),
 use the second job's terminal read for all four receive ages.
 Check the original trailing captures against a separately scripted
@@ -3630,6 +3760,8 @@ must pass all six selected cases. Each subsequent build changes one site
 in a fresh copy. Its designated assertion must fail at the reviewed Rust
 location with the expected diagnosis and all five neighbors must pass.
 Review moved assertions against the new source before updating pins.
+For the send-return substitution check both raw instants, their 3 ns
+separation and the unexpected first read at the original assertion.
 The runner allows 120 seconds per build and 480 seconds total, with a
 5 GiB free-space floor. These checks do not enter the generated mutation
 denominator. Full campaigns retain their existing admission and review.

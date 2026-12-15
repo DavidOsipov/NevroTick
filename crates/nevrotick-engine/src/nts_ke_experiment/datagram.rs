@@ -76,6 +76,8 @@ mod reached {
         Control, DatagramAuthorityGuard, Failed, Failure, InvocationCompletion, IoPhase,
         ManagedSuccessorTerminal, RunFailed, Summary,
     };
+    #[cfg(test)]
+    use crate::source_policy::observations::InstantRead;
     use crate::source_policy::{
         LivePolicy, ProtectedEndpoint, ProtectedReceiptPolicy, ProtectedSendStamp,
     };
@@ -305,7 +307,7 @@ mod reached {
             }
         }
 
-        /// Route one prepared ledger request to this concrete synchronous backend.
+        /// Route one prepared request and return its guarded Pending observation.
         /// # Errors
         /// Preserve the ledger, actual authority and adapter refusals.
         pub(super) fn send_prepared(
@@ -313,7 +315,7 @@ mod reached {
             association: &mut AssociationOwner<'_>,
             ticket: Ticket<'_>,
             control: &Control,
-        ) -> Result<(), Failure> {
+        ) -> Result<Instant, Failure> {
             #[cfg(test)]
             association.check_send_owner(&ticket, control)?;
             #[cfg(test)]
@@ -380,6 +382,21 @@ mod reached {
         #[must_use]
         pub(in super::super) const fn control(&self) -> &Control {
             self.guard.control.control
+        }
+
+        /// Select the clock without sampling it until the ledger admits Pending.
+        #[cfg(test)]
+        pub(in super::super) fn pending_clock(&self) -> InstantRead {
+            match &self.backend.io {
+                #[cfg(any(windows, target_os = "linux"))]
+                Io::Native(_) => {}
+                Io::Script(script) => {
+                    if let Some(at) = script.pending_at {
+                        return InstantRead::fixed(at).0;
+                    }
+                }
+            }
+            InstantRead::hardware()
         }
 
         /// Check the actual authority at the irreversible archive boundary.
@@ -2083,7 +2100,8 @@ mod reached {
     /// Send once and run the same concrete readiness/receive future in both modes.
     /// # Errors
     /// Retain original readiness, capture, completion and selected packet refusals.
-    /// A reversed send return preserves submission costs and stops before read readiness.
+    /// A reversed send return or Pending observation preserves submission costs
+    /// and stops before read readiness.
     /// A consumed datagram starting before the preceding bracket ends spends its
     /// receive credit and stops without selecting a reply or erasing an earlier NAK.
     async fn drive_prepared<'control>(
@@ -2095,7 +2113,7 @@ mod reached {
         state: &mut ReceiveState,
     ) -> Result<SelectedOperation<'control>, Failure> {
         wait(backend, control, Interest::Write, attempts, None).await?;
-        backend.send_prepared(association, ticket, control)?;
+        let pending_at: Instant = backend.send_prepared(association, ticket, control)?;
         let (send_before, send_after, packet_bytes): (
             ProtectedClockCapture,
             ProtectedClockCapture,
@@ -2110,7 +2128,8 @@ mod reached {
             send_after_bracket.monotonic(),
             send_after_bracket.monotonic_after(),
         )?;
-        let mut receive_floor: Instant = send_after_bracket.monotonic_after();
+        check_capture_order(send_after_bracket.monotonic_after(), pending_at)?;
+        let mut receive_floor: Instant = pending_at;
         let mut buffer = Zeroizing::new([0; RECEIVE_BYTES]);
         let mut pending_policy: Option<LivePolicy> =
             association.observe_pending_policy(&backend.identity)?;

@@ -166,6 +166,8 @@ class ConditionedWindowAnalysisTests(unittest.TestCase):
                                  ("source_file_count", True), ("coverage_minimum_line_percent", 89),
                                  ("mutation_minimum_viable_killed_percent", 94), ("jobs", True),
                                  ("test_threads", 2), ("mutation_jobs", 9),
+                                 ("mutation_jobserver_tasks", False), ("mutation_jobserver_tasks", 0.0),
+                                 ("mutation_jobserver_tasks", 8),
                                  ("mutation_minimum_free_bytes", 5 * 1024 ** 3 - 1),
                                  ("mutation_process_limit", 511), ("maximum_mutants", 513),
                                  ("baseline_wall_seconds", 301), ("mutation_test_seconds", 61),
@@ -392,6 +394,7 @@ class ConditionedWindowAnalysisTests(unittest.TestCase):
             self.assertEqual(command[-2:], ["--list", "--json"])
             self.assertNotIn("--baseline", command)
             self.assertEqual(command[command.index("--jobs") + 1], "8")
+            self.assertEqual(command[command.index("--jobserver-tasks") + 1], "0")
             self.assertLessEqual(timeout, 120)
         self.assertEqual(report["listed_total"], 2)
         self.assertFalse(report["campaign_admission"])

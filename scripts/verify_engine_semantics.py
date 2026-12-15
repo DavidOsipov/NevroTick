@@ -50,7 +50,7 @@ CHALLENGES = {
     "timestamp": Challenge(
         "datagram.rs", "send_before.software().monotonic_after(),", "send_before.software().monotonic(),",
         "datagram::tests::managed_send_return_and_first_read_require_ordered_observations",
-        "datagram/tests.rs:6180:5", "assertion `left == right` failed: return start "),
+        "datagram/tests.rs:6167:5", "assertion `left == right` failed: return start "),
     "generation": Challenge(
         "power_target.rs", "state.epoch = self.epoch.checked_add(1);", "state.epoch = Some(self.epoch);",
         "power_target::tests::retirement_fences_old_preparation_and_stop_scope",
@@ -60,7 +60,7 @@ CHALLENGES = {
         "association/ledger.rs", "guard.control.commit(now)?;\n                submission.identity",
         "guard.control.commit(now)?;\n                Arc::clone(&control.first_receipt_identity)",
         "datagram::tests::recovery_tests::worker_tests::whole_job_protected_history_retains_nonzero_and_zero_timestamps",
-        "recovery/worker_tests.rs:7724:5", "KE-HIST-01-socket-identity"),
+        "recovery/worker_tests.rs:7902:5", "KE-HIST-01-socket-identity"),
     "owner": Challenge(
         "recovery.rs", "!std::ptr::eq(committed_control, self.receiver.control)",
         "committed_control.origin != self.receiver.control.origin",
@@ -100,8 +100,8 @@ def matches_failure(name: str, message: str, fault: Challenge) -> bool:
     # The absolute Instant varies. The independent fixture sets start to +9 ns
     # and the end to +12 ns. A wrong start previously admitted one early read.
     instant = r"Instant \{ tv_sec: ([0-9]{1,20}), tv_nsec: ([0-9]{1,9}) \}"
-    pair = re.fullmatch(re.escape(fault.assertion) + instant + r", tail Fixed\(" + instant
-                        + r"\)\n  left: 1\n right: 0", body)
+    pair = re.fullmatch(re.escape(fault.assertion) + instant + r", tail " + instant
+                        + r"\n  left: 1\n right: 0", body)
     if not pair:
         return False
     start_sec, start_ns, end_sec, end_ns = map(int, pair.groups())

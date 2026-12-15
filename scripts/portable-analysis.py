@@ -97,7 +97,7 @@ ENGINE_CONTRACT_SUBJECTS = (("library", "crates/nevrotick-engine/src/lib.rs"),)
 # Historical coverage/mutation/fuzz candidates and their closed gates stay fixed.
 CONTRACT_PRODUCT_BINDING = {
     "source_file_count": 864,
-    "candidate_sha256": "8f3a4fff32eee381a18f44e3e9c767c017147dbf0a1e336bf3eb33a89e54e582",
+    "candidate_sha256": "91378fce6268423606138a6d0b2e4bfdd2c9dc5a00ab7b722d924cbda211e77c",
 }
 SERVICE_LIFECYCLE_SUBJECTS = (("lifecycle", "crates/windows-platform/src/service.rs"),)
 SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-platform/src/scm.rs"))
@@ -1641,6 +1641,48 @@ def mutation_jobs(policy: dict) -> int:
     return value
 
 
+# These are the grouped GNU roles. The historical single variance owner uses
+# the same filename but has a separate policy and worker contract.
+CONDITIONED_GROUPS: tuple[Scope, ...] = (
+    Scope("time-core", (
+        ("conditioned_window", "crates/time-core/src/conditioned_window.rs"),
+        ("window_variance", "crates/time-core/src/window_variance.rs"),
+    ), "policy/conditioned-window-analysis.json"),
+    Scope("time-core", (
+        ("conditioned_fit", "crates/time-core/src/conditioned_fit.rs"),
+        ("conditioned_arithmetic", "crates/time-core/src/conditioned_fit/arithmetic.rs"),
+        ("conditioned_history", "crates/time-core/src/conditioned_fit/history.rs"),
+    ), "policy/conditioned-fit-analysis.json"),
+)
+
+
+def _conditioned_group(scope: Scope, policy: dict[str, object] | None) -> bool:
+    """Recognize a grouped role from either side of a scope and policy pairing."""
+    files: object = policy.get("critical_files") if type(policy) is dict else None
+    return any(scope.policy == role.policy or scope.subjects == role.subjects
+               or files == [filename for _, filename in role.subjects] for role in CONDITIONED_GROUPS)
+
+
+def require_conditioned_schedule(scope: Scope, policy: dict[str, object]) -> None:
+    """Reject changed GNU roles, capacities and token counts before building or using commands."""
+    if type(scope) is not Scope or scope not in CONDITIONED_GROUPS:
+        raise Incomplete("Grouped Core requires its exact package, policy and ordered owners.")
+    facts: dict[str, object] = {
+        "package": "time-core", "tool_admission_profile": "full",
+        "critical_files": list(scope.select("all").values()),
+        "jobs": 6, "test_threads": 1, "coverage_test_threads": 1,
+        "mutation_jobs": 8, "mutation_jobserver_tasks": 0,
+        "mutation_process_limit": 512, "mutation_message_format": "json",
+        "mutation_build_seconds": 90, "mutation_test_seconds": 60,
+        "mutation_wall_seconds": 1200, "enumeration_wall_seconds": 240,
+        "baseline_wall_seconds": 300, "coverage_wall_seconds": 300,
+        "mutation_minimum_free_bytes": 5 * 1024 ** 3, "maximum_mutants": 512,
+    }
+    if type(policy) is not dict or any(
+            type(policy.get(key)) is not type(value) or policy[key] != value for key, value in facts.items()):
+        raise Incomplete("Grouped Core requires the exact GNU schedule with zero additional tokens.")
+
+
 def mutation_jobserver_tasks(scope: Scope, policy: dict, *, workers: int) -> int:
     """Keep legacy tokens unchanged; the exact GNU roles add no shared tokens.
 
@@ -1650,6 +1692,11 @@ def mutation_jobserver_tasks(scope: Scope, policy: dict, *, workers: int) -> int
     This is not a Windows jobserver profile or an observed concurrency result.
     """
     mutation_jobs({"mutation_jobs": workers})
+    if _conditioned_group(scope, policy):
+        require_conditioned_schedule(scope, policy)
+        if workers != mutation_jobs(policy):
+            raise Incomplete("Grouped Core worker count differs from the admitted schedule.")
+        return policy["mutation_jobserver_tasks"]
     if _core_quorum_role(scope, policy):
         require_core_quorum_role(scope, policy)
         if workers != mutation_jobs(policy):
@@ -1958,6 +2005,8 @@ def mutation_campaign_command(scope: Scope, tools: Path, subject: str, command: 
             raise Incomplete("Engine source-policy caller parameters differ from the actual role policy.")
         if not policy["campaigns_admitted"] or not policy["mutation_inventories"]:
             raise Incomplete("Engine source-policy campaign admission remains closed at the effect boundary.")
+    if _conditioned_group(scope, policy) and message_format != "json":
+        raise Incomplete("Grouped Core requires JSON compiler diagnostics.")
     tokens = mutation_jobserver_tasks(scope, {} if policy is None else policy, workers=jobs)
     expected = [str(tools / "cargo-mutants"), "mutants", "--package", scope.package, "--file", filename,
                 "--test-workspace", "false", "--cap-lints", "false", "--jobs", str(jobs),
@@ -2495,6 +2544,8 @@ def mutation_listing_prefix(scope: Scope, filename: str, policy: dict, tools: Pa
     """Build the shared file listing prefix with only its selected features."""
     workers: int = mutation_jobs(policy)
     tokens: int = mutation_jobserver_tasks(scope, policy, workers=workers)
+    if _conditioned_group(scope, policy) and filename not in scope.select("all").values():
+        raise Incomplete("Grouped Core listing needs an exact selected owner.")
     prefix: list[str] = [str(tools / "cargo-mutants"), "mutants", "--package", scope.package,
                          "--file", filename, "--test-workspace", "false", "--cap-lints", "false",
                          "--jobs", str(workers), "--jobserver", "true", "--jobserver-tasks", str(tokens)]
@@ -2505,6 +2556,66 @@ def mutation_listing_prefix(scope: Scope, filename: str, policy: dict, tools: Pa
         prefix.extend(["--features", feature])
     prefix.extend(per_subject_mutation_error_args(scope, filename, policy))
     return prefix
+
+
+def conditioned_inventory_bindings(scope: Scope, policy: dict[str, object], *, label: str,
+                                   required: bool) -> dict[str, dict[str, object]]:
+    """Validate all owner counts and digests together before admission or grouped dispatch."""
+    bindings: object = policy.get("mutation_inventories")
+    if type(bindings) is not dict:
+        raise Incomplete(f"{label} inventory bindings must be an object.")
+    if not bindings and not required:
+        return bindings
+    if set(bindings) != set(scope.select("all")):
+        raise Incomplete(f"{label} mutation requires all reviewed owner inventories.")
+    total: int = 0
+    for row in bindings.values():
+        if (type(row) is not dict or set(row) != {"count", "sha256"}
+                or type(row["count"]) is not int or not 0 < row["count"] <= policy["maximum_mutants"]
+                or type(row["sha256"]) is not str or re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is None):
+            raise Incomplete(f"{label} inventory needs positive counts and exact SHA-256s.")
+        total += row["count"]
+    if total > policy["maximum_mutants"]:
+        raise Incomplete(f"{label} combined inventory exceeds the 512-mutant campaign cap.")
+    return bindings
+
+
+def require_conditioned_command(scope: Scope, policy: dict[str, object], tools: Path, source: Path,
+                                label: str, command: list[str], timeout: int,
+                                mutation_subject: str | None) -> None:
+    """Tie each grouped request to its actual lane before dispatch. No other label may run a campaign."""
+    require_conditioned_schedule(scope, policy)
+    if (type(label) is not str or type(command) is not list or any(type(arg) is not str for arg in command)
+            or type(timeout) is not int or timeout <= 0):
+        raise Incomplete("Grouped Core requires a named command and positive integer timeout.")
+    if mutation_subject is not None:
+        # The campaign argv check follows in Session.run. Preserve the wrapper's
+        # complete inventory gate even for a direct call with an altered policy.
+        conditioned_inventory_bindings(scope, policy, label="Grouped Core", required=True)
+        if (type(mutation_subject) is not str or mutation_subject not in scope.select("all")
+                or label != "mutation-campaign:" + mutation_subject or timeout > 1200
+                or canonical_sha256(read_analysis_json(source / scope.policy)) != canonical_sha256(policy)):
+            raise Incomplete("Grouped Core requires its captured, reviewed inventories before a campaign.")
+        return
+    expected: list[str]
+    limit: int = 300
+    if label == "baseline":
+        expected = ["cargo", "test", "--package", "time-core", "--frozen", "--jobs", "6",
+                    "--", "--test-threads=1"]
+    elif label == "coverage":
+        expected = [str(tools / "cargo-llvm-cov"), "llvm-cov", "--package", "time-core",
+                    "--frozen", "--jobs", "6", "--lib", "--test", "integration", "--json",
+                    "--output-path", "/work/coverage.json", "--failure-mode", "any",
+                    "--ignore-filename-regex", "(^|/)tests/|/rustlib/src/rust/library/", "--", "--test-threads=1"]
+    else:
+        subject: str = label.removeprefix("mutation-enumeration:")
+        if subject == label or subject not in scope.select("all"):
+            raise Incomplete("Unknown grouped Core listing or missing campaign subject.")
+        filename: str = scope.select(subject)[subject]
+        expected = [*mutation_listing_prefix(scope, filename, policy, tools), "--list", "--json"]
+        limit = 120
+    if command != expected or timeout > limit:
+        raise Incomplete("Grouped Core command or budget differs from its exact lane.")
 
 
 def require_roughtime_listing_command(scope: Scope, policy: dict, tools: Path,
@@ -4015,6 +4126,8 @@ def admission_profile(args, scope, policy):
     expected_profile = "full" if codec_fuzz else policy.get("tool_admission_profile", "full")
     if expected_profile != profile:
         raise Incomplete("Analysis admission profile differs from the current policy.")
+    if _conditioned_group(scope, policy):
+        require_conditioned_schedule(scope, policy)
     if _journal_metric_equivalence_role(scope, policy):
         # This additive role has its own policy perimeter. Keep historical
         # service schemas and the separate compiler role intact.
@@ -4574,6 +4687,14 @@ class Session:
                 raise Incomplete("Engine Roughtime inventory forbids alternate command modes and budgets.")
             require_roughtime_listing_command(self.scope, self.policy, self.tools, label, command)
         self.check()
+        grouped: bool = _conditioned_group(self.scope, self.policy)
+        if grouped:
+            if (self.admission_profile != "full" or sealed or compiler is not None or extra_tools is not None
+                    or mode != "ordinary" or negative is not None or expected_error is not None
+                    or cwd is not None or specimen is not None or sanitizer_profile != "legacy"):
+                raise Incomplete("Grouped Core forbids alternate execution modes.")
+            require_conditioned_command(self.scope, self.policy, self.tools, self.source,
+                                        label, command, timeout, mutation_subject)
         if inventory:
             timeout = remaining_timeout(self.listing_deadline, timeout)
         if mutation_subject is not None:
@@ -4596,7 +4717,7 @@ class Session:
         # gets one slot rather than multiplying twelve workers by twelve jobs.
         inner_jobs = 1 if label.startswith("mutation-") else self.policy.get("jobs", RUNTIME.MAX_JOBS)
         environment = {"RUSTC": str(compiler / "bin/rustc"), "RUSTDOC": str(compiler / "bin/rustdoc"),
-                       "RUST_TEST_THREADS": str(inner_jobs)}
+                       "RUST_TEST_THREADS": "1" if grouped else str(inner_jobs)}
         if compiler != self.stable:
             environment.update(RUSTUP_HOME=str(self.base / "common/rustup"), RUSTUP_TOOLCHAIN=ANALYSIS.NIGHTLY)
         readonly = [*self.payload_readonly, self.vendor, self.tools, *([extra_tools] if extra_tools else [])]

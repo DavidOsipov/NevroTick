@@ -1015,7 +1015,7 @@ pub(super) mod observations {
 
         /// Issue one modeled coordinate and its read-only consumption observer.
         #[cfg(test)]
-        pub(super) fn fixed(value: Instant) -> (Self, ReadCount) {
+        pub(in super::super) fn fixed(value: Instant) -> (Self, ReadCount) {
             let count = std::rc::Rc::new(std::cell::Cell::new(0));
             (
                 Self {
@@ -1032,7 +1032,7 @@ pub(super) mod observations {
     pub(in super::super) struct SerialReads {
         /// Entry after receipt, before any guarded attempt.
         pub(super) entry: Instant,
-        /// Two busy attempts followed by one final attempt unless withdrawn.
+        /// One or two busy attempts followed by one final attempt unless withdrawn.
         pub(super) control: [Instant; 3],
         /// Only the successful policy acquisition can consume this reading.
         pub(super) policy: Instant,

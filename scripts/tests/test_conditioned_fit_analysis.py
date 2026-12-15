@@ -30,6 +30,65 @@ def native_log(names):
 class GroupedConditionedControls(unittest.TestCase):
     """Exercise real current policy inventories without charging synthetic execution as qualification."""
 
+    def test_grouped_mutation_commands_share_only_the_exact_eight_worker_schedule(self) -> None:
+        """Check all five owners, neighboring historical roles and the prospective campaign argv."""
+        tools: Path = Path("/owned/tools")
+        for role in (MODULE._conditioned_fit_role(), MODULE._conditioned_window_role()):
+            policy: dict[str, object] = copy.deepcopy(role.fixed)
+            for owner, filename in role.scope.subjects:
+                expected: list[str] = [
+                    "/owned/tools/cargo-mutants", "mutants", "--package", "time-core", "--file", filename,
+                    "--test-workspace", "false", "--cap-lints", "false", "--jobs", "8",
+                    "--jobserver", "true", "--jobserver-tasks", "0", "--cargo-arg=--message-format=json"]
+                full: list[str] = [*expected, "--baseline", "run", "--build-timeout", "90",
+                                   "--timeout", "60", "--output", "/work/mutation/" + owner]
+
+                def check_campaign(scope: MODULE.COMMON.Scope, facts: dict[str, object],
+                                   command: list[str], workers: int = 8, fmt: str = "json") -> None:
+                    """Inspect the command without a runtime or a campaign grant."""
+                    MODULE.COMMON.mutation_campaign_command(
+                        scope, tools, owner, command, expected_jobs=workers, expected_message_format=fmt,
+                        policy=facts)
+
+                with self.subTest(owner=owner):
+                    self.assertEqual(MODULE.COMMON.mutation_listing_prefix(role.scope, filename, policy, tools),
+                                     expected)
+                    check_campaign(role.scope, policy, full)
+                    for command in ([*full[:15], "8", *full[16:]], [*full, "--jobs", "9"]):
+                        with self.assertRaises(MODULE.Incomplete):
+                            check_campaign(role.scope, policy, command)
+                    with self.assertRaises(MODULE.Incomplete):
+                        check_campaign(role.scope, policy, [*full[:16], *full[17:]], fmt="human")
+                    with self.assertRaises(MODULE.Incomplete):
+                        check_campaign(role.scope, policy, [*full[:11], "7", *full[12:]], workers=7)
+                    other: MODULE.COMMON.Scope = (MODULE.CONDITIONED_WINDOW_SCOPE if role.selector == "conditioned_fit"
+                                                 else MODULE.CONDITIONED_FIT_SCOPE)
+                    with self.assertRaises(MODULE.Incomplete):
+                        MODULE.COMMON.mutation_listing_prefix(role.scope, other.subjects[0][1], policy, tools)
+                    for scope in (role.scope._replace(policy=other.policy), role.scope._replace(package="other"),
+                                  role.scope._replace(subjects=role.scope.subjects[:-1])):
+                        with self.assertRaises(MODULE.Incomplete):
+                            MODULE.COMMON.mutation_listing_prefix(scope, filename, policy, tools)
+                        with self.assertRaises(MODULE.Incomplete):
+                            check_campaign(scope, policy, full)
+                    for key, value in (("mutation_jobserver_tasks", False), ("mutation_jobserver_tasks", 0.0),
+                                       ("mutation_jobserver_tasks", 8), ("mutation_jobserver_tasks", None),
+                                       ("mutation_jobs", 7), ("test_threads", 6), ("mutation_process_limit", 128),
+                                       ("critical_files", list(other.select("all").values()))):
+                        changed: dict[str, object] = dict(policy)
+                        if value is None:
+                            del changed[key]
+                        else:
+                            changed[key] = value
+                        with self.assertRaises(MODULE.Incomplete):
+                            MODULE.COMMON.mutation_listing_prefix(role.scope, filename, changed, tools)
+                        with self.assertRaises(MODULE.Incomplete):
+                            check_campaign(role.scope, changed, full)
+        self.assertEqual(MODULE.COMMON.mutation_jobserver_tasks(
+            MODULE.WINDOW_VARIANCE_SCOPE, MODULE.WINDOW_VARIANCE_FIXED, workers=10), 10)
+        for prior in (MODULE.PHASE_PLAN_FIXED, MODULE.FREQUENCY_PRIOR_FIXED, MODULE.BASELINE_FEEDBACK_FIXED):
+            self.assertNotIn("mutation_jobserver_tasks", prior)
+
     def test_full_rosters_reject_simultaneous_name_substitution(self):
         cases = (
             (MODULE._conditioned_fit_role(), (
@@ -57,7 +116,7 @@ class GroupedConditionedControls(unittest.TestCase):
             policy = json.loads((ROOT / role.scope.policy).read_bytes())
             good = MODULE._conditioned_test_inventories(policy, role)
             self.assertEqual(len(good["coverage"]), 729)
-            self.assertEqual(len(good["baseline"]), 878)
+            self.assertEqual(len(good["baseline"]), 883)
             for name in required:
                 self.assertIn(name, MODULE._conditioned_required_test_names(role))
                 for replacement in (name.split("::", 1)[1], "foreign::" + name.split("::")[-1]):
@@ -75,8 +134,11 @@ class GroupedConditionedControls(unittest.TestCase):
         policy = json.loads((ROOT / role.scope.policy).read_bytes())
         names = policy["test_inventories"]["baseline"]
         history = [name for name in names if name.startswith("crates/time-core/src/conditioned_fit/history.rs - ")]
-        self.assertEqual(len(history), 9)
-        self.assertEqual(sum(name.endswith(" - compile fail") for name in history), 7)
+        self.assertEqual(len(history), 14)
+        self.assertEqual(sum(name.endswith(" - compile fail") for name in history), 11)
+        paired: list[str] = [name for name in history if "::PreparedFixtureConditionedAppend " in name]
+        self.assertEqual(len(paired), 5)
+        self.assertEqual(sum(name.endswith(" - compile fail") for name in paired), 4)
         raw = native_log(names)
         MODULE._conditioned_test_execution(raw, policy, role, doctests=True)
         with self.assertRaises(MODULE.Incomplete):

@@ -110,6 +110,7 @@ const fn context() -> DeclaredObservationContext {
         NonZeroU64::MIN,
         NonZeroU64::MIN,
         NonZeroU64::MIN,
+        NonZeroU64::MIN,
     )
 }
 
@@ -465,8 +466,9 @@ fn row_constructor_enforces_reference_and_distance_rules() -> TestResult {
 #[test]
 fn invalid_precision_precedes_all_row_membership_checks() -> TestResult {
     let declared = context();
-    let different = DeclaredObservationContext::new(
+    let different: DeclaredObservationContext = DeclaredObservationContext::new(
         NonZeroU64::new(2).ok_or("nonzero context")?,
+        NonZeroU64::MIN,
         NonZeroU64::MIN,
         NonZeroU64::MIN,
         NonZeroU64::MIN,
@@ -533,16 +535,17 @@ fn positive_precision_extremes_reach_the_prepared_receiver() -> TestResult {
 /// # Errors
 /// Propagates rejection of legal declared-label and row fixture construction.
 /// # Panics
-/// Requires every one of the five context labels and first mismatch index to matter.
+/// Requires every one of the six context labels and first mismatch index to matter.
 #[test]
 fn every_context_label_is_checked_before_duplicate_order_and_quality() -> TestResult {
     let declared = context();
     let two = NonZeroU64::new(2).ok_or("nonzero alternate context")?;
-    for changed in 0..5 {
-        let mut labels = [NonZeroU64::MIN; 5];
+    for changed in 0..6 {
+        let mut labels: [NonZeroU64; 6] = [NonZeroU64::MIN; 6];
         labels[changed] = two;
-        let different =
-            DeclaredObservationContext::new(labels[0], labels[1], labels[2], labels[3], labels[4]);
+        let different: DeclaredObservationContext = DeclaredObservationContext::new(
+            labels[0], labels[1], labels[2], labels[3], labels[4], labels[5],
+        );
         let rows = [
             row(declared, 1, (1, false), 0, 1.0)?,
             row(declared, 1, (0, false), 0, 1.0)?,
@@ -778,18 +781,20 @@ fn rounded_reference_collisions_reject_early_and_late_without_partial_payload() 
 /// Requires each named label, nonminimum key and returned context to retain its input.
 #[test]
 fn distinct_declared_labels_and_observation_key_retain_their_exact_fields() -> TestResult {
-    let declared = DeclaredObservationContext::new(
+    let declared: DeclaredObservationContext = DeclaredObservationContext::new(
         NonZeroU64::new(13).ok_or("logical source")?,
         NonZeroU64::new(29).ok_or("configuration generation")?,
         NonZeroU64::new(43).ok_or("association generation")?,
         NonZeroU64::new(71).ok_or("clock generation")?,
         NonZeroU64::new(u64::MAX).ok_or("mapping generation")?,
+        NonZeroU64::new(89).ok_or("path generation")?,
     );
     assert_eq!(declared.logical_source().get(), 13);
     assert_eq!(declared.configuration_generation().get(), 29);
     assert_eq!(declared.association_generation().get(), 43);
     assert_eq!(declared.clock_generation().get(), 71);
     assert_eq!(declared.mapping_generation().get(), u64::MAX);
+    assert_eq!(declared.path_generation().get(), 89);
     let rows = [
         row(declared, 97, (0, false), i128::MAX - 2, 1.0)?,
         row(declared, 101, (0, true), i128::MAX - 1, 1.0)?,
@@ -823,6 +828,7 @@ fn assert_redacted_diagnostic(message: &str) {
         "-123456789012345678901234567890",
         "31337.25",
         "12345678901",
+        "8888888889",
         "18446744073709551615",
     ] {
         assert!(!message.contains(payload));
@@ -903,12 +909,13 @@ fn assert_typed_diagnostic_causes(declared: DeclaredObservationContext) -> TestR
 /// Requires useful type families, real quality rejection and both conversion causes.
 #[test]
 fn diagnostics_redact_payloads_and_preserve_typed_causes() -> TestResult {
-    let declared = DeclaredObservationContext::new(
+    let declared: DeclaredObservationContext = DeclaredObservationContext::new(
         NonZeroU64::new(12_345_678_901).ok_or("diagnostic label")?,
         NonZeroU64::new(29).ok_or("configuration generation")?,
         NonZeroU64::new(43).ok_or("association generation")?,
         NonZeroU64::new(71).ok_or("clock generation")?,
         NonZeroU64::new(u64::MAX).ok_or("mapping generation")?,
+        NonZeroU64::new(8_888_888_889).ok_or("diagnostic path")?,
     );
     let rows = three_rows(
         declared,

@@ -38,6 +38,7 @@ fn commit_overwrites_only_discarded_slots() -> Result<(), Box<dyn std::error::Er
         NonZeroU64::MIN,
         NonZeroU64::MIN,
         NonZeroU64::MIN,
+        NonZeroU64::MIN,
     );
     let phases: [i128; 12] = [0, 0, 35, 49, 42, 43, 25, 16, 9, 4, 1, 0];
     let mut input: Vec<ExactObservationRow> = Vec::with_capacity(phases.len());

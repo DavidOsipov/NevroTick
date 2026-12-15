@@ -13,7 +13,7 @@ import re
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("portable_analysis_test", ROOT / "scripts/portable-analysis.py")
@@ -3219,6 +3219,147 @@ class EvidenceTests(unittest.TestCase):
                     with self.subTest(exit_code=exit_code, failure=failure), self.assertRaises(MODULE.PRODUCT.ENV.Incomplete):
                         session.run("ke-history-contract-gnu-legal", ["cargo", "check"], 1)
                 self.assertEqual(session.report["lanes"][-1], {"lane": "ke-history-contract-gnu-legal", **result})
+
+
+class GroupedCoreSchedulingTests(unittest.TestCase):
+    """Observe the shared final dispatch without authorizing external work."""
+
+    OWNERS: tuple[MODULE.Scope, ...] = (
+        MODULE.Scope("time-core", (
+            ("conditioned_window", "crates/time-core/src/conditioned_window.rs"),
+            ("window_variance", "crates/time-core/src/window_variance.rs"),
+        ), "policy/conditioned-window-analysis.json"),
+        MODULE.Scope("time-core", (
+            ("conditioned_fit", "crates/time-core/src/conditioned_fit.rs"),
+            ("conditioned_arithmetic", "crates/time-core/src/conditioned_fit/arithmetic.rs"),
+            ("conditioned_history", "crates/time-core/src/conditioned_fit/history.rs"),
+        ), "policy/conditioned-fit-analysis.json"),
+    )
+
+    def session(self, scope: MODULE.Scope, base: Path) -> MODULE.Session:
+        """Use the checked-in role and real dispatch with only custody and the child intercepted."""
+        session: MODULE.Session = MODULE.Session.__new__(MODULE.Session)
+        session.scope = scope
+        session.policy = json.loads((ROOT / scope.policy).read_bytes())
+        session.root = session.source = ROOT
+        session.output = session.work = session.base = base
+        session.config = base / "config.toml"
+        session.stable = base / "stable"
+        session.vendor = base / "vendor"
+        session.tools = base / "tools"
+        session.admission_profile = "full"
+        session.admitted = {"policy": {"common_nightly": "nightly"}}
+        session.payload_readonly = (session.base, session.stable)
+        session.protected_islands = {}
+        session.report = {"lanes": []}
+        return session
+
+    def test_grouped_commands_at_dispatch(self) -> None:
+        """Observe valid listing, baseline and coverage. Refused alternatives never reach the runner."""
+        with (tempfile.TemporaryDirectory() as temporary, patch.object(MODULE.Session, "check"),
+              patch.object(MODULE.RUNTIME, "run", return_value={
+                  "exit_code": 0, "failure": None, "output": "observed"}) as run):
+            for scope in self.OWNERS:
+                session: MODULE.Session = self.session(scope, Path(temporary))
+                baseline: list[str] = ["cargo", "test", "--package", "time-core", "--frozen",
+                                       "--jobs", "6", "--", "--test-threads=1"]
+                coverage: list[str] = [
+                    str(session.tools / "cargo-llvm-cov"), "llvm-cov", "--package", "time-core",
+                    "--frozen", "--jobs", "6", "--lib", "--test", "integration", "--json",
+                    "--output-path", "/work/coverage.json", "--failure-mode", "any",
+                    "--ignore-filename-regex", "(^|/)tests/|/rustlib/src/rust/library/", "--", "--test-threads=1"]
+                for label, command in (("baseline", baseline), ("coverage", coverage)):
+                    run.reset_mock()
+                    self.assertEqual(session.run(label, command, 300), "observed")
+                    run.assert_called_once()
+                    self.assertEqual(run.call_args.args[2], command)
+                    self.assertEqual(run.call_args.kwargs["build_jobs"], 6)
+                    self.assertEqual(run.call_args.kwargs["environment"]["RUST_TEST_THREADS"], "1")
+                historical: MODULE.Scope = MODULE.Scope(
+                    "time-core", (("window_variance", "crates/time-core/src/window_variance.rs"),),
+                    "policy/window-variance-analysis.json")
+                args: SimpleNamespace = SimpleNamespace(tool_admission_profile="full", lane="baseline")
+                legacy: MODULE.Session = self.session(historical, Path(temporary))
+                self.assertEqual(MODULE.admission_profile(args, historical, legacy.policy), "full")
+                self.assertEqual(MODULE.admission_profile(args, scope, session.policy), "full")
+                legacy.policy = session.policy
+                run.reset_mock()
+                with self.subTest(policy=scope.policy, boundary="direct"):
+                    with self.assertRaises(MODULE.Incomplete):
+                        legacy.run("baseline", baseline, 300)
+                    run.assert_not_called()
+                with self.subTest(policy=scope.policy, boundary="profile"):
+                    with self.assertRaises(MODULE.Incomplete):
+                        MODULE.admission_profile(args, historical, session.policy)
+                for name, filename in scope.subjects:
+                    label: str = "mutation-enumeration:" + name
+                    prefix: list[str] = [
+                        str(session.tools / "cargo-mutants"), "mutants", "--package", "time-core",
+                        "--file", filename, "--test-workspace", "false", "--cap-lints", "false",
+                        "--jobs", "8", "--jobserver", "true", "--jobserver-tasks", "0",
+                        "--cargo-arg=--message-format=json"]
+                    listing: list[str] = [*prefix, "--list", "--json"]
+                    campaign: list[str] = [*prefix, "--baseline", "run", "--build-timeout", "90",
+                                           "--timeout", "60", "--output", "/work/mutation/" + name]
+                    run.reset_mock()
+                    self.assertEqual(session.run(label, listing, 120), "observed")
+                    run.assert_called_once()
+                    self.assertEqual(run.call_args.args[2], listing)
+                    self.assertEqual(run.call_args.kwargs["build_jobs"], 1)
+                    self.assertEqual(run.call_args.kwargs["environment"]["RUST_TEST_THREADS"], "1")
+                    self.assertNotIn("process_limit", run.call_args.kwargs)
+                    for alias, altered, timeout, options in (
+                        (label, [*listing[:15], "8", *listing[16:]], 120, {}),
+                        (label, listing, 121, {}), (label, listing, 120, {"mode": "alternate"}),
+                        (label, listing, 120, {"negative": "diagnostic"}),
+                        (label, campaign, 120, {}), ("baseline", listing, 120, {}),
+                        ("coverage", campaign, 120, {}), ("other", listing, 120, {}),
+                        ("mutation-enumeration:other", listing, 120, {}),
+                        ("mutation-campaign:" + name, campaign, 120, {}),
+                        ("mutation-campaign:" + name, campaign, 120, {"mutation_subject": name}),
+                        ("baseline", [*baseline, "--jobs", "8"], 300, {}),
+                        ("coverage", [*coverage[:-1], "--test-threads=6"], 300, {}),
+                    ):
+                        run.reset_mock()
+                        with self.subTest(owner=name, label=alias, command=altered, options=options):
+                            with self.assertRaises(MODULE.Incomplete):
+                                session.run(alias, altered, timeout, **options)
+                            run.assert_not_called()
+                    self.check_campaign_dispatch(scope, name, campaign, Path(temporary), run)
+
+    def check_campaign_dispatch(self, scope: MODULE.Scope, owner: str, command: list[str],
+                                base: Path, run: Mock) -> None:
+        """Use only temporary synthetic pins and an intercepted child. No repository campaign runs."""
+        session: MODULE.Session = self.session(scope, base)
+        session.source = base / "captured"
+        captured: Path = session.source / scope.policy
+        captured.parent.mkdir(parents=True, exist_ok=True)
+        bindings: dict[str, dict[str, object]] = {
+            key: {"count": 1, "sha256": "a" * 64} for key, _ in scope.subjects}
+        session.policy["mutation_inventories"] = bindings
+        label: str = "mutation-campaign:" + owner
+        captured.write_text(json.dumps(session.policy))
+        run.reset_mock()
+        self.assertEqual(session.run(label, command, 1200, mutation_subject=owner), run.return_value)
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[2], command)
+        self.assertEqual(run.call_args.kwargs["build_jobs"], 1)
+        self.assertEqual(run.call_args.kwargs["environment"]["RUST_TEST_THREADS"], "1")
+        self.assertEqual(run.call_args.kwargs["process_limit"], 512)
+        self.assertEqual(run.call_args.kwargs["cargo_target_mode"], "worker")
+        for args, timeout, count, capture in (
+            ([*command[:15], "8", *command[16:]], 1200, 1, True),
+            (command, 1201, 1, True), (command, 1200, 2, False),
+            (command, 1200, 512, True), (command, 1200, True, True),
+        ):
+            bindings[owner]["count"] = count
+            if capture:
+                captured.write_text(json.dumps(session.policy))
+            run.reset_mock()
+            with self.subTest(owner=owner, args=args, timeout=timeout, count=count, captured=capture):
+                with self.assertRaises(MODULE.Incomplete):
+                    session.run(label, args, timeout, mutation_subject=owner)
+                run.assert_not_called()
 
 
 class ReferenceInputAdmissionTests(unittest.TestCase):

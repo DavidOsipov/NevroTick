@@ -143,6 +143,17 @@ enum ReceivingDecision {
     },
 }
 
+/// Both guarded reads follow the worker's final commit at a normal joined take.
+/// Equal ticks suffice. A reversal invalidates joint use without changing either
+/// receipt's own admission, or the greatest observation for the next job.
+pub(super) fn joined_reads_ordered(
+    terminal_commit: Instant,
+    first_read: Instant,
+    terminal_read: Instant,
+) -> bool {
+    terminal_commit <= first_read && first_read <= terminal_read
+}
+
 /// A single original after its own ordered, timely read under the receiving gates.
 /// Keep the checked delay with the history even if a subsequent mapping check refuses.
 #[must_use = "complete receiving for this original history"]
@@ -370,6 +381,9 @@ pub(super) struct ManagedReceivingContext {
     /// Controlled readings anchored at the actual joined terminal commit.
     #[cfg(test)]
     pair_clock: Option<Arc<PairReceivingClock>>,
+    /// Optional arithmetic input for the original collector. Grants no receipt eligibility.
+    #[cfg(test)]
+    measurement: Option<crate::ExperimentalProfile>,
     /// Separate modeled clock input bound to the exact two joined histories.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     native_fixture: Option<FixtureNativeInputs>,
@@ -468,9 +482,9 @@ pub(super) struct GuardedReceiving<'a> {
     /// Anchor for controlled paired readings, supplied only by the joined receiver.
     #[cfg(test)]
     pair_commit: Option<Instant>,
-    /// One eligible controlled history, scoped to this guarded take alone.
+    /// An eligible original and its own first read, scoped to this guarded take.
     #[cfg(test)]
-    retained: Option<Arc<ManagedProtectedHistory>>,
+    retained: Option<(Arc<ManagedProtectedHistory>, Instant)>,
     /// Advance the fixture clock even if the receiver forgets a refused sample.
     #[cfg(test)]
     scripted_reads: Option<std::array::IntoIter<Instant, 2>>,
@@ -626,6 +640,8 @@ impl ManagedReceivingContext {
             observed_at: None,
             #[cfg(test)]
             pair_clock: None,
+            #[cfg(test)]
+            measurement: None,
             #[cfg(all(test, any(windows, target_os = "linux")))]
             native_fixture: None,
         }
@@ -662,6 +678,22 @@ impl ManagedReceivingContext {
     pub(super) fn with_pair_clock(mut self, clock: Option<Arc<PairReceivingClock>>) -> Self {
         self.pair_clock = clock;
         self
+    }
+
+    /// Retain only this controlled invocation's checked pre-submission declaration.
+    #[cfg(test)]
+    pub(super) const fn with_fixture_measurement(
+        mut self,
+        declaration: Option<crate::ExperimentalProfile>,
+    ) -> Self {
+        self.measurement = declaration;
+        self
+    }
+
+    /// Read the original arithmetic declaration without consulting the worker or peer.
+    #[cfg(test)]
+    pub(super) const fn fixture_measurement(&self) -> Option<crate::ExperimentalProfile> {
+        self.measurement
     }
 
     /// Supply the final monotonic observation for one controlled joined invocation.

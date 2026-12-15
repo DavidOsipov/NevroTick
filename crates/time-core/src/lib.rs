@@ -70,7 +70,8 @@ mod conditioned_fit;
 
 pub use conditioned_fit::history::agreement::{
     FixtureConditionedAgreement, FixtureConditionedError, FixtureConditionedSource,
-    FixtureConditionedView, FixtureContributor, compare_conditioned,
+    FixtureConditionedView, FixtureContributor, PreparedFixtureConditionedAppend,
+    compare_conditioned,
 };
 
 pub use conditioned_fit::history::{

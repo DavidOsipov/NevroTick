@@ -84,14 +84,14 @@ class SemanticControls(unittest.TestCase):
         suite.set("failures", "1")
         failure = ET.SubElement(cases[target], "failure")
         failure.text = (f"thread '{target}' (123) panicked at crates/nevrotick-engine/src/"
-                        "nts_ke_experiment/recovery/worker_tests.rs:7724:5:\nKE-HIST-01-socket-identity")
+                        "nts_ke_experiment/recovery/worker_tests.rs:7902:5:\nKE-HIST-01-socket-identity")
         xml = ET.tostring(root)
         controls.observe(xml, 100, fault)
         for result in (0, 1, 101):
             with self.subTest(exit=result), self.assertRaises(ValueError):
                 controls.observe(xml, result, fault)
         for before, after in ((b"KE-HIST-01-socket-identity", b"unrelated panic"),
-                              (b"worker_tests.rs:7724:5:", b"worker_tests.rs:7308:5:"),
+                              (b"worker_tests.rs:7902:5:", b"worker_tests.rs:7308:5:"),
                               (b"worker_tests.rs:", b"other.rs:"), (b"thread '", b"logged '"),
                               (b'tests="6"', b'tests="7"'), (b'failures="1"', b'failures="0"'),
                               (b'classname="nevrotick-engine"', b'classname="other"'),
@@ -111,9 +111,9 @@ class SemanticControls(unittest.TestCase):
              "assertion failed: matches!(duplicate.activate_scope(second.clone()), Err(Failure::Control))"),
             ("owner", "recovery/receiving_tests.rs:139:17",
              "assertion failed: matches!(result, Err(Failure::Control))"),
-            ("timestamp", "datagram/tests.rs:6180:5",
+            ("timestamp", "datagram/tests.rs:6167:5",
              "assertion `left == right` failed: return start Instant { tv_sec: 4, tv_nsec: 999999999 }, "
-             "tail Fixed(Instant { tv_sec: 5, tv_nsec: 2 })\n  left: 1\n right: 0"),
+             "tail Instant { tv_sec: 5, tv_nsec: 2 }\n  left: 1\n right: 0"),
         )
         for kind, location, message in entries:
             fault = controls.CHALLENGES[kind]
@@ -134,7 +134,7 @@ class SemanticControls(unittest.TestCase):
             if kind == "timestamp":
                 wrong.extend((xml.replace(location.encode(), b"datagram/tests.rs:5993:5"),
                               xml.replace(f"thread '{target}'".encode(), f"thread '{controls.NEIGHBOR}'".encode()),
-                              xml.replace(b"tail Fixed(", b"tail FromRead("),
+                              xml.replace(b"tail Instant", b"tail Fixed(Instant"),
                               xml.replace(b"tv_nsec: 2", b"tv_nsec: 1"),
                               xml.replace(b"left: 1", b"left: 0"),
                               xml.replace(b"right: 0", b"right: 1")))

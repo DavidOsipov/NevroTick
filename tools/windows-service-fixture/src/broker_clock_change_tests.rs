@@ -19,8 +19,9 @@ use super::{HealthyTokenObserver, TestClock, Time};
 use crate::{
     BrokerClockRead, FixtureError, LabRole, NativeError, NativeOperation,
     broker_clock_change::{
-        BrokerClockChanges, ControlDisposition, NativeBrokerReader, deliver, dispatch,
-        report_status,
+        BrokerClockChanges, BrokerClockReader, ClockReadRetirement, ClockRevision,
+        ControlDisposition, NativeBrokerReader, ReplyRevision, SampledClockTransition, deliver,
+        dispatch, report_status,
     },
     host::{HostReceipt, StatusFactory, Wait, run_broker_service},
 };
@@ -450,6 +451,140 @@ fn check_failed_signals() {
     }
 }
 
+/// Check the already-issued successor during the callback's incomplete retirement.
+/// # Errors
+/// Return a missing positive successor from either of the two real reader slots.
+/// # Panics
+/// Fails if either the failed origin still admits work or the healthy peer loses admission.
+#[test]
+fn recorded_wake_failure_withdraws_the_successor_before_close() -> Result<(), &'static str> {
+    static FAILED_CHANGE: BrokerClockChanges = BrokerClockChanges::new();
+    static HEALTHY_CHANGE: BrokerClockChanges = BrokerClockChanges::new();
+    static GETTERS: AtomicU32 = AtomicU32::new(0);
+    assert!(FAILED_CHANGE.arm());
+    assert!(HEALTHY_CHANGE.arm());
+    let stop: StopNotification = StopNotification::new();
+    let now: Instant = Instant::now();
+    let mut failed: BrokerClockReader<u64, u32> = BrokerClockReader::new(&FAILED_CHANGE, || {
+        let _prior: u32 = GETTERS.fetch_add(1, SeqCst);
+        Ok(7)
+    })
+    .with_sampling(|_, _| None);
+    // The failed callback has already delivered the notice before attempting its wake.
+    assert!(deliver(Some(&FAILED_CHANGE), &stop, 16, 0).wake);
+    failed.poll(now, || Ok(now));
+    let previous: Option<BrokerClockRead<u64, u32>> = failed.history();
+    let successor: ClockRevision<'static> = failed
+        .observed_awake_revision()
+        .ok_or("failed-wake setup did not sample the successor")?;
+    let reply: ReplyRevision = successor.for_status_reply();
+    assert_eq!(successor.number().get(), 2);
+    assert!(reply.is_current());
+
+    let mut healthy: BrokerClockReader<u64, u32> =
+        BrokerClockReader::new(&HEALTHY_CHANGE, || Ok(8));
+    healthy.poll(now, || Ok(now));
+    let original: ClockRevision<'static> = healthy
+        .observed_awake_revision()
+        .ok_or("healthy setup did not sample the original revision")?;
+    assert!(original.admits());
+
+    FAILED_CHANGE.record_signal_failure_before_close_for_test(0);
+    FAILED_CHANGE.record_signal_failure_before_close_for_test(u32::MAX);
+    assert_eq!(
+        failed.signal_failure(),
+        Some(NativeError::new(NativeOperation::BrokerWakeSignal, 0))
+    );
+    assert!(!reply.is_current());
+    let due: Instant = now + Duration::from_secs(1);
+    failed.poll(due, || Ok(due));
+    assert_eq!(GETTERS.load(SeqCst), 1);
+    assert_eq!(failed.history(), previous);
+    assert!(FAILED_CHANGE.revision().is_none());
+    assert!(!successor.admits());
+    assert!(!failed.status_source_open());
+    assert!(failed.observed_awake_revision().is_none());
+
+    assert_eq!(
+        dispatch(Some(&HEALTHY_CHANGE), &stop, 16, 0, || Some(Ok(())), || {}),
+        0
+    );
+    assert!(!original.admits());
+    healthy.poll(now, || Ok(now));
+    let renewed: ClockRevision<'static> = healthy
+        .observed_awake_revision()
+        .ok_or("successful wake did not sample the unrelated successor")?;
+    assert_eq!(renewed.number(), successor.number());
+    assert!(renewed.admits());
+    assert_eq!(healthy.signal_failure(), None);
+    FAILED_CHANGE.close();
+    Ok(())
+}
+
+/// Check the ordinary and sampled final decisions after a real read has started.
+/// # Panics
+/// Fails if a result crosses a recorded wake failure or either original error is lost.
+#[test]
+fn recorded_wake_failure_retires_the_in_progress_capture() {
+    static PLAIN: BrokerClockChanges = BrokerClockChanges::new();
+    static SAMPLED: BrokerClockChanges = BrokerClockChanges::new();
+    assert!(PLAIN.arm());
+    assert!(SAMPLED.arm());
+    // Each callback advances its original mailbox before attempting the wake.
+    let stop: StopNotification = StopNotification::new();
+    assert!(deliver(Some(&PLAIN), &stop, 16, 0).wake);
+    assert!(deliver(Some(&SAMPLED), &stop, 16, 0).wake);
+    let now: Instant = Instant::now();
+
+    let mut plain: BrokerClockReader<u64, u32> = BrokerClockReader::new(&PLAIN, || {
+        PLAIN.record_signal_failure_before_close_for_test(u32::MAX);
+        Err(5)
+    });
+    plain.poll(now, || Ok(now));
+    assert_recorded_signal_retirement(&plain, Some(5));
+
+    let mut sampled: BrokerClockReader<u64, u32> = BrokerClockReader::new(&SAMPLED, || Ok(7))
+        .with_sampling(|_, _| Some(SampledClockTransition::PresentationGap));
+    sampled.poll(now, || Ok(now));
+    assert!(sampled.observed_awake_revision().is_some());
+    let due: Instant = now + Duration::from_secs(1);
+    let edges: Cell<u8> = Cell::new(0);
+    sampled.poll(due, || {
+        if edges.replace(edges.get() + 1) == 1 {
+            SAMPLED.record_signal_failure_before_close_for_test(u32::MAX);
+        }
+        Ok(due)
+    });
+    assert_eq!(edges.get(), 2);
+    assert_recorded_signal_retirement(&sampled, None);
+    PLAIN.close();
+    SAMPLED.close();
+}
+
+/// Verify historical retirement by the original revision and both error owners.
+/// # Panics
+/// Fails if the candidate is published or either original cause is lost.
+fn assert_recorded_signal_retirement(
+    reader: &BrokerClockReader<u64, u32>,
+    native_failure: Option<u32>,
+) {
+    let history: Option<BrokerClockRead<u64, u32>> = reader.history();
+    assert!(
+        matches!(history, Some(BrokerClockRead::Retired {
+            revision, reason: ClockReadRetirement::Generation, native_failure: observed,
+        }) if revision.get() == 2 && observed == native_failure),
+        "unexpected retirement {history:?}"
+    );
+    assert_eq!(
+        reader.signal_failure(),
+        Some(NativeError::new(
+            NativeOperation::BrokerWakeSignal,
+            u32::MAX
+        ))
+    );
+    assert!(reader.observed_awake_revision().is_none());
+}
+
 /// Separate process-like mailbox for the bounded power history.
 static POWER_HISTORY: BrokerClockChanges = BrokerClockChanges::new();
 /// A second mailbox for the terminal crossing-read control.
@@ -649,7 +784,7 @@ fn selected_broker_power_resumes_across_repeated_callbacks() -> Result<(), Box<d
                 read,
                 BrokerClockRead::Retired {
                     revision: NonZeroU64::MIN,
-                    reason: crate::ClockReadRetirement::Generation,
+                    reason: ClockReadRetirement::Generation,
                     native_failure
                 }
             );

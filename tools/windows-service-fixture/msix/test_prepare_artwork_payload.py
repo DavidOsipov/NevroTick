@@ -17,7 +17,9 @@ import xml.etree.ElementTree as ET
 
 import check_artwork_pri as pri_reader
 import prepare_artwork_payload as producer
-from test_prepare_payload import check_stager_exits, shared_product_fixture, write_guarded_role_export
+from test_prepare_payload import (
+    check_stager_exits, observe_input_directory_close, shared_product_fixture, write_guarded_role_export,
+)
 from windows_pe import pe_image_declarations
 
 sys.path.insert(0, str(producer.stage.ROOT / "scripts/tests"))
@@ -121,8 +123,15 @@ def changed_ui_version_reports(report: dict[str, object]) -> tuple[tuple[str, di
         raise AssertionError("missing generated metadata commands")
     check: dict[str, object] = next(row for row in metadata_lanes if row["lane"] == "ui-metadata-check")
     check["exit_code"] = 1
+    duplicate: dict[str, object] = deepcopy(report)
+    duplicate_lanes: object = duplicate["lanes"]
+    if type(duplicate_lanes) is not list:
+        raise AssertionError("missing command fixture")
+    repeated = next(row for row in duplicate_lanes if row["lane"] == "ui-metadata-check")
+    duplicate_lanes.append({**repeated, "lane": "another-metadata-check"})
     failed: dict[str, str] = {**ui_metadata_success(), "first_check": "failed"}
     return (("tool", wrong_tool), ("command", wrong_command), ("check", wrong_check),
+            ("renamed-check", duplicate),
             ("metadata", {**report, "windows_metadata": failed}), ("source", {**report, "ui_versioninfo": missing}))
 
 
@@ -569,7 +578,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
     def setUp(self) -> None:
         super().setUp()
         self.role_directory: Path = self.root / "roles"
-        self.role_directory.mkdir()
+        self.role_directory.mkdir(mode=0o700)
         self.role_receipt: Path = self.role_directory / "cross-roles.json"
         self.role_receipt.write_bytes(b"two-role link receipt")
         self.role_pin: str = sha256(self.role_receipt.read_bytes()).hexdigest()
@@ -690,7 +699,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
 
     def guarded_fixture(self, *, version: bytes | None = None, generation: str | None = None,
                         missing_guard: bool = False, stale_tray: bool = False,
-                        with_entry_object: bool = False) -> tuple[tuple[str, ...], bytes]:
+                        with_entry_object: bool = False, profile: str = "default") -> tuple[tuple[str, ...], bytes]:
         """Write inert PE/PDB and baseline entry inputs for the actual guarded reader."""
         export: Path = self.root / "guarded-ui"
         export.mkdir(mode=0o700, exist_ok=True)
@@ -741,7 +750,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         del ordinary_sources["crates/nevrotick-ui/startup/cpu_entry_control.c"]
         ordinary_receipt: bytes = json.dumps({
             "source_sha256": ordinary_sources,
-            "dependency_profile": "default", "checker_sha256": GUI_CHECKERS,
+            "dependency_profile": profile, "checker_sha256": GUI_CHECKERS,
             "windows_metadata": ui_metadata_success(),
             "ui_versioninfo": {"tools": ui_version_tools(), "rc_sha256": "5" * 64},
             "observe_versioninfo": {"rc_sha256": "6" * 64}, "lanes": ui_version_lanes(),
@@ -753,7 +762,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             guarded_inputs["crates/nevrotick-ui/src/native_tray.rs"] = "a" * 64
         receipt: dict[str, object] = {
             "status": "passed", "native_windows_execution": "not performed",
-            "source_sha256": guarded_inputs, "dependency_profile": "default", "checker_sha256": GUI_CHECKERS,
+            "source_sha256": guarded_inputs, "dependency_profile": profile, "checker_sha256": GUI_CHECKERS,
             "windows_metadata": ui_metadata_success(),
             "lanes": ui_version_lanes(),
             "artifact": {
@@ -820,6 +829,106 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             *self.artwork, *role_images, self.ui_path.name, "AppxManifest.xml", "resources.pri",
         })
 
+    def test_guarded_profiles_preserve_input_refusals_and_accept_restored_pairs(self) -> None:
+        linked: Path = self.role_directory / (self.role_receipt.stem + "-artifacts")
+        images, _, role_report = write_guarded_role_export(linked)
+        sources: dict[str, str] = {
+            **GUARDED_ROLE_SOURCES, "tools/windows-service-fixture/msix/service_entry.c": "b" * 64,
+        }
+        omitted: set[str] = {"crates/nevrotick-engine/src/series.rs", "scripts/verify.py"}
+        self.assertTrue(omitted <= GUARDED_ROLE_SOURCES.keys())
+        properties: Path = self.handoff / producer.PROPERTIES
+        original_role: bytes = json.dumps({**role_report, "source_sha256": sources}).encode()
+        partial_role: bytes = json.dumps({
+            **role_report, "source_sha256": {name: pin for name, pin in sources.items() if name not in omitted},
+        }).encode()
+        for profile in ("default", "engine-ke-association"):
+            self.role_receipt.write_bytes(original_role)
+            options, guarded = self.guarded_fixture(with_entry_object=True, profile=profile)
+            args: tuple[str, ...] = (*self.role_args[:-1], sha256(original_role).hexdigest(), *options)
+            for authoring_fails, close_fails in ((False, False), (True, False), (False, True), (True, True)):
+                with self.subTest(profile=profile, authoring_fails=authoring_fails, close_fails=close_fails):
+                    self.output = self.root / f"{profile}-{authoring_fails}-{close_fails}"
+                    properties.write_bytes(self.properties + b"\n" if authoring_fails else self.properties)
+                    before: set[Path] = set(self.root.iterdir())
+                    with observe_input_directory_close(self.handoff, fail=close_fails) as attempts:
+                        status, stdout, stderr = self.invoke(args)
+                    self.assertEqual(len(attempts), 1)
+                    if not (authoring_fails or close_fails):
+                        self.assertEqual((status, stderr), (0, ""))
+                        self.assertEqual((self.output / self.ui_path.name).read_bytes(), guarded)
+                        self.assertEqual(json.loads(stdout)["guarded_ui_receipt_sha256"], options[3])
+                        continue
+                    expected: list[str] = []
+                    if authoring_fails:
+                        expected.append("ArtworkLab staging refused: Windows MSIX authoring differs from the checked generation.")
+                    if close_fails:
+                        close_diagnostic = "Payload input directory close failed."
+                        expected.append(close_diagnostic if authoring_fails else
+                                        f"ArtworkLab staging refused: {close_diagnostic}")
+                    self.assertEqual((status, stdout, stderr.splitlines()), (1, "", expected))
+                    self.assertEqual(set(self.root.iterdir()), before)
+            properties.write_bytes(self.properties)
+            with self.subTest(profile=profile, source_omissions=True):
+                self.output = self.root / f"{profile}-omitted-sources"
+                self.role_receipt.write_bytes(partial_role)
+                with patch.object(producer.stage, "read_export_pair") as read_service_pair:
+                    status, stdout, stderr = self.invoke((
+                        *self.role_args[:-1], sha256(partial_role).hexdigest(), *options,
+                    ))
+                read_service_pair.assert_not_called()
+                self.assertEqual((status, stdout), (1, ""))
+                self.assertIn("Service role source pins differ from the selected UI build.", stderr)
+                self.assertFalse(self.output.exists())
+
+                # Both receipt families make the same omission. Use ordinary
+                # product paths so checker admission cannot mask the roster guard.
+                shared: set[str] = {
+                    "crates/nevrotick-engine/src/series.rs",
+                    "crates/nevrotick-ui/src/native_tray.rs",
+                }
+                self.assertTrue(shared <= GUARDED_ROLE_SOURCES.keys())
+                self.assertTrue(shared.isdisjoint(GUI_CHECKERS))
+                ordinary: Path = self.handoff / "verification.json"
+                guarded_receipt: Path = Path(options[1]) / "verification.json"
+                original_ordinary: bytes = ordinary.read_bytes()
+                original_guarded: bytes = guarded_receipt.read_bytes()
+                original_handoff_pin: str = self.handoff_pin
+                reduced_roles: bytes = json.dumps({
+                    **role_report, "source_sha256": {name: pin for name, pin in sources.items() if name not in shared},
+                }).encode()
+                try:
+                    for path in (ordinary, guarded_receipt):
+                        report: dict[str, object] = json.loads(path.read_bytes())
+                        pins: object = report["source_sha256"]
+                        if type(pins) is not dict:
+                            self.fail("missing source pins in the paired fixture")
+                        for name in shared:
+                            del pins[name]
+                        path.write_text(json.dumps(report), encoding="utf-8")
+                    self.handoff_pin = sha256(ordinary.read_bytes()).hexdigest()
+                    self.role_receipt.write_bytes(reduced_roles)
+                    with patch.object(producer.stage, "read_export_pair") as read_service_pair:
+                        status, stdout, stderr = self.invoke((
+                            *self.role_args[:-1], sha256(reduced_roles).hexdigest(),
+                            *options[:3], sha256(guarded_receipt.read_bytes()).hexdigest(), *options[4:],
+                        ))
+                    read_service_pair.assert_not_called()
+                    self.assertEqual((status, stdout), (1, ""))
+                    self.assertIn("Service role source pins differ from the selected UI build.", stderr)
+                    self.assertFalse(self.output.exists())
+                finally:
+                    ordinary.write_bytes(original_ordinary)
+                    guarded_receipt.write_bytes(original_guarded)
+                    self.handoff_pin = original_handoff_pin
+                    self.role_receipt.write_bytes(original_role)
+                status, stdout, stderr = self.invoke(args)
+                self.assertEqual((status, stderr), (0, ""))
+                self.assertEqual(json.loads(stdout)["role_link_receipt_sha256"], sha256(original_role).hexdigest())
+                self.assertEqual((self.output / self.ui_path.name).read_bytes(), guarded)
+                for name, image in images.items():
+                    self.assertEqual((self.output / name).read_bytes(), image)
+
     def test_guarded_ui_requires_version_evidence_on_both_receipts_before_publication(self) -> None:
         linked: Path = self.role_directory / (self.role_receipt.stem + "-artifacts")
         role_report: dict[str, object]
@@ -858,7 +967,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                         self.assertEqual(status, 1, stderr)
                         self.assertEqual(stdout, "")
                         # Both the metadata check and image readback are command results.
-                        cause: str = "command" if fact == "check" else fact
+                        cause: str = "command" if fact in {"check", "renamed-check"} else fact
                         self.assertIn(f"Windows ui version {cause} evidence differs.", stderr)
                         self.assertNotIn("/fixture/", stderr)
                         self.assertFalse(self.output.exists())

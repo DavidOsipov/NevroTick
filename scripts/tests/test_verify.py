@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import resource
+import selectors
 import shutil
 import subprocess
 import sys
@@ -2756,6 +2757,8 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
             "uncertain-close": (3, "stdout close failed"), "lost-close": (4, "stdout close failed"),
             "zero-read": (0, "stdout read failed"), "uncertain-read": (3, "stdout read failed"),
             "lost-read": (4, "stdout read failed"), "late-close": (0, "wall timeout (10s)"),
+            "zero-selector": (0, "stdout selector failed"), "uncertain-selector": (3, "stdout selector failed"),
+            "lost-selector": (4, "stdout selector failed"),
         }
 
         def generate_with_pipe_fault(command: list[str], source: Path, code: int) -> dict[str, object]:
@@ -2764,11 +2767,35 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
             read: Callable[[int, int], bytes] = os.read
             children: list[subprocess.Popen[bytes]] = []
 
+            def observe_unreaped_exit() -> None:
+                """Observe the real exit while leaving the runner responsible for reaping."""
+                child: subprocess.Popen[bytes] = children[0]
+                cutoff: float = VERIFY.time.monotonic() + 5.0
+                while VERIFY.time.monotonic() < cutoff:
+                    observed: os.waitid_result | None = os.waitid(
+                        os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT,
+                    )
+                    if observed is not None:
+                        self.assertEqual((observed.si_code, observed.si_status), (os.CLD_EXITED, code))
+                        self.assertIsNone(child.returncode)
+                        return
+                    VERIFY.time.sleep(0.001)
+                self.fail("metadata generator did not terminate before the fault")
+
+            class ReportSelector(selectors.DefaultSelector):
+                """Interrupt collection after publication while the child is still unreaped."""
+
+                def select(self, timeout: float | None = None) -> list[tuple[selectors.SelectorKey, int]]:
+                    if fault.endswith("-selector"):
+                        observe_unreaped_exit()
+                        raise OSError("PRIVATE-INVALID-REPORT")
+                    return super().select(timeout)
+
             def read_report(fd: int, size: int) -> bytes:
                 """Fail the final read, after the child delivered its entire otherwise valid report."""
                 chunk: bytes = read(fd, size)
                 if fault.endswith("-read") and children and fd == children[0].stdout.fileno() and not chunk:
-                    self.assertEqual(children[0].wait(timeout=5), code)
+                    observe_unreaped_exit()
                     raise OSError("PRIVATE-INVALID-REPORT")
                 return chunk
 
@@ -2797,6 +2824,7 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                 "except SystemExit as error: raise SystemExit(code if error.code == 0 else error.code)"
             )
             with patch.object(subprocess, "Popen", side_effect=start), patch.object(os, "read", side_effect=read_report), \
+                    patch.object(VERIFY.ENV.selectors, "DefaultSelector", ReportSelector), \
                     patch.object(VERIFY.ENV, "time", wraps=VERIFY.time) as clock:
                 result: dict[str, object] = real_run([*command[:3], "-c", script, str(code), *command[3:]],
                                                      cwd=source, timeout=10, max_output=1024, stdout_only=True)
@@ -2911,7 +2939,16 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
         class ReachedInspection(Exception):
             """Stop after the two observed role effects, before unrelated package checks."""
 
-        tool: dict = {"selected": (inventory, "fixture")}
+        def version_readback(_work, _source, role, _expected, _tools, run) -> dict:
+            """Record the producer's actual readback dispatch with an inert tool result."""
+            if fault == "healthy":
+                run(f"{role}-versioninfo-readback", VERIFY._version_read_command(role),
+                    extra=("--remount-ro", "/work"))
+            return {}
+
+        tool: dict[str, tuple[Path, str]] = {
+            mount: (inventory, pin) for mount, (_, pin) in VERIFY.WINDOWS_UI_TOOL_PINS.items()
+        }
         with patch.object(VERIFY, "admit_product", return_value=({"schema_version": 3}, identity)), \
                 patch.object(VERIFY, "admit_vendor", return_value={}), \
                 patch.object(VERIFY, "admit_tools", return_value={}), \
@@ -2922,7 +2959,7 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                 patch.object(VERIFY, "native_input_control_commands", return_value=[]), \
                 patch.object(VERIFY, "text_contract_commands", return_value=[]), \
                 patch.object(VERIFY, "check_msix_calendar_generation"), patch.object(VERIFY, "boundary_control"), \
-                patch.object(VERIFY, "read_windows_versioninfo", return_value={}), \
+                patch.object(VERIFY, "read_windows_versioninfo", side_effect=version_readback), \
                 patch.object(VERIFY, "inspect_windows_msix", side_effect=ReachedInspection), \
                 patch.object(VERIFY, "sandbox", side_effect=boundary), \
                 patch.object(VERIFY.ENV, "run", side_effect=dispatch), \
@@ -2956,6 +2993,8 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                 receipt: dict = report[f"{role}_versioninfo"]
                 self.assertEqual(receipt["generation_sha256"], digest(generated["receipt.json"]))
                 self.assertEqual(receipt["rc_sha256"], digest(generated[f"rc/{role}.rc"]))
+                if fault == "healthy":
+                    VERIFY.check_version_tool_receipt(report, role)
         else:
             first_failed: bool = fault.startswith("check-")
             expected_lanes: list[str] = ["ui-metadata-generate"]
@@ -2978,6 +3017,7 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
                     "uncertain": "uncertain", "double": "uncertain", "reap": "uncertain",
                     "uncertain-close": "uncertain", "lost-close": "acknowledged-report-lost",
                     "uncertain-read": "uncertain", "lost-read": "acknowledged-report-lost",
+                    "uncertain-selector": "uncertain", "lost-selector": "acknowledged-report-lost",
                     "lost": "acknowledged-report-lost"}.get(fault, "unknown"))
                 if fault in pipe_faults:
                     generation, = [row for row in report["lanes"] if row["lane"] == "ui-metadata-generate"]
@@ -3050,6 +3090,12 @@ class WindowsMetadataRecoveryTests(unittest.TestCase):
     def test_build_reconciles_read_failure_and_late_report_without_compiling(self) -> None:
         """Neither complete JSON nor a passing reconciliation restores eligibility to compile."""
         for fault in ("zero-read", "uncertain-read", "lost-read", "late-close"):
+            with self.subTest(fault=fault):
+                self.exercise(fault)
+
+    def test_build_retains_confirmed_publication_after_selector_failure(self) -> None:
+        """Keep confirmed exit classifications while ruling out compilation after a lost report."""
+        for fault in ("zero-selector", "uncertain-selector", "lost-selector"):
             with self.subTest(fault=fault):
                 self.exercise(fault)
 
@@ -5096,6 +5142,88 @@ class ExecutionAccountingTests(unittest.TestCase):
                         VERIFY.inspect_msix_handoff(ROOT, output, digest(raw))
         receipt.write_bytes(original)
         self.assertFalse(VERIFY.inspect_msix_handoff(ROOT, output, digest(original))["assembly_ready"])
+
+    def test_msix_handoff_refuses_protected_commands_repeated_under_other_labels(self) -> None:
+        """The two real resource compilations can share argv. Each earlier result has one owner."""
+        output: Path = self.complete_msix_handoff_fixture()
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        labels: tuple[str, ...] = (
+            "windows-metadata-expectation", "ui-metadata-generate", "ui-metadata-check",
+            "ui-versioninfo-expectation", "observe-versioninfo-expectation",
+        )
+        original_lanes: list[dict[str, Any]] = json.loads(original)["lanes"]
+        compilations = [row for row in original_lanes if row["lane"].endswith("-versioninfo-compile")]
+        self.assertEqual([row["lane"] for row in compilations],
+                         ["ui-versioninfo-compile", "observe-versioninfo-compile"])
+        self.assertEqual(compilations[0]["command"], compilations[1]["command"])
+        healthy: tuple[int, str, str] = self.run_msix_handoff(output, digest(original))
+        self.assertEqual((healthy[0], healthy[2]), (0, ""))
+        for label in labels:
+            with self.subTest(duplicated_label=label):
+                report: dict[str, Any] = json.loads(original)
+                lanes: list[dict[str, Any]] = report["lanes"]
+                repeated: dict[str, Any] = next(row for row in lanes if row["lane"] == label)
+                lanes.append({**repeated, "lane": "additional-build-step"})
+                raw: bytes = json.dumps(report).encode()
+                receipt.write_bytes(raw)
+                status, stdout, stderr = self.run_msix_handoff(output, digest(raw))
+                self.assertEqual((status, stdout), (1, ""))
+                self.assertIn("version command evidence differs", stderr)
+        receipt.write_bytes(original)
+        self.assertEqual(self.run_msix_handoff(output, digest(original)), healthy)
+
+    def test_msix_handoff_cli_retains_artwork_refusal_and_close_diagnostic(self) -> None:
+        """Exercise the actual artwork reader after the first handoff inventory."""
+        output: Path = self.complete_msix_handoff_fixture()
+        pin: str = digest((output / "verification.json").read_bytes())
+        assets: os.stat_result = (output / "msix-inputs/Assets").stat()
+        original_scandir = os.scandir
+        original_close = os.close
+        for scan_fails, close_fails in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(scan_fails=scan_fails, close_fails=close_fails):
+                scans: int = 0
+                selected: int | None = None
+                selected_closes: int = 0
+
+                def scandir(directory):
+                    nonlocal scans, selected
+                    if type(directory) is int and os.path.samestat(os.fstat(directory), assets):
+                        scans += 1
+                        if scans == 2:
+                            selected = directory
+                            if scan_fails:
+                                raise OSError(f"private enumeration failure in {output}")
+                    return original_scandir(directory)
+
+                def close(descriptor: int) -> None:
+                    nonlocal selected, selected_closes
+                    if descriptor == selected:
+                        selected_closes += 1
+                        if not (scan_fails or close_fails):
+                            selected = None
+                        original_close(descriptor)
+                        if close_fails:
+                            raise OSError(f"private close failure in {output}")
+                    else:
+                        original_close(descriptor)
+
+                with (patch.object(VERIFY.os, "scandir", side_effect=scandir),
+                      patch.object(VERIFY.os, "close", side_effect=close)):
+                    status, stdout, stderr = self.run_msix_handoff(output, pin)
+                self.assertEqual(selected_closes, 1)
+                if not (scan_fails or close_fails):
+                    self.assertEqual((status, stderr), (0, ""))
+                    self.assertEqual(json.loads(stdout)["status"], "handoff-verified")
+                    continue
+                self.assertEqual((status, stdout), (1, ""))
+                expected: list[str] = []
+                if scan_fails:
+                    expected.append("INCOMPLETE: Windows MSIX artwork differs from the selected input set.")
+                if close_fails:
+                    expected.append("INCOMPLETE: MSIX handoff directory close failed.")
+                self.assertEqual(stderr.splitlines(), expected)
+                self.assertNotIn(str(output), stderr)
 
     def test_handoff_close_preserves_primary_and_refuses_lost_release(self) -> None:
         """A failed close after actual release must not mask the inspection result or be retried."""

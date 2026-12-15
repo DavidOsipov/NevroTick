@@ -36,6 +36,7 @@ fn rows() -> Result<[ExactObservationRow; 3], Box<dyn std::error::Error>> {
         NonZeroU64::MIN,
         NonZeroU64::MIN,
         NonZeroU64::MIN,
+        NonZeroU64::MIN,
     );
     let key_two = NonZeroU64::new(2).ok_or("nonzero key two")?;
     let key_three = NonZeroU64::new(3).ok_or("nonzero key three")?;

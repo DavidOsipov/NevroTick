@@ -179,6 +179,9 @@ struct Config {
     /// Optional bounded processing clock for the first paired job.
     #[cfg(test)]
     fixture_pair_clock: Option<Arc<receiving::PairReceivingClock>>,
+    /// Checked arithmetic declaration for the controlled collector alone.
+    #[cfg(test)]
+    fixture_measurement: Option<crate::ExperimentalProfile>,
 }
 
 /// Closed experimental operation selection, never a production acquisition mode.
@@ -289,6 +292,8 @@ impl Config {
             fixture_origin: None,
             #[cfg(test)]
             fixture_pair_clock: None,
+            #[cfg(test)]
+            fixture_measurement: None,
         })
     }
 
@@ -320,6 +325,8 @@ impl Config {
             fixture_origin: None,
             #[cfg(test)]
             fixture_pair_clock: None,
+            #[cfg(test)]
+            fixture_measurement: None,
         }
     }
 }
@@ -1352,6 +1359,13 @@ fn prepare_managed_observed<'target>(
     #[cfg(test)]
     let pair_clock: Option<Arc<receiving::PairReceivingClock>> =
         config.fixture_pair_clock.as_ref().map(Arc::clone);
+    // Keep the declaration with this invocation's collector, outside worker custody.
+    #[cfg(test)]
+    let (config, declaration): (Config, Option<crate::ExperimentalProfile>) = {
+        let mut config: Config = config;
+        let declaration: Option<crate::ExperimentalProfile> = config.fixture_measurement.take();
+        (config, declaration)
+    };
     let prepared: job::PreparedInvocation =
         prepare_synchronous(config, cutoff).map_err(ObserverStartError::Preparation)?;
     let prepared: job::PreparedInvocation = match pair {
@@ -1365,7 +1379,9 @@ fn prepare_managed_observed<'target>(
         .managed_receiving()
         .ok_or_else(|| power_refusal(Failed::from(Failure::Control)))?;
     #[cfg(test)]
-    let receiving: receiving::ManagedReceivingContext = receiving.with_pair_clock(pair_clock);
+    let receiving: receiving::ManagedReceivingContext = receiving
+        .with_pair_clock(pair_clock)
+        .with_fixture_measurement(declaration);
     let reservation: job::SubmissionReservation =
         worker
             .try_reserve(prepared)
@@ -1568,13 +1584,18 @@ fn receive_managed_submission(
         let before: ManagedClockRead = read(ManagedClockEdge::Opening);
         move || [before, read(ManagedClockEdge::Closing)]
     });
+    // Ordinary callers have no qualified date and coherence declaration.
+    #[cfg(not(test))]
+    let declaration: Option<crate::ExperimentalProfile> = None;
+    #[cfg(test)]
+    let declaration: Option<crate::ExperimentalProfile> = receiving.fixture_measurement();
     let joined: job::ReceivingOutcome = submit()
         .map_err(RunFailed::Submission)?
         .receive()
         .map_err(RunFailed::Collection)?;
     datagram::receive_joined(
         joined,
-        None,
+        declaration,
         Some(receiving::ManagedReceiving::Observed {
             context: receiving,
             power,

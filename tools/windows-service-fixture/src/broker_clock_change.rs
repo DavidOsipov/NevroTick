@@ -181,7 +181,7 @@ impl BrokerClockChanges {
 
     /// Keep both notification classes advertised while a live broker is suspended.
     fn is_live(&self) -> bool {
-        self.revision.load(SeqCst) > CLOSED
+        self.revision.load(SeqCst) > CLOSED && !self.signal_failure_recorded()
     }
 
     /// Invalidate the previous revision and change phase in one atomic update.
@@ -209,11 +209,27 @@ impl BrokerClockChanges {
     /// Publish the original failure before closure. A concurrent Stop or
     /// second failed callback cannot consume or replace this diagnostic.
     fn signal_failed(&self, code: u32) {
+        self.record_signal_failure(code);
+        self.close();
+    }
+
+    /// Retain the original raw Win32 code even when later signals fail.
+    fn record_signal_failure(&self, code: u32) {
         let encoded: u64 = u64::from(code) + 1;
         let _first: Result<u64, u64> = self
             .signal_failure
             .compare_exchange(0, encoded, SeqCst, SeqCst);
-        self.close();
+    }
+
+    /// Reach the callback's genuine failure record before its separate close.
+    #[cfg(test)]
+    pub(super) fn record_signal_failure_before_close_for_test(&self, code: u32) {
+        self.record_signal_failure(code);
+    }
+
+    /// Observe the irreversible fence without waiting for revision closure.
+    fn signal_failure_recorded(&self) -> bool {
+        self.signal_failure.load(SeqCst) != 0
     }
 
     /// The native wait and terminal decision read the same sticky failure.
@@ -231,7 +247,7 @@ impl BrokerClockChanges {
     /// Bind one read decision to this exact awake mailbox and observed revision.
     pub(super) fn revision(&self) -> Option<ClockRevision<'_>> {
         let state: u64 = self.revision.load(SeqCst);
-        if state & SUSPENDED != 0 {
+        if state & SUSPENDED != 0 || self.signal_failure_recorded() {
             return None;
         }
         NonZeroU64::new(state >> 1).map(|number: NonZeroU64| ClockRevision {
@@ -243,9 +259,17 @@ impl BrokerClockChanges {
     /// Sample whether this original awake revision is still current.
     fn admits_revision(&self, number: NonZeroU64) -> bool {
         let expected: u64 = number.get() << 1;
+        self.compare_awake_revision(expected, expected)
+    }
+
+    /// Compare and replace the original awake state, then observe wake failure.
+    /// If the sticky failure is still clear, the CAS is the successful decision.
+    /// A failed wake can fence a replacement already written by the CAS.
+    fn compare_awake_revision(&self, expected: u64, replacement: u64) -> bool {
         self.revision
-            .compare_exchange(expected, expected, SeqCst, SeqCst)
+            .compare_exchange(expected, replacement, SeqCst, SeqCst)
             .is_ok()
+            && !self.signal_failure_recorded()
     }
 }
 
@@ -263,7 +287,7 @@ impl ClockRevision<'_> {
         self.number
     }
 
-    /// Order the decision against notification and shutdown on the original mailbox.
+    /// Order the decision against notification, recorded wake failure and shutdown.
     pub(super) fn admits(&self) -> bool {
         self.owner.admits_revision(self.number)
     }
@@ -271,14 +295,14 @@ impl ClockRevision<'_> {
     /// Invalidate only the awake context whose sampled continuity was lost.
     ///
     /// # Errors
-    /// Return refusal when a concurrent notification or shutdown already won.
+    /// Refuse a changed original revision or a recorded wake failure. A failure
+    /// recorded after the exchange fences any replacement it has already written.
     fn invalidate(&self) -> Result<Option<NonZeroU64>, ()> {
         let expected: u64 = self.number.get() << 1;
         let replacement: u64 = expected.checked_add(2).unwrap_or(CLOSED);
-        self.owner
-            .revision
-            .compare_exchange(expected, replacement, SeqCst, SeqCst)
-            .map_err(|_| ())?;
+        if !self.owner.compare_awake_revision(expected, replacement) {
+            return Err(());
+        }
         Ok(NonZeroU64::new(replacement >> 1))
     }
 }
@@ -317,7 +341,7 @@ impl ClockRevision<'static> {
 /// Why a broker clock read could not enter historical capture.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ClockReadRetirement {
-    /// A clock change, power notice or receiver close crossed admission.
+    /// A clock change, power notice, wake failure or receiver close crossed admission.
     Generation,
     /// Sticky Stop closed admission.
     Stop,

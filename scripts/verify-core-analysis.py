@@ -7934,9 +7934,8 @@ CONDITIONED_WINDOW_BOUND_INPUTS = (
     "crates/time-domain/src/rational_seconds.rs",
     "scripts/tests/test_conditioned_window_analysis.py",
 )
-CONDITIONED_WINDOW_FIXED = {
+CONDITIONED_SHARED_LIMITS: dict[str, object] = {
     "schema_version": 1, "package": "time-core",
-    "critical_files": list(CONDITIONED_WINDOW_SUBJECTS.values()),
     "tool_admission_profile": "full",
     "coverage_minimum_line_percent": 90, "mutation_minimum_viable_killed_percent": 95,
     "baseline_wall_seconds": 300, "coverage_wall_seconds": 300,
@@ -7947,13 +7946,19 @@ CONDITIONED_WINDOW_FIXED = {
     "mutation_minimum_free_bytes": 5 * 1024 ** 3,
     "maximum_mutants": 512, "maximum_listed_per_file": 512, "maximum_listed_total": 1024,
 }
+# Both grouped roles use one implicit slot per worker. The legacy Phase
+# family inherits the common limits only, with its own worker settings.
+CONDITIONED_WINDOW_FIXED: dict[str, object] = {
+    **CONDITIONED_SHARED_LIMITS, "critical_files": list(CONDITIONED_WINDOW_SUBJECTS.values()),
+    "mutation_jobserver_tasks": 0,
+}
 # Complete ordinary and ordinary-plus-doc identities, independently reconciled
 # against both Nextest profiles and rustdoc. Policy-only substitutions must
 # fail even when the submitted log repeats them. Keep case names below as a
 # separate minimum for the selected owners when renewing the full roster.
 CONDITIONED_GROUPED_ROSTERS = {
     "coverage": (729, "e72b8640033cdd3e38e7b3763aa6fb9f793bc1c22818615fab0ee126103f2554"),
-    "baseline": (878, "085c58598fd2469895f51ce9a73591efbd77e1fb909b5a3903deba8476ff34c6"),
+    "baseline": (883, "03b82d45ea66db7e1cbf55a119f679c88b564f29fcc96e5ff27276523bdd0953"),
 }
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
     "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",
@@ -8105,6 +8110,8 @@ CONDITIONED_FIT_REQUIRED_DOCTESTS = (
     ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedHistory', False, 1),
     ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedHistory', True, 1),
     ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::PreparedConditionedAppend', True, 3),
+    ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::agreement::PreparedFixtureConditionedAppend', False, 1),
+    ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::agreement::PreparedFixtureConditionedAppend', True, 4),
     ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedProjection', False, 1),
     ('crates/time-core/src/conditioned_fit/history.rs', 'conditioned_fit::history::ConditionedProjection', True, 3),
     ('crates/time-core/src/conditioned_fit.rs', 'conditioned_fit::ConditionedFit', True, 4),
@@ -8159,7 +8166,7 @@ PHASE_PLAN_BOUND_INPUTS = (
     "tasks/s1.3-source-selection-readiness.md", "tasks/s0.1-chrony-ledger.json",
 )
 PHASE_PLAN_FIXED = {
-    **CONDITIONED_WINDOW_FIXED,
+    **CONDITIONED_SHARED_LIMITS,
     "critical_files": list(PHASE_PLAN_SUBJECTS.values()),
     "mutation_jobs": 10,
     "mutation_debug_info": 0,
@@ -8741,23 +8748,7 @@ def _conditioned_inventory_bindings(policy, role, *, required=False):
         return frequency_inventory_bindings(policy, required=required, role=role)
     if role.selector == PHASE_STEP_SUBJECT:
         return frequency_inventory_bindings(policy, required=required, role=role)
-    bindings = policy.get("mutation_inventories")
-    if type(bindings) is not dict:
-        raise Incomplete(f"{role.label} inventory bindings must be an object.")
-    if not bindings and not required:
-        return bindings
-    if set(bindings) != set(role.scope.select("all")):
-        raise Incomplete(f"{role.label} mutation requires all reviewed owner inventories.")
-    total = 0
-    for row in bindings.values():
-        if (type(row) is not dict or set(row) != {"count", "sha256"}
-                or type(row["count"]) is not int or not 0 < row["count"] <= policy["maximum_mutants"]
-                or type(row["sha256"]) is not str or re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is None):
-            raise Incomplete(f"{role.label} inventory needs positive counts and exact SHA-256s.")
-        total += row["count"]
-    if total > policy["maximum_mutants"]:
-        raise Incomplete(f"{role.label} combined inventory exceeds the 512-mutant campaign cap.")
-    return bindings
+    return COMMON.conditioned_inventory_bindings(role.scope, policy, label=role.label, required=required)
 
 
 def _conditioned_required_test_names(role: ConditionedAnalysisRole) -> frozenset[str]:

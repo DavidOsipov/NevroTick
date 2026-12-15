@@ -157,7 +157,7 @@ impl std::error::Error for ConditionedWindowError {
     }
 }
 
-/// Five immutable nonzero caller declarations, with no genuine-source authority.
+/// Six immutable nonzero caller declarations, with no genuine-source authority.
 ///
 /// ```compile_fail,E0451
 /// use std::num::NonZeroU64;
@@ -183,6 +183,8 @@ pub struct DeclaredObservationContext {
     clock_generation: NonZeroU64,
     /// Nonzero declared mapping generation.
     mapping_generation: NonZeroU64,
+    /// Source-local path covering the entire observation, independent of association.
+    path_generation: NonZeroU64,
 }
 
 impl fmt::Debug for DeclaredObservationContext {
@@ -193,7 +195,8 @@ impl fmt::Debug for DeclaredObservationContext {
 }
 
 impl DeclaredObservationContext {
-    /// Retain five typed nonzero labels unchanged, without effects or validation debt.
+    /// Retain the six typed labels unchanged. The caller supplies the original
+    /// path even when the association survives a change of network attachment.
     #[must_use]
     pub const fn new(
         logical_source: NonZeroU64,
@@ -201,6 +204,7 @@ impl DeclaredObservationContext {
         association_generation: NonZeroU64,
         clock_generation: NonZeroU64,
         mapping_generation: NonZeroU64,
+        path_generation: NonZeroU64,
     ) -> Self {
         Self {
             logical_source,
@@ -208,6 +212,7 @@ impl DeclaredObservationContext {
             association_generation,
             clock_generation,
             mapping_generation,
+            path_generation,
         }
     }
 
@@ -236,6 +241,21 @@ impl DeclaredObservationContext {
     pub const fn mapping_generation(self) -> NonZeroU64 {
         self.mapping_generation
     }
+    /// Return the original declared path, meaningful only within this source.
+    #[must_use]
+    pub const fn path_generation(self) -> NonZeroU64 {
+        self.path_generation
+    }
+
+    /// Require a strictly newer path and preserve every other identity.
+    pub(crate) fn advances_path_of(self, current: Self) -> bool {
+        self.path_generation > current.path_generation
+            && self
+                == Self {
+                    path_generation: self.path_generation,
+                    ..current
+                }
+    }
 }
 
 /// Checked exact numeric row, carrying declarations rather than physical provenance.
@@ -248,7 +268,7 @@ impl DeclaredObservationContext {
 /// use std::num::NonZeroU64;
 /// use time_core::{DeclaredObservationContext, ExactObservationRow};
 /// let tag = NonZeroU64::MIN;
-/// let context = DeclaredObservationContext::new(tag, tag, tag, tag, tag);
+/// let context = DeclaredObservationContext::new(tag, tag, tag, tag, tag, tag);
 /// let row = ExactObservationRow::new(context, tag, 1, true, i128::MIN, 1.0)?;
 /// assert_eq!(row.reference_whole_ns(), 1);
 /// assert!(row.reference_half());
@@ -303,7 +323,7 @@ impl fmt::Debug for ExactObservationRow {
 /// Raw row fields, with typed full-domain fields explicitly owned by their types.
 #[derive(Validate)]
 struct RowCandidate {
-    /// Context's private typed constructor owns all five nonzero labels.
+    /// All six labels are nonzero by type. The receiving window checks context equality.
     #[garde(skip)]
     context: DeclaredObservationContext,
     /// `NonZeroU64` owns the complete admitted observation-key envelope.
@@ -1329,7 +1349,7 @@ fn prepare_point<'a>(
 /// use std::num::NonZeroU64;
 /// use time_core::{ConditionedBatchOutcome, DeclaredObservationContext, ExactObservationRow, prepare_conditioned_batch};
 /// let tag = NonZeroU64::MIN;
-/// let context = DeclaredObservationContext::new(tag, tag, tag, tag, tag);
+/// let context = DeclaredObservationContext::new(tag, tag, tag, tag, tag, tag);
 /// let rows = [
 ///     ExactObservationRow::new(context, NonZeroU64::new(1).ok_or("key")?, 0, false, 0, 1.0)?,
 ///     ExactObservationRow::new(context, NonZeroU64::new(2).ok_or("key")?, 1, false, 0, 1.0)?,

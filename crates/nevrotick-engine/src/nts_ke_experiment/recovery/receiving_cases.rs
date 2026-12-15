@@ -343,13 +343,22 @@ enum TerminalDelay {
     FromFirst(Duration),
 }
 
-/// An explicit historical declaration and optional acceptance-relative
+/// Choose either the two acceptance delays or a read at the terminal commit boundary.
+#[derive(Clone, Copy)]
+enum JoinedScript {
+    /// Select both offsets from the actual authenticated acceptances.
+    Acceptance(Duration, TerminalDelay),
+    /// Set the initial read around the terminal commit, then advance to commit plus two ticks.
+    Commit(std::cmp::Ordering),
+}
+
+/// An explicit historical declaration and optional relative
 /// processing script for the actual ordinary joined receiver.
 struct QualityCase {
     /// No default measurement profile is installed on other receiving cases.
     profile: crate::ExperimentalProfile,
     /// Independently selected delays for the first and terminal receipt.
-    delays: Option<(Duration, TerminalDelay)>,
+    delays: Option<JoinedScript>,
 }
 
 /// Bind the modeled native captures and optional relative script to the
@@ -360,7 +369,7 @@ fn joined_context(
     evidence: &ReceivingEvidence<'_>,
     context: ManagedReceivingContext,
     originals: &OriginalJoinedFacts,
-    delays: Option<(Duration, TerminalDelay)>,
+    delays: Option<JoinedScript>,
 ) -> Result<ManagedReceivingContext, RunFailed> {
     let context: ManagedReceivingContext = match evidence {
         ReceivingEvidence::Mapping(_) => context,
@@ -370,8 +379,18 @@ fn joined_context(
             ..
         } => context.with_fixture_native_captures(&originals.histories, *captures, *job_brackets),
     };
-    let Some((early, late)): Option<(Duration, TerminalDelay)> = delays else {
-        return Ok(context);
+    let (early, late): (Duration, TerminalDelay) = match delays {
+        None => return Ok(context),
+        Some(JoinedScript::Commit(order)) => {
+            return Ok(
+                context.with_pair_clock(Some(Arc::new(super::PairReceivingClock {
+                    offsets_ns: super::commit_offsets(order),
+                    expires_after_ns: None,
+                    reads: [const { OnceLock::new() }; 2],
+                }))),
+            );
+        }
+        Some(JoinedScript::Acceptance(initial, terminal)) => (initial, terminal),
     };
     let at = |original: &ManagedProtectedHistory, delay: Duration| -> Result<Instant, RunFailed> {
         original
@@ -414,8 +433,7 @@ fn receive_originals_with_replies(
         hooks,
         gate_control,
     }: ReceivingCase<'_> = case;
-    let delays: Option<(Duration, TerminalDelay)> =
-        quality.as_ref().and_then(|case: &QualityCase| case.delays);
+    let delays: Option<JoinedScript> = quality.as_ref().and_then(|case: &QualityCase| case.delays);
     let profile: Option<crate::ExperimentalProfile> = quality.map(|case: QualityCase| case.profile);
     assert!(delays.is_none() || receiving_at.is_none());
     assert!(profile.is_none() || gate_control.is_none());
@@ -1677,7 +1695,9 @@ fn assert_joined_ages(
         return Err(Failure::Control);
     };
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
-    let common: Option<[Duration; 2]> = if let [Some(open), Some(close)] = endpoints {
+    let common: Option<[Duration; 2]> = if let [Some(open), Some(close)] = endpoints
+        && open >= originals.histories[1].history().committed_at()
+    {
         assert!(open <= close);
         let [a, b]: [Option<Duration>; 2] =
             originals
@@ -1776,7 +1796,7 @@ fn managed_joined_read_order_equal() -> Result<(), Failure> {
 fn check_joined_age_limit(
     slot: &'static WorkerSlot,
     admission: &'static ProcessAdmission,
-    delays: (Duration, TerminalDelay),
+    script: JoinedScript,
     expected_pair: ProtectedReceiptAdmission,
 ) -> Result<(), Failure> {
     let mut authority: SourcePolicyAuthority = pair_loopback_authority()?;
@@ -1819,9 +1839,24 @@ fn check_joined_age_limit(
             None,
             Some(QualityCase {
                 profile: super::valid_loopback_measurement_profile()?,
-                delays: Some(delays),
+                delays: Some(script),
             }),
         )?;
+    assert_retained_observations(&report, &originals, script, &pair, expected_pair)
+}
+
+/// Compare the independent processing script with individual and joint outcomes.
+/// # Errors
+/// Preserve missing receipts, clock arithmetic and historical quality refusals.
+/// # Panics
+/// Fail on a renewed age or changed history, or when early processing admits the pair.
+fn assert_retained_observations(
+    report: &ManagedProtectedReport,
+    originals: &OriginalJoinedFacts,
+    script: JoinedScript,
+    pair: &OnceLock<ProtectedReceiptAdmission>,
+    expected_pair: ProtectedReceiptAdmission,
+) -> Result<(), Failure> {
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
     let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
         return Err(Failure::Control);
@@ -1829,9 +1864,40 @@ fn check_joined_age_limit(
     let [a, b]: &[Arc<ManagedProtectedHistory>; 2] = &originals.histories;
     let earlier: Instant = a.history().receipt().accepted_at();
     let later: Instant = b.history().receipt().accepted_at();
-    let opening: Instant = earlier.checked_add(delays.0).ok_or(Failure::Deadline)?;
+    let (early, late): (Duration, TerminalDelay) = match script {
+        JoinedScript::Acceptance(initial, terminal) => (initial, terminal),
+        JoinedScript::Commit(order) => {
+            use std::cmp::Ordering::{Equal, Greater, Less};
+
+            let commit: Instant = b.history().committed_at();
+            let opening: Instant = match order {
+                Less => commit.checked_sub(Duration::from_nanos(1)),
+                Equal => Some(commit),
+                Greater => commit.checked_add(Duration::from_nanos(1)),
+            }
+            .ok_or(Failure::Deadline)?;
+            let closing: Instant = commit
+                .checked_add(Duration::from_nanos(2))
+                .ok_or(Failure::Deadline)?;
+            assert!(a.history().committed_at() < commit && a.history().committed_at() <= opening);
+            assert_eq!(first.admission(), ProtectedReceiptAdmission::FixtureHandoff);
+            assert_eq!(
+                terminal.admission(),
+                ProtectedReceiptAdmission::FixtureHandoff
+            );
+            assert_eq!(pair.get(), Some(&expected_pair), "joint handoff order");
+            assert_joined_ages(
+                report,
+                originals,
+                [Some(opening), Some(closing)],
+                JoinedDeclaration::ProfileAndLease,
+            )?;
+            return originals.assert_report(report);
+        }
+    };
+    let opening: Instant = earlier.checked_add(early).ok_or(Failure::Deadline)?;
     assert!(earlier < later && terminal.committed_at() <= opening);
-    let (closing, expected_terminal): (Instant, ProtectedReceiptAdmission) = match delays.1 {
+    let (closing, expected_terminal): (Instant, ProtectedReceiptAdmission) = match late {
         TerminalDelay::FromTerminal(_) => (
             later
                 .checked_add(Duration::new(2, 1))
@@ -1854,12 +1920,12 @@ fn check_joined_age_limit(
     assert_eq!(terminal.admission(), expected_terminal);
     assert_eq!(pair.get(), Some(&expected_pair));
     assert_joined_ages(
-        &report,
-        &originals,
+        report,
+        originals,
         [Some(opening), Some(closing)],
         JoinedDeclaration::ProfileAndLease,
     )?;
-    originals.assert_report(&report)
+    originals.assert_report(report)
 }
 
 /// The original joined receiving guards must admit an advance ending one nanosecond before cutoff.
@@ -1900,7 +1966,12 @@ fn managed_joined_read_order_forward() -> Result<(), Failure> {
     for ((slot, admission), (delay, terminal, decision)) in
         AGE_SLOTS.iter().zip(&AGE_ADMISSIONS).zip(scripts)
     {
-        check_joined_age_limit(slot, admission, (delay, terminal), decision)?;
+        check_joined_age_limit(
+            slot,
+            admission,
+            JoinedScript::Acceptance(delay, terminal),
+            decision,
+        )?;
     }
     Ok(())
 }
@@ -1915,7 +1986,22 @@ fn managed_joined_read_order_backward() -> Result<(), Failure> {
     static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
     static EARLY: WorkerSlot = WorkerSlot::new();
     static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    use ProtectedReceiptAdmission::{Deadline, FixtureHandoff};
+    use std::cmp::Ordering::{Equal, Greater, Less};
+
+    static COMMIT_SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static COMMIT_ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    let cases: [(std::cmp::Ordering, ProtectedReceiptAdmission); 3] = [
+        (Equal, FixtureHandoff),
+        (Greater, FixtureHandoff),
+        (Less, Deadline),
+    ];
     check_joined_reads(JoinedReadOrder::Backward, &SLOTS, &ADMISSIONS)?;
+    for ((slot, admission), (order, expected)) in
+        COMMIT_SLOTS.iter().zip(&COMMIT_ADMISSIONS).zip(cases)
+    {
+        check_joined_age_limit(slot, admission, JoinedScript::Commit(order), expected)?;
+    }
     check_joined_read_order(
         &EARLY,
         &ADMISSION,

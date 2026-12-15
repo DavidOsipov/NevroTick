@@ -939,9 +939,35 @@ build readers refused both copies. The handoff independently rejected
 the altered UI. It also checks the five configured tool hashes and
 ordered compilation and readback results on both roles. Guarded UI
 staging and archive readback check the UI evidence independently.
-Retain the configured build checkpoint, actual link omissions
-and the other MD-P4 input, environment and tool changes
-in the [acceptance matrix](#135-adopted-metadata-delivery-controls--7-november-2026).
+The [C57 configured build](../../tasks/windows11-integration.md#c57-matching-guarded-windows-build-inputs--15-december-2026)
+provided the matching reference on the default profile.
+In [C64](../../tasks/windows11-integration.md#c64-omit-version-resources-at-the-actual-windows-links--15-december-2026)
+each role linked without its version resource. The readers refused
+both images. Restoring each resource on the same Cargo target
+recovered the corresponding C57 payload byte for byte. The UI
+manifest survived both links.
+In [C72](../../tasks/windows11-integration.md#c72-sdk-configuration-and-windows-resource-admission--15-december-2026)
+the Windows build refused a changed SDK version even with a matching
+receipt digest. It also refused a different acquisition receipt and
+a changed library digest separately. All three stopped before the
+first build command. Restoring the original inputs admitted all 529
+libraries. The new UI and Observe resources contained the expected
+version bytes. No new executable was linked. Keep the separate
+consumed-file, environment and final input checks in the
+[acceptance matrix](#135-adopted-metadata-delivery-controls--7-november-2026).
+
+[C75](../../tasks/windows11-integration.md#c75-ui-resource-selection-and-tracked-file-on-a-warm-target--15-december-2026)
+held the UI resource mount fixed while removing and restoring the
+selection digest. The first link left only the execution manifest.
+The resource reader refused it. The restored link and a separate
+file timestamp change both recovered the cold build's exact version
+and manifest. With the digest present and the file absent, the
+build script refused the input before image admission. The previous
+executable remained on disk. Require the corresponding successful
+command before reading or exporting an image. Keep unchanged warm
+image reuse separate from direct observation of the build script.
+Changes to other consumed inputs and changes between tool admission
+and export still need their own observations.
 
 Acceptance retains the prior audit counterexamples: an isolated omission of the
 final generator-identity comparison must be caught through actual publication

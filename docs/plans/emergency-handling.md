@@ -437,10 +437,11 @@ its dependent takeover/live-apply claim; record the precise gap and next
 discriminating observation. Stop a feasibility pass at its admitted budget or
 unsupported required operation; reenter only with changed evidence or method.
 
-Follow the [S3.3 continuation](../../tasks/development-backlog.md#emergency-handling-follow-through--3-december-2026)
-and [same-owner confirmation record](../../tasks/development-backlog.md#same-owner-uncertain-outcome-confirmation--11-december-2026).
+Follow the [S3.3 candidate admission record](../../tasks/development-backlog.md#same-owner-uncertain-outcome-confirmation--11-december-2026)
+and [closed journal metric policy](../../policy/service-journal-analysis.json).
 Parent/worker accounting already exists. Recheck compiler and metric admission
-for the actual candidate. Development §7, Windows, fuzz, storage and UI holds
+for the actual candidate. Keep the 114-descriptor campaign with its original
+candidate. Development §7, Windows, fuzz, storage and UI holds
 and the post-V1 formal deferral remain in force.
 
 For each ER-W item, the original task records contract/source status, reached

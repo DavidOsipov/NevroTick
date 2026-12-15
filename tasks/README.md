@@ -211,7 +211,7 @@ routes remaining native/critical-text evidence and broader production contracts.
 Live trust, installation and full UP-UI acceptance remain open under P5/W11;
 fixture completion does not change the product dependency order below.
 
-**Current dependency order — 13 December 2026.** Follow
+**Current dependency order — 15 December 2026.** Follow
 [development §7](../docs/plans/development-plan.md#current-v1-continuation)
 for S2.1/S2.2 with W11-W01 and S1.2/S1.4. Continue the clock revision
 and withdrawal supplier through the final Engine check at Core publication.
@@ -225,6 +225,14 @@ preserves receive cutoff precedence and exercises the scheduled fallback
 at its original retry floor.
 [C54](engine-transport-pilot.md#c54-aud24-verification-boundaries--14-december-2026)
 checks the serial driver's transfer across two policy releases.
+[C55](engine-transport-pilot.md#c55-protected-read-chronology-and-aud25-follow-up--15-december-2026)
+also checks the first transfer on its own.
+[C56](engine-transport-pilot.md#c56-guarded-observations-at-send-and-withdrawal--15-december-2026)
+orders the guarded Pending observation between send return and the first
+protected read. The [Broker check](windows11-integration.md#c56-recorded-broker-wake-failures-at-reply-admission--15-december-2026)
+refuses a recorded wake failure even before mailbox closure. OPEN-4 still
+needs the intended service identities and an independent observation of
+original channel loss through final publication.
 The protected successor controls also cover the next read after a discarded
 capture with inverted endpoints.
 The [series close check](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
@@ -255,14 +263,71 @@ The [C50 checks](windows11-integration.md#c50-missing-windows-resources-and-chan
 cover missing resources on copied images, changed compiler bytes
 and the tool and command records required through archive inspection.
 The [C51 record](engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
-holds the refreshed compiler and service checks and the next
-Engine chronology control. The [C52 record](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
+holds the earlier compiler and service checks and the original
+chronology requirements. The [C52 record](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
 records the linked service pair and the refusal of the older UI.
 The [C53 reader](windows11-integration.md#c53-resource-source-and-first-check-consistency--13-december-2026)
 checks the original command outcomes and both version source hashes.
 [C54](windows11-integration.md#c54-runner-and-paired-source-evidence--14-december-2026)
 also checks prediction commands, shared source completeness and
 runner completion before the deadline.
+[C57](windows11-integration.md#c57-matching-guarded-windows-build-inputs--15-december-2026)
+matched the rebuilt UI and both service fixtures on all 864 shared files.
+Keep the original pins. The native PRI pair, independent receipt and
+disabled-role manifest remain prerequisites for complete staging.
+[C58](engine-transport-pilot.md#c58-current-external-compiler-consumers--15-december-2026)
+records the four external compiler checks on the same product.
+[C64](windows11-integration.md#c64-omit-version-resources-at-the-actual-windows-links--15-december-2026)
+checks missing and restored VERSIONINFO at both actual links.
+[C72](windows11-integration.md#c72-sdk-configuration-and-windows-resource-admission--15-december-2026)
+checks SDK configuration changes before the first build command
+and compiles both version resources after restoring the inputs.
+[C75](windows11-integration.md#c75-ui-resource-selection-and-tracked-file-on-a-warm-target--15-december-2026)
+separates the UI selector, tracked file timestamp and missing-file
+cases on one Cargo target.
+The [C65 grouped checks](s1.2-regression-readiness.md#c65-current-conditioned-core-line-and-mutation-inventories--15-december-2026)
+passed the five conditioned Core line gates and enumerated the full
+inventories. Both repository mutation campaigns remain closed.
+See [C67](s1.2-regression-readiness.md#c67-window-and-variance-campaign-admission--15-december-2026)
+for the private two-file run and its remaining gates.
+[C66](s1.2-regression-readiness.md#c66-earlier-row-rounding-and-agreement-boundaries--15-december-2026)
+checks earlier-row rounding, changed mapping and the complete 16-source
+agreement in an external consumer.
+[C68](engine-transport-pilot.md#c68-original-quality-and-path-history--15-december-2026)
+checks retirement and fresh history after a declared path change on
+the original association. Product `cdff3c3a` has its own compiler checks.
+[C69](engine-transport-pilot.md#c69-contributor-checks-at-paired-publication--15-december-2026)
+checks the final time and precision of a prepared paired update
+on product `467d8c32`. The receiver still needs the original clock
+revision and continuous withdrawal guard through publication.
+[C70](s1.2-regression-readiness.md#c70-grouped-core-scheduling--15-december-2026)
+checks the shared GNU scheduling policy, baseline, coverage and full
+inventories. The helper changes the service input set. Both mutation
+campaigns remain closed. Preserve the original Windows exports and
+compiler checks on their recorded inputs.
+[C71](engine-transport-pilot.md#c71-bounded-path-delay-and-recovery--15-december-2026)
+compares the original delay against the carried minimum, checks
+expiry and starts a fresh history on an unchanged chart. See the
+same entry for product `a794d193`, its port record and evidence limits.
+[C73](engine-transport-pilot.md#c73-original-observation-through-managed-acquisition--15-december-2026)
+records the protected join controls and Windows facade build
+on `3c21cc1e`. [C74](engine-transport-pilot.md#c74-managed-measurement-declaration-review--15-december-2026)
+follows the controlled per-job declaration through both original
+measurements and quality decisions on `91378fce`.
+[C76](engine-transport-pilot.md#c76-external-compiler-consumers-on-the-managed-declaration-candidate--15-december-2026)
+records the four external compiler selections on that product.
+[C77](s1.2-regression-readiness.md#c77-current-window-and-variance-review--15-december-2026)
+records fresh window and variance results for a private GNU
+campaign on those product inputs, including all five missed
+variants and the matching case reviews.
+The [C78 fit capacity review](s1.2-regression-readiness.md#c78-fit-capacity-review--15-december-2026)
+records why a complete method still needs timing evidence and
+independent review before any change to the verifier.
+[C79](engine-transport-pilot.md#c79-controlled-protected-measurements-at-the-history-boundary--15-december-2026)
+carries three conditional measurements through an offline Core
+check. Two share one association. The other must start a fresh
+history despite the shared configuration.
+The production clock, withdrawal and sample prerequisites remain open.
 The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 tracks input and output cleanup failures and the actual process exit
 after report loss.
@@ -301,7 +366,8 @@ where its own prerequisites are satisfied.
 
 The [28 November V1 snapshot](../docs/plans/development-plan.md#v1-progress-estimate--28-november-2026)
 estimates about 35/100 (planning range 30–45) for the complete accepted product.
-It is a dated engineering judgment; all phase exits and existing holds remain.
+Use the [11 December assessment](../docs/plans/development-plan.md#v1-progress-check--11-december-2026)
+for the later estimate. All phase exits and existing holds remain.
 
 ## Phase and stage ownership
 

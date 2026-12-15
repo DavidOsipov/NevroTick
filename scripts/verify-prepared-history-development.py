@@ -62,7 +62,7 @@ fn wrapper<'a>(attempt: PreparedConditionedAppend<'a>) -> PreparedConditionedApp
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let one: NonZeroU64 = NonZeroU64::MIN;
     let context: DeclaredObservationContext =
-        DeclaredObservationContext::new(one, one, one, one, one);
+        DeclaredObservationContext::new(one, one, one, one, one, one);
     let row: ExactObservationRow = ExactObservationRow::new(context, one, 1, true, 0, 1.0)?;
     let mut history: ConditionedHistory = ConditionedHistory::new(context, 3)?;
     let attempt: PreparedConditionedAppend<'_> = history.prepare_append(row, 0.25)?;

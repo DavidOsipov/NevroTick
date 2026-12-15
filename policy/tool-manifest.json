@@ -207,7 +207,7 @@
     },
     "ld": {
       "path": "/usr/bin/x86_64-linux-gnu-ld.bfd",
-      "sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+      "sha256": "41e1b3cc98a1248d89ed85d25eb2b89cc198e6b84827d4ca0d11c08c57a90426",
       "version": "GNU ld (GNU Binutils for Ubuntu) 2.42"
     },
     "python3": {

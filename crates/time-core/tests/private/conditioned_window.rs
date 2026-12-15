@@ -23,7 +23,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 /// Typed nonzero declarations deliberately establish no real source or authority.
 fn context() -> DeclaredObservationContext {
     let tag = NonZeroU64::MIN;
-    DeclaredObservationContext::new(tag, tag, tag, tag, tag)
+    DeclaredObservationContext::new(tag, tag, tag, tag, tag, tag)
 }
 
 /// Real checked unit-distance row for private rules, without raw domain fabrication.

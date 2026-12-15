@@ -33,6 +33,8 @@ use crate::nts_ke_experiment::DatagramAuthorityGuard;
 use crate::source_policy::LivePolicy;
 #[cfg(any(windows, test))]
 use crate::source_policy::ProtectedReceiptPolicy;
+#[cfg(any(windows, test))]
+use crate::source_policy::observations::InstantRead;
 use crate::source_policy::{ProtectedEndpoint, ProtectedSendStamp};
 
 pub(in super::super) mod retirement;
@@ -1253,6 +1255,7 @@ impl<'a> AssociationOwner<'a> {
     /// Archive under the single concrete sender's actual held Control.
     /// A reversed archive read leaves the prepared request occupied. A
     /// refusal after archive retains Invoked custody and the original cause.
+    /// Return the exact successful Pending observation after a full send.
     /// # Errors
     /// Preserve actual request, currentness, archive and adapter refusals.
     #[cfg(any(windows, test))]
@@ -1264,7 +1267,7 @@ impl<'a> AssociationOwner<'a> {
         &mut self,
         ticket: Ticket<'_>,
         sender: GuardedSender<'_, '_>,
-    ) -> Result<(), Failure> {
+    ) -> Result<Instant, Failure> {
         self.check_send_owner(&ticket, sender.control())?;
         let remote: SocketAddr = self.material.udp;
         let authentication: Option<super::super::profile::FullAuthenticationBracket> =
@@ -1274,6 +1277,10 @@ impl<'a> AssociationOwner<'a> {
             .prior_authentication
             .as_ref()
             .map(|prior: &PriorAuthentication| prior.committed_at);
+        #[cfg(test)]
+        let pending_clock: InstantRead = sender.pending_clock();
+        #[cfg(not(test))]
+        let pending_clock: InstantRead = InstantRead::hardware();
         let admission: ArchiveAdmission<'_, '_> =
             sender.archive_entry(self.publication.observed_at, prior_commit)?;
         let identity: Arc<()> = Arc::clone(admission.request_identity());
@@ -1285,6 +1292,7 @@ impl<'a> AssociationOwner<'a> {
             outcome,
             expected,
             SubmissionOrigin::Adapter(PendingSubmission { identity, stamp }),
+            pending_clock,
         )
     }
 
@@ -1315,7 +1323,13 @@ impl<'a> AssociationOwner<'a> {
         let expected: usize = packet.len();
         drop(guard);
         let outcome: SendOutcome = send(packet, remote);
-        self.finish_submission(outcome, expected, SubmissionOrigin::Component)
+        self.finish_submission(
+            outcome,
+            expected,
+            SubmissionOrigin::Component,
+            InstantRead::hardware(),
+        )
+        .map(|_| ())
     }
 
     /// Archive the exact current Prepared ticket under the checked held Control.
@@ -1366,7 +1380,7 @@ impl<'a> AssociationOwner<'a> {
     }
 
     /// Apply the original synchronous disposition after the adapter guard dropped.
-    /// Full length admits Pending only after a fresh original-Control check.
+    /// Admit Pending only after a full send and return the original guarded read.
     /// # Errors
     /// Preserve short, failed, unknown and late-stop outcomes without reuse.
     #[cfg(any(windows, test))]
@@ -1375,7 +1389,8 @@ impl<'a> AssociationOwner<'a> {
         outcome: SendOutcome,
         expected: usize,
         submission: SubmissionOrigin,
-    ) -> Result<(), Failure> {
+        pending_clock: InstantRead,
+    ) -> Result<Instant, Failure> {
         let control: &Control = self.material.control;
         match outcome {
             #[cfg(test)]
@@ -1389,11 +1404,12 @@ impl<'a> AssociationOwner<'a> {
                 Err(refused(LedgerError::ShortSend))
             }
             SendOutcome::Completed(_) => {
-                let result: Result<(), Failure> = (|| {
+                let result: Result<Instant, Failure> = (|| {
                     let guard: DatagramAuthorityGuard<'_> =
                         DatagramAuthorityGuard::lock(control, self.publication.endpoint.as_ref())?;
                     guard.receiving(submission.policy_provenance())?;
-                    guard.control.published(Instant::now())?;
+                    let pending_at: Instant = pending_clock.read();
+                    guard.control.published(pending_at)?;
                     let active: &mut Active<'_> = self
                         .ledger
                         .active
@@ -1401,7 +1417,7 @@ impl<'a> AssociationOwner<'a> {
                         .ok_or(refused(LedgerError::Ticket))?;
                     active.phase = RequestPhase::Pending;
                     active.submission = Some(submission);
-                    Ok(())
+                    Ok(pending_at)
                 })();
                 if result.is_err() {
                     self.ledger.active = None;
@@ -2230,6 +2246,16 @@ impl<'a> AssociationOwner<'a> {
             used: self.ledger.used.len(),
             uids: self.ledger.uid_count,
         }
+    }
+
+    /// Observe the retained archive coordinate without consuming the request.
+    #[cfg(test)]
+    pub(in super::super) fn pending_archive_at(&self) -> Option<Instant> {
+        self.ledger
+            .active
+            .as_ref()
+            .filter(|active: &&Active<'_>| active.phase == RequestPhase::Pending)
+            .and_then(|active: &Active<'_>| active.sent_at)
     }
 
     /// Return the last accepted historical receipt without renewing its age.

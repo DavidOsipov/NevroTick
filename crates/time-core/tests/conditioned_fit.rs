@@ -101,6 +101,7 @@ const fn context() -> DeclaredObservationContext {
         NonZeroU64::MIN,
         NonZeroU64::MIN,
         NonZeroU64::MIN,
+        NonZeroU64::MIN,
     )
 }
 
@@ -349,6 +350,7 @@ fn oscillator_rate(labels: [u64; 3], phases: &[i128; 3]) -> TestResult<Condition
         context().association_generation(),
         context().clock_generation(),
         NonZeroU64::new(2).ok_or("mapping generation")?,
+        context().path_generation(),
     );
     assert!(matches!(
         prepare_conditioned_batch(newer, &input, PRECISION),
@@ -575,6 +577,7 @@ fn check_extended_population() -> TestResult {
         context().association_generation(),
         context().clock_generation(),
         NonZeroU64::new(2).ok_or("mapping generation")?,
+        context().path_generation(),
     );
     assert!(matches!(
         prepare_conditioned_batch(changed, &input, 0.25),
@@ -3180,6 +3183,7 @@ fn conditioned_history_rejects_crossed_inputs() -> TestResult {
         context().association_generation(),
         context().clock_generation(),
         NonZeroU64::MAX,
+        context().path_generation(),
     );
     let key: NonZeroU64 = input[0].observation_key();
     let repeated: NonZeroU64 = input[1].observation_key();
@@ -3371,6 +3375,20 @@ fn report_enclosures(report: &time_core::ConditionedHistoryReport) -> [[u64; 4];
     .map(|fields: [f64; 4]| fields.map(f64::to_bits))
 }
 
+/// Capture the eight population and run counts of the exact committed fit.
+fn report_counts(report: &time_core::ConditionedHistoryReport) -> [usize; 8] {
+    [
+        report.start(),
+        report.minimum(),
+        report.decision_start(),
+        report.decision_count(),
+        report.decision_runs(),
+        report.fitted_runs(),
+        report.critical_runs(),
+        report.degrees_of_freedom(),
+    ]
+}
+
 /// Attempt one refused append on a fitted owner and inspect it before any retry.
 /// # Errors
 /// Reject a missing report or committed precision.
@@ -3382,18 +3400,6 @@ fn assert_append_refused(
     precision: f64,
     expected: time_core::ConditionedHistoryError,
 ) -> TestResult {
-    let counts = |report: &time_core::ConditionedHistoryReport| -> [usize; 8] {
-        [
-            report.start(),
-            report.minimum(),
-            report.decision_start(),
-            report.decision_count(),
-            report.decision_runs(),
-            report.fitted_runs(),
-            report.critical_runs(),
-            report.degrees_of_freedom(),
-        ]
-    };
     let decision: Vec<RowSnapshot> = snapshot(history.decision_rows());
     let current: Vec<RowSnapshot> = snapshot(history.original_rows());
     let prior_minimum: usize = history.configured_minimum();
@@ -3401,7 +3407,7 @@ fn assert_append_refused(
         .current_precision_seconds()
         .ok_or("missing precision")?;
     let prior: &time_core::ConditionedHistoryReport = history.report().ok_or("missing report")?;
-    let prior_counts: [usize; 8] = counts(prior);
+    let prior_counts: [usize; 8] = report_counts(prior);
     let stop: ConditionedSelectionStop = prior.stop();
     let enclosures: [[u64; 4]; 5] = report_enclosures(prior);
 
@@ -3414,7 +3420,7 @@ fn assert_append_refused(
         Some(prior_precision.to_bits())
     );
     let after: &time_core::ConditionedHistoryReport = history.report().ok_or("lost report")?;
-    assert_eq!(counts(after), prior_counts);
+    assert_eq!(report_counts(after), prior_counts);
     assert_eq!(after.stop(), stop);
     assert_eq!(report_enclosures(after), enclosures);
     Ok(())
@@ -3879,7 +3885,7 @@ fn conditioned_append_evicts_auxiliary_before_current() -> TestResult {
     Ok(())
 }
 
-/// Check all five declarations, retained keys, exact midpoint order and warmup.
+/// Check all six declarations, retained keys, exact midpoint order and warmup.
 /// # Errors
 /// Propagate any unexpected refusal or missing typed error source.
 /// # Panics
@@ -3924,12 +3930,12 @@ fn conditioned_append_refuses_crossed_inputs() -> TestResult {
     }
     check_warmup_refusals(one, two)?;
     history.prepare_append(first, 0.5)?.commit();
-    for i in 0..5 {
-        let mut fields: [NonZeroU64; 5] = [one; 5];
+    for i in 0..6 {
+        let mut fields: [NonZeroU64; 6] = [one; 6];
         fields[i] = two;
-        let [source, config, association, clock, mapping]: [NonZeroU64; 5] = fields;
+        let [source, config, association, clock, mapping, path]: [NonZeroU64; 6] = fields;
         let other: DeclaredObservationContext =
-            DeclaredObservationContext::new(source, config, association, clock, mapping);
+            DeclaredObservationContext::new(source, config, association, clock, mapping, path);
         let crossed: ExactObservationRow = ExactObservationRow::new(other, one, 8, false, 9, 1.0)?;
         assert_eq!(
             history.prepare_append(crossed, 0.0).err(),
@@ -4491,12 +4497,12 @@ fn conditioned_projection_guards_committed_state() -> TestResult {
         seconds_rows(&[0, 1, 2, 3], &[0, DENOMINATOR, 0, 17], &[1.0; 4])?;
     let at: MonotonicNs = MonotonicNs::new(2_000_000_000);
     let limit: MonotonicDurationNs = horizon(0)?;
-    let mut other: [DeclaredObservationContext; 5] = [context(); 5];
+    let mut other: [DeclaredObservationContext; 6] = [context(); 6];
     for (i, label) in other.iter_mut().enumerate() {
-        let mut tags: [NonZeroU64; 5] = [NonZeroU64::MIN; 5];
+        let mut tags: [NonZeroU64; 6] = [NonZeroU64::MIN; 6];
         tags[i] = NonZeroU64::MAX;
-        let [source, config, association, clock, mapping]: [NonZeroU64; 5] = tags;
-        *label = DeclaredObservationContext::new(source, config, association, clock, mapping);
+        let [source, config, association, clock, mapping, path]: [NonZeroU64; 6] = tags;
+        *label = DeclaredObservationContext::new(source, config, association, clock, mapping, path);
         assert_eq!(
             history
                 .project(*label, at, limit)
@@ -4592,6 +4598,9 @@ const Q33_SECOND: f64 = 1.0 / 8_589_934_592.0;
 fn conditioned_receipts_survive_pruning() -> TestResult {
     let input: Vec<ExactObservationRow> =
         append_trajectory(&[0, 0, 35, 49, 42, 43, 25, 16, 9, 4, 1, 0, 0])?;
+    check_delay_population(&input)?;
+    check_delay_eviction()?;
+    check_delayed_pruning(&input)?;
     let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
     let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
     let at: MonotonicNs = MonotonicNs::new(12 * SECOND_NS);
@@ -4652,6 +4661,422 @@ fn conditioned_receipts_survive_pruning() -> TestResult {
     check_timed_capacity()
 }
 
+/// Hold dispersion and growth fixed while varying the original peer half-delay.
+/// # Errors
+/// Preserve malformed projection terms at their constructor.
+fn delay_terms(half: f64) -> TestResult<FixtureProjectionTerms> {
+    Ok(FixtureProjectionTerms::new(half, 0.0, 0.0)?)
+}
+
+/// Exercise the six-current trigger and the independent minimum over all
+/// carried inputs. Key three is auxiliary at the first real comparison.
+/// # Errors
+/// Propagate setup, fit, restart or projection failures.
+/// # Panics
+/// Require the exact populations, half-delays, cutoffs and publication effects.
+fn check_delay_population(input: &[ExactObservationRow]) -> TestResult {
+    use FixtureConditionedError::{Chronology, ExcessDelay, RestartUnavailable};
+    let mut source: FixtureConditionedSource =
+        FixtureConditionedSource::with_delay_ratio(context(), 3, 2.0)?;
+    let common: MonotonicNs = MonotonicNs::new(12 * SECOND_NS);
+    let last: MonotonicNs = MonotonicNs::new(20 * SECOND_NS);
+    let restart: MonotonicNs = MonotonicNs::new(20 * SECOND_NS + 1);
+    let spike: FixtureProjectionTerms = delay_terms(5.0 / 16.0)?;
+    for (index, &row) in input[..12].iter().enumerate() {
+        let at: MonotonicNs = MonotonicNs::new(row.reference_whole_ns());
+        let cutoff: MonotonicNs = if index == 2 { last } else { common };
+        let terms: FixtureProjectionTerms = match index {
+            2 => delay_terms(0.125)?,
+            9 => {
+                assert_eq!(source.history().sample_count(), 5);
+                assert_eq!(source.history().retained_prefix(), 4);
+                spike
+            }
+            10 => {
+                assert_eq!(source.history().sample_count(), 6);
+                let before: Vec<RowSnapshot> = snapshot(source.history().decision_rows());
+                let prior: &time_core::ConditionedHistoryReport =
+                    source.history().report().ok_or("six fitted rows")?;
+                let values: [[u64; 4]; 5] = report_enclosures(prior);
+                let counts: [usize; 8] = report_counts(prior);
+                assert_eq!(
+                    source.prepare_append(row, 0.5, at, cutoff, at, spike).err(),
+                    Some(ExcessDelay)
+                );
+                assert_eq!(snapshot(source.history().decision_rows()), before);
+                assert_eq!(source.history().current_precision_seconds(), Some(0.25));
+                let unchanged: FixtureConditionedView<'_> =
+                    source.project_latest(&input[9], at, horizon(SECOND_NS)?)?;
+                assert_eq!(unchanged.admitted_at().nanoseconds(), 9 * SECOND_NS);
+                assert_eq!(unchanged.terms(), spike);
+                assert_eq!(report_counts(unchanged.fit().report()), counts);
+                assert_eq!(report_enclosures(unchanged.fit().report()), values);
+                delay_terms(0.25)?
+            }
+            _ => delay_terms(3.0 / 16.0)?,
+        };
+        source.append(row, 0.25, at, cutoff, at, terms)?;
+    }
+    assert_eq!(
+        snapshot(source.history().decision_rows()),
+        snapshot(&input[4..12])
+    );
+    assert_eq!(
+        snapshot(source.history().original_rows()),
+        snapshot(&input[8..12])
+    );
+    assert_eq!(
+        source.restart_after_expiry(MonotonicNs::new(0)),
+        Err(Chronology)
+    );
+    for tick in [common.nanoseconds() + 1, last.nanoseconds()] {
+        assert_eq!(
+            source.restart_after_expiry(MonotonicNs::new(tick)),
+            Err(RestartUnavailable)
+        );
+    }
+    let view: FixtureConditionedView<'_> =
+        source.project_latest(&input[11], common, horizon(SECOND_NS)?)?;
+    assert_eq!(view.contributors().len(), 12);
+    for (index, stamp) in view.contributors().iter().enumerate() {
+        assert_eq!(stamp.key(), input[index].observation_key());
+        assert_eq!(
+            stamp.received_at().nanoseconds(),
+            input[index].reference_whole_ns()
+        );
+        assert_eq!(
+            stamp.valid_through(),
+            if index == 2 { last } else { common }
+        );
+        let half: f64 = match index {
+            2 => 0.125,
+            9 => 5.0 / 16.0,
+            10 => 0.25,
+            _ => 3.0 / 16.0,
+        };
+        assert_eq!(stamp.half_delay_seconds().to_bits(), half.to_bits());
+    }
+    source.restart_after_expiry(restart)?;
+    assert_eq!(source.history().context(), context());
+    assert_eq!(source.history().configured_minimum(), 3);
+    assert!(source.history().current_precision_seconds().is_none());
+    assert!(source.history().decision_rows().is_empty());
+    assert!(source.history().report().is_none());
+    assert_eq!(
+        source.restart_after_expiry(restart),
+        Err(RestartUnavailable)
+    );
+    let early: ExactObservationRow =
+        ExactObservationRow::new(context(), NonZeroU64::MIN, last.nanoseconds(), true, 0, 1.0)?;
+    assert_eq!(
+        source.append(early, 1.0, restart, restart, restart, spike),
+        Err(Chronology)
+    );
+    check_relearned_delay(&mut source, context(), restart)
+}
+
+/// Rewarm at the exact start using a higher delay. Both resets keep the ratio.
+/// # Errors
+/// Preserve fresh row, time, admission and projection failures.
+/// # Panics
+/// Reject any old contribution, premature fit or lost relative limit.
+fn check_relearned_delay(
+    source: &mut FixtureConditionedSource,
+    chart: DeclaredObservationContext,
+    start: MonotonicNs,
+) -> TestResult {
+    let end: MonotonicNs = MonotonicNs::new(start.nanoseconds() + 7 * SECOND_NS);
+    for index in 0..7 {
+        let tick: u64 = start.nanoseconds() + index * SECOND_NS;
+        let at: MonotonicNs = MonotonicNs::new(tick);
+        let key: NonZeroU64 = NonZeroU64::new(20 + index).ok_or("fresh key")?;
+        let row: ExactObservationRow = ExactObservationRow::new(chart, key, tick, false, 0, 1.0)?;
+        let half: f64 = if index == 6 {
+            assert_eq!(
+                source.append(row, 1.0, at, end, at, delay_terms(0.625_f64.next_up())?),
+                Err(FixtureConditionedError::ExcessDelay)
+            );
+            0.625
+        } else {
+            5.0 / 16.0
+        };
+        source.append(row, 1.0, at, end, at, delay_terms(half)?)?;
+        assert_eq!(source.history().sample_count(), usize::try_from(index)? + 1);
+        assert_eq!(source.history().report().is_some(), index >= 2);
+        if (2..6).contains(&index) {
+            let view: FixtureConditionedView<'_> = source.project_latest(&row, at, horizon(0)?)?;
+            assert_eq!(view.interval().lower(), -2_684_354_560);
+            assert_eq!(view.interval().upper(), 2_684_354_560);
+        }
+    }
+    Ok(())
+}
+
+/// Distinguish removal of precisely one capacity victim from skipping a live minimum.
+/// # Errors
+/// Preserve the first setup, legal admission or projection failure.
+/// # Panics
+/// Require correct incoming decision, stamp alignment and original prior state.
+fn check_delay_eviction() -> TestResult {
+    let input: Vec<ExactObservationRow> = append_trajectory(&[0; 65])?;
+    let end: MonotonicNs = MonotonicNs::new(65 * SECOND_NS);
+    for minimum in [0, 1] {
+        let mut source: FixtureConditionedSource =
+            FixtureConditionedSource::with_delay_ratio(context(), 3, 2.0)?;
+        for (index, &row) in input[..64].iter().enumerate() {
+            let at: MonotonicNs = MonotonicNs::new(row.reference_whole_ns());
+            if index == 63 {
+                assert_eq!(
+                    source.append(row, 0.25, at, end, at, delay_terms(5.0 / 16.0)?),
+                    Err(FixtureConditionedError::ExcessDelay)
+                );
+            }
+            let half: f64 = if index == minimum { 0.125 } else { 3.0 / 16.0 };
+            source.append(row, 0.25, at, end, at, delay_terms(half)?)?;
+        }
+        let at: MonotonicNs = MonotonicNs::new(64 * SECOND_NS);
+        let result: Result<(), FixtureConditionedError> =
+            source.append(input[64], 0.25, at, end, at, delay_terms(5.0 / 16.0)?);
+        let offset: usize = if minimum == 0 {
+            result?;
+            1
+        } else {
+            assert_eq!(result, Err(FixtureConditionedError::ExcessDelay));
+            0
+        };
+        let expected: &[ExactObservationRow] = &input[offset..offset + 64];
+        assert_eq!(
+            snapshot(source.history().decision_rows()),
+            snapshot(expected)
+        );
+        let view: FixtureConditionedView<'_> =
+            source.project_latest(&expected[63], at, horizon(SECOND_NS)?)?;
+        assert_eq!(view.contributors().len(), 64);
+        for (stamp, row) in view.contributors().iter().zip(expected) {
+            assert_eq!(stamp.key(), row.observation_key());
+        }
+    }
+    Ok(())
+}
+
+/// Observe the original C27 stamps independently of the retained numerical suffix.
+/// Only key three expires at twelve seconds. All other cutoffs are distinct.
+/// # Errors
+/// Propagate an unrepresentable fixture index.
+/// # Panics
+/// Fail on any crossed identity, time or count.
+fn check_paired_stamps(stamps: &[time_core::FixtureContributor], count: usize) -> TestResult {
+    assert_eq!(stamps.len(), count);
+    for (index, stamp) in stamps.iter().enumerate() {
+        let second: u64 = u64::try_from(index)?;
+        let end: u64 = if index == 2 { 12 } else { 20 + second };
+        assert_eq!(stamp.key().get(), second + 1);
+        assert_eq!(stamp.received_at().nanoseconds(), second * SECOND_NS);
+        assert_eq!(stamp.valid_through().nanoseconds(), end * SECOND_NS);
+    }
+    Ok(())
+}
+
+/// C27 row twelve uses the first four rows before pruning them. A single
+/// interior expiry can therefore prevent publication of an otherwise fresh fit.
+/// # Errors
+/// Preserve unexpected preparation, publication or inspection failures.
+/// # Panics
+/// Check both halves of the previous update after every refusal, then the
+/// selected rows, unchanged cutoffs and actual admission instant on success.
+fn check_delayed_pruning(input: &[ExactObservationRow]) -> TestResult {
+    use FixtureConditionedError::{Chronology, Expired, PrecisionChanged};
+    let previous: FixtureProjectionTerms = FixtureProjectionTerms::new(0.125, 0.25, 0.0625)?;
+    let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
+    let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
+    let cutoff: MonotonicNs = MonotonicNs::new(12 * SECOND_NS);
+    let receive: MonotonicNs = MonotonicNs::new(11 * SECOND_NS);
+    let start: MonotonicNs = MonotonicNs::new(11 * SECOND_NS + 1);
+    let end: MonotonicNs = MonotonicNs::new(31 * SECOND_NS);
+    let late: MonotonicNs = MonotonicNs::new(12 * SECOND_NS + 1);
+    let limit: MonotonicDurationNs = horizon(3 * SECOND_NS)?;
+    for (index, &row) in input[..11].iter().enumerate() {
+        let at: MonotonicNs = MonotonicNs::new(row.reference_whole_ns());
+        let through: MonotonicNs = if index == 2 {
+            cutoff
+        } else {
+            MonotonicNs::new(at.nanoseconds() + 20 * SECOND_NS)
+        };
+        source.append(row, 0.5, at, through, at, previous)?;
+    }
+    let original: [[u64; 4]; 5] =
+        report_enclosures(source.history().report().ok_or("missing prior fit")?);
+    for outcome in [
+        None,
+        Some((receive, 0.25, Chronology)),
+        Some((start, 0.25_f64.next_up(), PrecisionChanged)),
+        Some((cutoff, 0.5, PrecisionChanged)),
+        Some((cutoff, f64::NAN, PrecisionChanged)),
+        Some((late, 0.25, Expired)),
+        Some((late, 0.5, Expired)),
+    ] {
+        {
+            let pending: time_core::PreparedFixtureConditionedAppend<'_> =
+                source.prepare_append(input[11], 0.25, receive, end, start, terms)?;
+            assert_eq!(snapshot(pending.input_rows()), snapshot(&input[..12]));
+            check_paired_stamps(pending.contributors(), 12)?;
+            assert_eq!(
+                format!("{pending:?}"),
+                "PreparedFixtureConditionedAppend { .. }"
+            );
+            if let Some((at, precision, cause)) = outcome {
+                assert_eq!(pending.commit_at(at, precision), Err(cause));
+                assert!(cause.source().is_none());
+            }
+        }
+        check_prior_publication(&source, input, original, cutoff, late, limit)?;
+    }
+    source
+        .prepare_append(input[11], 0.25, receive, end, start, terms)?
+        .commit_at(cutoff, 0.25)?;
+    check_publication_floor(&mut source, input, cutoff, end, late, limit, terms)
+}
+
+/// Verify the prior complete fit and lifetime after one cancelled or refused proposal.
+/// # Errors
+/// Propagate an unexpected projection or malformed time record.
+/// # Panics
+/// Detect a premature update to any of the paired populations or terms.
+fn check_prior_publication(
+    source: &FixtureConditionedSource,
+    input: &[ExactObservationRow],
+    original: [[u64; 4]; 5],
+    cutoff: MonotonicNs,
+    late: MonotonicNs,
+    limit: MonotonicDurationNs,
+) -> TestResult {
+    use FixtureConditionedError::Expired;
+    // Inspect the prior fit as of its original validity interval.
+    let history: &time_core::ConditionedHistory = source.history();
+    assert_eq!(history.configured_minimum(), 3);
+    assert_eq!(
+        history.current_precision_seconds().map(f64::to_bits),
+        Some(0.5_f64.to_bits())
+    );
+    assert_eq!(snapshot(history.decision_rows()), snapshot(&input[..11]));
+    assert_eq!(snapshot(history.original_rows()), snapshot(&input[4..11]));
+    let old: FixtureConditionedView<'_> = source.project_latest(&input[10], cutoff, limit)?;
+    assert_eq!(old.admitted_at().nanoseconds(), 10 * SECOND_NS);
+    assert_eq!(
+        old.terms().half_delay_seconds().to_bits(),
+        0.125_f64.to_bits()
+    );
+    assert_eq!(
+        old.terms().dispersion_seconds().to_bits(),
+        0.25_f64.to_bits()
+    );
+    assert_eq!(
+        old.terms().skew_seconds_per_second().to_bits(),
+        0.0625_f64.to_bits()
+    );
+    check_paired_stamps(old.contributors(), 11)?;
+    let report: &time_core::ConditionedHistoryReport = old.fit().report();
+    assert_eq!(report_enclosures(report), original);
+    assert_eq!(report_counts(report), [4, 3, 0, 11, 4, 4, 3, 5]);
+    assert_eq!(report.stop(), ConditionedSelectionStop::RunsPassed);
+    assert_eq!(
+        source.project_latest(&input[10], late, limit).err(),
+        Some(Expired)
+    );
+    Ok(())
+}
+
+/// Observe the successful delayed admission through each following operation.
+/// # Errors
+/// Propagate unexpected refusal of the new projection or the next valid row.
+/// # Panics
+/// Require the actual final instant to govern projection, append and path change.
+fn check_publication_floor(
+    source: &mut FixtureConditionedSource,
+    input: &[ExactObservationRow],
+    cutoff: MonotonicNs,
+    end: MonotonicNs,
+    late: MonotonicNs,
+    limit: MonotonicDurationNs,
+    terms: FixtureProjectionTerms,
+) -> TestResult {
+    use FixtureConditionedError::{Chronology, Expired};
+    let before: MonotonicNs = MonotonicNs::new(12 * SECOND_NS - 1);
+    assert_eq!(
+        source.project_latest(&input[11], before, limit).err(),
+        Some(Chronology)
+    );
+    let one: NonZeroU64 = NonZeroU64::MIN;
+    let next: DeclaredObservationContext =
+        DeclaredObservationContext::new(one, one, one, one, one, NonZeroU64::new(2).ok_or("path")?);
+    assert_eq!(source.reacquire_path(next, before), Err(Chronology));
+    let later: ExactObservationRow = ExactObservationRow::new(
+        context(),
+        input[12].observation_key(),
+        11_500_000_000,
+        false,
+        0,
+        1.0,
+    )?;
+    assert_eq!(
+        source.append(later, 0.25, before, end, before, terms),
+        Err(Chronology)
+    );
+    let current: FixtureConditionedView<'_> = source.project_latest(&input[11], cutoff, limit)?;
+    assert_eq!(current.admitted_at(), cutoff);
+    assert_eq!(current.terms().half_delay_seconds().to_bits(), 0);
+    assert_eq!(current.terms().dispersion_seconds().to_bits(), 0);
+    assert_eq!(current.terms().skew_seconds_per_second().to_bits(), 0);
+    check_paired_stamps(current.contributors(), 12)?;
+    assert_eq!(
+        snapshot(source.history().decision_rows()),
+        snapshot(&input[4..12])
+    );
+    assert_eq!(
+        snapshot(source.history().original_rows()),
+        snapshot(&input[8..12])
+    );
+    assert_eq!(
+        source
+            .history()
+            .current_precision_seconds()
+            .map(f64::to_bits),
+        Some(0.25_f64.to_bits())
+    );
+    assert_eq!(
+        report_counts(current.fit().report()),
+        [8, 3, 4, 8, 3, 3, 2, 2]
+    );
+    assert_eq!(
+        current.fit().report().stop(),
+        ConditionedSelectionStop::RunsPassed
+    );
+    assert_eq!(
+        source.project_latest(&input[11], late, limit).err(),
+        Some(Expired)
+    );
+    // The next search no longer uses key three. Its old lifetime cannot block
+    // the new receipt sharing the retired key, even after the original cutoff.
+    let reused: ExactObservationRow = ExactObservationRow::new(
+        context(),
+        input[2].observation_key(),
+        12 * SECOND_NS,
+        false,
+        0,
+        1.0,
+    )?;
+    source
+        .prepare_append(reused, 0.25, cutoff, end, late, terms)?
+        .commit_at(late, 0.25)?;
+    let fresh: FixtureConditionedView<'_> = source.project_latest(&reused, late, limit)?;
+    assert_eq!(fresh.contributors().len(), 9);
+    assert_eq!(fresh.contributors()[0].key().get(), 5);
+    assert_eq!(fresh.contributors()[8].key().get(), 3);
+    assert_eq!(fresh.contributors()[8].received_at(), cutoff);
+    assert_eq!(fresh.contributors()[8].valid_through(), end);
+    Ok(())
+}
+
 /// At capacity the evicted row does not contribute to the next search.
 /// # Errors
 /// Propagate failed admission, projection or conversion.
@@ -4678,6 +5103,158 @@ fn check_timed_capacity() -> TestResult {
     assert_eq!(last.contributors().len(), 64);
     assert_eq!(last.contributors()[0].key().get(), 2);
     assert_eq!(last.contributors()[63].key().get(), 65);
+    // A separate owner loses key one between preparation and admission.
+    let mut delayed: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
+    let start: MonotonicNs = MonotonicNs::new(64 * SECOND_NS);
+    let final_at: MonotonicNs = MonotonicNs::new(64 * SECOND_NS + 1);
+    let end: MonotonicNs = MonotonicNs::new(65 * SECOND_NS);
+    for (index, &row) in input[..64].iter().enumerate() {
+        let at: MonotonicNs = MonotonicNs::new(row.reference_whole_ns());
+        delayed.append(
+            row,
+            1.0,
+            at,
+            if index == 0 { start } else { end },
+            at,
+            terms,
+        )?;
+    }
+    let pending: time_core::PreparedFixtureConditionedAppend<'_> =
+        delayed.prepare_append(input[64], 1.0, start, end, start, terms)?;
+    assert_eq!(snapshot(pending.input_rows()), snapshot(&input[1..]));
+    assert_eq!(pending.contributors().len(), 64);
+    for (stamp, row) in pending.contributors().iter().zip(&input[1..]) {
+        assert_eq!(stamp.key(), row.observation_key());
+        assert_eq!(stamp.received_at().nanoseconds(), row.reference_whole_ns());
+        assert_eq!(stamp.valid_through(), end);
+    }
+    pending.commit_at(final_at, 1.0)?;
+    let view: FixtureConditionedView<'_> =
+        delayed.project_latest(&input[64], final_at, horizon(1)?)?;
+    assert_eq!(view.admitted_at(), final_at);
+    assert_eq!(view.contributors().len(), 64);
+    assert_eq!(view.contributors()[0].key().get(), 2);
+    assert_eq!(view.contributors()[63].key().get(), 65);
+    Ok(())
+}
+
+/// Require valid inputs from the first append and preserve the opt-in policy across a path change.
+/// # Errors
+/// Preserve construction, expiry and rewarming failures.
+/// # Panics
+/// Observe the prior population on refusal, and both neighbors of the last usable cutoff.
+fn check_ratio_inputs() -> TestResult {
+    use FixtureConditionedError::{InvalidDelayRatio, InvalidPeerDelay, UnboundedLifetime};
+    for ratio in [
+        f64::NEG_INFINITY,
+        -0.0,
+        1.0_f64.next_down(),
+        f64::INFINITY,
+        f64::NAN,
+    ] {
+        assert_eq!(
+            FixtureConditionedSource::with_delay_ratio(context(), 3, ratio).err(),
+            Some(InvalidDelayRatio)
+        );
+    }
+    assert!(FixtureConditionedSource::with_delay_ratio(context(), 2, 1.0).is_err());
+    let mut source: FixtureConditionedSource =
+        FixtureConditionedSource::with_delay_ratio(context(), 4, 1.0)?;
+    let origin: MonotonicNs = MonotonicNs::new(0);
+    let last: MonotonicNs = MonotonicNs::new(u64::MAX);
+    let end: MonotonicNs = MonotonicNs::new(u64::MAX - 1);
+    let row: ExactObservationRow = append_trajectory(&[0])?[0];
+    for half in [0.0, -0.0, 1.0_f64.next_up()] {
+        assert_eq!(
+            source.append(row, 0.25, origin, end, origin, delay_terms(half)?),
+            Err(InvalidPeerDelay)
+        );
+    }
+    assert_eq!(
+        source.append(row, 0.25, origin, last, origin, delay_terms(1.0)?),
+        Err(UnboundedLifetime)
+    );
+    assert!(source.history().decision_rows().is_empty());
+    source.append(row, 0.25, origin, end, origin, delay_terms(1.0)?)?;
+    source.restart_after_expiry(last)?;
+    assert_eq!(source.history().configured_minimum(), 4);
+    let one: NonZeroU64 = NonZeroU64::MIN;
+    let path: DeclaredObservationContext =
+        DeclaredObservationContext::new(one, one, one, one, one, NonZeroU64::new(2).ok_or("path")?);
+    let mut other: FixtureConditionedSource =
+        FixtureConditionedSource::with_delay_ratio(context(), 3, 2.0)?;
+    other.append(row, 0.25, origin, end, origin, delay_terms(0.01)?)?;
+    let at: MonotonicNs = MonotonicNs::new(SECOND_NS);
+    other.reacquire_path(path, at)?;
+    check_relearned_delay(&mut other, path, at)
+}
+
+/// Test one binary64 multiplication. The stored 0.1 times 1.5 is exactly
+/// 10808639105689191 / 2^56, a tie rounding to the even upper neighbor.
+/// # Errors
+/// Propagate valid neighboring calculations or failed fixture setup.
+/// # Panics
+/// Reject an exchanged division, unordered cutoff or uncommitted low minimum.
+fn check_ratio_math() -> TestResult {
+    use FixtureConditionedError::{DelayArithmetic, ExcessDelay, PrecisionChanged};
+    let one: f64 = 1.0;
+    let half: f64 = f64::from_bits(0x3fb9_9999_9999_999a);
+    let limit: f64 = f64::from_bits(0x3fc3_3333_3333_3334);
+    let overflow: FixtureConditionedError = DelayArithmetic(ConditionedFitIssue::NonFinite);
+    let large: f64 = f64::MAX / 2.0;
+    let end: MonotonicNs = MonotonicNs::new(10 * SECOND_NS);
+    let at: MonotonicNs = MonotonicNs::new(6 * SECOND_NS);
+    for (peer, base, ratio, incoming, expected) in [
+        (one, half, 1.5, limit.next_down(), Ok(())),
+        (one, half, 1.5, limit, Ok(())),
+        (one, half, 1.5, limit.next_up(), Err(ExcessDelay)),
+        (one, 0.25, 1.25_f64.next_down(), 0.3125, Err(ExcessDelay)),
+        (one, 0.25, 1.25, 0.3125, Ok(())),
+        (one, 0.25, 1.25_f64.next_up(), 0.3125, Ok(())),
+        (2.0, 2.0, large, 0.25, Ok(())),
+        (2.0, 2.0, large.next_up(), 0.25, Err(overflow)),
+    ] {
+        let input: Vec<ExactObservationRow> =
+            seconds_rows(&[0, 1, 2, 3, 4, 5, 6], &[0; 7], &[peer; 7])?;
+        let mut source: FixtureConditionedSource =
+            FixtureConditionedSource::with_delay_ratio(context(), 3, ratio)?;
+        for &row in &input[..6] {
+            let receive: MonotonicNs = MonotonicNs::new(row.reference_whole_ns());
+            source.append(row, 0.25, receive, end, receive, delay_terms(base)?)?;
+        }
+        if expected.is_ok() {
+            let low: FixtureProjectionTerms = delay_terms(base / 2.0)?;
+            {
+                let cancelled: time_core::PreparedFixtureConditionedAppend<'_> =
+                    source.prepare_append(input[6], 0.25, at, end, at, low)?;
+                assert_eq!(
+                    cancelled.contributors()[6].half_delay_seconds().to_bits(),
+                    (base / 2.0).to_bits()
+                );
+            }
+            assert_eq!(
+                source
+                    .prepare_append(input[6], 0.25, at, end, at, low)?
+                    .commit_at(at, 0.5),
+                Err(PrecisionChanged)
+            );
+        }
+        assert_eq!(
+            source.append(input[6], 0.25, at, end, at, delay_terms(incoming)?),
+            expected
+        );
+        let count: usize = if expected.is_ok() { 7 } else { 6 };
+        assert_eq!(
+            snapshot(source.history().decision_rows()),
+            snapshot(&input[..count])
+        );
+        let current: FixtureConditionedView<'_> =
+            source.project_latest(&input[count - 1], at, horizon(SECOND_NS)?)?;
+        assert_eq!(current.contributors().len(), count);
+        for stamp in &current.contributors()[..6] {
+            assert_eq!(stamp.half_delay_seconds().to_bits(), base.to_bits());
+        }
+    }
     Ok(())
 }
 
@@ -4689,6 +5266,9 @@ fn check_timed_capacity() -> TestResult {
 #[test]
 fn conditioned_receipts_preserve_failed_append() -> TestResult {
     use FixtureConditionedError::{Anchor, Chronology, Expired};
+    check_ratio_inputs()?;
+    check_ratio_math()?;
+    check_path_reacquisition()?;
     let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
     let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
     let input: Vec<ExactObservationRow> = append_trajectory(&[0, 0, 0])?;
@@ -4784,6 +5364,141 @@ fn conditioned_receipts_preserve_failed_append() -> TestResult {
     Ok(())
 }
 
+/// Only an explicit forward change retires a fit. A bad row cannot change paths.
+/// # Errors
+/// Propagate unexpected timing, label, history or projection failures.
+/// # Panics
+/// Require the same committed anchors before retirement and none immediately after.
+fn check_path_reacquisition() -> TestResult {
+    use FixtureConditionedError::{Anchor, Chronology, History, PathGeneration};
+    let one: NonZeroU64 = NonZeroU64::MIN;
+    let two: NonZeroU64 = NonZeroU64::new(2).ok_or("second path")?;
+    let next: DeclaredObservationContext =
+        DeclaredObservationContext::new(one, one, one, one, one, two);
+    let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
+    let (mut source, anchor): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(1, [1; 3], [0; 3], terms, false)?;
+    let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
+    let before: MonotonicNs = MonotonicNs::new(3 * SECOND_NS - 1);
+    let limit: MonotonicDurationNs = horizon(0)?;
+    let old: Vec<RowSnapshot> = snapshot(source.history().decision_rows());
+    let changed: ExactObservationRow = ExactObservationRow::new(
+        next,
+        anchor.observation_key(),
+        at.nanoseconds(),
+        false,
+        0,
+        1.0,
+    )?;
+    assert_eq!(
+        source.project_latest(&changed, at, limit).err(),
+        Some(Anchor)
+    );
+    assert_eq!(
+        source.append(changed, 0.5, at, at, at, terms),
+        Err(History(time_core::ConditionedHistoryError::ContextMismatch))
+    );
+    assert_eq!(source.reacquire_path(next, before), Err(Chronology));
+    assert_eq!(source.reacquire_path(context(), at), Err(PathGeneration));
+    for index in 0..5 {
+        let mut fields: [NonZeroU64; 5] = [one; 5];
+        fields[index] = two;
+        let [group, configuration, association, clock, mapping]: [NonZeroU64; 5] = fields;
+        let foreign: DeclaredObservationContext =
+            DeclaredObservationContext::new(group, configuration, association, clock, mapping, two);
+        assert_eq!(source.reacquire_path(foreign, at), Err(PathGeneration));
+        assert_eq!(snapshot(source.history().decision_rows()), old);
+        assert_eq!(
+            source
+                .project_latest(&anchor, at, limit)?
+                .contributors()
+                .len(),
+            3
+        );
+    }
+    source.reacquire_path(next, at)?;
+    assert_eq!(source.history().context(), next);
+    assert!(source.history().decision_rows().is_empty());
+    assert!(source.history().report().is_none());
+    assert!(source.history().current_precision_seconds().is_none());
+    assert_eq!(
+        source.project_latest(&anchor, at, limit).err(),
+        Some(Anchor)
+    );
+    assert_eq!(
+        source.append(anchor, 1.0, at, at, at, terms),
+        Err(History(time_core::ConditionedHistoryError::ContextMismatch))
+    );
+    let last: DeclaredObservationContext =
+        DeclaredObservationContext::new(one, one, one, one, one, NonZeroU64::MAX);
+    assert_eq!(source.reacquire_path(last, before), Err(Chronology));
+    source.append(changed, 0.5, at, at, at, terms)?;
+    assert_eq!(source.reacquire_path(context(), at), Err(PathGeneration));
+    assert_eq!(source.reacquire_path(next, at), Err(PathGeneration));
+    assert_eq!(source.history().sample_count(), 1);
+    source.reacquire_path(last, at)?;
+    assert_eq!(source.reacquire_path(last, at), Err(PathGeneration));
+    assert_eq!(source.reacquire_path(context(), at), Err(PathGeneration));
+    check_first_path_midpoint(next, terms)
+}
+
+/// Keep the cutover even without a successful row. An inclusive half-tick
+/// comparison must precede any use of the later receive or admission time.
+/// # Errors
+/// Preserve unexpected append or projection failures.
+/// # Panics
+/// Check the original minimum, new population, distance and fresh cutoffs.
+fn check_first_path_midpoint(
+    next: DeclaredObservationContext,
+    terms: FixtureProjectionTerms,
+) -> TestResult {
+    use FixtureConditionedError::{Chronology, Expired};
+    let at: MonotonicNs = MonotonicNs::new(SECOND_NS);
+    let end: MonotonicNs = MonotonicNs::new(5 * SECOND_NS);
+    let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 4)?;
+    source.reacquire_path(next, at)?;
+    let early: ExactObservationRow =
+        ExactObservationRow::new(next, NonZeroU64::MIN, SECOND_NS - 1, true, 0, 0.125)?;
+    assert_eq!(
+        source.append(early, 1.0, at, end, at, terms),
+        Err(Chronology)
+    );
+    let mut accepted: Vec<ExactObservationRow> = Vec::new();
+    for second in 1..=4 {
+        let key: NonZeroU64 = NonZeroU64::new(second).ok_or("key")?;
+        let tick: u64 = second * SECOND_NS;
+        let received: MonotonicNs = MonotonicNs::new(tick);
+        let row: ExactObservationRow = ExactObservationRow::new(next, key, tick, false, 0, 0.125)?;
+        if second == 1 {
+            let old: MonotonicNs = MonotonicNs::new(tick - 1);
+            assert_eq!(
+                source.append(row, 1.0, received, old, received, terms),
+                Err(Expired)
+            );
+            assert!(source.history().decision_rows().is_empty());
+        }
+        source.append(row, 0.25, received, end, received, terms)?;
+        accepted.push(row);
+        assert_eq!(source.history().configured_minimum(), 4);
+        assert_eq!(
+            snapshot(source.history().decision_rows()),
+            snapshot(&accepted)
+        );
+        assert_eq!(source.history().report().is_some(), second >= 3);
+    }
+    let fourth: &ExactObservationRow = accepted.last().ok_or("fourth row")?;
+    let view: FixtureConditionedView<'_> =
+        source.project_latest(fourth, end, horizon(SECOND_NS)?)?;
+    assert_eq!(view.fit().report().minimum(), 4);
+    assert_eq!(view.contributors().len(), 4);
+    assert!(
+        view.contributors()
+            .iter()
+            .all(|stamp: &time_core::FixtureContributor| stamp.valid_through() == end)
+    );
+    Ok(())
+}
+
 /// Build a three-observation source with its own association and optional
 /// early middle cutoff. The newest observation is returned independently.
 /// # Errors
@@ -4816,6 +5531,7 @@ fn spaced_source(
         group,
         NonZeroU64::new(generations[1]).ok_or("zero clock")?,
         NonZeroU64::new(generations[2]).ok_or("zero mapping")?,
+        group,
     );
     let mut source: FixtureConditionedSource = FixtureConditionedSource::new(chart, 3)?;
     let mut newest: Option<ExactObservationRow> = None;

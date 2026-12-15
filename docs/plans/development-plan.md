@@ -1541,8 +1541,33 @@ completes the requested source/rationale handoff and assigns concrete work to
 [Engine](../../tasks/engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026)
 and [W11 §4.31](../../tasks/windows11-integration.md#chrony-startup-and-holdover-follow-through--14-december-2026).
 Use these checklists at the existing dependent checkpoints below; they add no
-serial phase or imported-hardening lane. Actual conditioned-Rust replay,
-anchor-policy completion and justified startup/path uncertainty remain open.
+serial phase or imported-hardening lane. The
+[C59 conditioned replay](../../tasks/s1.2-regression-readiness.md#c59-replay-of-the-66-observation-history--15-december-2026)
+measured the predicted 30-row fit at observation 66. The
+[C60 selector replay](../../tasks/s1.3-source-selection-readiness.md#c60-disconnected-agreement-and-recovery--15-december-2026)
+matched every decision on the 65,527-case interval grid and exercised
+a timed recovery with saved quorum three. In the
+[C61 path experiment](../../tasks/engine-transport-pilot.md#c61-one-way-delay-through-engine-quality-and-core-history--15-december-2026),
+three synthetic histories agreed on a 62.5 ms apparent lead at true
+zero offset. The uncertainty interval still included zero.
+[C68](../../tasks/engine-transport-pilot.md#c68-original-quality-and-path-history--15-december-2026)
+also exercised a longer return path with the association unchanged.
+Core retired one warm history on a declared path change and required
+a fresh fit. In
+[C71](../../tasks/engine-transport-pilot.md#c71-bounded-path-delay-and-recovery--15-december-2026),
+the chart stayed fixed. The controlled source rejected two delay
+increases that passed the absolute test. It could restart after the
+last original cutoff and build a fresh fit, still biased at known
+zero offset. The multiplier and lifetime are experimental.
+Preserve original ages and require the supplier to
+establish the path for the whole exchange and justify its bounds. The
+[C62 comparison](../../tasks/s1.3-source-selection-readiness.md#c62-older-and-newest-raw-anchors-on-one-fitted-history--15-december-2026)
+retained the fixture's newest anchor. Understated growth let two
+narrower intervals miss the true time. The
+[C63 retention comparison](../../tasks/s1.2-regression-readiness.md#c63-retention-cost-and-known-truth-sensitivity--15-december-2026)
+found no consistent accuracy advantage from two additional decision
+rows on the same trace. Production anchor policy, justified startup
+and path uncertainty, and actual holdover behavior remain open.
 Keep the 64-row cap and unique-component/common-witness policy until their
 existing authorities admit any evidence-backed change. Basic V1 consumer and
 bias checks remain required; advanced estimation stays post-V1 MATH-0 after
@@ -1570,6 +1595,15 @@ passed in one same-process and one distinct-process offline Windows lab run.
 The distinct-process observation uses one elevated account and a private
 acknowledgment. Intended service tokens, object rights and the final Core
 history consumer remain the next continuity boundary.
+The [C56 Broker guard](../../tasks/windows11-integration.md#c56-recorded-broker-wake-failures-at-reply-admission--15-december-2026)
+checks the first recorded wake failure at capture and reply admission
+before the callback closes the mailbox. Keep the earlier C55 lint failure
+with its original source. Reenter native continuity with supported
+provisioning and an independent observer for the intended service tokens.
+Keep the Broker alive and the original event clear while breaking the
+original channel before final publication, without a close acknowledgment.
+Require zero new rows or renewed freshness after loss. Compare an intact
+original, a same-numbered foreign revision and a genuine reissue.
 The [adaptive history preparation seam](../../tasks/engine-transport-pilot.md#prepare-adaptive-history-before-the-final-continuity-check--12-december-2026)
 now separates complete numerical preparation from consuming, infallible
 publication into the same exclusively borrowed Core owner. Its development
@@ -1646,13 +1680,45 @@ and preserve the pending request for a new datagram. These ordinary
 transport checks supply no production mapping or correction authority.
 The [C54 serial control](../../tasks/engine-transport-pilot.md#c54-aud24-verification-boundaries--14-december-2026)
 uses two actual policy conflicts and a fresh reply after reversal.
-Keep that case mandatory in ordinary and optimized default and KE runs.
-The [C51 review](../../tasks/engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
-separates a new local ordering check from that failed proposal.
-Test the original Pending decision between the send-return tail
-and the first consumed read. Preserve archive time, both submission
-charges and a consumed frame on refusal. This leaves the installed
-identity and continuous withdrawal work above open.
+The [C55 continuation](../../tasks/engine-transport-pilot.md#c55-protected-read-chronology-and-aud25-follow-up--15-december-2026)
+also exercises the initial transfer with one conflict. Keep the case
+mandatory in ordinary and optimized default and KE runs.
+The [C56 protected sender](../../tasks/engine-transport-pilot.md#c56-guarded-observations-at-send-and-withdrawal--15-december-2026)
+carries the ledger's guarded Pending observation to the first consumed
+read. The send-return tail must precede or equal Pending and the read
+must start at or after Pending. C56 passed both KE test profiles, Windows
+target lint and the five directed substitutions on product `1ea58f14`.
+The C55 failures remain on their original inputs. This operation-level
+evidence leaves the production receipt and history prerequisites above open. The
+[C58 compiler checkpoint](../../tasks/engine-transport-pilot.md#c58-current-external-compiler-consumers--15-december-2026)
+exercised Core, default Engine and Time Domain host contracts on the
+same product. C68 repeated the four compiler selections on `cdff3c3a`
+and C69 repeated them on `467d8c32` after adding the final contributor checks.
+C71 repeated all 102 external specimens on `a794d193` after
+the history and verification input changes.
+[C73](../../tasks/engine-transport-pilot.md#c73-original-observation-through-managed-acquisition--15-december-2026)
+requires the first processing read to reach the worker's terminal
+commit for joint use. A premature read preserves both individual
+histories and prevents the combined ages and controlled joint handoff.
+The KE profiles and Windows facade build used `3c21cc1e`.
+[C74](../../tasks/engine-transport-pilot.md#c74-managed-measurement-declaration-review--15-december-2026)
+now checks that each controlled job carries only its own checked
+measurement declaration to the original receipt and quality consumers.
+The Windows facade has no such input. Ordinary sample admission
+still needs an independent date basis, clock revision and continuous
+withdrawal through final publication.
+[C76](../../tasks/engine-transport-pilot.md#c76-external-compiler-consumers-on-the-managed-declaration-candidate--15-december-2026)
+rechecked all 102 host compiler specimens on `91378fce` with the
+default Engine library. Re-admit changed bound inputs before reuse.
+Keep the KE graph, per-file measurements, mutation campaigns and
+native admission separate.
+[C79](../../tasks/engine-transport-pilot.md#c79-controlled-protected-measurements-at-the-history-boundary--15-december-2026)
+checked those protected measurement records in separate Core test
+builds. The last successful calculation belongs to a different KE
+association. Sharing a chart and configuration cannot turn the two
+warmup rows and that later observation into one three-row fit.
+Retain association identity through the supplier and final decision.
+The private comparator conveys no authority to append in production.
 All four hosted workflows passed on `b18f1af6`. The
 [product workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/49135843545)
 ran the default and explicit KE checks and skipped the PR41 service job.
@@ -1688,21 +1754,43 @@ exercised four external compiler roles on product `9a8297fb` and
 the graph and privilege checks on service `98bad8e3`.
 The [C52 cross-link](../../tasks/windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
 passed for both fixture roles. The staging reader refused the older
-C49 UI because its verifier differs. Use a matching UI export and
-the actual guarded readers for the next combined check.
+C49 UI because its verifier differed.
 The [C53 handoff](../../tasks/windows11-integration.md#c53-resource-source-and-first-check-consistency--13-december-2026)
 checks both RC hashes against generation and reconciles the summary
 with the original generation and check commands. The four scoped
 compiler checks and service source admission passed on the new inputs.
-Require fresh matching exports before any combined package check.
+That revision required fresh matching exports for the combined check.
 The [C54 pairing checks](../../tasks/windows11-integration.md#c54-runner-and-paired-source-evidence--14-december-2026)
 require complete shared product paths, matching checker digests and
-the original prediction commands. Keep a confirmed exit even if
-report collection fails. The changed source inputs need fresh
-compiler and service observations.
-MD-P4 still needs the configured build, actual
-link omissions and independent changes to the remaining inputs,
-environment settings and selected tools.
+the original prediction commands. The [C55 continuation](../../tasks/windows11-integration.md#c55-broker-wake-withdrawal-and-guarded-pairing--15-december-2026)
+checks command uniqueness across the full receipt, preserves confirmed
+exits after selector failure and exercises shared omissions and restored
+pairs in both profiles. [C56](../../tasks/windows11-integration.md#c56-recorded-broker-wake-failures-at-reply-admission--15-december-2026)
+passed the source prerequisite on service `747d4e65` with two additional
+Broker tests. The [C57 guarded build comparison](../../tasks/windows11-integration.md#c57-matching-guarded-windows-build-inputs--15-december-2026)
+used those original receipts and index. The configured Windows default
+build and both guarded service links passed. The actual readers matched
+all 864 shared sources on product `1ea58f14`, refused C49's older UI
+and detected changed link maps for all three guarded roles. Preserve
+both original receipt pins. Complete combined staging requires the
+admitted native PRI pair, its independent receipt and the disabled
+manifest. Assembly, installation and Windows execution remain open.
+In [C64](../../tasks/windows11-integration.md#c64-omit-version-resources-at-the-actual-windows-links--15-december-2026)
+the UI and Observe readers refused actual links without VERSIONINFO.
+Restoring the original selections on the same Cargo target recovered
+both expected payloads.
+[C72](../../tasks/windows11-integration.md#c72-sdk-configuration-and-windows-resource-admission--15-december-2026)
+exercised separate SDK configuration, acquisition receipt and library
+digest changes. The build refused all three before compilation.
+Both restored version resources matched the original linked payloads.
+[C75](../../tasks/windows11-integration.md#c75-ui-resource-selection-and-tracked-file-on-a-warm-target--15-december-2026)
+isolated the UI selector and resource timestamp on a reused Cargo
+target. Removing the selector alone produced a manifest-only image.
+Restoration and a later timestamp-only change each relinked the
+expected resource bytes. With a selected but missing file, Cargo
+failed before image admission. The previous output still existed.
+MD-P4 still needs independent checks of the remaining consumed files
+and environment settings and of changes between admission and export.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.
@@ -1884,12 +1972,43 @@ and N2a scores and equivalences stay with their original candidates.
 The [13 December check](../../tasks/engine-transport-pilot.md#c29-audit-corrections--13-december-2026)
 passed all five line gates on the earlier product. The
 [current grouped rosters](../../tasks/engine-transport-pilot.md#c31-ordered-sender-and-joined-regressions--13-december-2026)
-include the terminal rollback and storage checks. Renew affected
-coverage and enumeration on a stable candidate. Retain the earlier
-counts for planning. Review the 319 window and variance cases
-before mutation admission. The 555 fit, arithmetic and history cases
-exceed the combined 512 limit. Resolve complete, bounded execution
-before dispatch. No mutation score transfers.
+include the terminal rollback and storage checks. The
+[C65 checkpoint](../../tasks/s1.2-regression-readiness.md#c65-current-conditioned-core-line-and-mutation-inventories--15-december-2026)
+on product `1ea58f14` passed all five line gates and listed 319
+window and variance cases and 673 fit, arithmetic and history cases.
+The earlier 555 belong to C29. The
+[C67 window run](../../tasks/s1.2-regression-readiness.md#c67-window-and-variance-campaign-admission--15-december-2026)
+ran all 319 on a private GNU scheduler with zero extra jobserver
+tokens. Both file gates remain incomplete. Preserve the raw 130/134
+and 34/35 with four and one unresolved misses respectively.
+[C77](../../tasks/s1.2-regression-readiness.md#c77-current-window-and-variance-review--15-december-2026)
+reviewed the five cases against their own contracts on product
+`91378fce` and ran the complete new 328-variant inventory under a
+private policy. Raw catches were 136/140 and 34/35. The four and
+one actual misses matched the five reviewed equivalences. Keep
+the private GNU results with that candidate. The original C67
+record and gaps outside generated mutations remain unchanged.
+[C70](../../tasks/s1.2-regression-readiness.md#c70-grouped-core-scheduling--15-december-2026)
+applies eight workers and zero extra tokens to the two GNU groups.
+All five files met the line threshold on product `467d8c32`.
+The C70 listings contain 328 window and variance variants and
+697 fit, arithmetic and history variants. On `a794d193` C71
+verified the three fit-group line gates and listed 723 variants
+including 284 for history. Keep both repository campaigns closed.
+The [C78 capacity review](../../tasks/s1.2-regression-readiness.md#c78-fit-capacity-review--15-december-2026)
+confirmed the fit reader refuses all seven proper subsets and
+the oversized complete inventory. The proposed groups of 439 and
+284 require an independently reviewed execution method under the
+512 combined limit, with one 1,200-second budget and complete
+results for all three files. Establish resource feasibility first.
+Retain the separate per-file thresholds and prior spent work.
+The shared analysis helper changed after C69. The C71 compiler
+roles use the revised inputs. Re-admit service checks on the
+new clean projection before building.
+The [C66 follow-up](../../tasks/s1.2-regression-readiness.md#c66-earlier-row-rounding-and-agreement-boundaries--15-december-2026)
+distinguished 476.5 from 477 ns between two earlier rows, a changed
+mapping from the original anchor and a full 16-source set from 17.
+Its three directed checks carry separate development evidence.
 None of these diagnostics authorizes a history append.
 
 The [residual runs](../../tasks/engine-transport-pilot.md#residual-runs-on-one-original-conditioned-fit--13-december-2026)
@@ -1916,6 +2035,17 @@ and clock revision. Keep all contributors subject to the receiver’s
 last freshness, precision, authority and withdrawal checks through
 commit. Recheck the controlled handoff on changed inputs before
 relying on it. The earlier experiment grants no production authority.
+
+The [C69 paired publication check](../../tasks/engine-transport-pilot.md#c69-contributor-checks-at-paired-publication--15-december-2026)
+lets the fixture caller inspect the exact numerical input and its
+original receipt times together. A row used to choose the fit still
+has to be fresh at publication even if the fit discards it. A capacity
+victim removed before the computation contributes nothing. The final
+declared instant governs the next operation. A changed precision
+requires fresh preparation. At the receiving boundary, retain the
+original pre-acquisition chart, bind the genuine receipts and keep
+the current owner guard through publication. A declared time,
+precision or chart cannot establish those conditions.
 
 The [controlled loopback transfer](../../tasks/engine-transport-pilot.md#controlled-loopback-quality-through-a-conditioned-fit--13-december-2026)
 preserved three original midpoint coordinates, phase numerators and

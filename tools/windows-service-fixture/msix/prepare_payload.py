@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 RECEIPTS = ROOT / "artifacts/windows-services/recovery-20261107-v1"
 BINS = ("nevrotick-lab-s02-engine", "nevrotick-lab-s02-broker")
+INPUT_DIRECTORY_CLOSE_FAILURE: str = "Payload input directory close failed."
 EVENT_RESOURCE_FILE: str = "nevrotick-test-events.dll"
 EVENT_RESOURCE_MAX: int = 64 * 1024  # Both files in the selected MD-P4 build output.
 INERT_SOURCES: tuple[str, ...] = (
@@ -109,13 +110,24 @@ def read_bound(path, ceiling, expected):
 
 @contextmanager
 def held_directory(path: Path) -> Iterator[tuple[int, Path]]:
-    """Read leaves from one owned directory and confirm its path before returning."""
+    """Confirm the owned input path and release once, preserving an earlier refusal."""
     descriptor: int = _open_directory(path, private=True)
+    primary: BaseException | None = None
     try:
         yield descriptor, Path(f"/proc/self/fd/{descriptor}")
         _parent_unchanged(path, descriptor)
+    except BaseException as error:
+        primary = error
+        raise
     finally:
-        os.close(descriptor)
+        try:
+            os.close(descriptor)
+        except OSError as error:
+            # The descriptor may already have been released.
+            if primary is None:
+                raise ValueError(INPUT_DIRECTORY_CLOSE_FAILURE) from error
+            if INPUT_DIRECTORY_CLOSE_FAILURE not in getattr(primary, "__notes__", ()):
+                primary.add_note(INPUT_DIRECTORY_CLOSE_FAILURE)
 
 
 def _checked_role_sidecar(directory: int, name: str, pin: object, maximum: int) -> bytes:

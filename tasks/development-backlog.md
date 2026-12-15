@@ -120,25 +120,28 @@ Descriptor/issuer/retention and observer allocations remain explicit prerequisit
 before emitter integration. This intake supplies no runtime/native result; the
 later S3.3 registration/publication checkpoints retain the actual metric frontier.
 
-**Current S3.3 metric continuation:** the later
+**Historical S3.3 metric continuation — 4 December 2026.** The
 [journal source publication checkpoint](#journal-source-publication-readiness--3-december-2026)
 supersedes the merged checkpoint's earlier registration/worker-reader todo.
 The `journal-metrics`, `journal-coverage`, codec/storage registration and strict
 parent/worker accounting already exist. Do not implement them again.
-[The current journal policy](../policy/service-journal-analysis.json) now has a
-[genuine workspace binding](#workspace-journal-binding-result--4-december-2026)
-and empty mutation inventories. The
-[current source/roster intake](#current-journal-source-and-roster-intake--4-december-2026)
-has admitted the workspace/standalone source and helper inputs, graphs/tools
-and ordinary/doc/library rosters. The
-[direct installation controls](#direct-installation-control-result--4-december-2026)
-now pass with refreshed source/roster binding. The
-[actual descriptor review](#journal-descriptor-inventory-result--4-december-2026)
-has completed. Its [direct getter/formatter controls](#projectionformatter-control-result--4-december-2026)
-now pass with a refreshed 91/37 roster. Next review the finite campaign recipe
-and admission; the policy's mutation inventory remains empty meanwhile.
-The admitted roster is not campaign admission; 90% line and 95% per-critical-file
-mutation acceptance remain open.
+At that stage the [workspace binding](#workspace-journal-binding-result--4-december-2026)
+had empty mutation inventories. The [source and roster intake](#current-journal-source-and-roster-intake--4-december-2026),
+[direct installation controls](#direct-installation-control-result--4-december-2026),
+[descriptor review](#journal-descriptor-inventory-result--4-december-2026)
+and [getter/formatter controls](#projectionformatter-control-result--4-december-2026)
+retain their original scope, including the historical 91/37 roster.
+
+**Current S3.3 compiler and metric admission.** The
+[journal analysis policy](../policy/service-journal-analysis.json) retains
+114 descriptors. Their [historical campaign and readback](#journal-retry-independent-audit-and-history-control--4-december-2026)
+remain evidence for the recorded candidate. The
+[same-owner confirmation checkpoint](#same-owner-uncertain-outcome-confirmation--11-december-2026)
+reports 104 platform tests and 39 platform doctests in their applicable
+lanes. Re-admit the closed compiler and metric roles for the actual candidate
+before dispatch. Reconcile reached paths, rosters and descriptor identity
+before reusing any prior execution. The 90% line and 95% per-critical-file
+mutation requirements remain open for the current source.
 
 **Selected journal tool admission — 4 December 2026.** The existing
 `check-analysis.py::admit(profile="stable-core")` verified all 3,975 entries in
@@ -1889,7 +1892,7 @@ proves recovery or that the user saw the information.
 Required emergency reporting is included in existing V1/P5 work; the broad
 rich-toast deferral no longer excludes it. Unrelated richer features, UI-M0 D1–D3
 triggers and all execution holds remain. [Development §7](../docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
-and the [S3.3 continuation](#emergency-handling-follow-through--3-december-2026)
+and the [S3.3 candidate admission](#same-owner-uncertain-outcome-confirmation--11-december-2026)
 still govern the next executable child. This entry records no runtime test,
 native completion or newly authorized service/clock operation.
 
@@ -2054,7 +2057,7 @@ phase exits control; a coverage row is neither an executed check nor a waiver.
 
 ## Current Core/Engine continuation — 26 November 2026
 
-**Routing amended 13 December 2026.** Follow
+**Routing amended 15 December 2026.** Follow
 [development §7](../docs/plans/development-plan.md#current-v1-continuation)
 for S2.1/S2.2. The [conditioned history handoff](engine-transport-pilot.md#exclusive-conditioned-history-append--13-december-2026)
 requires the original ages and processing offsets for all contributors.
@@ -2067,7 +2070,12 @@ The [C53 reply guard](engine-transport-pilot.md#c53-reply-processing-and-audit-f
 preserves Stop, epoch and raw expiry before rejecting reversed processing.
 Keep its last valid Control observation across contention through policy
 publication. The [C54 serial case](engine-transport-pilot.md#c54-aud24-verification-boundaries--14-december-2026)
-checks the retry path. Retain the separate protected Pending chronology obligation.
+checks the retry path. [C55](engine-transport-pilot.md#c55-protected-read-chronology-and-aud25-follow-up--15-december-2026)
+covers the first conflict independently. The
+[C56 protected driver](engine-transport-pilot.md#c56-guarded-observations-at-send-and-withdrawal--15-december-2026)
+checks the original send return, Pending and first read in order.
+Preserve send charges on refusal and charge received data even if
+its bracket fails admission.
 For [series completion](engine-transport-pilot.md#c35-series-lifetime-and-protected-sender-observations--13-december-2026)
 retain the final chronology verdict alongside the original attempts.
 The ordinary and protected histories still require live withdrawal
@@ -2102,15 +2110,31 @@ bind each role to its own generated RC entry and require original
 command success before compilation. Keep the original export and
 independent pin for reconciliation.
 [C54](windows11-integration.md#c54-runner-and-paired-source-evidence--14-december-2026)
-requires the complete shared source roster. Regenerate matching
-exports and re-admit the changed compiler and service inputs.
+requires the complete shared source roster. The
+[AUD25 follow-up](windows11-integration.md#c55-broker-wake-withdrawal-and-guarded-pairing--15-december-2026)
+also covers joint omissions on both profiles and preserves the original
+refusal and directory close diagnosis.
 [C51](engine-transport-pilot.md#c51-exact-compiler-and-service-consumers-after-resource-verification--13-december-2026)
 renewed the four external compiler checks and service source receipts.
 [C52](windows11-integration.md#c52-guarded-service-pair-on-the-current-compiler-inputs--13-december-2026)
-checked the two guarded service images. Require a UI built with the
-same shared inputs before combining them. For MD-P4, exercise actual
-link omissions and a changed tool or configuration with the configured
-consumer. Reconcile the remaining consumed-file and environment rules.
+checked the two guarded service images. [C57](windows11-integration.md#c57-matching-guarded-windows-build-inputs--15-december-2026)
+paired its UI and both service fixtures. [C58](engine-transport-pilot.md#c58-current-external-compiler-consumers--15-december-2026)
+exercised the four external compiler roles on product `1ea58f14`.
+[C64](windows11-integration.md#c64-omit-version-resources-at-the-actual-windows-links--15-december-2026)
+checked omissions and restorations at the actual UI and Observe links.
+[C72](windows11-integration.md#c72-sdk-configuration-and-windows-resource-admission--15-december-2026)
+checked three early SDK refusals and the restored resources on
+product `a794d193`. Its compiled resources carry no new link evidence.
+[C73](engine-transport-pilot.md#c73-original-observation-through-managed-acquisition--15-december-2026)
+changes five shared Engine files. The linked facade checks the
+protected report consumer. [C74](engine-transport-pilot.md#c74-managed-measurement-declaration-review--15-december-2026)
+changes four Engine inputs relative to C73 and rebinds the portable
+analysis helper. Require matching resource, UI and service inputs
+before pairing. Recheck all original pins before reuse. Complete staging still needs
+the native PRI evidence and the disabled-role manifest. Use the
+[MD-P4 controls](../docs/plans/windows-package-metadata.md#135-adopted-metadata-delivery-controls--7-november-2026)
+for the remaining consumed-file and environment observations and
+the final drift checks before export.
 Keep the separate
 [event DLL and receipt](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 after an uncertain publication or failed report. Verify the original
@@ -2119,6 +2143,27 @@ compiler export and actual linked resources before package admission. The
 uses the exact terminal type and the frozen wrapper. Keep journal
 measurement and generated qualification bound to their own inputs.
 The historical fixture repairs confer no campaign admission.
+The [C65 inventories](s1.2-regression-readiness.md#c65-current-conditioned-core-line-and-mutation-inventories--15-december-2026)
+contain 319 window-group and 673 fit-group cases on `1ea58f14`.
+[C70](s1.2-regression-readiness.md#c70-grouped-core-scheduling--15-december-2026) records 328 and 697 on `467d8c32`
+with the corrected GNU schedule. Use the
+[C67 window record](s1.2-regression-readiness.md#c67-window-and-variance-campaign-admission--15-december-2026)
+for the private run, resource constraints and per-file disposition.
+[C77](s1.2-regression-readiness.md#c77-current-window-and-variance-review--15-december-2026)
+ran all 328 window and variance variants separately on `91378fce`.
+The five original candidate-specific equivalence reviews apply only
+to the matching new misses under its private policy.
+Use [C71](engine-transport-pilot.md#c71-bounded-path-delay-and-recovery--15-december-2026)
+for the delay and restart checks on `a794d193`. All three selected
+line gates passed. The fit group has 723 descriptors on that candidate.
+[C78](s1.2-regression-readiness.md#c78-fit-capacity-review--15-december-2026)
+tested the capacity model. Keep fit closed pending measured feasibility
+and independent review of a complete execution method under the
+existing 512 combined cap and shared 1,200 seconds.
+Reconcile the changed history, including the
+generated ratio validator and the original lifetime checks.
+Keep the [C66 boundary checks](s1.2-regression-readiness.md#c66-earlier-row-rounding-and-agreement-boundaries--15-december-2026)
+separate from generated scores.
 The [S1.2 projection](s1.2-regression-readiness.md#project-a-committed-fit-to-a-common-instant--13-december-2026)
 supplies a bounded numerical correction and the
 [fitted mean standard error](s1.2-regression-readiness.md#fitted-phase-uncertainty-at-a-common-instant--13-december-2026)

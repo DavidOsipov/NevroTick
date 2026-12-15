@@ -5,6 +5,7 @@
  **********************************************************************
  * Copyright (C) Richard P. Curnow  1997-2003
  * Copyright (C) Miroslav Lichvar  2011-2014, 2016-2018, 2021
+ * Copyright (C) Miroslav Lichvar  2009-2024 (ntp_core.c)
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of version 2 of the GNU General Public License as
@@ -25,7 +26,9 @@
 //!
 //! Modified by David Osipov with AI assistance, 13 December 2026. Adapted from
 //! Chrony 4.9 revision 8df4f1263e206585e6c4e61352d042c2dd12916a, sourcestats.c
-//! lines 270–329 and 556–598. See the additive ledger and ../../PROVENANCE.md.
+//! lines 270–329 and 556–598. On 15 December 2026 the same authors adapted
+//! the optional delay comparison from ntp_core.c 1716–1734, 2239 and
+//! sourcestats.c 817–846. See the additive ledger and ../../PROVENANCE.md.
 //! A single 64-row bound covers the decision prefix and current population.
 //! Refusal preserves committed state. No ambient clock, physical calibration,
 //! source authentication, correction authority, persistence or I/O is implied.
@@ -412,7 +415,7 @@ fn assess(
 /// use time_core::{ConditionedHistory, DeclaredObservationContext, ExactObservationRow};
 /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// let one: NonZeroU64 = NonZeroU64::MIN;
-/// let context: DeclaredObservationContext = DeclaredObservationContext::new(one, one, one, one, one);
+/// let context: DeclaredObservationContext = DeclaredObservationContext::new(one, one, one, one, one, one);
 /// let row: ExactObservationRow = ExactObservationRow::new(context, one, 1, true, 0, 1.0)?;
 /// let mut history: ConditionedHistory = ConditionedHistory::new(context, 3)?;
 /// history.prepare_append(row, 0.25)?.commit();
@@ -428,7 +431,7 @@ fn assess(
 /// }
 /// ```
 pub struct ConditionedHistory {
-    /// The five immutable declarations used for every numerical admission.
+    /// The six immutable declarations used for every numerical admission.
     context: DeclaredObservationContext,
     /// Configured minimum checked independently of warmup, in 3..=64.
     minimum: usize,
@@ -635,7 +638,7 @@ impl PreparedConditionedAppend<'_> {
 /// Reason that a committed line could not be evaluated. No operand is exposed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ConditionedProjectionError {
-    /// One or more of the five declarations differ from the original chart.
+    /// One or more of the six declarations differ from the original chart.
     ContextMismatch,
     /// No committed line exists yet.
     NoFit,
@@ -702,7 +705,7 @@ impl std::error::Error for ConditionedProjectionError {
 /// use time_domain::MonotonicNs;
 /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// let one: NonZeroU64 = NonZeroU64::MIN;
-/// let chart: DeclaredObservationContext = DeclaredObservationContext::new(one, one, one, one, one);
+/// let chart: DeclaredObservationContext = DeclaredObservationContext::new(one, one, one, one, one, one);
 /// let mut history: ConditionedHistory = ConditionedHistory::new(chart, 3)?;
 /// for index in 1..=3 {
 ///     let key: NonZeroU64 = NonZeroU64::new(index).ok_or("zero key")?;
@@ -948,14 +951,15 @@ mod tests;
 /// no operator independence, actual receipt authenticity, physical accuracy,
 /// clock continuity or permission to act.
 pub(crate) mod agreement {
+    use garde::Validate;
     use std::{fmt, num::NonZeroU64};
     use time_domain::{MonotonicDurationNs, MonotonicNs, RationalSign, RoundedRationalSeconds};
 
     use super::{
-        ConditionedFitOperation, ConditionedHistory, ConditionedHistoryError,
+        ConditionedFitIssue, ConditionedFitOperation, ConditionedHistory, ConditionedHistoryError,
         ConditionedProjection, ConditionedProjectionError, DeclaredObservationContext,
-        ExactObservationRow, Interval, MAX_ROWS, PreparedConditionedAppend, projection_step,
-        reference_ticks,
+        ExactObservationRow, Interval, MAX_ROWS, PreparedConditionedAppend, point_mul,
+        projection_step, reference_ticks,
     };
     use crate::{
         BatchError, ConfiguredQuorum, FixtureBatch, FixtureEnclosureError, FixtureEndpointRounding,
@@ -969,10 +973,26 @@ pub(crate) mod agreement {
     pub enum FixtureConditionedError {
         /// The numerical owner refused construction or the proposed observation.
         History(ConditionedHistoryError),
-        /// A receive preceded its midpoint or the preceding receive, or admission regressed.
+        /// A path change, midpoint, receive or admission violated chronological order.
         Chronology,
+        /// Reacquisition requires a newer path on the otherwise unchanged chart.
+        PathGeneration,
+        /// An explicit restart needs a nonempty history with every input expired.
+        RestartUnavailable,
+        /// The declared delay multiplier must be finite and at least one.
+        InvalidDelayRatio,
+        /// The adjusted half-delay is zero or exceeds the peer distance.
+        InvalidPeerDelay,
+        /// An inclusive final chart tick would preclude observing expiry.
+        UnboundedLifetime,
+        /// The relative cutoff could not be computed from the minimum delay.
+        DelayArithmetic(ConditionedFitIssue),
+        /// The adjusted peer delay exceeds the declared relative cutoff.
+        ExcessDelay,
         /// The original inclusive validity end of an input was exceeded.
         Expired,
+        /// Final precision differs from the precision used for this preparation.
+        PrecisionChanged,
         /// The caller's expected observation is absent or differs from the actual newest row.
         Anchor,
         /// The context, projection time, horizon or arithmetic was refused.
@@ -1011,9 +1031,19 @@ pub(crate) mod agreement {
                 Self::Quorum(cause) => Some(cause),
                 Self::Batch(cause) => Some(cause),
                 Self::Selection(cause) => Some(cause),
-                Self::Chronology | Self::Expired | Self::Anchor | Self::Chart | Self::Invariant => {
-                    None
-                }
+                Self::Chronology
+                | Self::PathGeneration
+                | Self::RestartUnavailable
+                | Self::InvalidDelayRatio
+                | Self::InvalidPeerDelay
+                | Self::UnboundedLifetime
+                | Self::DelayArithmetic(_)
+                | Self::ExcessDelay
+                | Self::Expired
+                | Self::PrecisionChanged
+                | Self::Anchor
+                | Self::Chart
+                | Self::Invariant => None,
             }
         }
     }
@@ -1027,6 +1057,8 @@ pub(crate) mod agreement {
         received: MonotonicNs,
         /// Last permitted evaluation, fixed on admission.
         through: MonotonicNs,
+        /// Original projection term. In ratio mode this is half the adjusted peer delay.
+        half_delay_seconds: f64,
     }
 
     impl fmt::Debug for FixtureContributor {
@@ -1053,6 +1085,12 @@ pub(crate) mod agreement {
         #[must_use]
         pub const fn valid_through(self) -> MonotonicNs {
             self.through
+        }
+
+        /// Inspect the original half-delay term without deriving it from distance.
+        #[must_use]
+        pub const fn half_delay_seconds(self) -> f64 {
+            self.half_delay_seconds
         }
     }
 
@@ -1133,12 +1171,200 @@ pub(crate) mod agreement {
         }
     }
 
+    /// One exclusive numerical and timing update on a declared chart.
+    /// Inspect both slices in lockstep before deciding whether to publish.
+    /// The caller must discard the preparation on loss of authority.
+    /// No operation here establishes live clock continuity.
+    ///
+    /// ```
+    /// use std::num::NonZeroU64;
+    /// use time_core::{DeclaredObservationContext, ExactObservationRow, FixtureConditionedSource,
+    ///     FixtureProjectionTerms, PreparedFixtureConditionedAppend};
+    /// use time_domain::MonotonicNs;
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let one: NonZeroU64 = NonZeroU64::MIN;
+    /// let chart: DeclaredObservationContext = DeclaredObservationContext::new(one, one, one, one, one, one);
+    /// let row: ExactObservationRow = ExactObservationRow::new(chart, one, 1, true, 0, 1.0)?;
+    /// let mut source: FixtureConditionedSource = FixtureConditionedSource::new(chart, 3)?;
+    /// let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
+    /// let receive: MonotonicNs = MonotonicNs::new(2);
+    /// let end: MonotonicNs = MonotonicNs::new(4);
+    /// let attempt: PreparedFixtureConditionedAppend<'_> =
+    ///     source.prepare_append(row, 0.25, receive, end, receive, terms)?;
+    /// assert_eq!(attempt.input_rows()[0].observation_key(), attempt.contributors()[0].key());
+    /// attempt.commit_at(end, 0.25)?;
+    /// assert_eq!(source.history().sample_count(), 1);
+    /// # Ok(()) }
+    /// ```
+    ///
+    /// ```compile_fail,E0382
+    /// use time_core::{FixtureConditionedError, PreparedFixtureConditionedAppend};
+    /// use time_domain::MonotonicNs;
+    /// fn repeat(p: PreparedFixtureConditionedAppend<'_>, at: MonotonicNs) -> Result<(), FixtureConditionedError> {
+    ///     p.commit_at(at, 0.25)?;
+    ///     p.commit_at(at, 0.25)
+    /// }
+    /// ```
+    ///
+    /// ```compile_fail,E0499
+    /// use time_core::{DeclaredObservationContext, ExactObservationRow, FixtureConditionedError,
+    ///     FixtureConditionedSource, FixtureProjectionTerms};
+    /// use time_domain::MonotonicNs;
+    /// fn change(s: &mut FixtureConditionedSource, row: ExactObservationRow, t: MonotonicNs,
+    ///           terms: FixtureProjectionTerms, next: DeclaredObservationContext) -> Result<(), FixtureConditionedError> {
+    ///     let p: time_core::PreparedFixtureConditionedAppend<'_> = s.prepare_append(row, 0.25, t, t, t, terms)?;
+    ///     s.reacquire_path(next, t)?;
+    ///     p.commit_at(t, 0.25)
+    /// }
+    /// ```
+    ///
+    /// ```compile_fail,E0515
+    /// use time_core::{FixtureContributor, PreparedFixtureConditionedAppend};
+    /// fn detach<'a>(p: PreparedFixtureConditionedAppend<'a>) -> &'a [FixtureContributor] {
+    ///     p.contributors()
+    /// }
+    /// ```
+    ///
+    /// ```compile_fail
+    /// #![deny(unused_must_use)]
+    /// use time_core::PreparedFixtureConditionedAppend;
+    /// fn forward(p: PreparedFixtureConditionedAppend<'_>) -> PreparedFixtureConditionedAppend<'_> { p }
+    /// fn ignore(p: PreparedFixtureConditionedAppend<'_>) {
+    ///     forward(p);
+    /// }
+    /// ```
+    #[must_use = "inspect the original contributors before committing or cancelling the paired append"]
+    pub struct PreparedFixtureConditionedAppend<'source> {
+        /// Exclusive numerical destination and fully evaluated proposed population.
+        numerical: PreparedConditionedAppend<'source>,
+        /// Other half of the same exclusively borrowed source.
+        destination: &'source mut Option<InputTimes>,
+        /// Original lifetimes for the exact numerical input, checked at preparation.
+        times: InputTimes,
+    }
+
+    impl fmt::Debug for PreparedFixtureConditionedAppend<'_> {
+        /// Omit observations, terms and times from diagnostics.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("PreparedFixtureConditionedAppend { .. }")
+        }
+    }
+
+    impl PreparedFixtureConditionedAppend<'_> {
+        /// Borrow every input to this search, including rows pruned by its result.
+        #[must_use]
+        pub fn input_rows(&self) -> &[ExactObservationRow] {
+            self.numerical.input_rows()
+        }
+
+        /// Borrow the original timing records aligned with the input rows.
+        /// A capacity victim removed before this search is absent from both.
+        #[must_use]
+        pub fn contributors(&self) -> &[FixtureContributor] {
+            &self.times.stamps[..self.times.len]
+        }
+
+        /// Publish both populations once at the declared final instant.
+        /// No clock read, callback, allocation or fallible work follows the guard.
+        /// # Errors
+        /// A rewind, any expired input or a different current precision in
+        /// seconds consumes the proposal and leaves the source unchanged.
+        pub fn commit_at(
+            mut self,
+            at: MonotonicNs,
+            current_precision_seconds: f64,
+        ) -> Result<(), FixtureConditionedError> {
+            // The preparation already checked every input at its own instant.
+            if at != self.times.admitted {
+                self.times.check_at(at)?;
+            }
+            // Only an exact match to the validated positive finite value can pass.
+            if current_precision_seconds.to_bits() != self.numerical.next.precision.to_bits() {
+                return Err(FixtureConditionedError::PrecisionChanged);
+            }
+            self.times.admitted = at;
+            self.numerical.commit();
+            *self.destination = Some(self.times);
+            Ok(())
+        }
+    }
+
+    /// Dimensionless input to the optional fixture comparison. No implicit default.
+    #[derive(Validate)]
+    struct DelayRatio {
+        /// Maximum multiplier of the minimum carried half-delay.
+        #[garde(custom(|value: &f64, (): &()| ratio_rule(*value)))]
+        multiplier: f64,
+    }
+
+    /// Check finiteness explicitly because a NaN is unordered.
+    /// # Errors
+    /// Reject an unsupported multiplier without exposing its value.
+    fn ratio_rule(value: f64) -> garde::Result {
+        if value.is_finite() && value >= 1.0 {
+            Ok(())
+        } else {
+            Err(garde::Error::new("invalid delay ratio"))
+        }
+    }
+
+    impl DelayRatio {
+        /// Check the incoming sample against this operation's aligned prior
+        /// inputs. The auxiliary prefix contributes to the minimum only.
+        /// # Errors
+        /// Reject an invalid declaration even in warmup. Refuse an impossible
+        /// population, failed product or excessive delay before publication.
+        fn check(
+            &self,
+            times: &InputTimes,
+            prefix: usize,
+            peer_distance: f64,
+        ) -> Result<(), FixtureConditionedError> {
+            let (incoming, carried): (&FixtureContributor, &[FixtureContributor]) = times.stamps
+                [..times.len]
+                .split_last()
+                .ok_or(FixtureConditionedError::Invariant)?;
+            if incoming.through.nanoseconds() == u64::MAX {
+                return Err(FixtureConditionedError::UnboundedLifetime);
+            }
+            // FixtureProjectionTerms already excludes nonfinite and negative inputs.
+            let delay: f64 = incoming.half_delay_seconds;
+            if delay <= 0.0 || delay > peer_distance {
+                return Err(FixtureConditionedError::InvalidPeerDelay);
+            }
+            let current: usize = carried
+                .len()
+                .checked_sub(prefix)
+                .ok_or(FixtureConditionedError::Invariant)?;
+            if current < 6 {
+                return Ok(());
+            }
+            let minimum: f64 = carried
+                .iter()
+                .map(|stamp: &FixtureContributor| stamp.half_delay_seconds)
+                .reduce(f64::min)
+                .ok_or(FixtureConditionedError::Invariant)?;
+            let limit: f64 =
+                point_mul(minimum, self.multiplier).map_err(|cause: super::ArithmeticError| {
+                    FixtureConditionedError::DelayArithmetic(super::super::arithmetic_issue(cause))
+                })?;
+            if delay > limit {
+                return Err(FixtureConditionedError::ExcessDelay);
+            }
+            Ok(())
+        }
+    }
+
     /// Bounded mathematical source retaining the original timing of each donor.
     /// Read-only evaluation cannot refresh observations or establish live eligibility.
     pub struct FixtureConditionedSource {
         /// The only numerical owner. Mutation must go through the paired append.
         history: ConditionedHistory,
-        /// Empty exactly until the first successful append.
+        /// Comparison fixed at construction across path changes and expiry.
+        delay_ratio: Option<DelayRatio>,
+        /// Earliest permitted midpoint since creation, path change or restart.
+        path_start: MonotonicNs,
+        /// Empty exactly until the first successful append on this path.
         times: Option<InputTimes>,
     }
 
@@ -1150,7 +1376,7 @@ pub(crate) mod agreement {
     }
 
     impl FixtureConditionedSource {
-        /// Create an empty source for one immutable declared observation context.
+        /// Create an empty source on its initial path at the declared chart origin.
         /// # Errors
         /// Preserve an unsupported numerical history minimum.
         pub fn new(
@@ -1161,8 +1387,32 @@ pub(crate) mod agreement {
                 .map_err(FixtureConditionedError::History)?;
             Ok(Self {
                 history,
+                delay_ratio: None,
+                path_start: MonotonicNs::new(0),
                 times: None,
             })
+        }
+
+        /// Start a fixture with an explicit adjusted peer delay comparison.
+        /// The caller must pass the original adjusted peer delay divided by two
+        /// as each projection's half-delay, after absolute quality checks.
+        /// With six prior current inputs, compare against the minimum of all
+        /// carried inputs times the ratio, inclusive after one binary64 multiply.
+        /// No elapsed growth is assumed. Original lifetimes bound retention.
+        /// # Errors
+        /// Reject a nonfinite multiplier, a ratio below one or an invalid minimum.
+        pub fn with_delay_ratio(
+            context: DeclaredObservationContext,
+            minimum: usize,
+            multiplier: f64,
+        ) -> Result<Self, FixtureConditionedError> {
+            let ratio: DelayRatio = DelayRatio { multiplier };
+            ratio
+                .validate()
+                .map_err(|_| FixtureConditionedError::InvalidDelayRatio)?;
+            let mut source: Self = Self::new(context, minimum)?;
+            source.delay_ratio = Some(ratio);
+            Ok(source)
         }
 
         /// Inspect the committed numerical owner without mutable access to it.
@@ -1171,12 +1421,82 @@ pub(crate) mod agreement {
             &self.history
         }
 
-        /// Admit a chronological row, its timing and raw-anchor distance terms.
+        /// Retire this path immediately and require fresh warmup under the same minimum.
+        /// The caller declares the change at its observation time on this chart.
+        /// No delay measurement infers a change or resets a transport budget.
+        /// # Errors
+        /// Preserve both owners on a repeated, older or unrelated declaration,
+        /// a rewind behind the last change or admission, or a refused minimum.
+        pub fn reacquire_path(
+            &mut self,
+            next: DeclaredObservationContext,
+            observed: MonotonicNs,
+        ) -> Result<(), FixtureConditionedError> {
+            if !next.advances_path_of(self.history.context()) {
+                return Err(FixtureConditionedError::PathGeneration);
+            }
+            if observed < self.path_start
+                || self
+                    .times
+                    .as_ref()
+                    .is_some_and(|old: &InputTimes| observed < old.admitted)
+            {
+                return Err(FixtureConditionedError::Chronology);
+            }
+            self.restart(next, observed)
+        }
+
+        /// Retire a wholly expired population without claiming a path change.
+        /// Keep the context, minimum and any delay ratio. Require fresh warmup
+        /// with midpoints at or after this instant. The caller still owns
+        /// exchange span, replay, authorization and all transport accounting.
+        /// # Errors
+        /// Keep both owners on an empty source, rewind, any still valid input
+        /// (including the inclusive cutoff), or a refused history minimum.
+        pub fn restart_after_expiry(
+            &mut self,
+            observed: MonotonicNs,
+        ) -> Result<(), FixtureConditionedError> {
+            let times: &InputTimes = self
+                .times
+                .as_ref()
+                .ok_or(FixtureConditionedError::RestartUnavailable)?;
+            if observed < times.admitted {
+                return Err(FixtureConditionedError::Chronology);
+            }
+            if times.stamps[..times.len]
+                .iter()
+                .any(|stamp: &FixtureContributor| observed <= stamp.through)
+            {
+                return Err(FixtureConditionedError::RestartUnavailable);
+            }
+            self.restart(self.history.context(), observed)
+        }
+
+        /// Replace the two populations together after the transition guard.
+        /// # Errors
+        /// Preserve the previous state if construction refuses the minimum.
+        fn restart(
+            &mut self,
+            context: DeclaredObservationContext,
+            observed: MonotonicNs,
+        ) -> Result<(), FixtureConditionedError> {
+            self.history = ConditionedHistory::new(context, self.history.configured_minimum())
+                .map_err(FixtureConditionedError::History)?;
+            self.path_start = observed;
+            self.times = None;
+            Ok(())
+        }
+
+        /// Admit a chronological row, timing and raw-anchor terms at one declared instant.
         /// The caller declares the trailing receive, inclusive expiry and the
         /// instant of admission. Already received rows may be processed together.
+        /// The caller must bind the full exchange to its original path. This
+        /// numerical boundary can check the midpoint but has no send timestamp.
         /// # Errors
         /// Reject reversed time, invalid history or any expired input before
-        /// replacing either owner. No clock read, callback or other effect.
+        /// replacing either owner. Preserve any declared delay comparison
+        /// refusal. No clock read, callback or other effect.
         pub fn append(
             &mut self,
             row: ExactObservationRow,
@@ -1186,10 +1506,33 @@ pub(crate) mod agreement {
             admitted: MonotonicNs,
             terms: FixtureProjectionTerms,
         ) -> Result<(), FixtureConditionedError> {
-            if u128::from(received.nanoseconds()) * 2 < reference_ticks(&row)
-                || admitted < received
+            self.prepare_append(row, precision, received, through, admitted, terms)?
+                .commit_at(admitted, precision)
+        }
+
+        /// Stage the complete numerical decision and its original timing records.
+        /// The caller binds the exchange to its path and supplies the trailing
+        /// receive, inclusive validity end and preparation time on that chart.
+        /// No row becomes visible until the consuming final check. Dropping the
+        /// preparation on withdrawal preserves both populations.
+        /// # Errors
+        /// Reject reversed time, invalid history or any already expired input.
+        /// In ratio mode require positive peer half-delay at most the peer
+        /// distance, observable expiry and a passing comparison after warmup.
+        pub fn prepare_append(
+            &mut self,
+            row: ExactObservationRow,
+            precision: f64,
+            received: MonotonicNs,
+            through: MonotonicNs,
+            prepared_at: MonotonicNs,
+            terms: FixtureProjectionTerms,
+        ) -> Result<PreparedFixtureConditionedAppend<'_>, FixtureConditionedError> {
+            if reference_ticks(&row) < u128::from(self.path_start.nanoseconds()) * 2
+                || u128::from(received.nanoseconds()) * 2 < reference_ticks(&row)
+                || prepared_at < received
                 || self.times.as_ref().is_some_and(|old: &InputTimes| {
-                    admitted < old.admitted || received < old.stamps[old.len - 1].received
+                    prepared_at < old.admitted || received < old.stamps[old.len - 1].received
                 })
             {
                 return Err(FixtureConditionedError::Chronology);
@@ -1198,16 +1541,22 @@ pub(crate) mod agreement {
                 key: row.observation_key(),
                 received,
                 through,
+                half_delay_seconds: terms.half_delay_seconds(),
             };
             let prepared: PreparedConditionedAppend<'_> = self
                 .history
                 .prepare_append(row, precision)
                 .map_err(FixtureConditionedError::History)?;
             let times: InputTimes =
-                InputTimes::prepare(self.times.as_ref(), &prepared, incoming, admitted, terms)?;
-            prepared.commit();
-            self.times = Some(times);
-            Ok(())
+                InputTimes::prepare(self.times.as_ref(), &prepared, incoming, prepared_at, terms)?;
+            if let Some(ratio) = &self.delay_ratio {
+                ratio.check(&times, prepared.input_prefix(), row.peer_distance_seconds())?;
+            }
+            Ok(PreparedFixtureConditionedAppend {
+                numerical: prepared,
+                destination: &mut self.times,
+                times,
+            })
         }
 
         /// Evaluate the explicitly expected newest observation and its fitted line.

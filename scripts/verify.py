@@ -3364,7 +3364,8 @@ def _held_msix_directory(descriptor: int) -> Iterator[None]:
             # The descriptor may already be released. Never retry it.
             if primary is None:
                 raise ENV.Incomplete(MSIX_HANDOFF_CLOSE_FAILURE) from error
-            primary.add_note(MSIX_HANDOFF_CLOSE_FAILURE)
+            if MSIX_HANDOFF_CLOSE_FAILURE not in getattr(primary, "__notes__", ()):
+                primary.add_note(MSIX_HANDOFF_CLOSE_FAILURE)
 
 
 def read_msix_artwork(directory: Path, *, staging_descriptor: int | None = None) -> dict[str, bytes]:
@@ -3405,7 +3406,10 @@ def read_msix_artwork(directory: Path, *, staging_descriptor: int | None = None)
                 raise ENV.Incomplete(refused)
             return frozen
     except OSError as error:
-        raise ENV.Incomplete(refused) from error
+        failure: RuntimeError = ENV.Incomplete(refused)
+        if MSIX_HANDOFF_CLOSE_FAILURE in getattr(error, "__notes__", ()):
+            failure.add_note(MSIX_HANDOFF_CLOSE_FAILURE)
+        raise failure from error
 
 
 def export_msix_artwork(frozen: dict[str, bytes], output: Path, *,
@@ -3527,25 +3531,40 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
                 or "\x00" in path):
             raise ValueError(tool_error)
 
-    commands: dict[str, list[str]] = {
+    exclusive_commands: dict[str, list[str]] = {
         METADATA_EXPECTATION: ["python3", "-I", "-B", METADATA_PREDICTOR, "generation"],
         METADATA_GENERATE: _metadata_command("generate"),
         METADATA_CHECK: _metadata_command("check"),
-        f"{role}-versioninfo-expectation": ["python3", "-I", "-B", METADATA_PREDICTOR, role],
-        f"{role}-versioninfo-compile": list(VERSION_COMPILE_COMMAND),
-        f"{role}-versioninfo-readback": _version_read_command(role),
+        "ui-versioninfo-expectation": ["python3", "-I", "-B", METADATA_PREDICTOR, "ui"],
+        "observe-versioninfo-expectation": ["python3", "-I", "-B", METADATA_PREDICTOR, "observe"],
     }
+    prediction_lane: str = f"{role}-versioninfo-expectation"
+    commands: dict[str, list[str]] = {
+        lane: command for lane, command in exclusive_commands.items()
+        if lane in METADATA_REPORT_LANES or lane == prediction_lane
+    }
+    commands[f"{role}-versioninfo-compile"] = list(VERSION_COMPILE_COMMAND)
+    commands[f"{role}-versioninfo-readback"] = _version_read_command(role)
     lanes: object = report.get("lanes")
     error: str = f"Windows {role} version command evidence differs."
     if type(lanes) is not list:
         raise ValueError(error)
     selected: list[dict[str, object]] = []
+    seen_exclusive: set[str] = set()
     for row in lanes:
         if type(row) is not dict or type(row.get("lane")) is not str:
             raise ValueError(error)
-        if row["lane"] == METADATA_RECONCILE:
+        lane: str = row["lane"]
+        recorded_command: object = row.get("command")
+        # Scan the entire record for renamed commands. The two compilations
+        # legitimately share argv and are checked only in their own lanes.
+        if lane in exclusive_commands:
+            if lane in seen_exclusive or recorded_command != exclusive_commands[lane]:
+                raise ValueError(error)
+            seen_exclusive.add(lane)
+        elif lane == METADATA_RECONCILE or recorded_command in exclusive_commands.values():
             raise ValueError(error)
-        if row["lane"] in commands:
+        if lane in commands:
             if len(selected) == len(commands):
                 raise ValueError(error)
             selected.append(row)
@@ -3561,7 +3580,7 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
             if "sandbox_command" in row or "output" in row:
                 raise ValueError(error)
             continue
-        if row["lane"] == f"{role}-versioninfo-expectation":
+        if row["lane"] == prediction_lane:
             # This command uses only the original mounts. The producer records
             # its command and outcome without a separate dispatch vector.
             if "sandbox_command" in row:

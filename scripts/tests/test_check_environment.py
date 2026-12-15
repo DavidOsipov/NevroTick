@@ -331,10 +331,13 @@ class CargoContextTests(unittest.TestCase):
 
 class ProcessTests(unittest.TestCase):
     @contextlib.contextmanager
-    def observe_command_cleanup(self, *faults: str) -> Iterator[list[subprocess.Popen[bytes]]]:
+    def observe_command_cleanup(
+        self, *faults: str, selector: selectors.BaseSelector | None = None,
+    ) -> Iterator[list[subprocess.Popen[bytes]]]:
         """Fail selected closes after release and inspect one real child before fallback."""
         launch: type[subprocess.Popen[bytes]] = ENV.subprocess.Popen
-        selector: selectors.BaseSelector = ENV.selectors.DefaultSelector()
+        if selector is None:
+            selector = ENV.selectors.DefaultSelector()
         children: list[subprocess.Popen[bytes]] = []
         closed: list[str] = []
 
@@ -379,6 +382,19 @@ class ProcessTests(unittest.TestCase):
             self.assertTrue(children[0].stdout.closed)
             self.assertCountEqual(closed, ["selector", "stdout"])
 
+    def assert_unreaped_exit(self, child: subprocess.Popen[bytes], code: int) -> None:
+        """Observe the kernel's exit status without collecting it for the runner."""
+        cutoff: float = time.monotonic() + 1
+        while True:
+            status = os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+            if status is not None:
+                break
+            if time.monotonic() >= cutoff:
+                self.fail("controlled child did not exit before fault injection")
+            time.sleep(0.001)
+        self.assertIsNone(child.returncode)
+        self.assertEqual((status.si_pid, status.si_code, status.si_status), (child.pid, os.CLD_EXITED, code))
+
     def test_completed_exit_survives_output_cleanup_failure(self) -> None:
         """A lost cleanup acknowledgement must keep the original metadata publication exit."""
         for exit_code, faults, failure in (
@@ -411,16 +427,16 @@ class ProcessTests(unittest.TestCase):
 
     def test_guard_exception_survives_output_cleanup_failure(self) -> None:
         """A cleanup fault cannot replace an exception or disclose private details."""
-        original: RuntimeError = ENV.Incomplete("guard refused")
+        for original in (ENV.Incomplete("guard refused"), OSError("guard unavailable")):
+            def guard() -> None:
+                raise original
 
-        def guard() -> None:
-            raise original
-
-        with self.observe_command_cleanup("selector", "stdout"), self.assertRaises(ENV.Incomplete) as caught:
-            ENV.run([sys.executable, "-I", "-B", "-c", "import time; time.sleep(10)"],
-                    cwd=Path.cwd(), timeout=2, resource_guard=guard)
-        self.assertIs(caught.exception, original)
-        self.assertEqual(caught.exception.__notes__, ["selector close failed", "stdout close failed"])
+            with (self.subTest(error=type(original)), self.observe_command_cleanup("selector", "stdout"),
+                  self.assertRaises(type(original)) as caught):
+                ENV.run([sys.executable, "-I", "-B", "-c", "import time; time.sleep(10)"],
+                        cwd=Path.cwd(), timeout=2, resource_guard=guard)
+            self.assertIs(caught.exception, original)
+            self.assertEqual(caught.exception.__notes__, ["selector close failed", "stdout close failed"])
 
     def test_group_errors_preserve_completed_exit_and_pipe_cleanup(self) -> None:
         """Observe the real leader exit while both group operations report an OS error."""
@@ -447,6 +463,23 @@ class ProcessTests(unittest.TestCase):
             with self.assertRaises(ENV.Incomplete) as caught:
                 ENV.run(["controlled"], cwd=Path.cwd(), timeout=2, resource_guard=lambda: "FREE_MEMORY")
         self.assertEqual(str(caught.exception), "resource stop: FREE_MEMORY, child reap failed, stdout close failed")
+        group.assert_called_once_with(child.pid, signal.SIGKILL)
+        child.wait.assert_called_once_with(timeout=5)
+        child.stdout.close.assert_called_once()
+        select.return_value.close.assert_called_once()
+
+    def test_selector_failure_with_unconfirmed_reap_is_incomplete(self) -> None:
+        """Retain the selector fault when cleanup cannot confirm any child exit."""
+        with patch.object(ENV.subprocess, "Popen") as launch, patch.object(
+            ENV.selectors, "DefaultSelector",
+        ) as select, patch.object(ENV.os, "killpg") as group:
+            child = launch.return_value
+            child.returncode = None
+            child.wait.side_effect = subprocess.TimeoutExpired(["PRIVATE-COMMAND"], 5)
+            select.return_value.select.side_effect = OSError("PRIVATE-SELECT-DETAIL")
+            with self.assertRaises(ENV.Incomplete) as caught:
+                ENV.run(["controlled"], cwd=Path.cwd(), timeout=2)
+        self.assertEqual(str(caught.exception), "stdout selector failed, child reap failed")
         group.assert_called_once_with(child.pid, signal.SIGKILL)
         child.wait.assert_called_once_with(timeout=5)
         child.stdout.close.assert_called_once()
@@ -699,12 +732,40 @@ class ProcessTests(unittest.TestCase):
                 def fail_eof(fd: int, size: int) -> bytes:
                     chunk: bytes = read(fd, size)
                     if children and fd == children[0].stdout.fileno() and not chunk:
-                        self.assertEqual(children[0].wait(timeout=5), code)
+                        self.assert_unreaped_exit(children[0], code)
                         raise OSError("PRIVATE-READ-DETAIL")
                     return chunk
 
                 command: list[str] = [sys.executable, "-I", "-B", "-c", f"print('report'); raise SystemExit({code})"]
                 with patch.object(ENV.os, "read", side_effect=fail_eof):
+                    result: dict[str, object] = ENV.run(command, cwd=Path.cwd(), timeout=5, stdout_only=True)
+                self.assertEqual(result, {"command": command, "exit_code": code,
+                                          "output": "report\n", "failure": expected})
+                with self.assertRaises(ENV.Incomplete):
+                    ENV.require_ok(result)
+
+    def test_selector_failure_preserves_exit_and_cleanup(self) -> None:
+        """Lose readiness after reading a report from an exited, unreaped leader."""
+        for code, faults, expected in (
+            (0, (), "stdout selector failed"),
+            (3, (), "stdout selector failed"),
+            (4, ("selector", "stdout"), "stdout selector failed, selector close failed, stdout close failed"),
+        ):
+            selector: selectors.BaseSelector = ENV.selectors.DefaultSelector()
+            select = selector.select
+            report_ready: bool = False
+            with self.subTest(code=code), self.observe_command_cleanup(*faults, selector=selector) as children:
+                def fail_after_report(timeout: float) -> list[tuple[selectors.SelectorKey, int]]:
+                    nonlocal report_ready
+                    if report_ready:
+                        self.assert_unreaped_exit(children[0], code)
+                        raise OSError("PRIVATE-SELECT-DETAIL")
+                    events = select(timeout)
+                    report_ready = bool(events)
+                    return events
+
+                command: list[str] = [sys.executable, "-I", "-B", "-c", f"print('report'); raise SystemExit({code})"]
+                with patch.object(selector, "select", side_effect=fail_after_report):
                     result: dict[str, object] = ENV.run(command, cwd=Path.cwd(), timeout=5, stdout_only=True)
                 self.assertEqual(result, {"command": command, "exit_code": code,
                                           "output": "report\n", "failure": expected})
@@ -719,7 +780,7 @@ class ProcessTests(unittest.TestCase):
         with self.observe_command_cleanup() as children:
             def fail_read(fd: int, size: int) -> bytes:
                 if children and fd == children[0].stdout.fileno():
-                    self.assertIsNone(children[0].poll())
+                    self.assertIsNone(os.waitid(os.P_PID, children[0].pid, os.WEXITED | os.WNOWAIT | os.WNOHANG))
                     raise OSError("PRIVATE-READ-DETAIL")
                 return read(fd, size)
 
@@ -748,6 +809,34 @@ class ProcessTests(unittest.TestCase):
         )
         self.assertIn("wall timeout", result["failure"])
         self.assertLess(time.monotonic() - started, 1.5)
+
+    def test_child_can_exit_after_eof_within_the_shared_wall_budget(self) -> None:
+        """Release a live child after EOF and require the original cutoff to admit it."""
+        with contextlib.ExitStack() as scope:
+            child_stdin, release = os.pipe()
+            scope.callback(os.close, child_stdin)
+            scope.callback(os.close, release)
+            selector: selectors.BaseSelector = ENV.selectors.DefaultSelector()
+            children = scope.enter_context(self.observe_command_cleanup(selector=selector))
+            released: bool = False
+
+            def release_after_eof() -> None:
+                nonlocal released
+                if not released and not selector.get_map():
+                    self.assertIsNone(children[0].returncode)
+                    self.assertIsNone(os.waitid(os.P_PID, children[0].pid, os.WEXITED | os.WNOWAIT | os.WNOHANG))
+                    self.assertEqual(os.write(release, b"x"), 1)
+                    released = True
+
+            command: list[str] = [sys.executable, "-I", "-B", "-c",
+                                  "import os; os.write(1, b'report\\n'); os.close(1); "
+                                  "raise SystemExit(0 if os.read(0, 1) == b'x' else 1)"]
+            result: dict[str, object] = ENV.run(
+                command, cwd=Path.cwd(), timeout=2, stdout_only=True, stdin=child_stdin,
+                wall_deadline=time.monotonic() + 0.22, resource_guard=release_after_eof,
+            )
+            self.assertTrue(released)
+            self.assertEqual(result, {"command": command, "exit_code": 0, "output": "report\n", "failure": None})
 
     def test_descendant_cannot_outlive_a_successful_leader(self) -> None:
         directory: str

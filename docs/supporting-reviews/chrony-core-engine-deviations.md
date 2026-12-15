@@ -116,14 +116,20 @@ Both preserve the largest available fit through observation 65. The modeled
 whose critical value is 24. The approximately **3.389 ns/s** rate difference
 establishes non-equivalence; it does not identify the better estimate of UTC.
 
-**Required next observation:** use the actual conditioned Rust history with
-valid original contexts, unique keys, exact increasing midpoints and quality
-inputs yielding equal divisors. One phase unit is 8,192 Q33 ticks, or
-`8,192 * 10^9` in the corrected phase numerator. Record all warmup transitions,
-the capacity edge, returned indices/rate and any real admission refusal. The
-30-row outcome remains a prediction until that Rust path executes. Any proposed
-additional retention must preserve a reviewed finite bound and publication
-atomicity; this review does not widen the product's store.
+**Follow-up on 15 December.** The
+[C59 Rust replay](../../tasks/s1.2-regression-readiness.md#c59-replay-of-the-66-observation-history--15-december-2026)
+used this CSV at the public conditioned-history consumer. It reproduced
+the 30-row fit with 60 decision rows and a rate of −5.091920710511681 ns/s.
+The first candidate had 26 runs and the selected fit had 25 decision
+runs, including 13 in the fit itself. All 64 inputs still governed
+receipt validity. The 14 December C and model results above retain
+their original scope. The
+[C63 two-position comparison](../../tasks/s1.2-regression-readiness.md#c63-retention-cost-and-known-truth-sensitivity--15-december-2026)
+found that either retention policy can have the smaller error on these
+same observations. Holding the delays' sum fixed while changing their
+directional split changes the possible true phase and rate. Keep 64.
+Any larger store still needs reviewed capacity, measured resource and
+holdover behavior, and failure-atomic publication.
 
 ## Controlled comparison 2: disconnected agreement
 
@@ -160,7 +166,16 @@ Of the differences, 11,454 have disconnected maximum regions meeting quorum;
 84 have depth below three but enough Chrony candidates. The artificial grid
 overrepresents ties and supplies no real-network refusal probability. Neither
 subsequent combination, actual Rust selection, inner-Q33 enclosure nor clock
-authority is exercised.
+authority was exercised in the 14 December experiment.
+
+**Follow-up on 15 December.** The
+[C60 Rust replay](../../tasks/s1.3-source-selection-readiness.md#c60-disconnected-agreement-and-recovery--15-december-2026)
+checked the same grid at the actual interval selector. It found 49,690
+witnesses, 14,493 ambiguous results, 784 without a majority and 560
+with a majority below three. The 11,454 above count only ambiguous
+cases that Chrony accepted. A separate timed-history fixture observed
+loss, refusal and recovery with a fresh third source and unchanged
+quorum. It also checked inner overlap and retained fresh dissent.
 
 [Amended OD-23](../nevrotick-owner-decisions.md#27-od-23--production-quorum-and-evidence-policy)
 explicitly retains the NevroTick policy. Test its genuine usefulness/refusal
@@ -189,6 +204,17 @@ revision. Keep the fitted mean/error as a separate tracking output. An older
 small-radius sample can be inapplicable after a path/context change; a good
 least-squares mean alone is not a physical selection interval. Complete the
 existing V1 contract before deciding on adoption or a bounded repair.
+
+In the [C62 fixed-weight comparison](../../tasks/s1.3-source-selection-readiness.md#c62-older-and-newest-raw-anchors-on-one-fitted-history--15-december-2026),
+the minimum aged distance narrowed four of seven intervals. During
+a symmetric spike it preserved the true center with a smaller radius.
+In two asymmetric cases the same rule excluded true zero. The fitted
+rate error exceeded the supplied uncertainty growth, so an older anchor
+accumulated more unaccounted error. The newest would also have lost
+zero with further extrapolation. Keep the existing fixture choice and
+require justified skew, eligibility and original contributor ages for
+any production decision. The experiment exercised Rust with the pinned
+selection rule and declared skew. It did not run Chrony's skew estimator.
 
 ## Corrected startup uncertainty and path-bias scope
 
@@ -220,6 +246,47 @@ does not remove one-way path bias. Existing V1 checks must cover asymmetric
 delay, shared bias, latency spikes and old history across path changes with
 independent truth and healthy controls. They must not infer physical accuracy
 from a small overlap, stable residuals or claimed server dispersion alone.
+
+The [C61 replay](../../tasks/engine-transport-pilot.md#c61-one-way-delay-through-engine-quality-and-core-history--15-december-2026)
+passed identical endpoint observations through Engine measurement and
+quality for two different physical explanations. A peer 62.5 ms ahead
+on a symmetric path looked exactly like a peer at zero offset on the
+asymmetric path. Three declared groups on the latter path had zero
+residuals and a common raw lead of 62.5 ms. The actual Core comparison
+retained zero inside its guaranteed overlap under the supplied terms.
+Original receive times also exposed an expired contributor when the
+last row was processed later.
+
+The [C68 extension](../../tasks/engine-transport-pilot.md#c68-original-quality-and-path-history--15-december-2026)
+holds association fixed. On a declared increase in return delay, one
+source retires its old fit and two start fresh. Three fresh observations
+per source survive a refused spike and produce a common apparent lag
+of 62.5 ms at true zero offset. The fixture supplies the change explicitly.
+Core checks the midpoint against that change. The caller still has to
+establish which path covered the full exchange. Automatic detection,
+path aging and production eligibility remain open.
+
+[C69](../../tasks/engine-transport-pilot.md#c69-contributor-checks-at-paired-publication--15-december-2026)
+separates processing from publication on the controlled Engine trace.
+For the first group, the fourth accepted row finished processing at
+4.522625 s. Core could publish the new fit at the original first
+row's inclusive cutoff of 9.515625 s. One nanosecond later, a
+separate trial retained the prior three-row fit and its original
+expiry. The fixture times demonstrate the lifetime rule only.
+
+[C71](../../tasks/engine-transport-pilot.md#c71-bounded-path-delay-and-recovery--15-december-2026)
+adapts the [optional delay comparison](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/ntp_core.c#L1716-L1734).
+After six current observations, the comparison uses the shortest
+adjusted half-delay among the carried rows, including earlier
+contributors. With a declared ratio of 9/8, a change from 500 ms to
+625 ms passed the absolute quality check and failed the relative
+check. A subsequent 500 ms exchange succeeded. A persistent increase
+required explicit retirement after every contributor expired.
+Three fresh rows gave a fit with −62.5 ms apparent phase at true zero.
+The interval still covered zero. The fixture uses a fixed limit
+through the gap and assumes no skew-based growth or known delay
+floor. Production thresholds, path evidence and clock continuity
+remain open.
 
 New lower-envelope, QR/compensated, Kalman/noise and alternative asymmetry/filter
 comparisons beyond the retained V1 contract remain with
@@ -278,8 +345,9 @@ contraction disabled. Native exit was zero and parsed output exactly matched
 the retained JSON. The upstream assertion emitted the documented signedness
 warning. Reproduced JSON SHA-256:
 `9587468b545fe5394233b8818d896e3f5b9eaa3598236eb3b2fe707e32f5171c`.
-The task recipes above supply the required actual-Rust continuation; no Rust
-replay or physical accuracy benchmark was performed here.
+The 14 December comparison used only C and independent models. The dated
+Rust follow-up above has its own inputs and receipt. A physical accuracy
+benchmark remains open.
 
 The coordinator used `plan-code-change` and `qa-context-checkpoint`, with
 independent source/evidence and task/authority reviews. Documentation closeout

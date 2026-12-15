@@ -837,6 +837,13 @@ impl ManagedProtectedReceipt {
         Arc::ptr_eq(&self.run_context, &other.run_context)
     }
 
+    /// Borrow the retained worker history for independent fixture timing checks.
+    /// This passive view grants no admission, clock reading or retry.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn original_worker_history(&self) -> &ManagedProtectedHistory {
+        &self.history
+    }
+
     /// Independently check preservation of the actual history's chart allocation.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(super) fn retains_run_context(&self, original: &Arc<RunClockContext>) -> bool {
@@ -1268,6 +1275,7 @@ impl ManagedProtectedReport {
 
     /// Measure both original receive ages at the terminal receipt's guarded read.
     ///
+    /// Both processing reads must reach the worker's terminal commit in order.
     /// The first age includes any time spent between the two processing reads.
     /// Return the first and successor ages in that order, or `None` if either
     /// receipt or ordered observation is absent or an interval is unrepresentable.
@@ -1290,10 +1298,11 @@ impl ManagedProtectedReport {
         if self.greatest_receiving_read != Some(closing) {
             return None;
         }
-        let first_age: Duration = closing.checked_duration_since(first.received_at())?;
-        if first_age < first.age_at_join()? {
+        let opening: Instant = first.received_at().checked_add(first.age_at_join()?)?;
+        if !super::receiving::joined_reads_ordered(terminal.committed_at(), opening, closing) {
             return None;
         }
+        let first_age: Duration = closing.checked_duration_since(first.received_at())?;
         Some((closing, [first_age, terminal_age]))
     }
 

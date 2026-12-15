@@ -500,6 +500,29 @@ class CombinedPackageTests(unittest.TestCase):
         original_package: bytes = self.package.read_bytes()
         original_pins: bytes = self.pins.read_bytes()
         self.assert_guarded_version_evidence(ui_report, write_receipt, healthy.stdout, pack_inputs)
+
+        ke_report: dict[str, object] = {**ui_report, "dependency_profile": "engine-ke-association"}
+        ke_healthy: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(ke_report), pack_inputs=pack_inputs,
+        )
+        self.assertEqual(ke_healthy.returncode, 0, ke_healthy.stderr)
+        omitted: set[str] = {"crates/nevrotick-engine/src/series.rs", "scripts/verify.py"}
+        self.assertTrue(omitted <= service_sources.keys())
+        joint_omission: bytes = json.dumps({
+            **role_report, "source_sha256": {name: pin for name, pin in service_sources.items() if name not in omitted},
+        }).encode()
+        role_receipt.write_bytes(joint_omission)
+        self.assert_refusal(self.run_reader(
+            guarded=write_receipt(ke_report, sha256(joint_omission).hexdigest()), pack_inputs=pack_inputs,
+        ), b"guarded service link evidence refused")
+        self.assertEqual(self.package.read_bytes(), original_package)
+        self.assertEqual(self.pins.read_bytes(), original_pins)
+        role_receipt.write_bytes(role_bytes)
+        restored: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(ke_report), pack_inputs=pack_inputs,
+        )
+        self.assertEqual((restored.returncode, restored.stdout, restored.stderr), (0, ke_healthy.stdout, b""))
+
         for field, claim in (("pdb_identity", []), ("selected_preentry_owner", "toolchain")):
             with self.subTest(broker_field=field):
                 altered: dict = json.loads(role_bytes)

@@ -384,7 +384,7 @@ impl FixtureMappingLease {
         };
         let admission: ProtectedReceiptAdmission = mapping.evaluate(&read);
         if let Some(probe) = &self.owner.pair_probe {
-            if let Some(first) = receiving.retained.take() {
+            if let Some((first, initial)) = receiving.retained.take() {
                 // The second leg still owns Stop, policy and the original mapping
                 // revision. A later refusal cannot rewrite either leg's history.
                 let decision: ProtectedReceiptAdmission =
@@ -392,6 +392,12 @@ impl FixtureMappingLease {
                         admission
                     } else if let Err(refusal) = receiving.context.check_current(guards, &first) {
                         refusal
+                    } else if !super::joined_reads_ordered(
+                        read.history.history().committed_at(),
+                        initial,
+                        read.observed_at,
+                    ) {
+                        ProtectedReceiptAdmission::Deadline
                     } else {
                         match JoinedRead::at(first, read.observed_at) {
                             Ok(retained) => mapping.evaluate(&retained),
@@ -400,7 +406,7 @@ impl FixtureMappingLease {
                     };
                 probe(decision);
             } else if admission == ProtectedReceiptAdmission::FixtureHandoff {
-                receiving.retained = Some(Arc::clone(&read.history));
+                receiving.retained = Some((Arc::clone(&read.history), read.observed_at));
             }
         }
         read.finish(ReceivingDecision::Complete(admission))

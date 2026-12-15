@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """Exercise the real publication boundary in an owned temporary directory."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from copy import deepcopy
 import errno
@@ -479,6 +479,38 @@ def check_stager_exits(
                 case.assertNotIn(os.fsencode(parent), result.stderr)
 
 
+@contextmanager
+def observe_input_directory_close(path: Path, *, fail: bool) -> Iterator[list[int]]:
+    """Track the stager's held input and optionally report failure after actual release."""
+    open_directory = producer._open_directory
+    original_close = os.close
+    selected: int | None = None
+    attempts: list[int] = []
+
+    def capture(directory: Path, *, private: bool = False) -> int:
+        nonlocal selected
+        descriptor: int = open_directory(directory, private=private)
+        if directory == path:
+            selected = descriptor
+        return descriptor
+
+    def release(descriptor: int) -> None:
+        nonlocal selected
+        if descriptor == selected:
+            attempts.append(descriptor)
+            if not fail:
+                selected = None
+            original_close(descriptor)
+            if fail:
+                raise OSError(errno.EIO, "private fixture close failure", str(path))
+        else:
+            original_close(descriptor)
+
+    with (patch.object(producer, "_open_directory", side_effect=capture),
+          patch.object(producer.os, "close", side_effect=release)):
+        yield attempts
+
+
 class GuardedRoleTests(unittest.TestCase):
     def setUp(self) -> None:
         root: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -516,6 +548,45 @@ class GuardedRoleTests(unittest.TestCase):
             "--inert", str(build / "Inert.exe"), "--inert-sha256", pin,
             "--inert-receipt-sha256", sha256((build / "receipt.json").read_bytes()).hexdigest(),
         ], {**self.images, "Inert.exe": inert}, ("Inert.exe", pin))
+
+    def test_stager_retains_role_receipt_refusal_on_input_directory_close_failure(self) -> None:
+        build: Path = self.receipt.parent / "inert-build"
+        inert, _ = write_inert_static_build(build)
+        original_pin: str = self.pin()
+        for invalid_pin, close_fails in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(invalid_pin=invalid_pin, close_fails=close_fails):
+                external: Path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+                output: Path = external / "payload"
+                args: list[str] = [
+                    "prepare_payload.py", "--receipt", str(self.receipt), "--receipt-sha256",
+                    "0" * 64 if invalid_pin else original_pin, "--inert", str(build / "Inert.exe"),
+                    "--inert-sha256", sha256(inert).hexdigest(), "--inert-receipt-sha256",
+                    sha256((build / "receipt.json").read_bytes()).hexdigest(), "--output", str(output),
+                ]
+                stdout: io.StringIO = io.StringIO()
+                stderr: io.StringIO = io.StringIO()
+                with (patch.object(sys, "argv", args), redirect_stdout(stdout), redirect_stderr(stderr),
+                      observe_input_directory_close(self.receipt.parent, fail=close_fails) as attempts):
+                    if invalid_pin or close_fails:
+                        with self.assertRaises(SystemExit) as refused:
+                            producer.main()
+                        self.assertEqual(refused.exception.code, 1)
+                    else:
+                        producer.main()
+                self.assertEqual(len(attempts), 1)
+                if not (invalid_pin or close_fails):
+                    self.assertEqual(stderr.getvalue(), "")
+                    self.assertEqual(json.loads(stdout.getvalue())["Inert.exe"], sha256(inert).hexdigest())
+                    self.assertEqual((output / "Inert.exe").read_bytes(), inert)
+                    continue
+                expected: list[str] = []
+                if invalid_pin:
+                    expected.append("Cross-link receipt hash differs.")
+                if close_fails:
+                    expected.append("Payload input directory close failed.")
+                self.assertEqual(stderr.getvalue().splitlines(), expected)
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertEqual(list(external.iterdir()), [])
 
     def test_fresh_scmfixture_cli_requires_both_guarded_service_roles(self) -> None:
         build: Path = self.receipt.parent / "inert-build"

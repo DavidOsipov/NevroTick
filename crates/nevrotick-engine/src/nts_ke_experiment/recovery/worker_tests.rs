@@ -3167,6 +3167,7 @@ fn submit_pair_loopback(
         admission,
         component_provider,
         move |config, provider, control, writer| {
+            assert!(config.fixture_measurement.is_none());
             let current: Weak<()> = provider.retirement_witness();
             let first: &Weak<()> = provider_witness.get_or_init(|| Weak::clone(&current));
             assert!(Weak::ptr_eq(first, &current));
@@ -4078,6 +4079,59 @@ fn assert_managed_pair_reissue(
     after_first_take: impl FnOnce(&PowerTarget) -> Result<(), Failure>,
     #[cfg(windows)] clock_case: PairClockCase,
 ) -> Result<(), Failure> {
+    let pair: ManagedProtectedPairReport = observe_managed_pair(
+        slot,
+        admission,
+        configurations,
+        delivery,
+        after_first_take,
+        [None; 2],
+        #[cfg(windows)]
+        clock_case,
+    )?;
+    let second: &ManagedProtectedReport = pair
+        .second()
+        .ok_or(Failure::Control)?
+        .map_err(|_| Failure::Control)?;
+    for report in [pair.first(), second] {
+        assert_pair_declaration(report, [Err(MeasurementRefusal::Unavailable); 2])?;
+    }
+    Ok(())
+}
+
+/// Authorize one job and bind only its own optional arithmetic declaration.
+/// # Errors
+/// Preserve the authority's original refusal without preparing a worker.
+/// # Panics
+/// Fail if the ordinary configuration supplies an implicit declaration.
+#[cfg(any(windows, target_os = "linux"))]
+fn pair_declared_config(
+    authority: &crate::SourcePolicyAuthority,
+    expected: &crate::SourceConfigurationSnapshot,
+    declaration: Option<ExperimentalProfile>,
+) -> Result<Config, Failure> {
+    let mut config: Config = pair_loopback_config(authority, expected)?;
+    assert!(config.fixture_measurement.is_none());
+    config.fixture_measurement = declaration;
+    Ok(config)
+}
+
+/// Join both original worker jobs and observe selected power delivery boundaries.
+/// # Errors
+/// Preserve the transition, admission, worker result and independent peer refusal.
+/// # Panics
+/// Fail if a job overlaps original custody, loses receipt identity, resets the
+/// cutoff, substitutes the provider, or closes before actual worker retirement.
+#[cfg(any(windows, target_os = "linux"))]
+fn observe_managed_pair(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    configurations: PairConfigurations,
+    delivery: PairResumeDelivery,
+    after_first_take: impl FnOnce(&PowerTarget) -> Result<(), Failure>,
+    declarations: [Option<ExperimentalProfile>; 2],
+    #[cfg(windows)] clock_case: PairClockCase,
+) -> Result<ManagedProtectedPairReport, Failure> {
     use std::cell::OnceCell;
 
     use crate::nts_ke_experiment::managed_preview::run_managed_pair_for_test;
@@ -4085,7 +4139,7 @@ fn assert_managed_pair_reissue(
     let mut authority: crate::SourcePolicyAuthority = pair_loopback_authority()?;
     let [first, second]: [PairLoopbackPeer; 2] =
         pair_loopback_peers(&mut authority, configurations)?;
-    let config: Config = pair_loopback_config(&authority, &first.expected)?;
+    let config: Config = pair_declared_config(&authority, &first.expected, declarations[0])?;
     let first_lifetime: Weak<()> = Arc::downgrade(&config.lifetime);
     let observer: OnceCell<Weak<PowerTarget>> = OnceCell::new();
     let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
@@ -4116,7 +4170,7 @@ fn assert_managed_pair_reissue(
                         .map_err(pair_preparation_refusal)?;
                     assert!(target.prepare().is_ok());
                     after_first_take(&target).map_err(pair_preparation_refusal)?;
-                    pair_loopback_config(&authority, &second.expected)
+                    pair_declared_config(&authority, &second.expected, declarations[1])
                         .map_err(pair_preparation_refusal)
                 },
                 cutoff,
@@ -4180,7 +4234,7 @@ fn assert_managed_pair_reissue(
     assert_eq!(observer.get().map(Weak::strong_count), Some(0));
     assert_eq!(pair.power_unregistration_error(), Some(NonZeroU32::MIN));
     assert!(matches!(admission.claim(), Err(Failure::ProcessUsed)));
-    Ok(())
+    Ok(pair)
 }
 
 /// Keep an already joined first job and refuse the second after a delivered suspend.
@@ -4314,12 +4368,26 @@ fn assert_unjoined_pair_observations(report: &ManagedProtectedPairReport) {
 enum PairReadSequence {
     /// Both receiving reads advance before the shared cutoff.
     Forward,
+    /// Select the first processing read around each job's own terminal commit.
+    CommitBoundary([std::cmp::Ordering; 2]),
     /// The second observation reverses without erasing the higher first observation.
     Reversed,
     /// The first job's final observation reaches its shorter deadline.
     FirstAtExpiry,
     /// The first job advances normally, then the second terminal read reaches expiry.
     SecondAtExpiry,
+}
+
+/// Put the initial read one tick around the original commit and the final read two ticks later.
+#[cfg(any(windows, target_os = "linux"))]
+const fn commit_offsets(order: std::cmp::Ordering) -> [i64; 2] {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+
+    match order {
+        Less => [-1, 2],
+        Equal => [0, 2],
+        Greater => [1, 2],
+    }
 }
 
 /// Select which snapshot the second job presents after an equal-valued replacement.
@@ -4351,6 +4419,9 @@ impl PairReplacementRevision {
                 PairReadSequence::Forward | PairReadSequence::SecondAtExpiry,
                 _,
             ) => ([1, 2], None),
+            Self::AtReceivingRead(PairReadSequence::CommitBoundary([first, _]), _) => {
+                (commit_offsets(first), None)
+            }
             Self::AtReceivingRead(PairReadSequence::Reversed, _) => ([2, 1], None),
             Self::AtReceivingRead(PairReadSequence::FirstAtExpiry, _) => ([1, 2], Some(2)),
         };
@@ -4369,7 +4440,12 @@ impl PairReplacementRevision {
             Self::AtReceivingRead(PairReadSequence::SecondAtExpiry, _)
         );
         Arc::new(PairReceivingClock {
-            offsets_ns: [5, 11],
+            offsets_ns: match self {
+                Self::AtReceivingRead(PairReadSequence::CommitBoundary([_, second]), _) => {
+                    commit_offsets(second)
+                }
+                _ => [5, 11],
+            },
             expires_after_ns: expires.then_some(11),
             reads: [const { OnceLock::new() }; 2],
         })
@@ -4433,17 +4509,23 @@ fn managed_pair_refuses_second_origin_one_tick_before_joined_read() -> Result<()
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn managed_pair_accepts_second_origin_at_joined_read() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
-    static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    for ((slot, admission), sequence) in SLOTS
-        .iter()
-        .zip(&ADMISSIONS)
-        .zip([PairReadSequence::Forward, PairReadSequence::SecondAtExpiry])
-    {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+
+    static SLOTS: [WorkerSlot; 6] = [const { WorkerSlot::new() }; 6];
+    static ADMISSIONS: [ProcessAdmission; 6] = [const { ProcessAdmission::new() }; 6];
+    let sequences: [PairReadSequence; 6] = [
+        PairReadSequence::Forward,
+        PairReadSequence::SecondAtExpiry,
+        PairReadSequence::CommitBoundary([Equal, Equal]),
+        PairReadSequence::CommitBoundary([Greater, Greater]),
+        PairReadSequence::CommitBoundary([Less, Greater]),
+        PairReadSequence::CommitBoundary([Greater, Less]),
+    ];
+    for ((slot, admission), sequence) in SLOTS.iter().zip(&ADMISSIONS).zip(sequences) {
         assert_pair_replacement_revision(
             slot,
             admission,
-            PairReplacementRevision::AtReceivingRead(sequence, std::cmp::Ordering::Equal),
+            PairReplacementRevision::AtReceivingRead(sequence, Equal),
         )?;
     }
     Ok(())
@@ -4586,6 +4668,10 @@ fn pair_fixture_origin(
                 | PairReadSequence::FirstAtExpiry
                 | PairReadSequence::SecondAtExpiry => [earlier, later],
                 PairReadSequence::Reversed => [later, earlier],
+                PairReadSequence::CommitBoundary([initial, _]) => {
+                    assert_eq!(first.cmp(&commit), initial);
+                    [first, later]
+                }
             };
             assert!(
                 [first, second] == expected,
@@ -4795,7 +4881,15 @@ fn assert_pair_replacement_outcome(
         let report: &ManagedProtectedReport = outcome.map_err(|_| Failure::Control)?;
         assert_pair_loopback_report(report, replacement, cutoff, observations)?;
         assert_pair_nominal_references(pair, report)?;
-        assert_pair_replacement_ages(pair, report, revision, second_clock)?;
+        if let PairReplacementRevision::AtReceivingRead(
+            PairReadSequence::CommitBoundary(orders),
+            _,
+        ) = revision
+        {
+            assert_commit_read_ages(pair, report, orders)?;
+        } else {
+            assert_pair_replacement_ages(pair, report, revision, second_clock)?;
+        }
         if let Some(start) = origin {
             let first: &crate::ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
             assert!(
@@ -4816,6 +4910,90 @@ fn assert_pair_replacement_outcome(
             );
         }
         assert_unjoined_pair_observations(pair);
+    }
+    Ok(())
+}
+
+/// Replay each capture up to its own read and then to the actual common endpoint.
+/// # Errors
+/// Refuse absent receipts, lost independent times or an unrepresentable neighbor.
+/// # Panics
+/// Fail on changed individual decisions or combined ages across an early first read.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_commit_read_ages(
+    pair: &ManagedProtectedPairReport,
+    second: &ManagedProtectedReport,
+    orders: [std::cmp::Ordering; 2],
+) -> Result<(), Failure> {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+
+    #[cfg(windows)]
+    let individual: ProtectedReceiptAdmission = ProtectedReceiptAdmission::ClockObservations(
+        ProtectedTimingObservationRefusal::PresentationUnavailable,
+    );
+    #[cfg(not(windows))]
+    let individual: ProtectedReceiptAdmission = ProtectedReceiptAdmission::SourceScaleUnknown;
+    let jobs: [&ManagedProtectedReport; 2] = [pair.first(), second];
+    let ages: Option<[[Duration; 2]; 2]> = pair.receive_ages_at_pair_join();
+    assert_eq!(
+        ages.is_none(),
+        orders.contains(&Less),
+        "combined pair order"
+    );
+    let crate::ManagedProtectedTerminal::Ordinary(last) = second.terminal() else {
+        return Err(Failure::Control);
+    };
+    let end: Instant = last
+        .committed_at()
+        .checked_add(Duration::from_nanos(2))
+        .ok_or(Failure::Deadline)?;
+    for (index, (job, order)) in jobs.into_iter().zip(orders).enumerate() {
+        let first: &crate::ManagedProtectedReceipt = job.first().ok_or(Failure::Control)?;
+        let crate::ManagedProtectedTerminal::Ordinary(terminal) = job.terminal() else {
+            return Err(Failure::Control);
+        };
+        let commit: Instant = terminal.committed_at();
+        let tick: Duration = Duration::from_nanos(1);
+        let opening: Instant = match order {
+            Less => commit.checked_sub(tick),
+            Equal => Some(commit),
+            Greater => commit.checked_add(tick),
+        }
+        .ok_or(Failure::Deadline)?;
+        let closing: Instant = commit
+            .checked_add(Duration::from_nanos(2))
+            .ok_or(Failure::Deadline)?;
+        assert!(first.committed_at() < commit && first.committed_at() <= opening);
+        let common: Option<[Duration; 2]> = job.receive_ages_at_terminal_join();
+        assert_eq!(common.is_none(), order == Less, "combined job order");
+        for (leg, (receipt, at)) in [(first, opening), (terminal, closing)]
+            .into_iter()
+            .enumerate()
+        {
+            assert_eq!(receipt.admission(), individual);
+            let [_, _, receive]: [SoftwareClock; 3] = receipt.application_clock_captures();
+            let start: Instant = receive.monotonic_after();
+            assert_eq!(
+                receipt.age_at_join(),
+                Some(at.checked_duration_since(start).ok_or(Failure::Control)?)
+            );
+            if let Some(row) = common {
+                assert_eq!(
+                    start
+                        .checked_add(row[leg])
+                        .map(|at: Instant| at.cmp(&closing)),
+                    Some(Equal)
+                );
+            }
+            if let Some(rows) = ages {
+                assert_eq!(
+                    start
+                        .checked_add(rows[index][leg])
+                        .map(|at: Instant| at.cmp(&end)),
+                    Some(Equal)
+                );
+            }
+        }
     }
     Ok(())
 }
@@ -8296,7 +8474,7 @@ fn managed_joined_successor_requires_latest_receive_tail() -> Result<(), Failure
 /// # Errors
 /// Preserve loopback and worker failures or refuse missing terminal evidence.
 /// # Panics
-/// Fail if the first refusal changes or the terminal loses its own quality.
+/// Fail if a declaration crosses jobs, a first refusal changes or a terminal loses quality.
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn managed_joined_quality_keeps_each_leg_on_its_own_era() -> Result<(), Failure> {
@@ -8362,5 +8540,160 @@ fn managed_joined_quality_keeps_each_leg_on_its_own_era() -> Result<(), Failure>
                 [0x4455_6677_8899_aabb, 0x5566_7788_99aa_bbcc],
             )
         },
-    )
+    )?;
+    check_managed_pair_declarations()
+}
+
+/// Exercise distinct checked profiles and both directions of declared/absent transfer.
+/// # Errors
+/// Preserve declaration, actual loopback, report and numerical observation failures.
+/// # Panics
+/// Fail on a declaration shared across jobs or applied to the wrong original receipt.
+#[cfg(any(windows, target_os = "linux"))]
+fn check_managed_pair_declarations() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+
+    let full: Option<ExperimentalProfile> = Some(valid_loopback_measurement_profile()?);
+    let narrow: Option<ExperimentalProfile> = Some(
+        ExperimentalProfile::new(0x2233_4456, u64::from(u32::MAX), 29_000_000_000)
+            .map_err(|_| Failure::Control)?,
+    );
+    let both: [Result<u64, MeasurementRefusal>; 2] = [Ok(30_000_000_000); 2];
+    let terminal: [Result<u64, MeasurementRefusal>; 2] =
+        [Err(MeasurementRefusal::EraNoCandidate), Ok(29_000_000_000)];
+    let absent: [Result<u64, MeasurementRefusal>; 2] = [Err(MeasurementRefusal::Unavailable); 2];
+    for ((slot, admission), (declarations, [first_expected, second_expected])) in
+        SLOTS.iter().zip(&ADMISSIONS).zip([
+            ([full, narrow], [both, terminal]),
+            ([None, full], [absent, both]),
+            ([narrow, None], [terminal, absent]),
+        ])
+    {
+        let pair: ManagedProtectedPairReport = observe_managed_pair(
+            slot,
+            admission,
+            PairConfigurations::Shared,
+            PairResumeDelivery::None,
+            |_| Ok(()),
+            declarations,
+            #[cfg(windows)]
+            PairClockCase::Native(None),
+        )?;
+        let second: &ManagedProtectedReport = pair
+            .second()
+            .ok_or(Failure::Control)?
+            .map_err(|_| Failure::Control)?;
+        assert_pair_declaration(pair.first(), first_expected)?;
+        assert_pair_declaration(second, second_expected)?;
+    }
+    Ok(())
+}
+
+/// Inspect the ordinary legs with the same broad and precision-bound Q1 declarations.
+/// # Errors
+/// Preserve missing observations, invalid assumptions and unavailable time differences.
+/// # Panics
+/// Fail on changed declaration, age, quality, original receipt or boundary semantics.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_declaration(
+    report: &ManagedProtectedReport,
+    [first_expected, terminal_expected]: [Result<u64, MeasurementRefusal>; 2],
+) -> Result<(), Failure> {
+    let first: &crate::ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+    let crate::ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    let broad: DeclaredQualityAssumptions = loopback_quality_assumptions(131_072.0)?;
+    // Local quantum 2^-10 plus peer quantum 2^-23 equals 8193 / 2^23 s.
+    // Only the first leg fits. Its literal peer span still exceeds this ceiling.
+    let limits: DeclaredQualityLimits =
+        DeclaredQualityLimits::new(131_072.0, 8_193.0 / 8_388_608.0, 1_073_741_824.0)
+            .map_err(|_| Failure::Control)?;
+    let frequency: DeclaredFrequencyInterval =
+        DeclaredFrequencyInterval::new(-1.0 / 64.0, 1.0 / 64.0).map_err(|_| Failure::Control)?;
+    let tight: DeclaredQualityAssumptions =
+        DeclaredQualityAssumptions::new(1.0 / 1_024.0, 1.0 / 256.0, 1.0 / 512.0, frequency, limits)
+            .map_err(|_| Failure::Control)?;
+    for (
+        receipt,
+        expected,
+        measurement,
+        quality,
+        limited,
+        delay_refusal,
+        precision,
+        claims,
+        timestamps,
+    ) in [
+        (
+            first,
+            first_expected,
+            report.first_measurement(),
+            report.first_quality(&broad),
+            report.first_quality(&tight),
+            QualityRefusal::AdjustedDelay,
+            8_193.0_f64,
+            (5, -23, 0x8123_4567, 0xf102_0304),
+            FIRST_PEER_TIMESTAMPS,
+        ),
+        (
+            terminal,
+            terminal_expected,
+            report.terminal_measurement(),
+            report.terminal_quality(&broad),
+            report.terminal_quality(&tight),
+            QualityRefusal::PrecisionDelay,
+            8_208.0_f64,
+            (7, -19, 0xcafe_4321, 0xa0b0_9080),
+            [0x4455_6677_8899_aabb, 0x5566_7788_99aa_bbcc],
+        ),
+    ] {
+        // The wire intervals are identical. Check each endpoint even on refusal.
+        assert_peer_timestamps(receipt, timestamps);
+        assert_peer_quality(receipt, claims);
+        assert_eq!(receipt.leap_indicator(), 0);
+        let timing: ReceiptTiming = original_receipt_timing(receipt.original_worker_history())?;
+        timing.assert_projection(receipt);
+        let measured: Result<ExperimentalMeasurement, MeasurementRefusal> =
+            measurement.ok_or(Failure::Control)?;
+        assert_eq!(
+            measured.map(ExperimentalMeasurement::declared_limit_ns),
+            expected,
+            "per-job declaration"
+        );
+        let refused: QualityRefusal =
+            expected.map_or_else(QualityRefusal::Measurement, |_| delay_refusal);
+        assert_eq!(
+            limited.ok_or(Failure::Control)?.err(),
+            Some(refused),
+            "quality limit"
+        );
+        let outcome: Result<
+            ConditionalQuality<'_, crate::ManagedProtectedReceipt>,
+            QualityRefusal,
+        > = quality.ok_or(Failure::Control)?;
+        if let Err(reason) = expected {
+            assert_eq!(outcome.err(), Some(QualityRefusal::Measurement(reason)));
+            continue;
+        }
+        let value: ConditionalQuality<'_, crate::ManagedProtectedReceipt> =
+            outcome.map_err(|_| Failure::Control)?;
+        assert_joined_quality(&value, receipt, &broad, claims, timestamps)?;
+        assert_eq!(
+            value.combined_precision_seconds().to_bits(),
+            (precision / 8_388_608.0).to_bits()
+        );
+        let measurement: ExperimentalMeasurement = measured.map_err(|_| Failure::Control)?;
+        timing.assert_measurement(measurement, timestamps)?;
+        let joined: Duration = measurement
+            .acquisition_age()
+            .checked_add(receipt.acceptance_to_join_delay().ok_or(Failure::Control)?)
+            .ok_or(Failure::Control)?;
+        assert_eq!(value.acquisition_age(), measurement.acquisition_age());
+        assert_eq!(value.nominal_phase(), measurement.nominal_phase());
+        assert_eq!(receipt.age_at_join(), Some(joined));
+        assert_eq!(value.age_at_join(), Some(joined));
+    }
+    Ok(())
 }

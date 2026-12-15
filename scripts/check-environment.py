@@ -111,16 +111,21 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
     failure: str | None = None
     primary: BaseException | None = None
     cleanup: list[str] = []
+    selector: selectors.BaseSelector | None = None
     try:
-        selector: selectors.BaseSelector = selectors.DefaultSelector()
         try:
-            selector.register(process.stdout, selectors.EVENT_READ)
-            if wall_deadline is None:
+            try:
+                selector = selectors.DefaultSelector()
+                selector.register(process.stdout, selectors.EVENT_READ)
+            except OSError:
+                failure = "stdout selector failed"
+            if failure is None and wall_deadline is None:
                 deadline = time.monotonic() + timeout
-            while True:
+            while selector is not None and failure is None:
                 # The final read and poll can consume the remaining budget.
                 # Apply the same guards to completion as to another wait.
-                completed: bool = not selector.get_map() and process.poll() is not None
+                stdout_open: bool = bool(selector.get_map())
+                completed: bool = not stdout_open and process.poll() is not None
                 if resource_guard is not None:
                     reason: str | None = resource_guard()
                     if reason is not None:
@@ -133,28 +138,37 @@ def run(command: list[str], *, cwd: Path, timeout: float = 30, environment=None,
                     break
                 if completed:
                     break
-                for key, _ in selector.select(min(0.25, max(0, deadline - time.monotonic()))):
+                wait_timeout: float = min(0.25, max(0, deadline - time.monotonic()))
+                if not stdout_open:
+                    # EOF leaves no descriptor that can wake the selector.
+                    # Wait for the leader under the same deadline and guard cadence.
                     try:
-                        chunk: bytes = os.read(key.fileobj.fileno(), 65536)
-                    except OSError:
-                        # A lost read is not EOF. Still reap the leader so the
-                        # caller can distinguish confirmed publication exits.
-                        failure = "stdout read failed"
-                        break
-                    if not chunk:
-                        selector.unregister(key.fileobj)
-                    elif len(output) + len(chunk) > max_output:
-                        failure = "output budget exceeded"
-                        break
-                    else:
-                        output.extend(chunk)
-                if failure:
-                    break
+                        process.wait(timeout=wait_timeout)
+                    except subprocess.TimeoutExpired:
+                        pass
+                    continue
+                try:
+                    for key, _ in selector.select(wait_timeout):
+                        try:
+                            chunk: bytes = os.read(key.fileobj.fileno(), 65536)
+                        except OSError:
+                            failure = "stdout read failed"
+                            break
+                        if not chunk:
+                            selector.unregister(key.fileobj)
+                        elif len(output) + len(chunk) > max_output:
+                            failure = "output budget exceeded"
+                            break
+                        else:
+                            output.extend(chunk)
+                except OSError:
+                    failure = "stdout selector failed"
         finally:
-            try:
-                selector.close()
-            except OSError:
-                cleanup.append("selector close failed")
+            if selector is not None:
+                try:
+                    selector.close()
+                except OSError:
+                    cleanup.append("selector close failed")
         if failure is None:
             # Normal loop completion requires both EOF and a reaped leader.
             try:

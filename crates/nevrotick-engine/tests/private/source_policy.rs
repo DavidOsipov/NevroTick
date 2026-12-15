@@ -5126,8 +5126,17 @@ async fn select_serial_deny(
     Ok((bytes, selected, read))
 }
 
-/// Make the actual driver encounter two separate releases. Poll only while
-/// holding a real policy transaction, and release it before any await.
+/// Which transfer must retain the sampled Control time in the actual driver.
+#[derive(Clone, Copy, Debug)]
+enum SerialContention {
+    /// The initial receipt waits once at +3 ns.
+    Initial,
+    /// The retry at +3 ns replaces the first wait at +1 ns.
+    Repeated,
+}
+
+/// Make the actual driver encounter the selected releases. Poll while holding
+/// a real policy transaction, then release it before any await.
 /// # Errors
 /// Preserve lock, frame, socket, clock-range and owner observation failures.
 /// # Panics
@@ -5135,6 +5144,7 @@ async fn select_serial_deny(
 async fn contend_serial_deny(
     fixture: &mut IoFixture,
     packet: &[u8; RECEIVE_BYTES],
+    contention: SerialContention,
     case: SerialRetry,
 ) -> Check<()> {
     use std::{
@@ -5156,10 +5166,14 @@ async fn contend_serial_deny(
         SerialRetry::Deadline | SerialRetry::Stop => fixture.deadline,
     };
     let count: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let (releases, control): (usize, [Instant; 3]) = match contention {
+        SerialContention::Initial => (1, [at(3)?, last, last]),
+        SerialContention::Repeated => (2, [at(1)?, at(3)?, last]),
+    };
     assert!(at(5)? < fixture.deadline);
     fixture.slots[0].test_serial_reads = Some(observations::SerialReads {
         entry: read.mono_after,
-        control: [at(1)?, at(3)?, last],
+        control,
         policy: at(5)?,
         count: Arc::clone(&count),
     });
@@ -5173,7 +5187,7 @@ async fn contend_serial_deny(
             &bytes,
             fixture.deadline,
         ));
-        for attempt in [1_usize, 2] {
+        for attempt in 1..=releases {
             fixture_while_locked(&fixture.binding, || {
                 let mut context: Context<'_> = Context::from_waker(Waker::noop());
                 // The release branch yields once before the next guarded attempt.
@@ -5184,7 +5198,7 @@ async fn contend_serial_deny(
                     }
                 }
                 assert_eq!(count.load(Ordering::Relaxed), attempt);
-                if stop && attempt == 2 {
+                if stop && attempt == releases {
                     let previous: Control = fixture.control_owner.send_replace(Control {
                         stop: true,
                         epoch: 0,
@@ -5196,7 +5210,7 @@ async fn contend_serial_deny(
         driver.await?
     };
     assert_eq!((state.stop, state.epoch), (stop, 0));
-    assert_eq!(count.load(Ordering::Relaxed), if stop { 2 } else { 3 });
+    assert_eq!(count.load(Ordering::Relaxed), releases + usize::from(!stop));
     fixture.slots[0].test_serial_reads = None;
     Ok(())
 }
@@ -5206,11 +5220,11 @@ async fn contend_serial_deny(
 /// Propagate native, script, custody and observation failures.
 /// # Panics
 /// Fail on an early restriction, missing rejection, duplicate charge or lost successor.
-async fn serial_retry_case(case: SerialRetry) -> Check<()> {
+async fn serial_retry_case(contention: SerialContention, case: SerialRetry) -> Check<()> {
     let mut fixture: IoFixture = io_fixture()?;
     let packet: [u8; RECEIVE_BYTES] = query(&mut fixture).await?;
     let before: [RecordFacts; 2] = facts(&fixture.binding)?;
-    contend_serial_deny(&mut fixture, &packet, case).await?;
+    contend_serial_deny(&mut fixture, &packet, contention, case).await?;
     let slot: &LiveSlot = &fixture.slots[0];
     assert_eq!(slot.send_attempts, 1);
     let expected: Option<Status> = match case {
@@ -5222,7 +5236,7 @@ async fn serial_retry_case(case: SerialRetry) -> Check<()> {
     assert_eq!(
         slot.terminal().map(TerminalOutcome::status),
         expected,
-        "{case:?}"
+        "{contention:?} {case:?}"
     );
     if expected != Some(Status::Control) {
         assert_eq!((slot.received, slot.rejected), (1, 1));
@@ -5263,7 +5277,7 @@ async fn serial_retry_case(case: SerialRetry) -> Check<()> {
     Ok(())
 }
 
-/// The serial transfer must carry +3 ns across the second real policy wait.
+/// Both driver transfers must carry +3 ns across a real policy wait.
 /// # Errors
 /// Preserve runtime, bounded loopback, policy and driver failures.
 /// # Panics
@@ -5274,11 +5288,26 @@ fn managed_serial_retry_transfers_latest_control_across_two_releases() -> Check<
         for case in [
             SerialRetry::Equal,
             SerialRetry::Later,
+            SerialRetry::Reversed,
+        ] {
+            tokio::time::timeout(
+                Duration::from_secs(2),
+                serial_retry_case(SerialContention::Initial, case),
+            )
+            .await??;
+        }
+        for case in [
+            SerialRetry::Equal,
+            SerialRetry::Later,
             SerialRetry::Deadline,
             SerialRetry::Stop,
             SerialRetry::Reversed,
         ] {
-            tokio::time::timeout(Duration::from_secs(2), serial_retry_case(case)).await??;
+            tokio::time::timeout(
+                Duration::from_secs(2),
+                serial_retry_case(SerialContention::Repeated, case),
+            )
+            .await??;
         }
         Ok(())
     })
