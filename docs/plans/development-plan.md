@@ -1546,7 +1546,13 @@ serial phase or imported-hardening lane. The
 measured the predicted 30-row fit at observation 66. The
 [C60 selector replay](../../tasks/s1.3-source-selection-readiness.md#c60-disconnected-agreement-and-recovery--15-december-2026)
 matched every decision on the 65,527-case interval grid and exercised
-a timed recovery with saved quorum three. In the
+a timed recovery with saved quorum three. The
+[C84 automatic controller comparison](../../tasks/s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
+distinguished a two-source majority from the required three,
+withheld correction after loss and checked the residual against
+simulated delivery. A newer principal restored agreement with
+two older peers. Production freshness, authority and holdover
+remain open. In the
 [C61 path experiment](../../tasks/engine-transport-pilot.md#c61-one-way-delay-through-engine-quality-and-core-history--15-december-2026),
 three synthetic histories agreed on a 62.5 ms apparent lead at true
 zero offset. The uncertainty interval still included zero.
@@ -1719,6 +1725,13 @@ association. Sharing a chart and configuration cannot turn the two
 warmup rows and that later observation into one three-row fit.
 Retain association identity through the supplier and final decision.
 The private comparator conveys no authority to append in production.
+[C82](../../tasks/engine-transport-pilot.md#c82-protected-history-supply-and-current-admission--15-december-2026)
+confirmed the current protected operation ends after one authenticated
+successor. The unused request budget cannot supply another continuation.
+A third contributor needs a bounded association lifecycle with its own
+admission checks. Keep the first two observations under their original
+ages and charges. Preserve the existing plan's refusal of a second
+continuation and the separate production prerequisites above.
 [C81](../../tasks/engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
 applies C73's common processing observation to the six-row timing
 export and both jobs of the Windows facade. An ordered native capture
@@ -2015,7 +2028,11 @@ confirmed the fit reader refuses all seven proper subsets and
 the oversized complete inventory. The proposed groups of 439 and
 284 require an independently reviewed execution method under the
 512 combined limit, with one 1,200-second budget and complete
-results for all three files. Establish resource feasibility first.
+results for all three files. The [C83 rebuild measurements](../../tasks/s1.2-regression-readiness.md#c83-fit-rebuild-feasibility--15-december-2026)
+averaged 35.46 seconds for a successful rebuild at the earlier
+file proportions. The available 13.28 seconds per variant must
+also cover compiler refusals and other work across the group.
+Feasibility remains open pending changed capacity or method.
 Retain the separate per-file thresholds and prior spent work.
 The shared analysis helper changed after C69. The C71 compiler
 roles use the revised inputs. Re-admit service checks on the

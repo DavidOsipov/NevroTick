@@ -2098,7 +2098,9 @@ and all 723 together. Listing capacity is 512 per file and 1,024 total.
 Keep campaigns closed. A new method needs complete source and outcome
 reconciliation, measured capacity, independent review and one shared
 1,200-second mutation budget. Preserve every earlier attempt on its
-original inputs.
+original inputs. The [C83 rebuild measurements](tasks/s1.2-regression-readiness.md#c83-fit-rebuild-feasibility--15-december-2026)
+record the observed cost on eight GNU workers. Reassess capacity
+only for a changed method or resources.
 
 ### Engine analysis profiles and historical receipts
 
@@ -3670,6 +3672,28 @@ at 8193 / 8388608 s for the equality check and require distinct
 adjusted and precision delay refusals. With no declaration an
 ordinary receipt must return Unavailable. Keep the existing
 single-job control, normal Windows absence and admission guards.
+
+For the [C84 quorum comparison](tasks/s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
+copy [quorum_cycle.rs](tools/chrony-comparison/quorum_cycle.rs)
+into the isolated time-core tests directory. Append the following
+declaration to that copy of automatic_correction.rs.
+
+```rust
+/// Isolated controlled observation, C84.
+#[cfg(target_os = "linux")]
+#[path = "quorum_cycle.rs"]
+mod quorum_cycle;
+```
+
+Select all three cases under `automatic_correction::quorum_cycle`
+and the two existing cases in `automatic_correction` named
+`no_effect_retry_preserves_selected_reference_window_and_original_deadlines`
+and `known_residual_uses_remaining_intent_and_original_reference_deadlines`.
+Use the portable default time-core integration target, ordinary and
+release profiles, one test thread and the frozen dependencies.
+Compare discovered and executed identities and the filtered remainder.
+The prescribed fault and exact predictions are in C84. Preserve the
+unmodified public controller and original test roster in the product.
 
 For the offline [C79 comparison](tasks/engine-transport-pilot.md#c79-controlled-protected-measurements-at-the-history-boundary--15-december-2026),
 use only private Linux test copies. Include

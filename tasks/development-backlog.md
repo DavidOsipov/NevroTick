@@ -2166,6 +2166,9 @@ line gates passed. The fit group has 723 descriptors on that candidate.
 tested the capacity model. Keep fit closed pending measured feasibility
 and independent review of a complete execution method under the
 existing 512 combined cap and shared 1,200 seconds.
+[C83](s1.2-regression-readiness.md#c83-fit-rebuild-feasibility--15-december-2026)
+measured successful rebuilds on eight workers. Re-enter feasibility
+on changed resources or method. The actual viable mix remains unknown.
 Reconcile the changed history, including the
 generated ratio validator and the original lifetime checks.
 Keep the [C66 boundary checks](s1.2-regression-readiness.md#c66-earlier-row-rounding-and-agreement-boundaries--15-december-2026)

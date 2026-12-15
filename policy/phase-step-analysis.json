@@ -98,7 +98,7 @@
     "scripts/verify-time-domain-analysis.py": "59ab36d913611f76fa8549021261e6b7cc4e26353e7c1bbed9b92dc2959d9ad7",
     "scripts/verify.py": "68262aaa3212f73a893f2f3501d857fd769876f5b4d4575aaf9a0c5da6e4d792",
     "tasks/s0.1-chrony-ledger.json": "90e94869552a571be3a0601828b5902c884126a6622c4f562196e1805d351e27",
-    "tasks/s1.3-source-selection-readiness.md": "4473f33432e8681e0f174f92cb20b759c68b8a60b6b90330c5bd3b5bb3cf1050"
+    "tasks/s1.3-source-selection-readiness.md": "a7618581d503f863c4f3ca18bab5db09b00a2d5a66bc50b1907445809dff0364"
   },
   "jobs": 6,
   "maximum_listed_per_file": 512,

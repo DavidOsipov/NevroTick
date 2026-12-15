@@ -59291,3 +59291,215 @@ caller have cross-build evidence only. The reviewer released scope,
 Applied only the byte-matched Rust patch to main. Charge 220/1,150
 seconds through this review, one setup correction, one build and no
 causal retry. The publication checks use the remaining allowance.
+
+### C82 protected history supply and current admission — 15 December 2026
+
+**Entry 08:33 UTC.** C81 made progress. Signed c59afaf0 on both
+main refs matches tree f898c47c and index 011c07da. The 66 private
+publication files and archive read back. All 2,738 staged files
+matched the isolated checkout. Strict workspace, formatter, projected
+inputs, 6,413 links and both repository scans passed. Two required
+checks were pending at push. At resumption the three push workflows
+still ran. PR41 was skipped. No hosted completion credit yet. The two
+C81 scratch clones retired and all 16 registered worktrees remain.
+Initial main clean. No compiler or Windows trial continuing from C81.
+
+**Scope.** Reconciled §5, §7, imported queue, owner decisions, actual
+manifests and the 191 unchanged skill and reference files under
+808b366d. P2 S2.1/S2.2 with S1.2, REQ-8/14, BND-1, CHECK-6/7/8/11/14/19/25/27.
+No new physical reference, supported service provisioning, independent
+recovery or original channel-loss observation. W11-W01 and OPEN-4
+remain held for the exact conditions in §7. No new positive mapping,
+authority, graph edge, native, service or clock effects. Retain C34,
+C78, restricted fuzz, storage, OD-10 and OD-22 dispositions and all
+prior spent budgets. No retry of a stopped campaign.
+
+C79 reached two protected warmup observations and a third from a
+different association. Trace whether the actual original association
+owner can deliver the minimum fitted population with the same
+identity and original clock chart, under an existing finite policy.
+Require preserved charges, cutoff, chronology, distinct exchange
+identity, zero manufactured receipt or pooled association, and
+fault discrimination by the actual receiver. Do not extend an
+existing public operation or relax a cap as an incidental change.
+Stop investigation at a concrete viable slice or an evidenced
+dependency. Independently examine whether the new C80/C81 handoffs
+can reach the next W11-W10 resource consumer without weakening the
+native controller conditions. No dispatch.
+
+Apply plan-code-change, plan-architecture, plan-threat-model,
+qa-context-checkpoint, qa-data-flow-analysis, qa-subagent-dispatch,
+qa-environment-preflight, qa-test-planning, qa-regression-selection,
+qa-test-orchestrator, implement-rust, implement-rust-contracts,
+dependency-updates, security-protocol-inputs, security-crypto-secrets,
+security-privacy-logging, security-local-ipc, security-windows-privileges,
+security-build-deployment and the testing and security contracts.
+Use the P1/P2 Chrony, numerical and Windows references. P6 includes
+maintain-windows-metadata, manage-windows-sandbox, qa-package-artifacts
+and qa-performance-resources. Coordinator owns integration, original
+Engine acquisition and all writes. Fresh read-only c82_history covers
+existing history and identity policy. Fresh read-only c82_pri covers
+P6 native prerequisites. No trees or edits for readers. CPU 10 and
+11 respectively, up to 512 MiB and 35 command seconds each. Allow
+150 aggregate command seconds for scope through 08:44 UTC under
+/mnt/wsl/nevrotick-c82.QyuUmplh. No builds or implementation before
+the next entry. Record any held exit with the next observation.
+
+**C82 source disposition, 08:39 UTC.** No existing three-reply
+selection. The managed plan in managed_preview.rs:446–449 and
+receive_bounded_successor in recovery.rs:1213–1266 take one initial
+reply and one continuation. In association/ledger.rs:2305–2389 only
+serial one without prior authentication can pass a nonterminal
+commit. The successor consumes the remaining allowance once.
+datagram/tests.rs:3605–3628 already requires the second nonterminal
+attempt to fail with Control, unchanged status and no further
+continuation. The 32 ledger checkouts do not supply 32 permissions.
+No changed input warrants repeating this selection.
+
+Fresh c82_history independently traced Core's six labels, original
+keys, half-nanosecond coordinates and final precision and lifetime
+checks. A third numerically valid contributor under this identity
+can yield a fit with start zero, three decision rows, one degree
+of freedom and RunsPassed. The separate signed Q33 projection can
+still refuse a large phase. Key 4 of C79 must remain foreign.
+OD-04 §6.8 preserves useful history under the original bounds.
+It grants no relabelling. S2.2/S2.3 needs a separately bounded
+association owner or a reviewed renewal transition before another
+three-row trial. Recheck every original contributor under current
+authority through publication and compare the oldest inclusive
+cutoff with one nanosecond later. Retain the distinct strict job
+cutoff and all previous withdrawal, native and C34 conditions.
+No source or graph change, dispatch, test or score for this review.
+
+Fresh c82_pri independently matched all 51 C80 images, the 53-member
+recipe, C81 input tree 676872c0, manifest 60526ce6 and archive
+5457cc5c after correcting an archive field and the separate script
+location. No original 51/50 pair surfaced. W11-W10 needs native
+descendant custody, bounded mapping and watchdog before even the
+first preflight write. The held controller refuses the actual CLI.
+The B1 fixed-volume design is a separate assignment. Preserve the
+[C81 conditions](windows11-integration.md#c81-windows-input-readiness--15-december-2026).
+No new native observation or receipt substitution.
+
+Both readers returned, no patch or job. c82_history also invoked
+write-tree on the unchanged index, checked two corrected paths
+and confirmed the same tree. Compared HEAD, index, all 16
+registrations and the 191-file skill map again. One lookup used
+the wrong C77 scratch volume. The retained C77 root is in /dev/shm.
+Charge 45 of 150 scope seconds including ten per reader. Close
+the rest. Next independent work follows S1.2's C78 requirement for
+fit-specific capacity evidence. No campaign admission.
+
+**C81 hosted follow-up at 09:08 UTC.** The GitHub push and dynamic
+runs on c59afaf0 all finished successfully. Product 49497786729
+ran both portable profiles and skipped the PR41 service checkpoint.
+Rust correctness 49497787024 returned 239 rows from 14 queries.
+Repository security 49497786802 skipped four nested CodeQL jobs.
+The separate 49497785798 analysis completed all five languages.
+The private C82 record hosted-c81.json cb008981 retains the job
+and step selections. Both main refs still matched. No qualification,
+native service or release credit for the skipped work. S1.2's C83
+records the measured rebuild costs and keeps fit admission closed.
+
+### C84 combined input admission — 15 December 2026
+
+**S1.3 continuation, 09:34 UTC.** P1 CHECK-7/8/14/20/25/27.
+See [C84](s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
+for the tested correction, first build, numerical scope, skill
+assignments and review. Fresh c84_binding completed read-only
+with no jobs or edits. The review compared c83adbbe plus the
+separate dbd3e988 child and the original c59afaf0 policy. Retain
+the two independent readings.
+
+> C84 adds an offline three-source comparison for quorum loss,
+> replay, recovery and simulated partial correction. Its S1.3
+> record changes one protected document. The proposed policy
+> updates that document’s hash while preserving the existing
+> product and campaign rules.
+
+> The current grouped Core reader checks the full product, an
+> exact set of 73 protected inputs, critical owners, test
+> inventories and exclusions. The private comparison adds three
+> tests only inside its isolated projection. The product keeps
+> its original roster and the complete production controller
+> remains open.
+
+The review matched all 1,033 distinct source inputs in the three
+maps and independently reconstructed the one-field policy. The
+actual old reader rejected the updated S1.3 document at the
+protected input comparison. Updated 4473f334 to a7618581 in
+Phase/Step only, reproducing b0bdc7b8. No alteration to the five
+historical roles. Selected six named PhaseStepAnalysisControls
+in qa/tests.py before applying the pin. All six passed, including
+binding drift, actual automatic owner requirements, complete roster
+and campaign refusal controls. The workspace and formatter passed.
+
+The first combined read, qa/policy.py current at 09:33:51, exited
+1 at the service comparison after successful product and UI reads.
+The workstation inventory included four ignored .pyc files dated
+6 December. All 1,015 original service paths matched. Preserve
+the full 1,019-entry result 64fb3270 as a failed clean comparison.
+No deletion or filter change. Use qa-failure-triage and the C84
+handoff methods. Reapply the complete nine-path change to a private
+clean checkout under /dev/shm/nevrotick-c84.oByaL6GR. Match every
+source byte and mode before the unchanged admission command.
+Keep the separate test and campaign limits. Charge 260/780 seconds
+including six for binding review, one setup and one causal correction.
+
+**Combined admission, 09:35 UTC.** The first checkout comparison
+stopped on mode bits before the second policy run. Private umask
+077 produced 0700 for the three 0755 scripts, with the same Git
+executable modes. The second causal correction matched every actual
+file mode inside the private parent. The unchanged comparator
+matched all 2,739 files and modes before and after admission on
+be48ddeb. Tracked delta 6260d248 plus the dbd3e988 child. Both
+corrections and the setup allowance are spent.
+
+The same qa/policy.py 77088e71 read the clean checkout successfully
+at 09:35:17–24 UTC. Output cbba880c. Product 91378fce, UI 0e4548ea
+and service 6a7a2995 match all original 864, 882 and 1,015 entries.
+Phase/Step, conditioned fit and window admitted 73, 34 and 25
+protected inputs with the unchanged 729/883 roster 3a312d87.
+Each campaign admission refused as required. Engine and Domain
+contract input readers returned f87bc29d and e97b684a. No compiler
+campaign, permissive fallback or gate change. Only this handoff
+text followed the combined check. None of the checked maps or
+policies binds this file. Both local and remote main matched
+signed c59afaf0 at 09:35 UTC. Preserve C82–84 as a separate
+working change with the verified comparison and input binding.
+
+Retain the command evidence and final source readback under
+~/.local/share/nevrotick/nevrotick-c84.oByaL6GR. Require final
+link, digest, registration, job retirement and archive readback
+before retiring the two private copies. Conservative allowance
+through retirement 375/780 seconds. Continue S2.1/S2.2 with
+the original clock and withdrawal dependency, the C82 lifetime
+constraint and the existing independent P1 and delivery work.
+No change to C34, W11-W01, OPEN-4, storage, restricted fuzz,
+signing or OD-10/22. S1.4 still needs unknown-effect and holdover
+composition and the independent evidence described under C84.
+
+**C82–84 publication entry, 09:39 UTC.** David authorized a
+separate signed push to origin/main after the local checkpoint.
+C84 closed with all four reviewers released, 6,428 local links
+and 101 JSON files checked, 193 archived files and manifest
+verified, both private checkouts retired and the four older cache
+files unchanged. Private archive ordered.tar.gz SHA-256
+289a5b0f4dd683f6c563dc9642909a617c0e425528663ef313349a0ef853f752.
+Retain C84's spent budgets, results and holds.
+
+For publication only apply qa-pre-commit, staged-candidate,
+qa-context-checkpoint, qa-static-checks, security-build-deployment,
+qa-contract-tests, qa-regression-selection, qa-independent-review
+and qa-final-qualification. Base c59afaf0. Stage the seven documents,
+one reviewed task digest and tested offline source only. Check
+the complete index against a clean materialization, including
+unchanged dependencies, mode and retained history. Require byte
+identity with the C84 map except this added publication note.
+Recheck relevant projections, policies, format, workspace, links
+and repository scans. Reuse the exact reviewed source and focused
+run evidence without new compiler or metric campaigns. Verify the
+signature, tree, clean index and remote ref. Keep receipts under
+nevrotick-c84-publish.m7QnxdHR. One coordinator, four CPU, one
+checkout, up to 550 machine seconds by 09:55 UTC excluding
+interactive signing. One setup correction. No release action.

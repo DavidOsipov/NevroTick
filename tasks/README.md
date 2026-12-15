@@ -326,12 +326,21 @@ records fresh window and variance results for a private GNU
 campaign on those product inputs, including all five missed
 variants and the matching case reviews.
 The [C78 fit capacity review](s1.2-regression-readiness.md#c78-fit-capacity-review--15-december-2026)
-records why a complete method still needs timing evidence and
-independent review before any change to the verifier.
+records the limits for all three owners. The [C83 measurements](s1.2-regression-readiness.md#c83-fit-rebuild-feasibility--15-december-2026)
+cover 24 successful rebuilds. Keep the full campaign closed until
+a reviewed method demonstrates capacity under the existing limits.
+[C84](s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
+checks both kinds of quorum loss, stale replay and partial delivery
+on one simulated three-source controller. Two older sources keep
+their original times on recovery.
 [C79](engine-transport-pilot.md#c79-controlled-protected-measurements-at-the-history-boundary--15-december-2026)
 carries three conditional measurements through an offline Core
 check. Two share one association. The other must start a fresh
 history despite the shared configuration.
+[C82](engine-transport-pilot.md#c82-protected-history-supply-and-current-admission--15-december-2026)
+traces that limit to the one-use continuation at the ledger. A third
+contributor needs an additional admitted operation on the original
+association or a separately reviewed renewal transition.
 The [C81 Windows timing writer](engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
 uses the original joint processing observation for the six-row export
 and each job in the paired observer.
