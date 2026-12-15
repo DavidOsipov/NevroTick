@@ -170,6 +170,107 @@ levels above. Prefer the admitted maintained crypto provider's per-feature
 dispatch. The ISA decision changes no held TLS/provider, licence, trust or NTS
 algorithm-admission gate, and calls for no new cryptographic primitive.
 
+## Conditional candidate: safe_unaligned_simd — 15 December 2026
+
+**Disposition:** evaluate only when an actual measured SIMD memory-access need
+emerges under OD-07. David requested preserving this option for future use.
+This is not dependency selection, an optimization result or a new V1 gate.
+The required v3 floor, existing workstream, native holds and algorithm scope
+remain unchanged.
+
+### Capability and limits
+
+The [published 0.2.5 documentation](https://docs.rs/crate/safe_unaligned_simd/0.2.5)
+lists a 28 February 2026 release, MSRV 1.88 (1.89 for optional AVX-512),
+MIT OR Apache-2.0, no normal dependencies and support for x86/x64 loads/stores,
+NEON and Wasm SIMD128. The
+[reviewed manifest](https://github.com/okaneco/safe_unaligned_simd/blob/fc51530a9e0c7c7e7685fb58179d6ba649b97079/Cargo.toml)
+has empty default features and optional `avx512`. Its
+[published AVX source](https://docs.rs/safe_unaligned_simd/0.2.5/src/safe_unaligned_simd/x86/avx.rs.html)
+illustrates the benefit: a load receives `&[f64; 4]` rather than a raw pointer;
+a store receives `&mut [f64; 4]`. Supported integer loads use width-constrained
+types. The library contains the underlying unsafe operations; it does not
+eliminate them from the trusted dependency graph.
+
+Use these wrappers when an independently justified explicit SIMD kernel needs
+full-width loads/stores and the checked reference API removes caller-owned
+raw-pointer memory obligations. Unaligned access relaxes the vector alignment
+requirement, not Rust reference validity, scalar alignment, initialization,
+lifetimes or aliasing. Form correctly sized references from checked slices
+(e.g. `as_array`/`as_mut_array` on the pinned Rust where applicable); handle
+incomplete tails explicitly. Do not reinterpret arbitrary domain structs or
+create an invalid reference to satisfy a wrapper. Use ordinary safe Rust or
+already-safe stable standard-library intrinsics when adequate.
+
+The crate neither vectorizes arithmetic nor supplies dispatch, fallback, checked
+fixed-point operations, endian conversion, gather/scatter or AVX2 masked
+load/store wrappers. Higher-feature execution still needs the caller's exact
+CPU/OS feature admission and the reviewed dispatch seam outside pure owners
+where unsafe is necessary. Preserve their `#![forbid(unsafe_code)]`.
+Do not enable AVX-512 globally or add a separate AVX2 tier to the v3 Windows
+baseline. NEON/Wasm availability does not select additional product targets.
+
+### Candidate workloads
+
+The [14 December source review](https://github.com/DavidOsipov/NevroTick/tree/e3288717bc11bac9c3aea3bb0e27b8754f8c4d0b/crates)
+found no handwritten first-party SIMD loads/stores to replace. At the
+15 December documentation baseline (`0026479b0b93`), the lockfile
+still lacks this crate and the following numerical candidates retain their
+relevant contracts:
+
+| Candidate | Revisit condition and reservation |
+| --- | --- |
+| [Conditioned suffix selection](../../crates/time-core/src/conditioned_fit.rs) | Profile representative and worst-case repeated fitting (up to 62 suffix fits, each with five chronological passes). Separate repeated work, interval computation, validation and memory traffic before selecting a kernel. Interleaved scratch records and sequential reductions may make packing and SIMD unprofitable. |
+| [Window variance divisor transformation](../../crates/time-core/src/window_variance.rs) | A narrower pointwise candidate with contiguous scalar input/output after threshold calculation. Evaluate only if its measured cost matters; preserve conditional and intermediate checks over the bounded window. |
+| Future bounded statistics or replay | Revisit for a real admitted large-batch consumer with attributable CPU work. A replay-only benefit earns only replay credit; preserve storage, population and retention contracts. |
+| Existing protocol, crypto and native scalar adapters | No default use: the reviewed NTP header is a checked 48-byte representation, scalar native unaligned reads are not vector kernels, and crypto stays with its admitted provider. |
+
+A small source/history bound does not rule out repeated computational work.
+It also does not establish a memory bottleneck. The current O3/ThinLTO/v3
+configuration permits compiler vectorization; inspect generated code before
+writing intrinsics. No throughput, accuracy, power or latency gain is measured.
+
+### Adoption and qualification
+
+1. The existing algorithm/performance owner identifies the actual caller,
+   useful workload and attributable cost. Predeclare finite attempts, primary
+   metric, guard metrics and decision rule. Compare the ordinary optimized
+   safe implementation first; include data preparation, dispatch and tails.
+   If safe scalar/auto-vectorized code suffices, retain it. Do not introduce
+   the dependency just for future-proofing or a feature probe.
+2. For an explicit kernel that requires these wrappers, inspect the exact
+   published version, used functions and sealed width traits, internal unsafe
+   contracts, dependency/feature/target graph and upstream changes. Recheck
+   MSRV, provenance, advisories, licence compatibility (evaluate the MIT
+   grant for GPL-2.0-only consumers) and the existing 14-day cooldown under
+   [dependency admission](../../.agents/skills/environment/dependency-updates/SKILL.md).
+   No dependency, feature or audit is admitted by this dated review. Select
+   only required features, with AVX-512 separately justified.
+3. Independently compare the new kernel and unchanged reference at the actual
+   consumer. Preserve exact integer time arithmetic and overflow refusal,
+   chronological floating-point operations and interval enclosures, finite
+   and underflow checks, canonical zero where required, first error
+   precedence and atomic publication. Do not add reassociation, FMA,
+   approximate arithmetic or changed rounding as incidental optimization.
+   Exercise valid and refused neighbors, short/empty/exact-width and
+   tail lengths, alignment offsets, final buffer boundaries, multiple
+   failing lanes and failure/no-effect behavior. A reference-based load
+   does not prove the surrounding algorithm.
+4. Use the [CPU dispatch skill](../../.agents/skills/implementation/implement-cpu-dispatch/SKILL.md)
+   and the existing native matrix below. Qualify each executed feature set
+   and the v3 fallback; synthetic selection evidence alone does not qualify
+   an instruction path. Compare complete useful-work CPU/latency,
+   wakeups/power, memory and binary size on admitted Windows rows with
+   normal protections, including sparse tracking and bounded bursts.
+   Require numerical/rejection parity and applicable CHECK-19/20/21/25/26
+   evidence before retaining a specialization. If a candidate is not
+   beneficial, retain the baseline and record the cause and re-entry trigger.
+
+Keep results in the
+[existing build task](../../tasks/build-optimization.md#conditional-simd-memory-wrapper-candidate--15-december-2026).
+No benchmarks, product tests, new dependency, feature, implementation or native
+qualification were performed for this documentation decision.
+
 ## Required qualification and selection rule
 
 Freeze the selected component, feature sets, source/graph/tool identities, scalar

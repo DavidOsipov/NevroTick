@@ -14,6 +14,25 @@ and documented Windows issues in the maintained docs and repository skills.
 This is a bounded build-policy task under the existing
 [development plan](../docs/plans/development-plan.md), not a new product milestone.
 
+## Conditional SIMD memory wrapper candidate — 15 December 2026
+
+**Status:** deferred until a concrete profiling-supported need; not admitted.
+Owner: build optimization with the actual numerical/batch consumer and
+independent QA owners under OD-07 and development §8.1. Follow the
+[conditional research and gates](../docs/supporting-reviews/x86-runtime-optimization.md#conditional-candidate-safe_unaligned_simd--15-december-2026)
+and existing CPU dispatch/performance/dependency skills.
+
+**Next action on re-entry:** name a real costly operation and compare the
+current optimized code before selecting explicit SIMD. Revisit the repeated
+conditioned suffix fits and pointwise variance divisor loop if profiling
+supports them; future bulk workloads require their own concrete consumer.
+Consider `safe_unaligned_simd` only where its reference-based loads/stores
+replace needed raw-pointer SIMD memory operations. Record candidate identity,
+exact feature/graph admission, scalar and independent correctness controls,
+native useful-work measurements and the adoption or rejection reason in this
+task. If no such need emerges or the full comparison fails, retain baseline
+and stop this candidate. No new V1 gate, priority change or benchmark receipt.
+
 ## Scope and independent expectations
 
 - Owners: workspace `Cargo.toml`, `.cargo/config.toml`, admitted policy/checkers,

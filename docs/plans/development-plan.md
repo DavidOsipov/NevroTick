@@ -8034,6 +8034,14 @@ candidate identity, admission, observations and remaining work. Use
 changed guarantee. Scope stages to the available implementation and fixtures;
 no new product crate, runtime or generic dispatch framework is required.
 
+**Conditional SIMD memory wrapper — 15 December 2026:** consider
+[`safe_unaligned_simd`](../supporting-reviews/x86-runtime-optimization.md#conditional-candidate-safe_unaligned_simd--15-december-2026)
+when profiling and emitted-code evidence justify a concrete handwritten SIMD
+kernel with full-width memory operations. Prefer existing safe/compiler-vectorized
+code where adequate. The [build task](../../tasks/build-optimization.md#conditional-simd-memory-wrapper-candidate--15-december-2026)
+owns the conditional evaluation and exact graph/native/numerical evidence;
+no dependency or extra phase is selected.
+
 **Exploit-hardening closure — 28 November 2026:** the
 [existing build queue](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
 applies [architecture §15.4](../windows-time-architecture.md#154-per-process-mitigation-profiles-and-startup-admission)
