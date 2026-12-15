@@ -59113,3 +59113,181 @@ fast-forwarding local main. Recheck the combined index, bindings,
 links and retained history. Keep prior executable results only
 on byte-identical inputs and both earlier tree records. Same
 owner, deadline, budget and open gates.
+
+### C81 original time evidence at the receiver — 15 December 2026
+
+**Scope 08:09 UTC.** Main and origin 74994719, signed tree d6fe4d14,
+initial clean index (ls-files --stage -z digest b282ae59), 16 worktrees.
+No C80 writer or compiler remains. C80 cross-build results are in the
+[Windows task](windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026).
+Reconciled §5, §7, the imported queue and the 191 unchanged full guidance
+and reference files (inventory digest 808b366d). W11-W01 physical and
+positive mapping remain held. OPEN-4 still needs intended service actors,
+rights and an independent live channel-loss observation. No provisioning
+or calibration change. No production graph addition, native dispatch,
+service or clock effect. Preserve C34, OD-10, OD-22, storage, AES, fuzz,
+MD-P4 and release conditions.
+
+| Stage | Requirements and skills | Action and stop |
+| --- | --- | --- |
+| P2 S2.1/S2.2 with W11-W01/W05, REQ-8/14, CHECK-6/7/11/19/25/27 | plan-code-change, plan-architecture, plan-threat-model, implement-rust, implement-rust-contracts, dependency-updates, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, security-windows-privileges, security-local-ipc, security-build-deployment, Windows and numerical contract references | Coordinator follows the original native clock and managed receipt to its last live read. Require consistent same-job time observations and refuse conflicting originals without losing evidence, changing age or admitting an unqualified sample. Identify a discriminating producer-to-consumer change before code. |
+| Verification and independent readiness | qa-context-checkpoint, qa-test-orchestrator, qa-test-planning, qa-environment-preflight, qa-data-flow-analysis, qa-regression-selection, qa-contract-tests, qa-subagent-dispatch, qa-independent-review, qa-final-qualification | Check live sources against C73–C79 and W11 assignments. Independent c81_pri owns only the new C80 resource input comparison under W11-W10. Select applicable positive, negative, boundary, lifecycle, fault, resource and static checks at implementation entry. Keep the 90/95 gates. |
+
+Up to 150 aggregate command seconds through 08:23 UTC for scope,
+including 40 on one additional CPU with 512 MiB for read-only review.
+Private records under `/mnt/wsl/nevrotick-c81.oIqjRhJK/qa`. Coordinator
+owns all writes, no compilation or machine changes in scope. Stop at a
+specific viable implementation or a dependency and next observation.
+
+**C81 scope decision at 08:11 UTC.** TQ-09. SocratiCode found
+the two clock producers and joined owners. Checked the actual functions.
+The raw native span comparison at datagram.rs:1015 uses the two
+individual decisions. That is intentional. C73 requires the first guarded
+read to reach the terminal commit for a joint observation. A read just
+before it can leave both individual ages and the raw pair available
+while receive_ages_at_terminal_join is absent. The paired Windows witness
+consumes the common ages. The single-job timing export currently reads
+only the raw pair and TLS chronology. Treat the six rows used together
+as a healthy timing witness as joint use. Preserve the separate historical
+stderr summary and raw packet accessors. Also require the client ports to
+differ and the peer ports to agree as the retained-capture reader requires.
+The reader intentionally keeps raw FILETIME observations and rejects
+reversal at held-out comparison. No change to that division.
+
+**Proposed C81 timing writer exit.** Both Windows routes use the job's
+own two original receipts. Reuse the Engine common age result without
+reading a clock. At the writer require first commit by successor leading
+capture and both receive times plus their checked common ages to end at
+the same instant at or after the terminal commit. Reuse this check in the
+two-job observer and preserve its cross-job ordering, classifications
+and independent controls. Keep earlier typed FILETIME, power and job
+refusals. Block the writer before opening a sink on absent, crossed,
+overflowing or early evidence or wrong ports. Confirm exact six-row bytes
+and the Python reader on equality and forward controls. No release
+admission, live supplier, new data fields, graph, application eligibility
+or user-facing output changes. One fresh plan reviewer on CPU 11, 512
+MiB and 30 command seconds within the original 150. Preserve scope
+failures, including a search for a nonexistent test_verify_engine_native
+name corrected to test_engine_native.py. No test result yet.
+
+**C81 review and implementation entry at 08:18 UTC.** Fresh c81_plan
+returned independently on 74994719, facade fe71d0fc. The Engine retains
+raw decisions even when common ages are absent. A six-row timing witness
+needs the ordered common processing read. Carry the actual ages through
+the Windows adapter to the writer, and apply the same check before the
+paired observer compares jobs. Keep prior refusal precedence.
+
+Accepted C81-PORT. The earlier proposal conflated general export with
+the bench trial. AUD11-INT1 expressly preserves sequential client-port
+reuse. Both peers must already equal the original expected endpoint.
+Keep reuse in the writer, add a healthy reuse observation and retain the
+independent Python trial refusal. No protocol or endpoint policy change.
+The reviewer finished read-only, 18/30 command seconds including recovery
+from an initial fork limit. No remaining access or output. Charge 70/150
+seconds for scope including both reviewers. No other worker edits.
+
+| Stage and skills in addition to scope | Fixed observation and limit |
+| --- | --- |
+| P2 TQ-09, plan-independent-review, evolve-data-contracts, implement-windows-service, Rust ownership and numerical references | Check one real producer path for each consumer against the private timing writer. Require the original receipt, commit and successor leading order, checked endpoints and a common join by hand-calculated times. Preserve the FILETIME cause on joint absence. No new API, primitive, DTO, Garde boundary, allocation, parser or dependency. |
+| qa-component-tests, qa-integration-tests, qa-unit-tests, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-state-concurrency-lifecycle, qa-fault-recovery, qa-security-boundaries, qa-performance-resources, qa-static-checks, qa-failure-triage | On the three pinned writer identities, establish a discriminating old-behavior failure, then require zero projection and zero sink opens for unavailable, early, divergent, reversed or overflowing observations. Preserve exact emitted bytes at equality and later. Run the timing reader and native verifier tests, format and freeze before one Windows facade build and PE/PDB readback. Portable controls model the Windows input. |
+| qa-coverage-gap-analysis, qa-mutation-testing, qa-structured-fuzzing, qa-independent-review, qa-pre-commit | Two directed substitutions for commitment and terminal agreement, with healthy neighbors. No parser change to fuzz. No transfer of native, coverage or generated mutation credit. Independent fresh review of final source and receipts before integration. Recheck complete staged content and publish the signed candidate to main under David's renewed instruction. |
+
+One private clone under the C81 root. Up to 1,150 aggregate command
+seconds through 08:44 UTC including one setup correction, two causal
+repair passes and 45 seconds of read-only review. One compiler group,
+4 CPUs, 6 GiB memory, 96 tasks, 5 GiB storage reserve and at least
+4 GiB available memory before build. Separate reviewer on CPU 10 with
+512 MiB. Stop at verified handoff or retain original failures and the
+unmet exit. No campaign restart or native timing experiment.
+
+**C81 observations, 08:23 UTC.** The original writer guard with the
+expanded portable fixture (red, a8a08f1b) accepted the absent common
+read after a successful raw comparison. The refusal test failed with
+unexpected timing admission, writer exit 101. The healthy and FILETIME
+controls passed. This models the missing check in the exact writer.
+It does not demonstrate a Windows clock reversal.
+
+The private JobTiming constructor now borrows both receipts and copies
+the original timing facts and common ages from the same report. Both
+consumers reconstruct the common instant using checked additions. They
+require each send by its receive, each receive by its commit and the
+first commit by the successor send. The second job still needs the
+first join before authentication, inclusive. Cross-job commit order,
+cutoff, four ages, power, endpoint and retirement checks remain separate.
+No new clock read. The timing sink stays unopened on refusal.
+
+On source 9093e322 and patch 81c87e66, the pinned Rust 1.100.0
+formatter passed. Ran `bash qa/extra.sh` with red, green, fault-commit,
+fault-join, readers and facade on separate outputs. The green
+`scripts/verify-timing-writer.py` run passed the exact three cases.
+For receive ticks 0 and 3, commits 1 and 5, and successor send 1,
+ages [5,2] and [6,3] produced the six original rows. Absent ages,
+[4,1], [5,3], swapped ages, either or both overflowing additions and
+five individual send or commit changes refused before projection.
+The original FILETIME cause survived absence. General export preserved
+sequential port reuse. The Python reference reader accepted the
+distinct-port rows (SHA-256 9aee0be3) and refused the equal-port trial.
+
+Comparing the first receive instead of its commit with successor send
+(dea50b2c), and permitting unequal ordered processing endpoints
+(a044000a), each caused only the refusal case to fail, exit 101, with
+the two neighbors passing. Restored the exact source and checked byte
+identity before freezing. These are directed controls only.
+
+Python discovery with warnings as errors passed test_timing_reference_trial
+34/34 and test_engine_native 107/107. A local single-line output counter
+initially found only 106 of 107. The final custody test printed its
+docstring on another line. Corrected readback of the retained results
+matched all 141 qualified source identities exactly. No rerun. The
+setup correction is spent.
+
+On 864 product inputs 91378fce and 17 facade inputs 2a79e1a3,
+`scripts/verify-engine-native.py --lane build --facade-consumer --facade-large-pdb --jobs 2`
+passed all 20 commands, 08:21:23–08:22:51 UTC. The raw lane hashes,
+commands, exits, source bookends and all four PE/PDB pairs matched.
+Facade image cf972b77, 8192-byte-page PDB 2dbbf93a, verification
+29e6b523. The build includes the Windows extractor. Its native execution,
+the two-job handoff and actual mapping are open. The guard is outside
+the product, UI and service projections. No coverage, mutation score,
+calibration, package or production admission claim.
+
+**C81 custody and publication entry at 08:26 UTC.** The private WSL
+record `~/.local/share/nevrotick/nevrotick-c81.oIqjRhJK/ordered.tar.zst`
+contains qa, pri and run, including the Windows input observation.
+Its 18,315,506 bytes hash to
+`5457cc5c6fe9e86cf0003c23db752844033ddd952850d63f203dea2998834f22`.
+Independent stream readback matched all 167 entries plus the manifest
+exactly once. The nested facade archive 50c13e4d has its own 911-file
+manifest. Frozen source and raw result hashes matched after execution.
+The compiler unit has retired. No pending guest or service activity.
+Reconciled §7 and the imported queue. Next for S2.1/S2.2 and W11-W05
+is the original revision and continuous withdrawal at the actual
+consumer with OPEN-4's service actors, rights and original channel-loss
+observation. Preserve W11-W01's independent physical reference hold.
+
+Use qa-context-checkpoint, qa-pre-commit, staged-candidate,
+qa-independent-review, qa-contract-tests, qa-regression-selection,
+qa-static-checks, security-build-deployment and qa-final-qualification
+on the seven intended tracked paths only. Base 74994719, original
+index b282ae59. Require all staged files, modes and history to match
+a fresh checkout. Verify the source against the exact tested patch,
+all 17 facade inputs and the C80 product, UI and service projections.
+Check the three bound Core policies without reopening campaigns,
+local links, workspace adoption, format, retained history and directory.
+Keep commands, outcomes, actual tree, signature and origin/main
+readback in the private publication record. Retain the 1,150-second
+ceiling and 08:44 UTC deadline for machine work. Human signing wait
+is separate. No release action.
+
+**C81 integration at 08:27 UTC.** Fresh c81_readback accepted the
+source slice after checking the original report and both callers.
+It independently streamed the 911 facade files, matched all source
+and generated control digests, 20 raw command results, four PE/PDB
+identities, the exact projected module and 1,038 emitted bytes,
+two directed failures and 141 reader identities. The review confirmed
+the limit of the modeled inputs. The Windows-only extractor and paired
+caller have cross-build evidence only. The reviewer released scope,
+10/45 seconds including the initial CPU affinity correction. No edits.
+Applied only the byte-matched Rust patch to main. Charge 220/1,150
+seconds through this review, one setup correction, one build and no
+causal retry. The publication checks use the remaining allowance.

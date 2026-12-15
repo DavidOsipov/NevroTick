@@ -1719,6 +1719,13 @@ association. Sharing a chart and configuration cannot turn the two
 warmup rows and that later observation into one three-row fit.
 Retain association identity through the supplier and final decision.
 The private comparator conveys no authority to append in production.
+[C81](../../tasks/engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
+applies C73's common processing observation to the six-row timing
+export and both jobs of the Windows facade. An ordered native capture
+pair alone cannot establish that observation. Preserve the individual
+history and withhold timing rows if either age is absent or the two
+endpoints disagree. Native execution and the original clock-revision
+supplier remain open.
 All four hosted workflows passed on `b18f1af6`. The
 [product workflow](https://github.com/DavidOsipov/NevroTick/actions/runs/49135843545)
 ran the default and explicit KE checks and skipped the PR41 service job.
@@ -1791,6 +1798,14 @@ expected resource bytes. With a selected but missing file, Cargo
 failed before image admission. The previous output still existed.
 MD-P4 still needs independent checks of the remaining consumed files
 and environment settings and of changes between admission and export.
+[C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
+matched the guarded UI and both disabled service exports on the 864
+shared product inputs of `91378fce`.
+[C81](../../tasks/windows11-integration.md#c81-windows-input-readiness--15-december-2026)
+staged those 51 artwork files with the pinned MakePRI inputs and
+checked the disabled-role manifest. Before combined staging, W11-W10
+still needs an admitted Windows run with the full and 50-asset maps,
+original PRI, detailed XML and independent receipt after retirement.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.

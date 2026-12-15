@@ -3383,13 +3383,23 @@ Check publication ≤ archive ≤ leading capture on each leg and require
 the successor archive at or after the first commit. A simultaneous change
 to discovery and JUnit that preserves the count must still fail if
 either stage loses its required identity.
-For the six-row Windows timing export, both receipts must have the
-same ordered full TLS bracket ending by each leading pre-send capture.
-The paired observer also requires job two's bracket to start at or
-after job one's joined read. The ordinary diagnostic summary alone
-does not establish either result. The portable timing writer exercises
-the decision and row output with fixed observations. Windows receipt
-extraction and the actual two-job handoff need native evidence.
+For the six-row Windows timing export and each job of the paired
+observer, require the same ordered full TLS bracket on both receipts.
+It must end by each leading pre-send capture. The first commit must
+precede or equal the successor's leading capture. Adding each common
+age to its original receive time must give the same processing instant
+at or after the terminal commit. Missing ages, overflow and disorder
+prevent timing output. Preserve the original FILETIME diagnosis and
+the separate ordinary summary. Job two's bracket must start at or
+after job one's joined read.
+
+Run the [portable timing writer](scripts/verify-timing-writer.py) with
+the admitted `--toolchain-dir` and a fresh external Linux `--output-dir`
+outside `/mnt`. It exercises the shared timing check and exact row output
+with fixed observations. The writer preserves sequential reuse of a
+client port. The reference trial needs distinct client ports to match
+its independent packet capture. Windows receipt extraction and the
+actual two-job handoff still need native evidence.
 These checks do not execute the standalone probe's CLI journey, a healthy
 Windows TLS exchange or native cleanup. Those retain their separate task gates.
 Use an explicit matching `--vendor-dir`; a historical local pointer is not
@@ -3689,7 +3699,7 @@ late power and idle resume cases. The paired Windows witness requires
 the first job's endpoint by the next pre-send, both endpoints before
 cutoff and all four additions to reconstruct that same second endpoint.
 Use the facade build for that consumer. The portable timing writer
-exercises a separate output path.
+exercises the shared per-job check and the single-job output path.
 Both profiles require the mapping reissue, bundled midnight and
 joined calendar withdrawal cases. In the [reissue case](tasks/engine-transport-pilot.md#original-mapping-reissue-between-joined-receipts--13-december-2026),
 withdraw and reissue identical mapping values before either decision

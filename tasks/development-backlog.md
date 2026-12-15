@@ -2129,9 +2129,15 @@ product `a794d193`. Its compiled resources carry no new link evidence.
 changes five shared Engine files. The linked facade checks the
 protected report consumer. [C74](engine-transport-pilot.md#c74-managed-measurement-declaration-review--15-december-2026)
 changes four Engine inputs relative to C73 and rebinds the portable
-analysis helper. Require matching resource, UI and service inputs
-before pairing. Recheck all original pins before reuse. Complete staging still needs
-the native PRI evidence and the disabled-role manifest. Use the
+analysis helper. [C80](windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
+matched all shared inputs on that product.
+[C81](windows11-integration.md#c81-windows-input-readiness--15-december-2026)
+checked the disabled-role manifest and the original MakePRI inputs.
+Recheck the pins before reuse. Complete staging needs the original native
+PRI, detailed XML and independent receipt. The
+[C81 timing facade](engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
+is a separate Windows build input and needs its own native observation.
+Use the
 [MD-P4 controls](../docs/plans/windows-package-metadata.md#135-adopted-metadata-delivery-controls--7-november-2026)
 for the remaining consumed-file and environment observations and
 the final drift checks before export.

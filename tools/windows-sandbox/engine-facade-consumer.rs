@@ -954,11 +954,9 @@ fn write_successor_timing(
     report: &ManagedProtectedReport,
     expected_peer: SocketAddr,
 ) -> Result<(), SetupFailure> {
-    let (Some(first), ManagedProtectedTerminal::Ordinary(successor)) =
-        (report.first(), report.terminal())
-    else {
-        return Err(SetupFailure::ManagedSuccessorTiming);
-    };
+    let ([first, successor], timing): ([&ManagedProtectedReceipt; 2], timing_rows::JobTiming) =
+        timing_rows::JobTiming::from_report(report, None)
+            .ok_or(SetupFailure::ManagedSuccessorTiming)?;
     if !first.same_invocation(successor)
         || !first.same_ke_association(successor)
         || first.same_exchange(successor)
@@ -977,7 +975,7 @@ fn write_successor_timing(
     timing_rows::write(
         report.native_capture_pair(),
         [first.admission(), successor.admission()],
-        &timing_rows::JobAuthentication::from_receipts([first, successor], None),
+        &timing,
         || successor_timing_legs(report, expected_peer, [first, successor]),
         || io::stdout().lock(),
     )
@@ -1009,47 +1007,62 @@ fn successor_timing_legs(
 mod timing_rows {
     use std::io::Write;
     use std::num::{NonZeroU16, NonZeroU64};
-    use std::time::Instant;
+    use std::time::{Duration, Instant};
 
     use super::{
         ProtectedNativeJobCaptureRefusal, ProtectedNativePairRefusal, ProtectedReceiptAdmission,
         SetupFailure,
     };
 
-    /// Historical monotonic observations for one already matched KE association.
-    /// Each receipt retains its own full TLS bracket and leading pre-send reading.
-    pub(super) struct JobAuthentication {
+    /// Original monotonic evidence for two ordinary receipts of the same job.
+    /// Keep per-receipt history distinct from the common processing observation.
+    pub(super) struct JobTiming {
         /// Each receipt's copy of the same handshake bounds, in exchange order.
         brackets: [Option<[Instant; 2]>; 2],
         /// Leading endpoints of the corresponding application captures.
         pre_send: [Instant; 2],
+        /// Trailing receive endpoints, in exchange order.
+        received: [Instant; 2],
+        /// Packet acceptance times, in the same exchange order.
+        committed: [Instant; 2],
+        /// Elapsed times from each receive to the same terminal processing read.
+        joined_ages: Option<[Duration; 2]>,
         /// Common processing read of the preceding job, only for the second job.
         previous_join: Option<Instant>,
     }
 
-    impl JobAuthentication {
-        /// Copy original observations in receipt order, preserving absence.
-        /// No clock read, new authentication or current trust decision occurs here.
+    impl JobTiming {
+        /// Borrow both ordinary receipts and copy timing evidence from their own report.
+        /// Missing legs return no pair. Preserve absent ages for classification after
+        /// the native capture checks. This neither samples a clock nor grants trust.
         #[cfg(windows)]
-        pub(super) fn from_receipts(
-            receipts: [&super::ManagedProtectedReceipt; 2],
+        pub(super) fn from_report(
+            report: &super::ManagedProtectedReport,
             previous_join: Option<Instant>,
-        ) -> Self {
-            Self {
+        ) -> Option<([&super::ManagedProtectedReceipt; 2], Self)> {
+            let super::ManagedProtectedTerminal::Ordinary(successor) = report.terminal() else {
+                return None;
+            };
+            let receipts: [&super::ManagedProtectedReceipt; 2] = [report.first()?, successor];
+            let timing: Self = Self {
                 brackets: receipts.map(super::ManagedProtectedReceipt::full_authentication_bracket),
                 pre_send: receipts.map(|receipt: &super::ManagedProtectedReceipt| {
                     let [before_send, ..]: [super::SoftwareClock; 3] =
                         receipt.application_clock_captures();
                     before_send.monotonic()
                 }),
+                received: receipts.map(super::ManagedProtectedReceipt::received_at),
+                committed: receipts.map(super::ManagedProtectedReceipt::committed_at),
+                joined_ages: report.receive_ages_at_terminal_join(),
                 previous_join,
-            }
+            };
+            Some((receipts, timing))
         }
 
         /// Require a single original bracket between the previous join, if any,
         /// and both sends. Equal readings are permitted at each inclusive edge.
         /// Missing, reversed or substituted observations refuse export without I/O.
-        pub(super) fn ordered(&self) -> bool {
+        fn authentication_ordered(&self) -> bool {
             let [Some([start, end]), successor]: [Option<[Instant; 2]>; 2] = self.brackets else {
                 return false;
             };
@@ -1060,6 +1073,26 @@ mod timing_rows {
                 && successor == Some([start, end])
                 && end <= first_send
                 && end <= successor_send
+        }
+
+        /// Recover one common processing instant from both original receive times.
+        /// Require the first commit by the next leading capture and the terminal
+        /// commit by that instant. Missing ages, overflow or disorder yield no join.
+        pub(super) fn joined_at(&self) -> Option<Instant> {
+            let [first_age, successor_age]: [Duration; 2] = self.joined_ages?;
+            let [first_send, successor_send]: [Instant; 2] = self.pre_send;
+            let [first_receive, successor_receive]: [Instant; 2] = self.received;
+            let [first_commit, successor_commit]: [Instant; 2] = self.committed;
+            let joined: Instant = successor_receive.checked_add(successor_age)?;
+            (self.authentication_ordered()
+                && first_send <= first_receive
+                && first_receive <= first_commit
+                && first_commit <= successor_send
+                && successor_send <= successor_receive
+                && successor_receive <= successor_commit
+                && successor_commit <= joined
+                && first_receive.checked_add(first_age) == Some(joined))
+            .then_some(joined)
         }
     }
 
@@ -1168,13 +1201,14 @@ mod timing_rows {
         }
     }
 
-    /// Gate projection and output on the original joined comparison and TLS history.
+    /// Require the native comparison, TLS history and a common processing read
+    /// before preparing either leg or opening the timing sink.
     /// # Errors
     /// Preserve a timing refusal or the original sink failure classification.
     pub(super) fn write<W: Write>(
         pair: Option<Result<(), ProtectedNativePairRefusal>>,
         [first, successor]: [ProtectedReceiptAdmission; 2],
-        authentication: &JobAuthentication,
+        timing: &JobTiming,
         prepare_legs: impl FnOnce() -> Result<[Leg; 2], SetupFailure>,
         open_sink: impl FnOnce() -> W,
     ) -> Result<(), SetupFailure> {
@@ -1198,7 +1232,7 @@ mod timing_rows {
                 ));
             }
         }
-        if !authentication.ordered() {
+        if timing.joined_at().is_none() {
             return Err(SetupFailure::ManagedSuccessorTiming);
         }
         let legs: [Leg; 2] = prepare_legs()?;
@@ -1239,8 +1273,8 @@ mod timing_rows {
         use std::time::{Duration, Instant};
 
         use super::{
-            JobAuthentication, Leg, Point, ProtectedNativeJobCaptureRefusal,
-            ProtectedNativePairRefusal, ProtectedReceiptAdmission, SetupFailure, write,
+            JobTiming, Leg, Point, ProtectedNativeJobCaptureRefusal, ProtectedNativePairRefusal,
+            ProtectedReceiptAdmission, SetupFailure, write,
         };
 
         /// Derive three adjacent observations from one arbitrary local origin.
@@ -1276,6 +1310,36 @@ mod timing_rows {
             })
         }
 
+        /// A healthy inclusive boundary at every observation of the same job.
+        fn simultaneous(at: Instant) -> JobTiming {
+            JobTiming {
+                brackets: [Some([at; 2]); 2],
+                pre_send: [at; 2],
+                received: [at; 2],
+                committed: [at; 2],
+                joined_ages: Some([Duration::ZERO; 2]),
+                previous_join: None,
+            }
+        }
+
+        /// Receive at ticks 0 and 3, commit at 1 and 5 and send again at 1.
+        /// # Errors
+        /// Refuse if the local clock cannot represent these fixture observations.
+        fn staggered(origin: Instant) -> std::io::Result<JobTiming> {
+            let at = |nanos: u64| -> std::io::Result<Instant> {
+                origin
+                    .checked_add(Duration::from_nanos(nanos))
+                    .ok_or_else(|| std::io::Error::other("missing fixture reading"))
+            };
+            Ok(JobTiming {
+                pre_send: [origin, at(1)?],
+                received: [origin, at(3)?],
+                committed: [at(1)?, at(5)?],
+                joined_ages: Some([Duration::from_nanos(5), Duration::from_nanos(2)]),
+                ..simultaneous(origin)
+            })
+        }
+
         /// Compare the real refusal diagnostic and prove the timing sink stays unused.
         /// # Errors
         /// Report an accepted pair where a refusal was expected.
@@ -1284,7 +1348,7 @@ mod timing_rows {
         fn assert_refused_pair(
             pair: Option<Result<(), ProtectedNativePairRefusal>>,
             admissions: [ProtectedReceiptAdmission; 2],
-            authentication: &JobAuthentication,
+            timing: &JobTiming,
             diagnostic_suffix: &str,
         ) -> Result<(), std::io::Error> {
             let prepared: Cell<bool> = Cell::new(false);
@@ -1293,7 +1357,7 @@ mod timing_rows {
             let result: Result<(), SetupFailure> = write(
                 pair,
                 admissions,
-                authentication,
+                timing,
                 || {
                     prepared.set(true);
                     Ok(fixture_legs())
@@ -1324,10 +1388,9 @@ mod timing_rows {
         fn unclassified_pairs_write_no_timing_rows() -> Result<(), std::io::Error> {
             let [early, middle, late]: [Instant; 3] = adjacent_readings()?;
             let original: Option<[Instant; 2]> = Some([early, middle]);
-            let valid: JobAuthentication = JobAuthentication {
+            let valid: JobTiming = JobTiming {
                 brackets: [original; 2],
-                pre_send: [late; 2],
-                previous_join: None,
+                ..simultaneous(late)
             };
             let pairs: [Option<Result<(), ProtectedNativePairRefusal>>; 2] =
                 [None, Some(Err(ProtectedNativePairRefusal::CaptureOrder))];
@@ -1355,23 +1418,86 @@ mod timing_rows {
                 assert_refused_pair(
                     Some(Ok(())),
                     [ProtectedReceiptAdmission::SourceScaleUnknown; 2],
-                    &JobAuthentication { brackets, ..valid },
+                    &JobTiming { brackets, ..valid },
                     "",
                 )?;
             }
             // Each send independently precedes completion by 1 ns. The final case
             // puts the previous join at completion, after start but before both sends.
             for history in [
-                JobAuthentication {
+                JobTiming {
                     pre_send: [early, late],
                     ..valid
                 },
-                JobAuthentication {
+                JobTiming {
                     pre_send: [late, early],
                     ..valid
                 },
-                JobAuthentication {
+                JobTiming {
                     previous_join: Some(middle),
+                    ..valid
+                },
+            ] {
+                assert_refused_pair(
+                    Some(Ok(())),
+                    [ProtectedReceiptAdmission::SourceScaleUnknown; 2],
+                    &history,
+                    "",
+                )?;
+            }
+            assert_refused_joins(early)
+        }
+
+        /// A pair of valid native spans alone cannot establish a common read.
+        /// # Errors
+        /// Report unavailable fixture readings or an unexpected admission.
+        fn assert_refused_joins(origin: Instant) -> std::io::Result<()> {
+            let valid: JobTiming = staggered(origin)?;
+            let cases: [Option<[Duration; 2]>; 7] = [
+                None,
+                Some([Duration::from_nanos(4), Duration::from_nanos(1)]), // both end at 4, before 5
+                Some([Duration::from_nanos(5), Duration::from_nanos(3)]), // end at 5 and 6
+                Some([Duration::from_nanos(2), Duration::from_nanos(5)]), // swapped ages
+                Some([Duration::MAX, Duration::from_nanos(2)]),
+                Some([Duration::from_nanos(5), Duration::MAX]),
+                Some([Duration::MAX; 2]),
+            ];
+            for joined_ages in cases {
+                assert_refused_pair(
+                    Some(Ok(())),
+                    [ProtectedReceiptAdmission::SourceScaleUnknown; 2],
+                    &JobTiming {
+                        joined_ages,
+                        ..valid
+                    },
+                    "",
+                )?;
+            }
+            // Both ages end at 5. Move a single send or commit across
+            // the adjacent receive, or the second send before the first commit.
+            let [first_commit, successor_commit]: [Instant; 2] = valid.committed;
+            let earlier: Instant = origin
+                .checked_sub(Duration::from_nanos(1))
+                .ok_or_else(|| std::io::Error::other("missing fixture predecessor"))?;
+            for history in [
+                JobTiming {
+                    pre_send: [first_commit; 2],
+                    ..valid
+                },
+                JobTiming {
+                    committed: [earlier, successor_commit],
+                    ..valid
+                },
+                JobTiming {
+                    pre_send: [origin; 2],
+                    ..valid
+                },
+                JobTiming {
+                    pre_send: [origin, successor_commit],
+                    ..valid
+                },
+                JobTiming {
+                    committed: [first_commit; 2],
                     ..valid
                 },
             ] {
@@ -1400,10 +1526,10 @@ mod timing_rows {
             let after: ProtectedReceiptAdmission =
                 NativeJobCaptures(ProtectedNativeJobCaptureRefusal::FiletimeAfterClosing);
             let now: Instant = Instant::now();
-            let history: JobAuthentication = JobAuthentication {
-                brackets: [Some([now; 2]); 2],
-                pre_send: [now; 2],
-                previous_join: None,
+            let history: JobTiming = JobTiming {
+                // A missing common read must not displace the original refusal.
+                joined_ages: None,
+                ..simultaneous(now)
             };
             let cases: [([ProtectedReceiptAdmission; 2], &str); 4] = [
                 (
@@ -1466,25 +1592,30 @@ mod timing_rows {
             // Exercise equality and one-nanosecond advances at each edge,
             // including distinct first and successor send readings.
             for history in [
-                JobAuthentication {
-                    brackets: [Some([middle; 2]); 2],
-                    pre_send: [middle; 2],
+                JobTiming {
                     previous_join: Some(middle),
+                    ..simultaneous(middle)
                 },
-                JobAuthentication {
+                JobTiming {
                     brackets: [Some([middle, late]); 2],
-                    pre_send: [late; 2],
                     previous_join: Some(early),
+                    ..simultaneous(late)
                 },
-                JobAuthentication {
+                JobTiming {
                     brackets: [Some([early, middle]); 2],
                     pre_send: [middle, late],
                     previous_join: Some(early),
+                    ..simultaneous(late)
                 },
-                JobAuthentication {
+                JobTiming {
                     brackets: [Some([early, middle]); 2],
-                    pre_send: [late; 2],
-                    previous_join: None,
+                    ..simultaneous(late)
+                },
+                staggered(early)?,
+                JobTiming {
+                    // Both ages end one tick after the terminal commit.
+                    joined_ages: Some([Duration::from_nanos(6), Duration::from_nanos(3)]),
+                    ..staggered(early)?
                 },
             ] {
                 sink.clear();
@@ -1498,6 +1629,27 @@ mod timing_rows {
                 assert!(result.is_ok());
                 assert_eq!(sink, expected.as_bytes());
             }
+            // Sequential sockets may reuse the port. Keep the original rows
+            // for diagnostics even though the separate bench reader refuses reuse.
+            let mut reused: Vec<u8> = Vec::new();
+            let result: Result<(), SetupFailure> = write(
+                Some(Ok(())),
+                [ProtectedReceiptAdmission::SourceScaleUnknown; 2],
+                &staggered(early)?,
+                || {
+                    let [first, mut successor]: [Leg; 2] = fixture_legs();
+                    successor.ports.0 = first.ports.0;
+                    Ok([first, successor])
+                },
+                || &mut reused,
+            );
+            assert!(result.is_ok());
+            assert_eq!(
+                reused,
+                expected
+                    .replace("client_port=2 ", "client_port=1 ")
+                    .as_bytes()
+            );
             #[cfg(not(windows))]
             if std::env::var_os("NEVROTICK_TIMING_FIXTURE").is_some() {
                 let mut output: std::fs::File =
@@ -1590,12 +1742,9 @@ fn checked_pair_receipts<'a>(
     report
         .check_timing_observations()
         .map_err(|_| SetupFailure::ManagedPairOrder)?;
-    let (Some(first), ManagedProtectedTerminal::Ordinary(successor)): (
-        Option<&ManagedProtectedReceipt>,
-        &ManagedProtectedTerminal,
-    ) = (report.first(), report.terminal()) else {
-        return Err(SetupFailure::ManagedPairOutcome);
-    };
+    let ([first, successor], timing): ([&ManagedProtectedReceipt; 2], timing_rows::JobTiming) =
+        timing_rows::JobTiming::from_report(report, previous_join)
+            .ok_or(SetupFailure::ManagedPairOutcome)?;
     if !first.same_invocation(successor)
         || !first.same_ke_association(successor)
         || first.same_exchange(successor)
@@ -1619,21 +1768,7 @@ fn checked_pair_receipts<'a>(
     {
         return Err(SetupFailure::ManagedPairOutcome);
     }
-    if !timing_rows::JobAuthentication::from_receipts([first, successor], previous_join).ordered() {
-        return Err(SetupFailure::ManagedPairOrder);
-    }
-    let [first_age, successor_age]: [Duration; 2] = report
-        .receive_ages_at_terminal_join()
-        .ok_or(SetupFailure::ManagedPairOrder)?;
-    let joined_at: Instant = successor
-        .received_at()
-        .checked_add(successor_age)
-        .ok_or(SetupFailure::ManagedPairOrder)?;
-    if first.received_at().checked_add(first_age) != Some(joined_at)
-        || joined_at < successor.committed_at()
-    {
-        return Err(SetupFailure::ManagedPairOrder);
-    }
+    let joined_at: Instant = timing.joined_at().ok_or(SetupFailure::ManagedPairOrder)?;
     Ok(CheckedPairJob {
         receipts: [first, successor],
         joined_at,
@@ -1698,7 +1833,7 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
         Some(first_job.joined_at),
     )?;
     let [first_initial, first_terminal]: [&ManagedProtectedReceipt; 2] = first_job.receipts;
-    let [second_initial, second_terminal]: [&ManagedProtectedReceipt; 2] = second_job.receipts;
+    let [second_initial, _]: [&ManagedProtectedReceipt; 2] = second_job.receipts;
     let [second_start, ..]: [SoftwareClock; 3] = second_initial.application_clock_captures();
 
     let references: [[ExperimentalReferenceNs; 2]; 2] = pair
@@ -1713,9 +1848,7 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
         || first_job.joined_at >= cutoff
         || second_job.joined_at >= cutoff
         || first_job.joined_at > second_start.monotonic()
-        || !pair_receipt_precedes(first_initial, first_terminal)
         || !pair_receipt_precedes(first_terminal, second_initial)
-        || !pair_receipt_precedes(second_initial, second_terminal)
         || !references
             .into_iter()
             .flatten()

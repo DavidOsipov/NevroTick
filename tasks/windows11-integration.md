@@ -35380,3 +35380,96 @@ build using the longer observed interval, and charge the full
 and readback. One reader correction, no compilation retry. Both
 reviewers and the unit released their resources. No change to
 the index, service, native execution or release status.
+
+### C80 signed source readback for the Windows handoff — 15 December 2026
+
+The C55–C79 commit is `74994719`, signed locally, with the integrated
+parent `f52c0532`. Both refs matched. GitHub accepted the push while two
+checks were still pending. All four workflows subsequently passed.
+The [product job](https://github.com/DavidOsipov/NevroTick/actions/runs/49488678260)
+skipped PR41. Four nested security jobs were also skipped.
+
+The private Windows task checkpoint and raw logs are retained with
+`%LOCALAPPDATA%/NevroTick/p6-guarded-20261215.hYlHJf54/ordered.tar.zst`,
+SHA-256 `71d2f5504f25243f049dfcf6ca9c17ebd09f52e1e2df50d2de2e9e3374c5298d`.
+Readback matched all 229 entries and manifest. The graph and privilege
+checkpoint passed 6 and 12 commands, with 107 platform and 247 fixture
+cases per host profile, 39 platform and zero fixture doctests. The
+configured Windows cross-build and service link passed 40 and 4 commands.
+Retained the two setup failures and the interrupted cross-mount receipt
+move after the first roster refusal. Checked the saved bytes and ran
+only the remaining seven controls. No producer was repeated.
+
+Two independent read-only reviews checked source and results. All 864
+shared inputs matched across the 882 UI and 1,015 service inputs.
+The guarded readers admitted the UI and disabled Engine and Broker
+fixtures. Two older UI exports and six altered maps failed, with eight
+healthy restorations. Observe remained separate. No installed-service,
+native activation, package assembly, signing or release credit. The next
+W11-W10 inputs are the 51/50 MakePRI pair with original Detailed XML
+and receipt, plus the fixed disabled-role manifest.
+
+### C81 Windows input readiness — 15 December 2026
+
+At the [Engine checkpoint](engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026),
+compare C80 to the actual PRI input stager, SDK pins and disabled-role
+authoring under MD-P4, CHECK-18/20/23/26/27. Independent reviewer
+c81_pri checks the exact sources and available recipe read-only. Use
+maintain-windows-metadata, security-build-deployment, dependency-updates,
+manage-windows-sandbox, qa-package-artifacts, qa-data-flow-analysis,
+qa-environment-preflight and qa-subagent-dispatch. Require agreement of
+all bound inputs and a discriminating refusal before staging. No guest
+or host effects. Preserve the native output, descendant and watchdog
+holds. Do not use the old PRI without its original paired evidence.
+
+**C81 WSL authoring entry at 08:13 UTC.** Independent preflight found
+a complete 53-member recipe, the original SDK and fixed guest script
+beside the new C80 handoff. Check the pinned script and matching metadata
+with the actual stager and controller input reader. Expect 55 leaves,
+1,665,476 bytes and fingerprint 676872c0 from independent counts.
+A changed private script with its original hash must leave no output.
+A fresh authorized run on the original bytes must succeed. Compare the
+51 assets, both guarded service names and six MakeAppx inputs. Use the
+actual combined manifest constructor and the independent archive
+manifest reader. Change each disabled start declaration separately and
+restore it. Retain manifest and handoff hashes privately. Never dispatch
+the Windows controller or supply a simulated PRI.
+
+For this execution use the C80 clean checkout and C81 private directory
+with the same skill pins. Add qa-test-orchestrator, qa-test-planning,
+qa-regression-selection, qa-contract-tests, qa-integration-tests,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-security-boundaries, qa-fault-recovery, qa-performance-resources,
+qa-static-checks, qa-context-checkpoint and qa-final-qualification.
+P6 supported Windows, installed, identity, signing, E2E and native output
+proofs stay open. No product, version or privilege contract change.
+Allow 100 command seconds total through 08:24 UTC including one setup
+correction before output and one readback correction on retained bytes.
+Single offline unit, one CPU, 1536 MiB, 16 tasks, minimum 5 GiB free.
+
+**C81 authoring observation, 08:13:56–58 UTC.** Fresh c81_pri
+read-only review finished in 8 of 40 command seconds and released
+its scope. The independent prediction matched. On 74994719 the
+coordinator ran `bash qa/pri.sh stage` under the C81 private root.
+See qa/stage.{args,pins,log,exit,unit} and pri/inputs.stdout. The actual
+prepare_artwork_pri.py refused the equal-length changed guest script
+against pin 15ae5785, exit 1, hash or size mismatch, empty stdout and
+no output directory. The original script, C80 handoff f49bbc65, recipe
+and SDK passed, exit 0, 53 members, input set b3d70837. All 51 original
+PNGs matched. The controller measured 55 leaves, 1,665,476 bytes,
+SHA-256 676872c081150165d446600177917c08e6392579604fc69bfd7b1d95ec34d31e.
+The six MakeAppx input pins matched the archived SDK 8bfdfb6c.
+
+The real combined manifest constructor produced 2,734 bytes, SHA-256
+60526ce6dbf4d8481033c0c3cdf405fd37b6b61664b46d50e3505662368684fc.
+The archive manifest reader accepted both disabled service entries,
+rejected a change to each start declaration individually and accepted
+the restored manifest. Charge 10/100 execution seconds with no repair.
+No outstanding jobs. This establishes source authoring and staging
+only. W11-W10 still needs an admitted Windows environment with bounded
+descendants, effective mappings, output quota and independent watchdog
+before dispatch. Then collect the complete and 50-asset omission maps,
+retire the guest and verify the original PRI, detailed XML and independent
+receipt together. Neither reviewer nor coordinator found that paired
+evidence for this candidate. No MakePRI, MakeAppx, installation, signing
+or release credit.

@@ -285,6 +285,11 @@ and compiles both version resources after restoring the inputs.
 [C75](windows11-integration.md#c75-ui-resource-selection-and-tracked-file-on-a-warm-target--15-december-2026)
 separates the UI selector, tracked file timestamp and missing-file
 cases on one Cargo target.
+[C80](windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
+matches the UI and disabled services on product `91378fce`.
+[C81](windows11-integration.md#c81-windows-input-readiness--15-december-2026)
+checks the disabled-role manifest and stages the MakePRI inputs.
+The original Windows resource maps and receipt remain outstanding.
 The [C65 grouped checks](s1.2-regression-readiness.md#c65-current-conditioned-core-line-and-mutation-inventories--15-december-2026)
 passed the five conditioned Core line gates and enumerated the full
 inventories. Both repository mutation campaigns remain closed.
@@ -327,6 +332,9 @@ independent review before any change to the verifier.
 carries three conditional measurements through an offline Core
 check. Two share one association. The other must start a fresh
 history despite the shared configuration.
+The [C81 Windows timing writer](engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
+uses the original joint processing observation for the six-row export
+and each job in the paired observer.
 The production clock, withdrawal and sample prerequisites remain open.
 The [standalone event builder](windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 tracks input and output cleanup failures and the actual process exit
