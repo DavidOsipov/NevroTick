@@ -527,6 +527,126 @@ impl<'a> MeasuredReceipt<'a> {
     }
 }
 
+/// Conditional measurements for one controlled history leg. Only the original
+/// receipt can supply the exchange and its numeric projections together.
+/// A copy is historical and cannot extend custody or authorize a publication.
+#[cfg(test)]
+#[derive(Clone)]
+pub(super) struct SeriesMeasurement {
+    /// Identity of the worker allocation used for the calculation.
+    exchange: std::sync::Weak<ManagedProtectedHistory>,
+    /// Original request ordinal within this protected association.
+    serial: usize,
+    /// Leading pre-send reading in nanoseconds since the invocation origin.
+    send_ns: u64,
+    /// Leading receive-return reading in the same chart.
+    read_ns: u64,
+    /// Trailing receive-return reading used for acquisition age.
+    received_ns: u64,
+    /// Checked midpoint of the leading edges, retaining the half nanosecond.
+    reference: ExperimentalReferenceNs,
+    /// Signed phase numerator before conversion to seconds.
+    phase: i128,
+    /// Peer distance for weighting, in seconds.
+    distance: f64,
+    /// Root distance including the peer's advertised contributions, in seconds.
+    root_distance: f64,
+}
+
+#[cfg(test)]
+impl SeriesMeasurement {
+    /// Project one checked quality result in its original worker chart.
+    /// Retain the exchange as the chart witness without keeping the worker alive.
+    /// # Errors
+    /// Refuse a foreign chart, reversed capture or unrepresentable relative time
+    /// before returning any part of the row. No new observation or authority.
+    pub(super) fn from_quality(
+        value: &crate::ConditionalQuality<'_, ManagedProtectedReceipt>,
+    ) -> Result<Self, Failure> {
+        let receipt: &ManagedProtectedReceipt = value.original_receipt();
+        let history: &super::datagram::ProtectedHistory = receipt.history.history();
+        if !Arc::ptr_eq(&receipt.run_context, history.run_context()) {
+            return Err(Failure::Control);
+        }
+        let reference: ExperimentalReferenceNs =
+            receipt.nominal_reference().map_err(|_| Failure::Control)?;
+        let [send, _, read]: [SoftwareClock; 3] = receipt.application_clock_captures();
+        let received: Instant = receipt.received_at();
+        // The midpoint owner checked both leading edges against this origin.
+        // Reject even a small trailing reversal before Windows duration arithmetic.
+        if received < read.monotonic() {
+            return Err(Failure::Control);
+        }
+        let coordinate = |reading: Instant| -> Result<u64, Failure> {
+            let elapsed: Duration = reading
+                .checked_duration_since(receipt.run_context.origin)
+                .ok_or(Failure::Control)?;
+            u64::try_from(elapsed.as_nanos()).map_err(|_| Failure::Control)
+        };
+        Ok(Self {
+            exchange: Arc::downgrade(&receipt.history),
+            serial: history.receipt().serial(),
+            send_ns: coordinate(send.monotonic())?,
+            read_ns: coordinate(read.monotonic())?,
+            received_ns: coordinate(received)?,
+            reference,
+            phase: value.nominal_phase().numerator(),
+            distance: value.peer_distance_seconds(),
+            root_distance: value.root_distance_seconds(),
+        })
+    }
+
+    /// Read the original ordinal without conferring exchange identity.
+    pub(super) const fn serial(&self) -> usize {
+        self.serial
+    }
+
+    /// Read the leading pre-send coordinate in invocation nanoseconds.
+    pub(super) const fn send_ns(&self) -> u64 {
+        self.send_ns
+    }
+
+    /// Read the leading receive coordinate in invocation nanoseconds.
+    pub(super) const fn read_ns(&self) -> u64 {
+        self.read_ns
+    }
+
+    /// Read the trailing receive coordinate in invocation nanoseconds.
+    pub(super) const fn received_ns(&self) -> u64 {
+        self.received_ns
+    }
+
+    /// Return the exact historical midpoint in this same chart.
+    pub(super) const fn reference(&self) -> ExperimentalReferenceNs {
+        self.reference
+    }
+
+    /// Require allocation identity even for equal packet fields on one association.
+    pub(super) fn belongs_to(&self, original: &Arc<ManagedProtectedHistory>) -> bool {
+        self.exchange.ptr_eq(&Arc::downgrade(original))
+    }
+
+    /// Borrow the exact allocation witness without retaining a worker.
+    pub(super) const fn exchange(&self) -> &std::sync::Weak<ManagedProtectedHistory> {
+        &self.exchange
+    }
+
+    /// Read the signed nominal phase numerator unchanged.
+    pub(super) const fn phase(&self) -> i128 {
+        self.phase
+    }
+
+    /// Read the original peer distance in seconds.
+    pub(super) const fn distance(&self) -> f64 {
+        self.distance
+    }
+
+    /// Read the original root distance in seconds.
+    pub(super) const fn root_distance(&self) -> f64 {
+        self.root_distance
+    }
+}
+
 /// Borrow the private joint handoff without creating a two-operation report.
 /// Only conditional calculations leave this observer, never current authority.
 #[cfg(test)]

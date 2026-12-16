@@ -1466,7 +1466,6 @@ enum AcceptBoundary {
 }
 
 /// Independent `TIME_CHANGE` effects before the connection returns to its host.
-#[cfg(not(windows))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct NoticeEffects {
     /// Whether the original read still had authority just before delivery.
@@ -1482,7 +1481,6 @@ struct NoticeEffects {
 }
 
 /// Expected first control delivery on the original open and withdrawn mailboxes.
-#[cfg(not(windows))]
 fn notice_outcomes() -> (NoticeEffects, NoticeEffects) {
     let live: NoticeEffects = NoticeEffects {
         original: true,
@@ -1619,7 +1617,6 @@ fn observe_accept_boundary(
 }
 
 /// Send one control through the original callback without waiting for outer cleanup.
-#[cfg(not(windows))]
 fn observe_notice(
     changes: &BrokerClockChanges,
     stop: &StopNotification,
@@ -3814,7 +3811,8 @@ impl ReplyHistory {
 fn broker_reply_keeps_the_original_cutoff_and_drains_exactly_one_write() -> Result<(), FixtureError>
 {
     static CHANGES: [BrokerClockChanges; 16] = [const { BrokerClockChanges::new() }; 16];
-    static ENDS: [BrokerClockChanges; 5] = [const { BrokerClockChanges::new() }; 5];
+    static ENDS: [[BrokerClockChanges; 7]; 2] =
+        [const { [const { BrokerClockChanges::new() }; 7] }; 2];
     let histories: [ReplyHistory; 16] = [
         ReplyHistory::ExpiredBeforeSubmit,
         ReplyHistory::MailboxClosedBeforeSubmit,
@@ -3836,18 +3834,31 @@ fn broker_reply_keeps_the_original_cutoff_and_drains_exactly_one_write() -> Resu
     for (history, changes) in histories.into_iter().zip(CHANGES.iter()) {
         check_reply_history(history, changes)?;
     }
-    for (end, changes) in [
-        ReplyEnd::ReadOnly,
-        ReplyEnd::SubmitError,
-        ReplyEnd::InlineError,
-        ReplyEnd::QueuedError,
-        ReplyEnd::LateWrite,
-    ]
-    .into_iter()
-    .zip(ENDS.iter())
-    {
-        check_reply_end(end, changes)?;
+    let (live, closed): (NoticeEffects, NoticeEffects) = notice_outcomes();
+    let mut actual: Vec<ReplyReturn> = Vec::new();
+    let mut expected: Vec<ReplyReturn> = Vec::new();
+    for (deliver_notice, mailboxes) in [false, true].into_iter().zip(&ENDS) {
+        for ((end, open), changes) in [
+            (ReplyEnd::ReadOnly, true),
+            (ReplyEnd::SubmitError, false),
+            (ReplyEnd::InlineError, false),
+            (ReplyEnd::InvalidCount, false),
+            (ReplyEnd::CancelError, false),
+            (ReplyEnd::QueuedError, true),
+            (ReplyEnd::LateWrite, true),
+        ]
+        .into_iter()
+        .zip(mailboxes)
+        {
+            actual.push(check_reply_end(end, changes, deliver_notice)?);
+            expected.push(ReplyReturn {
+                end,
+                reader: Some(open),
+                notice: deliver_notice.then_some(if open { live } else { closed }),
+            });
+        }
     }
+    assert_eq!(actual, expected);
     Ok(())
 }
 
@@ -3860,10 +3871,54 @@ enum ReplyEnd {
     SubmitError,
     /// Inline completion still owes a count, but no queued cancellation.
     InlineError,
+    /// Inline collection returned a terminal short count.
+    InvalidCount,
+    /// A changed positive revision retires a queued write and cancellation fails.
+    CancelError,
     /// The outstanding write needs cancellation and eventually has an invalid count.
     QueuedError,
     /// A complete physical write during Stop cannot confirm a reply.
     LateWrite,
+}
+
+/// Choose the physical reply, with an independent terminal count or cancellation refusal.
+fn reply_end_script<'a>(
+    end: ReplyEnd,
+    stop: &'a StopNotification,
+    peer: &'a Cell<bool>,
+    changes: &'static BrokerClockChanges,
+    refused: NativeError,
+    polls: [Result<Poll<FirstReplyCompletion>, NativeError>; 3],
+) -> ReplyScript<'a> {
+    let mut script: ReplyScript<'a> = ReplyHistory::LiveQueued.script(stop, peer, changes);
+    match end {
+        ReplyEnd::ReadOnly => script.start = Ok(FirstReplyStart::Unarmed),
+        ReplyEnd::SubmitError => script.start = Err(refused),
+        ReplyEnd::InlineError => {
+            script.start = Ok(FirstReplyStart::Immediate);
+            script.polls = polls.into_iter();
+        }
+        ReplyEnd::InvalidCount => {
+            return ReplyHistory::InvalidInlineCount.script(stop, peer, changes);
+        }
+        ReplyEnd::CancelError => {
+            script = ReplyHistory::RevisionChangedAfterQueue.script(stop, peer, changes);
+            script.cancel = Err(REPLY_CANCEL_REFUSED);
+        }
+        ReplyEnd::QueuedError | ReplyEnd::LateWrite => script.polls = polls.into_iter(),
+    }
+    script
+}
+
+/// Last worker observation before the host can independently withdraw the reader.
+#[derive(Debug, Eq, PartialEq)]
+struct ReplyReturn {
+    /// Which scripted physical outcome reached the worker.
+    end: ReplyEnd,
+    /// Openness of the original installed reader before any new notice.
+    reader: Option<bool>,
+    /// A second observation can test actual delivery and both wake requests.
+    notice: Option<NoticeEffects>,
 }
 
 /// Exercise submission and ambiguous collection through the original Running owner.
@@ -3874,7 +3929,8 @@ enum ReplyEnd {
 fn check_reply_end(
     end: ReplyEnd,
     changes: &'static BrokerClockChanges,
-) -> Result<(), FixtureError> {
+    deliver_notice: bool,
+) -> Result<ReplyReturn, FixtureError> {
     let observations: Rc<RefCell<Observations>> = Rc::default();
     let trace: RefCell<EndpointTrace> = RefCell::default();
     let peer: Cell<bool> = Cell::new(true);
@@ -3888,27 +3944,17 @@ fn check_reply_end(
         failure: None,
     };
     let refused: NativeError = NativeError::new(NativeOperation::BrokerEndpointReplySubmit, 5);
-    let terminal: FirstReplyCompletion = if end == ReplyEnd::LateWrite {
-        FirstReplyCompletion::Written
-    } else {
-        FirstReplyCompletion::Invalid(REPLY_INVALID_COUNT)
-    };
     let polls: [Result<Poll<FirstReplyCompletion>, NativeError>; 3] = [
         Err(REPLY_OBSERVATION_REFUSED),
         Ok(Poll::Pending),
-        Ok(Poll::Ready(terminal)),
+        Ok(Poll::Ready(if end == ReplyEnd::LateWrite {
+            FirstReplyCompletion::Written
+        } else {
+            FirstReplyCompletion::Invalid(REPLY_INVALID_COUNT)
+        })),
     ];
     let endpoint: ArmedEndpoint<'_> = ArmedEndpoint {
-        reply: Some(ReplyScript {
-            start: match end {
-                ReplyEnd::ReadOnly => Ok(FirstReplyStart::Unarmed),
-                ReplyEnd::SubmitError => Err(refused),
-                ReplyEnd::InlineError => Ok(FirstReplyStart::Immediate),
-                ReplyEnd::QueuedError | ReplyEnd::LateWrite => Ok(FirstReplyStart::Queued),
-            },
-            polls: polls.into_iter(),
-            ..ReplyHistory::LiveQueued.script(&stop, &peer, changes)
-        }),
+        reply: Some(reply_end_script(end, &stop, &peer, changes, refused, polls)),
         ..ArmedEndpoint::new(
             &observations,
             &trace,
@@ -3932,8 +3978,21 @@ fn check_reply_end(
     let accept: InvocationPoll = invocation.poll(&mut clock, &stop);
     let read: InvocationPoll = invocation.poll(&mut clock, &stop);
     let queued: bool = matches!(end, ReplyEnd::QueuedError | ReplyEnd::LateWrite);
+    let mut observed: ReplyReturn = ReplyReturn {
+        end,
+        reader: None,
+        notice: None,
+    };
     let (submitted, written, reader_at_poll): (ConnectionWait, bool, Option<bool>) =
-        observe_reply_start(&mut invocation, &mut clock, &stop, deadline, cutoff, queued);
+        observe_reply_start(
+            &mut invocation,
+            &mut clock,
+            &stop,
+            deadline,
+            &mut observed,
+            changes,
+            deliver_notice,
+        )?;
     let fenced: bool = invocation.admission_closed();
     let withdrawn: bool = changes.revision().is_none();
     let receipt: HostReceipt = finish_reply_end(&mut invocation, &mut clock, &stop, end)?;
@@ -3954,6 +4013,15 @@ fn check_reply_end(
     assert!(!written);
     #[cfg(windows)]
     assert!(!invocation.native_status.reply_written);
+    check_reply_result(end, &receipt, refused);
+    check_reply_end_trace(end, &trace.borrow(), &polls);
+    Ok(observed)
+}
+
+/// Check primary and secondary causes only after collecting the original receipt.
+/// # Panics
+/// Fails if disposal of the slot replaces the first failure.
+fn check_reply_result(end: ReplyEnd, receipt: &HostReceipt, refused: NativeError) {
     let primary: FixtureError =
         FixtureError::Worker(WorkerError::EndpointReply(REPLY_OBSERVATION_REFUSED));
     match end {
@@ -3962,35 +4030,59 @@ fn check_reply_end(
             receipt.result(),
             &Err(FixtureError::Worker(WorkerError::EndpointReply(refused)))
         ),
+        ReplyEnd::InvalidCount => assert_eq!(
+            receipt.result(),
+            &Err(FixtureError::Worker(WorkerError::EndpointReply(
+                REPLY_INVALID_COUNT
+            )))
+        ),
+        ReplyEnd::CancelError => assert_eq!(
+            receipt.result(),
+            &Err(FixtureError::Worker(WorkerError::EndpointReplyCleanup(
+                REPLY_CANCEL_REFUSED
+            )))
+        ),
         ReplyEnd::LateWrite => assert_eq!(receipt.result(), &Err(primary)),
         ReplyEnd::InlineError | ReplyEnd::QueuedError => assert!(matches!(receipt.result(),
             Err(FixtureError::Cleanup(facts)) if facts.primary() == &primary
                 && facts.completion() == Some(WorkerError::EndpointReplyCleanup(REPLY_INVALID_COUNT)))),
     }
-    check_reply_end_trace(end, &trace.borrow(), &polls);
-    Ok(())
 }
 
 /// Observe publication at submission and at collection, before the host releases
-/// the connection. Only a scripted queued start should require another poll.
+/// the connection. Only a still-live queued start requires another Running poll.
+/// # Errors
+/// Propagates an absent original fixture revision before submission.
 fn observe_reply_start<'a, A: FnOnce() -> Result<ArmedEndpoint<'a>, NativeError>>(
     invocation: &mut ServiceInvocation<Reporter, BrokerEndpointWorker<A, ArmedEndpoint<'a>>>,
     clock: &mut TestClock,
     stop: &StopNotification,
     deadline: Instant,
-    cutoff: Instant,
-    queued: bool,
-) -> (ConnectionWait, bool, Option<bool>) {
+    observed: &mut ReplyReturn,
+    changes: &'static BrokerClockChanges,
+    deliver_notice: bool,
+) -> Result<(ConnectionWait, bool, Option<bool>), FixtureError> {
+    let cutoff: Instant = invocation
+        .connection_cutoff
+        .ok_or(FixtureError::OutcomeUnavailable)?;
+    let original: ClockRevision<'static> =
+        changes.revision().ok_or(FixtureError::OutcomeUnavailable)?;
+    let positive: Option<ReplyRevision> =
+        (observed.end == ReplyEnd::CancelError).then(|| original.for_status_reply());
     let mut reader_at_poll: Option<bool> = None;
     let mut written: bool = false;
     let submitted: ConnectionWait =
         invocation.drive_running_connection(clock, stop, deadline, |worker, _, connection| {
             let result: Result<ConnectionWait, WorkerFailure> =
-                worker.begin_reply(connection, SCRIPTED_REPLY, cutoff, None);
+                worker.begin_reply(connection, SCRIPTED_REPLY, cutoff, positive);
+            observed.reader = connection
+                .status_source
+                .map(NativeBrokerReader::status_source_open);
+            observed.notice = deliver_notice.then(|| observe_notice(changes, stop, &original));
             written = connection.reply_written;
             result
         });
-    if queued {
+    if matches!(observed.end, ReplyEnd::QueuedError | ReplyEnd::LateWrite) {
         let _wait: ConnectionWait = invocation.drive_running_connection(
             clock,
             stop,
@@ -4007,7 +4099,7 @@ fn observe_reply_start<'a, A: FnOnce() -> Result<ArmedEndpoint<'a>, NativeError>
             },
         );
     }
-    (submitted, written, reader_at_poll)
+    Ok((submitted, written, reader_at_poll))
 }
 
 /// A failed observation must still drain the original slot before receipt handoff.
@@ -4042,7 +4134,7 @@ fn finish_reply_end(
     assert!(charged);
     let submitted: bool = matches!(
         end,
-        ReplyEnd::InlineError | ReplyEnd::QueuedError | ReplyEnd::LateWrite
+        ReplyEnd::InlineError | ReplyEnd::CancelError | ReplyEnd::QueuedError | ReplyEnd::LateWrite
     );
     assert_eq!(
         pending,
@@ -4072,6 +4164,27 @@ fn check_reply_end_trace(
     if matches!(end, ReplyEnd::ReadOnly | ReplyEnd::SubmitError) {
         let empty: [Result<Poll<FirstReplyCompletion>, NativeError>; 0] = [];
         assert_eq!(trace.reply_results, empty);
+    } else if end == ReplyEnd::InvalidCount {
+        calls.push(EndpointCall::PollReply(Some(4)));
+        assert_eq!(
+            trace.reply_results,
+            [Ok(Poll::Ready(FirstReplyCompletion::Invalid(
+                REPLY_INVALID_COUNT
+            )))]
+        );
+    } else if end == ReplyEnd::CancelError {
+        calls.extend([
+            EndpointCall::CancelReply(Some(4)),
+            EndpointCall::PollReply(Some(3)),
+            EndpointCall::PollReply(Some(3)),
+        ]);
+        assert_eq!(
+            trace.reply_results,
+            [
+                Ok(Poll::Pending),
+                Ok(Poll::Ready(FirstReplyCompletion::Written))
+            ]
+        );
     } else {
         calls.push(EndpointCall::PollReply(Some(4)));
         if end != ReplyEnd::InlineError {
@@ -4225,6 +4338,17 @@ fn check_reply_trace(
         trace.calls
     );
     check_peer_reply_observations(history, trace);
+    if matches!(
+        history,
+        ReplyHistory::LiveInline
+            | ReplyHistory::ExpiredBeforeSubmit
+            | ReplyHistory::PeerWithdrawnBeforeSubmit
+    ) {
+        assert_eq!(
+            revision_before_stop.map(|revision: &ClockRevision<'_>| revision.number().get()),
+            Some(1)
+        );
+    }
     if matches!(
         history,
         ReplyHistory::RevisionChangedDuringWriteCompletion

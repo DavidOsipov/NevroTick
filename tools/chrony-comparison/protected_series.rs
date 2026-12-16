@@ -13,20 +13,23 @@ use std::{
 };
 
 use super::{ConditionalQuality, Failure, ReceiptTiming, numerics_tests};
+use crate::nts_ke_experiment::managed_preview::SeriesMeasurement;
 use crate::{ExperimentalReferenceNs, ManagedProtectedReceipt};
 
 /// No transferable receipt, authority, address or absolute wall field.
 pub(super) struct Row {
-    /// Relative identity, original chart coordinates and measured ages in ns.
-    ticks: [u64; 14],
+    /// Association comparison only. The published row supplies the serial.
+    same_association: bool,
+    /// Acceptance, commit and processing observations and measured ages in ns.
+    ticks: [u64; 8],
     /// The same invocation origin used for the publication footer.
     origin: Instant,
     /// Signed local difference before any floating-point conversion.
     wall_ns: i64,
     /// Clock intervals, precision, adjusted delay and dispersion.
     peer: [f64; 5],
-    /// The independent root terms, after advertised contributions.
-    root: [f64; 3],
+    /// Root delay and dispersion. Both distances come from publication.
+    root: [f64; 2],
 }
 
 /// Narrow only a duration representable in this private trace.
@@ -58,19 +61,6 @@ pub(super) fn capture(
             .iter()
             .all(|prior: &ManagedProtectedReceipt| !receipt.same_exchange(prior))
     );
-    let serial: usize = receipt
-        .original_worker_history()
-        .history()
-        .receipt()
-        .serial();
-    let reference: ExperimentalReferenceNs =
-        receipt.nominal_reference().map_err(|_| Failure::Control)?;
-    let midpoint: u64 = reference
-        .whole_nanoseconds()
-        .checked_mul(2)
-        .and_then(|whole: u64| whole.checked_add(u64::from(reference.has_half_nanosecond())))
-        .ok_or(Failure::Control)?;
-    assert_eq!(u128::from(midpoint), timing.reference_half_ns);
     let tick = |at: Instant| -> Result<u64, Failure> {
         nanos(
             at.checked_duration_since(timing.run_context.origin)
@@ -86,13 +76,7 @@ pub(super) fn capture(
     );
     let own: Duration = value.age_at_join().ok_or(Failure::Deadline)?;
     assert_eq!(receipt.received_at().checked_add(own), Some(individual));
-    let ticks: [u64; 14] = [
-        u64::try_from(serial).map_err(|_| Failure::Control)?,
-        u64::from(receipt.same_ke_association(&receipts[0])),
-        tick(timing.captures[0].0)?,
-        tick(timing.captures[2].0)?,
-        midpoint,
-        tick(receipt.received_at())?,
+    let ticks: [u64; 8] = [
         tick(timing.accepted_at)?,
         tick(timing.committed_at)?,
         tick(individual)?,
@@ -107,6 +91,7 @@ pub(super) fn capture(
     let wall_ns: i64 = i64::try_from(finish.checked_sub(start).ok_or(Failure::Control)?)
         .map_err(|_| Failure::Control)?;
     Ok(Row {
+        same_association: receipt.same_ke_association(&receipts[0]),
         ticks,
         origin: timing.run_context.origin,
         wall_ns,
@@ -117,31 +102,28 @@ pub(super) fn capture(
             value.adjusted_delay_seconds(),
             value.peer_dispersion_seconds(),
         ],
-        root: [
-            value.root_delay_seconds(),
-            value.root_dispersion_seconds(),
-            value.root_distance_seconds(),
-        ],
+        root: [value.root_delay_seconds(), value.root_dispersion_seconds()],
     })
 }
 
 /// Write one 3 × 208-byte series and its six-word publication footer.
-/// The phase and distance come from the actual published payload. No
-/// preliminary copies of either quantity exist in the export observer.
+/// Take the serial, acquisition coordinates, exact reference, phase and
+/// both distances solely from publication. Narrow the exact reference to
+/// the private record's half-nanosecond field only here, outside all gates.
 /// # Errors
 /// Preserve invalid coordinates, creation, write or flush failures. Only
 /// a successful test and independently admitted bytes permit consumption.
 /// # Panics
 /// Reject a row from another invocation chart.
 pub(super) fn export(
-    rows: [(Row, i128, f64); 3],
+    rows: [(SeriesMeasurement, Row); 3],
     at: Instant,
     remaining: [Duration; 3],
     deadline: Instant,
     mapping_end: Instant,
     acceptance: bool,
 ) -> Result<(), Failure> {
-    let origin: Instant = rows[0].0.origin;
+    let origin: Instant = rows[0].1.origin;
     let coordinate = |reading: Instant| -> Result<u64, Failure> {
         nanos(
             reading
@@ -170,17 +152,37 @@ pub(super) fn export(
         "/work/receive.observations"
     };
     let mut out: File = File::create_new(path).map_err(|_| Failure::Control)?;
-    for (row, phase, distance) in rows {
+    for (published, row) in rows {
         assert!(row.origin == origin, "changed chart");
-        for tick in row.ticks {
+        let reference: ExperimentalReferenceNs = published.reference();
+        let midpoint: u64 = reference
+            .whole_nanoseconds()
+            .checked_mul(2)
+            .and_then(|whole: u64| whole.checked_add(u64::from(reference.has_half_nanosecond())))
+            .ok_or(Failure::Control)?;
+        let placement: [u64; 6] = [
+            u64::try_from(published.serial()).map_err(|_| Failure::Control)?,
+            u64::from(row.same_association),
+            published.send_ns(),
+            published.read_ns(),
+            midpoint,
+            published.received_ns(),
+        ];
+        for tick in placement.into_iter().chain(row.ticks) {
             out.write_all(&tick.to_le_bytes())
                 .map_err(|_| Failure::Control)?;
         }
-        out.write_all(&phase.to_le_bytes())
+        out.write_all(&published.phase().to_le_bytes())
             .map_err(|_| Failure::Control)?;
         out.write_all(&row.wall_ns.to_le_bytes())
             .map_err(|_| Failure::Control)?;
-        for term in row.peer.into_iter().chain([distance]).chain(row.root) {
+        for term in row
+            .peer
+            .into_iter()
+            .chain([published.distance()])
+            .chain(row.root)
+            .chain([published.root_distance()])
+        {
             out.write_all(&term.to_le_bytes())
                 .map_err(|_| Failure::Control)?;
         }

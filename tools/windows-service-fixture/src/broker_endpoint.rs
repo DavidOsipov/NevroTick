@@ -645,7 +645,8 @@ where
 
     /// Preserve the common physical completion state after scripted or native admission.
     /// # Errors
-    /// A failed submission retains its native cause and fences this connection.
+    /// Withdraw the service reader before returning an operation or cleanup failure.
+    /// The worker retains any outstanding write until physical retirement.
     #[cfg(test)]
     fn finish_reply_start<C: Clock>(
         endpoint: &mut E,
@@ -655,7 +656,7 @@ where
         reply: ReplyContext,
     ) -> Result<ConnectionWait, WorkerFailure> {
         let cutoff: Instant = reply.cutoff;
-        match start {
+        let result: Result<ConnectionWait, WorkerFailure> = match start {
             Ok(FirstReplyStart::Refused) => Ok(ConnectionWait::Service),
             Ok(FirstReplyStart::Unarmed) => {
                 let _edge: ConnectionEdge = connection.reply_edge(cutoff);
@@ -677,7 +678,12 @@ where
                 *state = Running::Retired;
                 Err(WorkerFailure::Operation(WorkerError::EndpointReply(*error)))
             }
+        };
+        // First submission bypasses the later Running poll and its withdrawal.
+        if result.is_err() {
+            connection.withdraw_reader();
         }
+        result
     }
 
     /// Collect the actual write count and confirm it only while the original context is live.

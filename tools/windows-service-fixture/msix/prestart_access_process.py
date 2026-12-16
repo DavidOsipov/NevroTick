@@ -8,15 +8,15 @@ from pathlib import Path
 import re
 from secrets import token_hex
 import stat
-from subprocess import PIPE, Popen
+from subprocess import PIPE, Popen, TimeoutExpired
 import time
 from typing import BinaryIO
 
 from check_package import Refused, read_regular
 from prestart_deployment_owner import RenderedAccessOwner
 from prestart_deployment_session import (
-    MAX_FRAME, AccessStatusOverflow, PrivateAccessDiagnostic, _combined_failure, _decode_private_access_diagnostic,
-    _read, _remaining, _require_deadlines,
+    MAX_FRAME, AccessStatusOverflow, AccessStatusRefused, PrivateAccessDiagnostic, _combined_failure,
+    _decode_private_access_diagnostic, _read, _remaining, _require_deadlines,
 )
 from prestart_receipts import DeploymentRun, Member, PrestartProbe, ReceiptRefused, SHA256, require, require_deployment_run
 
@@ -136,17 +136,49 @@ class _AccessProcess:
     _retirement_deadline: float
     _buffer: bytearray = field(default_factory=bytearray, init=False, repr=False)
     _status_eof: bool = field(default=False, init=False)
-    _status_refusal: AccessStatusOverflow | None = field(default=None, init=False)
+    _transport_refusal: BaseException | None = field(default=None, init=False, repr=False)
+    _close_attempts: list[BinaryIO] = field(default_factory=list, init=False, repr=False)
     _settlement: _Settlement | None = field(default=None, init=False)
     _discarded_wire_bytes: int = field(default=0, init=False)
 
     def _wait_relay(self, deadline: float) -> None:
         """Collect the original host process under the remaining allowance."""
-        status: int = self._process.wait(timeout=_remaining(deadline))
-        _remaining(deadline)
-        require(status == 0, "native access parent refused settlement")
+        budget: float = _remaining(deadline)
+        try:
+            status: int = self._process.wait(timeout=budget)
+        except TimeoutExpired:
+            # Keep the exception type without carrying private launch arguments.
+            pass
+        else:
+            _remaining(deadline)
+            require(status == 0, "native access parent refused settlement")
+            return
+        raise TimeoutExpired("pre-start access relay", budget)
 
-    def _retire_refused_relay(self, deadline: float, refusal: ReceiptRefused | None) -> None:
+    def _read_chunk(self, pipe: BinaryIO, length: int, deadline: float) -> bytes:
+        """Resume a timed read only. Refuse lost bytes without exposing private operands."""
+        try:
+            return _read(pipe.fileno(), length, deadline)
+        except TimeoutError:
+            raise
+        except (OSError, ValueError):
+            channel: str = "status" if pipe is self._status else "output"
+        raise AccessStatusRefused(f"native access {channel} read failed")
+
+    def _close_reader(self, pipe: BinaryIO) -> None:
+        """Attempt release once per original reader, including on a late close failure."""
+        if pipe.closed or any(pipe is original for original in self._close_attempts):
+            return
+        self._close_attempts.append(pipe)
+        try:
+            pipe.close()
+        except (OSError, ValueError):
+            channel: str = "status" if pipe is self._status else "output"
+        else:
+            return
+        raise AccessStatusRefused(f"native access {channel} close failed")
+
+    def _retire_refused_relay(self, deadline: float, refusal: BaseException | None) -> None:
         """Keep the refusal while collecting host exit independently of native settlement."""
         failures: list[BaseException] = [] if refusal is None else [refusal]
         try:
@@ -159,36 +191,57 @@ class _AccessProcess:
             pipe: BinaryIO
             for pipe in (self.stdout, self._status):
                 try:
-                    pipe.close()
+                    self._close_reader(pipe)
                 except BaseException as error:
                     failures.append(error)
         failure: BaseException | None = _combined_failure("native access transport and relay retirement failed", failures)
         if failure is not None:
             raise failure from None
 
+    def _consume_transport(self, deadline: float) -> None:
+        """Drain at most one remaining frame and status plus one sentinel byte each."""
+        limit: int = MAX_FRAME + 4
+        while not self.stdout.closed:
+            # Only retirement may consume a remaining frame. Preserve the
+            # independent status channel while the relay could still write.
+            chunk: bytes = self._read_chunk(self.stdout, min(4096, limit + 1 - self._discarded_wire_bytes), deadline)
+            if not chunk:
+                self._close_reader(self.stdout)
+                break
+            self._discarded_wire_bytes += len(chunk)
+            require(self._discarded_wire_bytes <= limit, "excess native access output during retirement")
+        while not self._status_eof:
+            chunk = self._read_chunk(self._status, _MAX_STATUS + 1 - len(self._buffer), deadline)
+            if not chunk:
+                self._close_reader(self._status)
+                self._status_eof = True
+                break
+            self._buffer.extend(chunk)
+            if len(self._buffer) > _MAX_STATUS:
+                raise AccessStatusOverflow("oversized native access settlement")
+
     def _wait_settlement(self, deadline: float, *, retiring: bool) -> _Settlement:
         """Bound the status read and account for the original relay separately from its witness."""
-        require(self.stdin.closed and self.stdout.closed, "native access pipes still owned by supervisor")
+        require(self.stdin.closed and (retiring or self.stdout.closed), "native access pipes still owned by supervisor")
         _require_deadlines(deadline, self._retirement_deadline)
         _remaining(deadline)
         if self._settlement is not None:
             return self._settlement
-        reported_status: bool = self._status_refusal is not None
-        while not self._status_eof and self._status_refusal is None:
-            chunk: bytes = _read(self._status.fileno(), _MAX_STATUS + 1 - len(self._buffer), deadline)
-            if not chunk:
-                self._status_eof = True
-                self._status.close()
-                break
-            self._buffer.extend(chunk)
-            if len(self._buffer) > _MAX_STATUS:
-                self._status_refusal = AccessStatusOverflow("oversized native access settlement")
-        if self._status_refusal is not None:
+        if self._transport_refusal is not None:
             if retiring:
-                self._retire_refused_relay(deadline, refusal=None if reported_status else self._status_refusal)
-            # During capture, let the supervisor signal the other owners
-            # before waiting again. The invalid witness always refuses.
-            raise self._status_refusal
+                self._retire_refused_relay(deadline, None)
+            raise self._transport_refusal
+        try:
+            self._consume_transport(deadline)
+        except TimeoutError:
+            raise
+        except BaseException as error:
+            # An interrupted transport can never supply a witness on retry.
+            # During capture the supervisor must signal all owners first.
+            self._transport_refusal = error
+            if retiring:
+                self._retire_refused_relay(deadline, error)
+            raise
         self._wait_relay(deadline)
         observed: _Settlement = _decode_status(bytes(self._buffer), self._run, self._role, self._nonce, self._watchdog)
         self._check_diagnostics(observed)
@@ -215,18 +268,6 @@ class _AccessProcess:
     def wait_access_settled(self, deadline: float) -> None:
         """Confirm cleanup of the original access owner independently of its result."""
         require(self.stdin.closed, "native access input still owned by supervisor")
-        _require_deadlines(deadline, self._retirement_deadline)
-        while not self.stdout.closed:
-            # Read no more than the remainder of one admitted frame plus a
-            # sentinel byte. Closing a still-written POSIX relay could affect
-            # the independent Windows status channel.
-            limit: int = MAX_FRAME + 4
-            if self._discarded_wire_bytes > limit:
-                self._retire_refused_relay(deadline, ReceiptRefused("excess native access output during retirement"))
-            chunk: bytes = _read(self.stdout.fileno(), min(4096, limit + 1 - self._discarded_wire_bytes), deadline)
-            if not chunk:
-                self.stdout.close()
-            self._discarded_wire_bytes += len(chunk)
         status: _Settlement = self._wait_settlement(deadline, retiring=True)
         require(status.native_exit in {0, 3}, "native access retirement unconfirmed")
 

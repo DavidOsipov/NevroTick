@@ -10,6 +10,7 @@ from pathlib import Path
 from subprocess import Popen, TimeoutExpired
 from tempfile import TemporaryDirectory
 import time
+from traceback import format_exception
 from typing import BinaryIO, Callable
 import unittest
 from unittest.mock import patch
@@ -72,6 +73,14 @@ if case['fault'] == 'extra-record':
 if case['fault'] != 'missing-record':
     sys.stderr.buffer.write(line + b'\\n')
 sys.stderr.buffer.flush()
+if case['fault'] == 'hold-status':
+    import os, time
+    os.close(1)
+    end = time.monotonic() + 6
+    while not (root / 'release').exists():
+        if time.monotonic() >= end:
+            raise SystemExit(77)
+        time.sleep(0.01)
 raise SystemExit(case['parent_exit'])
 """
 
@@ -181,7 +190,7 @@ class NativeAccessProcessTests(unittest.TestCase):
             )
             self.full.deployment.assert_requests(old_window, b"SCICOAUF")
         self.assertEqual(result, PrestartObservation(
-            self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
+            self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES, (3, 1),
         ))
         self.assertEqual(tuple(row.probe for row in captures.records),
                          (PrestartProbe.IDENTITY, PrestartProbe.OBSERVATION, PrestartProbe.ACCESS, PrestartProbe.STANDARD))
@@ -346,6 +355,207 @@ class NativeAccessProcessTests(unittest.TestCase):
         with self.assertRaisesRegex(ReceiptRefused, "native access diagnostics not settled"):
             access.private_diagnostic()
 
+    def check_status_interruption(self, step: str, *, cleanup: bool = False, held: bool = False,
+                                  output: bool = False, idle_failure: bool = False) -> None:
+        """Break one original descriptor. Observe settlement before fixture cleanup."""
+        reply: bytes = (self.full.deployment.reply("refused", code="actor-close", cleanup=[])
+                        if cleanup else self.full.access)
+        access: PrestartAccessAttempt
+        ordinary: PrestartAccessAttempt
+        if output:
+            reply += b"remainder"
+        access, _, _ = self.prepare("interrupted", command="A", response=reply, native_exit=3,
+                                    parent_exit=int(cleanup), fault="hold-status" if held else "")
+        ordinary, _, _ = self.prepare("unused", probe=PrestartProbe.STANDARD, parent_exit=int(idle_failure))
+        captures: session.PrestartCaptures = session.PrestartCaptures()
+        interrupt: KeyboardInterrupt = KeyboardInterrupt()
+        budgets: list[tuple[float, float]] = []
+        waits: list[float] = []
+        reads: list[int] = []
+        closes: list[bool] = []
+        original_wait: Callable[[Popen[bytes], float | None], int] = Popen.wait
+
+        def remaining(deadline: float) -> float:
+            budget: float = _remaining(deadline)
+            budgets.append((deadline, budget))
+            return budget
+
+        def wait(process: Popen[bytes], timeout: float | None = None) -> int:
+            if process is access._process:
+                self.assertTrue(window.retired_exit.is_set())
+                other: Popen[bytes] | None = ordinary._process
+                assert other is not None and other.stdin is not None
+                self.assertTrue(other.stdin.closed)
+                self.assertEqual(budgets[-1][1], timeout)
+                waits.append(budgets[-1][0])
+            return original_wait(process, timeout)
+
+        def read(fd: int, length: int, deadline: float) -> bytes:
+            child: Popen[bytes] | None = access._process
+            stream: BinaryIO | None = None if child is None else (child.stdout if output else child.stderr)
+            if stream is None or stream.closed or fd != stream.fileno():
+                return session._read(fd, length, deadline)
+            if not reads:
+                original: Callable[[], None] = stream.close
+
+                def close() -> None:
+                    closes.append(stream.closed)
+                    original()
+                    if step == "close":
+                        raise TimeoutError("private-close-marker")
+
+                faults.enter_context(patch.object(stream, "close", close))
+                length = 1
+            elif step == "interrupt":
+                raise interrupt
+            elif step == "read":
+                raise OSError("private-read-marker")
+            chunk: bytes = session._read(fd, length, deadline)
+            reads.append(len(chunk))
+            return chunk
+
+        try:
+            with fixtures.ScriptedProcess(self.full.script[:6], self.full.deployment.retired) as window:
+                deployment: fixtures.ScriptedOwnerAttempt[Run] = fixtures.ScriptedOwnerAttempt("deployment", [], window)
+                with ExitStack() as faults:
+                    faults.enter_context(patch("prestart_access_process._read", read))
+                    faults.enter_context(patch("prestart_access_process._remaining", remaining))
+                    faults.enter_context(patch.object(Popen, "wait", wait))
+                    with self.assertRaises((Exception, KeyboardInterrupt)) as caught:
+                        session.launch_prestart_session(self.run, access, ordinary, deployment, self.work, self.retire,
+                                                        captures=captures)
+                self.full.deployment.assert_requests(window, b"SCICOA")
+            process: Popen[bytes] | None = access._process
+            unused: Popen[bytes] | None = ordinary._process
+            assert process is not None and process.stderr is not None and unused is not None
+            # A held first relay consumes the shared retirement allowance.
+            # The idle owner got EOF too, but its exit cannot receive credit.
+            self.assertEqual(unused.returncode, None if held else int(idle_failure))
+            self.assertEqual(waits, [self.retire])
+            self.assertEqual(reads[0], 1)
+            if step == "close":
+                self.assertEqual(reads[-1], 0)
+            else:
+                self.assertEqual(reads, [1])
+            self.assertEqual(tuple(item.probe for item in captures.records),
+                             (PrestartProbe.IDENTITY, PrestartProbe.OBSERVATION)
+                             + (() if cleanup else (PrestartProbe.ACCESS,)))
+            failure: BaseException = caught.exception
+            expiry: BaseException
+            if held:
+                self.assertIsNone(process.returncode)
+                self.assertIsNone(os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT))
+                self.assertFalse(process.stderr.closed)
+                self.assertEqual(closes, [])
+                self.assertIsInstance(failure, ExceptionGroup)
+                assert isinstance(failure, ExceptionGroup)
+                outstanding: BaseException
+                failure, outstanding = failure.exceptions
+                self.assertIsInstance(outstanding, ExceptionGroup)
+                assert isinstance(outstanding, ExceptionGroup)
+                idle_timeout: BaseException
+                expiry, idle_timeout = outstanding.exceptions
+                self.assertIsInstance(idle_timeout, TimeoutError)
+                self.assertEqual(str(idle_timeout), "deployment pipe deadline")
+                self.assertIsInstance(expiry, TimeoutExpired)
+                assert isinstance(expiry, TimeoutExpired)
+                self.assertEqual(expiry.cmd, "pre-start access relay")
+                self.assertNotIn(str(self.root), str(expiry))
+                self.assertNotIn(str(self.root), "".join(format_exception(caught.exception)))
+            else:
+                self.assertEqual(process.returncode, int(cleanup))
+                self.assertEqual(closes, [False])
+                assert process.stdout is not None
+                self.assertTrue(process.stderr.closed and process.stdout.closed)
+            if idle_failure:
+                idle: BaseException
+                assert isinstance(failure, ExceptionGroup)
+                failure, idle = failure.exceptions
+                self.assertEqual(str(idle), "native access parent refused settlement")
+            if cleanup:
+                primary: BaseException
+                group: BaseException
+                relay: BaseException
+                self.assertIsInstance(failure, ExceptionGroup)
+                assert isinstance(failure, ExceptionGroup)
+                primary, group = failure.exceptions
+                self.assertEqual(str(primary), "native access refused actor-close")
+                self.assertIsInstance(group, ExceptionGroup)
+                assert isinstance(group, ExceptionGroup)
+                failure, relay = group.exceptions
+                self.assertEqual(str(relay), "native access parent refused settlement")
+            if step == "interrupt":
+                self.assertIs(failure, interrupt)
+            else:
+                self.assertIsInstance(failure, ReceiptRefused)
+                channel: str = "output" if output else "status"
+                self.assertEqual(str(failure), f"native access {channel} {step} failed")
+                self.assertNotIn(f"private-{step}-marker", "".join(format_exception(caught.exception)))
+            with self.assertRaisesRegex(ReceiptRefused, "not settled"):
+                access.private_diagnostic()
+            if step == "close" and not cleanup:
+                with self.assertRaisesRegex(ReceiptRefused, "status close failed"):
+                    access.wait_retired(self.retire)
+                with self.assertRaisesRegex(ReceiptRefused, "not settled"):
+                    access.private_diagnostic()
+                self.assertEqual(closes, [False])
+        finally:
+            if held:
+                (self.root / "interrupted/release").touch()
+
+    def test_interrupted_status_read_reaps_after_signalling_all_owners(self) -> None:
+        self.check_status_interruption("read")
+
+    def test_interrupted_status_close_cannot_become_a_native_witness(self) -> None:
+        self.check_status_interruption("close")
+
+    def test_interrupted_status_preserves_control_interrupt(self) -> None:
+        self.check_status_interruption("interrupt")
+
+    def test_interrupted_status_during_cleanup_keeps_both_failures(self) -> None:
+        self.check_status_interruption("read", cleanup=True)
+
+    def test_interrupted_status_retains_idle_owner_failure(self) -> None:
+        self.check_status_interruption("read", idle_failure=True)
+
+    def test_interrupted_status_owner_drain_keeps_read_and_exit_failures(self) -> None:
+        self.check_status_interruption("read", output=True, cleanup=True)
+
+    def test_interrupted_status_owner_drain_keeps_close_and_exit_failures(self) -> None:
+        self.check_status_interruption("close", output=True, cleanup=True)
+
+    def test_interrupted_status_with_live_relay_retains_custody(self) -> None:
+        self.check_status_interruption("read", held=True)
+
+    def test_interrupted_status_timed_read_can_finish_original_witness(self) -> None:
+        """A read deadline preserves the consumed prefix and the original native refusal."""
+        attempt: PrestartAccessAttempt
+        attempt, _, _ = self.prepare("timed", native_exit=3)
+        owner: session.OwnedDeploymentProcess = attempt.start(self.run, self.work, self.retire)
+        attempt.request_retirement(self.retire)
+        self.assertEqual(owner.stdout.read(1), b"")
+        owner.stdout.close()
+        prefix: list[bytes] = []
+
+        def read(fd: int, length: int, deadline: float) -> bytes:
+            self.assertEqual(deadline, self.work)
+            if prefix:
+                raise TimeoutError("read cutoff")
+            self.assertGreater(length, 1)
+            prefix.append(session._read(fd, 1, deadline))
+            return prefix[0]
+
+        with patch("prestart_access_process._read", read):
+            with self.assertRaisesRegex(TimeoutError, "read cutoff"):
+                owner.wait_retired(self.work)
+        self.assertEqual(prefix, [b"n"])
+        with self.assertRaisesRegex(ReceiptRefused, "not settled"):
+            attempt.private_diagnostic()
+        attempt.wait_retired(self.retire)
+        self.assertIsNone(attempt.private_diagnostic())
+        with self.assertRaisesRegex(ReceiptRefused, "watchdog refused operation"):
+            owner.wait_retired(self.work)
+
     def test_oversized_status_refuses_capture_and_reaps_original_relay(self) -> None:
         access: PrestartAccessAttempt
         ordinary: PrestartAccessAttempt
@@ -400,6 +610,8 @@ class NativeAccessProcessTests(unittest.TestCase):
         self.assertIsInstance(primary, ReceiptRefused)
         self.assertEqual(str(primary), "oversized native access settlement")
         self.assertIsInstance(retirement, TimeoutExpired)
+        self.assertNotIn(str(self.root), str(retirement))
+        self.assertNotIn("S-1-5-21-", "".join(format_exception(refused.exception)))
         self.assertEqual(waits, [self.retire])
         process: Popen[bytes] | None = access._process
         assert process is not None and process.stderr is not None

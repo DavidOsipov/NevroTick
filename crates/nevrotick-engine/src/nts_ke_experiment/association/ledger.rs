@@ -507,6 +507,9 @@ pub(in super::super) struct StagedProtectedControl<'control> {
     protection: ControlProtection,
     /// Outstanding submission bound to the charged read.
     correlation: ProtectedControlCorrelation<'control>,
+    /// Exact guarded observation that admitted the leading receive capture.
+    /// Retirement must obtain a fresh decision no earlier than this reading.
+    staged_at: Instant,
 }
 
 /// Exact correlation shared by restriction and NTSN admission.
@@ -1723,11 +1726,12 @@ impl<'a> AssociationOwner<'a> {
             (raw, backend),
             remote,
             read,
-            ProtectedControlLeg::Successor,
+            (ProtectedControlLeg::Successor, InstantRead::hardware()),
         )
     }
 
     /// Debit the selected operation's actual read before considering a response.
+    /// Forward its receive leg and unsampled restriction clock to the original guard.
     /// # Errors
     /// Preserve exact submission, budget, current Control and packet refusal.
     pub(in super::super) fn stage_concrete_protected_response<'control>(
@@ -1736,14 +1740,21 @@ impl<'a> AssociationOwner<'a> {
         consumed: ConsumedDatagram<'_>,
         remote: SocketAddr,
         read: &SoftwareClock,
-        leg: ProtectedControlLeg,
+        selection: (ProtectedControlLeg, InstantRead),
     ) -> Result<StagedProtectedSuccessor<'control>, Failure> {
         if !std::ptr::eq(control, self.material.control) {
             return Err(Failure::Control);
         }
         let (charged, raw, backend): (ChargedReply, &[u8], &Arc<()>) =
             self.charge_concrete_datagram(consumed)?;
-        self.stage_charged_protected_response(&charged, control, (raw, backend), remote, read, leg)
+        self.stage_charged_protected_response(
+            &charged,
+            control,
+            (raw, backend),
+            remote,
+            read,
+            selection,
+        )
     }
 
     /// Ordinary admission consumes the request; control staging preserves it for retirement.
@@ -1756,8 +1767,9 @@ impl<'a> AssociationOwner<'a> {
         packet: (&[u8], &Arc<()>),
         remote: SocketAddr,
         read: &SoftwareClock,
-        leg: ProtectedControlLeg,
+        selection: (ProtectedControlLeg, InstantRead),
     ) -> Result<StagedProtectedSuccessor<'control>, Failure> {
+        let (leg, stage_clock): (ProtectedControlLeg, InstantRead) = selection;
         let (raw, backend): (&[u8], &Arc<()>) = packet;
         let span: ReceiveSpan = ReceiveSpan::from_read(read);
         let response: StagedSuccessorResponse = (|| {
@@ -1806,21 +1818,26 @@ impl<'a> AssociationOwner<'a> {
             StagedSuccessorResponse::Control(restriction) => {
                 let (kind, protection): (ProtectedControlKind, ControlProtection) =
                     restriction.into_parts();
-                let candidate: StagedProtectedControl<'control> = StagedProtectedControl {
+                let correlation: ProtectedControlCorrelation<'control> =
+                    Self::control_correlation(charged, control, backend, span, leg);
+                let staged_at: Instant = self
+                    .check_restriction_receive(&correlation, stage_clock)
+                    .inspect_err(|_| self.retire_exhausted())?;
+                Ok(StagedProtectedSuccessor::Control(StagedProtectedControl {
                     kind,
                     protection,
-                    correlation: Self::control_correlation(charged, control, backend, span, leg),
-                };
-                self.check_protected_control_current(&candidate)
-                    .inspect_err(|_| self.retire_exhausted())?;
-                Ok(StagedProtectedSuccessor::Control(candidate))
+                    correlation,
+                    staged_at,
+                }))
             }
             StagedSuccessorResponse::NtsNak => {
                 let correlation: ProtectedControlCorrelation<'control> =
                     Self::control_correlation(charged, control, backend, span, leg);
-                self.check_control_receive(&correlation, |now: Instant| {
-                    span.check(charged.sent_at, now, control.expiry)
-                })
+                self.check_control_receive(
+                    &correlation,
+                    InstantRead::hardware(),
+                    |now: Instant| span.check(charged.sent_at, now, control.expiry),
+                )
                 .inspect_err(|_| self.retire_exhausted())?;
                 let exhausted: bool = self.ledger.frames == 0 || self.ledger.bytes == 0;
                 self.retire_exhausted();
@@ -1852,27 +1869,43 @@ impl<'a> AssociationOwner<'a> {
         }
     }
 
-    /// Inspect one staged or retired ticket without consuming it or changing policy.
+    /// Recheck one retired ticket without consuming it or changing policy.
     /// # Errors
-    /// Refuse a foreign or superseded request, late Stop, expiry or stale policy.
+    /// Preserve the live authority and leading observation refusals.
+    #[cfg(test)]
     pub(in super::super) fn check_protected_control_current(
         &self,
         candidate: &StagedProtectedControl<'_>,
     ) -> Result<(), Failure> {
-        let correlation: &ProtectedControlCorrelation<'_> = &candidate.correlation;
-        self.check_control_receive(correlation, |now: Instant| {
+        self.check_restriction_receive(&candidate.correlation, InstantRead::hardware())
+            .map(|_| ())
+    }
+
+    /// Return the instant that admitted the leading capture under current authority.
+    /// Leave trailing capture validation and any policy effect to the retired decision.
+    /// # Errors
+    /// Refuse a foreign or superseded request, late Stop, expiry or stale policy.
+    fn check_restriction_receive(
+        &self,
+        correlation: &ProtectedControlCorrelation<'_>,
+        clock: InstantRead,
+    ) -> Result<Instant, Failure> {
+        self.check_control_receive(correlation, clock, |now: Instant| {
             check_receive_times(correlation.sent_at, correlation.span.leading, now)
         })
     }
 
     /// Check the original managed sends required by the leg and the current invocation.
+    /// Return the single observation used under both owners for publication
+    /// and the selected capture check.
     /// # Errors
     /// Preserve authority, correlation and original receive-time refusals.
     fn check_control_receive(
         &self,
         candidate: &ProtectedControlCorrelation<'_>,
+        clock: InstantRead,
         check_time: impl FnOnce(Instant) -> Result<(), Failure>,
-    ) -> Result<(), Failure> {
+    ) -> Result<Instant, Failure> {
         if !std::ptr::eq(candidate.control, self.material.control) {
             return Err(Failure::Control);
         }
@@ -1886,9 +1919,10 @@ impl<'a> AssociationOwner<'a> {
             guard.receiving(Some(prior))?;
         }
         guard.receiving(Some(pending))?;
-        let now: Instant = Instant::now();
+        let now: Instant = clock.read();
         guard.control.published(now)?;
-        check_time(now)
+        check_time(now)?;
+        Ok(now)
     }
 
     /// Match the exact pending send and any required prior receipt under the original locks.
@@ -1956,12 +1990,36 @@ impl<'a> AssociationOwner<'a> {
     /// No caller can open this effect with a merely staged ticket.
     /// # Errors
     /// Preserve original authority, binding and identity refusals before any
-    /// mutation. The original receive bracket must be ordered, fully observed
-    /// by processing time, and before cutoff. Refusal preserves the charged
-    /// outstanding request and both policy records.
+    /// mutation. The ordered receive bracket must end by the guarded stage
+    /// and the decision must be at or after that stage, before original expiry.
+    /// Refusal preserves the charged outstanding request and both policy records.
     pub(in super::super) fn commit_retired_protected_control(
         &mut self,
         retired: RetiredProtectedControl<'_>,
+    ) -> Result<AppliedProtectedControl, Failure> {
+        self.commit_control_with_clock(retired, InstantRead::hardware())
+    }
+
+    /// Exercise the same retired decision using one sealed fixture observation.
+    /// # Errors
+    /// Preserve every refusal and effect of the production commit.
+    #[cfg(test)]
+    pub(in super::super) fn commit_control_for_test(
+        &mut self,
+        retired: RetiredProtectedControl<'_>,
+        clock: InstantRead,
+    ) -> Result<AppliedProtectedControl, Failure> {
+        self.commit_control_with_clock(retired, clock)
+    }
+
+    /// Sample only inside the original guarded retirement transaction.
+    /// Consume Pending only after both policy records commit.
+    /// # Errors
+    /// Preserve original binding, currentness, timing and policy refusals.
+    fn commit_control_with_clock(
+        &mut self,
+        retired: RetiredProtectedControl<'_>,
+        clock: InstantRead,
     ) -> Result<AppliedProtectedControl, Failure> {
         let candidate: StagedProtectedControl<'_> = retired.into_staged();
         let correlation: &ProtectedControlCorrelation<'_> = &candidate.correlation;
@@ -1977,14 +2035,17 @@ impl<'a> AssociationOwner<'a> {
         let mut guard: DatagramAuthorityGuard<'_> =
             DatagramAuthorityGuard::lock(correlation.control, Some(&lease))?;
         let submissions: ControlSubmissions<'_> = self.control_submissions(correlation)?;
-        let now: Instant = Instant::now();
+        let now: Instant = clock.read();
         check_receive_times(correlation.sent_at, correlation.span.leading, now)?;
         if correlation.span.trailing >= correlation.control.expiry
             || now >= correlation.control.expiry
         {
             return Err(Failure::Deadline);
         }
-        if correlation.span.trailing < correlation.span.leading || correlation.span.trailing > now {
+        if correlation.span.trailing < correlation.span.leading
+            || correlation.span.trailing > candidate.staged_at
+            || candidate.staged_at > now
+        {
             return Err(refused(LedgerError::Time));
         }
         let applied: AppliedProtectedControl = AppliedProtectedControl {

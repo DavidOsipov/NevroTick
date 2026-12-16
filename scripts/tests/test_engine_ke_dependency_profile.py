@@ -584,6 +584,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             "managed_successor_send_starts_at_or_after_first_commit",
             "managed_send_return_and_first_read_require_ordered_observations",
             "ordinary_protected_reversed_receive_bracket_cannot_commit",
+            "managed_retired_control_requires_ordered_stage_and_decision",
         ],
         "power_target.rs": ["retirement_fences_old_preparation_and_stop_scope",
                             "observed_suspend_refuses_preparation_until_automatic_resume"],

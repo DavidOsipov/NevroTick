@@ -2,11 +2,13 @@
 """Exercise the offline host controller without starting Windows or Sandbox."""
 
 from collections.abc import Callable
+from functools import partial
 from hashlib import sha256
 from importlib.machinery import ModuleSpec
 import importlib.util
 from io import StringIO
 import json
+from math import inf, nextafter
 import os
 from pathlib import Path
 import selectors
@@ -138,11 +140,12 @@ class ControllerTests(unittest.TestCase):
 
     def run_fake(
         self, fake: Callable[[Path, tuple[str, ...], float], tuple[int, bytes, bytes]],
-        *, closing_pin: str = "a" * 64,
+        *, closing_pin: str = "a" * 64, clock: Callable[[], float] = monotonic,
     ) -> host.HostReport:
+        """Use the supplied CLI and elapsed clock with a controlled closing input digest."""
         with patch.object(host, "input_fingerprint", return_value=closing_pin):
             return host.run(Path("/unused/wsb.exe"), self.root / "input", self.output,
-                            self.receipt, RUN_ID, b"fixed configuration", "a" * 64, invoke=fake)
+                            self.receipt, RUN_ID, b"fixed configuration", "a" * 64, invoke=fake, clock=clock)
 
     def test_template_preserves_offline_profile_and_separate_shares(self) -> None:
         xml: bytes = host.config_xml(r"C:\a&b\input", r"D:\lab\output")
@@ -601,6 +604,198 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(report["failure"], "whole-run-deadline")
         self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
         self.assertFalse(self.export.exists())
+
+    def test_deadline_at_return_of_each_owned_control(self) -> None:
+        """A timely result alone can advance the operation, even with time left in its phase."""
+        order: list[str] = ["--version", "list", "start", "list", "connect", "exec", "exec", "stop", "list"]
+        ordinal: int
+        allowance: int
+        at: float
+        for ordinal, allowance in enumerate((10, 20, 45, 20, 45, 30, 100, 20, 10)):
+            cutoff: float = 32.0 + allowance
+            for at in (nextafter(cutoff, -inf), cutoff, nextafter(cutoff, inf)):
+                with self.subTest(ordinal=ordinal, at=at), tempfile.TemporaryDirectory(dir=self.root) as name:
+                    receipt: Path = Path(name) / "receipt"
+                    receipt.mkdir()
+                    output: Path = Path(name) / "output"
+                    output.mkdir()
+                    fake: LifecycleCli = LifecycleCli(output)
+                    now: float = 32.0
+
+                    def invoke(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                        nonlocal now
+                        result: tuple[int, bytes, bytes] = fake(cli, args, timeout)
+                        if len(fake.calls) == ordinal + 1:
+                            self.assertEqual(timeout, allowance)
+                            now = at
+                        return result
+
+                    with patch.object(host, "input_fingerprint", return_value="a" * 64):
+                        report: host.HostReport = host.run(
+                            Path("/unused/wsb.exe"), self.root / "input", output, receipt, RUN_ID,
+                            b"fixed configuration", "a" * 64, invoke=invoke, clock=lambda: now,
+                        )
+                    row: host.CallRecord = report["calls"][ordinal]
+                    self.assertEqual(row["exit_code"], 0)
+                    raw: bytes = (receipt / f"{ordinal:02d}.stdout.raw").read_bytes()
+                    self.assertEqual(row["stdout_sha256"], sha256(raw).hexdigest())
+                    timely: bool = at < cutoff
+                    self.assertEqual(report["status"], "native-dispatch-observed" if timely else "incomplete")
+                    self.assertEqual((receipt / "guest-output").exists(), timely)
+                    if timely:
+                        self.assertNotIn("deadline_failure", row)
+                    else:
+                        if ordinal == 7:
+                            self.assertEqual(report["stop_failure"], "control-deadline")
+                        elif ordinal == 8:
+                            self.assertEqual(report["inventory_failure"], "control-deadline")
+                        else:
+                            self.assertEqual(report["failure"], "control-deadline")
+                        self.assertEqual(row["deadline_failure"], "control-deadline")
+                    expected: list[str] = order if timely or ordinal >= 7 else order[:ordinal + 1]
+                    if not timely and 2 <= ordinal < 7:
+                        expected = expected + ["stop", "list"]
+                    self.assertEqual([args[0] for args in fake.calls], expected)
+                    self.assertEqual(report["stop_confirmed"], timely or (ordinal >= 2 and ordinal != 7))
+                    self.assertEqual(report["final_inventory_empty"], timely or 2 <= ordinal < 8)
+
+    def test_deadline_before_start_does_not_claim_the_id(self) -> None:
+        """The inventory was timely but its decoding consumed the last instant before Start."""
+        now: float = 0.0
+        fake: LifecycleCli = LifecycleCli(self.output)
+        decode: Callable[[bytes], set[str]] = host.ids
+
+        def delayed_inventory(raw: bytes) -> set[str]:
+            nonlocal now
+            result: set[str] = decode(raw)
+            now = 210.0
+            return result
+
+        with patch.object(host, "ids", delayed_inventory):
+            report: host.HostReport = self.run_fake(fake, clock=lambda: now)
+        self.assertEqual(report["failure"], "whole-run-deadline")
+        self.assertEqual(fake.calls, [("--version",), ("list", "--raw")])
+        self.assertFalse(report["stop_confirmed"] or report["final_inventory_empty"] or self.export.exists())
+
+    def test_deadline_during_capture_keeps_original_exit_and_owned_cleanup(self) -> None:
+        """Delay the actual Start stream receipt beyond the main phase, independently of invocation."""
+        now: float = 0.0
+        write: Callable[[Path, bytes], int] = Path.write_bytes
+
+        def late_capture(path: Path, data: bytes) -> int:
+            nonlocal now
+            written: int = write(path, data)
+            if path.name == "02.stderr.raw":
+                now = 210.0
+            return written
+
+        fault: str | None
+        for fault in (None, "exit"):
+            with self.subTest(fault=fault), patch.object(Path, "write_bytes", late_capture):
+                now = 0.0
+                fake: LifecycleCli = LifecycleCli(self.output, start_fault=fault)
+                report: host.HostReport = self.run_fake(fake, clock=lambda: now)
+                self.assertEqual(report["failure"], "control-exit" if fault else "whole-run-deadline")
+                self.assertEqual(report["calls"][2]["exit_code"], 1 if fault else 0)
+                self.assertEqual(report["calls"][2].get("deadline_failure"), "whole-run-deadline")
+                self.assertEqual(fake.calls[3:], [("stop", "--id", RUN_ID, "--raw"), ("list", "--raw")])
+                self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+                self.assertFalse(self.export.exists())
+
+    def test_deadline_after_rename_just_before_cutoff(self) -> None:
+        self.assert_export_cutoff(nextafter(240.0, -inf), 0)
+
+    def test_deadline_after_rename_at_cutoff(self) -> None:
+        self.assert_export_cutoff(240.0, 1)
+
+    def test_deadline_after_rename_over_cutoff(self) -> None:
+        self.assert_export_cutoff(nextafter(240.0, inf), 1)
+
+    def test_deadline_after_rename_with_short_host_acknowledgement(self) -> None:
+        self.assert_export_cutoff(240.0, 3, short=True)
+
+    def test_deadline_clips_invocation_after_slow_preflight_capture(self) -> None:
+        """Raw retention costs phase time, but does not retroactively extend the invocation."""
+        now: float = 0.0
+        write: Callable[[Path, bytes], int] = Path.write_bytes
+        fake: LifecycleCli = LifecycleCli(self.output)
+
+        def slow_capture(path: Path, data: bytes) -> int:
+            nonlocal now
+            if path.name == "05.stdout.raw":
+                now = 209.0
+            return write(path, data)
+
+        def invoke(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+            nonlocal now
+            result: tuple[int, bytes, bytes] = fake(cli, args, timeout)
+            if args[0] == "exec" and "-File" in args[6]:
+                self.assertEqual(timeout, 1.0)
+                now = 210.0
+            return result
+
+        with patch.object(Path, "write_bytes", slow_capture):
+            report: host.HostReport = self.run_fake(invoke, clock=lambda: now)
+        self.assertEqual(report["failure"], "whole-run-deadline")
+        self.assertNotIn("deadline_failure", report["calls"][5])
+        self.assertEqual(report["calls"][6]["deadline_failure"], "whole-run-deadline")
+        self.assertIsNone(report["guest_report_sha256"])
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertFalse(self.export.exists())
+
+    def test_deadline_during_input_bookend_still_retires_without_export(self) -> None:
+        """A late filesystem operation can consume the whole window after a timely guest result."""
+        now: float = 0.0
+        fake: LifecycleCli = LifecycleCli(self.output)
+
+        def late_input(_path: Path) -> str:
+            nonlocal now
+            now = 241.0
+            return "a" * 64
+
+        with patch.object(host, "input_fingerprint", late_input):
+            report: host.HostReport = host.run(
+                Path("/unused/wsb.exe"), self.root / "input", self.output, self.receipt, RUN_ID,
+                b"fixed configuration", "a" * 64, invoke=fake, clock=lambda: now,
+            )
+        self.assertEqual(report["failure"], "whole-run-deadline")
+        self.assertEqual(report["guest_report_sha256"], sha256((self.output / "guest.json").read_bytes()).hexdigest())
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertFalse(self.export.exists())
+
+    def assert_export_cutoff(self, at: float, status: int, *, short: bool = False) -> None:
+        """Drive the actual CLI and compare the visible files and persisted outcome."""
+        now: float = 0.0
+        receipt: Path = self.root / "fresh-receipt"
+        export: Path = receipt / "guest-output"
+        original: Callable[[Path, int], None] = stage._parent_unchanged
+        write: Callable[..., int] = Path.write_text
+
+        def bookend(parent: Path, descriptor: int) -> None:
+            nonlocal now
+            original(parent, descriptor)
+            if export.exists():
+                now = at
+
+        def retain(path: Path, text: str, *, encoding: str) -> int:
+            return write(path, text[:1] if short else text, encoding=encoding)
+
+        error: StringIO = StringIO()
+        with (patch.object(host, "run", partial(host.run, clock=lambda: now)),
+              patch.object(stage, "_parent_unchanged", bookend), patch.object(Path, "write_text", retain),
+              redirect_stdout(StringIO()), redirect_stderr(error)):
+            self.invoke_main(LifecycleCli(self.output), status)
+        self.assertEqual(now, at)
+        self.assertEqual({p.name: p.read_bytes() for p in export.iterdir()},
+                         {p.name: p.read_bytes() for p in self.output.iterdir()})
+        if short:
+            self.assertEqual((receipt / "host.json").read_bytes(), b"{")
+            self.assertIn("unconfirmed", error.getvalue())
+            return
+        report: host.HostReport = json.loads((receipt / "host.json").read_bytes())
+        self.assertTrue(report["stop_confirmed"] and report["final_inventory_empty"])
+        self.assertEqual(report["status"], "incomplete" if status else "native-dispatch-observed")
+        self.assertEqual(report["failure"], "guest-output-published-late" if status else None)
 
     def test_busy_inventory_never_starts_or_stops_foreign_guest(self) -> None:
         fake: FakeCli = FakeCli(self.output, busy=True)
@@ -1099,6 +1294,208 @@ class ControllerTests(unittest.TestCase):
               patch.object(host, "native", fake)):
             self.assertEqual(host.main(), expected_exit)
         self.assertEqual([args[0] for args in fake.calls][-2:], ["stop", "list"])
+
+    def assert_interrupted_writer(
+        self, operation: Literal["start", "stop", "list"], exit_code: int,
+    ) -> None:
+        """Let the original exit while only its descendant retains the stdout writer."""
+        native: Callable[[Path, tuple[str, ...], float], tuple[int, bytes, bytes]] = host.native
+        script: str = (
+            "import os, subprocess, sys; "
+            "os.write(1, sys.argv[1].encode()); os.write(2, b'private-marker\\x00\\xff'); "
+            "child = subprocess.Popen([sys.executable, '-I', '-c', 'import time; time.sleep(6)'], "
+            "stderr=subprocess.DEVNULL); os._exit(int(sys.argv[2]))"
+        )
+        prefix: bytes = {
+            "start": json.dumps({"Id": RUN_ID}).encode(),
+            "stop": b"",
+            "list": b'{"WindowsSandboxEnvironments":[]}',
+        }[operation]
+
+        class HeldWriter(LifecycleCli):
+            def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                """Run only the selected phase locally, preserving the simulated guest lifecycle."""
+                result: tuple[int, bytes, bytes] = super().__call__(cli, args, timeout)
+                if args[0] == operation and (operation != "list" or self.stop_attempted):
+                    return native(Path(sys.executable), ("-I", "-B", "-c", script, prefix.decode(),
+                                                         str(exit_code)), min(timeout, 0.75))
+                return result
+
+        fake: HeldWriter = HeldWriter(self.output)
+        report: host.HostReport = self.run_main(fake, 1)
+        directory: Path = self.root / "fresh-receipt"
+        expected: list[str] = ["--version", "list", "start"]
+        if operation != "start":
+            expected.extend(["list", "connect", "exec", "exec"])
+        expected.extend(["stop", "list"])
+        self.assertEqual([args[0] for args in fake.calls], expected)
+        self.assertEqual([row["args"][0] for row in report["calls"]], expected)
+        self.assertEqual(fake.calls[-2], ("stop", "--id", RUN_ID, "--raw"))
+        self.assertEqual(report["schema_version"], 1)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertFalse((directory / "guest-output").exists())
+        self.assertEqual(report["stop_confirmed"], operation != "stop")
+        self.assertEqual(report["final_inventory_empty"], operation != "list")
+        if operation != "start":
+            self.assertEqual(report["guest_report_sha256"],
+                             sha256((self.output / "guest.json").read_bytes()).hexdigest())
+        failure: str | None = {"start": report["failure"], "stop": report.get("stop_failure"),
+                               "list": report.get("inventory_failure")}[operation]
+        self.assertEqual(failure, "control-timeout")
+        self.assertNotIn("private-marker", json.dumps(report))
+        index: int = {"start": 2, "stop": 7, "list": 8}[operation]
+        row: host.CallRecord = report["calls"][index]
+        self.assertEqual(row["args"], list(fake.calls[index]))
+        self.assertEqual(row["exit_code"], exit_code)
+        self.assertIs(type(row["exit_code"]), int)
+        self.assertEqual(row["interruption"], "control-timeout")
+        self.assertIs(row["stdout_eof"], False)
+        self.assertIs(row["stderr_eof"], True)
+        self.assertNotIn("capture_failure", row)
+        self.assertEqual((directory / f"{index:02d}.stdout.raw").read_bytes(), prefix)
+        self.assertEqual(row["stdout_sha256"], sha256(prefix).hexdigest())
+        self.assertEqual((directory / f"{index:02d}.stderr.raw").read_bytes(), b"private-marker\x00\xff")
+        self.assertEqual(row["stderr_sha256"], sha256(b"private-marker\x00\xff").hexdigest())
+        if operation == "start":
+            self.assertEqual((directory / "03.stdout.raw").read_bytes(), b"")
+            self.assertEqual((directory / "04.stdout.raw").read_bytes(), b'{"WindowsSandboxEnvironments": []}')
+
+    def test_interrupted_start_keeps_exit_before_owned_retirement(self) -> None:
+        self.assert_interrupted_writer("start", 0)
+
+    def test_interrupted_start_keeps_nonzero_original_exit(self) -> None:
+        self.assert_interrupted_writer("start", 17)
+
+    def test_interrupted_stop_cannot_confirm_retirement(self) -> None:
+        self.assert_interrupted_writer("stop", 0)
+
+    def test_interrupted_inventory_cannot_authorize_publication(self) -> None:
+        self.assert_interrupted_writer("list", 0)
+
+    def test_interrupted_stream_limits_keep_only_bounded_prefixes(self) -> None:
+        """The extra byte detects overflow but is never included in retained bytes."""
+        script: str = (
+            "import os,sys,time; n=int(sys.argv[2]); "
+            "os.write(int(sys.argv[1]), b'Windows Sandbox 0.8.114.0'.ljust(n, b'x')); "
+            "time.sleep(5 if n > 65536 else 0)"
+        )
+        for stream, fd, size in (("stdout", 1, 65535), ("stdout", 1, 65536),
+                                 ("stdout", 1, 65537), ("stderr", 2, 65537)):
+            with self.subTest(stream=stream, size=size):
+                self.receipt = self.root / f"result-{fd}-{size}"
+                self.receipt.mkdir()
+                self.output = self.root / f"output-{fd}-{size}"
+                self.output.mkdir()
+                fake: FakeCli = FakeCli(self.output)
+
+                def invoke(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                    """Only the version command writes a boundary-sized stream."""
+                    if args == ("--version",):
+                        return host.native(Path(sys.executable), ("-I", "-B", "-c", script, str(fd),
+                                                                 str(size)), timeout)
+                    return fake(cli, args, timeout)
+
+                report: host.HostReport = self.run_fake(invoke)
+                over: bool = size > 65536
+                self.assertEqual(report["status"], "incomplete" if over else "native-dispatch-observed")
+                self.assertEqual(report["failure"], "control-output-limit" if over else None)
+                self.assertEqual((self.receipt / "guest-output").exists(), not over)
+                self.assertEqual(len(report["calls"]), 1 if over else 9)
+                row: host.CallRecord = report["calls"][0]
+                raw: bytes = b"Windows Sandbox 0.8.114.0".ljust(min(size, 65536), b"x")
+                self.assertEqual((self.receipt / f"00.{stream}.raw").read_bytes(), raw)
+                self.assertEqual(row["stdout_sha256" if fd == 1 else "stderr_sha256"], sha256(raw).hexdigest())
+                if over:
+                    self.assertEqual(fake.calls, [])
+                    self.assertEqual(row["exit_code"], -signal.SIGKILL)
+                    self.assertEqual(row["interruption"], "control-output-limit")
+                    self.assertEqual(row["overflow_stream"], stream)
+                    self.assertIs(row["stdout_eof"], False)
+                    self.assertIs(row["stderr_eof"], False)
+                else:
+                    self.assertEqual(row["exit_code"], 0)
+                    self.assertNotIn("interruption", row)
+
+    def test_interrupted_wait_after_both_eofs_is_not_a_completed_call(self) -> None:
+        """A child can close both pipes and remain alive past the cutoff."""
+        script: str = "import os,time; os.close(1); os.close(2); time.sleep(6)"
+
+        def invoke(_cli: Path, _args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+            return host.native(Path(sys.executable), ("-I", "-B", "-c", script), min(timeout, 0.75))
+
+        report: host.HostReport = self.run_fake(invoke)
+        self.assertEqual(report["failure"], "control-timeout")
+        self.assertEqual(len(report["calls"]), 1)
+        row: host.CallRecord = report["calls"][0]
+        self.assertEqual(row["exit_code"], -signal.SIGKILL)
+        self.assertIs(row["stdout_eof"], True)
+        self.assertIs(row["stderr_eof"], True)
+        self.assertFalse(self.export.exists())
+
+    def test_interrupted_selector_with_unknown_wait_and_lost_raw_write(self) -> None:
+        """Refuse independent collection, wait and storage failures without inventing an exit."""
+        children: list[subprocess.Popen[bytes]] = []
+        original_wait: Callable[..., int] = subprocess.Popen.wait
+        selected: selectors.BaseSelector = selectors.DefaultSelector()
+        select: Callable[..., list[tuple[selectors.SelectorKey, int]]] = selected.select
+        observed: bool = False
+
+        def fail_after_output(timeout: float) -> list[tuple[selectors.SelectorKey, int]]:
+            nonlocal observed
+            if observed:
+                raise OSError("private-selector-detail")
+            events: list[tuple[selectors.SelectorKey, int]] = select(timeout)
+            observed = bool(events)
+            return events
+
+        def refuse_wait(process: subprocess.Popen[bytes], timeout: float) -> int:
+            children.append(process)
+            raise subprocess.TimeoutExpired("private-wait-detail", timeout)
+
+        def invoke(_cli: Path, _args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+            script: str = "import os,time; os.write(1,b'partial'); time.sleep(6)"
+            with (patch.object(host.selectors, "DefaultSelector", return_value=selected),
+                  patch.object(selected, "select", side_effect=fail_after_output),
+                  patch.object(subprocess.Popen, "wait", refuse_wait)):
+                return host.native(Path(sys.executable), ("-I", "-B", "-c", script), timeout)
+
+        (self.receipt / "00.stderr.raw").mkdir()
+        try:
+            report: host.HostReport = self.run_fake(invoke)
+            self.assertTrue(observed)
+            self.assertEqual(len(children), 1)
+            self.assertEqual(report["failure"], "control-collection-failed")
+            self.assertEqual(report["control_cleanup_failure"], "control-cleanup-unconfirmed")
+            self.assertNotIn("private-", json.dumps(report))
+            self.assertEqual(len(report["calls"]), 1)
+            row: host.CallRecord = report["calls"][0]
+            self.assertIsNone(row["exit_code"])
+            self.assertEqual(row["interruption"], "control-collection-failed")
+            self.assertEqual(row["capture_failure"], "control-capture-unconfirmed")
+            self.assertIs(row["stdout_eof"], False)
+            self.assertIs(row["stderr_eof"], False)
+            self.assertEqual((self.receipt / "00.stdout.raw").read_bytes(), b"partial")
+            self.assertEqual(row["stderr_sha256"], sha256(b"").hexdigest())
+            self.assertFalse(self.export.exists())
+        finally:
+            for child in children:
+                self.assertEqual(original_wait(child, timeout=2), -signal.SIGKILL)
+
+    def test_interrupted_wait_requires_default_child_disposition_before_spawn(self) -> None:
+        """Ignore cannot provide a trustworthy exit. Restore before the real neighboring wait."""
+        cli: Path = Path(sys.executable)
+        args: tuple[str, ...] = ("-I", "-B", "-c", "import sys; sys.exit(17)")
+        self.assertEqual(signal.getsignal(signal.SIGCHLD), signal.SIG_DFL)
+        signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+        try:
+            with patch.object(host.subprocess, "Popen") as launch:
+                with self.assertRaisesRegex(host.Refusal, "control-child-wait-unavailable"):
+                    host.native(cli, args, 3.0)
+                launch.assert_not_called()
+                self.assertEqual(signal.getsignal(signal.SIGCHLD), signal.SIG_IGN)
+        finally:
+            signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+        self.assertEqual(host.native(cli, args, 3.0), (17, b"", b""))
 
     def test_host_cli_output_cap_kills_and_reaps_the_child(self) -> None:
         pid_file: Path = self.root / "pid"

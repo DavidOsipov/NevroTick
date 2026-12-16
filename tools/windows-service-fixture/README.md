@@ -182,11 +182,39 @@ report. Its hashes describe captured bytes. Check the actual files
 before relying on them, including for older reports without this field.
 Each later cleanup call has a separate ordinal.
 A zero exit with failed cleanup cannot authorize dispatch, confirm
-retirement or publish an export. On timeout or output overflow, only the typed cause
-may survive; bounded partial stream prefixes are not yet retained. The
-planned CLI window is 240 seconds, with a bounded owned-stop attempt after
-a host filesystem bookend overruns it. Host filesystem calls lack a hard
-wall-clock watchdog. The controller treats the host CLI exit and guest
+retirement or publish an export.
+
+In the local controller, a timeout, output overflow or collection
+error after spawn leaves an interrupted call at its original ordinal.
+The incomplete schema-1 record includes `interruption` and separate
+`stdout_eof` and `stderr_eof` observations. Only a zero-byte read
+counts as EOF. The signed `exit_code` is the original child's wait
+result, including a signal during cleanup, or `null` if unconfirmed.
+The two hashes cover only the prefixes collected before interruption,
+at most 65,536 bytes per stream. `overflow_stream` identifies the
+pipe that exceeded this bound. The extra detection byte is discarded.
+Check both raw files and any `capture_failure` independently.
+Neither an interrupted call nor its prefixes can confirm a successful
+operation, even with exit zero. Older incomplete reports may have no
+record for a failed call. Keep them incomplete.
+The local invoker requires normal waitable children and sole
+ownership of their wait status. It refuses a non-default
+`SIGCHLD` disposition before spawn. Do not run it with a competing
+reaper or an operating-system policy that discards child status.
+
+The controller reserves the last 30 seconds of a 240-second dispatch
+window for retirement. Each CLI call must return before its own limit
+and before its phase ends. Raw capture must also finish within that
+phase. A late completed call retains the exit and hashes with
+`deadline_failure` set to `control-deadline` or `whole-run-deadline`.
+An existing exit or cleanup failure keeps its original meaning. If
+Start never reaches the invoker, the controller claims no instance.
+Once it tries Start, even a timeout requires a bounded stop and final
+inventory. After an overrun these may use a separate 30-second cleanup
+allowance. That allowance cannot renew dispatch eligibility. Blocked
+host filesystem calls still lack a hard wall-clock watchdog.
+
+The controller treats the host CLI exit and guest
 `ExitCode` separately. It stops only the requested owned ID. The final
 list must contain an empty `WindowsSandboxEnvironments` array. An unwrapped
 array or duplicate JSON keys in the inventory, start response or guest
@@ -195,7 +223,13 @@ output files before stopping the guest and compares them byte for byte
 after stop and the final inventory. Once the held share closes successfully,
 the controller publishes those bytes in `guest-output/` under the private
 receipt directory. This preserves even empty captures without relying on mapped
-directory permissions during later inspection.
+directory permissions during later inspection. Private publication
+must start and finish before the original 240-second cutoff for dispatch
+credit. If it finishes at or after the cutoff, preserve the confirmed
+tree for diagnosis. The controller records `guest-output-published-late`,
+status `incomplete` and exit 1. An uncertain rename outcome or a lost
+host record after publication requires reconciliation and exit 3.
+Preserve those bytes too. Never retry into the same directory.
 
 Require controller exit zero, a retained `host.json` for this run with
 `native-dispatch-observed`, and the independent guest report and script
@@ -471,6 +505,15 @@ Offline readback retains both raw samples even if they differ.
 Rebuild the observer and update the reader together. Mixed versions
 refuse the transcript. These comparisons cannot establish continuous
 inhibition or grant permission to start either service.
+
+The deployment and pre-start results keep `configured_sid_types`
+in Engine, Broker order. Each value is the original unsigned DWORD
+from the observer's `sid-type` field, including zero or an unknown
+value. The provisioning probe must repeat both rows exactly before
+the standard-user probe runs. The opening window samples service
+types only. Compare configured SID types with the approved profile
+at the later configuration check. Effective token membership needs
+its own observation after activation.
 
 Each `scm-prestart` row binds `privilege-units` and `privilege-profile`
 to one returned SCM list. The [formatter](src/scm_prestart_row.rs)
@@ -760,10 +803,19 @@ job when the inner parent stalls. Failed or forced retirement withholds
 the native record. The host checks the original relay exit, full watchdog
 exit and matching diagnostic bytes. A settled watchdog exit `3` preserves
 refusal and permits `private_diagnostic()` after retirement. Only watchdog
-exit `0` can complete a successful access capture. Rollback closes input
-first and drains a bounded remainder of the original output. If the drain
-refuses, the host retains the refusal while observing the original relay
-within its remaining deadline. The [live WSL fixture](../../tasks/windows11-integration.md#settle-the-original-access-relay-through-wsl)
+exit `0` can complete a successful access capture.
+
+If the supervisor fails to collect the capture, cleanup can still
+establish the native outcome separately. The supervisor signals all
+original owners before waiting again. The access provider drains the
+bounded output remainder and collects the original status. A timed read
+can resume at its saved prefix within the remaining retirement time.
+In these two provider paths, a failed read, excess data, an interruption
+or a failed reader close permanently withholds the native witness.
+The host keeps that refusal and any separate failure to collect the same
+relay's exit. A relay still live at the cutoff stays with the launch owner.
+The relay timeout report omits command arguments.
+The [live WSL fixture](../../tasks/windows11-integration.md#settle-the-original-access-relay-through-wsl)
 exercises native settlement under the current actor with inert receipts.
 Cross-context actor launch and signed installed execution remain open.
 
@@ -823,8 +875,8 @@ window owner. [Native controls](msix/test_prestart_observer.ps1)
 
 For readback of already owned captures, use `join_prestart` in
 [the receipt reader](msix/prestart_receipts.py). Both paths apply the same
-joined checks and preserve the raw service types and each configured
-privilege observation in Engine, Broker order.
+joined checks and preserve the raw service types, configured SID types
+and privilege observations in Engine, Broker order.
 The [fixture task](../../tasks/windows11-integration.md#bind-disabled-scm-roles-to-their-installed-msix-images)
 records the companion's path and file controls and the held setup.
 
@@ -927,8 +979,13 @@ callback already admitted can finish. Expiry of the five-second connection
 alone retires that accept and leaves the service mailbox live. If a
 Running endpoint poll reports an operation or cleanup failure, including
 a failed cancellation at that cutoff, the worker withdraws the reader
-before returning the error. The host still fences admission independently
-and retains the original work permit until the worker finishes cleanup.
+before returning the error. The test-only first reply has the same rule.
+Submission failure, a short inline write, an unconfirmed inline result
+or failed cancellation during submission closes the reader before the
+host receives the error. The host fences admission independently and
+retains the original work permit until the worker finishes cleanup.
+A successful write, an unarmed reservation and a connection-only refusal
+leave a live service reader available.
 
 A failed native control signal retains the first Win32 code, including
 zero, and closes the original broker mailbox before the fallback thread

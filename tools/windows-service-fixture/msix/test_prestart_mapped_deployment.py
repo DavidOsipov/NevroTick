@@ -141,6 +141,7 @@ class MappedDeploymentTests(unittest.TestCase):
         if not crossed_retirement:
             self.assertEqual(result, fixtures.PrestartObservation(
                 run.id, launch.artifact.archive.sha256, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
+                (3, 1),
             ))
 
     def test_full_supervisor_joins_both_access_owners_and_mapped_deployment_reply(self) -> None:

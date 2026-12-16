@@ -77,6 +77,8 @@ mod reached {
         ManagedSuccessorTerminal, RunFailed, Summary,
     };
     use crate::source_policy::observations::InstantRead;
+    #[cfg(test)]
+    use crate::source_policy::observations::ReadCount;
     use crate::source_policy::{
         LivePolicy, ProtectedEndpoint, ProtectedReceiptPolicy, ProtectedSendStamp,
     };
@@ -349,6 +351,24 @@ mod reached {
                 identity: Arc::new(()),
                 send: None,
             })
+        }
+
+        /// Select a sealed read for a single scripted restriction. The observer
+        /// reports consumption without sampling or moving the ledger's guard.
+        #[cfg(test)]
+        fn control_stage_clock(&self) -> (InstantRead, Option<ReadCount>) {
+            let fixed: Option<Instant> = match &self.io {
+                #[cfg(any(windows, target_os = "linux"))]
+                Io::Native(_) => None,
+                Io::Script(script) => script.control_stage_at,
+            };
+            match fixed {
+                Some(at) => {
+                    let (clock, count): (InstantRead, ReadCount) = InstantRead::fixed(at);
+                    (clock, Some(count))
+                }
+                None => (InstantRead::hardware(), None),
+            }
         }
 
         /// Wait only for readiness; the caller retains currentness/deadline checks.
@@ -2071,6 +2091,8 @@ mod reached {
     /// A current NAK records only the observation and can leave the operation pending.
     /// # Errors
     /// Preserve original endpoint, identity, budget, time and authentication refusals.
+    /// # Panics
+    /// In tests, fail if a scripted restriction skips the guarded stage reading.
     fn stage_observed_reply<'control>(
         association: &mut AssociationOwner<'_>,
         control: &'control Control,
@@ -2090,17 +2112,28 @@ mod reached {
                         } else {
                             ProtectedControlLeg::Successor
                         };
+                    #[cfg(test)]
+                    let (stage_clock, stage_reads): (
+                        InstantRead,
+                        Option<ReadCount>,
+                    ) = reply.backend.control_stage_clock();
+                    #[cfg(not(test))]
+                    let stage_clock: InstantRead = InstantRead::hardware();
                     match association.stage_concrete_protected_response(
                         control,
                         reply.consumed,
                         reply.remote,
                         &read_return,
-                        leg,
+                        (leg, stage_clock),
                     )? {
                         StagedProtectedSuccessor::Ordinary(receipt, replacement, submission) => {
                             (receipt, replacement, submission)
                         }
                         StagedProtectedSuccessor::Control(staged) => {
+                            #[cfg(test)]
+                            if let Some(count) = stage_reads {
+                                assert_eq!(count.reads(), 1);
+                            }
                             return Ok(Some(SelectedOperation::Control(staged)));
                         }
                         StagedProtectedSuccessor::NtsNak(observation) => {

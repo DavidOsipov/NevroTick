@@ -24,7 +24,7 @@ from windows_pe import pe_image_declarations
 
 sys.path.insert(0, str(producer.stage.ROOT / "scripts/tests"))
 from test_windows_pe import _image, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, linked_ui_entry_fixture
-from test_windows_versioninfo import _FIXED, _MANIFEST, record, version_resource
+from test_windows_versioninfo import _FIXED, _MANIFEST, record, version_link_lane, version_resource
 
 FOUNDATION: str = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
 TRUSTED_LAUNCH: str = "http://schemas.microsoft.com/appx/manifest/trustedlaunch/windows10"
@@ -61,8 +61,8 @@ def ui_version_tools() -> dict[str, dict[str, str]]:
     }
 
 
-def ui_version_lanes() -> list[dict[str, object]]:
-    """Describe the C49 UI commands independently of the verifier's command builder."""
+def ui_version_lanes(entry: str | None = None) -> list[dict[str, object]]:
+    """Supply the original UI command facts for an ordinary or guarded export."""
     commands: tuple[tuple[str, list[str]], ...] = (
         ("ui-versioninfo-compile", [
             "/tools/llvm/bin/llvm-rc", "/no-preprocess", "/C", "65001", "/FO",
@@ -87,10 +87,17 @@ def ui_version_lanes() -> list[dict[str, object]]:
         "lane": "ui-versioninfo-expectation", "exit_code": 0, "failure": None,
         "command": ["python3", "-I", "-B", "scripts/windows_versioninfo_expectation.py", "ui"],
     }
-    return [prediction, *metadata, ui_prediction] + [
-        {"lane": lane, "command": command, "sandbox_command": ["/fixture/runner", "--", *command],
-         "exit_code": 0, "failure": None}
-        for lane, command in commands
+    compile_row: tuple[str, list[str]]
+    readback: tuple[str, list[str]]
+    compile_row, readback = commands
+    output: list[str] = ["--bind", "/fixture/compiled-ui", "/metadata-build"]
+    return [
+        prediction, *metadata, ui_prediction,
+        {"lane": compile_row[0], "command": compile_row[1], "exit_code": 0, "failure": None,
+         "sandbox_command": ["/fixture/runner", *output, "--", *compile_row[1]]},
+        version_link_lane("ui", "3" * 64, entry=entry),
+        {"lane": readback[0], "command": readback[1], "exit_code": 0, "failure": None,
+         "sandbox_command": ["/fixture/runner", "--", *readback[1]]},
     ]
 
 
@@ -127,10 +134,14 @@ def changed_ui_version_reports(report: dict[str, object]) -> tuple[tuple[str, di
     duplicate_lanes: object = duplicate["lanes"]
     if type(duplicate_lanes) is not list:
         raise AssertionError("missing command fixture")
-    repeated = next(row for row in duplicate_lanes if row["lane"] == "ui-metadata-check")
+    repeated: dict[str, object] = next(row for row in duplicate_lanes if row["lane"] == "ui-metadata-check")
     duplicate_lanes.append({**repeated, "lane": "another-metadata-check"})
     failed: dict[str, str] = {**ui_metadata_success(), "first_check": "failed"}
-    return (("tool", wrong_tool), ("command", wrong_command), ("check", wrong_check),
+    original: object = report["ui_versioninfo"]
+    if type(original) is not dict:
+        raise AssertionError("missing original version fixture")
+    crossed: dict[str, object] = {**report, "ui_versioninfo": {**original, "res_sha256": "4" * 64}}
+    return (("tool", wrong_tool), ("command", wrong_command), ("check", wrong_check), ("link", crossed),
             ("renamed-check", duplicate),
             ("metadata", {**report, "windows_metadata": failed}), ("source", {**report, "ui_versioninfo": missing}))
 
@@ -752,7 +763,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             "source_sha256": ordinary_sources,
             "dependency_profile": profile, "checker_sha256": GUI_CHECKERS,
             "windows_metadata": ui_metadata_success(),
-            "ui_versioninfo": {"tools": ui_version_tools(), "rc_sha256": "5" * 64},
+            "ui_versioninfo": {"tools": ui_version_tools(), "rc_sha256": "5" * 64, "res_sha256": "3" * 64},
             "observe_versioninfo": {"rc_sha256": "6" * 64}, "lanes": ui_version_lanes(),
         }).encode("utf-8")
         (self.handoff / "verification.json").write_bytes(ordinary_receipt)
@@ -764,7 +775,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             "status": "passed", "native_windows_execution": "not performed",
             "source_sha256": guarded_inputs, "dependency_profile": profile, "checker_sha256": GUI_CHECKERS,
             "windows_metadata": ui_metadata_success(),
-            "lanes": ui_version_lanes(),
+            "lanes": ui_version_lanes(object_hash),
             "artifact": {
                 "path": "original/nevrotick-ui.exe", "sha256": image_hash, "profile": "release",
                 "target": "x86_64-pc-windows-msvc", "component_role": "ui", "source_state": "fixture",
@@ -772,7 +783,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                             "guid": "12345678-9abc-def0-1234-56789abcdef0", "age": 1},
             },
             "ui_versioninfo": {
-                "tools": ui_version_tools(), "rc_sha256": "5" * 64,
+                "tools": ui_version_tools(), "rc_sha256": "5" * 64, "res_sha256": "3" * 64,
                 "image_sha256": image_hash, "generation_sha256": generation,
                 "strings": strings, "fixed": list(_FIXED), "translation": [1033, 1200],
                 "execution_manifest": {
@@ -1045,6 +1056,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
         ordinary_path.write_bytes(ordinary_raw)
         self.handoff_pin = sha256(ordinary_raw).hexdigest()
         guarded["source_sha256"].update(calendar_pins)
+        original_lanes: list[dict[str, object]] = guarded["lanes"]
         assembly: dict = guarded["msix_assembly_inputs"]
         role_images: dict[str, bytes] = {
             "nevrotick-lab-s02-engine.exe": b"engine", "nevrotick-lab-s02-broker.exe": b"broker",
@@ -1074,7 +1086,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                     assembly.pop("calendar_source", None)
                 else:
                     assembly["calendar_source"] = claimed
-                guarded["lanes"] = [*ui_version_lanes(), *lanes]
+                guarded["lanes"] = [*original_lanes, *lanes]
                 result: tuple[int, str, str] = self.invoke(self.role_args + selected_options())
                 self.assertEqual(result[:2], (1, ""))
                 self.assertIn(diagnostic, result[2])
@@ -1082,7 +1094,7 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                 self.assertFalse(self.output.exists())
 
         assembly["calendar_source"] = calendar
-        guarded["lanes"] = [*ui_version_lanes(), lane]
+        guarded["lanes"] = [*original_lanes, lane]
         self.output = self.root / "restored"
         with patch.object(producer.stage, "role_images", return_value=role_images) as roles:
             accepted: tuple[int, str, str] = self.invoke(self.role_args + selected_options())

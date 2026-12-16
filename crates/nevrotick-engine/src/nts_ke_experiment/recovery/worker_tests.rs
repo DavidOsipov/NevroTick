@@ -8731,7 +8731,7 @@ mod history_worker {
         CollectError, Hooks, JoinedOutcome, ManagedWorker, Operation, ReceivingOutcome,
         SubmittedJob, Termination, WorkerSlot,
     };
-    use crate::nts_ke_experiment::managed_preview::MeasuredReceipt;
+    use crate::nts_ke_experiment::managed_preview::{MeasuredReceipt, SeriesMeasurement};
     use crate::nts_ke_experiment::power_target::{
         ActivePower, ManagedPowerObservation, PowerTarget,
     };
@@ -8818,32 +8818,35 @@ mod history_worker {
     /// Weight assumed by the private Core comparison, unrelated to peer precision.
     const WEIGHT_PRECISION: f64 = 1.0 / 2048.0;
 
-    /// The numeric payload must survive the unlocked interval intact.
-    struct Row {
-        /// Exact original exchange allocation, without extending receipt custody.
-        exchange: Weak<ManagedProtectedHistory>,
-        /// Original exact phase before conversion to seconds.
-        phase: i128,
-        /// Conditional peer distance, never the root-distance substitute.
-        distance: f64,
-        /// Independent root distance retained to distinguish the two projections.
-        root_distance: f64,
-    }
+    /// No supplemental recording outside the isolated export build.
+    type Trace = ();
+
+    /// The receipt owner supplies the numerical payload, even in the export build.
+    type Row = (SeriesMeasurement, Trace);
 
     /// The receiving callback only prepares. The collector alone takes the rows.
     struct Handoff {
         /// Only the selected history routes have this independent consumer.
         selected: bool,
+        /// Choose an input substitution before consuming the original histories.
+        action: Closing,
+        /// Retain the exact preparation refusal until normal retirement.
+        refused: OnceLock<PublicationRefusal>,
+        /// Count actual closing callbacks independently of a successful publication.
+        samples: AtomicUsize,
         /// One pending calculation, inaccessible to the worker.
-        pending: Mutex<Option<PreparedSeries<Row>>>,
+        pending: Mutex<Option<PreparedSeries<Trace>>>,
         /// Fixed pre-submission limit on age from the trailing receive edge.
         receive_limit: Duration,
     }
 
     impl Handoff {
         /// Fix the selected publication routes and receive allowance before submission.
-        fn new(case: Case) -> Self {
+        fn new(case: Case, action: Closing) -> Self {
             Self {
+                action,
+                refused: OnceLock::new(),
+                samples: AtomicUsize::new(0),
                 selected: matches!(
                     case,
                     Case::Healthy
@@ -8867,25 +8870,31 @@ mod history_worker {
 
         /// Stage only the complete result of this original guarded visit.
         /// # Errors
-        /// Refuse any previous calculation, missing custody or unusable declaration.
-        fn stage(&self, history: FixtureHistory<'_>, rows: [Row; 3]) -> Result<(), Failure> {
-            let mut pending: std::sync::MutexGuard<'_, Option<PreparedSeries<Row>>> =
+        /// Refuse busy or occupied custody. Record a preparation refusal
+        /// separately so the caller can observe it without publishing a row.
+        fn stage(&self, history: FixtureHistory<'_>, mut rows: [Row; 3]) -> Result<(), Failure> {
+            let mut pending: std::sync::MutexGuard<'_, Option<PreparedSeries<Trace>>> =
                 self.pending.try_lock().map_err(|_| Failure::Control)?;
             if pending.is_some() {
                 return Err(Failure::Control);
             }
-            *pending = Some(
-                history
-                    .prepare(rows, self.receive_limit, WEIGHT_PRECISION)
-                    .map_err(|_| Failure::Control)?,
-            );
+            match self.action {
+                Closing::Crossed => rows.swap(0, 1),
+                Closing::DuplicateMiddle => rows[1].0 = rows[0].0.clone(),
+                Closing::DuplicateLast => rows[2].0 = rows[1].0.clone(),
+                _ => {}
+            }
+            match history.prepare(rows, self.receive_limit, WEIGHT_PRECISION) {
+                Ok(prepared) => *pending = Some(prepared),
+                Err(reason) => self.refused.set(reason).map_err(|_| Failure::Control)?,
+            }
             Ok(())
         }
 
         /// Take at most once, releasing this private slot before entering power.
         /// # Errors
         /// Fail on unavailable custody. Never substitute a prior result.
-        fn take(&self) -> Result<Option<PreparedSeries<Row>>, Failure> {
+        fn take(&self) -> Result<Option<PreparedSeries<Trace>>, Failure> {
             Ok(self
                 .pending
                 .try_lock()
@@ -8931,6 +8940,20 @@ mod history_worker {
         Policy,
         /// Change only the current weighting by one representable value.
         Precision,
+        /// Reconstruct an equal checked declaration after staging.
+        Restated,
+        /// Remove the declaration only after all three calculations succeeded.
+        Undeclared,
+        /// Retain the allowance but exclude the two outer peer stamps.
+        Narrowed,
+        /// Change only the residual allowance by a single nanosecond.
+        LessResidual,
+        /// Supply the first calculation in place of the middle one.
+        DuplicateMiddle,
+        /// Permute the first two successful calculations.
+        Crossed,
+        /// Supply the middle calculation again in place of the last one.
+        DuplicateLast,
         /// A different, already published series owns the destination.
         Occupied,
     }
@@ -9023,7 +9046,11 @@ mod history_worker {
         const fn expected(self) -> Result<(), PublicationRefusal> {
             use ProtectedReceiptAdmission as Admission;
             let reason: Admission = match self {
-                Self::Equal | Self::ReceiveLimit | Self::JobLast | Self::MappingLast => {
+                Self::Equal
+                | Self::Restated
+                | Self::ReceiveLimit
+                | Self::JobLast
+                | Self::MappingLast => {
                     return Ok(());
                 }
                 Self::MappingEnd => Admission::MappingValidity,
@@ -9031,6 +9058,12 @@ mod history_worker {
                 Self::JobEnd | Self::Deadline | Self::Reversed => Admission::Deadline,
                 Self::Withdraw | Self::Reissue => Admission::MappingWithdrawn,
                 Self::Foreign => Admission::ForeignMapping,
+                Self::Crossed | Self::DuplicateMiddle | Self::DuplicateLast => {
+                    Admission::ForeignReceipt
+                }
+                Self::Narrowed | Self::Undeclared | Self::LessResidual => {
+                    return Err(PublicationRefusal::Declaration);
+                }
                 Self::Resume => Admission::PowerInvalidated,
                 Self::Stop => Admission::ControlUnavailable,
                 Self::Policy => Admission::SourcePolicy(SourcePolicyError::Stale),
@@ -9039,6 +9072,14 @@ mod history_worker {
             };
             Err(PublicationRefusal::Receiving(reason))
         }
+    }
+
+    /// A missing proposal has no closing decision, even after a successful join.
+    enum ClosingAttempt {
+        /// No complete preparation survived the original transfer.
+        Absent,
+        /// The closing consumer took the calculation exactly once.
+        Taken(Result<(), PublicationRefusal>),
     }
 
     /// Production uses no closing adapter. This one can affect only local tests.
@@ -9066,21 +9107,34 @@ mod history_worker {
         /// # Errors
         /// Preserve an unexpected control, policy, mapping or clock refusal.
         /// # Panics
-        /// Require the exact result, one take, whole payload and all live gates.
+        /// Require the scripted inputs and all live gates at observation.
         fn close(
             mut self,
             handoff: &Handoff,
             active: &ActivePower<'_>,
             facts: &Expected,
-            published: &mut Option<PublishedSeries<Row>>,
-        ) -> Result<(), Failure> {
+            published: &mut Option<PublishedSeries<Trace>>,
+        ) -> Result<ClosingAttempt, Failure> {
             let occupied: bool = self.action == Closing::Occupied;
             assert_eq!(published.is_some(), occupied);
-            let Some(prepared): Option<PreparedSeries<Row>> = handoff.take()? else {
-                assert_eq!(self.action, Closing::Equal);
-                return Ok(());
+            let Some(prepared): Option<PreparedSeries<Trace>> = handoff.take()? else {
+                return Ok(ClosingAttempt::Absent);
             };
             match self.action {
+                Closing::Undeclared => self.context = self.context.with_fixture_measurement(None),
+                Closing::Restated | Closing::Narrowed | Closing::LessResidual => {
+                    let declaration: ExperimentalProfile = match self.action {
+                        Closing::Narrowed => Case::Narrow.profile()?,
+                        Closing::LessResidual => ExperimentalProfile::new(
+                            0,
+                            u64::from(u32::MAX),
+                            super::LOOPBACK_MEASUREMENT_ALLOWANCE_NS - 1,
+                        )
+                        .map_err(|_| Failure::Control)?,
+                        _ => Case::Healthy.profile()?,
+                    };
+                    self.context = self.context.with_fixture_measurement(Some(declaration));
+                }
                 Closing::Withdraw => assert_eq!(self.mapping.replace(None), Ok(())),
                 Closing::Reissue => assert_eq!(self.mapping.replace(Some(self.issue)), Ok(())),
                 Closing::Foreign => {
@@ -9102,13 +9156,12 @@ mod history_worker {
                 _ => {}
             }
             let at: Instant = self.action.reading(facts, self.cutoff, self.mapping_end)?;
-            let mut sampled: bool = false;
             let result: Result<(), PublicationRefusal> = prepared.publish(
                 &self.context,
                 active,
                 || {
                     facts.gates(self.power, self.mapping);
-                    sampled = true;
+                    handoff.samples.fetch_add(1, Ordering::Relaxed);
                     let precision: f64 = if self.action == Closing::Precision {
                         WEIGHT_PRECISION.next_up()
                     } else {
@@ -9118,12 +9171,52 @@ mod history_worker {
                 },
                 published,
             );
-            assert_eq!(result, self.action.expected(), "{:?}", self.action);
-            assert_eq!(
-                sampled,
-                matches!(
-                    self.action,
+            Ok(ClosingAttempt::Taken(result))
+        }
+    }
+
+    impl Handoff {
+        /// Check proposal custody and the actual closing effects after retirement.
+        /// # Errors
+        /// Preserve a busy or poisoned pending slot.
+        /// # Panics
+        /// Reject a missing attempt, an extra sample or a changed destination.
+        fn check_closing(
+            &self,
+            case: Case,
+            attempt: &ClosingAttempt,
+            populated: bool,
+        ) -> Result<(), Failure> {
+            let action: Closing = self.action;
+            let crossed: bool = matches!(
+                action,
+                Closing::Crossed | Closing::DuplicateMiddle | Closing::DuplicateLast
+            );
+            let prepared: bool = !crossed
+                && matches!(
+                    case,
+                    Case::Healthy
+                        | Case::Advertised
+                        | Case::AgeLimit
+                        | Case::Repeated
+                        | Case::Across
+                );
+            match attempt {
+                ClosingAttempt::Absent => assert!(!prepared, "lost preparation"),
+                ClosingAttempt::Taken(result) => {
+                    assert_eq!(
+                        result,
+                        &action.expected(),
+                        "closing declaration or authority {action:?}"
+                    );
+                    assert!(prepared, "unexpected preparation");
+                }
+            }
+            let sampled: bool = prepared
+                && matches!(
+                    action,
                     Closing::Equal
+                        | Closing::Restated
                         | Closing::ReceiveLimit
                         | Closing::ReceiveLate
                         | Closing::AcceptanceLate
@@ -9135,10 +9228,24 @@ mod history_worker {
                         | Closing::Reversed
                         | Closing::Precision
                         | Closing::Occupied
-                )
+                );
+            assert_eq!(
+                self.samples.load(Ordering::Relaxed),
+                usize::from(sampled),
+                "closing samples {action:?}"
             );
-            assert_eq!(published.is_some(), occupied || result.is_ok());
-            assert!(handoff.take()?.is_none());
+            assert_eq!(
+                self.refused.get().copied(),
+                crossed.then_some(PublicationRefusal::Receiving(
+                    ProtectedReceiptAdmission::ForeignReceipt
+                )),
+                "preparation refusal"
+            );
+            assert_eq!(
+                populated,
+                (prepared && action.expected().is_ok()) || action == Closing::Occupied
+            );
+            assert!(self.take()?.is_none());
             Ok(())
         }
     }
@@ -9979,12 +10086,9 @@ mod history_worker {
                                     closing,
                                     claims,
                                 )?;
-                                rows[index] = Some(Row {
-                                    exchange: Arc::downgrade(member),
-                                    phase: value.nominal_phase().numerator(),
-                                    distance: value.peer_distance_seconds(),
-                                    root_distance: value.root_distance_seconds(),
-                                });
+                                let row: SeriesMeasurement =
+                                    SeriesMeasurement::from_quality(&value)?;
+                                rows[index] = Some((row, ()));
                             }
                             Err(reason) => refusals[index] = Some(reason),
                         }
@@ -10351,7 +10455,7 @@ mod history_worker {
         action: Closing,
         slot: &'static WorkerSlot,
         admission: &'static ProcessAdmission,
-        published: &mut Option<PublishedSeries<Row>>,
+        published: &mut Option<PublishedSeries<Trace>>,
     ) -> Result<(Instant, Instant, Arc<Witness>), Failure> {
         let earlier: Instant = Instant::now()
             .checked_sub(Duration::from_millis(20))
@@ -10372,7 +10476,7 @@ mod history_worker {
         let owner: ManagedWorker = ManagedWorker::new(slot);
         let start: Instant = Instant::now();
         let (cutoff, mapping_end): (Instant, Instant) = action.ends(start)?;
-        let handoff: Arc<Handoff> = Arc::new(Handoff::new(case));
+        let handoff: Arc<Handoff> = Arc::new(Handoff::new(case, action));
         let mapping: Arc<FixtureMappingOwner> = mapping_owner(
             case,
             original.clone(),
@@ -10462,7 +10566,7 @@ mod history_worker {
         /// Refuse any change to the original reports, work, or publication.
         fn finish(
             self,
-            published: &mut Option<PublishedSeries<Row>>,
+            published: &mut Option<PublishedSeries<Trace>>,
             outcome: ReceivingOutcome,
             active: ActivePower<'_>,
             handoff: &Handoff,
@@ -10493,7 +10597,8 @@ mod history_worker {
                 || None,
             );
 
-            let publication: Result<(), Failure> = self.close(handoff, &active, facts, published);
+            let publication: Result<ClosingAttempt, Failure> =
+                self.close(handoff, &active, facts, published);
             let observed: ObservedInvocation =
                 finish_observing(result, &facts.stop, Some(active), || Ok(()));
             assert_eq!(
@@ -10517,13 +10622,7 @@ mod history_worker {
                 mark,
                 witness.denial.get().copied(),
             )?;
-            publication?;
-            let eligible: bool = matches!(
-                case,
-                Case::Healthy | Case::Advertised | Case::AgeLimit | Case::Repeated | Case::Across
-            ) && action.expected().is_ok();
-            assert_eq!(published.is_some(), eligible || action == Closing::Occupied);
-            Ok(())
+            handoff.check_closing(case, &publication?, published.is_some())
         }
     }
 
@@ -10536,7 +10635,7 @@ mod history_worker {
         slot: &'static WorkerSlot,
         admission: &'static ProcessAdmission,
     ) -> Result<(), Failure> {
-        let mut published: Option<PublishedSeries<Row>> = None;
+        let mut published: Option<PublishedSeries<Trace>> = None;
         let (cutoff, mapping_end, witness): (Instant, Instant, Arc<Witness>) =
             run_into(case, action, slot, admission, &mut published)?;
         if let Some(batch) = published {
@@ -10557,7 +10656,7 @@ mod history_worker {
         static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
         /// No process claim transfers from the first worker to the second.
         static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-        let mut published: Option<PublishedSeries<Row>> = None;
+        let mut published: Option<PublishedSeries<Trace>> = None;
         let (cutoff, mapping_end, first): (Instant, Instant, Arc<Witness>) = run_into(
             Case::Healthy,
             Closing::Equal,
@@ -10565,16 +10664,16 @@ mod history_worker {
             &ADMISSIONS[0],
             &mut published,
         )?;
-        let before: &PublishedSeries<Row> = published.as_ref().ok_or(Failure::Control)?;
+        let before: &PublishedSeries<Trace> = published.as_ref().ok_or(Failure::Control)?;
         let at: Instant = before.at;
         let remaining: [Duration; 3] = before.remaining;
         let saved: [(Weak<ManagedProtectedHistory>, i128, u64, u64); 3] =
-            before.rows.each_ref().map(|row: &Row| {
+            before.rows.each_ref().map(|(row, ..): &Row| {
                 (
-                    row.exchange.clone(),
-                    row.phase,
-                    row.distance.to_bits(),
-                    row.root_distance.to_bits(),
+                    row.exchange().clone(),
+                    row.phase(),
+                    row.distance().to_bits(),
+                    row.root_distance().to_bits(),
                 )
             });
 
@@ -10586,23 +10685,32 @@ mod history_worker {
             &mut published,
         )?;
         let challenger: &Expected = second.expected.get().ok_or(Failure::Control)?;
-        let retained: PublishedSeries<Row> = published.ok_or(Failure::Control)?;
+        let retained: PublishedSeries<Trace> = published.ok_or(Failure::Control)?;
         assert!(retained.at == at, "occupied publication time changed");
         assert!(
             retained.remaining == remaining,
             "occupied contributor limits changed"
         );
-        for (((identity, phase, peer, root), row), other) in saved
+        for (((identity, phase, peer, root), (row, ..)), other) in saved
             .into_iter()
             .zip(&retained.rows)
             .zip(&challenger.receipts)
         {
             let other: &Arc<ManagedProtectedHistory> = other.as_ref().ok_or(Failure::Control)?;
             assert!(!identity.ptr_eq(&Arc::downgrade(other)), "reused exchange");
-            assert!(row.exchange.ptr_eq(&identity), "occupied exchange changed");
-            assert!(row.phase == phase, "occupied phase changed");
-            assert!(row.distance.to_bits() == peer, "occupied distance changed");
-            assert!(row.root_distance.to_bits() == root, "occupied root changed");
+            assert!(
+                row.exchange().ptr_eq(&identity),
+                "occupied exchange changed"
+            );
+            assert!(row.phase() == phase, "occupied phase changed");
+            assert!(
+                row.distance().to_bits() == peer,
+                "occupied distance changed"
+            );
+            assert!(
+                row.root_distance().to_bits() == root,
+                "occupied root changed"
+            );
         }
         let facts: &Expected = first.expected.get().ok_or(Failure::Control)?;
         inspect_published(
@@ -10615,13 +10723,40 @@ mod history_worker {
         )
     }
 
+    /// Check placement against the original pre-take observations. Recover
+    /// the instants by addition, independently of the producer's subtraction.
+    /// # Panics
+    /// Fail without revealing the original coordinates or reference.
+    fn assert_placement(row: &SeriesMeasurement, timing: &ReceiptTiming, index: usize) {
+        let origin: Instant = timing.run_context.origin;
+        let readings: [(u64, Instant); 3] = [
+            (row.send_ns(), timing.captures[0].0),
+            (row.read_ns(), timing.captures[2].0),
+            (row.received_ns(), timing.captures[2].2),
+        ];
+        assert!(row.serial() == index + 1, "published serial changed");
+        for (ns, expected) in readings {
+            assert!(
+                origin.checked_add(Duration::from_nanos(ns)) == Some(expected),
+                "published capture changed"
+            );
+        }
+        let reference: crate::ExperimentalReferenceNs = row.reference();
+        let ticks: u128 = u128::from(reference.whole_nanoseconds()) * 2
+            + u128::from(reference.has_half_nanosecond());
+        assert!(
+            ticks == timing.reference_half_ns,
+            "published reference changed"
+        );
+    }
+
     /// Compare the one taken batch with the retained pre-take receipt coordinates.
     /// # Errors
     /// Reject missing histories or unrepresentable reference arithmetic.
     /// # Panics
     /// Fail on a changed weight, phase, closing observation or contributor cutoff.
     fn inspect_published(
-        batch: PublishedSeries<Row>,
+        batch: PublishedSeries<Trace>,
         facts: &Expected,
         action: Closing,
         case: Case,
@@ -10632,28 +10767,29 @@ mod history_worker {
             rows,
             at,
             remaining,
-        }: PublishedSeries<Row> = batch;
+        }: PublishedSeries<Trace> = batch;
         assert_eq!(at, action.reading(facts, cutoff, mapping_end)?);
         if matches!(action, Closing::JobLast | Closing::MappingLast) {
             assert_eq!(remaining, [Duration::ZERO; 3]);
         } else if matches!(
             case,
             Case::Healthy | Case::Advertised | Case::Repeated | Case::Across
-        ) && action == Closing::Equal
+        ) && matches!(action, Closing::Equal | Closing::Restated)
         {
             assert!(remaining[0] > Duration::ZERO);
         } else {
             assert_eq!(remaining[0], Duration::ZERO);
             assert!(remaining[1] > Duration::ZERO && remaining[2] > Duration::ZERO);
         }
-        for (index, (row, original)) in rows.iter().zip(&facts.receipts).enumerate() {
+        for (index, ((row, ..), original)) in rows.iter().zip(&facts.receipts).enumerate() {
             let original: &Arc<ManagedProtectedHistory> =
                 original.as_ref().ok_or(Failure::Control)?;
             assert!(
-                row.exchange.ptr_eq(&Arc::downgrade(original)),
+                row.exchange().ptr_eq(&Arc::downgrade(original)),
                 "published exchange changed"
             );
             let timing: ReceiptTiming = original_receipt_timing(original)?;
+            assert_placement(row, &timing, index);
             let t1: i128 = numerics_tests::ntp_nanoseconds(timing.captures[0].1)?;
             let t4: i128 = numerics_tests::ntp_nanoseconds(timing.captures[2].1)?;
             let successor: usize = if matches!(case, Case::Repeated | Case::Across) {
@@ -10667,22 +10803,22 @@ mod history_worker {
                 0x2233_4455_6677_8899_i128 + 0x3344_5566_7788_99aa_i128
             };
             assert!(
-                row.phase == stamps * 1_000_000_000 - ((t1 + t4) << 32),
+                row.phase() == stamps * 1_000_000_000 - ((t1 + t4) << 32),
                 "published phase changed"
             );
             let local_ns: i128 = t4.checked_sub(t1).ok_or(Failure::Control)?;
             let (peer, root): (f64, f64) = expected_distances(local_ns, case.claims(index))?;
             assert!(
-                row.distance.to_bits() == peer.to_bits(),
+                row.distance().to_bits() == peer.to_bits(),
                 "published distance changed"
             );
             assert!(
-                row.root_distance.to_bits() == root.to_bits(),
+                row.root_distance().to_bits() == root.to_bits(),
                 "published root changed"
             );
             if case == Case::Advertised && index == 1 {
                 assert!(
-                    row.root_distance > row.distance,
+                    row.root_distance() > row.distance(),
                     "published distances collapsed"
                 );
             }
@@ -10813,10 +10949,17 @@ fn history_worker_rechecks_receive_and_acceptance() -> Result<(), Failure> {
 #[test]
 fn history_worker_rechecks_prepared_authority() -> Result<(), Failure> {
     use history_worker::Closing;
-    static SLOTS: [WorkerSlot; 7] = [const { WorkerSlot::new() }; 7];
-    static ADMISSIONS: [ProcessAdmission; 7] = [const { ProcessAdmission::new() }; 7];
+    static SLOTS: [WorkerSlot; 14] = [const { WorkerSlot::new() }; 14];
+    static ADMISSIONS: [ProcessAdmission; 14] = [const { ProcessAdmission::new() }; 14];
     history_worker::closing(
         [
+            Closing::Crossed,
+            Closing::DuplicateMiddle,
+            Closing::DuplicateLast,
+            Closing::Restated,
+            Closing::Narrowed,
+            Closing::Undeclared,
+            Closing::LessResidual,
             Closing::Withdraw,
             Closing::Reissue,
             Closing::Foreign,

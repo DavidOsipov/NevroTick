@@ -4537,9 +4537,10 @@ class ExecutionAccountingTests(unittest.TestCase):
         entry_path.write_bytes(original_object)
         return image, entry_path
 
-    def complete_msix_handoff_fixture(self, *, guarded: bool = False, calendar: bool = False) -> Path:
+    def complete_msix_handoff_fixture(self, *, guarded: bool = False, calendar: bool = False,
+                                      ke: bool = False) -> Path:
         """Publish the maintained export with checked metadata and controlled PE and PNG bytes."""
-        from test_windows_versioninfo import _MANIFEST, record, version_resource
+        from test_windows_versioninfo import _MANIFEST, record, version_link_lane, version_resource
 
         # The synthetic resource reflects the reviewed prototype metadata and Cargo version.
         ui_strings: dict[str, str] = {
@@ -4583,6 +4584,7 @@ class ExecutionAccountingTests(unittest.TestCase):
             VERIFY, "MSIX_VARIANT_ARTWORK", controlled_pins(VERIFY.MSIX_VARIANT_ARTWORK)))
         release = self.work / "target/x86_64-pc-windows-msvc/release"
         records: dict[str, Any] = {
+            "dependency_profile": "engine-ke-association" if ke else "default",
             "windows_metadata": {"publication": "acknowledged", "first_check": "passed", "readback": "passed"},
         }
         pe = VERIFY.windows_pe_reader(ROOT)
@@ -4603,6 +4605,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                 "tools": {mount: {"path": "/original" + mount, "sha256": pin}
                           for mount, (_, pin) in VERIFY.WINDOWS_UI_TOOL_PINS.items()},
                 "rc_sha256": digest((generated / "rc" / f"{role}.rc").read_bytes()),
+                "res_sha256": digest((role + ".res").encode("ascii")),
                 "image_sha256": digest(image.read_bytes()),
                 "generation_sha256": inspection["generation_receipt_sha256"],
                 "strings": {"OriginalFilename": name},
@@ -4620,8 +4623,17 @@ class ExecutionAccountingTests(unittest.TestCase):
                               "--file-headers", "--coff-resources",
                               "/work/target/x86_64-pc-windows-msvc/release/" + name]),
             ):
+                options: list[str] = []
+                if suffix == "compile":
+                    options = ["--bind", f"/fixture/compiled-{role}", "/metadata-build"]
+                else:
+                    entry_pin: str | None = (
+                        digest(entry_path.read_bytes()) if entry_path is not None and role == "ui" else None
+                    )
+                    lanes.append(version_link_lane(role, records[role + "_versioninfo"]["res_sha256"],
+                                                   entry=entry_pin, ke=ke))
                 lanes.append({"lane": f"{role}-versioninfo-{suffix}", "exit_code": 0, "failure": None,
-                              "command": command, "sandbox_command": ["/usr/bin/prlimit", "--", *command]})
+                              "command": command, "sandbox_command": ["/usr/bin/prlimit", *options, "--", *command]})
         records["ui_versioninfo"]["fixed"] = list(ui_fixed)
         records["ui_versioninfo"]["strings"] = ui_strings
         records["ui_versioninfo"]["translation"] = [1033, 1200]
@@ -5270,6 +5282,105 @@ class ExecutionAccountingTests(unittest.TestCase):
             self.assertEqual(observed.exception.__notes__, ["MSIX handoff directory close failed."])
         finally:
             original_close(descriptor)
+
+    def test_version_selection_requires_original_compiler_output_and_both_diagnostic_links(self) -> None:
+        """Also exercise the single-role consumer on guarded historical receipts."""
+        output: Path = self.complete_msix_handoff_fixture(guarded=True)
+        report: dict[str, Any] = json.loads((output / "verification.json").read_bytes())
+        lanes: dict[str, _VersionCommandFixture] = {row["lane"]: row for row in report["lanes"]}
+        for name in ("windows-link", "windows-engine-link"):
+            link: _VersionCommandFixture = lanes[name]
+            for args in (link["command"], link["sandbox_command"]):
+                pos: int = args.index("--", args.index("cargo"))
+                args[pos:pos] = ["--message-format=json", "--quiet"]
+        for role, other in (("ui", "windows-engine-link"), ("observe", "windows-link")):
+            VERIFY.check_version_tool_receipt(report, role)
+            original: list[str] = lanes[other]["command"]
+            with self.subTest(role=role, fault="truncated sibling"):
+                lanes[other]["command"] = ["--message-format=json"]
+                with self.assertRaisesRegex(ValueError, "version"):
+                    VERIFY.check_version_tool_receipt(report, role)
+            lanes[other]["command"] = original
+            compiler: list[str] = lanes[role + "-versioninfo-compile"]["sandbox_command"]
+            end: int = compiler.index("--")
+            with self.subTest(role=role, fault="overlaid compiler output"):
+                compiler[end:end] = ["--bind", "/other/output", "/metadata-build/version.res"]
+                with self.assertRaisesRegex(ValueError, "version"):
+                    VERIFY.check_version_tool_receipt(report, role)
+            del compiler[end:end + 3]
+            VERIFY.check_version_tool_receipt(report, role)
+
+    def test_msix_handoff_requires_the_compiled_resource_at_the_release_link(self) -> None:
+        """Repin one contradiction at a time with the original PE and readback intact."""
+        output: Path = self.complete_msix_handoff_fixture(guarded=True, ke=True)
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        healthy: tuple[int, str, str] = self.run_msix_handoff(output, digest(original))
+        self.assertEqual((healthy[0], healthy[2]), (0, ""))
+        self.assertFalse(json.loads(healthy[1])["assembly_ready"])
+        for role, label in (("ui", "windows-link"), ("observe", "windows-engine-link")):
+            for fault in ("missing", "repeat", "renamed", "order", "exit", "bool", "failure", "argv", "dispatch",
+                          "digest", "absent", "format", "source", "output", "writable", "duplicate", "selector",
+                          "wrong-profile", "prefix"):
+                with self.subTest(role=role, fault=fault):
+                    report: dict[str, Any] = json.loads(original)
+                    lanes: list[_VersionCommandFixture] = report["lanes"]
+                    link: _VersionCommandFixture = next(row for row in lanes if row["lane"] == label)
+                    compiler: _VersionCommandFixture = next(
+                        row for row in lanes if row["lane"] == role + "-versioninfo-compile")
+                    dispatch: list[str] = link["sandbox_command"]
+                    version: dict[str, object] = report[role + "_versioninfo"]
+                    other: str = "observe" if role == "ui" else "ui"
+                    if fault == "missing":
+                        lanes.remove(link)
+                    elif fault == "repeat":
+                        lanes.append(link)
+                    elif fault == "renamed":
+                        lanes.append({**link, "lane": "unrelated"})
+                    elif fault == "order":
+                        lanes.remove(link)
+                        lanes.insert(lanes.index(compiler), link)
+                    elif fault == "exit":
+                        link["exit_code"] = 1
+                    elif fault == "bool":
+                        link["exit_code"] = False
+                    elif fault == "failure":
+                        link["failure"] = "late"
+                    elif fault == "argv":
+                        link["command"][-1] = "changed"
+                    elif fault == "dispatch":
+                        dispatch[-1] = "changed"
+                    elif fault == "digest":
+                        version["res_sha256"] = report[other + "_versioninfo"]["res_sha256"]
+                    elif fault == "absent":
+                        del version["res_sha256"]
+                    elif fault == "format":
+                        version["res_sha256"] = False
+                    elif fault == "source":
+                        dispatch[2] = f"/fixture/compiled-{other}/version.res"
+                    elif fault == "output":
+                        compiler["sandbox_command"][2] = "/other/compiled-" + role
+                    elif fault == "writable":
+                        dispatch[1] = "--bind"
+                    elif fault == "duplicate":
+                        dispatch[1:1] = dispatch[1:4]
+                    elif fault == "selector":
+                        if role == "ui":
+                            dispatch[dispatch.index("NEVROTICK_UI_VERSIONINFO_SHA256") + 1] = "a" * 64
+                        else:
+                            dispatch[3] = "/work/metadata/observe-" + "a" * 64 + ".res"
+                    elif fault == "wrong-profile":
+                        report["dependency_profile"] = "unknown" if role == "ui" else "default"
+                    else:
+                        dispatch[1:1] = ["--setenv", "NEVROTICK_UI_VERSIONINFO_SHA256", "a" * 64]
+                    raw: bytes = json.dumps(report).encode()
+                    receipt.write_bytes(raw)
+                    result: tuple[int, str, str] = self.run_msix_handoff(output, digest(raw))
+                    self.assertEqual(result[:2], (1, ""))
+                    self.assertIn("version", result[2])
+                    self.assertNotIn("/fixture", result[2])
+        receipt.write_bytes(original)
+        self.assertEqual(self.run_msix_handoff(output, digest(original)), healthy)
 
     def test_msix_handoff_requires_successful_ordered_resource_commands(self) -> None:
         """Require the compiler and readback for each role despite unchanged images and generation."""
@@ -6474,9 +6585,11 @@ class AdvisoryAdmissionTests(unittest.TestCase):
             VERIFY.admit_advisories(self.receipt, 100010, "2" * 64)
 
 
-class WindowsLibraryAdmissionTests(unittest.TestCase):
-    def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="product-library-control-")
+class _WindowsLinkInputs(unittest.TestCase):
+    """Create a private, inert SDK inventory and linker for the two Windows caller profiles."""
+
+    def setUp(self) -> None:
+        temporary: tempfile.TemporaryDirectory[str] = tempfile.TemporaryDirectory(prefix="product-library-control-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.splat = self.root / "splat"
@@ -6490,9 +6603,9 @@ class WindowsLibraryAdmissionTests(unittest.TestCase):
         self.policy["cross_toolchain"]["linker"]["binary_sha256"] = VERIFY.sha256(self.linker)
         (self.root / "policy").mkdir()
         (self.root / "policy/tool-manifest.json").write_text(json.dumps(self.policy))
-        suffixes = ("crt/lib/x86_64", "sdk/lib/um/x86_64", "sdk/lib/ucrt/x86_64")
+        suffixes: tuple[str, ...] = ("crt/lib/x86_64", "sdk/lib/um/x86_64", "sdk/lib/ucrt/x86_64")
         for suffix, name in zip(suffixes, ("msvcrt.lib", "kernel32.lib", "ucrt.lib")):
-            path = self.splat / suffix / name
+            path: Path = self.splat / suffix / name
             path.parent.mkdir(parents=True)
             path.write_text("synthetic library " + name)
         self.extra_library = self.splat / "sdk/lib/um/x86_64/user32.lib"
@@ -6505,6 +6618,8 @@ class WindowsLibraryAdmissionTests(unittest.TestCase):
         self.receipt.write_text(json.dumps({"files": VERIFY.library_inventory(self.splat),
                                           "acquisition_receipt_sha256": VERIFY.sha256(self.config)}))
 
+
+class WindowsLibraryAdmissionTests(_WindowsLinkInputs):
     def test_complete_library_tree_and_linker_are_admitted(self):
         directory, files = VERIFY.windows_libraries(
             self.root, self.toolchain, self.config, self.work, self.receipt)
@@ -6671,16 +6786,14 @@ class WindowsLibraryAdmissionTests(unittest.TestCase):
                 self.assertFalse(output.exists())
 
 
-class WindowsUiToolAdmissionTests(unittest.TestCase):
-    def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="windows-ui-tool-control-")
-        self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
-        root = self.root
+class WindowsUiToolAdmissionTests(_WindowsLinkInputs):
+    def setUp(self) -> None:
+        """Extend the link inputs with five pinned paths, including two equal LLVM libraries."""
+        super().setUp()
+        root: Path = self.root
         self.compiler = root / "llvm/bin/llvm-rc"
-        self.toolchain = root / "rust"
-        rust = self.toolchain / "lib/rustlib/x86_64-unknown-linux-gnu"
-        self.files = {
+        rust: Path = self.toolchain / "lib/rustlib/x86_64-unknown-linux-gnu"
+        self.files: dict[str, tuple[Path, bytes]] = {
             "/tools/llvm/bin/llvm-rc": (self.compiler, b"reviewed compiler"),
             "/tools/llvm/lib/libLLVM.so.22.1": (root / "llvm/lib/libLLVM.so.22.1", b"compiler library"),
             "/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-readobj": (
@@ -6697,8 +6810,238 @@ class WindowsUiToolAdmissionTests(unittest.TestCase):
 
         # Select small inert fixture bytes without replacing the production
         # filesystem checks or digest calculation.
-        pins = {mount: (len(payload), digest(payload)) for mount, (_, payload) in self.files.items()}
+        pins: dict[str, tuple[int, str]] = {
+            mount: (len(payload), digest(payload)) for mount, (_, payload) in self.files.items()
+        }
         self.enterContext(patch.object(VERIFY, "WINDOWS_UI_TOOL_PINS", pins))
+
+    @staticmethod
+    def _version_inputs(directory: Path, *_args: object) -> dict[str, str]:
+        """Supply a fixed generation and distinct RC inputs for the modeled tool invocations."""
+        tree: Path = directory / "generation/tree"
+        (tree / "rc").mkdir(parents=True)
+        files: dict[str, bytes] = {"receipt.json": b"{}", "rc/ui.rc": b"ui", "rc/observe.rc": b"observe"}
+        for name, data in files.items():
+            (tree / name).write_bytes(data)
+        return {name: digest(data) for name, data in files.items()}
+
+    def _resource_command(self, invocation: list[str], staged: dict[str, Path]) -> str:
+        """Inspect the caller's real mounts and model only command effects with inert PE and LLVM fixtures."""
+        if __package__:
+            from . import test_windows_pe as pe, test_windows_versioninfo as versions
+        else:
+            import test_windows_pe as pe
+            import test_windows_versioninfo as versions
+
+        options: list[str] = invocation[:invocation.index("--")]
+        command: list[str] = invocation[invocation.index("--", len(options) + 1) + 1:]
+
+        def mounted(destination: str, flag: str = "--ro-bind") -> Path:
+            """Require the unique selected bind before reading or writing a modeled command input."""
+            self.assertEqual(options.count(destination), 1, destination)
+            index: int = options.index(destination)
+            self.assertEqual(options[index - 2], flag)
+            return Path(options[index - 1])
+
+        def tools(*destinations: str) -> None:
+            """Check both role calls read the same private tool copies at the requested loader paths."""
+            self.assertCountEqual([arg for arg in options if arg in self.files], destinations)
+            for destination in destinations:
+                path: Path = mounted(destination)
+                original: Path
+                data: bytes
+                original, data = self.files[destination]
+                self.assertFalse(path.samefile(original))
+                self.assertEqual(path.read_bytes(), data)
+                self.assertEqual(path.stat().st_mode & 0o777, 0o500 if "/bin/" in destination else 0o400)
+                self.assertEqual(staged.setdefault(destination, path), path)
+
+        if command == list(VERIFY.MSIX_CALENDAR_COMMAND):
+            return ""
+        if "test_windows_pe.py" in command or "test_windows_versioninfo.py" in command:
+            return "Ran 1 test in 0.001s\n\nOK\n"
+        if command[0] == "python3":
+            self.assertEqual(command[1:-1], ["-I", "-B", "scripts/windows_versioninfo_expectation.py"])
+            name: str = {"ui": "nevrotick-ui.exe", "observe": "nevrotick-observe.exe"}[command[-1]]
+            return json.dumps({"fixed": versions._FIXED, "strings": {"OriginalFilename": name},
+                               "translation": [1033, 1200]})
+        if command[0] == VERIFY.RC_COMPILER:
+            self.assertEqual(command, list(VERIFY.VERSION_COMPILE_COMMAND))
+            tools(VERIFY.RC_COMPILER, VERIFY.RC_LIBRARY)
+            rc: bytes = mounted("/metadata-input/version.rc").read_bytes()
+            (mounted("/metadata-build", "--bind") / "version.res").write_bytes(rc + b".res")
+            return ""
+        reader_library: str = "/toolchain/" + VERIFY.READOBJ_LIBRARY
+        if command[0] == "cargo":
+            tools(VERIFY.LINKER_LLVM, reader_library)
+            self.assertEqual(staged[VERIFY.LINKER_LLVM], staged[reader_library])
+            private: Path = mounted("/work/linker").parent / "build-tools"
+            self.assertEqual(private.stat().st_mode & 0o777, 0o700)
+            self.assertTrue(all(path.is_relative_to(private) for path in staged.values()))
+            binary: str = command[command.index("--bin") + 1]
+            ui: bool = binary == "nevrotick-ui"
+            if ui:
+                self.assertEqual(options[options.index("NEVROTICK_UI_VERSIONINFO_SHA256") + 1], digest(b"ui.res"))
+                self.assertEqual(mounted("/work/metadata/ui.res").read_bytes(), b"ui.res")
+            else:
+                self.assertEqual(binary, "nevrotick-observe")
+                resource: str = f"/work/metadata/observe-{digest(b'observe.res')}.res"
+                self.assertEqual(command[-1], "link-arg=" + resource)
+                self.assertEqual(mounted(resource).read_bytes(), b"observe.res")
+            build: Path = mounted("/work", "--bind") / "target/x86_64-pc-windows-msvc/release"
+            build.mkdir(parents=True, exist_ok=True)
+            image: bytearray = (pe._image(2, pdb_path="nevrotick_ui.pdb", guid=pe._UI_GUID) if ui else
+                                pe._image(3, pdb_path="nevrotick_observe.pdb", guid=pe._OBSERVE_GUID))
+            (build / (binary + ".exe")).write_bytes(image)
+            return ""
+        reader: str = "/toolchain/" + VERIFY.READOBJ
+        self.assertEqual(command[0], reader)
+        tools(reader, reader_library)
+        if command[1] == "--coff-imports":
+            return f"File: {command[-1]}\nFormat: COFF-x86-64\nArch: x86_64\nAddressSize: 64bit\n"
+        self.assertEqual(command[1:-1], ["--file-headers", "--coff-resources"])
+        filename: str = Path(command[-1]).name
+        field: bytes = versions.record("OriginalFilename", (filename + "\0").encode("utf-16-le"), 1)
+        payload: bytes = versions.version_resource(fields=(field,))
+        if filename == "nevrotick-ui.exe":
+            return versions.readout(payload, manifest=versions._MANIFEST)
+        return versions.readout(payload).replace("nevrotick-ui.exe", filename).replace(
+            "IMAGE_SUBSYSTEM_WINDOWS_GUI (0x2)", "IMAGE_SUBSYSTEM_WINDOWS_CUI (0x3)")
+
+    def test_schema3_resource_tools_before_export(self) -> None:
+        """Require original identities and private copies through both readbacks and the export decision."""
+        scratch: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="resource-export-")))
+        output: Path = scratch / "output"
+        selected: Path = self.root / "selected-rc"
+        selected.symlink_to(self.compiler)
+        alternate: Path = self.compiler.with_name("alternate-rc")
+        shutil.copy(self.compiler, alternate)
+        originals: dict[str, Path] = {mount: path for mount, (path, _) in self.files.items()}
+        pins: dict[str, str] = {mount: digest(data) for mount, (_, data) in self.files.items()}
+        records: dict[str, dict[str, str]] = {
+            mount: {"path": str(path), "sha256": pins[mount]} for mount, path in originals.items()}
+        rc: str = VERIFY.RC_COMPILER
+        # The other executable passes admission independently, including its sibling library.
+        self.assertEqual(VERIFY.admit_windows_ui_tools(self.toolchain, alternate), {
+            mount: (path, pins[mount]) for mount, path in {**originals, rc: alternate}.items()})
+
+        args: argparse.Namespace = argparse.Namespace(
+            lane="windows", vendor_dir=self.splat, toolchain_dir=self.toolchain, scratch_root=scratch,
+            xwin_config=self.config, xwin_inventory=self.receipt, output_dir=output, llvm_rc=selected)
+        names: set[str] = {"deny.toml", ".config/nextest.toml", *VERIFY.CHECKER_FILES, *VERIFY.UI_TEXT_CHECKER_FILES,
+                           *VERIFY.UI_NATIVE_INPUT_CHECKER_FILES, *VERIFY.WINDOWS_PE_INPUT_FILES,
+                           *VERIFY.WINDOWS_UI_INPUT_FILES, VERIFY.MSIX_CALENDAR_RUST}
+        identity: dict[str, str] = {}
+        for name in names:
+            path: Path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, path)
+            identity[name] = digest(path.read_bytes())
+        links: list[tuple[str, list[str]]] = [
+            (label, command) for label, command in VERIFY.commands("windows", schema_version=3)
+            if label in ("windows-link", "windows-engine-link")]
+        self.assertEqual([label for label, _ in links], ["windows-link", "windows-engine-link"])
+        self.enterContext(patch.object(sys, "path", sys.path.copy()))
+        self.enterContext(patch.object(VERIFY, "admit_product",
+                                       side_effect=lambda _: ({"schema_version": 3}, identity.copy())))
+        self.enterContext(patch.object(VERIFY, "admit_vendor", return_value={}))
+        self.enterContext(patch.object(VERIFY, "admit_tools", return_value={}))
+        self.enterContext(patch.object(VERIFY, "boundary_control"))
+        self.enterContext(patch.object(VERIFY, "native_input_control_commands", return_value=[]))
+        self.enterContext(patch.object(VERIFY, "text_contract_commands", return_value=[]))
+        self.enterContext(patch.object(VERIFY, "commands", return_value=links))
+        self.enterContext(patch.object(VERIFY, "metadata_reference", return_value=(None, {})))
+        self.enterContext(patch.object(VERIFY, "generate_windows_metadata", side_effect=self._version_inputs))
+
+        cases: list[tuple[str, str, str | None]] = [("healthy", "", None)]
+        for mount in originals:
+            error: str = f"Unadmitted Windows UI version tool input: {Path(mount).name}"
+            cases.extend([("before", mount, error), ("original", mount, error)])
+            # One staged file backs the two separately admitted Rust LLVM paths.
+            if mount != VERIFY.LINKER_LLVM:
+                cases.append(("staged", mount, f"Staged Windows tool digest changed before export: {Path(mount).name}"))
+        cases.append(("rebind", rc, "Windows version resource source or tool custody is incomplete."))
+        cases.append(("restored", "", None))
+        expected_lanes: list[str] = ["windows-msix-calendar-source", "ui-versioninfo-controls", "windows-pe-controls"]
+        for role, label in (("ui", "windows-link"), ("observe", "windows-engine-link")):
+            expected_lanes.extend([f"{role}-versioninfo-expectation", f"{role}-versioninfo-compile", label,
+                                   f"{role}-versioninfo-readback", f"{role}-static-import-readback"])
+
+        for phase, mount, expected_error in cases:
+            with self.subTest(phase=phase, mount=mount):
+                self.assertEqual(selected.resolve(strict=True), self.compiler)
+                self.assertEqual({key: digest(path.read_bytes()) for key, path in originals.items()}, pins)
+                report: dict[str, object] = {"status": "incomplete"}
+                staged: dict[str, Path] = {}
+                retired: list[Path] = []
+
+                def run(invocation: list[str], **_kwargs: object) -> dict[str, object]:
+                    """Never execute the inert tools or the modeled child command."""
+                    return {"command": invocation, "exit_code": 0, "failure": None,
+                            "output": self._resource_command(invocation, staged)}
+
+                def inspect(directory: Path, _generation: str, _run: object, **_kwargs: object) -> dict[str, object]:
+                    """Change just one input after both successful role reads, before final admission."""
+                    retired.append(directory)
+                    self.assertEqual(staged.keys(), originals.keys())
+                    self.assertEqual(len(set(staged.values())), 4)
+                    expected: dict[Path, bytes] = {
+                        path: path.read_bytes() for path in (*originals.values(), *staged.values())}
+                    if phase == "rebind":
+                        selected.unlink()
+                        selected.symlink_to(alternate)
+                        self.assertEqual(selected.resolve(strict=True), alternate)
+                    elif phase in ("original", "staged"):
+                        target: Path = (originals if phase == "original" else staged)[mount]
+                        mode: int = target.stat().st_mode & 0o777
+                        data: bytes = expected[target][::-1]
+                        self.assertNotEqual(data, expected[target])
+                        target.chmod(mode | 0o200)
+                        try:
+                            target.write_bytes(data)
+                        finally:
+                            target.chmod(mode)
+                        expected[target] = data
+                    self.assertEqual({path: path.read_bytes() for path in expected}, expected)
+                    return {}
+
+                with (patch.object(VERIFY.ENV, "run", side_effect=run) as launch,
+                      patch.object(VERIFY, "inspect_windows_msix", side_effect=inspect) as inspection,
+                      patch.object(VERIFY, "export_windows_build") as export,
+                      redirect_stdout(io.StringIO())):
+                    refusal: str | None = None
+                    try:
+                        if phase == "before":
+                            originals[mount].write_bytes(self.files[mount][1][::-1])
+                        VERIFY.execute(self.root, args, report)
+                    except VERIFY.ENV.Incomplete as error:
+                        refusal = str(error)
+                    finally:
+                        if phase in ("before", "original"):
+                            originals[mount].write_bytes(self.files[mount][1])
+                        if phase == "rebind":
+                            selected.unlink()
+                            selected.symlink_to(self.compiler)
+                    if expected_error is None:
+                        export.assert_called_once()
+                        self.assertEqual(export.call_args.args[1], output)
+                        self.assertIs(export.call_args.kwargs["report"], report)
+                    else:
+                        export.assert_not_called()
+                        self.assertEqual(report["status"], "incomplete")
+                    self.assertEqual(refusal, expected_error)
+                    self.assertFalse(any(scratch.iterdir()))
+                    if phase == "before":
+                        launch.assert_not_called()
+                        inspection.assert_not_called()
+                        continue
+                    inspection.assert_called_once()
+                self.assertFalse(any(path.exists() for path in (*retired, *staged.values())))
+                lanes: list[dict[str, object]] = [_fixture_object(row) for row in _fixture_array(report["lanes"])]
+                for role in ("ui", "observe"):
+                    self.assertEqual(_fixture_object(report[role + "_versioninfo"])["tools"], records)
+                self.assertEqual([(row["lane"], row["exit_code"], row["failure"]) for row in lanes],
+                                 [(lane, 0, None) for lane in expected_lanes])
 
     def test_admits_exact_compiler_reader_and_libraries(self):
         expected = {mount: (tool, digest(payload)) for mount, (tool, payload) in self.files.items()}

@@ -348,7 +348,7 @@ class DeploymentSessionTests(unittest.TestCase):
         with ScriptedProcess(self.script, self.retired) as owner:
             result: DeploymentObservation = self.supervise(owner)
             self.assertEqual(result, DeploymentObservation(
-                self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
+                self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES, (3, 1),
             ))
             self.assert_requests(owner, b"SCICOF")
             self.assertFalse(owner.producer.is_alive())
@@ -625,6 +625,7 @@ class FullPrestartSessionTests(unittest.TestCase):
                 result: PrestartObservation = self.supervise(owner, provisioning, standard)
                 self.assertEqual(result, PrestartObservation(
                     self.fixture.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
+                    (3, 1),
                 ))
                 self.deployment.assert_requests(owner, b"SCICOAUF")
                 self.assertEqual(provisioning.requests, [b"A", b""])
@@ -1072,7 +1073,7 @@ class FullPrestartLaunchTests(unittest.TestCase):
             result: PrestartObservation = self.launch(provisioning, standard, deployment, captures=captures)
             self.assertEqual(result, PrestartObservation(
                 self.run.id, self.artifact.archive.sha256, ((528, 528, 528), (528, 16, 16)),
-                receipts.EXPECTED_PRIVILEGES,
+                receipts.EXPECTED_PRIVILEGES, (3, 1),
             ))
             self.assertEqual(self.events, [("start", role, self.work_deadline) for role in (
                 "provisioning", "standard", "deployment",
@@ -1221,7 +1222,7 @@ sys.stdout.buffer.write(bytes.fromhex(sys.argv[6]))
             self.assertEqual(entry.pin, Member(len(entry.contents), sha256(entry.contents).hexdigest()))
             self.assertEqual(result, PrestartObservation(
                 self.run.id, self.artifact.archive.sha256, ((528, 528, 528), (528, 16, 16)),
-                receipts.EXPECTED_PRIVILEGES,
+                receipts.EXPECTED_PRIVILEGES, (3, 1),
             ))
             self.assertEqual(access.requests, [b"A", b""])
             self.assertEqual(ordinary.requests, [b"U", b""])

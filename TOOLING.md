@@ -3188,8 +3188,11 @@ For the final Windows linker and library checks, run
 `python3 -X dev -Werror -B -m unittest -v scripts.tests.test_verify.WindowsLibraryAdmissionTests.test_configured_windows_link_refuses_linker_drift_before_export`.
 The [C102 control](tasks/windows11-integration.md#c102-windows-build-tools-between-admission-and-export--16-december-2026)
 uses inert inputs and observes export dispatch after two modeled
-links. Require separate evidence for linked images and their
-actual resources.
+links. For the [schema-3 resource tools](tasks/windows11-integration.md#c104-configured-sid-types-and-resource-tool-checks--16-december-2026)
+run `python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_verify.py -v`.
+Require `WindowsUiToolAdmissionTests.test_schema3_resource_tools_before_export`
+to exercise both roles. The controlled commands use inert files.
+Verify the actual linked images and resources separately.
 
 The resource compiler uses UTF-8 code page 65001 with preprocessing disabled.
 Each link receives only its own read-only resource. The UI build script
@@ -3360,11 +3363,24 @@ For each UI and Observe version resource, retain all five tool records
 with their configured SHA-256 digests. The reader treats each absolute
 host path as a provenance label of 2–4096 characters without NUL. It
 does not reopen these paths. A four-record receipt predates this check
-and remains historical. Retain exactly one successful compilation with
-`/no-preprocess /C 65001` followed by one successful readback of the
-selected role. Each command must match its recorded dispatch suffix
-after `--`, with integer exit zero and an explicit null failure.
-This comparison covers neither the sandbox prefix nor the link command.
+and remains historical. For [C107](tasks/windows11-integration.md#c107-windows-resource-selection-at-the-relocated-handoff--16-december-2026)
+retain one successful compilation with `/no-preprocess /C 65001`,
+one release link and one readback of the selected role, in order.
+Each command must match its recorded dispatch suffix after `--`,
+with integer exit zero and an explicit null failure. The compiler
+must bind its role's output directory once, without a second
+mount over the file. The link must select that directory's
+`version.res` read-only. Match the UI digest selector or Observe
+digest-specific link argument and the selected dependency profile.
+For guarded UI, check the entry object selection as well.
+
+For historical C49 readback alone, recognize `--message-format=json`
+and `--quiet` together before the Cargo separator on both guarded
+default-profile links. Require both complete command vectors in
+order even on a UI-only read. Check dispatch and success for each
+selected role. Configured UI-only records need no second command.
+The comparison covers recorded selections. It cannot reconstruct
+the complete sandbox or attest to the bytes read by a native process.
 Rebuild with the admitted tools if the recorded inputs no longer match.
 
 For a current calendar record, inspect against the matching source checkout.
@@ -3706,6 +3722,17 @@ exactly one read for the matching reply. A second old packet spends
 it. Keep both earlier histories. These fixed public vectors and
 scripted adapters exercise controlled receipt handling only.
 
+For [C108](tasks/engine-transport-pilot.md#c108-managed-protected-restriction-after-retirement--16-december-2026)
+require `nts_ke_experiment::datagram::tests::managed_retired_control_requires_ordered_stage_and_decision`
+in ordinary and optimized KE discovery and execution. Exercise
+an initial authenticated RSTR and a successor DENY. Keep the
+charged receive tail, guarded stage and retired decision distinct.
+Test each equality, a decision one tick early or late and a
+tail later than staging. At the original deadline require expiry.
+Check the source and exact endpoint independently, along with
+Pending, history and remaining work. Use each original guarded
+reading once. A later clock read cannot repair a reversed interval.
+
 For [C86](tasks/engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
 retain the seven original `history_worker_` cases under
 `nts_ke_experiment::datagram::tests::recovery_tests::worker_tests`
@@ -3810,6 +3837,45 @@ publication before retiring the original power binding.
   destination. Check the refusal and preserve the original allocation
   witnesses, measurements, timestamps and remaining lifetimes.
 
+In [C105](tasks/engine-transport-pilot.md#c105-controlled-protected-observation-custody--16-december-2026),
+use that same mandatory authority case for two earlier refusals.
+Swap the first two calculations, then in a separate invocation
+repeat the middle calculation in the last position. Require
+`ForeignReceipt` at preparation, an empty slot, no closing sample
+and no publication. The observer records a preparation refusal
+and returns success from `stage` so retirement can finish. A lock
+failure, occupied pending slot or failed refusal recording returns
+`Failure::Control`. Read the refusal separately after retirement.
+The empty slot causes an early return before the closing sample.
+Preserve the three original receipts, visits, retirement and work.
+The healthy control checks the actual
+allocation of each receipt, the signed phase, peer distance and
+root distance after publication. Use exact integer and binary64
+comparisons without printing measurements.
+
+In disposable KE builds stop the preparation comparison after
+two positions. The duplicate last row must fail that case alone
+among the 23 selected cases. Separately read the private phase
+field directly from the sibling worker test. Require E0616 at
+that read, with the normal accessor compiling. These directed
+controls carry no generated mutation credit.
+
+In [C113](tasks/engine-transport-pilot.md#c113-original-protected-measurements-through-last-use--16-december-2026),
+use the same case to substitute the first measurement only in
+the middle position. Check the exact refusal after retirement
+and count calls inside the fourth observation. A refused
+preparation must leave the count at zero. After a successful
+preparation, restate the same checked date and residual bounds.
+Require one observation and one publication. Independently
+remove the declaration, raise only its lower date bound or
+reduce only the residual allowance by one nanosecond. Require
+`Declaration` before the observation and an empty destination.
+Check the count after retirement in all cases. On separate copies
+ignore only the second allocation comparison, then compare the
+original declaration with itself in place of the current one.
+Require the middle substitution and narrowed date respectively
+to fail the authority case with the other 22 cases healthy.
+
 For the [C91 observations](tasks/engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 and [C94 precision retry](tasks/engine-transport-pilot.md#c94-precision-and-reweighting-at-a-prepared-retry--15-december-2026),
 continue the [C88 comparison](tasks/engine-transport-pilot.md#c88-same-association-measurements-at-conditioned-history--15-december-2026)
@@ -3841,7 +3907,13 @@ for that profile. Keep the earlier observations and their original
    file is written once after publication and cleanup. Require
    two distinct regular 672-byte files with one link each. Pin
    each SHA-256. The three original 208-byte rows carry the
-   published phase and peer distance. Six little-endian u64
+   published phase, peer distance and root distance. In
+   [C109](tasks/engine-transport-pilot.md#c109-guarded-measurement-consumption--16-december-2026)
+   the published measurement also supplies the serial, leading
+   send, leading receive, midpoint and trailing receive. Read those
+   fields only after publication. The supplemental trace supplies
+   the association comparison, acceptance, commit, processing times,
+   ages, wall difference and other quality terms. Six little-endian u64
    nanosecond coordinates follow them in order of publication,
    job end, mapping end and the three inclusive cutoffs.
    In the delayed trial, first apply `check_delayed_middle` to each
@@ -3892,10 +3964,37 @@ for that profile. Keep the earlier observations and their original
    disposable copy, add 1,000,000,000 numerator units after
    decoding every row, one Q33 tick. Require all four replay
    cases to fail on absolute phase and all three neighbors to pass.
+   For C109 also compare the ordinal with its record position,
+   all six declared context labels with one and the peer bits with
+   bytes 176 through 183. Derive the expected reference in half
+   nanoseconds by adding the two leading readings in bytes 16
+   through 31. Check the midpoint in bytes 32 through 39 separately.
+   At projection subtract the sum of the two readings from twice
+   the closing time. Keep the crossed association reaching Core's
+   context refusal. In two copies, swap keys one and two only at
+   construction, then separately increment every decoded midpoint
+   after checking the record. Require four key failures in the
+   first copy and four reference failures in the second, with all
+   three neighbors passing both times. In a separate disposable
+   Engine copy publish ordinal one for every row. Require the six
+   publication cases to detect the changed serial and all seventeen
+   selected neighbors to pass. Keep measurements out of diagnostics.
    After a late commit, require restart refusal at contributor
    two’s inclusive cutoff and success one nanosecond later.
    A one-nanosecond extension of that stored cutoff on refusal
    must fail the inclusive_and_expired case alone.
+   C113 compares a committed third row at the same restart
+   instant. Require refusal there and at the third cutoff.
+   Check both row views, precision, counts, selection and fit
+   bits on each refusal. One nanosecond after the third cutoff
+   require an empty history under the same chart and minimum.
+   Preparing the old third row must now fail with `Chronology`.
+   In the C113 disposable build shorten only the third stored
+   cutoff to the second at commit. Require the premature restart
+   assertion in `inclusive_and_expired` alone and six passing
+   neighbors. Keep this check incomplete. C113 also triggered
+   the separate raw anchor assertion. An isolated control must
+   leave that neighbor's original inputs intact.
    For the C94 directed trial give only `derive_divisors` the old
    1/2048 second precision on the new trial in a disposable copy.
    Leave declared and stored precision intact. Require a missed

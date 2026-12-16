@@ -173,6 +173,6 @@
     "test_threads": 1,
     "mutation_equivalences": [],
     "mutation_error_values": {},
-    "candidate_sha256": "c8b01676d2eb0cb360290a3c26a417110aaa122af2c4db28aabdddbd9fe72a5c"
+    "candidate_sha256": "6f4c70686e67eeff226a0a43c913a251333b36d18645132bcbd22ee3afc899f2"
   }
 }

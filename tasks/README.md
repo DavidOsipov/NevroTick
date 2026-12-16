@@ -42,7 +42,11 @@ linked before the first guest refused setup. A [fresh service build and
 offline Windows run](windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026)
 then passed the healthy reply and all four withdrawal cases on one
 elevated account. The [original cutoff control](windows11-integration.md#original-session-cutoff-before-reply-io--13-december-2026)
-passed portable checks and needs a fresh Windows run.
+passed portable checks and the [C117 Windows run](windows11-integration.md#c117-current-windows-test-link-and-split-reply--16-december-2026).
+[C118](engine-transport-pilot.md#c118-native-child-diagnosis-and-original-close--16-december-2026)
+then passed the four child-diagnostic and pending-read checks
+on the same executable in a fresh offline Windows Sandbox.
+The close test used a private acknowledgment.
 Intended service identities and continuous
 withdrawal through Core publication remain open.
 The [midpoint controls](engine-transport-pilot.md#common-midpoint-and-rate-controls--13-december-2026)
@@ -129,8 +133,11 @@ gate. Current source continuation, unqualified providers and native holds remain
 routes the accepted native strict policy to the [crypto acceptance matrix](s0.1-crypto-feasibility.md#v1-strict-windows-trust-acceptance--1-december-2026),
 [Engine consumers](engine-transport-pilot.md#v1-strict-windows-trust-integration--1-december-2026)
 and [W11 §4.30](windows11-integration.md#430-ordinary-s22-windows-qualification--5-november-2026).
-Implementation/native qualification remains open; existing lifetime policy,
-current execution order and post-V1 OneCRL/CRLite placement remain.
+[C106](s0.1-crypto-feasibility.md#c106-open-8-original-enrollment-through-settlement--16-december-2026)
+checked the original portable dispatch through setup exit and terminal
+readback. It records the effective Windows access checks still needed
+for each mapping. Native qualification remains open. Preserve the
+lifetime policy, current order and post-V1 OneCRL/CRLite placement.
 
 **Mandatory-state proof — 29 November 2026:**
 [OD-04 §6.6](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026)
@@ -246,6 +253,9 @@ roles and reached 358/384 on the changed Linux candidate.
 [C103](windows11-integration.md#c103-current-service-graph-and-measurement-after-c101--16-december-2026)
 confirmed all six line results after C101 and rejected missing
 or relabeled zero-test launches at the coverage consumer.
+[C104](windows11-integration.md#c104-configured-sid-types-and-resource-tool-checks--16-december-2026)
+repeats this check after preserving both configured SID types
+in the deployment and pre-start results.
 The [companion replay](engine-transport-pilot.md#c99-original-clock-evidence-at-the-guarded-receiver--15-december-2026)
 checks absolute phase, retained contributor lifetimes and publication
 ownership. OPEN-4 still needs
@@ -309,6 +319,49 @@ component and recovery on a reused target.
 [C102](windows11-integration.md#c102-windows-build-tools-between-admission-and-export--16-december-2026)
 checks six changes before export through the shared Windows
 caller with modeled UI and Observe links.
+[C104](windows11-integration.md#c104-configured-sid-types-and-resource-tool-checks--16-december-2026)
+adds the schema-3 tool paths, their private copies and a
+compiler location change with identical content.
+[C107](windows11-integration.md#c107-windows-resource-selection-at-the-relocated-handoff--16-december-2026)
+joins the recorded compiler output, link selection and image
+readback for each selected role after relocation.
+[C110](windows11-integration.md#c110-settle-interrupted-pre-start-access-observations--16-december-2026)
+checks that losing a pre-start status leaves the host responsible
+for the original relay through the remaining cleanup allowance.
+[C111](windows11-integration.md#c111-service-source-admission-after-c105-through-c110--16-december-2026)
+records the service graph and privilege checks on e7449474.
+Current line coverage still needs the distro disk reserve.
+[C116](windows11-integration.md#c116-broker-reader-at-first-reply-submission--16-december-2026)
+checks reader withdrawal on a failed first reply before host
+cleanup can hide the result. The service graph and privilege
+checkpoint passed on f217f538.
+[C117](windows11-integration.md#c117-current-windows-test-link-and-split-reply--16-december-2026)
+verified that image and its symbols. An offline Windows Sandbox
+ran the native split-reply test and the scripted Broker test.
+Both passed under one elevated lab account.
+[C119](windows11-integration.md#c119-original-native-first-reply-under-backpressure--16-december-2026)
+passed both first-reply tests on the same executable in another
+offline guest. Scripted Suspend during a pending write and at
+completion gave different byte counts. Both withheld confirmation
+and kept the service reader open.
+[C122](windows11-integration.md#c122-original-unavailable-reply-at-native-submission--16-december-2026)
+checks the unavailable reply after scripted Suspend. The original
+frame reached the client. Changing its availability or request
+ID produced no bytes or confirmation through Stop.
+[C112](windows11-integration.md#c112-guarded-windows-pairing-on-current-shared-inputs--16-december-2026)
+pairs the guarded UI and both disabled services on `4ec13f6a`.
+It verifies the files prepared for MakePRI. C113 changes the
+shared product. Re-admit both graphs before pairing again.
+[C114](windows11-integration.md#c114-deadline-evidence-for-the-owned-pri-run--16-december-2026)
+keeps late exports for diagnosis and withholds dispatch credit.
+[C120](windows11-integration.md#c120-retain-interrupted-pri-controller-observations--16-december-2026)
+records interrupted local controls separately from Stop and final
+inventory. The controller still refuses the native Sandbox CLI.
+[C121](windows11-integration.md#c121-original-relay-exit-with-a-live-output-writer--16-december-2026)
+retains the failed directory transfer into Windows Sandbox. The
+unexecuted PowerShell proposal remains local. Neither
+relay test ran. Native maps, package assembly and installed
+behavior remain open.
 [C80](windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matches the UI and disabled services on product `91378fce`.
 [C81](windows11-integration.md#c81-windows-input-readiness--15-december-2026)
@@ -377,6 +430,9 @@ exercises a private three-operation selection through the original
 receiver. [C86](engine-transport-pilot.md#c86-worker-custody-of-three-protected-observations--15-december-2026)
 carries the original receipts through the joined worker and retains
 prior commits on failure.
+[C108](engine-transport-pilot.md#c108-managed-protected-restriction-after-retirement--16-december-2026)
+checks the original receive tail and staging instant through
+retirement before a protected restriction can affect policy.
 [C101](engine-transport-pilot.md#c101-third-protected-operation-and-original-history--16-december-2026)
 checks terminal restriction, NAK ordering and the exclusion of a
 pair span when only the outer receipts have compatible captures.
@@ -390,6 +446,22 @@ consumes the three prepared rows under the original Engine gates
 before retirement. It rechecks the weighting declaration, both
 age limits and the original mapping revision. A separate replay
 in Core cannot observe a later withdrawal of that authority.
+[C105](engine-transport-pilot.md#c105-controlled-protected-observation-custody--16-december-2026)
+requires the three measured rows to match the original receipts in
+order before staging. The changed Engine input requires fresh
+service admission.
+[C109](engine-transport-pilot.md#c109-guarded-measurement-consumption--16-december-2026)
+carries the original exchange serial and exact midpoint through
+publication. The ordinary Core replay checked those values.
+Optimized Core discovery timed out before execution.
+[C113](engine-transport-pilot.md#c113-original-protected-measurements-through-last-use--16-december-2026)
+checks the original measurement declaration before the closing
+sample and rejects a replaced middle calculation. Core's separate
+replay checks retirement at the last committed cutoff.
+[C115](engine-transport-pilot.md#c115-external-callers-after-the-final-measurement-checks--16-december-2026)
+checks both prepared append types and the default Engine and
+Time Domain callers on the same product. It preserves the
+earlier C113-R1 failure.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.
 The separate Core replay uses the original closing reading

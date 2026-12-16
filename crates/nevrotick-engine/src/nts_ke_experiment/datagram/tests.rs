@@ -27,8 +27,9 @@ use super::reached::{
 };
 use crate::SoftwareClock;
 use crate::nts_ke_experiment::association::ledger::{
-    AppliedProtectedControl, CookieReplacement, LedgerError, PendingSubmission, Receipt,
-    RequestInput, RequestPhase, SendOutcome, StagedProtectedSuccessor, Status, Ticket,
+    AppliedProtectedControl, CookieReplacement, LedgerError, PendingSubmission,
+    ProtectedControlLeg, Receipt, RequestInput, RequestPhase, SendOutcome,
+    StagedProtectedSuccessor, Status, Ticket,
 };
 use crate::nts_ke_experiment::association::{AssociationCandidate, AssociationOwner};
 use crate::nts_ke_experiment::process::{ProcessAdmission, ProcessClaim, ProviderScope};
@@ -168,6 +169,8 @@ pub(super) struct Script {
     send_return: Option<[Instant; 2]>,
     /// Independent observation when the ledger checks admission to Pending.
     pub(super) pending_at: Option<Instant>,
+    /// One scripted control's processing coordinate at the guarded staging read.
+    pub(super) control_stage_at: Option<Instant>,
     /// Optional closed fixture date, independent of the actual host clock.
     fixed_utc: Option<SystemTime>,
     /// Scripted read refusals for the original pre-send, send-return and receive-return points.
@@ -212,6 +215,7 @@ impl Script {
             send_before: None,
             send_return: None,
             pending_at: None,
+            control_stage_at: None,
             fixed_utc: None,
             #[cfg(windows)]
             clock_refusals: [None; 3],
@@ -4111,6 +4115,220 @@ fn assert_deny_record(
     assert_eq!(after.floor(), before.floor());
     assert_eq!(after.interval(), before.interval());
     assert_eq!(after.maximum_interval(), before.maximum_interval());
+}
+
+/// Commit an ordinary receipt only for the successor. Return that history and
+/// the chosen authenticated control after checking capture and backend retirement.
+/// # Errors
+/// Preserve real exchange failures or a missing restriction or capture.
+/// # Panics
+/// Fail on a retained adapter, extra read or substituted capture coordinate.
+fn retire_scripted_restriction<'control>(
+    owner: &mut AssociationOwner<'_>,
+    control: &'control Control,
+    remote: SocketAddr,
+    leg: ProtectedControlLeg,
+    leading: Instant,
+    trailing: Instant,
+    stage: Instant,
+) -> Result<(super::RetiredProtectedControl<'control>, Option<Receipt>), Failure> {
+    let (packet, history): (&'static [u8; 124], Option<Receipt>) = match leg {
+        ProtectedControlLeg::Initial => (&PROTECTED_RESTRICTION, None),
+        ProtectedControlLeg::Successor => {
+            let first: super::ProtectedCompletion<'_> = first_managed_exchange(owner, control, 0)?;
+            let receipt: Receipt = first.history().receipt;
+            first.commit_for_successor(owner)?;
+            assert_eq!(receipt.serial(), 1);
+            (&PROTECTED_DENY, Some(receipt))
+        }
+    };
+    let captures: Arc<Mutex<Vec<SoftwareClock>>> = Arc::new(Mutex::new(Vec::new()));
+    let mut script: Script =
+        Script::new(ScriptSend::Full, vec![ScriptRead::Packet(packet, remote)]);
+    let lifetime: std::sync::Weak<()> = Arc::downgrade(&script.lifetime);
+    script.read_captures = Some(Arc::clone(&captures));
+    script.read_before_at_residue = Some((0, leading));
+    script.read_after = Some(trailing);
+    script.control_stage_at = Some(stage);
+    let make_backend = |peer: SocketAddr| -> Result<Backend, Failure> { Ok(backend(peer, script)) };
+    let selected: RetiredProtectedResponse<'_> = match leg {
+        ProtectedControlLeg::Initial => {
+            super::reached::exchange_initial_with(owner, control, successor_entropy, make_backend)?
+        }
+        ProtectedControlLeg::Successor => super::reached::exchange_successor_mixed_with(
+            owner,
+            control,
+            successor_entropy,
+            make_backend,
+        )?,
+    };
+    let RetiredProtectedResponse::Control(retired) = selected else {
+        return Err(Failure::Control);
+    };
+    assert_eq!(lifetime.strong_count(), 0);
+    assert!(tokio::runtime::Handle::try_current().is_err());
+    let reads: MutexGuard<'_, Vec<SoftwareClock>> =
+        captures.lock().map_err(|_| Failure::Control)?;
+    let [read] = reads.as_slice() else {
+        return Err(Failure::Control);
+    };
+    assert_eq!(
+        (read.monotonic(), read.monotonic_after()),
+        (leading, trailing)
+    );
+    Ok((retired, history))
+}
+
+/// Inspect the actual charged ledger and driver before and after the decision.
+/// # Errors
+/// Preserve an inaccessible cookie population.
+/// # Panics
+/// Fail if a control creates a receipt, refunds work or reopens an issued cookie.
+fn assert_restriction_custody(
+    owner: &AssociationOwner<'_>,
+    work: &super::ProtectedDatagramWork,
+    leg: ProtectedControlLeg,
+    phase: RequestPhase,
+    history: Option<Receipt>,
+) -> Result<(), Failure> {
+    let (serial, bytes, remaining): (usize, usize, usize) = match leg {
+        ProtectedControlLeg::Initial => (1, 124, 61),
+        ProtectedControlLeg::Successor => (2, fixtures::HEALTHY.len() + 124, 58),
+    };
+    assert_eq!(work.snapshot(), (serial, serial, remaining));
+    assert_eq!(work.first_nak_at(), None);
+    assert_eq!(
+        owner.status(),
+        Status {
+            phase,
+            attempts: 32 - serial,
+            frames: 32 - serial,
+            bytes: 131_072 - bytes,
+            available: 0,
+            used: serial,
+            uids: serial,
+        }
+    );
+    assert_eq!(owner.cookie_population()?, (0, 0));
+    assert!(owner.last_receipt() == history);
+    Ok(())
+}
+
+/// Exercise the retired ledger with exact nanoseconds remaining to its original cutoff.
+/// # Errors
+/// Preserve actual setup, receipt, currentness, policy or arithmetic failures.
+/// # Panics
+/// Reject a changed charge, history, clock decision or policy effect on either leg.
+fn check_retired_control_order(
+    leg: ProtectedControlLeg,
+    tail_ns_left: u64,
+    decision_ns_left: u64,
+    expected: Option<Failure>,
+) -> Result<(), Failure> {
+    use super::ProtectedDatagramWork;
+    use crate::source_policy::observations::{InstantRead, ReadCount};
+    use crate::{SourceHandle, SourcePolicySnapshot};
+
+    let origin: Instant = Instant::now()
+        .checked_sub(Duration::from_millis(20))
+        .ok_or(Failure::Deadline)?;
+    let (config, source, _authority): (Config, SourceHandle, SourcePolicyAuthority) =
+        managed_attempt_config(origin, Duration::from_millis(4), Duration::from_millis(8))?;
+    let definition: SourceConfigurationSnapshot = source
+        .configuration_snapshot()
+        .map_err(Failure::SourcePolicy)?
+        .ok_or(Failure::Control)?;
+    let work: Arc<ProtectedDatagramWork> = Arc::new(ProtectedDatagramWork::new(definition.clone()));
+    let mut control: Control = Control::new(origin)?;
+    control.publication_read = Some(origin);
+    control.datagram_work = Some(Arc::clone(&work));
+    let expiry: Instant = control.expiry;
+    let before_expiry = |ticks: u64| -> Result<Instant, Failure> {
+        expiry
+            .checked_sub(Duration::from_nanos(ticks))
+            .ok_or(Failure::Deadline)
+    };
+    let stage: Instant = before_expiry(2)?;
+    let decision: Instant = before_expiry(decision_ns_left)?;
+    with_config_control(
+        &config,
+        &control,
+        S2C,
+        &[(0x11, 12)],
+        |owner, control, remote| {
+            let (kind, serial): (ProtectedControlKind, usize) = match leg {
+                ProtectedControlLeg::Initial => (ProtectedControlKind::Restrict, 1),
+                ProtectedControlLeg::Successor => (ProtectedControlKind::Deny, 2),
+            };
+            let (retired, history): (super::RetiredProtectedControl<'_>, Option<Receipt>) =
+                retire_scripted_restriction(
+                    owner,
+                    control,
+                    remote,
+                    leg,
+                    before_expiry(5)?,
+                    before_expiry(tail_ns_left)?,
+                    stage,
+                )?;
+            assert_restriction_custody(owner, &work, leg, RequestPhase::Pending, history)?;
+            let before: SourcePolicySnapshot = source
+                .policy_snapshot(remote)
+                .map_err(Failure::SourcePolicy)?;
+            let (clock, count): (InstantRead, ReadCount) = InstantRead::fixed(decision);
+            let result: Result<AppliedProtectedControl, Failure> =
+                owner.commit_control_for_test(retired, clock);
+            assert_eq!(count.reads(), 1);
+            assert_eq!(
+                result.as_ref().err().copied(),
+                expected,
+                "{kind:?} with {tail_ns_left} ns left at capture, 2 at stage, {decision_ns_left} at decision"
+            );
+            let phase: RequestPhase = if let Ok(applied) = result {
+                assert_eq!(applied.kind(), kind);
+                assert_eq!(applied.protection(), ControlProtection::Authenticated);
+                assert_eq!(applied.remote(), remote);
+                assert_eq!(applied.serial(), serial);
+                assert_eq!(applied.decided_at(), decision);
+                assert!(applied.configuration().same_configuration(&definition));
+                assert_eq!(control.cancel()?, CancelOutcome::AlreadyCommitted);
+                RequestPhase::Idle
+            } else {
+                drop(control.published_guard()?);
+                RequestPhase::Pending
+            };
+            let after: SourcePolicySnapshot = source
+                .policy_snapshot(remote)
+                .map_err(Failure::SourcePolicy)?;
+            assert_deny_record(before.source(), after.source(), expected.is_none());
+            assert_deny_record(before.endpoint(), after.endpoint(), expected.is_none());
+            assert_eq!(control.expiry, expiry);
+            assert_restriction_custody(owner, &work, leg, phase, history)
+        },
+    )
+}
+
+/// The leading reading has 5 ns left and the stage guard has 2 ns left.
+/// A timely final observation cannot repair either adjacent reversal.
+/// # Errors
+/// Propagate setup and exchange failures from the actual managed owners.
+/// # Panics
+/// Fail if a restriction takes effect early, twice, on reversal or at expiry.
+#[test]
+fn managed_retired_control_requires_ordered_stage_and_decision() -> Result<(), Failure> {
+    let reversed: Option<Failure> = Some(Failure::Ledger(LedgerError::Time));
+    for (tail_ns_left, decision_ns_left, expected) in [
+        (4, 2, None),                    // Decision equals stage.
+        (4, 1, None),                    // Decision follows stage by one tick.
+        (2, 2, None),                    // Tail, stage and decision coincide.
+        (4, 3, reversed), // Decision follows the tail but precedes stage by one tick.
+        (1, 1, reversed), // Tail follows stage but equals decision.
+        (1, 0, Some(Failure::Deadline)), // Expiry precedes the tail-order refusal.
+    ] {
+        for leg in [ProtectedControlLeg::Successor, ProtectedControlLeg::Initial] {
+            check_retired_control_order(leg, tail_ns_left, decision_ns_left, expected)?;
+        }
+    }
+    Ok(())
 }
 
 /// A charged, retired DENY cannot act on a receive bracket that reaches cutoff.

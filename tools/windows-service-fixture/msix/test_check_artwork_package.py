@@ -443,7 +443,7 @@ class CombinedPackageTests(unittest.TestCase):
             "dependency_profile": "default",
             "source_sha256": ui_sources, "checker_sha256": GUI_CHECKERS,
             "windows_metadata": ui_metadata_success(),
-            "lanes": ui_version_lanes(),
+            "lanes": ui_version_lanes(gate_pin),
             "artifact": {
                 "component_role": "ui", "source_state": "fixture", "profile": "release",
                 "target": "x86_64-pc-windows-msvc", "sha256": image_pin,
@@ -454,7 +454,7 @@ class CombinedPackageTests(unittest.TestCase):
                 "tls_callback_table_rva": 0, "direct_import_modules": [],
             },
             "ui_versioninfo": {
-                "tools": ui_version_tools(), "rc_sha256": "5" * 64,
+                "tools": ui_version_tools(), "rc_sha256": "5" * 64, "res_sha256": "3" * 64,
                 "image_sha256": image_pin,
                 "pe_declarations": PE.pe_image_declarations(bytes(gui), Path(UI), subsystem="gui", imports=True),
                 "fixed": list(_FIXED), "translation": [1033, 1200],
@@ -695,13 +695,14 @@ class CombinedPackageTests(unittest.TestCase):
         }).encode("utf-8")
         role_receipt.write_bytes(role_bytes)
         role_pin: str = sha256(role_bytes).hexdigest()
+        original_lanes: list[dict[str, object]] = ui_report["lanes"]
         current: dict[str, object] = {
             **ui_report, "source_sha256": current_sources,
-            "msix_assembly_inputs": {"calendar_source": calendar}, "lanes": [*ui_version_lanes(), lane],
+            "msix_assembly_inputs": {"calendar_source": calendar}, "lanes": [*original_lanes, lane],
         }
         faults: tuple[tuple[str, dict[str, object], bytes], ...] = (
-            ("missing lane", {"lanes": ui_version_lanes()}, b"requires one executed calendar source check"),
-            ("wrong command", {"lanes": [*ui_version_lanes(), {**lane, "command": ["python3"]}]},
+            ("missing lane", {"lanes": original_lanes}, b"requires one executed calendar source check"),
+            ("wrong command", {"lanes": [*original_lanes, {**lane, "command": ["python3"]}]},
              b"did not pass as configured"),
             ("wrong revision", {"msix_assembly_inputs": {"calendar_source": {**calendar, "data_revision": 2}}},
              b"differs from the checked generation"),
@@ -749,6 +750,7 @@ class CombinedPackageTests(unittest.TestCase):
             image, Path(UI), subsystem="gui", imports=True,
         )
         asserted["ui_versioninfo"]["static_imports"] = {"direct": ["kernel32.dll"], "delay": []}
+        asserted["lanes"] = ui_version_lanes(sha256(object_bytes).hexdigest())
         asserted["ui_preentry"] = {
             **PE.ui_linked_entry_declarations(image, map_text, entry_object=object_bytes),
             "image_sha256": image_pin, "object_sha256": sha256(object_bytes).hexdigest(),

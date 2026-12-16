@@ -49,11 +49,11 @@ class PrestartReceiptTests(unittest.TestCase):
         }
         self.role_rows = [
             f"scm-prestart {ENGINE} configured-type=528 start=4 error=1 before-type=528 before-state=1 "
-            "after-type=528 after-state=1 sid-type=0 path-units=Some(135) account-units=Some(24) "
+            "after-type=528 after-state=1 sid-type=3 path-units=Some(135) account-units=Some(24) "
             "privilege-units=None privilege-profile=absent "
             "security-control=32772 owner-bytes=12 dacl=present dacl-bytes=140",
             f"scm-prestart {BROKER} configured-type=528 start=4 error=1 before-type=16 before-state=1 "
-            "after-type=16 after-state=1 sid-type=0 path-units=Some(135) account-units=Some(24) "
+            "after-type=16 after-state=1 sid-type=1 path-units=Some(135) account-units=Some(24) "
             "privilege-units=Some(14) privilege-profile=mismatch "
             "security-control=32768 owner-bytes=12 dacl=absent dacl-bytes=0",
             "scm-prestart observed-rows=2",
@@ -93,6 +93,7 @@ class PrestartReceiptTests(unittest.TestCase):
         self.assertEqual(result.signed_package_sha256, "1" * 64)
         self.assertEqual(result.service_types, ((528, 528, 528), (528, 16, 16)))
         self.assertEqual(result.privileges, EXPECTED_PRIVILEGES)
+        self.assertEqual(result.configured_sid_types, (3, 1))
         # The offline join preserves a changed status but requires the final sample in the Standard row.
         for status in (0, 4294967295):
             with self.subTest(engine_after=status):
@@ -139,7 +140,7 @@ class PrestartReceiptTests(unittest.TestCase):
 
         result: DeploymentObservation = read_deployment(run, collect, baseline)
         self.assertEqual(result, DeploymentObservation(
-            self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), EXPECTED_PRIVILEGES,
+            self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), EXPECTED_PRIVILEGES, (3, 1),
         ))
         self.assertEqual(order, [PrestartProbe.IDENTITY, PrestartProbe.OBSERVATION])
 
@@ -240,7 +241,7 @@ class PrestartReceiptTests(unittest.TestCase):
 
     def test_access_requires_original_observation_order_and_closes(self) -> None:
         for index, mutated in (
-            (0, self.role_rows[0].replace("sid-type=0", "sid-type=1")),
+            (0, self.role_rows[0].replace("sid-type=3", "sid-type=1")),
             (4, self.access_rows[5]),
             (5, self.access_rows[5].replace("opened-and-closed", "close-failed")),
             (16, "scm-prestart-access observed-rows=11"),

@@ -28,15 +28,15 @@ def instrument(worker: str) -> str:
     require(bool(marker) and marker not in body, "worker module")
     require("protected_series" not in worker, "already instrumented")
     edits: tuple[tuple[str, str], ...] = (
-        ("    struct Row {", """    struct Row {
-        /// Private trace travels with the numerical payload until publication.
-        record: super::protected_series::Row,"""),
-        ("                                rows[index] = Some(Row {",
-         """                                rows[index] = Some(Row {
-                                    record: super::protected_series::capture(
+        ("    type Trace = ();", "    type Trace = super::protected_series::Row;"),
+        ("rows[index] = Some((row, ()));",
+         """rows[index] = Some((
+                                    row,
+                                    super::protected_series::capture(
                                         receipts, index, &value, &timing, self.readings[index],
                                         closing, ages[index],
-                                    )?,"""),
+                                    )?,
+                                ));"""),
         ('                "changed contributor cutoff"\n            );\n        }',
          """                "changed contributor cutoff"
             );
@@ -45,8 +45,7 @@ def instrument(worker: str) -> str:
             || (case, action) == (Case::Healthy, Closing::ReceiveLimit)
         {
             super::protected_series::export(
-                rows.map(|row: Row| (row.record, row.phase, row.distance)),
-                at, remaining, cutoff, mapping_end, case == Case::AgeLimit,
+                rows, at, remaining, cutoff, mapping_end, case == Case::AgeLimit,
             )?;
         }"""),
     )

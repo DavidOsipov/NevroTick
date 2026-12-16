@@ -1637,7 +1637,39 @@ returns. The coverage reader enforces all five executable roles.
 [C103](../../tasks/windows11-integration.md#c103-current-service-graph-and-measurement-after-c101--16-december-2026)
 repeated the measurement after the Engine input changed. The
 Broker endpoint reached 358/384 executable lines on Linux.
+[C104](../../tasks/windows11-integration.md#c104-configured-sid-types-and-resource-tool-checks--16-december-2026)
+confirmed the six file results after the pre-start reader changed.
 Both Windows-only endpoint files remain unmeasured.
+[C110](../../tasks/windows11-integration.md#c110-settle-interrupted-pre-start-access-observations--16-december-2026)
+keeps the original access relay under the same retirement deadline
+after losing the native status. Linux controls observed the relay
+before test cleanup.
+[C111](../../tasks/windows11-integration.md#c111-service-source-admission-after-c105-through-c110--16-december-2026)
+admitted the changed service graph and privilege checkpoint on
+e7449474. The coverage runner still needs 6 GiB of free space on
+the distro filesystem. Keep C104's measurements with their source.
+[C116](../../tasks/windows11-integration.md#c116-broker-reader-at-first-reply-submission--16-december-2026)
+withdraws the test Broker reader when the first reply fails
+before the host regains control. Both GNU profiles exercised
+four failure paths on f217f538. The MSVC target passed Clippy.
+[C117](../../tasks/windows11-integration.md#c117-current-windows-test-link-and-split-reply--16-december-2026)
+linked the Windows release test executable against that graph.
+The offline Windows guest passed all five split-reply paths in
+one native test, including the original session cutoff. The
+separate scripted first-reply test passed on the same image.
+[C119](../../tasks/windows11-integration.md#c119-original-native-first-reply-under-backpressure--16-december-2026)
+used a real Windows pipe and scripted Suspend. A healthy first
+reply completed. In the pending case Windows reported cancellation
+before the client read any status bytes. In the completion case
+the client received all 34 bytes and the Broker withheld
+confirmation. Both withdrawals left the service reader open.
+[C122](../../tasks/windows11-integration.md#c122-original-unavailable-reply-at-native-submission--16-december-2026)
+exercised the unavailable decision after scripted Suspend on
+the same test executable. The client received one confirmed
+unavailable reply. Substituting an available frame or a different
+request ID left the read pending without confirmation until Stop.
+These are same-process lab results.
+Coverage still needs its disk reserve.
 Cross-process withdrawal through Core publication remains open.
 Keep the earlier C55 lint failure
 with its original source. Reenter native continuity with supported
@@ -1673,8 +1705,14 @@ The [AUD15 development checkpoint](../../tasks/engine-transport-pilot.md#aud15-c
 corrects current error-chain accounting while retaining its historical fixture.
 The hosted semantic query controls passed all 14 queries and 223 rows, and the
 committed seven-control prepared-history compiler entry has now executed
-successfully. The four native diagnostic-fixture observations remain incomplete;
-neither result supplies the production clock or sample-admission suppliers.
+successfully. The original Windows diagnostic attempt ran zero cases.
+[C118](../../tasks/engine-transport-pilot.md#c118-native-child-diagnosis-and-original-close--16-december-2026)
+ran all four on the current release test image in an offline
+Windows Sandbox. Both child diagnostic cases, healthy collection
+and the pending read after acknowledged server close passed.
+Keep the single elevated account and private acknowledgment in
+scope. Production admission still needs the original clock
+revision and independent withdrawal through Core publication.
 The [AUD16 repairs](../../tasks/engine-transport-pilot.md#aud16-reported-regressions--12-december-2026)
 retain overlapping clock constraints before the first exact interval and
 enforce the prepared-history deadline through dispatch. The
@@ -1825,6 +1863,37 @@ authenticated DENY keeps both earlier receipts and withholds the
 batch. A history with two compatible outer clock captures still
 cannot supply a pair span. These are controlled KE cases.
 
+[C105](../../tasks/engine-transport-pilot.md#c105-controlled-protected-observation-custody--16-december-2026)
+binds phase, peer distance and root distance to each original
+receipt before preparation. Swapping two measurements or repeating
+the second in the third position must leave nothing to publish.
+C111 rechecked the shared inputs through C110. Its service builds
+do not execute the protected KE path.
+[C108](../../tasks/engine-transport-pilot.md#c108-managed-protected-restriction-after-retirement--16-december-2026)
+carries the protected restriction's staging time through retirement.
+Reject a decision earlier than staging or a receive tail later than
+staging before either policy record changes. This check covers
+managed protected control responses. It grants no timing authority.
+
+[C109](../../tasks/engine-transport-pilot.md#c109-guarded-measurement-consumption--16-december-2026)
+also carries the exchange serial, both leading observations, the
+trailing receive and the exact midpoint with the published measurement.
+The separate Core replay checks each key against its record position
+and derives the expected midpoint from the two original leading
+observations. The six chart labels are fixture declarations.
+Three exchanges on this association still represent one operator.
+[C113](../../tasks/engine-transport-pilot.md#c113-original-protected-measurements-through-last-use--16-december-2026)
+keeps the original checked date interval and residual allowance
+with the three calculations. The controlled publisher checks
+them again before its closing observation. In the separate
+Core replay the first expired row ends projection. Restart
+requires every committed row to have expired.
+[C115](../../tasks/engine-transport-pilot.md#c115-external-callers-after-the-final-measurement-checks--16-december-2026)
+checked all 102 external compiler cases on product `6f4c7068`.
+Five legal callers ran and 97 cases failed compilation for
+the expected reasons. Keep C113-R1 incomplete. Compiler evidence
+does not cover the runtime handoff or the current service graph.
+
 The separate Core replay still occurs after Engine releases its
 guards. Next retain the original authority through the actual
 Core commit, including withdrawal after Engine publication.
@@ -1919,9 +1988,24 @@ remained. Restoring the original selection recovered the same file.
 exercised the shared caller with both base link commands and
 modeled tool runs. Each of six changes after the second modeled
 read stopped export. Unchanged and restored inputs reached export
-once each. MD-P4 still needs checks of the schema-3 resource tools,
-other consumed files and environment settings, including changes
-during actual builds.
+once each. [C104](../../tasks/windows11-integration.md#c104-configured-sid-types-and-resource-tool-checks--16-december-2026)
+extended the modeled check to five original schema-3 tool paths
+and four private copies, including compiler replacement at a new
+path with identical bytes. MD-P4 still needs the other consumed
+files, environment settings and changes during actual builds.
+[C107](../../tasks/windows11-integration.md#c107-windows-resource-selection-at-the-relocated-handoff--16-december-2026)
+now joins the recorded compile, release link and readback for each
+selected role. The historical C49 and C80 receipts establish
+reader behavior on those builds.
+[C112](../../tasks/windows11-integration.md#c112-guarded-windows-pairing-on-current-shared-inputs--16-december-2026)
+paired a fresh UI export with both disabled service roles on
+864 shared inputs of `4ec13f6a`. The older UI failed this pairing.
+The services had equal entry addresses. Swapping either complete
+map still failed by role. The new UI supplied all 51 assets to
+the resource input stager. The images are unsigned fixtures.
+C113 changes the shared product to `6f4c7068`. The C111 service
+and C112 paired results stay with their original inputs. Recheck
+both source inventories and graphs before new exports.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matched the guarded UI and both disabled service exports on the 864
 shared product inputs of `91378fce`.
@@ -1930,6 +2014,22 @@ staged those 51 artwork files with the pinned MakePRI inputs and
 checked the disabled-role manifest. Before combined staging, W11-W10
 still needs an admitted Windows run with the full and 50-asset maps,
 original PRI, detailed XML and independent receipt after retirement.
+[C114](../../tasks/windows11-integration.md#c114-deadline-evidence-for-the-owned-pri-run--16-december-2026)
+bounds dispatch credit at command return, raw capture and private
+export confirmation.
+[C120](../../tasks/windows11-integration.md#c120-retain-interrupted-pri-controller-observations--16-december-2026)
+keeps an interrupted local child's original wait result when known,
+its bounded stream prefixes and the EOF observed on each pipe.
+Even an exit of zero cannot confirm that operation. The Windows supervisor, writable capacity
+and effective mapping remain prerequisites. Native dispatch stays
+disabled.
+[C121](../../tasks/windows11-integration.md#c121-original-relay-exit-with-a-live-output-writer--16-december-2026)
+records two local test proposals for a writer that outlives its
+relay. Their unexecuted PowerShell change remains outside this
+commit. Win Sandbox MCP refused the directory copy before
+either case ran. Retain that failed transfer. Verify a revised
+file delivery method before seeking native evidence on the relay.
+Its job does not own the host PRI controller.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.
@@ -1947,8 +2047,8 @@ The [current Domain check](../../tasks/engine-transport-pilot.md#c36-continuity-
 completed the separate compiler role on that product. The
 [Broker split reply checks](../../tasks/windows11-integration.md#confirmed-bytes-at-split-reply-retirement--13-december-2026)
 now observe the confirmed write count when a header expires
-and when a revision changes during a short completion. Renew service
-evidence on the changed test inputs. Keep OPEN-4 and the original
+and when a revision changes during a short completion. C117
+exercised the revised split trial. Keep OPEN-4 and the original
 actor and channel-loss requirements through the final Core commit.
 The [conditioned history controls](../../tasks/engine-transport-pilot.md#c37-conditioned-history-minimum-and-compiler-evidence--13-december-2026)
 check the configured floor before retry and the effective minimum
@@ -2210,8 +2310,8 @@ The underlying loopback observations remain unauthenticated.
 Keep the five [offline split reply observations](../../tasks/windows11-integration.md#split-reply-after-corrected-guest-input-admission--13-december-2026)
 with service source `28cfd397`. The [cutoff control](../../tasks/windows11-integration.md#original-session-cutoff-before-reply-io--13-december-2026)
 on `1e54cb60` takes the expected deadline at session creation.
-Recheck the graph and full source receipt before linking and running
-the new Windows trial. The next production crossing still requires the original
+C117 ran the revised trial on the admitted f217f538 build.
+The next production crossing still requires the original
 clock mapping, current quality and uninterrupted authority through
 publication under the intended identities.
 
@@ -2275,6 +2375,9 @@ uses one role policy for configured names and the separate startup
 token check. The private reader carries the measured disposition
 through the provisioning access comparison. The [standard-user check](../../tasks/windows11-integration.md#original-standard-user-service-types-at-pre-start--13-december-2026)
 also compares both status types with the final deployment samples.
+Both [pre-start results](../../tasks/windows11-integration.md#c104-configured-sid-types-and-resource-tool-checks--16-december-2026)
+retain the original Engine and Broker SID-type DWORDs. Evaluate
+the role profile and later effective tokens separately.
 Preserve the live opening check and both original service objects.
 Rebuild and bind the observer together with its reader at the next admitted installed
 run. W11-W05/W10 still need the original service objects, intended
@@ -2331,7 +2434,7 @@ Insufficient agreement stays below Tracking and the slice performs no clock writ
 | QA-CI-1 / S2.1, W11-W01 and Rust CI | Closed on `02955b5`. The [raw hosted readback](../../tasks/engine-transport-pilot.md#qa-ci-1--include-the-python-timing-reader-tests-in-hosted-verification) confirms the timing and cross-link case runs and the portable Rust writer-to-Python reader pass. |
 | AUD11-T1 and AUD12-T1 / Engine timing | The [GNU KE suite](../../tasks/engine-transport-pilot.md#aud12-t1--isolate-the-between-job-reversal-from-member-containment) passed with modeled inputs. The Windows-specific matrix passed MSVC-target compile and Clippy. Rebind the changed receiving test and current roster before affected metric qualification. Native execution of the matrix and actual capture remain open. |
 | PEER-01 / standalone NTS-KE peer and dependency owner | Both [standalone policy rows](../../tasks/engine-transport-pilot.md#restore-standalone-advisory-acquisition-and-reproduce-the-policy-stop) refused yanked `pin-project-lite 0.2.17`. The [ordinary-policy feasibility check](../../tasks/engine-transport-pilot.md#check-an-ordinary-eligible-standalone-peer-dependency--12-december-2026) independently rules out all older compatible releases: each is yanked. Version 0.2.19 reaches the existing 14-day threshold on 16 December at 20:29:14.589489 Tbilisi. Re-enter with a separately admitted successor lock, fresh metadata and both frozen policy checks. A matching peer link and in-window trust inputs gate its offline replay. |
-| OPEN-8/R-05 / crypto and Windows platform | Advance the native access and custody matrix for the [three-root OPEN-8 binding](../../tasks/s0.1-crypto-feasibility.md#bind-all-open-8-output-roots-before-dispatch--11-december-2026). Portable exchange passed. Native mappings, reader/writer lifetime, actual resume bound and exact service-context revocation remain open. Renew and rebind expired signed inputs at admitted native re-entry. |
+| OPEN-8/R-05 / crypto and Windows platform | Advance the native access and custody matrix for the [three-root OPEN-8 binding](../../tasks/s0.1-crypto-feasibility.md#bind-all-open-8-output-roots-before-dispatch--11-december-2026). [C106](../../tasks/s0.1-crypto-feasibility.md#c106-open-8-original-enrollment-through-settlement--16-december-2026) joined live enrollment, grant and terminal acceptance in one offline invocation. Next compare the required operations and ordinary-token denials on the same effective objects at admitted native re-entry. Windows lifetime, resume bound and service-context revocation remain open. Renew and rebind expired signed inputs. |
 | CORE-MUT / S1.3 and QA | The [`phase_plan` attempt](../../tasks/s1.3-source-selection-readiness.md#grouped-core-reader-cache-campaign-result--6-december-2026) stopped at 473 of 509 outcomes, with no accepted owner result or nine-owner union. The [closed Phase/Step source refresh](../../tasks/engine-transport-pilot.md#refresh-the-closed-core-phasestep-basis--12-december-2026) records an earlier candidate. The [full-file feasibility check](../../tasks/engine-transport-pilot.md#core-mut-full-file-accounting-feasibility--12-december-2026) confirmed that splitting a run cannot satisfy the 512-per-file limit for 567 descriptors. The [ten-owner listing](../../tasks/engine-transport-pilot.md#clock-map-ownership-and-engine-admission-review--12-december-2026) now fits the per-file and 2,048 aggregate listing limits. A campaign may cover at most 512 variants. Require current bindings, reviewed whole-file cohorts, complete union evidence and the revised observation method. Campaign admission is closed. Apply the [Core stop and re-entry rules](../../tasks/s1.3-source-selection-readiness.md#core-stop-and-independent-receiving-context--5-december-2026) before a new bounded attempt, preserving spent work and the 90%/95% gates. |
 | AUD11-RT3/RT4 / TA-W03/04/06 | The [12-owner listing](../../tasks/time-assurance-integration.md#re-admit-the-vendor-snapshot-and-run-the-live-listing--11-december-2026) reproduced 761 descriptors on its original candidate. The [silent-peer regression](../../tasks/time-assurance-integration.md#refuse-tcp-fallback-for-the-silent-udp-only-peer--11-december-2026) reached both fallback refusals in the new 108-case GNU coverage run. Refresh the inventory for the new identity before relying on it. The bounded campaign recipe, per-file mutation qualification and native evidence remain open. |
 | AUD11-W2 and AUD12 / W11-W02 and S3.3 | Use the [direct cutoff and exact fixture roster](../../tasks/windows11-integration.md#direct-reply-resolution-observes-the-original-cutoff--11-december-2026) and [locked-journal/compiler readback](../../tasks/development-backlog.md#aud12-locked-journal-and-compiler-evidence--11-december-2026) at their recorded GNU/static scopes. Native IPC, current journal metrics and physical durability have their own pending exits. |

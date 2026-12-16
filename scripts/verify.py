@@ -197,6 +197,7 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::managed_successor_send_starts_at_or_after_first_commit",
     "nts_ke_experiment::datagram::tests::managed_send_return_and_first_read_require_ordered_observations",
     "nts_ke_experiment::datagram::tests::ordinary_protected_reversed_receive_bracket_cannot_commit",
+    "nts_ke_experiment::datagram::tests::managed_retired_control_requires_ordered_stage_and_decision",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_reuses_provider_across_two_joined_loopback_jobs",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_late_power_event_invalidates_only_first_joined_observation",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_idle_resume_invalidates_only_the_gap",
@@ -3520,6 +3521,92 @@ def _metadata_command(operation: str) -> list[str]:
             operation, "--output", "/metadata-output/tree"]
 
 
+def _version_link_command(report: dict[str, object], role: str, label: str, digest: str) -> list[str]:
+    """Reconstruct this role's release argv from the admitted profile and selected input pins.
+
+    Reject unknown profiles or malformed entry pins. The historical C49 pair
+    requested Cargo JSON on both guarded default links. Recognize that exact
+    reporting variant only here. Do not grant it fresh build authority.
+    """
+    error: str = f"Windows {role} version link evidence differs."
+    profile: object = report.get("dependency_profile")
+    if type(profile) is not str or profile not in ("default", SLINT.EP1_PROFILE):
+        raise ValueError(error)
+    configured: dict[str, list[str]] = dict(commands("windows", schema_version=3, profile=profile))
+    command: list[str] = configured[label]
+    entry: object = report.get("ui_preentry")
+    pin: object = entry.get("object_sha256") if type(entry) is dict else None
+    if role == "observe":
+        command = link_observe_resource(command, digest)
+    elif entry is not None:
+        if type(pin) is not str or re.fullmatch(r"[0-9a-f]{64}", pin) is None:
+            raise ValueError(error)
+        command = link_ui_entry(command, pin)
+    if profile == "default" and type(entry) is dict:
+        # A guarded UI-only consumer must also establish the historical
+        # command pair. It cannot rely on a subsequent Observe inspection.
+        links: list[dict[str, object]] = [
+            row for row in report["lanes"]
+            if type(row) is dict and row.get("lane") in ("windows-link", "windows-engine-link")
+        ]
+        if any(type(row.get("command")) is list and "--message-format=json" in row["command"] for row in links):
+            version: object = report.get("observe_versioninfo")
+            resource: object = version.get("res_sha256") if type(version) is dict else None
+            if (type(resource) is not str or re.fullmatch(r"[0-9a-f]{64}", resource) is None
+                    or type(pin) is not str or re.fullmatch(r"[0-9a-f]{64}", pin) is None):
+                raise ValueError(error)
+            pair: dict[str, list[str]] = {
+                "windows-link": link_ui_entry(configured["windows-link"], pin),
+                "windows-engine-link": link_observe_resource(configured["windows-engine-link"], resource),
+            }
+            if [row["lane"] for row in links] != list(pair):
+                raise ValueError(error)
+            for row, expected in zip(links, pair.values(), strict=True):
+                position: int = expected.index("--")
+                expected[position:position] = ["--message-format=json", "--quiet"]
+                if row.get("command") != expected:
+                    raise ValueError(error)
+            return pair[label]
+    return command
+
+
+def _check_version_mounts(role: str, digest: str, compiler: list[str], link: list[str], command: list[str]) -> None:
+    """Join the compiler output to the read-only input at the end of the link options.
+
+    Both vectors already have checked string arguments and dispatch suffixes.
+    Compare provenance labels only. Never resolve them on the inspecting host.
+    Reject missing, extra or inconsistent selections before accepting the image.
+    """
+    error: str = f"Windows {role} version link evidence differs."
+    compile_options: list[str] = compiler[:compiler.index("--")]
+    if (compile_options.count("/metadata-build") != 1
+            or any(arg.startswith("/metadata-build/") for arg in compile_options)):
+        raise ValueError(error)
+    output: int = compile_options.index("/metadata-build")
+    if output < 3 or compile_options[output - 2] != "--bind":
+        raise ValueError(error)
+    directory: str = compile_options[output - 1]
+    if (not directory.startswith("/") or not directory.endswith("/compiled-" + role)
+            or len(directory) > 4096 or any(part in ("", ".", "..") for part in directory[1:].split("/"))):
+        raise ValueError(error)
+
+    options: list[str] = link[:link.index("--")]
+    target: str = RESOURCE_PATH if role == "ui" else observe_resource_path(digest)
+    selection: list[str] = ["--ro-bind", directory + "/version.res", target]
+    if role == "ui":
+        selection.extend(("--setenv", RESOURCE_DIGEST_ENV, digest))
+        if "rustc" in command:
+            # The checked guarded command names the digest-specific object after the separator.
+            if len(options) < 3 or not options[-2].startswith("/") or len(options[-2]) > 4096:
+                raise ValueError(error)
+            selection.extend(("--ro-bind", options[-2], command[-5].removeprefix("link-arg=")))
+    earlier: list[str] = options[:-len(selection)]
+    if (not earlier or options[-len(selection):] != selection
+            or any(arg == RESOURCE_DIGEST_ENV or arg == "/work/metadata" or arg.startswith("/work/metadata/")
+                   for arg in earlier)):
+        raise ValueError(error)
+
+
 def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
     """Require original metadata success, current tools and ordered results for one linked role.
 
@@ -3561,12 +3648,20 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
         lane: command for lane, command in exclusive_commands.items()
         if lane in METADATA_REPORT_LANES or lane == prediction_lane
     }
-    commands[f"{role}-versioninfo-compile"] = list(VERSION_COMPILE_COMMAND)
-    commands[f"{role}-versioninfo-readback"] = _version_read_command(role)
     lanes: object = report.get("lanes")
     error: str = f"Windows {role} version command evidence differs."
     if type(lanes) is not list:
         raise ValueError(error)
+    digest: object = version.get("res_sha256")
+    if type(digest) is not str or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+        raise ValueError(f"Windows {role} version link evidence differs.")
+    compile_lane: str = f"{role}-versioninfo-compile"
+    link_lane: str = "windows-link" if role == "ui" else "windows-engine-link"
+    link_command: list[str] = _version_link_command(report, role, link_lane, digest)
+    exclusive_commands[link_lane] = link_command
+    commands[compile_lane] = list(VERSION_COMPILE_COMMAND)
+    commands[link_lane] = link_command
+    commands[f"{role}-versioninfo-readback"] = _version_read_command(role)
     selected: list[dict[str, object]] = []
     seen_exclusive: set[str] = set()
     for row in lanes:
@@ -3588,6 +3683,7 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
             selected.append(row)
     if [row["lane"] for row in selected] != list(commands):
         raise ValueError(error)
+    dispatches: dict[str, list[str]] = {}
     command: list[str]
     for row, command in zip(selected, commands.values(), strict=True):
         if (row.get("command") != command or type(row.get("exit_code")) is not int
@@ -3609,6 +3705,8 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
                 or not all(type(arg) is str and "\x00" not in arg for arg in dispatched)
                 or dispatched[-len(command) - 1:] != ["--", *command]):
             raise ValueError(error)
+        dispatches[row["lane"]] = dispatched
+    _check_version_mounts(role, digest, dispatches[compile_lane], dispatches[link_lane], link_command)
 
 
 def version_source_sha256(report: dict[str, object], role: str) -> str:

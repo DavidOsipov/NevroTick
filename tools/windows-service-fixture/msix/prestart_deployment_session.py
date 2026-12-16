@@ -70,8 +70,12 @@ class AccessWriterSettlement(Protocol):
         ...
 
 
-class AccessStatusOverflow(ReceiptRefused):
-    """Refuse a bounded status read while the original relay still needs retirement."""
+class AccessStatusRefused(ReceiptRefused):
+    """Transport evidence was lost while the original relay still needs retirement."""
+
+
+class AccessStatusOverflow(AccessStatusRefused):
+    """The original status exceeded its bounded extent."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -629,7 +633,7 @@ class _AccessPipe(_ProcessPipe[Run]):
         self._input_close_attempted: bool = False
         self._output_close_attempted: bool = False
         self._retirement_attempted: bool = False
-        self._capture_status_refusal: AccessStatusOverflow | None = None
+        self._capture_status_refusal: BaseException | None = None
 
     def capture(self, actor: object) -> Capture:
         require(actor is self._owner and not self._retirement_attempted, "access owner is foreign or retired")
@@ -652,12 +656,17 @@ class _AccessPipe(_ProcessPipe[Run]):
         self._retirement_attempted = True
         try:
             observed: None = self._owner.wait_retired(self._deadline)
-        except (TimeoutError, TimeoutExpired, AccessStatusOverflow) as error:
-            # The one original process remains owned. Retry only the observation
-            # after all other owners have received retirement, under its later cutoff.
+        except (TimeoutError, TimeoutExpired):
             self._retirement_attempted = False
-            if isinstance(error, AccessStatusOverflow):
+            raise
+        except BaseException as error:
+            # Signal every owner before waiting again. A lost witness can
+            # still have a live relay, including on a control interruption.
+            if isinstance(error, AccessStatusRefused) or (
+                not isinstance(error, Exception) and isinstance(self._owner, AccessWriterSettlement)
+            ):
                 self._capture_status_refusal = error
+                self._retirement_attempted = False
             raise
         require(observed is None, "invalid native owner retirement result")
         _remaining(self._deadline)
@@ -692,7 +701,7 @@ class _AccessPipe(_ProcessPipe[Run]):
         if isinstance(self._owner, AccessWriterSettlement):
             try:
                 observed: None = self._owner.wait_access_settled(self._retirement_deadline)
-            except AccessStatusOverflow as error:
+            except BaseException as error:
                 # The relay has exited. The original capture refusal still
                 # records the missing native witness, even if another owner fails.
                 if error is not self._capture_status_refusal:

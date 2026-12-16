@@ -23,6 +23,39 @@ _MANIFEST = (
 )
 
 
+def version_link_lane(role: str, resource: str, *, entry: str | None = None,
+                      ke: bool = False) -> dict[str, object]:
+    """Describe a recorded link without invoking or importing the production command builder."""
+    if role not in ("ui", "observe") or (entry is not None and role != "ui"):
+        raise AssertionError("Invalid Windows resource fixture.")
+    engine: bool = role == "observe"
+    package: str = "nevrotick-engine" if engine else "nevrotick-ui"
+    binary: str = "nevrotick-observe" if engine else "nevrotick-ui"
+    mount: str = f"/work/metadata/observe-{resource}.res" if engine else "/work/metadata/ui.res"
+    command: list[str] = [
+        "cargo", "--config", 'source.crates-io.replace-with="reviewed"',
+        "--config", 'source.reviewed.directory="/vendor"',
+        "--config", 'target.x86_64-pc-windows-msvc.linker="/work/linker"',
+        "rustc" if engine or entry is not None else "build", "--release", "--package", package,
+        "--frozen", "--jobs", "6" if engine and ke else "12", "--target", "x86_64-pc-windows-msvc",
+        "--bin", binary,
+    ]
+    options: list[str] = ["--ro-bind", f"/fixture/compiled-{role}/version.res", mount]
+    if engine:
+        if ke:
+            command += ["--features", "nevrotick-engine/ke-association-prototype"]
+        command += ["--", "-C", "link-arg=" + mount]
+    else:
+        options += ["--setenv", "NEVROTICK_UI_VERSIONINFO_SHA256", resource]
+        if entry is not None:
+            target: str = f"/work/metadata/nevrotick-ui-entry-{entry}.obj"
+            options += ["--ro-bind", "/fixture/compiled-ui-entry/entry.obj", target]
+            command += ["--", "-C", "link-arg=" + target, "-C", "link-arg=/entry:nevrotick_ui_entry",
+                        "-C", "link-arg=/map:/work/metadata/nevrotick-ui-entry.map"]
+    return {"lane": "windows-engine-link" if engine else "windows-link", "exit_code": 0, "failure": None,
+            "command": command, "sandbox_command": ["/fixture/runner", *options, "--", *command]}
+
+
 def record(key, value, kind, *children):
     """Author a Win32 VERSIONINFO test record from literal fields."""
     body = bytearray(b"\0" * 6)

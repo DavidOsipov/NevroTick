@@ -985,9 +985,23 @@ link commands. With modeled links, changing the original linker,
 private linker, wrapper, Microsoft library, inventory or acquisition
 record individually prevented export. Both unchanged and restored
 inputs reached the export call. This covers the caller's final
-checks. Keep the schema-3 resource compiler, reader and libraries,
-other consumed inputs, environment changes and actual build
-observations separate.
+checks. [C104](../../tasks/windows11-integration.md#c104-configured-sid-types-and-resource-tool-checks--16-december-2026)
+also exercises both schema-3 roles through tool admission and
+export dispatch. Keep each of the five original tool paths bound
+even when two LLVM names share a private copy. Check both staged
+bytes and the resolved compiler location. Actual compiler and
+reader execution, other inputs and environment changes still need
+their own observations.
+
+[C107](../../tasks/windows11-integration.md#c107-windows-resource-selection-at-the-relocated-handoff--16-december-2026)
+follows the recorded compiler output to the release link and
+readback after relocation. Preserve the unique role-specific
+output and read-only resource selection. Test crossed digests,
+overlaid compiler output, a missing or failed link and the C49
+diagnostic command pair through the [recorded evidence checks](../../TOOLING.md).
+An external pin and a successful readback alone cannot establish
+that relationship. Keep actual linker consumption and installed
+resource observations separate.
 
 Acceptance retains the prior audit counterexamples: an isolated omission of the
 final generator-identity comparison must be caught through actual publication

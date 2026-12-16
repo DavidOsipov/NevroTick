@@ -106,7 +106,7 @@ class PrestartSupervisorTests(unittest.TestCase):
         result: DeploymentObservation = supervise_deployment(window)
         self.assertEqual(
             result, DeploymentObservation(
-                window.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES,
+                window.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES, (3, 1),
             ),
         )
         self.assertEqual([call[0] for call in window.calls], [
@@ -145,6 +145,7 @@ class PrestartSupervisorTests(unittest.TestCase):
         self.assertEqual(result.signed_package_sha256, "1" * 64)
         self.assertEqual(result.service_types, ((528, 528, 528), (528, 16, 16)))
         self.assertEqual(result.privileges, receipts.EXPECTED_PRIVILEGES)
+        self.assertEqual(result.configured_sid_types, (3, 1))
         self.assertEqual([call[0] for call in window.calls], [
             "take", "scm-sample", "current", "identity", "current", "deployment-observation",
             "current", "observer", "current", "observer", "current", "retire",
@@ -209,6 +210,69 @@ class PrestartSupervisorTests(unittest.TestCase):
                 self.assertEqual(window.capture_count, 2)
                 self.assertEqual(window.checks, 2)
                 self.assert_retired(window)
+
+    def sid_captures(self, engine: str, broker: str) -> tuple[Capture, Capture]:
+        """Vary only the two SID-type tokens in the observation and its access echo."""
+        fixture: receipts.PrestartReceiptTests = self.fixture
+        rows: list[str] = [
+            fixture.role_rows[0].replace("sid-type=3 ", f"sid-type={engine} "),
+            fixture.role_rows[1].replace("sid-type=1 ", f"sid-type={broker} "),
+            fixture.role_rows[2],
+        ]
+        return (
+            replace(fixture.observation, stdout=receipts.libtest(receipts.READ, rows)),
+            replace(fixture.access, stdout=receipts.libtest(receipts.ACCESS, [*rows, *fixture.access_rows[3:]])),
+        )
+
+    def test_configured_sid_types_survive_both_windows_and_the_retained_join(self) -> None:
+        """Keep both raw DWORDs even when the two services have identical configured types."""
+        fixture: receipts.PrestartReceiptTests = self.fixture
+        for pair in ((1, 3), (3, 1), (0, 0), (0, 0xFFFFFFFF), (0xFFFFFFFF, 0)):
+            with self.subTest(pair=pair):
+                observation: Capture
+                access: Capture
+                observation, access = self.sid_captures(str(pair[0]), str(pair[1]))
+                deployment: ScriptedDeploymentWindow[DeploymentRun] = self.deployment_window()
+                deployment.captures[1] = observation
+                window: ScriptedWindow = self.window()
+                window.captures[1:3] = [observation, access]
+                for result in (supervise_deployment(deployment), supervise_prestart(window),
+                               join_prestart(window.run, fixture.identity, observation, access, fixture.standard)):
+                    self.assertEqual(result.configured_sid_types, pair)
+                    self.assertTrue(all(type(value) is int for value in result.configured_sid_types))
+                    self.assertEqual(result.service_types, ((528, 528, 528), (528, 16, 16)))
+                    self.assertEqual(result.privileges, receipts.EXPECTED_PRIVILEGES)
+                self.assert_retired(deployment)
+                self.assert_retired(window)
+
+    def test_invalid_sid_type_or_crossed_echo_stops_before_next_probe(self) -> None:
+        """Refuse malformed rows even with a matching echo, and protect the first cause at retirement."""
+        for bad, reason in (("4294967296", "invalid SCM observation representation"),
+                            ("01", "malformed SCM row"), ("-1", "malformed SCM row")):
+            for pair in ((bad, "1"), ("3", bad)):
+                with self.subTest(pair=pair):
+                    window: ScriptedWindow = self.window()
+                    window.captures[1:3] = self.sid_captures(*pair)
+                    with self.assertRaisesRegex(ReceiptRefused, reason):
+                        supervise_prestart(window)
+                    self.assertEqual(window.capture_count, 2)
+                    self.assert_retired(window)
+
+        crossed: ScriptedWindow = self.window()
+        crossed.captures[2] = self.sid_captures("1", "3")[1]
+        cleanup: OSError = OSError("scripted retirement failure")
+        crossed.retirement_failure = cleanup
+        with self.assertRaises(BaseExceptionGroup) as caught:
+            supervise_prestart(crossed)
+        primary: BaseException
+        secondary: BaseException
+        primary, secondary = caught.exception.exceptions
+        self.assertIsInstance(primary, ReceiptRefused)
+        self.assertEqual(str(primary), "provisioning access rows differ from the original observation")
+        self.assertIs(secondary, cleanup)
+        self.assertEqual(crossed.capture_count, 3)
+        self.assert_retired(crossed)
+        self.assertEqual(supervise_prestart(self.window()).configured_sid_types, (3, 1))
 
     def test_privilege_profiles_preserve_only_consistent_role_extents(self) -> None:
         """Check both roles through collection, including mismatch at the exact policy length."""

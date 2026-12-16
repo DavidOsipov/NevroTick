@@ -13,6 +13,7 @@ use time_domain::{
 };
 
 use super::super::datagram::ProtectedHistory;
+use super::super::managed_preview::SeriesMeasurement;
 use super::{
     ActivePower, FixtureLeapWarning, GuardedReceiving, JoinedRead, ManagedPowerObservation,
     ManagedProtectedHistory, ManagedReceivingContext, ProtectedReceiptAdmission,
@@ -280,10 +281,12 @@ impl FixtureHistory<'_> {
     /// Consume the joint decision with its three conditional calculations.
     /// Capture authority from the original receiving context under its gates.
     /// # Errors
-    /// Reject a missing lease or invalid numerical weight declaration.
+    /// Reject a missing declaration or lease, invalid precision or a calculation
+    /// detached from its original position. Supplemental observations travel
+    /// with each measurement and cannot supply its identity or values.
     pub(in super::super) fn prepare<T>(
         self,
-        rows: [T; 3],
+        rows: [(SeriesMeasurement, T); 3],
         receive_limit: Duration,
         precision: f64,
     ) -> Result<PreparedSeries<T>, PublicationRefusal> {
@@ -295,7 +298,13 @@ impl FixtureHistory<'_> {
             .fixture
             .as_ref()
             .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)?;
+        for ((row, _), member) in rows.iter().zip(self.members) {
+            if !row.belongs_to(&member.history) {
+                return Err(ProtectedReceiptAdmission::ForeignReceipt.into());
+            }
+        }
         Ok(PreparedSeries {
+            profile: self.profile.ok_or(PublicationRefusal::Declaration)?,
             issuer: Arc::downgrade(&lease.owner),
             revision: lease.revision,
             originals: self
@@ -333,6 +342,8 @@ pub(in super::super) struct PreparedSeries<T> {
     issuer: Weak<FixtureMappingOwner>,
     /// Original pre-acquisition revision, even if the mapping is reissued.
     revision: NonZeroU64,
+    /// Checked era window and residual allowance used for all three measurements.
+    profile: crate::ExperimentalProfile,
     /// Original histories in the same order as the numerical payload.
     originals: [Arc<ManagedProtectedHistory>; 3],
     /// Greatest processing observation already used by the calculation.
@@ -342,14 +353,14 @@ pub(in super::super) struct PreparedSeries<T> {
     /// The weighting declaration, distinct from the combined peer precision.
     precision: f64,
     /// No numerical row may leave before all three qualify together.
-    rows: [T; 3],
+    rows: [(SeriesMeasurement, T); 3],
 }
 
 /// Historical numerical publication on the original invocation chart.
 /// These upper bounds cannot establish that the authority is still live.
 pub(in super::super) struct PublishedSeries<T> {
     /// Numerical payload in original receipt order.
-    pub(in super::super) rows: [T; 3],
+    pub(in super::super) rows: [(SeriesMeasurement, T); 3],
     /// Actual observation under the closing guards, which can be later than preparation.
     pub(in super::super) at: Instant,
     /// Last usable nanosecond relative to `at`, inclusive, one per original row.
@@ -361,6 +372,8 @@ pub(in super::super) struct PublishedSeries<T> {
 pub(in super::super) enum PublicationRefusal {
     /// The original job or one of its contributors is no longer current.
     Receiving(ProtectedReceiptAdmission),
+    /// The original date or residual declaration is missing or changed.
+    Declaration,
     /// The declared weighting precision changed since preparation.
     Precision,
     /// The exclusive destination already contains a result.
@@ -378,8 +391,8 @@ impl<T> PreparedSeries<T> {
     /// terminal floor and consume the attempt even if observation now fails.
     /// The scripted fourth reading is local to this test and never does I/O.
     /// # Errors
-    /// Refuse unavailable power, lost authority, expiry, changed weighting
-    /// or a populated destination without modifying that destination.
+    /// Refuse unavailable power, lost authority, changed measurement inputs,
+    /// expiry, changed weighting or a populated destination without modifying it.
     pub(in super::super) fn publish(
         self,
         context: &ManagedReceivingContext,
@@ -421,6 +434,11 @@ impl<T> PreparedSeries<T> {
                     lease.revision == self.revision && state.revision == Some(self.revision)
                 })
                 .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)?;
+            // A current mapping cannot restore a dropped declaration or authorize
+            // calculations made under a different date window or residual limit.
+            if context.fixture_measurement() != Some(self.profile) {
+                return Err(PublicationRefusal::Declaration);
+            }
             let (closing, precision): (Instant, f64) = observe();
             if closing < self.terminal || closing >= context.deadline {
                 return Err(ProtectedReceiptAdmission::Deadline.into());

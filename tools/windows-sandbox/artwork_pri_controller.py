@@ -19,7 +19,7 @@ import stat
 import subprocess
 import sys
 from time import monotonic
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Any, Literal, NamedTuple, NotRequired, TypedDict
 from uuid import UUID
 from xml.etree import ElementTree as ET
 
@@ -46,12 +46,21 @@ WINDOWS_RESERVED_BASENAMES: frozenset[str] = frozenset(
 )
 
 
+Interruption = Literal["control-timeout", "control-output-limit", "control-collection-failed"]
+StreamName = Literal["stdout", "stderr"]
+
+
 class CallRecord(TypedDict):
     args: list[str]
-    exit_code: int
+    exit_code: int | None
     stdout_sha256: str
     stderr_sha256: str
+    interruption: NotRequired[Interruption]
+    stdout_eof: NotRequired[bool]
+    stderr_eof: NotRequired[bool]
+    overflow_stream: NotRequired[StreamName]
     capture_failure: NotRequired[Literal["control-capture-unconfirmed"]]
+    deadline_failure: NotRequired[Literal["control-deadline", "whole-run-deadline"]]
 
 
 class HostReport(TypedDict):
@@ -78,6 +87,32 @@ class HostReport(TypedDict):
 
 class Refusal(ValueError):
     """A fixed ownership, input, or observation contract was not met."""
+
+
+class _PartialCapture(NamedTuple):
+    """Post-spawn observations only. Even two EOFs and exit zero cannot admit a failed call."""
+
+    reason: Interruption
+    exit_code: int | None
+    stdout: bytes
+    stderr: bytes
+    stdout_eof: bool
+    stderr_eof: bool
+    overflow: StreamName | None
+
+
+# Preserve the three direct caller exception contracts. Attach the bounded
+# observation only after the group signal and the original child's wait.
+class _CaptureTimeout(subprocess.TimeoutExpired):
+    observed: _PartialCapture
+
+
+class _CaptureError(OSError):
+    observed: _PartialCapture
+
+
+class _CaptureRefusal(Refusal):
+    observed: _PartialCapture
 
 
 class _CleanupAfterExit(Refusal):
@@ -371,17 +406,23 @@ def ids(raw: bytes) -> set[str]:
 
 
 def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
-    """Bound local child cleanup; Windows CLI job custody is not yet admitted."""
+    """Collect a waitable local child as its sole reaper under the normal signal policy."""
     if cli.name.casefold() == "wsb.exe":
         # Killing the WSL interop process cannot establish retirement of its
         # Windows descendants. A Windows job owner needs native qualification.
         raise Refusal("windows-descendant-custody-unavailable")
+    # Popen.wait can report zero when the OS has discarded the wait status.
+    # Never change a caller's signal disposition to obtain a usable child.
+    if signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL:
+        raise Refusal("control-child-wait-unavailable")
     process: subprocess.Popen[bytes] = subprocess.Popen(
         [str(cli), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         start_new_session=True,
     )
     deadline: float = monotonic() + timeout
-    captured: dict[str, bytearray] = {"stdout": bytearray(), "stderr": bytearray()}
+    captured: dict[StreamName, bytearray] = {"stdout": bytearray(), "stderr": bytearray()}
+    eof: set[StreamName] = set()
+    overflow: StreamName | None = None
     selector: selectors.BaseSelector | None = None
     code: int | None = None
     primary: BaseException | None = None
@@ -397,19 +438,31 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
                 raise subprocess.TimeoutExpired([str(cli), *args], timeout)
             events: list[tuple[selectors.SelectorKey, int]] = selector.select(remaining)
             for key, _ in events:
-                name: str = key.data
+                name: StreamName = key.data
                 space: int = CLI_LIMIT + 1 - len(captured[name])
                 chunk: bytes = os.read(key.fileobj.fileno(), min(4096, space))
                 if not chunk:
+                    eof.add(name)
                     selector.unregister(key.fileobj)
                 else:
                     captured[name].extend(chunk)
                     if len(captured[name]) > CLI_LIMIT:
+                        overflow = name
+                        del captured[name][CLI_LIMIT:]
                         raise Refusal("control-output-limit")
         remaining = deadline - monotonic()
         if remaining <= 0:
             raise subprocess.TimeoutExpired([str(cli), *args], timeout)
         code = process.wait(timeout=remaining)
+    except subprocess.TimeoutExpired as error:
+        primary = _CaptureTimeout(error.cmd, error.timeout)
+        raise primary from error
+    except OSError as error:
+        primary = _CaptureError(*error.args)
+        raise primary from error
+    except Refusal as error:
+        primary = _CaptureRefusal(str(error))
+        raise primary from error
     except BaseException as error:
         primary = error
         raise
@@ -423,7 +476,9 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
             except OSError as error:
                 cleanup.append(error)
             try:
-                process.wait(timeout=2)
+                # Keep the leader unreaped until after signaling its group.
+                # The leader can have exited while a descendant holds a writer.
+                code = process.wait(timeout=2)
             except (OSError, subprocess.TimeoutExpired) as error:
                 cleanup.append(error)
         if selector is not None:
@@ -441,6 +496,15 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
                 process.stderr.close()
             except Exception as error:
                 cleanup.append(error)
+        if isinstance(primary, (_CaptureTimeout, _CaptureError, _CaptureRefusal)):
+            reason: Interruption = (
+                "control-timeout" if isinstance(primary, _CaptureTimeout) else
+                "control-output-limit" if overflow is not None else "control-collection-failed"
+            )
+            primary.observed = _PartialCapture(
+                reason, code, bytes(captured["stdout"]), bytes(captured["stderr"]),
+                "stdout" in eof, "stderr" in eof, overflow,
+            )
         if cleanup:
             if primary is not None:
                 primary.add_note("control-cleanup-unconfirmed")
@@ -498,7 +562,7 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         "guest_report_sha256": None, "failure": None, "stop_confirmed": False,
         "final_inventory_empty": False, "calls": calls,
     }
-    started: bool = False
+    start_attempted: bool = False
     output_fd: int | None = None
     collected: dict[str, bytes] | None = None
     verified: dict[str, bytes] | None = None
@@ -508,23 +572,42 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         notes: object = getattr(error, "__notes__", ())
         if type(notes) is list and "control-cleanup-unconfirmed" in notes:
             report["control_cleanup_failure"] = "control-cleanup-unconfirmed"
+        if isinstance(error, (_CaptureTimeout, _CaptureError, _CaptureRefusal)):
+            return error.observed.reason
         return str(error)
 
     def call(args: tuple[str, ...], seconds: float, *, cleanup: bool = False) -> bytes:
-        remaining: float = (cleanup_end if cleanup else main_end) - clock()
+        """Charge invocation to its own limit and retention to the original phase.
+
+        Keep a completed exit and its evidence even when too late to use.
+        Only an attempted Start incurs the obligation to stop this ID.
+        """
+        nonlocal start_attempted
+        phase_end: float = cleanup_end if cleanup else main_end
+        begin: float = clock()
+        remaining: float = phase_end - begin
         if remaining <= 0:
             raise Refusal("whole-run-deadline")
-        code: int
+        code: int | None
         stdout: bytes
         stderr: bytes
-        pending: _CleanupAfterExit | None = None
+        pending: _CleanupAfterExit | _CaptureTimeout | _CaptureError | _CaptureRefusal | None = None
+        partial: _PartialCapture | None = None
+        allowance: float = min(seconds, remaining)
+        if args[0] == "start":
+            start_attempted = True  # A timeout can follow actual creation.
         try:
-            code, stdout, stderr = invoke(cli, args, min(seconds, remaining))
+            code, stdout, stderr = invoke(cli, args, allowance)
         except _CleanupAfterExit as error:
             # Retain the same call evidence as a cleanly released process.
             # Its output must never advance dispatch or confirm retirement.
             pending = error
             code, stdout, stderr = error.result
+        except (_CaptureTimeout, _CaptureError, _CaptureRefusal) as error:
+            pending = error
+            partial = error.observed
+            code, stdout, stderr = partial.exit_code, partial.stdout, partial.stderr
+        returned: float = clock()
         if len(stdout) > CLI_LIMIT or len(stderr) > CLI_LIMIT:
             raise Refusal("control-output-limit")
         index: int = len(calls)
@@ -532,6 +615,12 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         # start must leave distinct slots for stop and final inventory.
         record: CallRecord = {"args": list(args), "exit_code": code,
                               "stdout_sha256": sha(stdout), "stderr_sha256": sha(stderr)}
+        if partial is not None:
+            record["interruption"] = partial.reason
+            record["stdout_eof"] = partial.stdout_eof
+            record["stderr_eof"] = partial.stderr_eof
+            if partial.overflow is not None:
+                record["overflow_stream"] = partial.overflow
         calls.append(record)
         for stream, data in (("stdout", stdout), ("stderr", stderr)):
             try:
@@ -539,12 +628,20 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
                     record["capture_failure"] = "control-capture-unconfirmed"
             except OSError:
                 record["capture_failure"] = "control-capture-unconfirmed"
+        if returned >= phase_end:
+            record["deadline_failure"] = "whole-run-deadline"
+        elif returned >= begin + seconds:
+            record["deadline_failure"] = "control-deadline"
+        elif clock() >= phase_end:
+            record["deadline_failure"] = "whole-run-deadline"
         if pending is not None:
             raise pending
         if code != 0:
             raise Refusal("control-exit")
         if "capture_failure" in record:
             raise Refusal("control-capture-unconfirmed")
+        if "deadline_failure" in record:
+            raise Refusal(record["deadline_failure"])
         return stdout
 
     try:
@@ -555,7 +652,6 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
             raise Refusal("cli-version")
         if ids(call(("list", "--raw"), 20)):
             raise Refusal("inventory-occupied")
-        started = True  # A timed-out start may still create this requested ID.
         opened: object = stage._json(call(("start", "--id", run_id, "--config", xml.decode("utf-8"), "--raw"), 45))
         if type(opened) is not dict or type(opened.get("Id")) is not str or opened["Id"].lower() != run_id:
             raise Refusal("start-id")
@@ -605,7 +701,7 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
             subprocess.TimeoutExpired) as error:
         report["failure"] = control_failure(error)
     finally:
-        if started:
+        if start_attempted:
             # A blocked filesystem bookend can exceed the planned control
             # window. Still attempt a finite stop of this one owned ID.
             now: float = clock()
@@ -658,7 +754,11 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
             if getattr(error, "__notes__", ()):
                 report["guest_output_cleanup_failure"] = "guest-output-cleanup-unconfirmed"
         else:
-            report["status"] = "native-dispatch-observed"
+            if clock() >= end:
+                # Successful retention is irreversible even without dispatch credit.
+                report["failure"] = "guest-output-published-late"
+            else:
+                report["status"] = "native-dispatch-observed"
     return report
 
 
@@ -694,12 +794,14 @@ def main() -> int:
         result: HostReport = run(cli, source, output, receipt, args.run_id, xml, input_pin,
                                  invoke=native)
         uncertain: bool = result["failure"] == "guest-output-publication-uncertain"
+        published: bool = (result["status"] == "native-dispatch-observed"
+                           or result["failure"] == "guest-output-published-late")
         try:
             record: str = json.dumps(result, sort_keys=True) + "\n"
             if (receipt / "host.json").write_text(record, encoding="utf-8") != len(record):
                 raise OSError("incomplete-host-record")
         except OSError:
-            if not uncertain and result["status"] != "native-dispatch-observed":
+            if not uncertain and not published:
                 raise
             optional_console_line(sys.stderr, "ArtworkLab PRI export may be visible. Host acknowledgement unconfirmed.")
             return 3

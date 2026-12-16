@@ -37072,3 +37072,2848 @@ One setup correction. Require valid signature, exact tree, parent
 and remote readback. Keep §7 P2 and OPEN-4 with their existing
 owners. No change to holds, required coverage, mutation, native
 or release acceptance. OD-10 remains after V1.
+
+### C104 Configured SID types and resource tool checks — 16 December 2026
+
+W11-W05/W10, S0.2, MD-P4, OPEN-4. The
+[coordinator entry](engine-transport-pilot.md#c104-original-authority-and-windows-input-ownership--16-december-2026)
+owns admission, first failures, corrections, reviews, resources
+and holds. Baseline 6547239f, local patch 80d0fd8b, tracked
+inventory 9169b393. The service patch is 3ada468a. Only the
+fixture README and six Python files change the clean service
+input. Tool admission coverage adds one method outside that set.
+
+**Deployment and pre-start.** The existing [configuration query](../crates/windows-platform-native/src/windows_service_configuration.rs)
+supplies a DWORD for each [observer row](../tools/windows-service-fixture/src/scm_prestart_row.rs).
+The [reader](../tools/windows-service-fixture/msix/prestart_receipts.py)
+now keeps those raw values as a required pair on both results,
+Engine first. The opening window still samples service types.
+A complete pre-start requires both provisioning rows to reproduce
+the original values before the standard-user probe. The supervisor
+keeps the first refusal and a simultaneous retirement failure.
+The wire, query rights, Disabled/Stopped checks and run binding
+are unchanged. A raw value does not establish conformance,
+activation after restart or effective token membership.
+
+Through the existing supervisor and retained join, distinct role
+pairs, both zero and the maximum unsigned value survived. Either
+role above the maximum, negative or noncanonical stopped before
+access. The crossed echo stopped before Standard. A fresh run
+succeeded. The original reader collapsed four different pairs.
+Run the [pre-start controls](../tools/windows-service-fixture/msix/test_prestart_supervisor.py)
+with `python3 -X dev -Werror -B -m unittest discover -s tools/windows-service-fixture/msix -p 'test_prestart*.py' -v`.
+All 185 distinct cases passed on Linux. These include controlled
+processes and pipes. No service was deployed or activated.
+
+**Build caller.** The [schema-3 control](../scripts/tests/test_verify.py)
+enters `verify.execute` for UI and Observe. Five selected tool
+paths map to four staged files because two LLVM names share bytes.
+With the original and restored inputs, each call reached the
+intended export once. Five changes before admission suppressed
+launch. Five original changes, four staged changes and replacement
+of the compiler path with an equal-byte selection after both
+readbacks suppressed export. The test inspects mounts, modes,
+role-specific records and private cleanup. Commands, metadata,
+image inputs, handoff inspection and export effects are modeled.
+All 280 caller cases passed under the [workflow command](../.github/workflows/rust.yml).
+Keep the earlier [base-link cases](#c102-windows-build-tools-between-admission-and-export--16-december-2026).
+MD-P4 still requires the other inputs and environment settings
+and the actual configured builds and artifact readback.
+
+**Service re-admission.** Private C104 source projection 7523917f,
+1,015 inputs, four ignored bytecode files excluded by the clean
+checkout. Label `c104-zrc3t4nz`. The [qualification runner](../tools/windows-service-fixture/qualification.py)
+ran graph 37fdcc99 in 28.483 s and privilege-checkpoint f65e7cc2
+in 233.396 s, six and twelve commands respectively. Both GNU
+profiles passed 247 fixture cases and 107 platform cases. Platform
+doctests passed 39. The fixture had no doctests. Windows compilation
+and lint evidence remains static. A changed binding and changed
+execution identities were refused. All 12 omitted or substituted
+retirement cases failed selection. Restoration passed.
+
+One [coverage run](../tools/windows-service-fixture/metrics.py)
+3837b212 used both original receipts and a 450-second absolute
+budget. The runner recorded 48.697 s. Read back eight ELF objects,
+the original profile, coverage JSON 3ca37ee3 and export 73626acc.
+The map matched 1,479 files and 341,152,167 bytes with no exclusions.
+Debug, optimized and instrumented launches each produced 244 library,
+zero Broker, zero Engine, two compiler-owner and one entrypoint
+passes. The parent observed its internal journal child, including
+the deliberate deadline failure. At the coverage consumer, omitting
+or relabeling either zero-test launch retained the merged names but
+failed the role check. The original and restored records passed.
+
+| GNU fixture file | Executed / executable lines |
+| --- | --- |
+| host.rs | 1,144 / 1,215 |
+| error.rs | 150 / 164 |
+| diagnostics.rs | 167 / 177 |
+| engine_worker.rs | 280 / 291 |
+| diagnostics_thread.rs | 218 / 237 |
+| broker_endpoint.rs, separate readback | 358 / 384 |
+
+The six results match [C103](#c103-current-service-graph-and-measurement-after-c101--16-december-2026)
+on the new input. Retain each uncovered line. For the Broker
+endpoint the 26 misses remain across eight generic function
+groups. Combining observations from different instantiations
+would overstate LLVM line coverage. The original report contains
+no branch denominator. The other eight policy-named portable
+files also exceeded 90%. Native Broker endpoint and wait files
+were absent. Keep native and per-critical-file 95% generated
+mutation results open. This evidence cannot authorize service
+startup, a clock effect, installation or package release.
+
+### C107 Windows resource selection at the relocated handoff — 16 December 2026
+
+W11-W10, MD-P4, P6. At 23:49 UTC, main 6547239f, 27 unstaged
+paths, 2,742 files 7ffe9dd6 and patch 932bd901 under
+nevrotick-c107.VzXWVXZ1. Index 3d40e957, 16 registrations,
+no inherited job. Reconciled §5, §7, imported hardening and
+C104–C106. P2 still needs a supported original service channel
+and independent observation under intended rights. No new
+provisioner, recovery, trust, calibration or live clock input.
+Keep W11-W01, OPEN-4, C34, peer age, fuzz and storage holds,
+OD-10 after V1, OD-22/23, graph and release constraints.
+
+Planning and admission | Rechecked full guidance and reference
+set 808b366d, unchanged. Apply plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-test-planning, qa-regression-selection,
+qa-test-orchestrator, qa-environment-preflight, qa-data-flow-analysis,
+maintain-windows-metadata, security-build-deployment,
+security-windows-privileges, security-local-ipc, security-crypto-secrets,
+security-privacy-logging, dependency-updates, evolve-data-contracts,
+qa-package-artifacts and qa-contract-tests. No graph, live actor,
+machine configuration, package activation or signing change.
+
+Read the actual schema-3 Windows producer and the relocated
+consumer. Require the original role's successful link between
+compilation and readback, the compiled digest and the matching
+UI selection or Observe link argument and read-only resource.
+Preserve supported profiles and UI entry modes. A missing,
+crossed, repeated or failed selection must withhold admission.
+Test an unchanged and a restored receipt and independently
+altered, freshly pinned evidence at the real handoff. Include
+a retained genuine output from C80 if its archive is available.
+An original pin still protects those bytes independently.
+Never follow a relocated path, execute a recorded command or
+infer native effects. Keep historical qualification separate.
+Check whether shared callers consume the same claim before
+choosing the narrowest enforcing owner.
+
+Fresh read-only c107_plan reviews the scope and required
+controls. c107_p2 independently traces the next P2 prerequisite
+that can progress under current holds. Each gets 60 command
+seconds by 00:01 UTC, one CPU (10/11), 512 MiB and no writes.
+Coordinator owns all edits, real receipt custody and integration.
+Use up to four CPUs and 4 GiB aggregate, 96 tasks, 5 GiB free
+on working filesystems or the higher lane reserve. Within
+1,800 command seconds by 00:39 UTC include preparation, reviews,
+two setup and three test or source corrections at most, focused
+checks, one frozen combined selection and custody. Stop on
+uncertain inputs, ownership or exhaustion. Retain first failures.
+Keep all work local.
+
+**Readiness and first evidence at 23:56 UTC.** Independent
+c107_plan completed on b68f3857, task 49fb9152. Fresh context,
+read-only, under one reported command second. Its account follows.
+
+> C107 proposes tightening schema-3 Windows handoff admission. Each role must have one successful link between resource compilation and readback. The recorded resource digest, read-only mount and role-specific selection must agree even when altered evidence has a fresh external pin.
+
+> The producer already compiles each resource, supplies it to the link, rehashes it and reads the resulting PE. The relocated checker verifies compilation and readback but omits that intervening selection. Guarded artwork staging and archive checking share its UI-only path.
+
+Reviewer inspected the handoff, stager, archive, build script,
+manifests, fixtures, metadata, plans and tasks. Ready for
+portable work. No private archive read or execution by the
+reviewer. Agreed on lexical compile-to-link binding, successful
+ordered results, target/profile command, unique read-only
+mounts, original and restored controls, and the separate
+UI-only scope. Keep the five tools and existing field checks.
+Shared source input changes invalidate the older bindings.
+
+Coordinator verified C80 archive 71d2f550 and C49 afd58d38.
+Default archive listing failed at the 128 MiB decoder window.
+One setup correction used the declared 512 MiB window with
+a 3 GiB unit limit. Copied 63 pinned leaves per export to
+private temporary storage at /mnt/wsl/nevrotick-c107.VzXWVXZ1.
+None executable. Both original receipts passed the current
+inspector, C80 f49bbc65 and C49 1e28db85. C49 used its
+documented diagnostic Cargo arguments on both guarded default
+links. Preserve this exact historical command form for readback
+only. Keep configured build admission unchanged. No general
+flag override. C80 is the configured reference. On C80 the
+original pin refused either changed digest. With new pins all
+eight independent changes still passed. Each role accepted
+the wrong resource digest, no link, a failed link and the
+other compiler's output directory. Restoring all bytes restored
+the original output. See before.log and c49old.log.
+
+Implementation and integration | Continue the planning routes,
+qa-failure-triage, qa-unit-tests, qa-component-tests, qa-contract-tests,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-integration-tests, qa-state-concurrency-lifecycle, qa-fault-recovery,
+qa-security-boundaries, qa-adversarial-inputs, qa-static-checks,
+qa-performance-resources, qa-e2e-tests, qa-black-box-acceptance and
+qa-independent-review. Narrow the comparison in the one existing
+reader. Require explicit default or KE, current role commands,
+a unique selector and correct source and target labels at the
+mount. Include map-only and retained-object UI. Reject unknown,
+mismatched, duplicate or malformed evidence before reporting
+success, staging or accepting a checked archive. No reopening
+labels. Compare C49 and C80 byte-for-byte after changes and
+inspect caller refusal without output. This compares the
+recorded inputs. The compiled resources are absent from the
+relocated tree. No assertion of full sandbox equivalence.
+No schema, Garde, runtime code, field, protected effect or
+installed migration change. Older incomplete records retain
+their original scope and require fresh complete evidence at
+the current gate.
+
+**Interrupted checkpoint.** Follow the shared
+[C108 balance](engine-transport-pilot.md#c108-managed-protected-restriction-after-retirement--16-december-2026)
+through 05:59 UTC. Both setup corrections spent, first failures
+retained, combined execution outstanding. Use the unchanged C49
+and C80 pins for the relocated reader checks. No new build claim.
+
+**C107 freeze.** Joint candidate 20a80cfc in the C108 entry.
+Private c107_handoff scope is the shared role reader and actual
+callers through staged payload and archive. Preserve source and
+runtime distinctions and the read-only historical boundary.
+
+**C107-R1 and R2.** Fresh c107_handoff completed on ef8437c5
+in under five read-only command seconds. C80 before and after
+showed eight repinned contradictions now refused, two preserved
+original-pin refusals and unchanged healthy outputs. C49 matched.
+The reviewer found two further ambiguities. The UI-only historical
+exception could rely on a truncated Observe command. A mount
+over version.res could contradict the checked compiler directory.
+Test both roles through the same single-role reader. pair-red.log
+recorded four missing refusals and a healthy producer. Require
+both complete historical command vectors in order and refuse
+extra paths inside the compilation output mount. pair-green.log
+passed with the healthy neighbor. c80final and c49final matched
+the earlier repaired outputs. Charge one combined source correction,
+two of three total including C108's list correction. Close both
+only at the recorded resource-selection boundary.
+
+Re-freeze after the running KE group. The only product file
+difference is confined to the two relocated Windows helpers.
+Keep the KE executions against their original identity. Recheck
+unchanged Rust, witnesses, launcher, graph, discovery and results.
+Use the revised bytes for the coupled compiler and reader work.
+No historical result migrates to a fresh whole-product gate.
+
+**C107 readback on 16 December.** Fresh c107_recheck reviewed
+the revised reader and receipts, under one command second. R1/R2
+closed at recorded command selection only. C49 1e28db85 gave
+b1a427b4 unchanged. C80 f49bbc65 gave 18,262 bytes 8d146e7c
+again after restoration, eight repinned contradictions and two
+old-pin changes refused. Keep the original red controls. Sibling
+argv is required for the historical pair exception. Dispatch,
+exit and readback remain selected-role observations. TOOLING and
+the package plan now distinguish this from actual consumption.
+
+C108 final identities and shared budget apply. Private qa/reading/launch
+on 430185f4 returned 1. Both 205-second groups reached their inner
+199-second time guard. python-read.log reconciled 527 distinct
+successful identities 32dafc53, no omissions or skips in eight
+finished modules. Engine profile 32, artwork staging 49, archive 25,
+Engine analysis 230, domain 40, fit 15, window 16, Phase/Step 120.
+Both new handoff cases passed in the partial test_verify log.
+test_verify and test_portable_analysis were interrupted and
+test_windows_versioninfo did not start in this group. No combined
+pass. Keep local development changes only. Next verification owner
+must admit a feasible schedule with exact remaining identities and
+unchanged inputs before further work on the missing observations.
+Current service graph, matching exports, installed and native
+qualification remain open.
+
+### C110 Settle interrupted pre-start access observations — 16 December 2026
+
+At 06:48 UTC, S0.6, W11-W05/W10 with OPEN-4, P2/P3 prerequisite,
+P6 lab, CHECK-1/2/15/16/18/24/25/27. After C109 on 6547239f
+36 unstaged paths, 2,742 tracked c01eca8c, patch d0289110,
+index e775564e empty stage, 16 registrations and no worker or
+cleanup outstanding. Same §7 and imported queue. OD-05 §7.11
+still requires a supported no-UI provisioner on both original
+objects with independent recovery. The actual installed Engine
+change-configuration request returned 5. No new eligible actor,
+installation, physical reference, calibration or channel method.
+Do not retry that profile. Retain C109 holds, independent
+W11-W01 qualification, C34, storage, fuzz, OD-10, OD-22/23,
+native and release gates. No C109 reruns.
+
+Scope and design | §5 plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-environment-preflight, qa-test-planning,
+qa-test-orchestrator, qa-regression-selection, qa-data-flow-analysis,
+qa-failure-triage, implement-windows-service, maintain-windows-metadata,
+evolve-data-contracts, security-windows-privileges, security-local-ipc,
+security-protocol-inputs, security-privacy-logging, security-crypto-secrets,
+security-build-deployment, dependency-updates, manage-windows-sandbox
+for the existing holds. Reuse unchanged full contracts and triggered
+references, 191 hashes 808b366d checked. No new Windows operation.
+
+Trace the original WSL access host from a failed status read
+or final status pipe close to supervisor retirement. A failed
+observation cannot become native success. Preserve the first
+refusal, signal original owners before waiting again and observe
+the same relay within the original remaining cleanup allowance.
+Observe actual returncode before test cleanup, successful and
+refused neighbors, no later selector after refusal and a live
+relay at exhaustion. No broader rights, timeout renewal, killed
+worker as success or diagnostic disclosure. Use the existing
+launch_prestart_session entry and inert process fixture.
+
+One evidence owner nevrotick-c110.N8vgMfo4. Coordinator owns
+the joined provider and supervisor changes, tests and records.
+Independent c110_plan examines the lifecycle and proposed checks
+before changes. Read-only, CPU 10, 384 MiB, 20 command seconds
+through 06:57 UTC. One bounded total including investigation,
+review, verification and retirement, 360 command seconds through
+07:16 UTC. Two setup and three source or test corrections.
+One execution group at a time, at most four CPUs, 3 GiB, 112
+tasks, 5 GiB free or stricter. Stop the affected claim on a
+missing prerequisite. No staging, signing, live guest or service.
+
+**C110-R1 design.** Fresh c110_plan on 763a4cc7 and b1399595,
+no inherited conversation. Its initial independent description follows.
+
+> C110 should keep a failed access status observation as a refusal and still account for the same host process. Once all original owners have been signalled, the supervisor can spend the remaining retirement time collecting that relay’s exit. This changes no native rights, selectors or installation authority.
+>
+> The current launcher passes both access processes to the same deployment window. A valid capture closes its protocol pipes before the provider reads a separate native status. Oversize has an explicit route back to retirement. A status read or close error can escape that route, leaving the supervisor convinced it already attempted retirement. The installed provisioner and native recovery remain open.
+
+Verification and implementation | Carry the above contracts plus
+qa-unit-tests, qa-component-tests, qa-integration-tests, qa-contract-tests,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-adversarial-inputs,
+qa-security-boundaries, qa-static-checks, qa-performance-resources,
+qa-package-artifacts, qa-e2e-tests, qa-black-box-acceptance,
+qa-coverage-gap-analysis, qa-mutation-testing, qa-independent-review
+and qa-final-qualification for this host scope. No Rust, wire,
+native binary, configuration or schema change. Product identities
+must remain unchanged. The standalone service inputs change.
+Use existing test_prestart_access_process.py for focused fault
+and healthy controls and the 11 prestart modules for the full
+affected host check. Preserve the 185 original method identities.
+After reproduction inspect only the two access pipe owners for
+the same loss before a wait. Bound this to their two output
+streams and current access rollback. No new retry of a generic
+owner failure. Keep control interrupts, gate later selectors,
+pin the original wait cutoff and inspect actual process status
+before the fixture custodian runs. Keep the full native exit
+separate from host exit and private command operands out of
+observable diagnostics. Compare a held relay with a confirmed
+exit. No new WSL-to-Windows traffic or service activation.
+
+**C110-R1 and C110-R2, investigation and repair.** The plan
+reviewer checked 17 selected inputs and traced the two original
+readers, session, receipt and Python 3.12 wait contracts. Completed
+read only, 0.212 of 20 command seconds, no outstanding effects.
+R1 concerned a skipped original relay wait and admission of bytes
+after a failed reader close. R2 concerned TimeoutExpired rendering
+the private launch arguments. This is diagnostic behavior in an
+inert lab. There is no observation of public disclosure.
+
+The first discovery stopped at a missing metadata mount. No
+test body reached. Added the read-only inputs, one setup correction.
+At 456e3d29, red2.log retained six failures and four healthy
+neighbors. Four expected wait records were absent, a close failure
+surfaced as an ordinary read timeout and a synthetic relay timeout
+included private arguments. At 2fe98fd4, variant.log retained three
+more missing waits on the remaining output and idle-owner histories.
+Keep the original logs private.
+
+In the access owner the output remainder and status keep their
+original independent byte budgets. A read deadline can resume at
+the original prefix. Lost transport evidence cannot become native
+success or unlock a diagnostic on a later call. The supervisor
+signals both access owners, retires the deployment window and
+then observes each original relay under one existing cutoff.
+The active capture and cleanup can report the same error object
+only once. Keep distinct cleanup errors and the original control
+interrupt. Release each owner-held reader at most once. Report
+a timeout with a fixed process label. Leave a live process and
+its streams with the original custodian. No new selector or
+extension of the cutoff follows a refusal.
+
+**C110 execution.** Private dispatch.sh 52d13d19. Linux Python
+3.12 in a network-isolated Bubblewrap namespace, read-only source,
+256 MiB private temporary volume, systemd 60 s, CPUs 0–2, 250%,
+2,400 MiB, 72 tasks. Use the exact arguments, tool and input
+pins, unit records, stdout and status under each named prefix.
+The controlled scripts launch real local relay processes. Actor,
+response and Windows behavior are simulated.
+
+| Check | Inputs and observation |
+| --- | --- |
+| Focused after repair | green 51c0d212, all 14 passed in 5.632 s. Kept timeout, native refusal, paired success, status overflow and exhausted output alongside the interrupted cases. |
+| Static and freeze | git diff --check, in-memory compile and AST inventory. Strengthened assertions on timeout command and repeated close before freeze. 2,742 files 794fb54c, patch bcc836a1 on 6547239f. |
+| Full affected host group | final, python3 -X dev -Werror -B -m unittest discover -s tools/windows-service-fixture/msix -v -p 'test_prestart*.py'. All 194 passed in 13.923 s. final.log f14b28d3. The 11 modules retain all 185 originals plus nine distinct interrupted-status cases. No omissions, skips, filters or expected failures in this group. |
+| First diagnostic and actual effect | The integrated test requires both original input closures, the original deployment retirement and SCICOA without standard capture or finalization. It reads returncode before the custodian runs. The held original remains live at the actual cutoff, checked with non-consuming waitid. Both the relay timeout and outstanding idle observation remain visible. |
+| Directed substitution | fault, same base pins. Mount only substitution.py fa434e4f over the session reader, restricting capture reentry to overflow. The interrupted-read case lost its wait. Paired success and overflow passed, exit 1 in 0.120 s. No generated mutation credit. |
+| Readback | readback.py reconciled all five result inventories in reconcile.json f9c2e30d, checked the single substitution and input pins. The original product reader reproduced 864 entries 4ec13f6a and UI 882 defd91d3. The service reader gave 1,019 d8d84645 including the same four ignored bytecode files as 184cfdc9. The corresponding 1,015 tracked files e80bace6 changed only the provider, session, test and service README from beeec21c. This comparison is not source graph admission. |
+
+**C110-R3, independent integrated review.** Fresh c110_review,
+no inherited conversation. Its description follows.
+
+> C110 separates a lost access observation from the responsibility to collect the original relay’s exit. A timed read can resume from its saved prefix. A failed provider read or close, overflow, or interruption prevents that transport from supplying a native result. The supervisor preserves the first refusal, signals the original owners and waits only within the existing cleanup allowance.
+>
+> The current S0.6 host coordinates a deployment window, a provisioning probe and a standard-user probe. It distinguishes the host relay’s exit from the full watchdog status. Only native zero can complete a capture. A settled native three permits private refusal diagnostics. The installed provisioning route and independent Windows recovery remain open.
+
+Completed against 794fb54c, bcc836a1, initial snapshots, command
+records, rosters and substitutions. The reviewer independently
+reconstructed the change, AST inventory, failed and passing
+selections, original process observations, precedence and diagnostic
+scope. Read-only Git, diff, rg, sed and python3 -IB, approximately
+0.043 reported command seconds of 18. CPU 10, 384 MiB. No repeated
+test, worker writes or live effects. R3 distinguished the earlier
+supervisor capture read from the provider's status and drain.
+A supervisor capture failure can still have a separate native
+outcome. Revised the service README from 7ff52fea to 65a0f2c9.
+The reviewer verified the clarification and the unchanged 142
+other fixture inputs. service-read.py found exactly that single
+change among the 1,019. Final service comparison 882f991e, or
+e7449474 for the 1,015 tracked entries. No test consumes that
+prose. Retain the executed identity. One source/test correction
+charged for the stronger assertions and one documentation
+clarification, within three. No change to any acceptance criterion.
+
+**Disposition.** C110-R1 and R2 closed for the provider-owned
+status and remaining-output paths on the host. R3 corrected.
+Reopen on changes to pipe custody, wait and error precedence,
+recovery, command rendering, or the interpreter/relay contracts.
+No Rust, dependency, native binary, schema, proof, UI, selector,
+installed service or package behavior changed. No portable host
+result migrates to native behavior. The original service graph
+and measurement are historical. Re-admit this service source for
+graph and privilege-checkpoint. Before durable metrics require
+the exact current receipts, disk floor and original finite
+deadline. Current root availability is below the 6 GiB admission
+minimum. Retain C97–104 metric histories and all 90/95 gates.
+The earlier service source, C107–109 incomplete groups and native
+obligations keep their own scopes. S2.1/S2.2 still require live
+withdrawal through Core and the original qualified suppliers.
+Reenter OPEN-4 only with changed supported provisioning or
+recovery evidence on the intended original objects. Retain W11-W01,
+OPEN-8, C34, optional storage, restricted fuzz, post-V1 OD-10
+and David's exact-candidate release decision.
+
+**Closeout, 07:10 UTC.** The scoped links.py run covered 100
+pages and 6,609 local links, no missing or ambiguous targets.
+Kept the eight pre-existing no-incoming entries and 101 JSON
+parse results in links.json. No docs checksum manifest. Task
+map and §7 updated. No live process, test tree, service effect
+or worker remains. Retained the private unit logs and cleared
+only the four exited C110 failed-unit markers. Both reviews
+completed. Conservatively charge 135 of 360 command seconds
+including review reservations, setup, failures, checks and
+custody. One setup correction, two of three source, test or
+documentation corrections. No staged delta or publication.
+
+### C111 Service source admission after C105 through C110 — 16 December 2026
+
+**Entry 07:10 UTC.** W11-W05/W10, P2 prerequisite, P3 and P6,
+S0.2/S0.6, OPEN-4. CHECK-1/2/3/6/11/15/16/18/19/20/23/24/25/26/27.
+Same local main 6547239f, C110 handoff 2,742 files e0e4940d,
+38 working paths 4c3e9ca0, empty staged delta, 16 registrations.
+Completed C110 evidence 42b73a87. Reconciled §5/§7, imported queue,
+authority and live state. No previous process or cleanup pending.
+The clean 1,015 service inputs now compare as e7449474. Do not
+reuse C104's 7523917f for this graph. No service runner, threshold,
+product or policy change proposed in this slice.
+
+Scope and preflight | plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-test-planning, qa-test-orchestrator,
+qa-regression-selection, qa-data-flow-analysis, qa-environment-preflight,
+dependency-updates, wsl-cleanup at capacity and output custody,
+implement-windows-service, maintain-windows-metadata,
+implement-rust, implement-rust-contracts, evolve-data-contracts,
+security-windows-privileges, security-local-ipc, security-protocol-inputs,
+security-crypto-secrets, security-privacy-logging and security-build-deployment.
+Unchanged read contracts and triggered references, 191 checked
+808b366d. No new native or Sandbox invocation. OD-05 §7.11,
+original channel and intended-token proof, W11-W01 physical hold,
+OPEN-8, C34, OD-07/22/23, storage, restricted fuzz, deferred
+formal work under OD-10 and release authority stay as in C110.
+
+Coordinator owns private nevrotick-c111.X2sXHeHC on distro
+and /mnt/wsl, immutable input selection, transfer and cleanup,
+one writer, no historical removal. Compare current selected files
+and the full vendor roster, run the actual graph then privilege
+checkpoint with fixed tool and source checks. Require actual per-role
+outcomes including the zero-test launches, mixed source and missing
+case refusals and healthy restoration through the cross-link consumer.
+Hold links and dependent measurements on failure. The promoted
+artifact is the original recorded outcome, never a checkout generated
+to match historical results. Check native exclusions independently.
+
+C111 has 1,180 aggregate command seconds through 07:55 UTC,
+two setup and two material corrections, one execution group,
+four CPU cores, 6 GiB aggregate resident allowance, 128 tasks,
+at least 5 GiB free on working filesystems or stricter applicable
+floors. Include review, errors, custody and any admitted measurement.
+Before a durable coverage invocation require 6 GiB on the distro
+disk and remaining schedule for the full 450-second absolute
+metric allowance and cleanup. No repeat campaign on the same
+inputs. At entry 5,732,970,496 bytes available there. No prior
+movement or cleanup approval inferred. Fresh c111_capacity
+checks the storage prerequisite read only, CPU 10, 384 MiB,
+30 command seconds through 07:19 UTC. Retain the prior C104
+capacity method and limitations. No historical mutation transfer.
+
+**Check selection.** qa-contract-tests, qa-component-tests,
+qa-integration-tests, qa-unit-tests, qa-positive-paths,
+qa-negative-paths, qa-boundary-edge-cases, qa-security-boundaries,
+qa-state-concurrency-lifecycle, qa-adversarial-inputs, qa-fault-recovery,
+qa-performance-resources, qa-static-checks, qa-coverage-gap-analysis,
+qa-mutation-testing, qa-failure-triage, qa-package-artifacts,
+qa-independent-review and qa-final-qualification with the scope
+owners above. Reuse the checked C104 archive 87ec01cf solely for
+method, previous tool identities and comparison. Privately select
+the same 1,035 paths including 1,015 service inputs. Fifteen differ
+from C104 and twenty from HEAD. Align 924 inherited regular-file
+modes inside private 0700 and compare the main manifest. Empty
+compiler roots, current exact vendor, offline and one writer. Use
+the actual service graph reader before privilege-checkpoint,
+then the source prerequisites consumer with missing, substituted,
+crossed and restored controls. Treat native execution, mutation
+and metric admission as separate outcomes. No changed production
+contract or test selection.
+
+**C111-R1 capacity.** Fresh c111_capacity completed read only
+against e2056825, c9f824ff, the current runner and fixture
+inputs, C103/C104 and the original C104 map, ledger and trial
+records. No conversation inheritance. Its description follows.
+
+> C111 proposes re-admitting the changed service fixture inputs through the graph and privilege checks, followed by durable GNU coverage only if its storage and time prerequisites hold. The coordinator owns that execution and all writes.
+>
+> The service fixture has its own workspace. Its source checks can use `/mnt/wsl` scratch, while durable coverage requires separate work and record directories on the distro’s ext4 root. C104’s measured coverage belongs to its earlier source projection. Its recovery records identify two finite sets of duplicate files.
+
+At 07:12:58 UTC, df and statvfs gave 5,714,632,704 bytes
+available on ext4. The upper bound on the 135 matched C30
+copies and 1,664 eligible W05 scratch copies was 255,201,280
+plus 120,406,016 allocated bytes. Even recovering all those
+bytes leaves a shortfall of 352,210,944 at admission before
+headroom. This is metadata accounting only. No transfer, change
+of mount, payload equivalence or new cleanup authority follows.
+Both prior ledger sets were closed. The reviewer used CPU 10,
+384 MiB, reported 0.334 command seconds, charge five. No writes,
+tests, outstanding work or cleanup. Coordinator confirmed the
+6,442,450,944 byte prerequisite in metrics.py. Coverage is
+blocked before dispatch. No coverage output or new stage ID.
+Reenter on actual qualifying free space, exact current original
+receipts, export capacity and the complete remaining time budget.
+Keep the 90% line and 95% per-file mutation obligations open.
+
+**Source environment.** Private checkout and raw records on the
+distro filesystem. Scratch and read-only vendor on /mnt/wsl.
+Tracked files ad3aab38, patch d3f49fd2 and original e775564e
+index. The private checkout selected 1,035 files and preserved
+the raw index 7fd8c3ad through source dispatch. Verified the
+four locked archive hashes and exact metadata, then all 29,772
+files in the reviewed vendor 7cdfac7c. The default vendor
+pointer has no directory here. Use the explicit admitted vendor.
+The selected service code, graph and inputs are independent of
+the old receipt's result. No original working path replaced.
+
+**C111 execution.** qa/qualification.pins 2fb5f709 with exact
+commands, tool record, held source index and private checkout.
+Label c111-x2sxhehc. The source-only runner used one Cargo job
+and one test thread, 180 seconds each command and the inherited
+one-byte core limit. One systemd group at a time, CPUs 0–2,
+300%, 5,376 MiB, no swap, 112 tasks. Independent reads used a
+separate CPU. Over 174 samples the minimum free bytes were
+5,690,490,880 on the distro and 7,040,180,224 on /mnt/wsl.
+MemAvailable reached a minimum 9,539,268 KiB. No claim about
+values between samples. run.sh finished in 350.229 seconds.
+
+| Original consumer or control | Result on e7449474 |
+| --- | --- |
+| qualification.py graph, 07:14 UTC | Six frozen commands passed in 31.012 s. Receipt cb9da5b4. Metadata and tree outputs re-admitted through receive_graph. |
+| qualification.py privilege-checkpoint | Twelve commands passed in 290.942 s. Receipt 819b5585, original graph path and digest, both index reads, bookends and command custody matched. Two format checks, three Clippy invocations including the x64 MSVC target, GNU tests and doctests plus Rustdoc. No Windows execution. |
+| Actual source prerequisite reader | Received the original checkpoint and graph. Twelve changed reports, missing and substituted retirement identities in each profile, refused for roster change. The original was accepted again. A crossed binding and six changed ordinary identities failed their independent reader controls. See qa/selection.log 83f77ca9 and qa/admit.log. |
+| Executable and method accounting | qa/by_role.py compared each profile with the unchanged earlier test rosters and checked the original launch delimitation. Each GNU profile passed 107 platform methods across seven executables and 247 fixture methods across five. Library 244, Broker 0, Engine 0, compiler owner 2, entrypoint 1. The sole ignored journal worker and deliberate nested failure remain inside the original parent contract. Platform doctests 39, fixture doctests 0. qa/roster.json 0ed65210. |
+| Zero-test roles | Removing or relabeling either zero-test role left the merged list intact. The role reader refused all eight altered transcripts across the two profiles. Healthy restoration passed after each pair. This is a source result. No new instrumented execution. |
+
+**Artifact custody.** All 50 QA files matched the private
+manifest 14a8695b. After process exit, output inspection,
+writer lock and two owner checks, retired only the 5,090
+entries in C111's original compiler scratch, including the two
+verified derived source copies. No visible user of those paths.
+Three processes had limited visibility. Free scratch grew from
+7,049,375,744 to 7,911,858,176 bytes, net 862,482,432. Distro
+space fell by 8,192 bytes during that observation. No historical
+inputs moved. Preserve the exact private source, service index,
+receipts and vendor for the dependent preflight. Main files,
+worktrees and index still match the launch.
+
+The first read-only C80 procedure listing refused the archive's
+512 MiB window before reading any member. Verified 71d2f550
+again, admitted that exact window in the bounded decoder, then
+matched all 230 names and the selected scripts against the
+manifest. No old output used as new evidence. A separate ad hoc
+sample display had a syntax error. The original samples were
+unchanged and read with awk. Charge two setup corrections.
+
+**C111-R2 result review.** Fresh c111_result, no inherited
+discussion, inspected the source, original receipts and raw
+logs, tools, commands and controls read only. Its description follows.
+
+> C111 refreshes the source evidence that the service cross-linker needs after C105–C110 changed files in its input set. The immediate decision is whether the new graph and ordinary results belong to the same candidate and still satisfy the existing checks.
+>
+> The standalone fixture builds two inert service roles. Its normal dependencies include `windows-platform`, plus the native adapter and Windows bindings on MSVC. The Engine enters only the development graph with no optional features. The six changed `nts_ke_experiment` files affect source identity, while their `ke-association-prototype` code remains outside these runs.
+
+The reviewer confirmed graph, command and role counts independently.
+GNU production/development packages 16/32 and MSVC 19/34. The
+entrypoint test starts both GNU binaries and requires silent exit 1.
+It carries behavioral evidence separate from the empty unit roles.
+Seven nested launches per journal parent include expected exit 101
+and four interruptions. The parent checked its marker, absent
+effects and unresolved fence. The reviewer replayed receive_graph
+and source_prerequisites, including all twelve saved negatives,
+six independent graph changes and restored originals. Substituting
+the C104 checkpoint or losing debug Broker or release Engine at
+the byte supplier also failed. These three used in-memory inputs.
+The original disk checkpoint passed. The cross-link hash still
+covers merged names. Preserve the independent role reconciliation.
+The reviewer compared C104 rosters, graph and tools, without
+repeating full vendor or compiler hashing. No admission blocker
+identified. Both independent workers completed without writes
+or remaining processes. Charge the full 30 seconds for R2.
+
+**Handoff 07:27 UTC.** Charge up to 570 command seconds including
+custody and review, two setup and zero material corrections. End
+the source slice. Keep the original checkout, ignored receipts and
+vendor on their original paths for the guarded service link. The
+next W11-W10 / MD-P4 observation requires the current default UI
+export and both disabled roles with the same complete product
+map, matching tool and resource records and a stale-pair refusal.
+Preserve C104 coverage on its own input only. CHECK-25/27 and
+native Broker, Runtime, SCM, installation, signing and release
+evidence are outstanding. No phase acceptance.
+
+### C112 Guarded Windows pairing on current shared inputs — 16 December 2026
+
+**Entry 07:28 UTC.** W11-W10 / MD-P4, W11-W05, ST-W07,
+P3/P6, CHECK-18/19/20/23/25/26/27. Local main 6547239f and
+C111 handoff 0a2e1e96, patch 7df4b642, 38 working paths.
+C111 custody manifest 82e52d5a. Main index e775564e, empty
+staged delta and 16 registrations. C111 docs checked 6,611
+links, no missing targets or duplicate headings. Eight previous
+isolated files. Reconciled §5, §7 and imported queue. Reuse
+the 191 unchanged instructions and references 808b366d, including
+the testing contract. No change to package policy or source in
+this measurement. Require the real default UI and both disabled
+service roles on the same local inputs. C80 is a historical
+comparison, C107's relocated resource checks need current bytes.
+No installed observation or Windows process. Preserve all C111
+holds, OD-05, OD-07, OD-10, OD-13/14, OD-22/23 and release authority.
+
+| Stage and skills | Action and exit | Evidence and next owner |
+| --- | --- | --- |
+| Scope and capacity. plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch, qa-test-orchestrator, qa-test-planning, qa-regression-selection, qa-environment-preflight, dependency-updates | Freeze all tracked bytes and private indexes. Compare the real 864 product, 882 Windows and 1,015 service maps with all shared paths. Re-admit C111 graph and privilege from original paths, toolchains, vendor, 529 SDK libraries, artwork and operating limits. | Fresh plan check before dispatch. Stop affected consumers on changed prerequisites. No re-execution of C111. |
+| P3/P6 build. implement-windows-service, implement-rust, implement-rust-contracts, implement-native-ui, implement-slint, implement-cpu-dispatch, maintain-windows-metadata, evolve-data-contracts, security-build-deployment, security-windows-privileges, security-crypto-secrets, security-local-ipc, security-protocol-inputs, security-privacy-logging and security-native-ui | Use scripts/verify.py Windows schema 3 with UI baseline entry, authoring export and separate Observe. Use cross-link-service-fixture.py link with baseline entry in the original C111 checkout. Require complete successful reports, baseline and v3 link identities, artifact pairs and resource observations. | Only cross-build. No product, CPU, dependency or signing change. No native UI, service, Sandbox, clock or configuration effect. |
+| Integrated readback. qa-data-flow-analysis, qa-contract-tests, qa-static-checks, qa-package-artifacts, qa-security-boundaries, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-adversarial-inputs, qa-integration-tests, qa-black-box-acceptance, qa-e2e-tests, qa-fault-recovery, qa-state-concurrency-lifecycle, qa-performance-resources, qa-failure-triage, qa-independent-review and qa-final-qualification | Consume original receipts and relocated resources with actual guarded readers. Bind separately retained digests. Require stale UI, shared-source disagreement, crossed entry and inconsistent resource selection refusals. Restore the good pair. No assembly permission. | Fresh result review and coordinator inspection. Installed E2E, PRI, native state, coverage, mutation, fuzz, memory and release gates remain open. |
+
+**Budget.** Coordinator owns nevrotick-c112.07XDS6x9 on distro,
+/mnt/wsl and /dev/shm, the previous private C111 checkout
+and its records, compiler, output custody and cleanup. One
+writer. 2,150 aggregate command seconds through 08:30 UTC.
+At most 85 s UI preflight per invocation, one configured UI
+run 1,099 s, one link 290 s. Two setup corrections before
+affected compilation and two readback corrections on retained
+artifacts only. Charge errors, review, cleanup and failed work.
+One build group at a time, up to six CPU cores, 8 GiB and
+128 tasks. Require 5 GiB free or the stricter original floors,
+1.5 GiB available memory and the applicable launch reserves.
+Independent read-only review on CPU 10, 512 MiB, eight tasks,
+35 command seconds per reviewer. No historical cleanup. Preserve
+raw first failures and bookends, no rebuild on a reader defect.
+
+**C112-R1.** Fresh read-only c112_plan completed. Its
+description follows.
+
+> C112 proposes refreshing the guarded default UI and its separate Observe output alongside the two disabled service images on one current product selection. Current receipts and relocated bytes must survive the real readers, with stale or crossed pairings refused and the originals restored.
+>
+> The UI verifier owns the release build and authoring export. The service linker consumes C111’s original graph, privilege checkpoint and index in a separate workspace. Their intersection is exactly 864 files. The artifact readers can compare the images without assembling an MSIX or claiming installed behavior.
+
+The reviewer independently matched the 2,742-file freeze 65abe769
+and patch 8e5efe95, 1,035 sparse files and 66 earlier archive
+members. C111 graph cb9da5b4 and checkpoint 819b5585 still
+refer to the original index 7fd8c3ad. Checked commands, input
+logs, current manifests, producer and consumer sources, SDK
+record pins, C80 procedure and C112 wrappers. Ready conditional
+on the actual tool and environment checks. Use the actual
+successful preflight for link admission. The first preflight
+passed, so no second preflight or change to the launcher.
+0.605 command seconds reported, charge five. No writes or
+cleanup. The initial readiness message preceded preflight.
+The final review preceded compilation.
+
+**Admission 07:33 UTC.** C112 has an additional private shared
+clone for the complete UI source with separate index ead541d7.
+Full comparison of 882 UI defd91d3 and 1,015 service e7449474
+inputs identified exactly 864 shared paths 4ec13f6a. C80 differs
+on 14 shared files and the Windows-only version reader test.
+The C111 source prerequisites reader accepted the original graph
+and checkpoint. Confirmed baseline clang and both libraries,
+service entry source, recipe and separate PE and metrics helpers.
+Fixed private inputs 1567a981, scripts and receipts in qa.
+The controlled dispatch.sh pre used the configured tools,
+six CPUs, inner 4 GiB address space, 90 CPU seconds, 128
+processes, 256 files and 256 MiB per file. The inner preflight
+compared 16 configured commands, 529 library identities,
+SDK and linker records, artwork, vendor and sandbox boundaries.
+The outer call completed in 34.435 seconds with both input
+checks intact. No changed admission floor.
+
+**Build and controls.** The coordinator ran the paired checks
+on the local source delta. The signed HEAD identifies the base.
+These new outputs have no signature or hosted execution.
+
+| Consumer | Input and result |
+| --- | --- |
+| Windows build, 07:33:19–07:42:16 UTC | `bash qa/dispatch.sh ui` used scripts/verify.py with `--lane windows --ui-baseline-entry --export-msix-authoring`, default graph and the admitted paths in out/admitted.json 17641793. 40/40 lanes passed, 537.272 seconds under the 1,080 s inner allowance. Input checks passed again. Generation acknowledged, first check and readback passed. Four lanes omit raw output by contract. Two existing spin_on deprecations remain. |
+| Test accounting | The six suites reported 27 native input, 85 text, 19 code generation, 41 native text, 23 version and 40 PE methods. The actual 235 qualified names and outcomes matched the historical roster, eab7c82a. No skips. The three multiline descriptions initially missed by a one-line display are included. The 23 methods here do not complete the interrupted C107 verification group. |
+| UI and Observe | 63 exports, inventory b122547c. Original report and verification.json byte-identical de7c6115. UI 46008c8a with 784-byte version resource 6f1321de and asInvoker manifest. Observe a83a87ee with 880-byte version resource 64382dc7. Both matched the PE readback, source labels, predicted values, selected resource inputs and metadata generation 7b0aed14. Observe stays outside the combined fixture. |
+| Service export, 07:42:30–07:43:52 UTC | `bash qa/link.sh` ran the original guarded link in the C111 checkout with label c112-07xds6x9-roles. 4/4 commands, 81.450 seconds between receipt readings, 83.964 seconds overall. Two distinct service images Engine b745c729 and Broker 5cbf4ea3. Receipt 2eada309 with 10 files including itself, inventory 76d259fd. Both actual LLD calls selected the baseline object 5c7810f3. x86-64-v3, configured hardening flags, 529 SDK libraries, tool, graph, entry, PE, PDB, map and helper identities agreed. Service readback checks declarations, object identity and maps. It does not establish execution of the guarded entry. |
+| Handoff | `bash qa/check.sh join` used the separate UI clone and original service paths. Read-only mounts, CPU 0, 1,536 MiB, 16 tasks, temporary copies in a 512 MiB filesystem. Elapsed 31.428 seconds. qa/verify_join.py ed46ca54, join.log b44e0ada. The CLI inspector accepted the relocated handoff, output f4400350. The guard and role readers returned exactly the UI bytes, 51 assets, Properties and two original disabled-role images. Assembly stayed false, package identity absent, dependency/resource closure and platform/activation profile unadmitted. |
+| Discriminators | The original C80 export f49bbc65 passed alone, then failed with the current services for shared-source disagreement. Removing scripts/verify.py on both sides and substituting its earlier service identity separately also failed. Each re-pinned cross-role resource input failed for the affected link. The selected UI guard also refused the UI change. Changed map entries for the UI, Engine and Broker failed with stale pins and again for the entry symbol after updating the map claims. Restoring original bytes and identities recovered every pair. No change to the retained exports. |
+
+The guarded UI used one systemd group on CPUs 0–5 with
+8 GiB and 128 tasks. The actual executable link receives
+300 CPU seconds, separate from the bootstrap control's 90.
+Across 2,143 UI samples, minimum free scratch 13,265,891,328
+bytes, output and recovery 8,563,609,600, available memory
+4,336,943,104 bytes. The service link used CPUs 0–3, 6 GiB
+and 96 tasks. Across 161 samples, minima were 7,535,034,368
+scratch bytes, 5,660,405,760 distro bytes and 10,473,376 KiB
+available memory. No continuous or native resource claim.
+
+**Custody.** Private ordered.tar.zst b6ce6f06, 31,378,602
+bytes. Two bounded reads checked each of 143 files, 131,987,858
+original bytes, against the originals and manifest 20239456.
+The archive holds the issued commands, input hashes, transcripts,
+UI exports, both service exports with the original checkpoint
+and graph, link wrapper and comparison. Keep the C80 archive
+71d2f550 separately. C111 still owns the original service index
+and source receipts. A preliminary scratch inventory display had
+an unmatched parenthesis. A diagnostic regex raised an escape
+warning. The retained roster and scratch scripts ran with warnings
+as errors. Charge one custody correction. No repeated build.
+
+**C112-R2.** Fresh c112_result completed on the frozen inputs
+and raw results. Its description follows.
+
+> C112 asks whether the current guarded Slint UI and the two disabled laboratory service images can be paired from reproducible, matching inputs. The check joins separately retained receipts and must reject mixed generations, altered entry maps and crossed resource selections while still accepting the original bytes.
+>
+> The current system can cross-link those three Windows fixtures on Linux and export a separate Observe experiment, artwork and private authoring data. The service crate is outside the product workspace. The product helper, service provisioning and admission of a complete direct MSIX remain separate work, as do native CPU and runtime qualification on both Windows families.
+
+The reviewer rehashed the frozen checkout, 1,033-path union,
+C111 selection, both original and retained service inputs and
+all 63 + 10 outputs. Confirmed recorded tool bindings under
+the distinct inventory schemes, without rehashing the external
+installations. Independent byte readback found distinct service
+images, maps and CodeView records, correct UI and Observe
+resources, asInvoker and no UI access. Both service fixtures
+lack a resource directory. None of the four images has an
+embedded certificate. The base 11 challenges gave 12 refusals,
+including two readers for the crossed UI resource. The role
+readers ran separately from the full package staging command.
+No repeat-build reproducibility or installation claim. No
+blocking finding on that scope. A reviewer glob missed the
+stager and the actual import located it. Four command seconds,
+charge five. Both reviewers finished without writes or residual
+work. No compiler still running.
+
+**Additional boundary.** The two service maps have the same
+entry address 0x140026140. The first tests altered entry
+addresses. Verify each other role's entire unmodified map with
+a matching digest in a disposable receipt. Require role
+refusal before image admission in each direction and restore.
+Use the original source and pins. Keep this observation apart
+from R2. Check the 220 compiler outputs and four internal
+hardlink pairs before retiring only C112's compiler scratch.
+
+**Current PRI input consumer, within C112.** Apply the same
+P6 lifecycle, security and QA owners as the C112 entry with
+manage-windows-sandbox for the held guest boundary and
+wsl-cleanup for coordinator-owned scratch. No change to
+authoring, scripts or installed scope. Reuse the original C81
+procedure, pinned recipe and SDK inputs only. The verifier and
+the handoff changed. Feed the actual new UI export to
+prepare_artwork_pri.py against the original hash. Require an
+equal-size changed guest script to leave no output and the
+original to stage exactly 53 members and two controls, 51
+original assets, 1,665,476 bytes, fingerprint 676872c0.
+Require the six MakeAppx input hashes and the same two disabled
+roles in the independent manifest reader. Change each start
+declaration separately and restore it. Bound this dependent check
+to one 42-second invocation on CPU 0, 1,536 MiB and 16 tasks.
+Existing 2,150 seconds, 08:30 UTC ceiling, correction counts
+and bookends still apply. No added attempt for any earlier gate.
+Dispatch only the Linux stager. Preserve the real Windows CLI
+refusal and separate native, packaging and release prerequisites.
+
+**Readback 07:50–07:51 UTC.** The only change from 65abe769 to
+d0551c2d was the appended C112 task entry. The private source
+and output bytes remained the originals. In authoring/qa the
+coordinator ran `bash pri.sh swap` and `bash pri.sh stage`, 6.618
+and 3.596 seconds including the outer checks. The full other
+map with updated claims d2fe25c8 and bdbd08a1 was refused by
+role before returning a pair. The originals passed both times.
+The independent C81 selector used archive 5457cc5c for recipe
+and prior procedure only. On de7c6115 the changed 22,079-byte
+script gave exit 1, empty stdout and no destination. The
+original 15ae5785 returned zero. The controller's 55-file
+digest 676872c0 and byte count matched. All 51 assets and six
+MakeAppx inputs matched, as did the two disabled LocalService
+roles in the 2,734-byte manifest 60526ce6. Changing each to
+manual failed, with successful readback after restoration.
+
+The original independent result reviewer checked these additions
+separately in the same context, without repeating earlier work.
+Confirmed both substituted report hashes, the input bytes and
+fingerprint, the original mark on each asset, SDK comparison,
+XML and restoration, with no blocking finding. Two additional
+command seconds, seven charged for R2 in total. No remaining
+worker, process, native effect or cleanup. The 80 private
+authoring files match manifest 6665afa3, including swap.log
+043c99da and stage.log 5fe39970.
+
+**C112 exit 07:53 UTC.** The role linker wrapper, both command
+vectors, PE, PDB and map pairs, four internal hardlink pairs,
+220 target files and the 1,015 copied service inputs were
+checked before retiring only the 1,532 current compiler scratch
+entries. Net gain 128,475,136 bytes on /mnt/wsl. After verifying
+both archives, the 29,772 reconstitutable vendor files, C111
+QA copies, three temporary roots, private clone recoverability,
+writer locks and process ownership twice, removed those temporary
+roots only. No visible user of the paths. Three process entries
+had limited visibility. Net gains 1,027,248,128 bytes on /mnt/wsl
+and 132,321,280 on /dev/shm. Distro free space fell by 8,192 bytes
+in the final observation. The C111 private source, index and raw
+receipts remain. Reconstruct and readmit the exact vendor path
+and inventory before another dependent command. No coverage
+re-entry. Conservatively charge 950 of 2,150 command seconds
+including the checks, reviewer allowances and custody, no setup
+retries and one readback correction. Close the balance unused.
+
+The pairing and resource input checks passed at their stated
+scope. Before the full stager, W11-W10 needs the original complete
+and 50-asset omission resource maps, Detailed XML and independent
+receipt after retirement. Reenter only with a bounded Windows
+descendant owner, effective mapping, output quota, watchdog and
+fresh offline guest admission. No guest, MakePRI or MakeAppx
+dispatch, installed test, role activation, signing or release.
+Keep MD-P4 actual invalidation, production payload and helper,
+native service/W11-W05, CHECK-25/27 and all phase exits open.
+The next P2 decision remains continuous authority through Core
+on the original service identities with supported provisioning,
+withdrawal and independent recovery. No production Cargo edge.
+
+##### C114 Deadline evidence for the owned PRI run — 16 December 2026
+
+W11-W10, S0.6, P6, MD-P4, CHECK-18/20/25/26/27. Resumed §7 and
+imported queue on 6547239f after C113. The 2,742 inputs e777f44b,
+38 unstaged paths 3d3c7d0c, original empty stage e775564e and
+16 worktree registrations matched. No live job or cleanup from
+the prior slice. P2 and W11-W05 still require the supported
+OD-05 §7.11 actor on both installed objects, independent recovery
+and the original channel through publication. Access error 5,
+no changed method. Reuse C110 and C113 holds. No W11-W01
+reference change. Keep OPEN-4/8, C34, fuzz, storage, OD-10 and
+OD-22/23, current-candidate admission, signing and release gates.
+
+Plan and handoff | §5 plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-environment-preflight, qa-test-planning,
+qa-test-orchestrator, qa-regression-selection, qa-data-flow-analysis,
+qa-failure-triage, implement-rust-contracts for enforcement,
+manage-windows-sandbox for custody, maintain-windows-metadata,
+evolve-data-contracts, dependency-updates, security-build-deployment,
+security-windows-privileges, security-local-ipc, security-crypto-secrets,
+security-protocol-inputs and security-privacy-logging. Reuse the
+full previously read §5 contracts and references after checking
+all 191 inputs against 808b366d. No dependency or Windows change.
+
+Proposed outcome | Exercise the real artwork_pri_controller.py
+run and main with local scripted CLI, private directories, original
+stage_payload and a controlled elapsed clock. Preserve exit and
+bounded diagnostics. At each returned invocation require completion
+strictly before both its own allowance and the current phase cutoff.
+Keep the original 210/240 second limits. A distinct bounded stop
+and inventory attempt after an overrun can retire only the requested
+ID. No stop if start could not be dispatched. A timely exit followed
+by late capture cannot advance beyond the phase. Admit private
+retention only inside 240 s after retirement, then check completion
+of that publication before any dispatch credit. A confirmed late
+export remains available as diagnostic evidence with incomplete
+status and a distinct cause. Keep rename uncertainty and lost host
+record after visibility on exit 3. No change to shared atomic rename
+or to delivery of host.json outside the dispatch window.
+
+Require predecessor, equality and later controls with distinct
+phase and call deadlines, timely dispatch through the independent
+reader, no credit for late retirement or a late export, original
+failure with cleanup, no replacement or retry. Keep wsb.exe denied
+before spawn. This is a portable admission check. A hard watchdog
+of blocked host operations, effective Windows output quota, mapped
+objects, descendant settlement and a fresh authorized offline
+guest are still needed before dispatch. No Windows command.
+
+Coordinator owns the controller, controls, integration and receipts
+under nevrotick-c114.RGE1usWp. Fresh c114_plan reviews this bounded
+plan before edits. Independent c114_custody traces existing native
+prerequisites and reusable owners from source only. Read-only,
+CPUs 10 and 11 respectively, 512 MiB and 25 command seconds each
+through 08:48 UTC. One execution group, at most five CPUs and
+4 GiB combined, 112 tasks, retain 5 GiB distro space. Total 420
+command seconds through 09:02 UTC including reviews and custody,
+two setup and three source/test corrections. No controlled
+machines, provisioning, package effect, stage or publication.
+
+C114-R1, fresh independent c114_plan completed | Start patch
+85f1b2fe, task b9489c4e, controller cb0b5826, tests d33bc334,
+stager e5fe36dd, reader 30c903ef and controls 37fd0c9e. Checked
+those paths, AGENTS, manifest, §5/7, queue, OD-05, architecture,
+plan, security, Sandbox and QA by Git, hash and text inspection
+on CPU 10. One command second, no work left or writes. Ready.
+Its two initial paragraphs follow.
+
+> C114 would make the PRI controller check elapsed time when each CLI call returns, after recording its output, and after publishing the private export. A late but confirmed export would remain available for diagnosis. Only a timely, fully retired run could earn dispatch credit.
+>
+> The current controller limits each call before invoking it, marks start attempted before checking its remaining time, and checks the 240-second limit before publishing. It can therefore credit a late return or publication, or attempt cleanup without having invoked start. The independent reader checks resource bytes and guest evidence. The host owner separately decides whether a run qualifies for that handoff.
+
+Implementation, integration and close | Above skills plus
+qa-unit-tests, qa-component-tests, qa-integration-tests,
+qa-contract-tests, qa-positive-paths, qa-negative-paths,
+qa-boundary-edge-cases, qa-security-boundaries, qa-adversarial-inputs,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-performance-resources,
+qa-static-checks, qa-package-artifacts, qa-black-box-acceptance,
+qa-regression-selection, qa-mutation-testing for directed sensitivity,
+qa-independent-review and qa-final-qualification. Native qa-e2e-tests
+and actual package acceptance remain with W11-W10. Use independent
+call limits, elapsed observations at return and after stream capture,
+the actual rename with late parent confirmation and the real CLI on
+short host delivery. Preserve ambiguous-start retirement. Separate
+the late bookend from the late exec. Keep reader semantics unchanged.
+Use the private dispatch.sh with Python 3.12.3, isolated unittest,
+read-only inputs, Bubblewrap 0.9.0 offline and bounded user units.
+Compare focused failures with valid neighbors, then run all three
+PRI modules against the formatted freeze. Original 80 named methods.
+No changed Rust, dependency, protocol parser or new persistent data
+reader. No compiler or structured fuzz campaign in this control.
+
+C114-R2 feasibility | Fresh c114_custody completed source-only
+inspection of the unchanged controller, template 08ced722,
+guest 15ae5785, reader, pre-start Rust owner, C# job and
+watchdog, B1 mapping and prior Windows observations. CPU 11,
+bounded text/Git/hash reads, four command seconds. No writes or
+live effects. The task advanced to 48b4909a while it reviewed
+the unchanged sources. The independent parent and fixed native
+job owners are design references. Their targets and ceilings
+do not own this CLI, blocked host I/O or every MakePRI descendant.
+[B1's single share design](build-optimization.md#b1-complete-host-output-method-selection--7-december-2026)
+still lacks protected host volume and effective share evidence.
+The guest disk-full experiment and the 10 MiB after-write check
+cannot bound host consumption. Retain the direct-drive guard
+also used by the compiler mapper. No controller or MCP launch.
+A fixed supervisor design is viable as source work. Compare an
+inert timely tree with the original child already exited while
+a descendant keeps a writer. Require independent recovery during
+blocked I/O, original handle exit, empty job and both EOFs. Before
+any dispatch, require native enforcement and the quota, mapping
+and guest observations above under the actual authorized owner.
+
+C114-R3 focused results | First grep looked in prepare_payload.py
+for the imported function. Located _parent_unchanged in
+metadata/pipeline/generate.py. No test attempted by that lookup.
+The isolated red job ran 10 methods with 23 assertion failures
+on cb0b5826. Eighteen late invocations got credit. Two late
+exports returned zero. One unissued Start led to Stop. Two
+phase overruns during stream retention had no call annotation.
+Timely, uncertain rename, short report and ambiguous starts
+retained their original outcomes. The first correction on
+2363b29e passed 19 focused methods, including the slow capture
+and separate late filesystem bookend. A no-match search for the
+retired binding stopped one inspection only. Tightened the
+clocked test helper and separated the synthetic directories.
+
+Freeze and review | Same skills and budget. Fresh c114_source,
+read-only CPU 10, 512 MiB, 25 command seconds through 08:56 UTC,
+independently reviews this combined source while the coordinator
+checks the three PRI modules and export comparison. In one isolated
+copy, allow a publication finishing at exactly the cutoff to
+receive credit. Require only the equality case to fail among the
+four post-rename controls. Compare the original CLI, full raw
+reports, selected identities, input hashes, assignments and
+cleanup before disposition. No generated metric credit.
+
+C114-R4 integrated results | Controller 2363b29e and test
+160338e0, README 4838ac7f, patch e8e17642 and inventory afaa15f2.
+The actual invoker boundary owns attempted Start after admission.
+Charge completed calls even on refusal. Read elapsed time at return
+and before using captured output. Keep earlier exit and cleanup
+failures. Dispatch success needs timely confirmation of private
+publication. A confirmed late tree stays with the failed host
+record. The host gate in the [fixture guide](../tools/windows-service-fixture/README.md)
+still precedes the independent PRI reader, which checks its own
+pins and bytes and does not consume the elapsed clock.
+
+Run from root with the private dispatch.sh e72db0c3, one unit at
+a time on CPUs 0–2, quota 250%, 2,400 MiB, 72 tasks, 60 seconds
+and 256 MiB temporary storage. Python -I -X dev -Werror -B
+unittest discovery in tools/windows-service-fixture/msix with
+the exact selection and namespace in each .args file. The four
+jobs retained commands, files, patch, tools, unit, log, exit
+and UTC bookends under the controller owner above.
+
+| Job | Observation | Log SHA-256 prefix |
+| --- | --- | --- |
+| red | 5 failed methods of 10, 23 assertions as above | 29b5cc94 |
+| green | 19/19 focused | b6b476d6 |
+| final, test_*pri*.py | 89/89, 6.077 s. All 80 prior methods and nine new. No skips. | c9eb8405 |
+| fault, test_deadline_after_rename | Changed only the closing comparison to accept equality on a read-only overlay 4503a391. Exact cutoff returned 0 instead of 1, three neighbors passed. | a35ce63e |
+
+The controller covered all nine call positions on both sides and
+at equality, terminal phase capture, cleanup after a late bookend,
+a short host receipt after publication, and real retained bytes.
+The controlled complete and omitted fixtures reached the combined
+input and archive consumers. A crossed PRI was refused. The
+reader run used synthetic guest and image data. The native alias
+still refused before spawn.
+
+Private read.py fc2a6cbb verified the runner bytes, full inventories,
+all IDs, one renamed predecessor control, exact substitution
+and first failures. Results 1eda1b97. The 864 product and 882 UI
+inputs matched C113 exactly at 6f4c7068 and 849af624. Of the 1,015
+tracked service inputs only the fixture README and controller
+test changed, now 414c0b18. The full 1,019-entry layout including
+the four unchanged ignored files gave aac06fe6. The controller
+outside that selection is separately bound above. No transfer
+of service qualification or earlier exported bytes.
+
+C114-R5 disposition | Fresh independent c114_source completed.
+Read HEAD, e8e17642 and the three changed controller inputs,
+stager, reader and its controls, task 382df141 using Git, hashes
+and text, CPU 10, five command seconds. No worker changes, tests
+or pending cleanup. Its description follows.
+
+> C114 makes dispatch credit depend on timely CLI returns, capture within each phase, confirmed retirement and timely private publication. A confirmed late export remains available for diagnosis.
+>
+> The controller owns dispatch status and `host.json`. The separate reader validates the guest files and independent pins. The operator must require both successful controller exit and the matching complete host record before using that reader.
+
+The reviewer found no blocking source issue. It identified one
+combined timing and failure case without a direct observation.
+Coordinator ran combined.sh variant in the same isolation with
+an external test overlay 24c49566. At the real selector close
+of the local version child, move the scripted clock to 10 seconds.
+With both selector close acknowledgement and raw output capture
+lost, the real controller retained primary exit 17, original
+hashes, cleanup warning, capture and deadline failures. No further
+dispatch. Passed 1/1, variant.log bb138dbe, separate from the 89
+and from the earlier timely failure. This combined case remains
+an external observation. Raw readback and integrated acceptance
+belong to the coordinator.
+
+Retain C114-R2 as blocked on its stated prerequisites. No
+Windows, actual PRI map, assembly, signing or release credit.
+Current service graph, compiler and measurement admissions remain
+separate. No new executable security primitive or product code.
+Keep 90% security-primitive lines, 95% mutation on every critical
+file and coherent-module sanitizer obligations. P2 service
+authority continues under §7. No change to any phase exit.
+
+**Close 08:51 UTC.** All 6,620 local documentation links resolved,
+no ambiguous destinations. Parsed 101 JSON inputs. The eight
+pre-existing pages without another page linking in remain separate.
+The documentation changes after freeze were the task, task map
+and current continuation. One inspection for a status word and
+one search for an older unpacked directory had no matches. No
+job depended on either. Private evidence retained with hashes,
+no temporary checkout, live unit or outstanding worker. Index
+e775564e and all 16 registrations preserved. Charge a conservative
+130/420 command seconds including controls, inspection, all
+three reviewers and custody. No setup retry or failed product
+repair. Close unused balance. All changes remain local, unstaged.
+
+### C116 Broker reader at first reply submission — 16 December 2026
+
+**Entry 09:15 UTC.** S0.2, S3.1 and W11-W05 with OPEN-4,
+P2/P3 and CHECK-6/7/8/11/14/19/25/27. Main 6547239f, C115
+handoff 09a4017f, 40 unstaged paths at patch 53033459.
+The prior stage completed its compiler checks. The temporary
+distro-space shortfall was after archive checking, at cleanup.
+Rechecked main, empty stage, e775564e index, 16 worktrees,
+no active verification job and no scratch cleanup. Reconciled
+§7, imported queue, service workspace and current W11 and
+ST-W assignments. The standalone fixture still limits the private
+reply to test builds. The ordinary Broker reservation remains
+unarmed. No storage, elevation, deployment or live service work.
+
+P2 needs an authorized provisioning and recovery method before
+the original service tokens and channel loss can supply continuous
+withdrawal. No changed native or physical evidence. Keep
+MappingUnavailable and the production graph hold. Follow §7
+for independent service preparation. Reuse the
+[C92 reader obligation](engine-transport-pilot.md#c92-terminal-accept-result-and-the-original-broker-reader--15-december-2026)
+at the separate first reply operation. Keep W11-W01, OPEN-8,
+C34, optional storage, restricted fuzz, OD-10/22/23, service
+activation, signing and release holds.
+
+Scope and decision | Reuse §5 verified full contracts and
+triggered references 808b366d. plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-environment-preflight, qa-test-orchestrator,
+qa-test-planning, qa-regression-selection, dependency-updates,
+security-build-deployment, security-local-ipc,
+security-windows-privileges, security-protocol-inputs,
+security-crypto-secrets, security-privacy-logging,
+implement-windows-service, implement-rust, implement-rust-contracts,
+evolve-data-contracts and wsl-cleanup for temporary outputs.
+Trace both scripted and Windows-only first reply paths from the
+original successful read through the shared worker result and
+host error handling. Check cancellation and original permit
+retirement. No framing, Garde, API or native binding change.
+
+Test the live reader **before** the host can independently close
+it. A refused submission or failed inline observation must
+withdraw it before the worker returns. A healthy queued operation,
+success and an unarmed submission retain service eligibility.
+A failed later poll still withdraws it. Require the original
+operation, refusal and cleanup causes, no false write confirmation
+and no early permit release. Use the started-host tests with the
+actual reply consumer. Preserve connection-only expiry, current
+peer and clock revision rules.
+
+Coordinator owns all writes, graph, checks and custody at
+nevrotick-c116.rPXV19oD. Fresh c116_scope inspects the actual
+ownership edge and plans controls. Fresh c116_resources checks
+temporary and durable capacity from existing evidence. Each read
+only, one CPU, 512 MiB, eight tasks, 25 aggregate command seconds
+through 09:24 UTC. No job overlaps a build. For this whole
+slice allow 1,860 aggregate command seconds through 10:07 UTC,
+including reviews, warmup, controls, integration and custody.
+One compiler group at a time. Four CPUs, 6 GiB, 128 tasks,
+5 GiB free on temporary work and 4 GiB on the distro or stricter
+per applicable service operation. As in C92 use a detached private
+source and temporary scratch. Reserve space for archival. Require
+6 GiB on the distro for durable service coverage. Two setup and
+two material corrections, one recheck of a failed gate only
+after its actual cause changes and within these same limits.
+Preserve all prior evidence. No staging, signing or push.
+
+**C116 selection, 09:21 UTC.** Both independent reviews finished
+on 97866f99. See qa/review-source and review-capacity. No writes,
+launches or cleanup. Charge four and three command seconds.
+The scope reviewer described the contract as follows.
+
+> C116 should revoke the original Broker reader before a failed first reply returns to the host. Successful writes, healthy pending work, read-only reservations and ordinary connection-level refusals must leave service eligibility intact. The host still owns failure precedence, cancellation, drain and release of the permit.
+
+The scripted and Windows test submissions both use
+finish_reply_start, outside the later C92 poll. The host calls
+worker_failed after return. Test the reader before this can
+hide an error. Use the original revision and TIME_CHANGE callback,
+its wake operations and the physical reply trace. Require no new
+revision or wake after failed submission, terminal count,
+ambiguous observation or failed immediate local cancellation.
+Compare a live unarmed operation and healthy queued starts.
+Keep the ordinary no-notice cases. No added clock read. Preserve
+the later C92 and earlier C99 order. The final count can fail
+even when the OS already wrote bytes.
+
+Implementation and checks | same owners with qa-contract-tests,
+qa-data-flow-analysis, qa-unit-tests, qa-component-tests,
+qa-integration-tests, qa-state-concurrency-lifecycle,
+qa-model-based-testing, qa-positive-paths, qa-negative-paths,
+qa-boundary-edge-cases, qa-fault-recovery, qa-adversarial-inputs,
+qa-security-boundaries, qa-static-checks, qa-performance-resources,
+qa-failure-triage, qa-coverage-gap-analysis, qa-mutation-testing,
+qa-sanitizer-qualification, qa-independent-review and
+qa-final-qualification. Use the existing started-host reply
+matrix, actual cancellation, release and diagnostics. Test the
+new checks on the predecessor first. This also substitutes the
+old result without worker withdrawal. Then apply the smallest
+common fix if discriminated. Recheck on the repaired source.
+Format, freeze and run the current graph and privilege checkpoint.
+Inspect all five fixture and seven platform roles per profile,
+including both zero-case launches. Reject missing and substituted
+test identities at the cross-link consumer and accept the restored
+original. No new protocol input, decoder or layout. Keep mandatory
+fuzz, sanitizer, native and metric obligations separate.
+
+Feasibility | Used the actual C115 product map from ab831571.
+Restored fixed 29,772-file vendor 7cdfac7c and the entry patch
+in a detached private clone on /mnt/wsl. Clean 1,015-path
+service projection 414c0b18 differs at five paths from C111.
+Rechecked original inputs, index and the five changed paths.
+Use the C92 temporary route with fresh labels and C111 readers.
+Check both volumes independently. Require over 6,280,000,000
+temporary bytes before the privilege checkpoint. The distro
+volume had 5,503,451,136 bytes at 09:18:48, 938,999,808 short
+of durable gate admission before new work. Do not bind a metric
+label. Reenter with the full reserve on ext4, actual current
+graph, ordinary, index and vendor bindings. No transfer of the
+temporary receipt to durable coverage. No changes to gates.
+
+**C116-R1, 09:25 UTC.** Reproduced on the unchanged shared
+first reply function d6bd6d90 with test b49ee355 in the private
+clone. C115 product 6f4c7068, red service deb5aa7e.
+Driver `bash qa/watch red`, source 4c5c1e72, patch 83933d70,
+pins 8c890e36. The six-command graph 600b76cb passed. The actual
+fixture-test f623b720 returned failed, Cargo 101, runner 1,
+matching source, index and both bookends. Of the library cases
+243 passed, one failed, one nested worker ignored. Cargo stopped
+before the later roles. Retain this failure.
+
+At the original `broker_reply_keeps_the_original_cutoff_and_drains_exactly_one_write`
+assertion in the extended test at line 3861, all 14 invocations
+had already completed physical cleanup. The earlier observation
+inside the host recorded an open reader in 14 cases instead of
+the six eligible starts. The submit failure, failed inline
+observation, terminal short count and failed local cancellation
+each left a live reader both with and without delivery. All
+seven TIME_CHANGE controls returned zero and requested both
+wakes. On cancellation the positive revision had already
+changed at the third peer observation. The extra notice issued
+revision 3. The other six deliveries issued revision 2. The
+expected four refusals require status 120 and neither wake.
+The host independently closed admission after receiving the
+errors. No native service or clock change.
+
+**C116-R2, 09:28 UTC.** In the shared test-only
+`finish_reply_start`, a failed operation or cleanup now
+withdraws the original reader before returning to the host.
+Guard refusal alone stays connection-local. No new clock read,
+revision, cancellation, write, authority or source dependency.
+Kept actual completion and withdrawal separate. The test checks
+the pending charge and absent receipt through drain, exactly
+one local cancel on the failed post-queue check, none for inline
+settlement, and original operation 6 before cleanup 87 on
+ambiguous observations. Healthy inline, connection expiry and
+peer-only refusal also retain revision 1 before Stop.
+
+Private formatted source 581e8f57, test cfb0a342 and README
+673f37d2. A dry application of the cumulative HEAD diff 8650c2c7
+to local main refused the existing README edits. Nothing was
+written. Compared the three current originals with the private
+files to obtain the incremental transfer c5ec3c09. It applied
+in both dry-run directions. No earlier work to replace.
+
+`bash qa/watch green` returned zero on f217f538. Re-admitted
+the six-command graph bb2bcb87 and fixture-test a3565403.
+Both reports matched the frozen clone and exact original paths.
+All 247 cases passed. Five executable roles matched independently,
+including both zero-case launches. Fixture roster 81f75bae.
+No repeat graph for the broader checkpoint. The same original
+bb2bcb87 passed the consumer with the same index and 1,015
+inputs. Freeze db5d08f6, 2,742 tracked files c6010ed8 and
+patch 09a57d3b. The predecessor and repaired focused checks
+took 87.6 and 85.6 seconds including graph and source checks.
+
+**C116 result, 09:39 UTC.** Same §5 service, contract,
+environment, review and qualification owners. Reused only the
+admitted original graph. `bash qa/complete current` took 265.2 s.
+At f217f538d642c40c0868f4a0d462cc1b6e4697c0865610b5a6327f490057eaf6
+the privilege checkpoint ef104202 passed all 12 commands in
+239.237 s. Both format checks, GNU Clippy for both packages,
+MSVC all-target fixture Clippy, both GNU profiles, both doctest
+commands and private documentation passed. Original index
+8a97a861 unchanged throughout.
+
+| Evidence | Observed outcome |
+| --- | --- |
+| Actual test execution, roster 0ed65210 | Both profiles matched the independent C111 roster by role. Platform 107 across seven executables, fixture 247 across five. Fixture library 244, Broker 0, Engine 0, pre-start compiler 2 and entrypoints 1. One ignored nested child selector per fixture profile. The expected inner Deadline failure and 101 remained under the parent's durable-marker test. Platform doctests 39, fixture 0. No extra execution credit. |
+| Consumer refusals | admit.log 66431f87 rejected a crossed source binding and six roster changes. selection.log 5d839440 rejected omission and same-count replacement of each of three Broker tests in both profiles, then admitted the restored originals. by_role.log 45667664 records eight omitted or relabeled zero-test executable refusals. |
+| Bounded work | One compiler job, one test thread, CPUs 0–2, 300%, 5,376 MiB, no swap, 112 tasks. Across 432 red, green and checkpoint samples the minima were 5,473,349,632 distro bytes, 6,253,699,072 temporary bytes and 9,366,568 KiB available memory. No continuous measurement claim. |
+
+Fresh c116_result and c116_link reviewed the frozen candidate
+read only on CPUs 10 and 11 through 09:39 UTC. Charge four
+command seconds each. No writes, tests, native work or cleanup.
+The result reviewer described the boundary as follows.
+
+> A failed first status write must retire the same Broker mailbox before returning to the host, even if Windows may already own or have completed the write. Retiring that mailbox grants no permit release or write acknowledgement. A live read-only slot, valid write, queued start and connection-only refusal keep service eligibility.
+
+Confirmed the common path, distinct guard refusal, original
+report bytes, role identities, predecessor failure and later
+positive revision checks. The final test adds those three
+affirmative checks to the reproducer. It does not weaken the
+original assertion. Previously admitted callbacks can still
+finish. No blocking finding. Rechecked both transfer directions
+and applied the incremental three-file change locally. All three
+outputs match the build exactly. No staging or service activation.
+
+The link reviewer independently checked the absolute checkout,
+index, both original records, compiler and tool inventories, SDK
+records and common product map. See qa/review-link. W11-W05
+can test the actual MSVC link with this source. Keep the
+original checkout, records and vendor through that decision.
+W11-W10 needs a new pair before combined staging. Only two
+shared paths differ from the C112 UI export, the Engine receiving
+fixture and recovery worker tests. Use those changes in the next
+stale-pair control. No new paired build merely to repeat C112.
+Preserve the earlier 90% and 95% gates and all native, package,
+installed and production obligations. Recheck original service
+principals, channel loss and W11-W01 only at the stated triggers.
+
+**C116 custody, 09:41 UTC.** Before this paragraph the integrated
+tracked tree b3f7bc04 and patch 9b192ebb differed from the private
+candidate only on the three task and plan pages. Rechecked 864
+product paths 6f4c7068 and all 1,015 service paths f217f538.
+Diff check and 6,626 local link checks passed. Eight prior isolated
+pages. Two complete reads of ordered.tar.gz 051c79c7 matched all
+134 members, including five real and twelve deliberately changed
+receipts. Checked the 49,259 temporary paths, original private
+index, both locks, active owners and 29,772 vendor files before
+removing just the 9,986 derived build entries. No visible user.
+Three prior process entries had limited visibility. Recovered
+1,524,228,096 bytes on /mnt/wsl. Preserve the remaining source,
+vendor and records there for W11-W05's current TEST link. The
+coordinator retains cleanup ownership. Conservatively charge
+655 of 1,860 command seconds, including failed reproduction,
+setup, reviews and custody. No gate rerun. Close the balance.
+All four reviews complete. No live work, native pass, changed
+authority, qualification, signature or publication.
+
+### C117 Current Windows TEST link and split reply — 16 December 2026
+
+**Scope 09:42 UTC.** W11-W05, S0.2/S3.1 with OPEN-4,
+CHECK-6/7/8/11/14/19/25/27. P2/P3. Main 6547239f, local C116
+handoff 48057d12, patch 40da5181, index e775564e, 42 unstaged
+paths, 16 worktrees. C116 evidence 68a18109, custody 051c79c7.
+No active verification invocation. Reconciled §5, §7 and
+imported queue, manifests and both actual test owners. Apply
+[C32](#original-session-cutoff-before-reply-io--13-december-2026)
+after the cutoff observer moved to the original session,
+C36's accounting checks and C116's first reply repair. C20
+cannot test these changes. Do not repeat its graph, C116's
+graph or privilege checks. The actual Windows trial still uses
+one elevated lab account. Keep W11-W01, OPEN-4/8, C34,
+AES/other fuzz, storage, SAC, OD-10/22/23, service activation,
+MSIX, signing and release holds. No deployment, arbitrary
+Windows execution or host change beyond the owned temporary
+copy-in, management and disposal route already admitted for C20.
+
+Stage | Applied §5 procedures and objective | Evidence and next condition
+--- | --- | ---
+Admission | Reuse verified unchanged 808b366d full skills, testing and security contracts and references. plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch, qa-environment-preflight, qa-test-planning, qa-test-orchestrator, qa-regression-selection, manage-windows-sandbox, dependency-updates | Reconcile original C116 service f217f538, index 8a97a861, exact paths, 1,015 inputs, vendor, tools, SDK and runner. Check owner, current HOST control and guest conditions. No launch until admitted. |
+Link and lab | implement-rust, implement-rust-contracts, implement-windows-service, evolve-data-contracts, maintain-windows-metadata, security-build-deployment, security-windows-privileges, security-local-ipc, security-protocol-inputs, security-crypto-secrets, security-privacy-logging, qa-static-checks, qa-contract-tests, qa-package-artifacts and qa-independent-review | Link one release libtest for x64-v3. Check MSVC PE and PDB, exact test names, no change in build inputs. GUEST only, require exact runtime, baseline CPU and command exit controls before product tests. No installed identity or mitigation credit. |
+Results | qa-data-flow-analysis, qa-component-tests, qa-integration-tests, qa-security-boundaries, qa-state-concurrency-lifecycle, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases, qa-adversarial-inputs, qa-fault-recovery, qa-performance-resources, qa-coverage-gap-analysis, qa-mutation-testing, qa-failure-triage, qa-independent-review, qa-final-qualification, qa-context-checkpoint and wsl-cleanup for owned temporary outputs | Original pipe test must report one live complete response, refusals at read, slot, reservation and confirmation, original cutoff, distinct byte counts and physical drain. Separately check the scripted C116 first reply on the Windows target. Require exact outcomes, exit codes, identities and disposal. Retain all failed attempts. No protocol or product change or new metric, memory or fuzz claim. |
+
+Coordinator owns nevrotick-c117.gmP30tLp on the distro and
+/mnt/wsl, C116 original inputs, both writer locks, all dispatch,
+guest and cleanup. Through 10:27 UTC allow 1,695 aggregate
+command seconds including reviews, preflight, one 580 s link,
+one host admission window, one guest and custody. Two setup
+corrections before affected dispatch and one reader correction
+only on retained artifacts. No repeat link, boot or selector.
+Up to four CPUs, 6 GiB, 128 tasks and at most one build group.
+Keep 5 GiB free on work volumes and 4 GiB on the distro for
+service evidence or stricter per operation. Reserve archive bytes
+first. Require 1.5 GiB WSL available memory. No guest concurrent
+with builds. Use C20's HOST admission thresholds and approved
+roots, offline minimized 3,072 MiB, vGPU off. Guest 360 s with
+90 s reserved to stop only our original ID, verify empty MCP
+and raw inventories. Each named selector at most 20 s and
+one thread. HOST only for management and current owner-checked
+temporary files. GUEST only for the fixed VC runtime, CPU
+probe and these read-only tests. Denied or incomplete
+prerequisites hold dependent actions. No host install, service,
+privilege, configuration, security, network or clock change.
+
+Fresh c117_oracle checks selectors and observation criteria
+from unchanged source. Fresh c117_lab checks the C20 launch
+and custody method against current guidance. Read only,
+one CPU and 512 MiB each, eight tasks, 30 command seconds each
+through 09:53 UTC. No concurrent compiler, guest, HOST access
+or cleanup. Coordinator checks actual host readiness.
+
+**C117-R1, HOST control only, 09:43–09:44 UTC.** Entry files
+e0ba1738, patch 4038e9d8. Reconciled the C20 scripts against
+f72859ba. The first `wsb list --raw` exited 5, receipt a9547952.
+The C20 helper did not retain error text. No supported cause
+identified. Sandbox MCP reported stopped with no other instance,
+652a5ed6. Added bounded raw output capture in the private observer
+before checking exit. Confirmed the installed package and CLI
+versions 0.8.114.0 and management commands. The new inventory
+returned zero and the single empty environments list 90255a0b.
+One setup correction. No launch or guest mutation.
+
+HOST admission on Windows 11 Pro x64 build 26300 failed for
+capacity. The actual systeminfo parser read 1,724 MB, below
+2,048 and the command failed. At 09:44:28 the independent CIM
+observation measured 1,659 MiB available against 5,120 needed,
+42,420,862,976 of 53,893,357,568 bytes committed, CPU 0%, disk
+idle 99% and 158,965 MiB free on C:. Original installer 84306899
+had the checked Microsoft signature and version 14.51.36247.0.
+Verified control hashes, allowed launcher, probe and source
+script. No copy-in, guest or host installation. Keep native
+work blocked until measured headroom changes, then require all
+fresh admission observations. Do not change host settings,
+terminate unrelated work or drop caches. The WSL-only link
+has independent capacity, 10,447,600 KiB available to Linux
+and 7,771,971,584 free bytes on the work volume.
+
+**Link and observer selection.** The fresh lab reviewer checked
+the original C20 controls. One selector, 60 s reserved for
+cleanup and the original output count cannot admit a new run.
+On actual re-entry budget the whole pending call and reserve
+at least 90 s. Bound each result and the aggregate before
+retention, check all three log sizes before hashing, require
+current labels and exits independently and preserve uncertain
+dispatch. Check ID, epoch and run directory before disposal.
+The MCP output share does not supply a quota. No SAC or
+containment claim. The separate selector review requires an
+ignored split test with four ClockRevisionWithdrawn diagnostics
+and an ordinary scripted test with no diagnostics. Never add
+the ignored flag to the ordinary test. If run, require one pass
+and one exact identity in each process. No test run inferred
+from a linked name.
+
+Use the same P3 source, static checks, artifact, security,
+resource and QA owners for the separate cross-link. No HOST
+or GUEST action during build. Pinned 3c7ec7e3, private link.sh
+on the C116 checkout. Check the original graph and privilege
+records via the real consumer and read both selectors in the
+paired release TEST image. No guarded fixed-role entry claim.
+
+**C117 link and result review, 09:47–09:56 UTC.** The pin list
+was 3c7ec7e3 and link.sh itself was 77971315. Inputs 7f32236b,
+patch 6f312c7a, index e775564e on main and 8a97a861 in the
+private checkout. Same §5 results owners as above. With original
+graph bb2bcb87 and privilege receipt ef104202, ran
+`taskset -c 3 bash "$z/link.sh"` through the original consumer,
+`scripts/cross-link-service-fixture.py libtest-link`, on service
+f217f538. Label c117-gmp30tlp-test. One build job, three CPUs,
+5,376 MiB, no swap and 112 tasks. Both commands passed in the
+single 155.6 s run. The 152 samples showed at least 5,436,334,080
+free bytes on the distro and 7,483,437,056 on the temporary
+volume, 8,801,564 KiB available memory. Link receipt 97bcb0d6.
+AMD64 release libtest 045e4ae8, 5,962,240 bytes, paired with
+PDB c7979913, 15,638,528 bytes, GUID
+7904e401-9b90-2748-4c4c-44205044422e age 1. Both selectors
+occur once in read-only .rdata, readback ccc4c44f.
+
+**C117-R2.** The first supplementary collector e5a1d2f8 stopped
+at line 45 before copying. It expected just the PE and PDB. The
+export also includes llvm-readobj.txt. Retained reader-1. Used
+the sole reader correction on those original bytes. retain.py
+09447fd1 requires exactly three files and verifies all 35,515
+bytes of ca7067c2 against the second command. Rechecked original
+prerequisites, all service inputs, linker record 5f938705,
+Cargo output and delivery hashes 8612618c. No repeat link.
+Two complete reads of ordered.tar.gz, 662370e3, 7,587,248
+bytes, 30 files including manifest 8a684b24. Original
+`qa/source/artifacts/windows-services/recovery-20261107-v1`
+includes the output pair and its reader. Keep the original
+admission and index. Recheck currency before any guest copy.
+
+All three fresh context readers completed. The first two each
+used one command second on the initial inputs. c117_result
+read the combined candidate and private originals, no writes
+or guest access. Nine command seconds on Git, hashes, Python
+and windows_pe. Coordinator rechecked both indexes, candidate,
+artifact record and custody. The independent descriptions follow.
+
+> A current release TEST image must carry two exact consumers. Only the original duplex-pipe case can show real read and write retirement. The first-reply case checks whether the shared worker has already withdrawn the reader when it returns an error, before host cleanup can mask that distinction.
+
+> C117 would run two current Windows TEST selectors once each in one provisioned offline guest, preserving custody through disposal. C20’s elevated fixture supplies precedent for the method. Its linked image and one-selector reader cannot establish C117 outcomes.
+
+> C117 links the C116 Broker repair and split-reply checks into one Windows release test executable. The useful result is a verified executable and matching symbols for a later controlled run.
+>
+> The GNU checkpoint executed the scripted Broker case in both profiles. The Windows-only split case still needs a real pipe and original pending operations. Neither the link nor the GNU results establish native withdrawal or service authority.
+
+Result review matched all 1,015 source files, 29,772 vendor
+files, 3,975 compiler entries and 34 Windows development
+dependency contexts. The coordinator's builder owns the 529
+SDK inputs. All 21 target compiler calls carried the required
+flags including x86-64-v3. One actual LLD invocation. Static
+CFG and CET declarations alone cannot establish native policy.
+The source count predicts 301 filtered per selector. Verify
+actual identities and results at execution.
+
+**Custody and HOST decision.** David selected Win Sandbox MCP.
+The current MCP inventory 652a5ed6 is empty. It reports no
+host headroom. After releasing temporary build storage use
+one new read-only HOST observation. Retain C20's 5,120 MiB
+launch allowance, 6 GiB commitment headroom and 2,048 MB
+operating floor. Only launch via MCP if all current checks
+pass. No fallback execution on the host. Use the remaining
+setup correction before custody for the private retirement
+script. Review found a vendor filename reusing the archive
+directory variable. Kept the draft 7af70bcd and separated the
+paths in 52c7af45 before use. Require complete ownership
+and byte checks before releasing either temporary tree.
+
+**C117 guest entry, 09:58 UTC.** Patch c5429b22, files
+0e957317 before this note. Only the task and routing changed.
+All 6,629 doc links resolved and 101 JSON files parsed, same
+eight isolated pages. A supplementary hash glob included the
+cargo-home directory and exited one. The exact linker record
+matched. No reliance on the directory as a file. Private custody
+preview then retirement passed under both locks. No visible
+users, same three limited process observations as C116. Released
+only the 39,278 and 1,828 verified C116 and C117 temporary
+entries. Available /mnt/wsl bytes increased from 7,467,364,352
+to 8,690,757,632. Archive and original receipts retained.
+After build retirement, systeminfo at 09:58:05 found 8,599 MB
+available on Windows. This changes the prior capacity observation.
+
+Continue within the original 1,695 s allowance. Charge 410
+through admission including reviews, custody and inspection.
+Use the same launch and guest results skills above. Coordinator
+owns the four checked file copies, Win Sandbox MCP session and
+disposal. HOST reads and temporary files only. Use MCP for all
+guest actions. Check current CIM pressure, setup signature and
+owner, actual source, archived image and index, then fresh MCP
+and raw inventory before boot. Verify the original session
+before payload and disposal. Require stored response caps
+of 64 KiB each and 2 MiB aggregate, bounded guest log reads,
+current policy observations, exact unmodified VC prerequisite,
+probe and both selector results independently. No inferred
+SAC state or clean Windows installation result. Keep the
+original 360 s guest and 90 s retirement reserve. Fresh
+read-only controls review before dispatch. No repeat boot.
+
+C117 controls packet, 10:00 UTC. Fresh c117_controls checks
+only the private Win Sandbox MCP driver guest-run.mjs, admit.py,
+host-copy.py and host-watch.py against this task, the Sandbox
+skill and C20 method. No other private records, HOST, GUEST,
+writes or execution. Read only through 10:05 UTC, CPU 10,
+768 MiB, eight tasks and 30 command seconds total. The
+coordinator separately checks the response path on retained
+examples and owns all dispatch, current pressure and results.
+
+**C117 native review packet, 10:06 UTC.** Kept entry patch
+af167a37 and files 74040ae6 through postflight. c117_native
+checks the actual C117 terminal evidence against both original
+consumers. Read only, public repo and private guest-record.pins
+f2fd4bd8 and the listed files, retired.log, host-start-ram,
+host-before-setup-ram and host-selector-ram observer.json and
+info.json, readback.log, controls.log and guest-run.mjs. No
+HOST or GUEST, execution, write or cleanup. Through 10:12 UTC,
+CPU 10, 768 MiB, eight tasks, 40 command seconds. Coordinator
+owns machine postflight, aggregate checks and final custody.
+
+**C117 Win Sandbox MCP result.** The controls reviewer
+c117_controls matched the public selectors, driver bec13487,
+admit.py 21c1ab74, host-copy.py 0625b55e and host-watch.py
+c4bcb8ee. Completed with less than one command second. No
+writes, HOST or GUEST access. Its description follows.
+
+> The offline guest would run one ignored native split-reply test with four withdrawal diagnostics and one ordinary scripted Broker test with no diagnostics. Each must report one pass and 301 filtered tests. Only the native case exercises the pipe.
+
+Coordinator required each outer Python status and independently
+pinned packet 1f6e82f7. Addressed the review conditions before
+launch. The final wrapper 71bf2650 allowed new guest workloads
+only within 239 s, limited raw HOST observations to 64 KiB
+and included a bounded setup-failure read under the identified
+guest when time permits. No release on uncertain launch.
+The private V8 control 9e6289fe on adapted C20 samples accepted
+a healthy pair and refused a wrong count, wrong diagnostic,
+foreign epoch, oversized output, late call and wrong treatment
+of exit 42. No Stop on the foreign epoch. Healthy and foreign
+epoch controls also passed with the final wrapper.
+
+HOST control | 10:03:19–10:06:24 UTC. Ran admission.sh
+current then ready, both successful. Verified the archived
+TEST image and matching PDB against the original receipt and
+index. All 1,015 inputs matched. Source, signature, parent
+ownership and pressure checks passed. Exclusive four-file
+stage under SandboxMcpInput. At 10:03:56, 5,940 MiB available,
+36,780,953,600 of 53,893,357,568 bytes committed, CPU 0%,
+disk 96% idle, 158,996 MiB free on C:. Systeminfo observed
+6,095 MB before boot, 2,882 before setup and 2,994 before
+the selectors. Samples only.
+
+GUEST payload | The owned Win Sandbox MCP 1.2.0 session
+8164b4bc, epoch 36180e16, run 20261216-100405, requested
+3,072 MiB, minimized, network off and vGPU off. Matched
+agent protocol 2 and image a8bbca08. Build 26100 AMD64,
+one elevated WDAGUtilityAccount, no active non-loopback
+adapter at the two observations. PowerShell 5.1 inherited
+Bypass at process scope. The installer ran under explicit
+process-only RemoteSigned. Cmd exited 0 and 42 as selected,
+with MCP error status only on the latter. Checked original
+setup hashes 84306899 and 633870c0. Installer exit zero in
+7,777 ms, registry, both DLLs and all three logs agreed on
+14.51.36247.0 and successful provisioning. Rechecked probe
+323a7a78 and TEST 045e4ae8 on guest disk. Baseline probe
+returned zero with stdout hash 3c143583 and empty stderr.
+
+Both exact selectors used one thread, nocapture and a
+20-second command bound each. Each ran one test, passed it
+and filtered 301. No rerun or launch of the host executable.
+
+- `native_split_reply_retires_original_operations_on_withdrawal`,
+  exit zero in 90 ms, receipt 911d9bca, exactly four
+  ClockRevisionWithdrawn diagnostics. All five C20 scenarios
+  now check the pre-I/O cutoff from C32 on the current image.
+  The live peer confirmed 34 bytes. Withdrawal at read, slot,
+  reservation and confirmation left 0, 16, 16 and 34 charged
+  bytes respectively. Read and slot required cancellation
+  collection. The terminal observation remained T+5 s after
+  progression to T+1 s. These are internal assertions on actual
+  pipe I/O with scripted time and withdrawal. A full frame
+  received before refusal is distinct from confirmed availability.
+- `broker_reply_keeps_the_original_cutoff_and_drains_exactly_one_write`,
+  exit zero in 51 ms, receipt 7dc5d17d, no stderr. Sixteen
+  scripted histories plus seven returns with and without notice
+  delivery. A submit, inline collection, invalid count or
+  cancellation failure withdraws the reader before the host
+  can mask the state. No inference of physical I/O in this test.
+
+Disposal | 119.974 of 360 seconds total including retirement.
+MCP Stop d75d8964 matched the original ID and run directory.
+MCP and independent raw inventories empty, later MCP read
+652a5ed6. Guest summary ef4701aa. Independent Python consumer
+guest-read.py 51b60251 matched all 33 observations including
+the intended nonzero exit and both identities. Log 2d2de55d,
+record list f2fd4bd8. HOST postflight admit.py and host-copy.py
+after both returned zero. Rechecked file hashes and owners,
+removed the exact four inputs and staging directories, then
+the single verified WSL delivery copy. Same three limited
+process observations. Keep the MCP run receipts and original
+archive. No process or guest remains under this owner.
+
+**C117 closeout, 10:11 UTC.** Fresh c117_native completed a
+read-only review on patch 08065964, under one command second.
+All 41 file pins matched. Its independent description follows.
+
+> The original Windows duplex pipe delivered a complete live response. With the same reader and writer, the fixture rejected all four withdrawals at their specified boundaries, including after all 34 bytes reached the receiver. A separate scripted Windows test observed the Broker reader immediately after first-reply failure, before host cleanup could close it independently.
+
+Here each scenario uses its own connection and retains that
+connection's original operations. The header and tail cases
+do not require a write still physically pending in the kernel.
+Matched original source paths d3b5ab0c, ed56a52e, cfb0a342 and
+581e8f57. The coordinator owns the build, image and postflight
+checks. No new physical-timing, service-token, cross-process,
+installed, SAC, coverage, mutation or release qualification.
+No code or input-schema change or new module exit. Preserve
+the opening holds, the six current file obligations, original
+measurement floors and §7 supplier order. Authority through
+Core publication remains open. The C32 Windows re-entry
+condition passed on f217f538. Only the source and execution
+owners specified here can reuse this result.
+
+Charge a conservative 720 of 1,695 command seconds, including
+all five readers and both failed preconditions. Used one link,
+one guest, one execution per selector, both setup corrections
+and one original-record correction. No outstanding custody.
+Close the unused balance. All 42 modified files remain local
+and unstaged on 6547239f. No change to the main index or the
+16 worktree registrations. Retain evidence under the original
+nevrotick-c117.gmP30tLp root.
+
+### C119 Original native first reply under backpressure — 16 December 2026
+
+Entry 10:33 UTC. P2/P3, S0.2/S3.1 and W11-W05 with
+OPEN-4 and CHECK-6/7/8/11/14/19/25/27. Reconciled §5, §7,
+imported queue and actual fixture and workspace manifests.
+Main 6547239f, C118 handoff b0cfa660 and 8a499e44, result
+inventory 9c617f00. 42 unstaged paths, e775564e index and
+16 worktree registrations. No active verification, guest or
+scratch cleanup. No new build. The TEST-only first-reply
+worker now withdraws on an operation error before the host
+can close the source independently. C116 changed the shared
+path that also handles real native submissions. Its scripted
+errors and C117 split writer do not establish whether an
+actual pending *first* write can retire on loss of the revision
+while the service reader stays open. Earlier supervisor and
+pending-write evidence predates this worker and host. Exercise
+only the two relevant Windows parents on f217f538. Do not
+repeat a C117 or C118 case or any other qualifying campaign.
+
+Stage | §5 skill owners, actions and observable exit
+--- | ---
+Selection | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-subagent-dispatch, qa-test-orchestrator, qa-test-planning, qa-regression-selection, qa-environment-preflight, qa-context-checkpoint, qa-data-flow-analysis and qa-independent-review. Confirm changed worker path, gated methods and control rig. Require independent source reconstruction before admission. |
+Native controls | manage-windows-sandbox, implement-windows-service, implement-rust, implement-rust-contracts, evolve-data-contracts, implement-cpu-dispatch, dependency-updates, security-local-ipc, security-protocol-inputs, security-windows-privileges, security-crypto-secrets, security-privacy-logging, security-build-deployment, qa-static-checks, qa-security-boundaries, qa-component-tests, qa-integration-tests, qa-state-concurrency-lifecycle, qa-boundary-edge-cases, qa-contract-tests, qa-positive-paths, qa-negative-paths, qa-performance-resources, qa-package-artifacts, qa-fault-recovery and qa-adversarial-inputs. Check exact original image and live custody. Distinguish a pending and an already written status with actual bytes, cancellation and confirmation. |
+Review and close | qa-failure-triage, qa-system-stabilization on failure, qa-independent-review, qa-context-checkpoint, qa-final-qualification and wsl-cleanup for owned temporary inputs. Reconcile native observations, status and custody with source. qa-coverage-gap-analysis, qa-mutation-testing, qa-structured-fuzzing and qa-sanitizer-qualification retain current obligations. No parser, data, product, module or skill change. No metric or fuzz campaign. |
+
+Full §5 contracts and references unchanged under 808b366d.
+Retain 90% security-primitive lines, 95% mutation per critical
+file and OD-22 cadence. Keep OD-05, OD-10 after V1, OD-14/23,
+W11-W01, physical reference, OPEN-4/8, C34, optional storage,
+restricted fuzz and AES, SAC, installation, package, signing
+and release holds. No clock write or actual suspend, service,
+host policy, authentication, product graph or authority change.
+Same actor only. Do not transfer to installed operation.
+
+Use original Cargo filename, selector root
+host::private_clock_status::tests and two exact ignored cases.
+
+- queued_first_reply::native_first_reply_retires_after_revision_withdrawal_while_pending.
+  Require actual queue and pending collection before client
+  progress. Healthy history delivers one confirmed reply after
+  the marker. Scripted Suspend on the other original write
+  must yield cancellation, terminal collection, marker only
+  and no confirmation. Inline-only operation cannot pass.
+- native_first_reply_withholds_confirmation_at_completion.
+  The exact positive bytes reach the original client. Suspend
+  at completion withholds confirmation. Both withdrawal cases
+  require no current revision, the service reader still open
+  and no premature Stop. Require the original cutoff, work
+  and current peer, Stop and retirement.
+
+Coordinator exclusively owns commands, all effects and private
+nevrotick-c119.qhHxVwgy. Keep the C118 admission controls and
+minimums including 5,120 MiB pre-boot physical, 6 GiB commit
+headroom, 2,048 MB active, 4 GiB free distro and 5 GiB temporary,
+1.5 GiB WSL memory available. Use up to three WSL CPUs, 2.5 GiB
+and 64 tasks. One total allowance 850 command seconds through
+10:52 UTC including review, setup, diagnosis and cleanup. No
+retry, repair, second boot or switched image. One offline Win
+Sandbox MCP guest, 3,072 MiB, minimized, vGPU off. Require
+360 s total with 90 s held for cleanup and full per-call cost
+inside 239 s for new workloads. Same four verified inputs.
+Bound MCP records to 64 KiB each, 2 MiB combined, each guest
+log below 16 MiB. Check real exits including 0 and 42 probes,
+same actor, CPU and runtime. Two separate 20 s exact parent
+commands, one pass each, 301 filtered, no extra output, zero
+remaining fixture processes per sample. Stop on first mismatch.
+Require exact owner before disposal and two empty inventories
+before retirement. Preserve unconfirmed actions.
+
+Fresh c119_path reviews the actual first submission and original
+observer, prior evidence and distinct change. Before transfer,
+independent preflight review of command inputs and cost guard.
+After dispatch, fresh independent review of outcomes and custody.
+One CPU, 640 MiB and eight tasks per reviewer with 35 command
+seconds each. Read only, no live effects, launches, builds or
+writes. Path review through 10:39 UTC. No mutable work shared.
+
+C119 controls packet, 10:34 UTC. Fresh c119_controls reads
+private command sources and expected input inventory only
+under the same limits through 10:41 UTC, CPU 11. Check guest
+driver ec7025c2, guard 76e3d413, receiver 4a973afe and custody
+against the closed C118 procedure. The coordinator owns
+simulation, observations, archive, submission and disposal.
+
+C119 static and modeled entry. Initial tracked set 188d5b7d
+and patch 3ab5317f. The path reviewer independently reconstructed
+the two cases before task comparison. The coordinator checked
+the original Running transition at broker_endpoint.rs:645–686,
+the mandatory Queued and Pending observations, exact cancellation
+and completion at queued_first_reply.rs:392–449 and the active
+reader at private_clock_status_tests.rs:3253–3300. Healthy reply
+34 bytes, request 42. The observed terminal cancellation has to
+precede marker drain. A second successful write cannot stand in
+for either terminal outcome.
+
+Private V8 simulated driver 2ccfb958, results 97541ef7.
+A complete healthy pair with both process listings passed.
+Wrong 42 flag and extra output at that control refused setup.
+Wrong or omitted first case, zero count, extra stderr and a
+surviving process withheld the second dispatch. Changed epoch
+withheld Stop. Low reserve withheld both parents. The separate
+reader on e0bbbefe admitted all 38 modeled records, refused
+substitution, survivor and missing first status in 0.357 s.
+Modeling confers no Windows credit. Before any HOST input
+transfer finish both independent reviews. WSL read only from
+C117, exclusive scratch copy of original PE and symbols. Admit
+all source paths, commands, index and actual symbols and require
+the two exact declaration names. Keep private PDB in WSL.
+
+C119 path check, 10:37 UTC. Fresh c119_path on 3ab5317f,
+one command second, no writes. Its independent description follows.
+
+> C119 should check what happens when the Broker loses the original awake revision while the first reply is still pending and when the full write has already completed. A successful queued exchange supplies the healthy control.
+>
+> The Windows fixture uses a real same-process duplex pipe and a scripted Suspend notification. The normal laboratory service acquires a reservation. Only the Windows test build arms this first exchange. These cases cannot establish installed service behavior or physical power delivery.
+
+Earlier aa489a82 used another image. C116 retains its scripted
+error scope. The new cases distinguish an unwanted reader close
+after successful handling of withdrawal. Same d3b5ab0c parent,
+735a2bdd queue and 581e8f57 worker. WSL extraction 9774d0c0
+passed in 0.452 s. Six graph, twelve privilege and two link
+commands, unchanged index and 1,015 files, original symbols,
+image 045e4ae8 and both names matched, 0ad0bed0. Temporary
+custody 977b51d0. A displayed diff of the two guest drivers
+returned one for expected differences. No gate failure.
+
+Fresh c119_controls matched both commands and the raw reader
+on 78f711c9. Its independent account follows.
+
+> C119 would run two exact ignored parents serially on the retained C117 release image. The first checks a confirmed reply beside an original queued write that must cancel and retire before the client drains its marker. The second requires the full positive reply to reach the client even though Suspend at completion prevents confirmation.
+
+> The fixture uses the current process as its retained peer and injects Suspend into the original mailbox. Both refusal paths require the live reader, absent revision, no premature Stop and original retirement. C118 tested separate child diagnostics and a pending read, so it did not exercise this pending first write.
+
+Ready for preflight. Use positive outer exits, pinned packet,
+guard and driver, immediate start after fresh admission.
+Record outer monotonic bookends. Check the separate 239 s
+allowance against actual command records with full call costs.
+Do not infer dispatch from the issued list.
+
+After dispatch fresh c119_result may read project sources,
+private C119 command files, result pins, guest observations,
+independent inventory and control receipts. Read only through
+10:50 UTC on CPU 11, no scripts, HOST or GUEST, under the
+original reviewer limits. Require independent reconstruction
+before results and exact identity and status readback.
+
+Preflight accounting. Both reviews completed in under two
+command seconds combined. Compared the draft supplemental
+timing reader with the modeled command roster before freeze.
+There are 21 workload calls including Start, four copies and
+16 execs. Draft 8faa5478 counted 20 and was never used. Ten
+status observations and one Stop bring the MCP count to 32.
+Use the observed return time plus the full command allowance
+as a conservative check on timely admission, alongside the
+guard at actual entry. Check original identity list 977b51d0
+under the dispatch pins before scratch retirement. Charge
+90 command seconds conservatively through preparation.
+
+**C119 Windows execution at 10:39–10:42 UTC.** The reviewed
+commands remained ec7025c2 and 76e3d413, with the supplemental
+observer 0fcba046. Frozen patch bebf0e95, 2,742 paths
+bae65eaa, dispatch inputs 1e71dacd, bridge 298fc209. Actual
+packet fefbe475. Verified the original source bookends before
+launch and again before cleanup.
+
+- HOST controls only. Windows 11 Pro x64 build 26300. MCP
+  and raw inventories empty before boot. bash admission.sh
+  current and ready passed, 1a27599e and 39fd9947. The initial
+  8,660 MiB rose to 8,753 MiB available, commitment
+  37,345,648,640 of 53,893,357,568 bytes, CPU 4%, disk 99%
+  idle and 158,954 MiB free at staging. Confirmed original
+  signed VC installer, trusted parents, four exclusive copies
+  and digests. Host memory samples 8,802 MB before start,
+  5,634 MB before setup and 5,793 MB before selectors.
+- GUEST only for payload. Via Win Sandbox MCP 1.2.0, guest
+  24d6a026, epoch d39be022, protocol 2 and agent a8bbca08,
+  AMD64 26100. Requested 3,072 MiB, vGPU off, minimized.
+  Observed network off and zero active non-loopback adapters.
+  One high-integrity WDAGUtilityAccount. Exits 0 and 42
+  returned false and true error flags respectively, both 33 ms
+  and no payload, cceb7170 and 53027de6. Process policy Bypass
+  at observation, RemoteSigned for the script process. Runtime
+  initially absent at the checked location. Guest installer ran
+  in 7,444 ms, exit 0, no restart. All three setup logs matched
+  the component checks and were at most 134,662 bytes. Libraries
+  and registry 14.51.36247.0, runtime d1f4225d. Guest image
+  hashes matched. Baseline CPU and OS probe 323a7a78 exited
+  zero in 51 ms with 3c143583 stdout and empty stderr.
+- Each command ran the original 045e4ae8 release TEST executable
+  with --ignored --exact on its own fully qualified selector
+  above, --nocapture --test-threads=1 --format pretty --color
+  never. Both returned one named success and 301 filtered.
+  No failures, ignored or measured tests, no other output or
+  external stderr. One zero-survivor process sample per test
+  with the observer present and the original hash, 98b9e5b7
+  and 22d57f09. The sampler cannot detect other moments or
+  replace in-test retirement.
+
+Selector result | Assertions established by the admitted Rust parent
+--- | ---
+Queued pair, 49e1dac3, exit 0 in 60 ms | Both writes were observed queued and pending behind the original 80-byte marker. Case 45 delivered the marker and exact 34-byte available frame and confirmed it. In case 46 one accepted cancellation request followed scripted Suspend after Pending. The worker stayed Running with one charge and no receipt. Terminal Cancelled preceded marker drain. No status bytes or confirmation. |
+At completion, 36fcb265, exit 0 in 51 ms | In case 44 the original client received all 34 positive bytes. Scripted Suspend at completion prevented current confirmation. |
+
+Both withdrawal paths had an open service reader, no current
+revision and no premature Stop. All three retained the original
+cutoff, checked a pending client read before Stop and required
+zero work and disconnection on Stop. These are internal Rust
+assertions in a same-process Windows test. No independent I/O
+trace, physical power transition or live service result.
+
+**Retirement and handoff checks.** The live identity matched
+before Stop 504e60cc. Only that guest retired. Both the final
+and later MCP inventories were empty and the independent raw
+reader also observed no guest. The driver measured 128.644 s
+through final inventory, rounded up. Outer samples including
+wrapper entry and result publication spanned 129.172 s rounded
+up. For all 21 workload records the latest conservative cost
+bound from before wrapper entry through return plus the full
+call allowance was 157.502 s for setup, below 239. The 90 s
+retirement reserve was intact. No uncertain launch or repeat.
+
+Private guest-read.py took 0.032 s, outer.py 0.027 s,
+readbacks 0ba5b029 and 4c604576. All 59 result pins b02f7ba4
+matched. Observed 32 MCP operations, five independent HOST
+checks and summary 619ffee7, 34,703 bytes together and
+largest 2,437. HOST admit.py after and host-copy.py after
+took 7.555 s, 959ec059. Reverified the four private copies,
+trusted ownership, original path set, file hashes, single
+links and guest retirement before removal. Temporary WSL
+directory and two files retired in 0.104 s after the original
+archive, identities and hashes, mounts and visible consumers
+matched. Same three process visibility limits as C118, log
+564c165c. Retain original archive and private guest records.
+
+Handoff | Reuse the above full §5 guidance, plan-code-change,
+qa-context-checkpoint, qa-independent-review, qa-regression-selection,
+qa-final-qualification. Update §7 and the task map and check
+links, changed files, all service-source and index identities,
+worktrees, budgets and remaining owners before closing.
+
+**Interpretation.** Checked host.rs:415–446 and
+native_broker_endpoint.rs:891–905. The peer and receipt
+checks can close an edge independently of revision loss.
+The tests observe the missing revision and actual outcomes.
+There is no independent trace that every late peer query
+succeeded. Keep the C116 error-branch tests separate and do
+not claim that Suspend was the only possible reason for a
+withheld confirmation. The test service reporter and clock
+do not establish an installed role or physical suspension.
+
+**C119 independent results.** Fresh c119_result read the
+sources on bebf0e95 before the raw outcomes. Its reconstruction
+follows.
+
+> One ignored parent drives two same-PID pipe exchanges. Both must first report Queued and a real Pending collection without client drain. Case 45 drains 80 tildes then receives ID 42’s 34-byte positive frame, exact Written(34) and confirmation. Case 46 scripts Suspend while pending and must observe one Cancel(Requested), terminal Cancelled before any read, marker only and no confirmation. The second parent’s case 44 receives the complete positive frame yet withholds confirmation after the full-count hook sends Suspend. It need not queue.
+
+Here “before any read” refers to draining the prefilled
+client side in case 46. The server already received the request.
+All eight live status observations matched. The reviewer checked
+all 59 result pins, nine bridge pins, exact commands, both
+process samples and the independent reserve calculation. The
+coordinator owns direct image and archive comparison and all
+machine activity. The same three documentation files changed
+from dispatch. All 1,015 service inputs still match after
+integration.
+
+**Next dependency and hold.** S2.1/S2.2, W11-W05/W10 and OPEN-4.
+The same-actor fixture has no installed objects. The elevated
+login previously received access denied for SERVICE_CHANGE_CONFIG
+on the installed Engine. C119 changes no provisioning or recovery
+input. Resume only the dependent native service trial on evidence
+of supported provisioning and independent recovery for both
+original objects without the UI. Then verify both intended
+tokens and unacknowledged channel loss at final publication
+with the Broker alive and the original event clear. Compare
+intact, substituted, withdrawn and reissued authority. Preserve
+MappingUnavailable and the production Cargo dependency hold.
+The MCP writable output still has no demonstrated enforced
+capacity for MakePRI or B1. Keep C114-R2 and the C113-R1
+incomplete control with their owners. Independent preparation
+of native supervision remains available. Do not repeat these
+fixture runs to infer platform, physical, installed, release
+or Engine-to-Core acceptance.
+
+**C119 bookend, 10:46 UTC.** The result reviewer checked
+the five-second scripted connection limit, original read,
+request token query, conditions for an admissible revision,
+Windows write and cancellation outcomes and the worker
+completion needed to settle the permit. Its terminal charge was
+seven command seconds including the final readback of 4830c94f,
+within the overall 345 s. All three reviewers completed. Its initial lightweight Git, routing and skill
+lookups used default affinity before it explicitly pinned
+subsequent source and result checks to CPU 11 and 640 MiB.
+Record that placement deviation. It performed no build or
+live operation and owns no outputs or remaining work.
+The coordinator matched every service source and the three
+documentation differences after dispatch. Across C117, C118
+and C119 only four documentation files changed since C117
+handoff. All eight selected test commands on the same image
+returned one pass each across the three offline guests. Retain
+their distinct scopes. No worktree, index or signing change.
+
+6,637 local links resolved without ambiguity and 101 JSON
+inputs parsed. Same eight previous pages without another
+plan or task link. Documentation readback 95d3f8b5. Current
+distro free 5,377,552,384 bytes at 10:45:56 UTC, short of
+the separate six GiB service measurement reserve by
+1,064,898,560 bytes. Re-admit current sources, index, tools,
+prerequisites and space before measuring. Charge 345 of 850
+aggregate command seconds conservatively, including reviews,
+preparation, setup, native execution, records and disposal.
+No retry or repair invocation. Close the balance. No V1
+phase acceptance or change to the standing holds.
+
+### C120 Retain interrupted PRI controller observations — 16 December 2026
+
+W11-W10, S0.6, MD-P4, P6, CHECK-18/20/25/26/27. Continue C114-R2
+after C119. Main 6547239f, 2,742 tracked files 4e423ba3, diff
+cea799d3, 42 unstaged paths. Original index e775564e, 16 registered
+worktrees intact. Win Sandbox MCP status empty. No live test or
+cleanup. Unchanged OPEN-4 actor, P2 supplier and Core guards,
+W11-W01, OPEN-8, C34, storage, fuzz, signing, release and OD-10
+holds. No Windows invocation or provisioning. C117–119 stay closed.
+The controller still refuses wsb.exe. Live Windows work uses Win
+Sandbox MCP only. No host CLI fallback.
+
+Plan | §5 plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch,
+qa-environment-preflight, qa-test-planning, qa-test-orchestrator,
+qa-regression-selection, qa-data-flow-analysis, qa-failure-triage.
+Reuse fully read unchanged guidance and triggered references verified
+against 808b366d. Reconciled §7, imported queue, docs guide, task
+map, manifests, original receipt, invoker and controller consumer.
+Start with the missing exit and bounded partial captures at the
+local control boundary. The guest job, independent hard parent,
+mapping observation and write capacity still have separate exits.
+
+Contract | maintain-windows-metadata, manage-windows-sandbox,
+evolve-data-contracts, implement-rust-contracts enforcement guidance,
+security-build-deployment, security-local-ipc, security-windows-privileges,
+security-privacy-logging, security-protocol-inputs, security-crypto-secrets.
+Compare timely completion against an original child already exited
+with a descendant holding a writer, excess output and collection
+failure. Retain original wait status if known, distinct EOF observations
+and bounded raw prefixes at the correct ordinal through run and
+host.json. A failed observation never authorizes progress or retirement.
+Require separate owned cleanup after attempted Start, including
+after a valid-looking prefix. Preserve complete record interpretation
+and the original absolute cutoffs. No Windows custody inferred from
+the local process group.
+
+Resources | Coordinator owns both tightly coupled controller and
+test source, integration and all outputs under nevrotick-c120.PSClicAS.
+Fresh c120_plan reads the proposed recording contract. Independent
+c120_native investigates fixed Windows child custody and existing
+relay fixtures for a distinct next observation. Read only on CPUs
+10 and 11 respectively, each 640 MiB, eight tasks, 40 command
+seconds by 11:01 UTC. No implementation or live effects by either.
+One isolated execution group, aggregate five CPUs, 4 GiB and 100
+tasks, 4 GiB distro reserve for this small Python slice. Service
+measurement still requires 6 GiB. Total 620 command seconds through
+11:20 UTC including reviews, preparation, tests, records and cleanup.
+One focused red, one focused green, one directed substitution, one
+combined checkpoint, two causal repair runs and one setup repair
+maximum. Preserve first failures, close unused balance, no mutation
+or coverage claim, no release or index action.
+
+C120-R1 | Fresh c120_plan independent comprehension on 574cc2da,
+controller 2363b29e and tests 160338e0 before implementation.
+
+> C120 would keep the original child’s observed wait status, each pipe’s EOF state and the bounded bytes that reached the collector when a call fails. Those facts belong to the interrupted call’s own ordinal. Even a plausible Start reply can justify only the separate cleanup attempt for the requested ID.
+>
+> Today `native` waits for both pipes before normal completion and drops the cleanup wait result on an interruption. `run.call` records only returned tuples and `_CleanupAfterExit`, so a timed-out Start can disappear from `host.json` and Stop can take its slot. The operator checks controller exit and the host receipt. The separate PRI reader checks guest bytes and pins. Windows dispatch remains disabled.
+
+Ready for the local stage. Preserve the C39 schema 1 and all
+completed rows. Only on an incomplete report add interrupted
+rows with explicit failure, EOF observations and original exit
+or null when unconfirmed. No promotion of a partial response.
+No existing incomplete record can be upgraded or replayed.
+The caller consumes the status, the operator checks matching
+successful bytes, and the independent guest reader takes no
+host report. A strict old reader may refuse a new failure report.
+No installed DTO, public interface or trusted-state migration.
+
+Implementation and tests | §5 qa-unit-tests, qa-contract-tests,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-component-tests, qa-integration-tests, qa-fault-recovery,
+qa-state-concurrency-lifecycle, qa-adversarial-inputs,
+qa-performance-resources, qa-security-boundaries, qa-static-checks,
+qa-package-artifacts, qa-black-box-acceptance, qa-e2e-tests,
+qa-mutation-testing and qa-failure-triage. Use real inert children
+inside isolated Linux PID and filesystem namespaces, original
+Python invoker, private CLI records and simulated guest effects.
+Observe Start, Stop and last inventory failures and both stream
+limits. Keep normal and combined failure controls. Compare a
+substitution that loses only a recovered exit. No changes to Rust,
+Garde, dependencies, guest script, policy or native adapters.
+Full package journeys still await admitted Windows inputs.
+
+Private dispatch.sh 00b27bbc, bash syntax checked. User systemd
+unit CPUs 0–2, quota 250%, 2,400 MiB without swap, 72 tasks,
+60 seconds, private 256 MiB tmpfs, offline Bubblewrap. Python
+3.12.3 -I -X dev -Werror -B. Static enumeration matched all 89
+C114 PRI identities and all 1,015 C119 service inputs on entry.
+
+C120-R2 | Pre-change run red patch 2d1e95b3, test 17fea50c.
+Ten methods, three healthy or denied neighbors passed. Seven new
+methods failed with eight discriminating assertions, exit 1, log
+a3510835. The Start row disappeared for exits 0 and 17, leaving
+Stop at 02. The interrupted Stop and List were missing. Neither
+stream overflow had a row. The selector leaked its arbitrary
+diagnostic and the timeout exposed the child command. Independent
+method reconciliation matched all ten. No setup failure.
+
+Apply the above contracts at the original post-spawn wait, zero-byte
+reads and group cleanup. Keep the first failure independent of
+signed child status, release, raw persistence and elapsed cutoffs.
+A local caller must still catch a timeout, an OS failure or an
+output refusal by its existing category. One focused green after
+the causal repair. No actor, activation or dispatch change.
+
+C120-R3 | Focused green c10561c0 and unchanged tests 17fea50c.
+20/20 in 4.608 s, log e6979726, independent method reconciliation.
+The same 0 and 17 leaders, two late cleanup commands, two open
+stream directions at overflow, both EOFs with a live process and a
+lost wait now give the required distinct outcomes. No setup repair.
+C120 plan review completed, one command second on CPU 10. Its
+missing Sandbox README lookup resolved to the service guide.
+The native feasibility reader completed on CPU 11, eight command
+seconds. Both fresh, read only, Git, text and hash observations,
+no writes, executions or residual work. Task had advanced during
+plan review. The reviewer's inability to reconstruct the older
+patch from the changed task is resolved by coordinator capture
+of entry.patch and comparison of entry.files with C119 final.files.
+
+Freeze and integrate | §5 qa-regression-selection, qa-integration-tests,
+qa-package-artifacts, qa-contract-tests, qa-mutation-testing,
+qa-coverage-gap-analysis, qa-independent-review, qa-final-qualification
+and qa-context-checkpoint. Freeze controller, tests and README.
+Run 96 method PRI selection once. Substitute a missing nonzero
+status only at the cleanup wait transfer. Require a failing
+nonzero Start case and three passing exit-zero neighbors. Inspect
+exact methods, source families, the two changed service inputs,
+script and template identities, logs, outputs and links. Full
+product, installed, signing, native resource, 90% lines and
+95% mutation still have their current owners. No product executable
+or privileged API change for OD-22 or Windows allocation diagnostics.
+Fresh c120_result checks frozen source and observations read only
+on CPU 10, 640 MiB, eight tasks and 40 command seconds by 11:10
+UTC, inside the original aggregate.
+
+C120-R4 | Combined receipt at 10:59 UTC. Frozen a1a72dd8,
+inventory 7c058f5b. Dispatch shell above, root working directory,
+test_artwork_pri_controller.py for red, green and fault with
+the exact -k expressions retained in each .args. Final ran
+unittest discover -s tools/windows-service-fixture/msix -v
+-p 'test_*pri*.py'. 96/96 in 10.246 seconds, exit 0, log
+ff353b97. The prior 89 and seven new methods all matched, no
+skip or extra execution. Only exits confirmed by the original
+wait are recorded. The new tests also retained the original
+guest digest after a failed Stop or inventory and observed
+no private guest export. Earlier content checks remain synthetic.
+
+An unexecuted draft keyed the fault to exit 17. Before fault
+dispatch, changed the private overlay to drop any positive exit
+returned during cleanup. Only fd1cdb98 ran, in the same bounded
+namespace. The original-exit test found null instead of 17.
+All three zero-exit neighbors passed. Exit 1, 3.029 s, log
+45d1f506. No generated mutation credit. Independent roster
+readback methods.json 906a3c6e, readback.py 803cfea8 and log
+30a623f3 verified affected sources, overlay, identities, hashes
+and unchanged scopes. Python compile and diff whitespace checks
+passed. No repair or second execution.
+
+Actual product and UI readers still match all 864 and 882 inputs
+at 6f4c7068 and 849af624. The 1,015 tracked service entries
+now give ed368b4b, only the test and fixture guide changed.
+The full 1,019 including four pre-existing ignored bytecode
+files gave e9276621. The controller outside that service roster
+is pinned separately. Template 08ced722 and guest 15ae5785
+unchanged. No transfer of service admission, metrics or binaries.
+
+Fresh c120_native reviewed the C114-R2 dependency using Git,
+text and hashes. Its reconstruction and next evidence follow.
+
+> C120 preserves partial observations when collection fails. C114-R2 still needs independent Windows evidence that an original child exiting zero cannot release a tree while its descendant holds a writer. In `tools/windows-service-fixture/msix/prestart_deployment_job.cs` (`5c079094`, lines 232–261, 515–556, 569–580, 635–651), the supervisor observes the original exit before waiting for empty job accounting. If a descendant stays active, the expected failure is `prestart-deployment-job:job-deadline`, with original exit 0 preserved. `test_prestart_deployment_relay_job.ps1` (`ce74c66b`, lines 4–52) exercises healthy, expired and blocked-original cases. That last case expects `exit-deadline` and original exit 1223.
+>
+> Keep the five pinned C# sources unchanged. Add two fresh-process controls to the relay driver with an independently held original and descendant handle. After observing original exit 0, challenge the descendant to emit one identifiable byte through the inherited writer. The supervisor retains its own standard handles, so pending EOF alone cannot identify that writer.
+
+Coordinator confirmed the fixed job, current launch and runtime
+compilation in test_prestart_mapped_deployment.ps1 a26536fb.
+Historical inventory 2758eeb6 unavailable here. Only source
+analogy applies to PRI. Native capacity, hard independent host
+recovery and actual mapping for MakePRI remain separate.
+
+C120-R5 | Fresh c120_result found a misplaced assertion during
+raw review. The new digest assertion duplicated an existing
+one on the synthetic stop/list helper. The R4 claim about the
+guest digest under real interruption therefore lacked direct
+support on 17fea50c. Move exactly that assertion to the actual
+writer controls. No change to implementation or expectations.
+Use the first causal repair allowance on both changed helpers
+and all six callers. Retain R4's exact results with its candidate.
+
+C120-R5 result | Variant add0093a, 6/6, 3.032 s, dbd4d82b.
+The moved assertion saw the original guest digest after both
+real interruptions. Only these six callers used either helper.
+
+C120-R6 | The result review also identified a wait precondition.
+The installed /usr/lib/python3.12/subprocess.py _try_wait at
+2008–2019 converts ChildProcessError to status zero. This can
+happen under inherited SIGCHLD ignore. No such configuration
+observed in these runs. Under the original test and contract
+owners, use the second and last causal repair run. Refuse an
+observably non-default disposition before local spawn and require
+exclusive ownership of normal, waitable children. No rewriting
+the caller's signal handler, competing reaper or OS-specific
+signal flag manipulation. Exercise actual SIG_IGN in isolation,
+no spawn, restore in finally, default-neighbor nonzero result
+and full affected PRI discovery on the final repair. No further
+attempt or reset of the earlier checkpoint.
+
+C120-R6 evidence | Second causal repair, unit red2 (reused
+runner slot). Patch a4485fd8, inventory a0b890da, controller
+cc50ce70, tests c121b340, guide 86af67f4. The existing default
+remains a caller precondition throughout collection. Refused
+SIG_IGN before spawn, preserved the disposition, then observed
+exit 17 on the independent normal control. All 97 PRI methods
+matched including the 89 existing ones, 10.765 s, no skip, exit 0,
+log 32d98004. The earlier missing-exit substitution stays on its
+earlier controller. repair.py confirmed only the expected four
+paths changed at repair. Current tracked service inventory
+e8e5906d, full 557a9a70. No current service qualification claim.
+
+Fresh c120_result read 7c058f5b, a1a72dd8, the two programs,
+guide, actual invoker, original invoker, affected callers, raw
+commands, sources, logs, first failures, readback and variant.
+
+> C120 preserves what the local collector actually observed before a call failed. It records each pipe’s prefix and EOF state with the leader’s signed exit or an unknown value at the original call position. A valid-looking prefix or an exit of zero cannot make the interrupted operation succeed.
+>
+> The prepared controller holds a mapped directory, treats an attempted Start as a cleanup obligation for that ID, and requires confirmed Stop, an empty final inventory and matching output before private publication. The operator checks controller status and host.json. The separate PRI reader checks guest files and pins. The live alias still refuses before launch.
+
+C120 close, 11:03 UTC. The same independent reviewer read the
+signal change against the two retained sources and red2. It
+confirmed refusal before spawn and the unchanged sole-reaper
+assumption. Six command seconds total for source, Git, hash,
+diff and text reads. All three reviews completed without writes,
+test execution or outstanding cleanup. Two causal repair runs
+spent. Six jobs including red and fault, 233 method executions,
+35.563 s summed unittest time. Charge 165 of 620 aggregate command
+seconds conservatively including isolation, checks, review and
+cleanup. Close unused time and setup allowance. Git bookends,
+6,639 local links, 101 JSON inputs and whitespace passed. Same
+eight earlier pages without incoming plan/task links. No new
+campaign, Windows or public effect. Next W11-W10 observation
+is original exit before the descendant writer retires, under
+the real fixed relay job in an offline disposable guest.
+
+### C121 Original relay exit with a live output writer — 16 December 2026
+
+Local proposal only. The unexecuted script change 26e23a0c
+stays out of the following commit. Retain the failure evidence
+and re-entry conditions below.
+
+Entry 11:04 UTC. S0.6, W11-W05/W10, P6, CHECK-18/20/25/26/27.
+Reconciled §5, §7, imported queue, current source, actor and
+C120's 7be58755 files, 5e71fbd6 patch and 45e0274d evidence.
+Main 6547239f, 42 unstaged paths, no index or registration
+change or active runner. W11-W01 reference, P2 provisioning,
+OPEN-4/8, C34, storage, restricted fuzz, OD-05/10/14/22/23,
+SAC, installation, signing, clock and release holds unchanged.
+Recheck MCP status and resources before admission. No host
+product, service or security changes and no unsupervised PRI.
+
+Plan | §5 plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, qa-context-checkpoint, qa-subagent-dispatch,
+qa-test-orchestrator, qa-test-planning, qa-environment-preflight,
+qa-regression-selection and qa-data-flow-analysis. C120's native
+source review identified the original-exited case absent from
+[the existing relay tests](#contain-the-fixed-relay-worker-before-resuming-it).
+Independent plan check before implementation. Reuse 808b366d
+unchanged skills and references, including full Sandbox operations.
+
+Source and effects | manage-windows-sandbox, maintain-windows-metadata,
+implement-windows-service, implement-rust-contracts enforcement rules,
+evolve-data-contracts, dependency-updates, security-build-deployment,
+security-windows-privileges, security-local-ipc, security-protocol-inputs,
+security-crypto-secrets, security-privacy-logging, qa-static-checks,
+qa-security-boundaries, qa-integration-tests, qa-package-artifacts,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-boundary-edge-cases,
+qa-positive-paths, qa-negative-paths, qa-contract-tests, qa-component-tests,
+qa-adversarial-inputs, qa-performance-resources and qa-black-box-acceptance.
+
+Extend test_prestart_deployment_relay_job.ps1 ce74c66b with two
+inert, separately selected writer cases. Keep its three existing
+cases. Use the five pinned, unchanged helper sources via in-memory
+Add-Type as in a26536fb. A fresh redirected owner invokes the
+actual fixed RunDeploymentRelayJob once with a private worker
+and original stopwatch. Preserve the verified process limit eight,
+8 s work and 12 s total. Outer bounded observer holds both local
+PowerShell process handles. Acquire the relay before enabling its
+launch of exactly one descendant. After observing original exit
+zero, challenge the descendant on the inherited input and require
+a byte on the inherited output. Release it normally in one case.
+Keep the other blocked in the job. Require native job-deadline
+failure and recovery with the descendant present, recovered
+descendant exit 1223, original exit still zero, empty job and
+ordered accounting within retirement. Both require both stream
+EOFs, supervisor result and independently observed original
+exits before harness cleanup. No PID-based termination, inference
+from missing bytes or upgrade of a recovered command to success.
+No new IPC endpoint, package or product. The job's preparatory
+evidence covers this lab relay only. C114-R2 remains open for
+actual CLI and guest custody, independent host supervision and
+enforced mapping limits on all writable shares.
+
+Budgets | Coordinator owns test, driver, guest, exact source and
+temporary delivery, observations and retirement. Private
+nevrotick-c121.bS6zoD6J. Fresh c121_plan reads source and next
+test design on CPU 10. Separate fresh command admission and
+result reviews follow. Each read only, 640 MiB, eight tasks,
+40 command seconds, first by 11:14 UTC. No writer overlap.
+One total 1,050 command seconds by 11:40 UTC, including reviews,
+modeling, transfer, one fresh guest, retirement and checks. Up
+to three WSL CPUs, 2.5 GiB, 64 tasks. Keep 4 GiB distro, 5 GiB
+temporary and 1.5 GiB WSL available. Apply C119 memory floors.
+One offline minimized Win Sandbox MCP guest, 3072 MiB, vGPU
+off, 420 s total, reserve last 100 s for retirement. Each
+MCP observation below 64 KiB, total 2 MiB. Host read-only
+resource/identity and dedicated input custody only. No direct
+wsb.exe launch. Two cases at most 35 s each. One additional
+causal setup or test repair and affected recheck allowed within
+the same guest and original budget, no other retry. Freeze
+before execution. Require owner id, epoch and agent, verified
+local bytes, actual guest policy and identity, no setup,
+no resident workload, Stop and empty final inventories.
+
+Handoff | qa-failure-triage, qa-independent-review,
+qa-coverage-gap-analysis, qa-mutation-testing, qa-e2e-tests,
+qa-sanitizer-qualification, qa-final-qualification and
+qa-context-checkpoint. Keep this separate from installed or
+production lifetime evidence and actual Windows memory diagnostics.
+No new product graph, critical mutation, coverage or formal
+campaign. No campaign or phase gate change. Preserve the first
+failure and all incomplete cleanup.
+
+C121-R1 | Fresh c121_plan read bca7a802 against the original
+job, script and prior Windows evidence before implementation.
+
+> C121 should drive a fresh redirected owner once per case and witness the relay's own zero before eliciting a byte from its still-live descendant. The two paths separate a clean release from failed work followed by forced retirement. Both need original handles, stream settlement and supervisor disposition.
+>
+> The fixed owner already caches the relay exit before polling the job. Its borrowed stdio remains open, and the census and empty-job reports contain no descendant exit. The old blocked test stops at exit-deadline on the original, a different branch.
+
+Ready for scoped controls. Require held PID and creation pairs,
+a real byte after exit, independent exit observations, the
+writer in recovery census and no recovery diagnostics. Distinguish
+absolute QPC from elapsed ticks. Console helpers may affect counts.
+Never infer synchronous membership from two separate observations.
+Use a bounded binary exchange inside the private observer with
+fixed requests only and zero-byte reads to establish each EOF.
+No release of a guest on an unverified ID. The C119 MCP method
+provides the bridge and command bounds. Use only Win Sandbox MCP
+for Windows lifecycle and guest commands. Separate read-only
+HOST memory, package and delivery ownership observations.
+
+C121-R2 | Candidate 26e23a0c adds two inert writer cases to
+the relay test. All original case bodies remain byte identical.
+C# sources, owner and command construction unchanged. Exclusive
+folders, the existing job's scratch lock, a directed byte
+challenge and held PID/creation pairs distinguish original,
+writer and outer owner. The observer admits a 16-byte timing
+preamble, two 12-byte identities, one post-exit byte and 44
+fixed result bytes plus up to eight 4-byte members. Owner and
+writer wait on distinct request bytes. The original is held
+before enabling the writer launch. The response must arrive
+before release and before the work cutoff. Keep owner errors
+and cleanup failures separate. The observer's 23 s limit and
+additional 2 s owner-stop wait sit inside the outer MCP limit.
+The job and both guest commands retain separate deadlines.
+Drive by case name under RemoteSigned in a fresh guest. Test
+code runs on that guest only.
+
+Private identities.py invoked source_identity and admit_product,
+compared 882 UI inputs and the original case tail, and checked
+source hashes. Service projection e03234ab differs from e8e5906d
+only in the test. The raw working tree inventory still adds the
+same four ignored Python caches. No current graph or coverage
+claim on either set. Product 6f4c7068 and UI 849af624 unchanged.
+Five C# inputs from e7e1ed26 and the script total 222,507 bytes.
+Packet cecdbbc9. Private driver guest-run.mjs 2609bc60 and
+sim.mjs used the same command and receipt readers with modeled
+MCP tools. The valid pair completed. All eighteen fault modes
+withheld credit, including foreign epoch, occupied Sandbox, late
+and missing observations, displaced child, leftover process and
+bad census. No Windows action in rehearsal. Raw records will
+also pass through guest-read.py aabc6ed9 with duplicate rejection
+and exact integral types before either case earns credit.
+
+C121-R3 | Fresh command reviewer c121_dispatch on 20283c11,
+script 26e23a0c and private inputs through 2609bc60.
+
+> C121 asks whether a relay’s successful exit can be observed while a descendant is still writing to its original stdout. The two trials must prove this by a fresh exchange after that exit, then distinguish normal release from a job deadline followed by verified retirement.
+>
+> RunDeploymentRelayJob records the original exit before polling the job. Its recovery census is separate from its empty-job check, and neither reports the writer's exit. The new observer holds both processes and reads that exit independently. The target is an inert guest fixture. PRI dispatch, package delivery and service lifecycle stay outside this result.
+
+Resolved the review's premature readback marker before any
+HOST stage. admit.0.py 9c07443a reflected PowerShell's own
+zero before Python completed all identity checks. admit.py
+0386ef1c now publishes its verified observation last. For
+current, start and after, observe.sh 534bb3ee requires outer
+zero before stage.py d2110f65 can create, admit or remove
+anything. The reviewer confirmed this change. The independent
+reader owns duplicate and non-integer refusals in the raw guest
+receipts. Timeout in the MCP caller leaves dispatch uncertain.
+Only the original owner and confirmed Stop can establish
+retirement. Never infer cancellation from a timer.
+
+Preflight limits | Driver retires on first mismatch so no
+in-guest repair is scheduled. No second boot. Both EOFs refer
+to the borrowed outer channels. Only the writer's stdin and
+stdout use those original channels. The writer has a separate
+stderr pipe. The observer does not claim that third EOF.
+The command reviewer checked 0386ef1c and 534bb3ee. Pin the
+host memory reader 4047ca19 as well. Conservative charge of
+130 command seconds through preflight preparation including
+both read-only reviews. Keep at least 100 s for retirement.
+
+**C121-R4, interrupted HOST input copy.** Frozen tracked
+files ee5b388e and patch b6d0bd00, dispatch pins 1d1c49c9.
+Launcher 5b5251a8 stopped during bash observe.sh current
+after 8.53 s. Windows 11 Pro 26300, Sandbox package 0.8.114.0,
+7,778 MiB available. The first three files matched. The
+fourth write returned errno 27 and the outer command exited
+1 before any guest. The coordinator had applied the 65,536
+byte observation cap to staging a pinned 85,510 byte source.
+
+One setup repair spent. Rechecked the four original identities
+cec809c7 and exact prefix f4246fe1 against f53b93ef before
+changing the method. Fresh command reviewer checked the
+recovery inputs in a follow-up within its allocation.
+
+> The repair completes the interrupted delivery before the first guest boot. It preserves the six original inputs and limits the one staging process to the largest file’s actual length.
+>
+> The retained failure is Errno 27, outer exit 1. partial-ids.json cec809c7 identifies three complete files and the 65,536-byte prefix of 85,510-byte prestart_observer_child.cs. I independently matched that prefix to f4246fe1 and the full source to f53b93ef.
+
+Launcher-b 33889954, repair pins f8e1ab24. bash
+recover-inputs.sh used python3 -IB partial.py partial
+and finish.py finish. Only the source transfer took the
+85,510-byte file limit. All observation limits unchanged.
+Rechecked file identities, prefix and bytes. Appended
+19,974 bytes on the same file and created the two remaining
+files exclusively. Confirmed all six identities and lengths.
+Both commands and bash observe.sh start passed, 6.99 and
+6.74 s for the two wrappers. Host available 7,850 MiB,
+37,499,146,240 of 53,893,357,568 bytes committed, 6% CPU,
+99% idle disk with 158,716 MiB free. Preboot sample 7,923 MB.
+
+**C121-R5, failed GUEST transfer, zero of two cases.** Win
+Sandbox MCP 1.2.0 only. Starting inventory empty, requested
+profile as above. Guest 5daad967, epoch 9e982ef1, agent
+a8bbca08 protocol 2. No active non-loopback adapter. Elevated
+WDAGUtilityAccount, AMD64 26100, Windows PowerShell
+5.1.26100.10248, CLR 4.0.30319.42000, .NET release 533320.
+Observed process policy Bypass, four other scopes undefined.
+Probes exited 0 and 42 in 25 ms each, with the expected MCP
+flags and no output. No installer or host policy change.
+
+sandbox_copy_in on the six-file directory returned
+“The path is not of a legal form.” See dd89790a and
+MCP audit 288fcd22, copy from C:\sbx\in\1-nevrotick-relay-bs6zod6j
+to the previously absent C:\NvRelayC121. MCP recorded
+5,045 ms inside the 5.213 s call. Allocation 420 s.
+Driver measured 44.322 s through retirement, outer samples
+44.708 s rounded up. The transfer failed before parsing,
+RemoteSigned selection, Add-Type or invocation. Guest files
+at failure unknown. No live job or original/descendant,
+stream or timing observation. No writer receipt for
+guest-read.py to check. No Windows credit for the new tests.
+
+Only the identified guest stopped, d4a4faf9. Both final MCP
+status calls reported zero guests. They share a reader. No
+direct CLI. HOST bash observe.sh after took 6.93 s and
+removed the six matching owned files and empty staging
+directory. MCP run artifacts stay in the original run folder
+20261216-111935. All 15 local records total 13,702 bytes.
+run-pins 4ad58864. python3 -IB incomplete.py independently
+checked the exact 14 observations and failed summary, audit
+sequence, control exits and removal, 521d1851. identities.py
+rechecked the same inputs. The positive reader did not run.
+All scripts and observations are private under the C121 root.
+
+Op-Copy in the pinned agent 4308f7d8 uses the destination
+parent, recursive copy and enumeration. Neither the error nor
+the audit identifies which call failed. C119 separately
+observed successful single-file calls to fully specified
+filenames beneath private directories, including 3a110d7e and
+0d6fe873. At a changed-method admission use the six pinned
+names individually. Require a complete verified roster
+before compilation. Do not infer success from the C119
+copies or repeat C121 under its spent boot and setup limits.
+C114-R2, the service graph and package/workload holds stand.
+
+**C121 independent disposition.** Fresh c121_result read
+b3f4e947 with the frozen patch and 2,742 files, including the
+unchanged legacy test bodies 059638f0, before documentation.
+
+> C121 tests whether the relay’s child can answer through the inherited output after the relay exits zero. One case releases the child normally. The other requires a job deadline, recovery with the writer still present, writer exit 1223 and verified retirement.
+>
+> The fixed supervisor records the original exit before waiting for an empty job. The new observer independently holds process handles and checks the child’s response and both outer EOFs. The previous blocked-original test exercises a different deadline. These cases cover the laboratory relay only.
+
+The reviewer confirmed both failures, the exact transfer
+repair, the observed guest and its Stop, with zero issued
+tests. Corrected the wording on reopened file identities,
+the 5,045 ms measurement and absent receipts. One check
+used the wrong root for eight relative file names. All 21
+dispatch, seven repair and 39 result pins matched at their
+respective roots. Three independent readers completed.
+Plan, command including follow-up, and result reviews charged
+8, 6 and 1 command seconds for Git, source, hash and record
+reads. No edits, native calls or work left by readers.
+
+Close at 11:25 UTC. Charge 300 of 1,050 command seconds
+conservatively, including first failure, the one repair,
+one guest, reviews, postflight and checks. Close unused time.
+Record incomplete. No guest, transfer or cleanup outstanding.
+6,642 local references resolved, no ambiguous target, 101
+JSON documents parsed. Eight older pages still lack incoming
+plan/task links. Same index and worktree registrations.
+Continue the separate original-read reply-binding controls
+on their applicable test image. They cannot close C121.
+
+### C122 Original unavailable reply at native submission — 16 December 2026
+
+Entry 11:25 UTC, S3.1/S3.2, W11-W05, ST-W06 and OPEN-4,
+CHECK-2/3/6/7/8/11/14/19/25/27. Reconciled main 6547239f,
+43 unstaged files, index e775564e, 16 registrations. C121
+29e90e7a files, b1f0f1cb patch, 5f1a4952 evidence. No active
+guest or cleanup. C121 remains incomplete with its boot and
+setup spent. No relay or directory transfer in this scope.
+
+The [original reply binding](#first-protected-p3-status-receiver--bounded-handoff-29-november-2026)
+still lacks an actual Windows observation for the two frame
+substitutions. The [earlier unavailable reply](#receive-a-normal-unavailable-reply-after-suspend)
+precedes binding the inert frame to the original read.
+C116 also changed the service owner's interpretation of
+first submission failures. Preserve those original receipts.
+C119 checks a pending positive write and completion after
+withdrawal. Neither exercises the final refusal of a different
+frame before native submission. Use the same genuine unavailable
+decision as the healthy control on the C117 build. Do not
+repeat the C117–C119 selectors, relink or change the candidate.
+
+Source decision | §5 plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-test-orchestrator, qa-subagent-dispatch, qa-environment-preflight,
+qa-test-planning, qa-data-flow-analysis, qa-regression-selection.
+Rechecked §7 and imported queue, actual fixture manifest and
+Windows-only test callers. Full guidance and triggered references
+unchanged under 808b366d. Independent scope and artifact review
+before admission. The coordinator owns all writes, dispatch,
+inputs, source checks and integrated disposition.
+
+Use only the retained C117 TEST image 045e4ae8 for f217f538.
+Reconstruct every differing bound byte privately from the
+C119 handoff and main. Verify the original 1,015-file inventory,
+graph, privilege, link, PE/PDB, selector identities and current
+dynamic prerequisites. Current service e03234ab remains a
+different source. Admit no new source or graph by substitution.
+No release, package, installed authority or service execution.
+
+Under host::private_clock_status::tests | Mandatory result under one original cutoff
+--- | ---
+native_first_read_returns_unavailable_after_suspend | After scripted Suspend deliver and confirm exactly one complete unavailable response to request 42. |
+native_first_reply_refuses_available_frame_with_unavailable_custody | Same unavailable decision. Substituted available frame withheld before native submission. |
+native_first_reply_refuses_wrong_request_id_with_genuine_custody | Same unavailable decision. Different ID withheld before native submission. |
+
+Require the original peer and real pending client read, no
+extra bytes, no impersonation retained, one outstanding
+connection, no confirmation on refusal, then actual Stop and
+zero work. Preserve remaining distinctions between the receiver,
+the worker and an externally observed effect. Apply implement-rust,
+implement-rust-contracts, implement-windows-service,
+implement-cpu-dispatch, evolve-data-contracts, dependency-updates,
+security-local-ipc, security-privacy-logging, security-protocol-inputs,
+security-crypto-secrets, security-windows-privileges,
+security-build-deployment, manage-windows-sandbox,
+qa-static-checks, qa-package-artifacts, qa-positive-paths,
+qa-negative-paths, qa-boundary-edge-cases, qa-security-boundaries,
+qa-contract-tests, qa-component-tests, qa-integration-tests,
+qa-state-concurrency-lifecycle, qa-adversarial-inputs,
+qa-fault-recovery and qa-performance-resources. No user data,
+new schema, Garde change, new module or dependency. Scripted
+Suspend only. The live path still needs supported provisioning,
+independent recovery, actual service tokens and continuous
+withdrawal through the final Core commit. Preserve OD-05/10/14/22/23,
+W11-W01, OPEN-8, C34, service, storage, signing, SAC, installation,
+release, fuzz and physical holds.
+
+Budget | Coordinator nevrotick-c122.pQCzxIjk, 1,050 aggregate
+command seconds by 11:52 UTC. At most three WSL CPUs, 2.5 GiB,
+64 tasks. Keep 4 GiB distro, 5 GiB temporary, 1.5 GiB WSL RAM
+available. Fresh c122_scope before dispatch, separate fresh
+command and final result review, each read only CPU 10 or 11,
+40 command seconds, eight tasks and 640 MiB. One owned guest,
+Win Sandbox MCP only for status, boot, guest execution, file
+delivery and Stop. No direct wsb command. HOST limited to resource,
+identity and staging checks plus four exclusive inputs. Apply C119
+memory, CPU, disk, tool and signature checks. 5,120 MiB and
+6 GiB commit headroom before boot, 2,048 MB active. Require
+MCP empty inventories, exact epoch and agent. Offline, 3,072 MiB,
+vGPU off, minimized. GUEST only for original admitted runtime,
+baseline CPU check and three named libtest commands, serial,
+20 s each. One exact ignored parent per call, 301 filtered,
+exit zero, no external stderr, observe no remaining fixture
+process after each. 360 s total, latest new work including
+dispatch allowance 239 s, 90 s retirement reserve. MCP records
+below 64 KiB, 2 MiB total and 16 MiB per setup log. Stop on
+first failure. No second launch, test retry or repair.
+
+Close | qa-independent-review, qa-failure-triage,
+qa-system-stabilization on failure, qa-coverage-gap-analysis,
+qa-mutation-testing, qa-structured-fuzzing, qa-sanitizer-qualification,
+qa-final-qualification, qa-context-checkpoint and wsl-cleanup
+for exact disposable copies. Keep the 90% security-primitive
+line and 95% critical-file mutation checks. No new metric,
+memory or formal campaign. Recheck original files, both MCP
+inventories and input retirement. Account for every case.
+
+**C122 resume after upstream intake, 11:31 UTC.** §5
+qa-context-checkpoint, plan-code-change, qa-skill-evaluations,
+qa-regression-selection and the entry owners above. Fetched
+origin/main, fast-forwarded 6547239f to 356b8432. The 11 incoming
+paths included three locally edited documents. Preserved just
+these in a temporary stash and applied them after the advance.
+All three matched the independent three-way result. Verified
+eight other incoming files, 40 untouched local edits, six original
+stashes in order after removing only the temporary one, 16
+worktree registrations and empty staging. C122 postpull.files
+702ccdde over 2,743 paths, postpull.patch 3f6185dd,
+postpull.index 4834f77a, physical index c3b60228. Rechecked
+§7, imported queue, task map and live locks. Same re-entry and
+budgets. The four changed skills above and in the entry
+(implement-rust, implement-windows-service, security-local-ipc,
+qa-regression-selection) and new Windows Rust review are read.
+Other guidance matches. Updated manifest 91716b4e.
+check_skills.py passed all 68 registrations, metadata and links.
+
+Representative application | Compare the new reference cases
+against the existing adapter and the independent source review.
+OpenVMM abecc544 PolledPipe::poll_closing observes the server
+side. Its reconnect client observes a disconnect after an
+explicit action. Mio b6b71677 read_done and write_done tie
+completion to original work. Both lockfiles use 1.2.4. Our
+writer uses windows-sys 0.61.2 directly. native_pipe_write
+owns the pinned bytes, overlapped slot and event through
+completion. Its guard precedes charging the slot and WriteFile.
+The substitutions follow preflight. The test observes the
+receiver, pending client read, confirmation, then Stop and
+retirement. It cannot directly count WriteFile calls or prove
+which inner predicate refused. No adoption of upstream APIs,
+no SCM readiness or measured skill improvement claim.
+
+Fresh c122_scope completed read-only, CPU 10, 640 MiB,
+seven command seconds, no edits, effects or live work.
+
+> C122 should show that the original Broker decision survives the handoff to the Windows writer. After scripted Suspend, request 42 should receive one confirmed unavailable reply. Changing the decision or the request ID should leave the client waiting until Stop, with no confirmation.
+>
+> The Windows test build arms one real duplex pipe with the current process as its peer. The receiver records the original decision, the worker owns the write and the client observes the bytes. The ordinary fixture leaves the reservation unarmed. Installed service identities and withdrawal through Core publication remain open.
+
+The reviewer confirmed case 43, 59 and 60 routing, the three
+service inventory differences and the distinction above. Accepted
+for preflight only. The added [Core loss requirement](engine-transport-pilot.md#original-channel-loss-at-core-publication)
+keeps the original event clear with the Broker live and no
+close acknowledgement. C122 does not exercise this, service
+reader survival after refusal, or a successor. Preserve the
+independent client and final writer observations under OPEN-4.
+Next apply the entry environment, package and execution checks
+to the reconstructed C117 files and command controls, with a
+separate fresh reviewer before any guest launch.
+
+**C122-R1, private input preparation.** Before admission,
+reconstruct.py copied the 1,012 unchanged originals and the
+three base inputs to the private tree. Git discovered the home
+repository above this directory. Its scoped apply skipped both
+requested paths and returned zero. The first digest difference,
+README.md, stopped preparation after 874 verified inputs
+(reconstruct.log and first-prefix.pins). No lab, test, build or
+checkout effect. With the private parent as GIT_CEILING_DIRECTORIES,
+the same patch stat selected exactly the two files. materialize.py
+verified repository isolation, both unchanged base preimages and
+the other 1,013 original digests before materializing just the
+skipped files from C119 final.patch cea799d3. No change to the
+candidate, guest budget or any expected result. The original
+script already matched. original.pins 3281e75c and original.json
+f217f538 match the complete 1,015 sources. The local README,
+test_artwork_pri_controller.py and relay script differ. The
+supplemental skill checker regressions passed 25/25.
+
+**C122-R2, execution preflight.** Dispatch snapshot eefa8e04,
+patch 6648676e. Rechecked C117 archive 662370e3, link 97bcb0d6,
+original index 8a97a861, graph bb2bcb87 and privileges ef104202.
+extract.py matched each named selector once in the original
+read-only image data and read back the original console image
+045e4ae8 with PDB c7979913, age one. No rebuild. The simulated
+runner accepted one healthy sequence and denied nine faults
+including omitted and substituted parents, survivor, lost
+reserve and changed epoch. The independent reader accepted the
+healthy record and rejected four alterations including changes
+to each of the two refused-frame selectors.
+
+Fresh c122_dispatch reviewed 55f6ab32, bridge 2db22c39,
+control b06b99ae, all original pins and the archive. Seven
+command seconds, CPU 10, 640 MiB, no writes or live effects.
+
+> After a scripted Suspend, the Broker must return one 35-byte unavailable reply for request 42 and confirm it. Replacing the status or request ID must leave the original client read pending without confirmation until Stop disconnects it and retires the last unit of work.
+>
+> The retained C117 test executable exercises a real Windows pipe with the test process as its own peer. Cases 43, 59 and 60 share the same unavailable decision. The latter two substitute different bytes before the write. The client and worker observations distinguish their outcomes, but cannot count `WriteFile` calls or identify the precise rejecting predicate.
+
+The reviewer identified empty-output ambiguity in the private
+unit and guest-record checks and a pre-dispatch counter. Required
+separate successful systemctl and ls exits with empty results.
+Counted the actual three command records. Verified dispatch.mjs
+3d9dc547 from the single pinned template substitution.
+
+**C122-R3, native development evidence.** HOST Windows 11 Pro
+x64 build 26300. Win Sandbox MCP 1.2.0, app 0.8.114.0. Both
+initial statuses empty. admission.sh current and ready verified
+Microsoft signature, paths, custody, the four input files and
+packet.json 35be5e7a. The packet binds two product files and
+staging paths. Separate checks bound the installer and script. Available 8,216 and 8,194 MiB, committed 37,290,369,024
+and 37,317,656,576 of 53,893,357,568, disk free 158,690 MiB.
+HOST snapshots 8,228 MB before boot, 5,086 before setup and
+4,846 before selectors. GUEST 862d668d, epoch 43b3cbea, agent
+a8bbca08. Requested the offline minimized profile above.
+AMD64 build 26100, elevated WDAGUtilityAccount, no active
+non-loopback adapter. Observed ordinary zero and expected 42.
+Initial guest policy Bypass, setup invoked with RemoteSigned.
+Four individual MCP transfers. Matched script and installer,
+VC runtime 14.51.36247.0, both component records, registered
+version and runtime hash, CPU/OS v3 result and exact test image.
+No installation on the host.
+
+Ran the three names in entry order with `--ignored --exact`,
+`--nocapture --test-threads=1 --format pretty --color never`.
+The command records, libtest summaries and separate process
+observations all matched. Each selected exactly one, passed
+one, 301 filtered, no ignored or failed test, zero process
+exit, no external stderr or surviving fixture process observed.
+
+Case | Native observation | MCP time | Raw record
+--- | --- | ---: | ---
+43 | One 35-byte unavailable reply to ID 42, confirmed | 94 ms | 2bbe2aff
+59 | Available substitution, no delivery or confirmation | 58 ms | e9130d3e
+60 | ID 43 substitution, no delivery or confirmation | 53 ms | 7d40c49b
+
+The original unavailable issue survived in each case with one
+outstanding connection. A client read remained pending until
+Stop, which left zero work and a disconnected client. These are
+the reached Rust assertions. Preserve the observation limits
+above. No actual Windows power transition or installed service.
+
+**C122-R4, retirement.** 37 MCP records and three HOST
+samples plus summary a3681ac7, 38,666 bytes. Runner 140.400 s,
+outer 140.907 s. outer.py 9bd92253 checked all 23 workload
+allowances. Its log 2dabff6f records a maximum of 164.244 s
+rounded up for elapsed time at return plus the full allowance. Stop 8a34d513 matched the original guest and directory.
+Two empty inventories plus an independent late empty observation.
+admit.py after and host-copy.py after verified the originals
+again and removed only the four transfer inputs and their
+directories. WSL retire-delivery.py verified the archive,
+identities, hashes, mounted paths and visible consumers before
+retiring the temporary PE/PDB and directory. Same limited
+visibility of systemd, sd-pam and one shell as C119. No
+remaining guest or transfer tree. Retain the private original
+source projection and result.pins 258e287c, guest-read.log
+612bac18, outer.log, retired.log c0999dbe and guest records
+under the entry root. Source, skill, index, registrations and
+patch matched before documentation changes.
+
+Handoff | qa-context-checkpoint, plan-code-change,
+qa-independent-review, qa-regression-selection, qa-final-qualification.
+Check the result review, §7, task routing and links. Reuse
+the earlier compiler and graph evidence only on the bound C117
+inputs. No new code, wire format, Garde path or metric selection.
+The existing framing/fuzz, sanitizer, native memory, coverage,
+mutation, actor, independent recovery and package gates stay open.
+Keep C121 at zero relay observations.
+
+**C122 result review.** Fresh c122_result, read-only, completed.
+
+> C122 requires one complete, confirmed unavailable reply for request 42 after scripted Suspend. Changing that reply to available or changing its request ID must leave the client waiting without confirmation until Stop disconnects it and retires the connection.
+>
+> The Windows test uses the same process at both ends of a real duplex pipe. The Broker retains the exact reply alongside the original read and token. The writer checks those bytes before WriteFile. The tests observe client bytes, Broker confirmation and retirement. They cannot count native submissions or isolate the rejecting predicate.
+
+The reviewer checked all 73 result, 10 dispatch, 14 bridge and
+1,015 original source pins, 19 retained control inputs, both
+retirements and all 41 records. The ten running observations
+matched. Coordinator verified the two digest attributions in
+R3 and R4 and corrected the descriptions. Three reviews complete,
+no outstanding worker effects. Charge 410 of 1,050 command
+seconds conservatively including setup, first failure, recovery,
+one guest, readbacks, review and handoff. No second guest,
+relay trial or test retry. Next, verify the publication scope
+below. Keep the §7 supplier and withdrawal dependencies and all
+native holds in force.
+
+**Signed development handoff after C122, 16 December 2026.**
+David requested a signed push if a proper candidate exists.
+§5 qa-pre-commit, plan-code-change, qa-context-checkpoint,
+qa-regression-selection, qa-static-checks, qa-environment-preflight,
+qa-contract-tests, qa-independent-review, plan-independent-review,
+qa-subagent-dispatch, security-build-deployment, security-privacy-logging,
+qa-final-qualification and wsl-cleanup. Reuse the applicable
+§5 owner and test guidance above. Coordinator owns staging, the
+isolated checkout, credentials, release of the exact commit to
+origin/main and cleanup. No product release or tag.
+
+At 11:36 UTC HEAD and remote 356b8432, empty logical index
+delta, 16 registrations, 43 edited files. Keep C121's unexecuted
+PowerShell change 26e23a0c local and unstaged. Verify the exact
+42 paths e20beb1f and full candidate including the original
+script ce74c66b. Preserve the C121-R4/R5 failures as historical
+development evidence only. Private root nevrotick-pub-c122.ohlVXDCb.
+One staged development candidate, two fresh read-only reviews
+of separate seams, 45 command seconds each on one CPU and 640 MiB.
+Reserve 950 aggregate command seconds before 12:16 UTC including
+checks, review, one setup correction, signing and readback.
+No product or campaign repair under this handoff. Stop on an
+unresolved material finding, test or signature failure, changed
+branch or unaccounted input. Use at most four WSL CPUs, 4 GiB,
+96 tasks and 5 GiB free on the temporary volume. Keep all
+qualification budgets and thresholds intact.
+
+Verify 2,743 staged blobs, attributes and modes including unchanged
+dependencies in an isolated Git checkout. Compare historical
+source maps to the actual product, UI and service owners. Match
+all current inputs and preserve closed campaign refusals.
+Require clean and unchanged eligible files, reject a substituted
+script or blob, and verify exact selection. Run affected Rust
+format, strict workspace, secret and documentation checks on
+that copy. Reconcile previous execution per owner and preserve
+all missing qualifications. Inspect final diff, signature, tree,
+index and remote before and after ordinary push.
+
+Staged checks | Preserve the C107 interrupted reader runs
+and C109 non-admission. Use the current staged product and
+checker bindings for the affected portable analysis, verifier,
+version-resource and KE execution readers. Account for discovery,
+completion and skipped identities. The C113 deliberate fault
+produced two failures. Keep its narrower single-failure
+expectation incomplete. Fresh pub122_rust owns read-only
+Engine, Core, service Rust and policy review. Fresh pub122_win
+owns read-only Windows build verifier and MSIX Python review.
+Review the original 35 source and tool pins 420b8e07 against
+the staged inputs. Record exact tree, checks, review outcomes
+and disposition in the private publication receipt after freeze.
+
+C122 handoff at 11:47 UTC. Documentation check 8e43f9f3
+read 102 pages, 137 documents and 101 JSON inputs. All 7,260
+local references resolved, with zero multiply defined targets
+(178c94dd). The unchanged S1.4b chart page still has no incoming
+link in this scan. Whitespace passed. No change to the pre-guest
+file inventory except this task, the task map and §7.
+
+Fresh pub122_rust completed its review of the pre-staging
+patch 92227da6. Both original paragraphs follow.
+
+> The changes preserve each controlled timing measurement’s identity through publication and Core replay. They also reject reversed restriction timing before either policy record changes and withdraw the fixture Broker reader when first-reply submission or cleanup fails.
+>
+> The production Engine receiver still returns `MappingUnavailable`. The three observations come from one association and reach Core through a separate replay. The Broker change is test-only. Production clock authority remains unchanged.
+
+No Rust blocker identified. The reviewer matched all 35 pins,
+C113's two 800-test KE runs, both delayed replays, four C115
+reports and C116's 12 privilege commands. Service readback
+differs at the README and artwork controller test. Retain the
+separate C117 identity. No reviewer effects to retire. Verify
+all blob identities again on the staged tree.
+
+**Publication re-entry, 11:57 UTC.** GnuPG timed out on
+356b8432. No commit. David confirmed availability. Pulled
+99a11049 by fast-forward with all local work preserved. The
+14 incoming guidance files include four independent insertions
+in the same documents. Both orders gave tree 245b913b before
+this note. Preserved the original six stashes and excluded the
+same relay change. Retain the timeout and initial manifest
+6b308430. Continue within the existing budget.
+
+§5 handoff | qa-pre-commit, qa-context-checkpoint, the six
+updated service, deployment, local IPC, GUI, privilege and
+regression skills and [service guidance](../docs/supporting-reviews/windows-service-security-and-ipc.md#three-different-disconnects).
+Reconciled §7 and imported queue. No change to order or holds.
+As in the pinned StreamJsonRpc handler test, disconnect and
+completion are separate. C122 observed delivery, confirmation
+and Stop through the same-process pipe. No evidence of durable
+Broker settlement, installed token admission, GUI approval or
+independent original-channel loss at the Core write. OPEN-4
+remains with W11-W05 and P2.
+
+Both independent source reviews completed without a blocker.
+All 35 source and tool pins and the complete product, UI
+and service input maps are unchanged. Retain the staged
+development results of 282 verifier, 203 portable analysis,
+23 version and 32 KE accounting tests, no skips. The 540
+executions include six inherited methods in the second policy
+class beyond the initial 534 declared methods. No rerun or
+change to the earlier interrupted results. Recheck all 2,744
+entries, skills, links, policy, workspace, history and secrets
+on the updated candidate before signing. Preserve both trees,
+results and final readback with the private publication receipt.

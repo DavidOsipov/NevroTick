@@ -1428,8 +1428,11 @@ and effective service tokens each require their own evidence.
 The [configured SID-type child](../../tasks/windows11-integration.md#observe-the-configured-scm-service-sid-type--22-november-2026)
 adds the raw configured DWORD through the same query-only handle. Its
 activation follows the documented next system start. Step 2 observes those
-settings on the untouched deployment objects. The later fixed-changes stage
-compares them with the approved role profile.
+settings on the untouched deployment objects. Both [observation results](../../tasks/windows11-integration.md#c104-configured-sid-types-and-resource-tool-checks--16-december-2026)
+retain the pair in Engine, Broker order, including zero or unknown
+values. Before the standard-user probe, require the provisioning
+probe to reproduce both original rows. The later fixed-changes
+stage compares the settings with the approved role profile.
 Resolved installed-image and package membership remain separate from these
 configured settings and are observed by the companion below. Effective runtime
 tokens still require their own observations.
