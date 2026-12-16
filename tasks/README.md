@@ -357,11 +357,25 @@ keeps late exports for diagnosis and withholds dispatch credit.
 [C120](windows11-integration.md#c120-retain-interrupted-pri-controller-observations--16-december-2026)
 records interrupted local controls separately from Stop and final
 inventory. The controller still refuses the native Sandbox CLI.
+[C130 Windows checks](windows11-integration.md#c130-original-entry-object-and-child-exit-evidence--16-december-2026)
+join the entry compile to the UI link, reject relabeled resource
+commands and require waitable pre-start children. Keep the
+mapped deployment path on hold through original pipe retirement.
+[C126](windows11-integration.md#c126-attribute-controller-cleanup-failures-to-the-original-call--16-december-2026)
+identifies which cleanup operations failed on each incomplete
+call and preserves the original exit and stream evidence.
 [C121](windows11-integration.md#c121-original-relay-exit-with-a-live-output-writer--16-december-2026)
-retains the failed directory transfer into Windows Sandbox. The
-unexecuted PowerShell proposal remains local. Neither
-relay test ran. Native maps, package assembly and installed
-behavior remain open.
+retains the failed directory transfer into Windows Sandbox.
+[C123](windows11-integration.md#c123-original-writer-after-individual-guest-transfers--16-december-2026)
+verified the six individual transfers and received a normal
+writer exit. An agent timeout left the process census and
+recovery case open.
+[C125](windows11-integration.md#c125-original-writer-exit-and-inventory-in-one-observation--16-december-2026)
+observed both cases with their inventories before returning
+from each guest command. The original relay exited normally
+even when the writer required deadline recovery. Host controller
+supervision, native maps, package assembly and installed behavior
+remain open.
 [C80](windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matches the UI and disabled services on product `91378fce`.
 [C81](windows11-integration.md#c81-windows-input-readiness--15-december-2026)
@@ -433,6 +447,14 @@ prior commits on failure.
 [C108](engine-transport-pilot.md#c108-managed-protected-restriction-after-retirement--16-december-2026)
 checks the original receive tail and staging instant through
 retirement before a protected restriction can affect policy.
+[C130](engine-transport-pilot.md#c130-audit-follow-up-and-signed-development-checkpoint--16-december-2026)
+checks the original assertion in each staged build, the first
+measurement alone and distinct peer and root distances through
+Core replay. The two C113-R1 failures are now explained. Keep
+the original prediction incomplete and retain the separate
+live authority requirement.
+[C124](engine-transport-pilot.md#c124-engine-send-return-assertion-after-the-c108-test-additions--16-december-2026)
+tracks the moved assertion and the independent Engine checks.
 [C101](engine-transport-pilot.md#c101-third-protected-operation-and-original-history--16-december-2026)
 checks terminal restriction, NAK ordering and the exclusion of a
 pair span when only the outer receipts have compatible captures.
@@ -458,9 +480,13 @@ Optimized Core discovery timed out before execution.
 checks the original measurement declaration before the closing
 sample and rejects a replaced middle calculation. Core's separate
 replay checks retirement at the last committed cutoff.
+[C129](engine-transport-pilot.md#c129-original-quality-inputs-at-guarded-publication--16-december-2026)
+checks each leg's original quality inputs against the declaration
+bound before submission and the one held at publication. This
+controlled Engine check ends before the separate Core replay.
 [C115](engine-transport-pilot.md#c115-external-callers-after-the-final-measurement-checks--16-december-2026)
-checks both prepared append types and the default Engine and
-Time Domain callers on the same product. It preserves the
+checked both prepared append types and the default Engine and
+Time Domain callers on the earlier product `6f4c7068`. It preserves the
 earlier C113-R1 failure.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.

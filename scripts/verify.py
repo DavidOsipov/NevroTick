@@ -256,6 +256,16 @@ UI_ENTRY_MAP_MAX_BYTES = 32 * 1024**2
 UI_ENTRY_OBJECT_LEAF: str = "nevrotick-ui-entry.obj"
 UI_ENTRY_OBJECT_MAX_BYTES: int = 64 * 1024
 UI_ENTRY_CLANG = Path("/usr/lib/llvm-18/bin/clang")
+UI_ENTRY_COMPILE_LANE: str = "ui-baseline-entry-compile"
+UI_ENTRY_FLAGS: tuple[str, ...] = (
+    str(UI_ENTRY_CLANG), "--no-default-config", "-std=c17", "-O2",
+    "-Wall", "-Wextra", "-Werror", "-Wpedantic", "-march=x86-64",
+)
+UI_ENTRY_COMPILE_COMMAND: tuple[str, ...] = (
+    *UI_ENTRY_FLAGS, "--target=" + ENV.WINDOWS_TARGET,
+    "-ffreestanding", "-fno-lto", "-fstack-protector-strong", "-funwind-tables", "-Xclang", "-cfguard",
+    "-c", "/work/fixture/" + UI_ENTRY_SOURCE, "-o", "/baseline-build/entry.obj",
+)
 UI_ENTRY_TOOL_PINS = {
     UI_ENTRY_CLANG: "8ef402d453d1ba4902e4ee0f0f847f6cfa01400c95aa43c24e97818b9c0e3f45",
     UI_ENTRY_CLANG.parent.parent / "lib/libclang-cpp.so.18.1":
@@ -3570,36 +3580,56 @@ def _version_link_command(report: dict[str, object], role: str, label: str, dige
     return command
 
 
-def _check_version_mounts(role: str, digest: str, compiler: list[str], link: list[str], command: list[str]) -> None:
-    """Join the compiler output to the read-only input at the end of the link options.
+def _version_dispatch(row: dict[str, object], command: list[str], error: str) -> list[str]:
+    """Return the inert dispatch only if its argument strings end with the expected command."""
+    dispatched: object = row.get("sandbox_command")
+    if (type(dispatched) is not list or len(dispatched) <= len(command) + 1
+            or not all(type(arg) is str and "\x00" not in arg for arg in dispatched)
+            or dispatched[-len(command) - 1:] != ["--", *command]):
+        raise ValueError(error)
+    return dispatched
 
-    Both vectors already have checked string arguments and dispatch suffixes.
+
+def _compiler_output_directory(compiler: list[str], mount: str, leaf: str, error: str) -> str:
+    """From a checked dispatch, return the sole writable output label or refuse without opening it."""
+    compile_options: list[str] = compiler[:compiler.index("--")]
+    if compile_options.count(mount) != 1 or any(arg.startswith(mount + "/") for arg in compile_options):
+        raise ValueError(error)
+    output: int = compile_options.index(mount)
+    if output < 3 or compile_options[output - 2] != "--bind":
+        raise ValueError(error)
+    directory: str = compile_options[output - 1]
+    if (not directory.startswith("/") or not directory.endswith("/" + leaf)
+            or len(directory) > 4096 or any(part in ("", ".", "..") for part in directory[1:].split("/"))):
+        raise ValueError(error)
+    return directory
+
+
+def _check_version_mounts(role: str, digest: str, compiler: list[str], link: list[str], command: list[str],
+                          entry_compiler: list[str] | None) -> None:
+    """Join the original compiler outputs to the read-only inputs at the end of the link options.
+
+    All vectors have checked string arguments and dispatch suffixes.
     Compare provenance labels only. Never resolve them on the inspecting host.
     Reject missing, extra or inconsistent selections before accepting the image.
     """
     error: str = f"Windows {role} version link evidence differs."
-    compile_options: list[str] = compiler[:compiler.index("--")]
-    if (compile_options.count("/metadata-build") != 1
-            or any(arg.startswith("/metadata-build/") for arg in compile_options)):
-        raise ValueError(error)
-    output: int = compile_options.index("/metadata-build")
-    if output < 3 or compile_options[output - 2] != "--bind":
-        raise ValueError(error)
-    directory: str = compile_options[output - 1]
-    if (not directory.startswith("/") or not directory.endswith("/compiled-" + role)
-            or len(directory) > 4096 or any(part in ("", ".", "..") for part in directory[1:].split("/"))):
-        raise ValueError(error)
-
+    directory: str = _compiler_output_directory(compiler, "/metadata-build", "compiled-" + role, error)
     options: list[str] = link[:link.index("--")]
     target: str = RESOURCE_PATH if role == "ui" else observe_resource_path(digest)
     selection: list[str] = ["--ro-bind", directory + "/version.res", target]
     if role == "ui":
         selection.extend(("--setenv", RESOURCE_DIGEST_ENV, digest))
         if "rustc" in command:
-            # The checked guarded command names the digest-specific object after the separator.
-            if len(options) < 3 or not options[-2].startswith("/") or len(options[-2]) > 4096:
+            if entry_compiler is None:
                 raise ValueError(error)
-            selection.extend(("--ro-bind", options[-2], command[-5].removeprefix("link-arg=")))
+            entry_directory: str = _compiler_output_directory(
+                entry_compiler, "/baseline-build", "compiled-ui-entry", error)
+            source: str = entry_directory + "/entry.obj"
+            if len(source) > 4096:
+                raise ValueError(error)
+            # Only the destination comes from the independently reconstructed guarded command.
+            selection.extend(("--ro-bind", source, command[-5].removeprefix("link-arg=")))
     earlier: list[str] = options[:-len(selection)]
     if (not earlier or options[-len(selection):] != selection
             or any(arg == RESOURCE_DIGEST_ENV or arg == "/work/metadata" or arg.startswith("/work/metadata/")
@@ -3644,10 +3674,11 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
         "observe-versioninfo-expectation": ["python3", "-I", "-B", METADATA_PREDICTOR, "observe"],
     }
     prediction_lane: str = f"{role}-versioninfo-expectation"
-    commands: dict[str, list[str]] = {
-        lane: command for lane, command in exclusive_commands.items()
-        if lane in METADATA_REPORT_LANES or lane == prediction_lane
-    }
+    commands: dict[str, list[str]] = {}
+    if role == "ui" and report.get("ui_preentry") is not None:
+        commands[UI_ENTRY_COMPILE_LANE] = list(UI_ENTRY_COMPILE_COMMAND)
+    commands.update((lane, command) for lane, command in exclusive_commands.items()
+                    if lane in METADATA_REPORT_LANES or lane == prediction_lane)
     lanes: object = report.get("lanes")
     error: str = f"Windows {role} version command evidence differs."
     if type(lanes) is not list:
@@ -3658,10 +3689,18 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
     compile_lane: str = f"{role}-versioninfo-compile"
     link_lane: str = "windows-link" if role == "ui" else "windows-engine-link"
     link_command: list[str] = _version_link_command(report, role, link_lane, digest)
-    exclusive_commands[link_lane] = link_command
     commands[compile_lane] = list(VERSION_COMPILE_COMMAND)
     commands[link_lane] = link_command
     commands[f"{role}-versioninfo-readback"] = _version_read_command(role)
+    exclusive_commands.update(commands)
+    # A single-role reader need not receive the sibling. Reserve its command
+    # names too, since both legitimate resource compiles share the same argv.
+    sibling: str = "observe" if role == "ui" else "ui"
+    sibling_compile: str = f"{sibling}-versioninfo-compile"
+    sibling_reader: str = f"{sibling}-versioninfo-readback"
+    exclusive_commands[sibling_compile] = list(VERSION_COMPILE_COMMAND)
+    exclusive_commands[sibling_reader] = _version_read_command(sibling)
+    sibling_error: str = f"Windows {sibling} version command evidence differs."
     selected: list[dict[str, object]] = []
     seen_exclusive: set[str] = set()
     for row in lanes:
@@ -3669,14 +3708,27 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
             raise ValueError(error)
         lane: str = row["lane"]
         recorded_command: object = row.get("command")
-        # Scan the entire record for renamed commands. The two compilations
-        # legitimately share argv and are checked only in their own lanes.
         if lane in exclusive_commands:
             if lane in seen_exclusive or recorded_command != exclusive_commands[lane]:
+                if lane in (sibling_compile, sibling_reader):
+                    raise ValueError(sibling_error)
                 raise ValueError(error)
             seen_exclusive.add(lane)
+            if lane == sibling_compile:
+                # A different wrapper or lane name cannot make the same output a second role.
+                sibling_dispatch: list[str] = _version_dispatch(row, exclusive_commands[lane], sibling_error)
+                _compiler_output_directory(sibling_dispatch, "/metadata-build", "compiled-" + sibling,
+                                           f"Windows {sibling} version link evidence differs.")
         elif lane == METADATA_RECONCILE or recorded_command in exclusive_commands.values():
             raise ValueError(error)
+        # Count the actual dispatch even if both the lane and its declared
+        # command changed. A legitimate sibling compile shares the command
+        # and has already been checked for its own output directory.
+        dispatch: object = row.get("sandbox_command")
+        if type(dispatch) is list and any(
+                dispatch[-len(expected) - 1:] == ["--", *expected] and recorded_command != expected
+                for expected in commands.values()):
+            raise ValueError(sibling_error if lane == sibling_reader else error)
         if lane in commands:
             if len(selected) == len(commands):
                 raise ValueError(error)
@@ -3700,13 +3752,9 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
             if "sandbox_command" in row:
                 raise ValueError(error)
             continue
-        dispatched: object = row.get("sandbox_command")
-        if (type(dispatched) is not list or len(dispatched) <= len(command) + 1
-                or not all(type(arg) is str and "\x00" not in arg for arg in dispatched)
-                or dispatched[-len(command) - 1:] != ["--", *command]):
-            raise ValueError(error)
-        dispatches[row["lane"]] = dispatched
-    _check_version_mounts(role, digest, dispatches[compile_lane], dispatches[link_lane], link_command)
+        dispatches[row["lane"]] = _version_dispatch(row, command, error)
+    _check_version_mounts(role, digest, dispatches[compile_lane], dispatches[link_lane], link_command,
+                          dispatches.get(UI_ENTRY_COMPILE_LANE))
 
 
 def version_source_sha256(report: dict[str, object], role: str) -> str:
@@ -4036,16 +4084,12 @@ def compile_ui_entry(work: Path, run) -> tuple[Path, str]:
     # the original object solely through its digest-named read-only bind.
     compiled: Path = work.parent / "compiled-ui-entry"
     compiled.mkdir(mode=0o700)
-    flags: list[str] = [str(UI_ENTRY_CLANG), "--no-default-config", "-std=c17", "-O2",
-                        "-Wall", "-Wextra", "-Werror", "-Wpedantic", "-march=x86-64"]
     output_mounts: tuple[str, ...] = ("--bind", str(compiled), "/baseline-build", "--remount-ro", "/work")
-    run("ui-baseline-entry-controls-compile", [*flags, "--target=" + HOST_TARGET,
+    run("ui-baseline-entry-controls-compile", [*UI_ENTRY_FLAGS, "--target=" + HOST_TARGET,
         "/work/fixture/" + UI_ENTRY_CONTROL_SOURCE, "-o", "/baseline-build/entry-controls"], extra=output_mounts)
     run("ui-baseline-entry-controls", ["/baseline-build/entry-controls"],
         extra=("--ro-bind", str(compiled), "/baseline-build", "--remount-ro", "/work"))
-    run("ui-baseline-entry-compile", [*flags, "--target=" + ENV.WINDOWS_TARGET,
-        "-ffreestanding", "-fno-lto", "-fstack-protector-strong", "-funwind-tables", "-Xclang", "-cfguard",
-        "-c", "/work/fixture/" + UI_ENTRY_SOURCE, "-o", "/baseline-build/entry.obj"], extra=output_mounts)
+    run(UI_ENTRY_COMPILE_LANE, list(UI_ENTRY_COMPILE_COMMAND), extra=output_mounts)
     entry: Path = compiled / "entry.obj"
     if entry.is_symlink() or not entry.is_file() or not 0 < entry.stat().st_size <= UI_ENTRY_OBJECT_MAX_BYTES:
         raise ENV.Incomplete("Missing or oversized Windows UI baseline object.")

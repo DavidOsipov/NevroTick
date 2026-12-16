@@ -8880,6 +8880,7 @@ mod history_worker {
             }
             match self.action {
                 Closing::Crossed => rows.swap(0, 1),
+                Closing::DuplicateFirst => rows[0].0 = rows[1].0.clone(),
                 Closing::DuplicateMiddle => rows[1].0 = rows[0].0.clone(),
                 Closing::DuplicateLast => rows[2].0 = rows[1].0.clone(),
                 _ => {}
@@ -8903,7 +8904,73 @@ mod history_worker {
         }
     }
 
-    /// A controlled change after the third guarded processing observation.
+    /// A single changed field or a translated interval of unchanged width.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(super) enum QualityChange {
+        /// Historical quantum, distinct from weighting precision.
+        Quantum,
+        /// Transmit capture allowance.
+        Transmit,
+        /// Receive capture allowance.
+        Receive,
+        /// Lower signed frequency endpoint.
+        Lower,
+        /// Upper signed frequency endpoint.
+        Upper,
+        /// Maximum advertised distance.
+        Advertised,
+        /// Maximum delay.
+        Delay,
+        /// Maximum peer processing.
+        Processing,
+        /// Translate both endpoints to start at positive zero.
+        Shifted,
+        /// Same translated interval with negative zero as its lower bound.
+        NegativeZero,
+    }
+
+    impl QualityChange {
+        /// Rebuild checked inputs from the independent acquisition literals.
+        /// The translated intervals preserve the half-width used for dispersion.
+        /// # Errors
+        /// Refuse any failed interval, limit or quality construction.
+        fn declaration(self) -> Result<DeclaredQualityAssumptions, Failure> {
+            let adjust = |field: Self, value: f64| -> f64 {
+                if self == field {
+                    value.next_up()
+                } else {
+                    value
+                }
+            };
+            let (lower, upper): (f64, f64) = match self {
+                Self::Shifted => (0.0, 1.0 / 32.0),
+                Self::NegativeZero => (-0.0, 1.0 / 32.0),
+                _ => (
+                    adjust(Self::Lower, -1.0 / 64.0),
+                    adjust(Self::Upper, 1.0 / 64.0),
+                ),
+            };
+            let interval: crate::DeclaredFrequencyInterval =
+                crate::DeclaredFrequencyInterval::new(lower, upper)
+                    .map_err(|_| Failure::Control)?;
+            let limits: crate::DeclaredQualityLimits = crate::DeclaredQualityLimits::new(
+                adjust(Self::Advertised, 131_072.0),
+                adjust(Self::Delay, 1_073_741_824.0),
+                adjust(Self::Processing, 1_073_741_824.0),
+            )
+            .map_err(|_| Failure::Control)?;
+            DeclaredQualityAssumptions::new(
+                adjust(Self::Quantum, 1.0 / 1_024.0),
+                adjust(Self::Transmit, 1.0 / 256.0),
+                adjust(Self::Receive, 1.0 / 512.0),
+                interval,
+                limits,
+            )
+            .map_err(|_| Failure::Control)
+        }
+    }
+
+    /// A controlled change in the calculation or after its preparation.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     pub(super) enum Closing {
         /// Reuse the terminal tick for an independent read at equal time.
@@ -8940,6 +9007,22 @@ mod history_worker {
         Policy,
         /// Change only the current weighting by one representable value.
         Precision,
+        /// Change only the middle calculation under the original context.
+        MixedQuality,
+        /// Supply three mutually consistent calculations from another interval.
+        SharedQuality,
+        /// Calculate without a declaration on the original collector.
+        MissingQuality,
+        /// Withdraw only the quality declaration after preparation.
+        LostQuality,
+        /// Replace valid quality inputs after preparation.
+        ChangedQuality(QualityChange),
+        /// Restate the original negative zero with a fresh checked declaration.
+        RestatedZero,
+        /// Change only the sign of the original zero endpoint.
+        ChangedSign,
+        /// A withdrawn mapping must take precedence over changed quality inputs.
+        WithdrawChanged,
         /// Reconstruct an equal checked declaration after staging.
         Restated,
         /// Remove the declaration only after all three calculations succeeded.
@@ -8948,6 +9031,8 @@ mod history_worker {
         Narrowed,
         /// Change only the residual allowance by a single nanosecond.
         LessResidual,
+        /// Replace the first calculation alone. Swapping would also break the middle check.
+        DuplicateFirst,
         /// Supply the first calculation in place of the middle one.
         DuplicateMiddle,
         /// Permute the first two successful calculations.
@@ -8959,6 +9044,25 @@ mod history_worker {
     }
 
     impl Closing {
+        /// Select the original quality declaration independently of the three results.
+        /// # Errors
+        /// Refuse invalid assumptions before reserving the worker.
+        /// # Panics
+        /// Require the negative-zero neighbor to start with the original sign bit.
+        fn initial_quality(self) -> Result<DeclaredQualityAssumptions, Failure> {
+            if matches!(self, Self::RestatedZero | Self::ChangedSign) {
+                let initial: DeclaredQualityAssumptions =
+                    QualityChange::NegativeZero.declaration()?;
+                assert_eq!(
+                    initial.frequency_interval().lower().to_bits(),
+                    (-0.0_f64).to_bits()
+                );
+                Ok(initial)
+            } else {
+                loopback_quality_assumptions(131_072.0)
+            }
+        }
+
         /// Fix the independent job and mapping ends before starting any worker.
         /// # Errors
         /// Reject overflow in either exclusive cutoff.
@@ -9048,6 +9152,7 @@ mod history_worker {
             let reason: Admission = match self {
                 Self::Equal
                 | Self::Restated
+                | Self::RestatedZero
                 | Self::ReceiveLimit
                 | Self::JobLast
                 | Self::MappingLast => {
@@ -9056,11 +9161,22 @@ mod history_worker {
                 Self::MappingEnd => Admission::MappingValidity,
                 Self::ReceiveLate | Self::AcceptanceLate => Admission::ReceiptAge,
                 Self::JobEnd | Self::Deadline | Self::Reversed => Admission::Deadline,
-                Self::Withdraw | Self::Reissue => Admission::MappingWithdrawn,
-                Self::Foreign => Admission::ForeignMapping,
-                Self::Crossed | Self::DuplicateMiddle | Self::DuplicateLast => {
-                    Admission::ForeignReceipt
+                Self::Withdraw | Self::WithdrawChanged | Self::Reissue => {
+                    Admission::MappingWithdrawn
                 }
+                Self::MixedQuality
+                | Self::SharedQuality
+                | Self::MissingQuality
+                | Self::LostQuality
+                | Self::ChangedQuality(_)
+                | Self::ChangedSign => {
+                    return Err(PublicationRefusal::Quality);
+                }
+                Self::Foreign => Admission::ForeignMapping,
+                Self::Crossed
+                | Self::DuplicateFirst
+                | Self::DuplicateMiddle
+                | Self::DuplicateLast => Admission::ForeignReceipt,
                 Self::Narrowed | Self::Undeclared | Self::LessResidual => {
                     return Err(PublicationRefusal::Declaration);
                 }
@@ -9135,7 +9251,9 @@ mod history_worker {
                     };
                     self.context = self.context.with_fixture_measurement(Some(declaration));
                 }
-                Closing::Withdraw => assert_eq!(self.mapping.replace(None), Ok(())),
+                Closing::Withdraw | Closing::WithdrawChanged => {
+                    assert_eq!(self.mapping.replace(None), Ok(()));
+                }
                 Closing::Reissue => assert_eq!(self.mapping.replace(Some(self.issue)), Ok(())),
                 Closing::Foreign => {
                     let other: Arc<FixtureMappingOwner> =
@@ -9154,6 +9272,18 @@ mod history_worker {
                         .map_err(Failure::SourcePolicy)?;
                 }
                 _ => {}
+            }
+            let replacement: Option<DeclaredQualityAssumptions> = match self.action {
+                Closing::Restated => Some(loopback_quality_assumptions(131_072.0)?),
+                Closing::RestatedZero => Some(QualityChange::NegativeZero.declaration()?),
+                Closing::ChangedQuality(field) => Some(field.declaration()?),
+                Closing::ChangedSign | Closing::WithdrawChanged => {
+                    Some(QualityChange::Shifted.declaration()?)
+                }
+                _ => None,
+            };
+            if replacement.is_some() || self.action == Closing::LostQuality {
+                self.context = self.context.with_fixture_quality(replacement);
             }
             let at: Instant = self.action.reading(facts, self.cutoff, self.mapping_end)?;
             let result: Result<(), PublicationRefusal> = prepared.publish(
@@ -9190,9 +9320,17 @@ mod history_worker {
             let action: Closing = self.action;
             let crossed: bool = matches!(
                 action,
-                Closing::Crossed | Closing::DuplicateMiddle | Closing::DuplicateLast
+                Closing::Crossed
+                    | Closing::DuplicateFirst
+                    | Closing::DuplicateMiddle
+                    | Closing::DuplicateLast
+            );
+            let invalid_quality: bool = matches!(
+                action,
+                Closing::MixedQuality | Closing::SharedQuality | Closing::MissingQuality
             );
             let prepared: bool = !crossed
+                && !invalid_quality
                 && matches!(
                     case,
                     Case::Healthy
@@ -9204,12 +9342,12 @@ mod history_worker {
             match attempt {
                 ClosingAttempt::Absent => assert!(!prepared, "lost preparation"),
                 ClosingAttempt::Taken(result) => {
+                    assert!(prepared, "unexpected preparation {action:?}");
                     assert_eq!(
                         result,
                         &action.expected(),
                         "closing declaration or authority {action:?}"
                     );
-                    assert!(prepared, "unexpected preparation");
                 }
             }
             let sampled: bool = prepared
@@ -9217,6 +9355,7 @@ mod history_worker {
                     action,
                     Closing::Equal
                         | Closing::Restated
+                        | Closing::RestatedZero
                         | Closing::ReceiveLimit
                         | Closing::ReceiveLate
                         | Closing::AcceptanceLate
@@ -9236,9 +9375,13 @@ mod history_worker {
             );
             assert_eq!(
                 self.refused.get().copied(),
-                crossed.then_some(PublicationRefusal::Receiving(
-                    ProtectedReceiptAdmission::ForeignReceipt
-                )),
+                if invalid_quality {
+                    Some(PublicationRefusal::Quality)
+                } else {
+                    crossed.then_some(PublicationRefusal::Receiving(
+                        ProtectedReceiptAdmission::ForeignReceipt,
+                    ))
+                },
                 "preparation refusal"
             );
             assert_eq!(
@@ -10035,7 +10178,7 @@ mod history_worker {
             let (closing, ages): (Instant, [Duration; 3]) = history.timing();
             assert_eq!(closing, self.readings[2]);
             let histories: [(&Arc<ManagedProtectedHistory>, Duration); 3] = history.originals();
-            let assumptions: &DeclaredQualityAssumptions = &self.assumptions;
+            let shifted: DeclaredQualityAssumptions = QualityChange::Shifted.declaration()?;
             let mut rows: [Option<Row>; 3] = [None, None, None];
             let outcomes: [Option<QualityRefusal>; 3] = history.with_measurements(
                 |receipts: &[ManagedProtectedReceipt; 3], measured: [MeasuredReceipt<'_>; 3]| {
@@ -10069,6 +10212,11 @@ mod history_worker {
                         assert_peer_timestamps(receipt, stamps);
                         let claims: Claims = self.case.claims(index);
                         assert_peer_quality(receipt, claims);
+                        let assumptions: &DeclaredQualityAssumptions = match handoff.action {
+                            Closing::MixedQuality if index == 1 => &shifted,
+                            Closing::SharedQuality => &shifted,
+                            _ => &self.assumptions,
+                        };
                         match measurement.fixture_quality(assumptions) {
                             Ok(value) => {
                                 assert_joined_quality(
@@ -10135,6 +10283,10 @@ mod history_worker {
             (7, -19, 0xcafe_4321, 0xa0b0_9080) => (513.0 / 524_288.0, 1.0 / 256.0),
             _ => return Err(Failure::Control),
         };
+        assert_eq!(
+            value.frequency_half_width().to_bits(),
+            (1.0_f64 / 64.0).to_bits()
+        );
         let dispersion: f64 = floor + value.local_interval().seconds().abs() / 64.0;
         assert_eq!(
             value.combined_precision_seconds().to_bits(),
@@ -10467,7 +10619,7 @@ mod history_worker {
             .map_err(Failure::SourcePolicy)?
             .ok_or(Failure::Control)?;
         config.fixture_measurement = Some(case.profile()?);
-        let assumptions: DeclaredQualityAssumptions = loopback_quality_assumptions(131_072.0)?;
+        let assumptions: DeclaredQualityAssumptions = action.initial_quality()?;
         let probe_source: SourceHandle = authority.source(0).map_err(Failure::SourcePolicy)?;
         let witness: Arc<Witness> = Arc::new(Witness::default());
         let lifetime: Weak<()> = Arc::downgrade(&config.lifetime);
@@ -10499,6 +10651,8 @@ mod history_worker {
         } else {
             receiving.with_fixture_mapping(&mapping)
         };
+        let context: ManagedReceivingContext = context
+            .with_fixture_quality((action != Closing::MissingQuality).then_some(assumptions));
         let worker_witness: Arc<Witness> = Arc::clone(&witness);
         let (in_worker, retained): (Option<SourcePolicyAuthority>, Option<SourcePolicyAuthority>) =
             if case == Case::Stale {
@@ -10774,8 +10928,10 @@ mod history_worker {
         } else if matches!(
             case,
             Case::Healthy | Case::Advertised | Case::Repeated | Case::Across
-        ) && matches!(action, Closing::Equal | Closing::Restated)
-        {
+        ) && matches!(
+            action,
+            Closing::Equal | Closing::Restated | Closing::RestatedZero
+        ) {
             assert!(remaining[0] > Duration::ZERO);
         } else {
             assert_eq!(remaining[0], Duration::ZERO);
@@ -10790,6 +10946,10 @@ mod history_worker {
             );
             let timing: ReceiptTiming = original_receipt_timing(original)?;
             assert_placement(row, &timing, index);
+            assert!(
+                row.matches_quality(&facts.assumptions),
+                "published quality inputs changed"
+            );
             let t1: i128 = numerics_tests::ntp_nanoseconds(timing.captures[0].1)?;
             let t4: i128 = numerics_tests::ntp_nanoseconds(timing.captures[2].1)?;
             let successor: usize = if matches!(case, Case::Repeated | Case::Across) {
@@ -10941,6 +11101,7 @@ fn history_worker_rechecks_receive_and_acceptance() -> Result<(), Failure> {
 }
 
 /// Preserve three historical decisions across a separate closing observation.
+/// Require each original quality input, including zero signs, under live authority.
 /// # Errors
 /// Propagate any unexpected worker, lifetime or resource failure.
 /// # Panics
@@ -10948,18 +11109,32 @@ fn history_worker_rechecks_receive_and_acceptance() -> Result<(), Failure> {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn history_worker_rechecks_prepared_authority() -> Result<(), Failure> {
-    use history_worker::Closing;
-    static SLOTS: [WorkerSlot; 14] = [const { WorkerSlot::new() }; 14];
-    static ADMISSIONS: [ProcessAdmission; 14] = [const { ProcessAdmission::new() }; 14];
+    use history_worker::{Closing, QualityChange};
+    static SLOTS: [WorkerSlot; 28] = [const { WorkerSlot::new() }; 28];
+    static ADMISSIONS: [ProcessAdmission; 28] = [const { ProcessAdmission::new() }; 28];
     history_worker::closing(
         [
             Closing::Crossed,
+            Closing::DuplicateFirst,
             Closing::DuplicateMiddle,
             Closing::DuplicateLast,
             Closing::Restated,
             Closing::Narrowed,
             Closing::Undeclared,
             Closing::LessResidual,
+            Closing::RestatedZero,
+            Closing::ChangedSign,
+            Closing::ChangedQuality(QualityChange::Lower),
+            Closing::ChangedQuality(QualityChange::Upper),
+            Closing::ChangedQuality(QualityChange::Quantum),
+            Closing::ChangedQuality(QualityChange::Transmit),
+            Closing::ChangedQuality(QualityChange::Receive),
+            Closing::ChangedQuality(QualityChange::Advertised),
+            Closing::ChangedQuality(QualityChange::Delay),
+            Closing::ChangedQuality(QualityChange::Processing),
+            Closing::ChangedQuality(QualityChange::Shifted),
+            Closing::LostQuality,
+            Closing::WithdrawChanged,
             Closing::Withdraw,
             Closing::Reissue,
             Closing::Foreign,
@@ -11043,6 +11218,7 @@ fn history_worker_requires_observed_power() -> Result<(), Failure> {
 
 /// Admit only the middle calculation under the narrower original date window.
 /// A broad declaration must publish all rows with distinct middle peer and root distances.
+/// Equal dispersion cannot substitute for the original signed frequency interval.
 /// # Errors
 /// Propagate unexpected worker, policy, clock or receiving failures.
 /// # Panics
@@ -11050,10 +11226,21 @@ fn history_worker_requires_observed_power() -> Result<(), Failure> {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn history_worker_keeps_original_declaration() -> Result<(), Failure> {
-    use history_worker::Case;
+    use history_worker::{Case, Closing};
     static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
     static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    history_worker::exercise([Case::Narrow, Case::Advertised], &SLOTS, &ADMISSIONS)
+    static QUALITY_SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static QUALITY_ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    history_worker::exercise([Case::Narrow, Case::Advertised], &SLOTS, &ADMISSIONS)?;
+    history_worker::closing(
+        [
+            Closing::MixedQuality,
+            Closing::SharedQuality,
+            Closing::MissingQuality,
+        ],
+        &QUALITY_SLOTS,
+        &QUALITY_ADMISSIONS,
+    )
 }
 
 /// Retain the first NAK within a request and across the two continuations.

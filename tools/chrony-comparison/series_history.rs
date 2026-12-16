@@ -46,6 +46,9 @@ const REPLAYS: [Replay; 2] = [
         acceptance: false,
     },
 ];
+/// Only the separate advertised trial changes the middle receive-limited reply.
+/// Bind this choice before reading either trace. Never infer it from their distances.
+const ADVERTISED_RECEIVE: bool = false;
 /// Independently declared current precision in seconds.
 const CURRENT: f64 = 1.0 / 2048.0;
 /// Explicitly distinguish the two warmup rows from the final publication.
@@ -120,13 +123,87 @@ fn check_chart(context: DeclaredObservationContext) {
     assert!(labels == [NonZeroU64::MIN; 6], "changed observation chart");
 }
 
+/// Decode the two distance equations and bind their difference to the selected wire terms.
+/// The peer supplies the fit weight. Only root terms enter the projection.
+/// # Errors
+/// Refuse altered or crossed components without printing observations.
+fn distances(data: &[u8; 208], advertised: bool) -> TestResult<(f64, FixtureProjectionTerms)> {
+    let local: f64 = f64::from_bits(word(&data[136..144])?);
+    let raw: f64 = f64::from_bits(word(&data[144..152])?);
+    let precision: f64 = if advertised {
+        513.0 / 524_288.0
+    } else {
+        1_025.0 / 1_024.0
+    };
+    let peer_delay: f64 = f64::from_bits(word(&data[160..168])?);
+    let peer_dispersion: f64 = f64::from_bits(word(&data[168..176])?);
+    let peer: f64 = f64::from_bits(word(&data[176..184])?);
+    let delay: f64 = f64::from_bits(word(&data[184..192])?);
+    let dispersion: f64 = f64::from_bits(word(&data[192..200])?);
+    let root: f64 = f64::from_bits(word(&data[200..208])?);
+    let (delay_bits, dispersion_bits): (u32, u32) = if advertised {
+        (0xcafe_4321, 0xa0b0_9080)
+    } else {
+        (0, 0)
+    };
+    if !local.is_finite()
+        || !raw.is_finite()
+        || word(&data[152..160])? != precision.to_bits()
+        || peer_delay.to_bits() != raw.abs().max(precision).to_bits()
+        || peer_dispersion.to_bits() != (precision.max(1.0 / 256.0) + local.abs() / 64.0).to_bits()
+        || ![peer_delay, peer_dispersion, peer, delay, dispersion, root]
+            .into_iter()
+            .all(|value: f64| value.is_finite() && value > 0.0)
+        || peer.to_bits() != (peer_delay / 2.0 + peer_dispersion).to_bits()
+        || root.to_bits() != (delay / 2.0 + dispersion).to_bits()
+        || delay.to_bits() != (peer_delay + f64::from(delay_bits) / 65_536.0).to_bits()
+        || dispersion.to_bits()
+            != (peer_dispersion + f64::from(dispersion_bits) / 65_536.0).to_bits()
+        || (advertised && root <= peer)
+    {
+        return Err("inconsistent published distances".into());
+    }
+    Ok((
+        peer,
+        FixtureProjectionTerms::new(delay / 2.0, dispersion, 1.0 / 64.0)?,
+    ))
+}
+
+/// Challenge the Core decoder directly after independent admission of a healthy row.
+/// # Panics
+/// Fail on acceptance of a crossed distance, a complete exchange of the two
+/// internally consistent triples, a changed component or the wrong declaration.
+fn check_advertised_middle(data: &[u8; 208]) {
+    assert!(distances(data, false).is_err(), "missing advertised terms");
+    for offset in [160, 168, 176, 184, 192, 200] {
+        let mut changed: [u8; 208] = *data;
+        changed[offset] ^= 1;
+        assert!(distances(&changed, true).is_err(), "changed distance input");
+    }
+    for start in [160, 176] {
+        let mut changed: [u8; 208] = *data;
+        let (peer, root): (&mut [u8], &mut [u8]) = changed.split_at_mut(184);
+        peer[start..].swap_with_slice(&mut root[start - 160..]);
+        assert!(
+            distances(&changed, true).is_err(),
+            "exchanged distance inputs"
+        );
+    }
+}
+
 impl Input {
     /// Consume the independently checked representation in observation order.
     /// # Errors
     /// Reject missing identities, invalid inputs or exhausted expiry arithmetic.
     /// # Panics
     /// Fail on a crossed association, key, reference or age.
-    fn read(data: &'static [u8; 208], serial: u64, closing: u64, through: u64) -> TestResult<Self> {
+    fn read(
+        data: &'static [u8; 208],
+        serial: u64,
+        closing: u64,
+        through: u64,
+        advertised: bool,
+    ) -> TestResult<Self> {
         let key: NonZeroU64 = NonZeroU64::new(word(&data[..8])?).ok_or("missing serial")?;
         let association: NonZeroU64 =
             NonZeroU64::new(word(&data[8..16])?).ok_or("missing association")?;
@@ -147,13 +224,7 @@ impl Input {
             "changed observation age"
         );
         let numerator: i128 = i128::from_le_bytes(data[112..128].try_into()?);
-        let peer: f64 = f64::from_bits(word(&data[176..184])?);
-        let delay: f64 = f64::from_bits(word(&data[184..192])?);
-        let dispersion: f64 = f64::from_bits(word(&data[192..200])?);
-        assert!(
-            peer.to_bits() == (delay / 2.0 + dispersion).to_bits(),
-            "invalid peer distance"
-        );
+        let (peer, terms): (f64, FixtureProjectionTerms) = distances(data, advertised)?;
         Ok(Self {
             row: ExactObservationRow::new(
                 context,
@@ -171,7 +242,7 @@ impl Input {
             through: MonotonicNs::new(through),
             terminal: MonotonicNs::new(terminal),
             closing: MonotonicNs::new(closing),
-            terms: FixtureProjectionTerms::new(delay / 2.0, dispersion, 1.0 / 64.0)?,
+            terms,
         })
     }
 
@@ -247,7 +318,12 @@ fn observations(replay: Replay) -> TestResult<[Input; 3]> {
     let mapping: u64 = word(&trace[640..648])?;
     let last: u64 = job.min(mapping).checked_sub(1).ok_or("empty lifetime")?;
     let read = |serial: u64, bytes: &'static [u8], cutoff: &[u8]| -> TestResult<Input> {
-        let row: Input = Input::read(bytes.try_into()?, serial, closing, word(cutoff)?)?;
+        let advertised: bool = ADVERTISED_RECEIVE && !replay.acceptance && serial == 2;
+        let data: &[u8; 208] = bytes.try_into()?;
+        let row: Input = Input::read(data, serial, closing, word(cutoff)?, advertised)?;
+        if advertised {
+            check_advertised_middle(data);
+        }
         row.check_row(&row.row);
         let accepted: u64 = word(&bytes[48..56])?;
         let delay: u64 = if replay.acceptance {

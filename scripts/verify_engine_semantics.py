@@ -36,13 +36,48 @@ DISK_RESERVE = 5 * 1024 ** 3
 CARGO_CONFIG = b'[source.crates-io]\nreplace-with = "reviewed"\n[source.reviewed]\ndirectory = "/vendor"\n'
 
 
+class AssertionSite(NamedTuple):
+    """One exact statement in a reviewed Rust function, with optional preceding context."""
+    file: str
+    owner: str
+    statement: tuple[str, ...]
+    preceding: str = ""
+
+    def location(self, source: Path) -> str:
+        """Resolve the current line in the bounded build input. Refuse drift or ambiguity.
+
+        These five rustfmt layouts close the function at the header's indentation.
+        This checks literal source anchors. It does not parse arbitrary Rust syntax.
+        """
+        with (source / DIRECTORY / self.file).open("rb") as stream:
+            raw: bytes = stream.read(1024 * 1024 + 1)
+        if len(raw) > 1024 * 1024:
+            raise ValueError("Semantic observer source exceeds the reviewed size.")
+        lines: list[str] = raw.decode("utf-8").split("\n")
+        owners: list[int] = [i for i, line in enumerate(lines) if line.startswith(self.owner)]
+        if len(owners) != 1:
+            raise ValueError("Semantic observer owner needs review.")
+        start: int = owners[0] + 1
+        indent: int = len(self.owner) - len(self.owner.lstrip())
+        end: int = lines.index(" " * indent + "}", start)
+        sites: list[int] = [
+            i for i in range(start, end - len(self.statement) + 1)
+            if lines[i] == self.statement[0] and tuple(lines[i:i + len(self.statement)]) == self.statement
+            and (not self.preceding or lines[i - 1] == self.preceding)
+        ]
+        if len(sites) != 1:
+            raise ValueError("Semantic assertion needs review.")
+        first: str = self.statement[0]
+        return f"{self.file}:{sites[0] + 1}:{len(first) - len(first.lstrip()) + 1}"
+
+
 class Challenge(NamedTuple):
     """One unique source change, its actual observer and the diagnostic it must produce."""
     source: str
     before: str
     after: str
     observer: str
-    assertion_site: str
+    site: AssertionSite
     assertion: str
 
 
@@ -50,26 +85,49 @@ CHALLENGES = {
     "timestamp": Challenge(
         "datagram.rs", "send_before.software().monotonic_after(),", "send_before.software().monotonic(),",
         "datagram::tests::managed_send_return_and_first_read_require_ordered_observations",
-        "datagram/tests.rs:6167:5", "assertion `left == right` failed: return start "),
+        AssertionSite("datagram/tests.rs", "fn check_scripted_return(", (
+            "    assert_eq!(",
+            "        observed.receive_calls, frames,",
+            '        "return start {start:?}, tail {tail:?}"',
+            "    );",
+        ), "    assert_eq!(observed.send_calls, 1);"),
+        "assertion `left == right` failed: return start "),
     "generation": Challenge(
         "power_target.rs", "state.epoch = self.epoch.checked_add(1);", "state.epoch = Some(self.epoch);",
         "power_target::tests::retirement_fences_old_preparation_and_stop_scope",
-        "power_target.rs:477:9",
+        AssertionSite("power_target.rs", "    fn retirement_fences_old_preparation_and_stop_scope(", (
+            "        assert!(matches!(",
+            "            duplicate.activate_scope(second.clone()),",
+            "            Err(Failure::Control)",
+            "        ));",
+        )),
         "assertion failed: matches!(duplicate.activate_scope(second.clone()), Err(Failure::Control))"),
     "identity": Challenge(
         "association/ledger.rs", "guard.control.commit(now)?;\n                submission.identity",
         "guard.control.commit(now)?;\n                Arc::clone(&control.first_receipt_identity)",
         "datagram::tests::recovery_tests::worker_tests::whole_job_protected_history_retains_nonzero_and_zero_timestamps",
-        "recovery/worker_tests.rs:7902:5", "KE-HIST-01-socket-identity"),
+        AssertionSite("recovery/worker_tests.rs", "fn assert_retained_history(", (
+            "    assert!(",
+            "        Weak::ptr_eq(&Arc::downgrade(history.identity()), &expected.identity),",
+            '        "KE-HIST-01-socket-identity"',
+            "    );",
+        )),
+        "KE-HIST-01-socket-identity"),
     "owner": Challenge(
         "recovery.rs", "!std::ptr::eq(committed_control, self.receiver.control)",
         "committed_control.origin != self.receiver.control.origin",
         "recovery::receiving_tests::consuming_history_rejects_foreign_receiver_context_and_population",
-        "recovery/receiving_tests.rs:139:17", "assertion failed: matches!(result, Err(Failure::Control))"),
+        AssertionSite("recovery/receiving_tests.rs",
+                      "fn consuming_history_rejects_foreign_receiver_context_and_population(",
+                      ("                assert!(matches!(result, Err(Failure::Control)));",)),
+        "assertion failed: matches!(result, Err(Failure::Control))"),
     "lifecycle": Challenge(
         "power_target.rs", "PowerEvent::Suspending => true,", "PowerEvent::Suspending => state.binding.is_none(),",
         "power_target::tests::observed_suspend_refuses_preparation_until_automatic_resume",
-        "power_target.rs:446:9", "assertion failed: matches!(target.prepare(), Err(Failure::Control))"),
+        AssertionSite("power_target.rs", "    fn observed_suspend_refuses_preparation_until_automatic_resume(",
+                      ("        assert!(matches!(target.prepare(), Err(Failure::Control)));",),
+                      "        drop(active);"),
+        "assertion failed: matches!(target.prepare(), Err(Failure::Control))"),
 }
 NEIGHBOR = PREFIX + "recovery::receiving_tests::consuming_history_preserves_committed_facts_after_late_cancel_and_stop"
 SELECTED = {PREFIX + fault.observer for fault in CHALLENGES.values()} | {NEIGHBOR}
@@ -83,7 +141,7 @@ def substitute(raw: bytes, fault: Challenge) -> bytes:
     return raw.replace(before, fault.after.encode())
 
 
-def matches_failure(name: str, message: str, fault: Challenge) -> bool:
+def matches_failure(name: str, message: str, fault: Challenge, source: Path) -> bool:
     """Match a pinned Rust assertion, including the exact disputed time interval and read counts."""
     header, _, body = message.partition("\n")
     diagnostic = re.fullmatch(r"thread '" + re.escape(name) + r"' \([0-9]+\) panicked at "
@@ -92,7 +150,7 @@ def matches_failure(name: str, message: str, fault: Challenge) -> bool:
         return False
     # The pinned compiler retains the worker's relative module path in its panic.
     path = diagnostic[1].replace("/datagram/../recovery/", "/recovery/")
-    if f"{path}:{diagnostic[2]}:{diagnostic[3]}" != DIRECTORY + fault.assertion_site:
+    if f"{path}:{diagnostic[2]}:{diagnostic[3]}" != DIRECTORY + fault.site.location(source):
         return False
     body = body.removesuffix("\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace")
     if fault.source != "datagram.rs":
@@ -108,7 +166,7 @@ def matches_failure(name: str, message: str, fault: Challenge) -> bool:
     return (end_sec - start_sec) * 1_000_000_000 + end_ns - start_ns == 3
 
 
-def observe(xml: bytes, exit_code: int, fault: Challenge | None) -> None:
+def observe(xml: bytes, exit_code: int, fault: Challenge | None, *, source: Path = ROOT) -> None:
     """Require the fixed selection and its exact pass/failure attribution in fresh Nextest XML."""
     expected = {} if fault is None else {PREFIX + fault.observer: fault}
     if exit_code != (100 if fault else 0):
@@ -143,7 +201,7 @@ def observe(xml: bytes, exit_code: int, fault: Challenge | None) -> None:
             if name in expected:
                 target = expected[name]
                 message = case.findtext("failure") or ""
-                if status != ["failure"] or not matches_failure(name, message, target):
+                if status != ["failure"] or not matches_failure(name, message, target, source):
                     raise ValueError("The designated assertion did not detect the substitution.")
             elif status:
                 raise ValueError("A healthy neighbor failed.")
@@ -272,7 +330,7 @@ def run_case(toolchain: Path, nextest: Path, vendor: Path, files: dict[str, str]
             require_budget(deadline, len(xml) if receipt.parent.stat().st_dev == work.stat().st_dev else 0)
             with receipt.open("xb") as stream:
                 stream.write(xml)
-            observe(xml, result["exit_code"], fault)
+            observe(xml, result["exit_code"], fault, source=source)
             require_budget(deadline)
             print(json.dumps({"exit": result["exit_code"], "executed": sorted(SELECTED),
                               "observed_failure": PREFIX + fault.observer if fault else None,

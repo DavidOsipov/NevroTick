@@ -176,6 +176,15 @@ preflight before running the payload, and retains bounded raw host streams
 for completed CLI calls. When local cleanup fails after a child exits,
 the call record still carries the exit and the two stream hashes.
 A nonzero exit stays the primary failure with a separate cleanup warning.
+For a local cleanup failure, the affected call in the incomplete
+`host.json` also contains `cleanup_failures`. It lists the operations
+whose completion the controller could not confirm, in attempt order.
+The possible entries are `group-signal`, `child-wait`, `selector-close`,
+`stdout-close` and `stderr-close`, each at most once. For example, a
+failed Stop can have its own selector warning even if Start returned
+the same exit and bytes. Check each call separately. Older incomplete
+reports can lack this detail. A group signal alone cannot establish
+that the process tree has retired.
 A short or failed raw write marks that call with
 `capture_failure: control-capture-unconfirmed` in the incomplete host
 report. Its hashes describe captured bytes. Check the actual files
@@ -621,6 +630,14 @@ diagnostics to a separate owned regular file. On expiry the watchdog
 requests termination and checks original exit and job accounting. An
 unconfirmed recovery withholds the result and requires the lab owner to
 retain recovery authority.
+
+Both pre-start launchers require the default `SIGCHLD` disposition on
+the WSL host. They refuse another disposition before spawning and leave
+the caller's policy unchanged. The owner must keep the original child
+waitable through retirement and exclude competing reapers. Apply this
+to externally supplied processes from their launch too. Python's signal
+query cannot establish either exclusive ownership or the absence of
+native flags that discard status. A complete reply alone is insufficient.
 
 Render the fixed `prestart_deployment_owner.ps1` with
 [`render_deployment_owner`](msix/prestart_deployment_owner.py) from the

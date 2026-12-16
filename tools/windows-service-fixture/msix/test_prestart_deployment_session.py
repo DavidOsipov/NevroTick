@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 import select
+import signal
+import subprocess
 from subprocess import DEVNULL, PIPE, Popen, TimeoutExpired
 import sys
 from tempfile import TemporaryDirectory, TemporaryFile
@@ -38,6 +40,40 @@ import test_prestart_receipts as receipts
 
 
 PipeScript = tuple[tuple[bytes, bytes], ...]
+
+
+def check_with_ignored_sigchld(check: Callable[[], None]) -> None:
+    """Run one fixture method under inherited ignore without changing this runner's signals."""
+    python: list[str] = [sys.executable, "-I", "-X", "dev", "-Werror", "-B", "-c"]
+    inherit: str = (
+        "import os, signal, sys\n"
+        "signal.signal(signal.SIGCHLD, signal.SIG_IGN)\n"
+        "os.execv(sys.executable, sys.argv[1:])\n"
+    )
+    verify: str = """
+import signal, sys, unittest
+sys.path.insert(0, sys.argv[1])
+suite = unittest.defaultTestLoader.loadTestsFromName(sys.argv[2])
+if signal.getsignal(signal.SIGCHLD) is not signal.SIG_IGN:
+    raise SystemExit("missing inherited ignore")
+result = unittest.TextTestRunner().run(suite)
+if not result.wasSuccessful() or result.testsRun != 1 or result.skipped:
+    raise SystemExit("child check failed")
+if signal.getsignal(signal.SIGCHLD) is not signal.SIG_IGN:
+    raise SystemExit("changed child disposition")
+print("checked")
+"""
+    module: Path = Path(sys.modules[check.__module__].__file__).resolve()
+    name: str = f"{module.stem}.{check.__qualname__}"
+    original: signal.Handlers | Callable[..., object] | None = signal.getsignal(signal.SIGCHLD)
+    result: subprocess.CompletedProcess[bytes] = subprocess.run(
+        [*python, inherit, *python, verify, str(module.parent), name],
+        stdin=DEVNULL, capture_output=True, timeout=10,
+    )
+    if signal.getsignal(signal.SIGCHLD) is not original:
+        raise AssertionError("runner signal disposition changed")
+    if result.returncode != 0 or result.stdout != b"checked\n":
+        raise AssertionError(result.stderr.decode("utf-8", "replace"))
 
 
 class PrivateAccessDiagnosticTests(unittest.TestCase):
@@ -1650,6 +1686,64 @@ class DeploymentWatchdogLaunchTests(unittest.TestCase):
             with self.assertRaisesRegex(ReceiptRefused, "watchdog image differs"):
                 self.launch(self.executable, Member(self.pin.size, "0" * 64), diagnostics)
             popen.assert_not_called()
+
+    def test_inherited_ignore_refuses_both_watchdog_modes_before_spawn(self) -> None:
+        check_with_ignored_sigchld(self.check_unwaitable_watchdog)
+
+    def check_unwaitable_watchdog(self) -> None:
+        """An admitted image cannot run under a policy that discards child exits."""
+        with TemporaryFile() as diagnostics, patch.object(
+            session, "Popen", side_effect=AssertionError("watchdog launched"),
+        ) as launch:
+            for settlement in (False, True):
+                with self.subTest(settlement=settlement), self.assertRaisesRegex(
+                    ReceiptRefused, "^pre-start child wait unavailable$",
+                ):
+                    self.launch(self.executable, self.pin, diagnostics, observe_access_settlement=settlement)
+            launch.assert_not_called()
+            self.assertEqual(os.fstat(diagnostics.fileno()).st_size, 0)
+
+    def test_original_watchdog_exit_controls_publication_after_valid_retirement(self) -> None:
+        """Reach the real launch, guarded wait and supervisor with identical good replies."""
+        fixture: DeploymentSessionTests = DeploymentSessionTests()
+        fixture.setUp()
+        for status in (0, 17):
+            image: bytes = os.fsencode(f"""#!{sys.executable} -I
+import sys
+for expected, reply in {fixture.script!r}:
+    command = sys.stdin.buffer.read(1)
+    if command != expected:
+        raise SystemExit(98)
+    sys.stderr.buffer.write(command)
+    sys.stdout.buffer.write(reply)
+    sys.stdout.buffer.flush()
+if sys.stdin.buffer.read(2) != b'R':
+    raise SystemExit(99)
+sys.stderr.buffer.write(b'R')
+sys.stdout.buffer.write({fixture.retired!r})
+raise SystemExit({status})
+""")
+            self.executable.write_bytes(image)
+            pin: Member = Member(len(image), sha256(image).hexdigest())
+            with (
+                self.subTest(status=status),
+                TemporaryFile() as diagnostics,
+                self.launch(self.executable, pin, diagnostics) as process,
+            ):
+                owner: GuardedDeploymentProcess = GuardedDeploymentProcess(process)
+                now: float = monotonic()
+                if status == 0:
+                    result: DeploymentObservation = supervise_deployment_session(self.run, owner, now + 3, now + 4)
+                    self.assertEqual(result, DeploymentObservation(
+                        self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES, (3, 1),
+                    ))
+                else:
+                    with self.assertRaisesRegex(ReceiptRefused, "^native deployment guardian refused retirement$"):
+                        supervise_deployment_session(self.run, owner, now + 3, now + 4)
+                self.assertEqual(process.returncode, status)
+                self.assertTrue(owner.stdin.closed and owner.stdout.closed)
+                diagnostics.seek(0)
+                self.assertEqual(diagnostics.read(), b"SCICOFR")
 
     def test_nonregular_watchdog_path_is_refused_before_process_creation(self) -> None:
         directory: Path = self.executable.parent / "directory" / self.executable.name

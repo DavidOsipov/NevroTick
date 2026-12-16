@@ -189,6 +189,10 @@ class NativeAccessProcessTests(unittest.TestCase):
                 self.run, access, standard, deployment, self.work, self.retire, captures=captures,
             )
             self.full.deployment.assert_requests(old_window, b"SCICOAUF")
+            for attempt in (access, standard):
+                process: Popen[bytes] | None = attempt._process
+                assert process is not None
+                self.assertEqual(process.returncode, 0)
         self.assertEqual(result, PrestartObservation(
             self.run.id, "1" * 64, ((528, 528, 528), (528, 16, 16)), receipts.EXPECTED_PRIVILEGES, (3, 1),
         ))
@@ -204,13 +208,42 @@ class NativeAccessProcessTests(unittest.TestCase):
         events: list[fixtures.LaunchEvent] = []
         deployment: fixtures.ScriptedOwnerAttempt[Run] = fixtures.ScriptedOwnerAttempt("deployment", events)
         captures: session.PrestartCaptures = session.PrestartCaptures()
-        with patch("prestart_access_process.Popen", side_effect=AssertionError("launched native access relay")):
+        with patch("prestart_access_process.Popen", side_effect=AssertionError("launched native access relay")) as launch:
             with self.assertRaisesRegex(ReceiptRefused, expected):
                 session.launch_prestart_session(
                     run, access, standard, deployment, self.work, self.retire, captures=captures,
                 )
+            launch.assert_not_called()
         self.assertEqual(events, [])
         self.assertEqual(captures.records, ())
+
+    def test_inherited_ignore_refuses_access_before_any_launch(self) -> None:
+        fixtures.check_with_ignored_sigchld(self.check_unwaitable_access)
+
+    def check_unwaitable_access(self) -> None:
+        """The failed first start consumes its attempt, without a child or a second launch."""
+        access: PrestartAccessAttempt
+        standard: PrestartAccessAttempt
+        diagnostics: Path
+        other: Path
+        access, diagnostics, _ = self.prepare("access", command="A", response=self.full.access, parent_exit=17)
+        standard, other, _ = self.prepare("standard", probe=PrestartProbe.STANDARD, command="U",
+                                         response=self.full.standard)
+        reason: str = "^pre-start child wait unavailable$"
+        self.assert_refuses_before_any_launch(self.run, access, standard, reason)
+        self.assertFalse(standard._spent)
+        with patch("prestart_access_process.Popen", side_effect=AssertionError("launched standard relay")) as launch:
+            with self.assertRaisesRegex(ReceiptRefused, reason):
+                standard.start(self.run, self.work, self.retire)
+            launch.assert_not_called()
+        standard.request_retirement(self.retire)
+        standard.wait_retired(self.retire)
+        for attempt, diagnostic in ((access, diagnostics), (standard, other)):
+            self.assertFalse(attempt._attempted)
+            self.assertIsNone(attempt._process)
+            self.assertEqual(diagnostic.read_bytes(), b"")
+            with self.assertRaisesRegex(ReceiptRefused, "^native access attempt already used$"):
+                attempt.start(self.run, self.work, self.retire)
 
     def test_preflight_refuses_swapped_valid_access_roles_before_launch(self) -> None:
         access: PrestartAccessAttempt
@@ -346,12 +379,18 @@ class NativeAccessProcessTests(unittest.TestCase):
         ordinary: PrestartAccessAttempt
         access, _, _ = self.prepare("outer-refusal", command="A", response=self.full.access, parent_exit=1)
         ordinary, _, _ = self.prepare("unused", probe=PrestartProbe.STANDARD)
+        captures: session.PrestartCaptures = session.PrestartCaptures()
         with fixtures.ScriptedProcess(self.full.script[:6], self.full.deployment.retired) as window:
             deployment: fixtures.ScriptedOwnerAttempt[Run] = fixtures.ScriptedOwnerAttempt("deployment", [], window)
             with self.assertRaisesRegex(ReceiptRefused, "^native access parent refused settlement$"):
                 session.launch_prestart_session(self.run, access, ordinary, deployment, self.work, self.retire,
-                                                captures=session.PrestartCaptures())
+                                                captures=captures)
             self.full.deployment.assert_requests(window, b"SCICOA")
+            process: Popen[bytes] | None = access._process
+            assert process is not None
+            self.assertEqual(process.returncode, 1)
+            self.assertEqual(tuple(row.probe for row in captures.records),
+                             (PrestartProbe.IDENTITY, PrestartProbe.OBSERVATION, PrestartProbe.ACCESS))
         with self.assertRaisesRegex(ReceiptRefused, "native access diagnostics not settled"):
             access.private_diagnostic()
 

@@ -277,12 +277,31 @@ pub(in super::super) struct FixtureHistory<'a> {
     ages: [Duration; 3],
 }
 
+/// Bind every leg to the collector's declaration before preparation or publication.
+/// Supplemental observations cannot supply or replace these inputs.
+/// # Errors
+/// Refuse missing terms or any mismatch before sampling or changing the destination.
+fn require_quality<T>(
+    context: &ManagedReceivingContext,
+    rows: &[(SeriesMeasurement, T); 3],
+) -> Result<(), PublicationRefusal> {
+    let expected: &crate::DeclaredQualityAssumptions = context
+        .quality
+        .as_ref()
+        .ok_or(PublicationRefusal::Quality)?;
+    if rows.iter().all(|(row, _)| row.matches_quality(expected)) {
+        Ok(())
+    } else {
+        Err(PublicationRefusal::Quality)
+    }
+}
+
 impl FixtureHistory<'_> {
     /// Consume the joint decision with its three conditional calculations.
     /// Capture authority from the original receiving context under its gates.
     /// # Errors
     /// Reject a missing declaration or lease, invalid precision or a calculation
-    /// detached from its original position. Supplemental observations travel
+    /// detached from its original position or quality inputs. Supplemental observations travel
     /// with each measurement and cannot supply its identity or values.
     pub(in super::super) fn prepare<T>(
         self,
@@ -303,8 +322,11 @@ impl FixtureHistory<'_> {
                 return Err(ProtectedReceiptAdmission::ForeignReceipt.into());
             }
         }
+        let profile: crate::ExperimentalProfile =
+            self.profile.ok_or(PublicationRefusal::Declaration)?;
+        require_quality(self.context, &rows)?;
         Ok(PreparedSeries {
-            profile: self.profile.ok_or(PublicationRefusal::Declaration)?,
+            profile,
             issuer: Arc::downgrade(&lease.owner),
             revision: lease.revision,
             originals: self
@@ -374,6 +396,8 @@ pub(in super::super) enum PublicationRefusal {
     Receiving(ProtectedReceiptAdmission),
     /// The original date or residual declaration is missing or changed.
     Declaration,
+    /// Required quality inputs are missing or differ from the original calculation.
+    Quality,
     /// The declared weighting precision changed since preparation.
     Precision,
     /// The exclusive destination already contains a result.
@@ -439,6 +463,7 @@ impl<T> PreparedSeries<T> {
             if context.fixture_measurement() != Some(self.profile) {
                 return Err(PublicationRefusal::Declaration);
             }
+            require_quality(context, &self.rows)?;
             let (closing, precision): (Instant, f64) = observe();
             if closing < self.terminal || closing >= context.deadline {
                 return Err(ProtectedReceiptAdmission::Deadline.into());

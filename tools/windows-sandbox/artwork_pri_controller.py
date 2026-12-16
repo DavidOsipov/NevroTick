@@ -48,6 +48,7 @@ WINDOWS_RESERVED_BASENAMES: frozenset[str] = frozenset(
 
 Interruption = Literal["control-timeout", "control-output-limit", "control-collection-failed"]
 StreamName = Literal["stdout", "stderr"]
+CleanupOperation = Literal["group-signal", "child-wait", "selector-close", "stdout-close", "stderr-close"]
 
 
 class CallRecord(TypedDict):
@@ -59,6 +60,7 @@ class CallRecord(TypedDict):
     stdout_eof: NotRequired[bool]
     stderr_eof: NotRequired[bool]
     overflow_stream: NotRequired[StreamName]
+    cleanup_failures: NotRequired[list[CleanupOperation]]
     capture_failure: NotRequired[Literal["control-capture-unconfirmed"]]
     deadline_failure: NotRequired[Literal["control-deadline", "whole-run-deadline"]]
 
@@ -99,6 +101,7 @@ class _PartialCapture(NamedTuple):
     stdout_eof: bool
     stderr_eof: bool
     overflow: StreamName | None
+    cleanup_failures: tuple[CleanupOperation, ...]
 
 
 # Preserve the three direct caller exception contracts. Attach the bounded
@@ -118,9 +121,11 @@ class _CaptureRefusal(Refusal):
 class _CleanupAfterExit(Refusal):
     """Keep a reaped child's bounded evidence available only to the call recorder."""
 
-    def __init__(self, code: int, stdout: bytes, stderr: bytes) -> None:
+    def __init__(self, code: int, stdout: bytes, stderr: bytes,
+                 cleanup_failures: tuple[CleanupOperation, ...]) -> None:
         super().__init__("control-exit" if code != 0 else "control-cleanup-unconfirmed")
         self.result: tuple[int, bytes, bytes] = code, stdout, stderr
+        self.cleanup_failures: tuple[CleanupOperation, ...] = cleanup_failures
         if code != 0:
             self.add_note("control-cleanup-unconfirmed")
 
@@ -467,35 +472,36 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
         primary = error
         raise
     finally:
-        cleanup: list[Exception] = []
+        # Only the fixed names, in attempted order, may leave this call in a report.
+        cleanup: dict[CleanupOperation, Exception] = {}
         if code is None:
             try:
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
             except OSError as error:
-                cleanup.append(error)
+                cleanup["group-signal"] = error
             try:
                 # Keep the leader unreaped until after signaling its group.
                 # The leader can have exited while a descendant holds a writer.
                 code = process.wait(timeout=2)
             except (OSError, subprocess.TimeoutExpired) as error:
-                cleanup.append(error)
+                cleanup["child-wait"] = error
         if selector is not None:
             try:
                 selector.close()
             except Exception as error:
-                cleanup.append(error)
+                cleanup["selector-close"] = error
         if process.stdout is not None:
             try:
                 process.stdout.close()
             except Exception as error:
-                cleanup.append(error)
+                cleanup["stdout-close"] = error
         if process.stderr is not None:
             try:
                 process.stderr.close()
             except Exception as error:
-                cleanup.append(error)
+                cleanup["stderr-close"] = error
         if isinstance(primary, (_CaptureTimeout, _CaptureError, _CaptureRefusal)):
             reason: Interruption = (
                 "control-timeout" if isinstance(primary, _CaptureTimeout) else
@@ -503,15 +509,15 @@ def native(cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes
             )
             primary.observed = _PartialCapture(
                 reason, code, bytes(captured["stdout"]), bytes(captured["stderr"]),
-                "stdout" in eof, "stderr" in eof, overflow,
+                "stdout" in eof, "stderr" in eof, overflow, tuple(cleanup),
             )
         if cleanup:
             if primary is not None:
                 primary.add_note("control-cleanup-unconfirmed")
             elif code is not None:
                 raise _CleanupAfterExit(
-                    code, bytes(captured["stdout"]), bytes(captured["stderr"]),
-                ) from cleanup[0]
+                    code, bytes(captured["stdout"]), bytes(captured["stderr"]), tuple(cleanup),
+                ) from next(iter(cleanup.values()))
     return code, bytes(captured["stdout"]), bytes(captured["stderr"])
 
 
@@ -593,6 +599,7 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         stderr: bytes
         pending: _CleanupAfterExit | _CaptureTimeout | _CaptureError | _CaptureRefusal | None = None
         partial: _PartialCapture | None = None
+        cleanup_failures: tuple[CleanupOperation, ...] = ()
         allowance: float = min(seconds, remaining)
         if args[0] == "start":
             start_attempted = True  # A timeout can follow actual creation.
@@ -603,10 +610,12 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
             # Its output must never advance dispatch or confirm retirement.
             pending = error
             code, stdout, stderr = error.result
+            cleanup_failures = error.cleanup_failures
         except (_CaptureTimeout, _CaptureError, _CaptureRefusal) as error:
             pending = error
             partial = error.observed
             code, stdout, stderr = partial.exit_code, partial.stdout, partial.stderr
+            cleanup_failures = partial.cleanup_failures
         returned: float = clock()
         if len(stdout) > CLI_LIMIT or len(stderr) > CLI_LIMIT:
             raise Refusal("control-output-limit")
@@ -615,6 +624,8 @@ def run(cli: Path, input_root: Path, output: Path, receipt: Path, run_id: str,
         # start must leave distinct slots for stop and final inventory.
         record: CallRecord = {"args": list(args), "exit_code": code,
                               "stdout_sha256": sha(stdout), "stderr_sha256": sha(stderr)}
+        if cleanup_failures:
+            record["cleanup_failures"] = list(cleanup_failures)
         if partial is not None:
             record["interruption"] = partial.reason
             record["stdout_eof"] = partial.stdout_eof

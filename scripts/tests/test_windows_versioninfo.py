@@ -23,6 +23,20 @@ _MANIFEST = (
 )
 
 
+def version_entry_lane() -> dict[str, object]:
+    """Record the guarded Windows compile independently of the link and production builder."""
+    command: list[str] = [
+        "/usr/lib/llvm-18/bin/clang", "--no-default-config", "-std=c17", "-O2",
+        "-Wall", "-Wextra", "-Werror", "-Wpedantic", "-march=x86-64",
+        "--target=x86_64-pc-windows-msvc", "-ffreestanding", "-fno-lto", "-fstack-protector-strong",
+        "-funwind-tables", "-Xclang", "-cfguard", "-c", "/work/fixture/crates/nevrotick-ui/startup/cpu_entry.c",
+        "-o", "/baseline-build/entry.obj",
+    ]
+    return {"lane": "ui-baseline-entry-compile", "command": command, "exit_code": 0, "failure": None,
+            "sandbox_command": ["/fixture/runner", "--bind", "/fixture/compiled-ui-entry", "/baseline-build",
+                                "--remount-ro", "/work", "--", *command]}
+
+
 def version_link_lane(role: str, resource: str, *, entry: str | None = None,
                       ke: bool = False) -> dict[str, object]:
     """Describe a recorded link without invoking or importing the production command builder."""

@@ -24,7 +24,7 @@ from windows_pe import pe_image_declarations
 
 sys.path.insert(0, str(producer.stage.ROOT / "scripts/tests"))
 from test_windows_pe import _image, _OBSERVE_GUID, _OPTIONAL, _pdb, _UI_GUID, _ui_resource_image, linked_ui_entry_fixture
-from test_windows_versioninfo import _FIXED, _MANIFEST, record, version_link_lane, version_resource
+from test_windows_versioninfo import _FIXED, _MANIFEST, record, version_entry_lane, version_link_lane, version_resource
 
 FOUNDATION: str = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
 TRUSTED_LAUNCH: str = "http://schemas.microsoft.com/appx/manifest/trustedlaunch/windows10"
@@ -91,8 +91,9 @@ def ui_version_lanes(entry: str | None = None) -> list[dict[str, object]]:
     readback: tuple[str, list[str]]
     compile_row, readback = commands
     output: list[str] = ["--bind", "/fixture/compiled-ui", "/metadata-build"]
+    baseline: list[dict[str, object]] = [] if entry is None else [version_entry_lane()]
     return [
-        prediction, *metadata, ui_prediction,
+        *baseline, prediction, *metadata, ui_prediction,
         {"lane": compile_row[0], "command": compile_row[1], "exit_code": 0, "failure": None,
          "sandbox_command": ["/fixture/runner", *output, "--", *compile_row[1]]},
         version_link_lane("ui", "3" * 64, entry=entry),
@@ -130,19 +131,30 @@ def changed_ui_version_reports(report: dict[str, object]) -> tuple[tuple[str, di
         raise AssertionError("missing generated metadata commands")
     check: dict[str, object] = next(row for row in metadata_lanes if row["lane"] == "ui-metadata-check")
     check["exit_code"] = 1
-    duplicate: dict[str, object] = deepcopy(report)
-    duplicate_lanes: object = duplicate["lanes"]
-    if type(duplicate_lanes) is not list:
-        raise AssertionError("missing command fixture")
-    repeated: dict[str, object] = next(row for row in duplicate_lanes if row["lane"] == "ui-metadata-check")
-    duplicate_lanes.append({**repeated, "lane": "another-metadata-check"})
+    changes: list[tuple[str, dict[str, object]]] = []
+    for label in ("ui-metadata-check", "ui-versioninfo-compile", "ui-versioninfo-readback"):
+        duplicate: dict[str, object] = deepcopy(report)
+        duplicate_lanes: object = duplicate["lanes"]
+        if type(duplicate_lanes) is not list:
+            raise AssertionError("missing command fixture")
+        repeated: dict[str, object] = next(row for row in duplicate_lanes if row["lane"] == label)
+        duplicate_lanes.append({**repeated, "lane": "another-build-step"})
+        changes.append(("renamed-" + label.rsplit("-", 1)[1], duplicate))
+    if "ui_preentry" in report:
+        substituted: dict[str, object] = deepcopy(report)
+        guarded: object = substituted["lanes"]
+        if type(guarded) is not list:
+            raise AssertionError("missing guarded command fixture")
+        link: list[str] = next(row["sandbox_command"] for row in guarded if row["lane"] == "windows-link")
+        link[link.index("/fixture/compiled-ui-entry/entry.obj")] = "/fixture/other/compiled-ui-entry/entry.obj"
+        changes.append(("entry-source", substituted))
     failed: dict[str, str] = {**ui_metadata_success(), "first_check": "failed"}
     original: object = report["ui_versioninfo"]
     if type(original) is not dict:
         raise AssertionError("missing original version fixture")
     crossed: dict[str, object] = {**report, "ui_versioninfo": {**original, "res_sha256": "4" * 64}}
     return (("tool", wrong_tool), ("command", wrong_command), ("check", wrong_check), ("link", crossed),
-            ("renamed-check", duplicate),
+            *changes,
             ("metadata", {**report, "windows_metadata": failed}), ("source", {**report, "ui_versioninfo": missing}))
 
 
@@ -977,8 +989,9 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
                         status, stdout, stderr = self.invoke(role_args + selected)
                         self.assertEqual(status, 1, stderr)
                         self.assertEqual(stdout, "")
-                        # Both the metadata check and image readback are command results.
-                        cause: str = "command" if fact in {"check", "renamed-check"} else fact
+                        cause: str = "command" if fact == "check" or fact.startswith("renamed-") else fact
+                        if fact == "entry-source":
+                            cause = "link"
                         self.assertIn(f"Windows ui version {cause} evidence differs.", stderr)
                         self.assertNotIn("/fixture/", stderr)
                         self.assertFalse(self.output.exists())

@@ -16,7 +16,7 @@ from check_package import Refused, read_regular
 from prestart_deployment_owner import RenderedAccessOwner
 from prestart_deployment_session import (
     MAX_FRAME, AccessStatusOverflow, AccessStatusRefused, PrivateAccessDiagnostic, _combined_failure,
-    _decode_private_access_diagnostic, _read, _remaining, _require_deadlines,
+    _decode_private_access_diagnostic, _read, _remaining, _require_deadlines, _require_waitable_child,
 )
 from prestart_receipts import DeploymentRun, Member, PrestartProbe, ReceiptRefused, SHA256, require, require_deployment_run
 
@@ -284,10 +284,12 @@ class PrestartAccessAttempt:
     """One admitted actor's one-shot launch provider for launch_prestart_session.
 
     The caller owns the primary-token context, protected Windows staging and
-    original read-only diagnostic descriptor for the lifetime of the attempt. The
-    Windows parent enforces its finite native allowance independently. Host
-    observation still uses the original absolute deadlines. This provider
-    remains the recovery owner if start or settlement is interrupted.
+    original read-only diagnostic descriptor for the lifetime of the attempt.
+    It keeps SIGCHLD at default and leaves the waitable relay exclusively to
+    this provider through retirement. The Windows parent enforces its finite
+    native allowance independently. Host observation still uses the original
+    absolute deadlines. This provider remains the recovery owner if start
+    or settlement is interrupted.
     """
 
     def __init__(self, inputs: AccessWatchdogInputs, diagnostic_path: Path, diagnostics: BinaryIO,
@@ -364,6 +366,7 @@ class PrestartAccessAttempt:
         watchdog: tuple[int, int] = _limited_budgets(
             self._watchdog_cutoffs, now, deadline, retirement_deadline, minimum_grace_ms=4)
         arguments.extend(str(value) for value in (*guardian, *watchdog))
+        _require_waitable_child()
         self._attempted = True
         self._process = Popen(arguments, stdin=PIPE, stdout=PIPE, stderr=PIPE, bufsize=0)
         stdin: BinaryIO | None = self._process.stdin

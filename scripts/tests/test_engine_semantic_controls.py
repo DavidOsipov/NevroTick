@@ -19,6 +19,14 @@ finally:
     sys.path.pop(0)
 
 
+def diagnostic(file: str, marker: str, delta: int, column: int) -> str:
+    """Build a synthetic panic from an independently selected line of the real observer."""
+    lines: list[str] = (ROOT / controls.DIRECTORY / file).read_text().splitlines()
+    if lines.count(marker) != 1:
+        raise ValueError("The diagnostic fixture needs a unique reference line.")
+    return f"{file}:{lines.index(marker) + 1 + delta}:{column}"
+
+
 class SemanticControls(unittest.TestCase):
     """A matching exit, count or arbitrary panic alone cannot establish detection."""
 
@@ -41,7 +49,7 @@ class SemanticControls(unittest.TestCase):
         helpers = {"timestamp": "check_scripted_return", "identity": "assert_retained_history"}
         for challenge, fault in controls.CHALLENGES.items():
             with self.subTest(source=fault.source, name=fault.observer):
-                file, line, column = fault.assertion_site.split(":")
+                file, line, column = fault.site.location(ROOT).split(":")
                 observer = (ROOT / controls.DIRECTORY / file).read_text().splitlines()
                 start = int(line) - 1
                 indent = " " * (int(column) - 1)
@@ -83,15 +91,16 @@ class SemanticControls(unittest.TestCase):
         root.set("failures", "1")
         suite.set("failures", "1")
         failure = ET.SubElement(cases[target], "failure")
+        location: str = diagnostic("recovery/worker_tests.rs", '        "KE-HIST-01-socket-identity"', -2, 5)
         failure.text = (f"thread '{target}' (123) panicked at crates/nevrotick-engine/src/"
-                        "nts_ke_experiment/recovery/worker_tests.rs:7902:5:\nKE-HIST-01-socket-identity")
+                        f"nts_ke_experiment/{location}:\nKE-HIST-01-socket-identity")
         xml = ET.tostring(root)
         controls.observe(xml, 100, fault)
         for result in (0, 1, 101):
             with self.subTest(exit=result), self.assertRaises(ValueError):
                 controls.observe(xml, result, fault)
         for before, after in ((b"KE-HIST-01-socket-identity", b"unrelated panic"),
-                              (b"worker_tests.rs:7902:5:", b"worker_tests.rs:7308:5:"),
+                              (location.encode(), b"recovery/worker_tests.rs:7308:5"),
                               (b"worker_tests.rs:", b"other.rs:"), (b"thread '", b"logged '"),
                               (b'tests="6"', b'tests="7"'), (b'failures="1"', b'failures="0"'),
                               (b'classname="nevrotick-engine"', b'classname="other"'),
@@ -105,13 +114,15 @@ class SemanticControls(unittest.TestCase):
 
     def test_neighboring_assertion_and_misleading_panic_cannot_receive_credit(self):
         entries = (
-            ("lifecycle", "power_target.rs:446:9",
+            ("lifecycle", diagnostic("power_target.rs", "        drop(active);", 1, 9),
              "assertion failed: matches!(target.prepare(), Err(Failure::Control))"),
-            ("generation", "power_target.rs:477:9",
+            ("generation", diagnostic("power_target.rs",
+                                      "            duplicate.activate_scope(second.clone()),", -1, 9),
              "assertion failed: matches!(duplicate.activate_scope(second.clone()), Err(Failure::Control))"),
-            ("owner", "recovery/receiving_tests.rs:139:17",
+            ("owner", diagnostic("recovery/receiving_tests.rs",
+                                 "                assert!(matches!(result, Err(Failure::Control)));", 0, 17),
              "assertion failed: matches!(result, Err(Failure::Control))"),
-            ("timestamp", "datagram/tests.rs:6167:5",
+            ("timestamp", diagnostic("datagram/tests.rs", "        observed.receive_calls, frames,", -1, 5),
              "assertion `left == right` failed: return start Instant { tv_sec: 4, tv_nsec: 999999999 }, "
              "tail Instant { tv_sec: 5, tv_nsec: 2 }\n  left: 1\n right: 0"),
         )
@@ -129,10 +140,21 @@ class SemanticControls(unittest.TestCase):
             xml = ET.tostring(root)
             controls.observe(xml, 100, fault)
             file, line, column = location.split(":")
+            if kind == "timestamp":
+                with tempfile.TemporaryDirectory() as directory:
+                    source: Path = Path(directory)
+                    path: Path = source / controls.DIRECTORY / file
+                    path.parent.mkdir(parents=True)
+                    path.write_text("// Later assertion.\n" + (ROOT / controls.DIRECTORY / file).read_text())
+                    with self.assertRaises(ValueError):
+                        controls.observe(xml, 100, fault, source=source)
+                    moved: bytes = f"{file}:{int(line) + 1}:{column}".encode()
+                    controls.observe(xml.replace(location.encode(), moved), 100, fault, source=source)
             wrong = [xml.replace(location.encode(), f"{file}:{int(line) + 2}:{column}".encode()),
                      xml.replace(b"assertion ", b"unrelated panic containing assertion ")]
             if kind == "timestamp":
                 wrong.extend((xml.replace(location.encode(), b"datagram/tests.rs:5993:5"),
+                              xml.replace(location.encode(), b"datagram/tests.rs:6167:5"),
                               xml.replace(f"thread '{target}'".encode(), f"thread '{controls.NEIGHBOR}'".encode()),
                               xml.replace(b"tail Instant", b"tail Fixed(Instant"),
                               xml.replace(b"tv_nsec: 2", b"tv_nsec: 1"),
@@ -143,6 +165,25 @@ class SemanticControls(unittest.TestCase):
             for variant in wrong:
                 with self.subTest(fault=kind, variant=variant), self.assertRaises(ValueError):
                     controls.observe(variant, 100, fault)
+
+    def test_shifted_build_requires_unique_statement_in_original_owner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source: Path = Path(directory)
+            for kind, fault in controls.CHALLENGES.items():
+                file, line, column = fault.site.location(ROOT).split(":")
+                path: Path = source / controls.DIRECTORY / file
+                path.parent.mkdir(parents=True, exist_ok=True)
+                original: str = (ROOT / controls.DIRECTORY / file).read_text()
+                shifted: str = "// Unrelated source insertion.\n" + original
+                path.write_text(shifted)
+                with self.subTest(kind=kind):
+                    self.assertEqual(fault.site.location(source), f"{file}:{int(line) + 1}:{column}")
+                anchor: str = "\n".join(filter(None, (fault.site.preceding, *fault.site.statement)))
+                for change in (shifted.replace(anchor, "", 1), shifted.replace(anchor, anchor + "\n" + anchor, 1),
+                               shifted.replace(fault.site.owner, "fn wrong_owner(", 1), shifted + original):
+                    path.write_text(change)
+                    with self.subTest(kind=kind), self.assertRaises(ValueError):
+                        fault.site.location(source)
 
 
 class RunnerControls(unittest.TestCase):
@@ -157,12 +198,19 @@ class RunnerControls(unittest.TestCase):
         self.fault = controls.CHALLENGES["lifecycle"]
         self.rust = self.root / controls.DIRECTORY / "power_target.rs"
         self.rust.parent.mkdir(parents=True)
-        self.rust.write_bytes(b"PowerEvent::Suspending => true,")
+        # The actual runner must attribute against this staged build, even
+        # though the same observer in the checkout has a different line.
+        observer: bytes = (
+            b"\n    fn observed_suspend_refuses_preparation_until_automatic_resume() {\n"
+            b"        drop(active);\n"
+            b"        assert!(matches!(target.prepare(), Err(Failure::Control)));\n"
+            b"    }\n")
+        self.rust.write_bytes(b"PowerEvent::Suspending => true," + observer)
         self.files = controls.verify.inventory(self.root)
         self.floor = 5 * 1024 ** 3
         self.cargo = b'[source.crates-io]\nreplace-with = "reviewed"\n[source.reviewed]\ndirectory = "/vendor"\n'
         self.store = b'\n[store]\ndir = "/work/target/nextest"\n'
-        self.replacement = b"PowerEvent::Suspending => state.binding.is_none(),"
+        self.replacement = b"PowerEvent::Suspending => state.binding.is_none()," + observer
         self.free = self.floor + len(self.cargo + self.config.read_bytes() + self.store + self.replacement)
         self.now = 15.0
         self.bases = []
@@ -250,7 +298,7 @@ class RunnerControls(unittest.TestCase):
             if name.endswith("::observed_suspend_refuses_preparation_until_automatic_resume"):
                 ET.SubElement(case, "failure").text = (
                     f"thread '{name}' (12) panicked at crates/nevrotick-engine/src/nts_ke_experiment/"
-                    "power_target.rs:446:9:\nassertion failed: matches!(target.prepare(), Err(Failure::Control))")
+                    "power_target.rs:4:9:\nassertion failed: matches!(target.prepare(), Err(Failure::Control))")
         self.xml = ET.tostring(root)
         result = self.invoke()
         self.assertEqual(result["report_sha256"], hashlib.sha256(self.xml).hexdigest())
@@ -300,7 +348,7 @@ class RunnerControls(unittest.TestCase):
     def test_input_growth_cannot_overrun_the_copy_plan(self):
         def grow(path):
             if self.bases and not self.rust.read_bytes().endswith(b" "):
-                self.rust.write_bytes(b"PowerEvent::Suspending => true, ")
+                self.rust.write_bytes(self.rust.read_bytes() + b" ")
             return self.disk_usage(path)
 
         self.disk.side_effect = grow

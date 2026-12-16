@@ -1874,6 +1874,19 @@ carries the protected restriction's staging time through retirement.
 Reject a decision earlier than staging or a receive tail later than
 staging before either policy record changes. This check covers
 managed protected control responses. It grants no timing authority.
+[C130](../../tasks/engine-transport-pilot.md#c130-audit-follow-up-and-signed-development-checkpoint--16-december-2026)
+checks the original assertion in each staged build, the first
+measurement alone and distinct peer and root distances through
+Core replay. The two C113-R1 failures are now explained. Keep
+the original prediction incomplete and retain the separate
+live authority requirement.
+[C124](../../tasks/engine-transport-pilot.md#c124-engine-send-return-assertion-after-the-c108-test-additions--16-december-2026)
+reproduced the hosted product failure on afec2c54 after these
+additions moved the send-return assertion. The corrected verifier
+passed all 13 Python checks and detected all five directed Engine
+substitutions locally. The hosted result on afec2c54 remains
+failed. Check the pinned locations before committing changes in
+their source files.
 
 [C109](../../tasks/engine-transport-pilot.md#c109-guarded-measurement-consumption--16-december-2026)
 also carries the exchange serial, both leading observations, the
@@ -1888,6 +1901,13 @@ with the three calculations. The controlled publisher checks
 them again before its closing observation. In the separate
 Core replay the first expired row ends projection. Restart
 requires every committed row to have expired.
+[C129](../../tasks/engine-transport-pilot.md#c129-original-quality-inputs-at-guarded-publication--16-december-2026)
+keeps each calculation's checked quality inputs with its receipt.
+The controlled publisher checks all eight values at preparation
+and again under the original gates before the closing sample.
+Changing both signed frequency bounds can leave dispersion
+unchanged. Require the actual inputs even when all rows agree.
+These declarations have no production calibration.
 [C115](../../tasks/engine-transport-pilot.md#c115-external-callers-after-the-final-measurement-checks--16-december-2026)
 checked all 102 external compiler cases on product `6f4c7068`.
 Five legal callers ran and 97 cases failed compilation for
@@ -2003,7 +2023,9 @@ paired a fresh UI export with both disabled service roles on
 The services had equal entry addresses. Swapping either complete
 map still failed by role. The new UI supplied all 51 assets to
 the resource input stager. The images are unsigned fixtures.
-C113 changes the shared product to `6f4c7068`. The C111 service
+C113 used product `6f4c7068`. C130 selects `4bb3be10` after
+the Engine fixture and verification changes. Renew compiler,
+coverage and mutation admission for those inputs. The C111 service
 and C112 paired results stay with their original inputs. Recheck
 both source inventories and graphs before new exports.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
@@ -2020,16 +2042,31 @@ export confirmation.
 [C120](../../tasks/windows11-integration.md#c120-retain-interrupted-pri-controller-observations--16-december-2026)
 keeps an interrupted local child's original wait result when known,
 its bounded stream prefixes and the EOF observed on each pipe.
-Even an exit of zero cannot confirm that operation. The Windows supervisor, writable capacity
-and effective mapping remain prerequisites. Native dispatch stays
-disabled.
+Even an exit of zero cannot confirm that operation.
+[C130 Windows checks](../../tasks/windows11-integration.md#c130-original-entry-object-and-child-exit-evidence--16-december-2026)
+join the entry compile to the UI link, reject relabeled resource
+commands and require waitable pre-start children. Keep the
+mapped deployment path on hold through original pipe retirement.
+[C126](../../tasks/windows11-integration.md#c126-attribute-controller-cleanup-failures-to-the-original-call--16-december-2026)
+records up to five fixed cleanup operation names on the affected
+incomplete call. This distinguishes Start from Stop even when both
+return the same bytes and exit code. The Windows supervisor, writable
+capacity and effective mapping remain prerequisites. Native dispatch
+stays disabled.
 [C121](../../tasks/windows11-integration.md#c121-original-relay-exit-with-a-live-output-writer--16-december-2026)
-records two local test proposals for a writer that outlives its
-relay. Their unexecuted PowerShell change remains outside this
-commit. Win Sandbox MCP refused the directory copy before
-either case ran. Retain that failed transfer. Verify a revised
-file delivery method before seeking native evidence on the relay.
-Its job does not own the host PRI controller.
+retains the failed directory transfer.
+[C123](../../tasks/windows11-integration.md#c123-original-writer-after-individual-guest-transfers--16-december-2026)
+verified all six individual transfers. A surviving writer answered
+after relay exit and exited normally. A Sandbox agent timeout
+prevented the post-case census and recovery case.
+[C125](../../tasks/windows11-integration.md#c125-original-writer-exit-and-inventory-in-one-observation--16-december-2026)
+returned each process and file inventory with its original
+result. In one offline guest the relay exited with zero twice.
+The surviving writer answered in both cases. Normal release
+emptied the job before the deadline. Recovery found the blocked
+writer in the job, terminated it and observed an empty job
+before the retirement cutoff. The host PRI controller still
+needs its own Windows supervisor, capacity and mapping evidence.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.

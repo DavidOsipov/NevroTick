@@ -4169,7 +4169,7 @@ fn retire_scripted_restriction<'control>(
     assert!(tokio::runtime::Handle::try_current().is_err());
     let reads: MutexGuard<'_, Vec<SoftwareClock>> =
         captures.lock().map_err(|_| Failure::Control)?;
-    let [read] = reads.as_slice() else {
+    let [read]: &[SoftwareClock] = reads.as_slice() else {
         return Err(Failure::Control);
     };
     assert_eq!(

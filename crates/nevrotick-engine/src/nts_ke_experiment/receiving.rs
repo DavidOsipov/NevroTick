@@ -387,6 +387,9 @@ pub(super) struct ManagedReceivingContext {
     /// Optional arithmetic input for the original collector. Grants no receipt eligibility.
     #[cfg(test)]
     measurement: Option<crate::ExperimentalProfile>,
+    /// Checked inputs for this controlled series only. No production calibration.
+    #[cfg(test)]
+    quality: Option<crate::DeclaredQualityAssumptions>,
     /// Separate modeled clock input bound to the exact two joined histories.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     native_fixture: Option<FixtureNativeInputs>,
@@ -664,6 +667,8 @@ impl ManagedReceivingContext {
             pair_clock: None,
             #[cfg(test)]
             measurement: None,
+            #[cfg(test)]
+            quality: None,
             #[cfg(all(test, any(windows, target_os = "linux")))]
             native_fixture: None,
         }
@@ -709,6 +714,17 @@ impl ManagedReceivingContext {
         declaration: Option<crate::ExperimentalProfile>,
     ) -> Self {
         self.measurement = declaration;
+        self
+    }
+
+    /// Bind or withdraw checked quality terms for this collector alone.
+    /// The caller sets the initial declaration before submitting the worker.
+    #[cfg(test)]
+    pub(super) const fn with_fixture_quality(
+        mut self,
+        declaration: Option<crate::DeclaredQualityAssumptions>,
+    ) -> Self {
+        self.quality = declaration;
         self
     }
 

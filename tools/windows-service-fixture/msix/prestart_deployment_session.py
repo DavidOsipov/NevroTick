@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import select
+import signal
 import stat
 from subprocess import PIPE, Popen, TimeoutExpired
 from threading import Lock
@@ -251,6 +252,17 @@ class PrestartAccessLaunchAttempt(PrestartOwnerAttempt[DeploymentRun], Protocol)
         ...
 
 
+def _require_waitable_child() -> None:
+    """Refuse a non-default SIGCHLD disposition without changing the caller's policy.
+
+    Popen.wait can report zero when the child status was discarded. The host
+    must keep children waitable and leave each original to its sole reaper
+    through retirement. This check cannot detect competing waiters or
+    native policies that discard the status.
+    """
+    require(signal.getsignal(signal.SIGCHLD) is signal.SIG_DFL, "pre-start child wait unavailable")
+
+
 def launch_deployment_watchdog(
     run: DeploymentRun, executable: Path, executable_pin: Member,
     guardian_path: str, guardian_pin: Member, power_shell_pin: Member,
@@ -262,7 +274,8 @@ def launch_deployment_watchdog(
 
     The caller owns the protected staging namespace through activation and
     supplies independent pins, including the guardian's transitive inputs.
-    It retains the returned process for exit observation and recovery.
+    It keeps SIGCHLD at default and retains sole wait ownership of the
+    returned process through exit observation and recovery.
     Windows paths and native deadline relationships are checked by the
     native launch boundary. The settlement option requires a new private
     diagnostic file. Its consumer must independently observe full native
@@ -293,6 +306,7 @@ def launch_deployment_watchdog(
     ]
     if observe_access_settlement:
         arguments.append("--observe-access-settlement")
+    _require_waitable_child()
     return Popen(arguments, stdin=PIPE, stdout=PIPE, stderr=diagnostics, bufsize=0)
 
 
@@ -430,8 +444,9 @@ class GuardedDeploymentProcess:
     """Observe the original native owner launched by an admitted WSL caller.
 
     The admitted guardian script and the compiled deployment watchdog supply
-    this exit contract. The caller keeps the original Popen and its private
-    diagnostic file. Native job recovery continues if a pipe closes or
+    this exit contract. The caller keeps the original waitable Popen and its
+    private diagnostic file, with no competing reaper from launch through
+    retirement. Native job recovery continues if a pipe closes or
     observing the launcher exit times out.
     """
 

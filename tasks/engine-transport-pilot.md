@@ -65118,3 +65118,773 @@ successful handling of a withdrawn revision leaves the service
 reader live. Reuse the original link only after its bookends
 match. Require original operation custody, observed terminal
 outcome and reader state before Stop. Keep C117 and C118 closed.
+
+### C124 Engine send-return assertion after the C108 test additions — 16 December 2026
+
+**Incident and entry.** [Product job 153399830495](https://github.com/DavidOsipov/NevroTick/actions/runs/49791408725/job/153399830495)
+on signed main afec2c54 failed before compiler setup. The test
+selection for publication checked 540 methods and missed
+test_engine_semantic_controls. Its hosted source control rejected
+the timestamp site, one failure of 13. Preserve the first raw
+record 8b31e31f in nevrotick-c124.VociR2Ac. Product completion
+remains open. The separate repository security and Rust correctness
+workflows passed. No credit for skipped work. Start from the
+C123-D1 files 9116c225, index a74b524f, patch 51783651.
+C123 result review is read only. Hold the unqualified local
+PowerShell change out of any publication. No other edits at entry.
+
+**Plan and controls.** §5, §7, imported queue, S2.1/P2,
+P2-GATE-1, CHECK-25/27. Apply plan-code-change, qa-context-checkpoint,
+qa-environment-preflight, qa-test-planning, qa-test-orchestrator,
+qa-subagent-dispatch, qa-regression-selection, qa-failure-triage,
+qa-data-flow-analysis, qa-contract-tests, qa-static-checks,
+qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases,
+qa-integration-tests and qa-mutation-testing. Rechecked 6ebfa529
+and the existing full readings and references. Compare the actual
+helper with its parent, reproduce through the workflow's module
+beside all four other fault controls. Inspect both verifier files
+for stale attribution on the five exact observers, two queries
+and up to 20 locations. Other analyzers have separate contracts.
+Preserve exact source statement, line and column, caller, 3 ns
+interval and read counts. Require rejection of the old line
+as well as the neighboring assertion and unrelated panic.
+
+**Execution.** Apply the Rust implementation and contract
+procedures to the unchanged observed consumer. dependency-updates,
+security-build-deployment, security-protocol-inputs,
+security-crypto-secrets, security-privacy-logging,
+qa-security-boundaries, qa-adversarial-inputs, qa-component-tests,
+qa-fault-recovery, qa-state-concurrency-lifecycle and
+qa-performance-resources apply to read-only inputs, isolated
+loopback selection, deadlines and effect attribution. After
+focused checks freeze the corrected observer and use the
+[configured substitutions](../TOOLING.md#distinguish-ci-checks-from-qualification)
+once on the admitted product. Expect six healthy passes, then
+five separate builds each failing only at the intended assertion
+with five passes. Reconcile actual child exits and six XMLs.
+No new Rust, Garde, protocol, parser, graph, service, package,
+native or signing behavior. No new fuzz, golden vector or
+sanitizer target. Keep existing wire and AES holds and OD-22
+cadence. No generated mutation or coverage credit. Retain 90%
+and 95% thresholds, OD-10 deferral, W11-W01, OPEN-4, C34 and
+service, storage and release holds.
+
+Coordinator owns both Python files, documentation, private
+f1L3BFFp scratch, vendor restore and execution. At most 1,080
+aggregate command seconds through 12:48 UTC, including incident
+collection, one correction of the pin, one setup correction
+before compiler start, one fresh independent result review,
+cleanup and handoff. No repeated builds. Keep 120 s per build
+and 480 s total. Use owned 8 GiB namespace scratch for /tmp
+with the unchanged 5 GiB reserve. The distro volume has less
+than 5 GiB available. Keep at least 4 GiB free on it, 5 GiB
+on the separate WSL store and 1.5 GiB available RAM. Single
+compiler group after C123, CPUs 0–2, 6 GiB, 96 tasks.
+Fresh review CPU 10, 640 MiB, eight tasks, 40 command seconds.
+Use qa-independent-review, qa-final-qualification, qa-pre-commit
+and qa-context-checkpoint at handoff. Stop on drift, exhausted
+resources or any unexpected diagnostic. No public release.
+
+**Localization and focused outcome.** The original helper at
+6167:5 moved after 218 insertions between parent 99a11049 and
+afec2c54. The 1,559-line suffix from the assertion matched
+line by line. At the old position the new file creates an
+Instant. The workflow command via bash focus.sh red, Python
+3.12.3 in read-only Bubblewrap, failed on the same subtest
+d0e05909 with 12 passes. Literal and Rust-location searches
+across the two original Python files returned both timestamp
+references and 14 location occurrences including deliberate
+negatives. Checked all five owners and independent fixtures.
+Only the timestamp attribution moved, to 6385:5 in
+check_scripted_return. Preserve pre-send end +10 ns,
+return start +9 ns, tail +12 ns and one unexpected receive
+instead of zero. Added 6167:5 to the refused diagnostics.
+bash focus.sh green passed all 13 b8bef820. Include this
+module before committing even unrelated insertions in these
+files. Freeze f8bd929f and 1450e4f1 with the unchanged
+864-input product. These Python files and TOOLING are
+outside the product, UI and service maps.
+
+**P2 dependency readback.** Fresh p2_continuity123 examined
+receiving in parallel with C123 on CPU 11. One command second,
+read only. OPEN-4 needs supported provisioning and independent
+recovery for both service objects, intended tokens and observation
+of unacknowledged channel loss while the Broker remains alive.
+Keep the controlled graph separate. A narrower candidate is
+PairPreparation::chart_at. Compare both prior receipts to their
+original chart, invocation, association and ordinary positions
+before second reservation. Preserve legal source replacement
+between jobs and existing time floors. Contrast swapped genuine
+receipts and a foreign first with an intact pair. No known
+reachable swap. Verify necessity and original owner invariants
+before changing this path. It cannot provide OPEN-4.
+
+**Candidate and setup.** Rechecked the full §5 readings and
+triggered references against 6ebfa529 on resume. No changed
+guidance. Reconciled the clean index, registrations, retired
+C123 guest and all 2,744 tracked paths against 7f4bead2,
+patch ce718c7f. Preserve the eight local paths separately
+from published main. The C123 relay test remains local.
+Use the C124 directory named above for all receipts below.
+
+* C116 restore.py verified the four locked archives and
+  reconstructed 29,772 vendor files from 595 packages without
+  network access. The current verifier and retained inventory
+  agreed on 7cdfac7c. The first dispatch preflight stopped
+  before any compiler ran. I used an older tool record without
+  its two later host admissions. Only cc and ld differed.
+  Checked package ownership, C113 archive and smoke e288ee0d,
+  original driver smoke exit zero, tool policy 7a19151b and
+  [current linker admission](#c55-protected-read-chronology-and-aud25-follow-up--15-december-2026) before using the one setup
+  correction. No policy change or compiler retry.
+* bash dispatch2.sh required the original pins before applying
+  those two existing admissions to the private comparison.
+  All 13 tools matched including driver d32b775c and linker
+  41e1b3cc. Cargo configuration 0f56f93b and nested isolation
+  passed. Ran the documented verify_engine_semantics.py command
+  under Python 3.12.3 with unbuffered logging in the read-only
+  Bubblewrap checkout. The inner builds used Rust 1.100.0,
+  the explicit KE feature and pinned Nextest. Kept the original
+  disk and time limits. Single systemd unit, no swap, 1.9 GiB
+  reported peak, 12:30:29–12:33:28 UTC. Exit zero.
+
+**Actual consumption.** Coordinator readback.py matched all
+13 named Python methods against both failures and the repaired
+execution. Independently reconstructed all five substitutions
+and the Nextest output path change from input bytes. Matched
+the exact command selection, all 12 child statuses and all
+six report hashes. Each report had the same 800 identities in
+nine binaries. Only the six selected Engine tests ran in each
+build. The other 794 were filtered. No credit for those rows.
+
+| Build | Nextest exit | Passed | Intended failure | XML SHA-256 prefix |
+| --- | ---: | ---: | --- | --- |
+| Unchanged | 0 | 6 | None | d7585795 |
+| Send timestamp | 100 | 5 | datagram/tests.rs:6385:5 | 8c284b9b |
+| Power generation | 100 | 5 | power_target.rs:477:9 | afc20cf6 |
+| Receipt identity | 100 | 5 | recovery/worker_tests.rs:7902:5 | b980c74d |
+| Receiver owner | 100 | 5 | recovery/receiving_tests.rs:139:17 | bee53f8b |
+| Suspend state | 100 | 5 | power_target.rs:446:9 | 8aeef04c |
+
+The timestamp diagnostic reported a 3 ns interval and one
+read where zero was required. Replacing only 6385:5 with
+6167:5 in that actual report made the consumer refuse it.
+Preserve results.sha256 03c92b1b, semantic.log ea5a4d1f and
+readback.log 8c809087. The five detections are directed
+checks. Generated mutation and line gates remain open.
+
+**Custody.** After the isolated unit retired, maps.py matched
+product 6f4c7068, UI 849af624 and the local service projection
+6f3a0be0 including the held test. The first cleanup refused
+while a shell command line still named the temporary root.
+After that shell exited, invoked the same cleanup without
+the scratch argument. Two visible consumer scans were clear
+with the same three pre-existing visibility limits. Verified
+mounts, inodes, ownership and 29,775 files before removing
+only f1L3BFFp. Retained the inputs and logs needed for readback.
+WSL free space increased by 775,589,888 bytes. See retire.log
+a9a30886 and retire.after-wrapper.log eb10a59a.
+
+**Independent review.** Fresh c124_result completed in a new
+context without conversation inheritance. Its explanation
+follows.
+
+> C124 retargets the Engine verifier and its independent panic fixture to datagram/tests.rs:6385:5. The old 6167:5 location becomes a refusal case. TOOLING extends the pre-commit reminder to edits anywhere in a file with a pinned assertion. The Rust operation and expected outcome stay unchanged.
+>
+> Portable CI checks source sites and synthetic reports. A separate runner builds the six selected KE tests unchanged and with five individual substitutions. For send timing, the pre-send capture ends at +10 ns. A return beginning at +9 ns must prevent the first receive, while +10 ns is legal. Using the earlier pre-send edge would allow one read and trip check_scripted_return.
+
+The reviewer checked the hosted and both local logs, actual
+Rust sender, all five assertion sites, XML and stderr, build
+inputs, configuration and exact substitutions. The reviewer
+confirmed each intended Rust test exit 101 under Nextest
+exit 100 and no material finding. The coordinator matched
+all result pins and observed the same designated failures.
+Read only on CPU 10. Under ten command seconds in 33 calls.
+No new executions, writes or outstanding worker effects.
+
+**S2.1 follow-through.** Traced the proposed second-job
+guard. The production pair driver passes its own immutable
+first report to the second preparation. FirstReceiptWriter
+checks the worker's original allocation through BoundFirstHistory.
+BoundProtectedReceiver checks the original Control before
+supplying the invocation context and pair chart. Normal
+collection takes the earlier and terminal histories from
+that job together. ManagedProtectedReport::from_observed
+rejects the three-operation mode or a middle receipt. No
+production caller supplies a replacement first field.
+A test-only field swap would skip those owners. Keep the
+existing chart and time guards. Reopen on a new construction
+or substitution path. This inspection adds no runtime credit.
+
+**Disposition.** The 42-file signed push afec2c54 followed
+99a11049. GitHub accepted the push with two required checks
+still expected. Keep the failed product job attached to that
+commit. The change above verifies attribution on ordinary
+portable KE only. No fresh hosted success, full Engine run,
+optimized run, staging or signing of this follow-up. Recheck
+the complete selected tree before any separate publication.
+Keep C113-R1 incomplete and C123-R1 with W11-W05/W10.
+For OPEN-4 the next observation remains independent loss of
+the original channel at the actual Core write with supported
+service identities, compared to an intact channel and genuine
+reissue. Preserve the [receiving prerequisites](#conditional-next-product-contract-after-n2s-finite-exit).
+No production mapping, phase exit or release authority follows.
+
+**C124 close, 12:39 UTC.** The final link pass 93a793f0 checked
+7,306 local links and 101 strict JSON files. No missing or
+ambiguous target. The existing chart composition page had
+no incoming reference in this scan. The final note adds no links.
+Git whitespace, HEAD, all other frozen file hashes, unchanged
+index and registrations checked. No untracked files, running
+jobs or scratch outstanding. Apply qa-context-checkpoint,
+qa-pre-commit and qa-final-qualification at this limited scope.
+Conservatively charge 405 of the 1,080 command seconds including
+the failed setup, review, rereads, cleanup refusal and close.
+One pin correction and one setup correction consumed. No
+repeated builds. Close the balance. The next publication check
+requires the chosen paths and their complete materialized tree.
+
+### C129 Original quality inputs at guarded publication — 16 December 2026
+
+**Entry 14:21 UTC.** P2 S2.1/S2.2 and S1.2, CHR-D06–08,
+REQ-8/14, BND-1/2, CHECK-6/7/8/11/14/20/25/27. Signed main
+afec2c54. Matched C128's 2,744 paths 70cb4cc8, 21 local
+changes 981799b8, index a74b524f and 16 registrations.
+The C124–126 private candidate a56b2d64 passed its separate
+development review, 72 entries 6b9c2046. No follow-up push.
+Leave C127–128 incomplete, including C128-R5. No active
+job or guest. Rechecked the actual receiver, producer,
+Cargo graph, guides, §5, §7 and imported queue. Reuse full
+unchanged readings of 68 skills and triggered references,
+193 entries 6ebfa529. Keep OPEN-4's required service identities,
+provisioner and unacknowledged original channel loss through
+the Core write. No changed actor, transport or physical method.
+Keep W11-W01, C34, OPEN-8, fuzz, storage, OD-05/10/22/23,
+Engine to Core dependency and release holds unchanged.
+
+**Scope and plan.** Apply plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-test-planning, qa-test-orchestrator,
+qa-environment-preflight, qa-regression-selection and
+qa-data-flow-analysis. The controlled worker uses one checked
+quality declaration selected before acquisition. The resulting
+conditional quality borrows it. SeriesMeasurement carries the
+distances and original receipt, while the final publisher checks
+the measurement profile and weighting precision. Require a link
+to the actual numerical inputs of each accepted quality result.
+A shifted frequency interval can preserve its width and computed
+distances. Those values alone cannot identify the input.
+No production-positive supplier or incident claimed.
+
+**Contract.** Bind the controlled receiving context before the
+worker starts. Preserve each checked quality input from the
+calculation through numerical preparation. Require the same
+eight binary64 inputs at preparation and immediately before
+the closing sample under the existing guards. Cover the local
+quantum, both capture allowances, both signed frequency endpoints
+and all three limits. Equal reconstructed values pass. Missing
+or changed inputs refuse the whole proposal with a fixed cause,
+no closing sample or destination write, preserving original
+receipts, charges and existing authority refusal precedence.
+No arithmetic change, new raw input, persistence or dependency.
+Keep the existing independent precision check. One same-receipt
+substitution only at the middle calculation must fail preparation.
+Use the real joined worker, checked conditional quality and
+publication destination. Keep a healthy neighbor. Test changes
+of individual inputs and equal-width intervals. A disposable
+omission of each new check must fail the intended existing
+mandatory test with neighbors passing. No metric credit.
+
+**Implementation and assessment.** Apply implement-rust,
+implement-rust-contracts including Garde and numerical contracts,
+dependency-updates, evolve-data-contracts, security-protocol-inputs,
+security-crypto-secrets, security-privacy-logging,
+security-build-deployment, qa-unit-tests, qa-component-tests,
+qa-contract-tests, qa-positive-paths, qa-negative-paths,
+qa-boundary-edge-cases, qa-integration-tests, qa-property-based-testing,
+qa-state-concurrency-lifecycle, qa-security-boundaries,
+qa-adversarial-inputs, qa-fault-recovery, qa-performance-resources,
+qa-structured-fuzzing and qa-golden-fixture-parity at their
+triggers. No new protocol bytes, crypto operation or IPC.
+qa-failure-triage, qa-static-checks, qa-coverage-gap-analysis,
+qa-mutation-testing, qa-independent-review, qa-final-qualification
+and scoped wsl-cleanup for owned output. Focus before format and
+freeze. Check affected product bindings, configured portable
+KE ordinary, optimized, docs, compiler, Clippy and Windows
+target checks, plus the existing comparison insertion and
+applicable readers. Preserve per-file 90/95 gates and C113-R1.
+No retry of the failed Core fault selection. No external
+compiler dispatch without the C115 capacity prerequisite.
+
+**Owners and limits.** One coordinator owns the coupled Rust
+paths, all integration, changes and outputs. Fresh read-only
+plan and result reviewers in sequence, CPU 10, 640 MiB, eight
+tasks, 40 command seconds each. Work and raw evidence on
+private /mnt/wsl/nevrotick-c129.9uxwFiwf, verified receipts
+retained in nevrotick-c129.9uxwFiwf on the distro. Up to
+1,800 total command seconds through 15:18 UTC, two setup
+and three implementation or test corrections, one isolated
+build at a time. Four CPUs, 6 GiB and 128 tasks for the build,
+one additional CPU and 1 GiB for review and coordination.
+Keep at least 5 GiB free on build and measurement volumes,
+4 GiB on the distro for archival, 1.5 GiB available RAM
+or stricter. No native run, user index or publication action.
+
+**Independent plan review, 14:26 UTC.** Fresh c129_plan,
+read-only, afec2c54, design 720b1ad8, files bbce0543, patch
+1b1bdc58, index a74b524f. Both comprehension paragraphs follow.
+
+> C129 would bind the collector to a checked quality declaration before submission. Each of the three measured receipts would carry the actual inputs used for its calculation. Preparation and publication would require those inputs to match the declaration, while retaining separate measurement, weighting and authority checks.
+
+> Today the controller selects the assumptions before submission and supplies them to the calculation after join. `ConditionalQuality` borrows them, but `SeriesMeasurement` retains only the receipt witness, timing, phase and distances. The guarded publisher checks the measurement profile and weighting. This path is test-only. Ordinary receiving still ends at `MappingUnavailable` after earlier checks, and the separate Core replay runs after Engine releases the guards.
+
+Accept both CHECK-25/27 findings before implementation. C129-P1
+also shift all three checked intervals together, preserving
+the original context. Require preparation refusal even when
+all calculations agree with each other. Check the actual
+borrow for every calculation. C129-P2 use bit identity,
+independently reconstructed negative zero and an opposite-sign
+zero change. Combine a changed input with mapping withdrawal
+and require MappingWithdrawn first. Count closing observations,
+proposals and actual writes separately. Keep the 672-byte
+transfer unchanged. It cannot prove the eight input values.
+The reviewer checked Git and all tracked hashes, traced Rust
+callers, mandatory cases, comparison insertion and deployment
+holds, corrected a search for an absent qa directory and
+finished without edits or builds. Charge 10 command seconds.
+Coordinator matched 193 guidance hashes and both trees.
+Preparation used 21 seconds. Continue with the listed C129
+implementation and assessment skills and unchanged limits.
+
+**Implementation and assessment.** C129 private archive below
+uses the existing C113 driver with the C124 vendor restoration.
+See nevrotick-c129.9uxwFiwf/ordered.tar.gz in the private store.
+The initial 2,744 paths after plan review were a8265d77,
+patch 60a8560c. The coordinator prepared a private detached
+clone at the signed baseline and matched every tracked input,
+mode, index and root, including all C127–128 work. No inference
+of publication readiness from this combined candidate.
+Kept a separate private disposable copy for every Cargo run.
+
+- The original controlled collector binds an optional, checked
+  DeclaredQualityAssumptions before collect_history. No fallback.
+  from_quality retains a copy of the borrowed calculation inputs
+  with the same allocation witness. They cannot supply the chart,
+  the measurement profile or a current precision. No production
+  config, dependency, protocol or persistent field changed.
+- The preparation owner checks position and original declarations
+  before constructing the proposal. The closing owner checks
+  current power, control, policy, mapping and measurement first.
+  Before observing the closing time it compares the three rows
+  with the current checked inputs. One refusal consumes the attempt.
+  No clock sample, renewal, partial result or replacement.
+  The two checks share a comparison of eight original bit patterns
+  per row. Fixed size, no new allocation or held resource. The
+  literal declarations and receipt calculations still pass through
+  the original Garde constructors and validators. No skip, lint
+  waiver or changed public API.
+- P1 and P2 from the review are included in the two existing
+  mandatory KE tests. Each substituted interval retains half-width
+  1/64. All three calculations use their own original histories and
+  still reach the independent dispersion and distance comparisons.
+  Require exact refusal and an empty proposal on the middle-only,
+  all-three and missing initial declaration cases. Check changed
+  inputs at publication separately. Negative zero reconstructed
+  with its original sign passes. Positive zero in its place fails.
+  Mapping withdrawal wins in the combined case. Check the work
+  and consumption after retirement. All 16 added scenarios have
+  independent static worker and process admission slots.
+
+**Attempt history.** Retain all starts and failures. The first
+test edit stopped before writing because two test comments
+matched. Scoped it to the exact function. Rustfmt 6e2d5b04
+on the four affected Rust files, edition 2024 with child modules
+skipped, then full format check. Product digests here use the
+canonical compact sorted map, distinct from the space-separated
+serialization printed by the runner.
+
+| Inputs and selection | Result |
+| --- | --- |
+| Initial red a0a46984, dispatch red 135 | Nextest 100. Unexpected preparation on MixedQuality and successful publication on ChangedSign. Other 21 passed. |
+| First guard 9865a669, green 157 | 23 passed. Clippy 101, run_into 104 lines against 100. |
+| Extract pre-reservation selection, green-fixed 144 | b535d212, 23 passed and Clippy passed. Added the initial sign check. |
+| Omit only the preparation guard, fault-prepare 131 | Only history_worker_keeps_original_declaration failed at unexpected MixedQuality preparation. |
+| Omit only the closing guard, fault-closing 131 | Only history_worker_rechecks_prepared_authority failed on ChangedSign. Successful publication instead of Quality. |
+
+Both fault builds returned Nextest 100 with 22 healthy
+neighbors each. Each focused run selected exactly 23 of
+800 identities. The 777 filtered cases earn no focused credit.
+All 800 names and binary assignments matched C113. The runner
+checked the command, failure names, diagnostic text and JUnit.
+An additional readback initially looked in the JUnit message
+attribute, which contains the thread and assertion site. The
+description is in the element text. Preserved that refusal
+and checked both fields on the same five retained reports with
+audit-result.py. No repeated build. Both setup corrections and
+one of three implementation corrections spent. The first edit
+and readback issues were harness failures.
+
+**Freeze and source readback.** Assessment entry b6241ba8 at
+14:34 UTC under the C129 assessment skills listed above.
+qa/ke/candidate.files b0de0548, candidate.patch 3fa826b6,
+change.patch 98721108 against the reviewed entry. qa/maps.py
+and ke/rebind.py checked the delivery inputs and policy readers.
+The 864-file product b535d212 and 882-file UI source projection
+c386e27c changed only in the four Engine files from C128.
+The 1,015-file clean service projection 53c564b1 also changed
+scripts/portable-analysis.py to 83f8bf79. Require fresh source
+and graph admission before service linking or UI pairing.
+Preserve the pre-start hold and C128-R5.
+
+Only the product selector changed in portable analysis and
+both external contract policies. The Phase/Step and two
+conditioned policies also refresh that helper hash, with
+73/34/25 protected entries. No criterion, current inventory,
+exclusion, scheduling limit, metric history or campaign flag
+changed. The three grouped policies and both compiler readers
+accepted the source binding. No compiler execution credit.
+
+**Combined development result.** At b535d212 the final and ep1
+dispatches took 106.917 and 176.950 seconds. Both GNU KE runs
+discovered and executed 800 distinct cases, 434 under KE,
+62 KE mandatory, 85/86 total mandatory. Zero skipped, zero
+failures. Ordinary and optimized JUnit 757cb8dc/f080bec7.
+The ordinary run also passed 103 doctests. Format, dependency,
+GNU compiler, Clippy, Rustdoc and Windows x64 MSVC target
+checks passed within the selected graph. The eight Python
+reader suites matched 669 distinct methods, no skips or
+failures in 137.038 seconds, inventory afa76e98. See
+qa/combined.log, qa/reading/results, qa/ke and qa/reconciled.log.
+These checks include the semantic reader. Actual substitution
+builds against the publication selection belong to C130.
+
+**Independent result review, 14:50 UTC.** Fresh c129_result,
+read-only at b0de0548. Both comprehension paragraphs follow.
+
+> C129 binds a checked quality declaration to the controlled collector before worker submission. Each row retains the eight original input bit patterns from its own successful calculation. The collector requires all three rows to match both when preparing the proposal and before the closing observation. A changed or missing declaration must leave the destination untouched.
+
+> The joined worker already retains the three original protected receipts and charges. Its quality calculation borrows the declared inputs, but different signed frequency intervals can yield identical distances. This publication route exists only in tests. Ordinary receiving still ends at `MappingUnavailable` after earlier checks, and the separate Core comparison runs outside the Engine guards.
+
+No blocker. Accept C129-P1/P2 at the fixture scope. Reviewer
+reconstructed the ten-path delta, rehashed all inputs, traced
+the producer, borrows, retained bits, gates, assignment and
+refusals and independently reconciled raw runs and nested
+policy hashes. Of 16 new cases, three refuse preparation,
+eleven refuse closing quality, one sees withdrawal first and
+one publishes. Counts follow the cases and sole assignment
+with actual destination inspection. There is no separate
+write counter. Reviewer corrected a log glob, made no changes
+and used under two command seconds.
+
+Coordinator applied 98721108 after custody checks. Reproduced
+the complete file and patch hashes in main before documentation.
+Keep the combined C129 receipts for that exact working tree.
+The signed selection drops the held C127–128 changes and
+requires fresh bindings. No live supplier, cross-process
+authority through Core publication, operator quorum, native
+Windows, package, coverage, generated mutation, fuzz, sanitizer,
+formal or release credit follows. Preserve C113-R1 and all
+§7 holds. Next check the selected files at C130.
+
+### C130 audit follow-up and signed development checkpoint — 16 December 2026
+
+**Scope and exit.** At afec2c54 the owner requested completion
+of this checkpoint including the 16 December audit. P2 and
+W11-W05/W10 retain their CHECK-6/7/11/14/18/19/20/24/25/26/27 and
+MD-P4 owners. Start from the reviewed C126 selection a56b2d64.
+Include C129 only after result review. Preserve C127–128 locally,
+including C128-R5. Their mapped deployment path remains withheld.
+Use the §7 queue and C129 lifecycle, Garde, QA, security and Rust
+contracts plus Windows service, metadata, package, privileges,
+local IPC, pre-commit and checkpoint guidance. All 193 guidance
+hashes match. No authority, runtime schema or dependency change.
+
+- QA-CI-2 keep the strict panic identity and all five directed
+  charges. Resolve each assertion from unique reviewed source
+  text in its original owner. A line insertion may move it.
+  Ambiguous or changed assertions, neighboring sites, obsolete
+  coordinates, wrong observer or values must refuse. Run the
+  original reader cases, new controls, actual substitutions and
+  check the full hosted Rust product job after publication.
+- QA-1 and QA-2 bind guarded entry.obj to the compilation
+  output. Count version compilation and readback records by
+  operation and output across all lanes. Preserve the two
+  legitimate shared commands. Require healthy, altered and
+  restored receipts under both profiles and check historical
+  compatibility through handoff, staging and archive owners.
+- WIN-1 require a waitable child at each pre-start launch.
+  Preserve the caller's signal disposition. Exercise healthy
+  and failed exits and inherited ignored SIGCHLD in isolation.
+  No child, deployment or successful advancement on refusal.
+- ENG-Q1 replace only the first measurement in the
+  mandatory worker control. Require ForeignReceipt before
+  proposal, closing observation or write. Omit that comparison
+  alone in a disposable copy. Also name the read slice type.
+- ENG-Q2 drive distinct advertised terms through the real
+  protected exporter and separate Core replay. Independently
+  check peer and root components and equations, reject exchanged
+  values and retain the previous zero-contribution comparison.
+  Review C113-R1 from its retained JUnit, mutation and controls
+  without changing the original prediction or rerunning it.
+
+The coordinator owns the integration, exact staged projection,
+policy and signing. Independent writers own separate resource
+and child checks in private C126 clones. Fresh plan and result
+reviews, one expensive lane at a time, 3,450 aggregate command
+seconds through 16:08 UTC, two setup and two causal repairs per
+finding. Retain all previous failures. Keep 5 GiB free on the
+work volume, 4 GiB on the distro, 1.5 GiB available RAM and
+at most seven CPUs, 9 GiB, 192 tasks across workers. Check
+source inventories, cases, formatting, compiler, applicable
+profiles, explicit failures, combined documentation, pins and
+staged representation. This is development verification only.
+Retain C129 holds and separate all native and release gates.
+
+**Independent plan review, 14:54 UTC.** c130_plan at 2e4214c9,
+plan 6b679e2c. Both comprehension paragraphs follow.
+
+> C130 would publish a signed development snapshot of the selected C126 and C129 changes after checking five directed Engine failure observations, Windows build evidence and pre-start child completion. It adds a first-receipt substitution and a nonzero advertised-distance replay while retaining the old comparison, investigating the retained C113-R1 result without rerunning it and leaving the C127–128 changes and native holds outside this publication.
+
+> The controlled Engine currently associates three measurements with their original allocations and quality inputs before a separate guarded publication. The isolated exporter records two limit cases whose peer and root distances coincide. The CI reader recognizes fixed assertion coordinates. The Windows verifier joins resource compilation to linking, and separate access and watchdog launchers rely on child completion. None of these fixture paths supplies ordinary clock mapping, production Core admission or installed Windows qualification.
+
+Accept C130-P1. CHECK-19 owns the hosted discovery and
+propagation requirement. Keep that result distinct from the
+local directed builds. Resolve the repeated suspension check
+using drop(active) in its original owner. Check the wait
+precondition before recording an attempt. Distinguish the
+two role outputs, both distance equations and the complete
+group swap directly at replay. Reviewer matched 76 scoped
+hashes, corrected a process limit and threaded status check
+with direct commands and single-threaded status. Charge 22
+seconds. C129 archive d5301f6b matched twice across 299 files,
+manifest 30f8a0bd. Local combined C129 files 71a0434b, patch
+fbad5496 remain the basis for preserving the held changes.
+
+**Integration and custody.** The C130 receipt directory is
+nevrotick-c130.T4CdDA0t under the private NevroTick evidence
+root. Main at afec2c54 had the original index, 16 worktrees
+and the C129 working projection. No recorded writer had a
+claim on the selected files. Built a full private Git checkout
+with the original history, modes and attributes. Applied the
+C126 handoff, reviewed C129 changes and C130 patches there.
+The local C127 and C128 changes, including their manifest and
+related policy values, are outside the signed selection.
+C128-R5 stays open. No service, Sandbox, account or clock
+operation. See [Windows checks](windows11-integration.md#c130-original-entry-object-and-child-exit-evidence--16-december-2026)
+for QA-1, QA-2, WIN-1 and worker custody.
+
+**C113-R1 attribution.** Fresh read-only c130_attribution and
+coordinator original.py read the original d3bba72f archive,
+including the driver 655ba1b0. The reviewer corrected its
+process ceiling, disabled Git preload and separated mixed
+discovery text from the actual record. Charge 22 seconds.
+Retain the original prediction and result. No rerun.
+
+* All 116 original Core inputs match afec2c54. The staged
+  871-file healthy and restored maps match. Only history.rs
+  changed in the altered map, d4a55b1e to bd36d030. After
+  the numerical write and before storing times, the change
+  copied the second cutoff into the third on every three-row
+  commit. This includes another comparison in the same binary.
+* Each fresh build discovered 733 cases (286 and 447),
+  selected the same seven and filtered 726. Executable records
+  e0b6d01e, f3efa0f5 and e0b6d01e. JUnit ea7f55d9,
+  dde3eeca and 9c1a8a1a retain exits 0, 100, 0 and results
+  seven passed, five passed with two failures, seven passed.
+* The original series_history.rs fe40e6ae line 557 in
+  inclusive_and_expired requires restart to stay blocked at
+  the second cutoff plus one nanosecond. The third original
+  cutoff is later. The change left no fresh row at that probe.
+  The earlier two-row rejection retains the right restart rule.
+* conditioned_agreement_uses_raw_anchor also called
+  check_loopback_overlap in conditioned_fit.rs, lines 5659
+  and 5966. Its raw check at 609,164 ns still succeeded. The
+  stored third cutoff should be 561,019 + 284,485 = 845,504 ns.
+  The changed code stored 453,706 + 284,485 = 738,191 ns,
+  exactly 107,313 ns early. This separately observes the same
+  write. The original prediction missed this second consumer.
+
+Both altered outcomes are explained. The original experiment
+remains incomplete against its one-failure prediction. No
+evidence of a corresponding unaltered Core failure, changed
+acceptance rule or generated mutation credit.
+
+**QA-CI-2 and ENG-Q1.** The C124 repair keeps the old
+6167:5 location as a refusal and 6385:5 as the current
+synthetic control. The verifier now resolves each of the five
+reviewed assertions from the actual staged build. It bounds the
+UTF-8 source read at 1 MiB, finds the unique function header
+and exact statement in its rustfmt layout and checks context
+where needed. In particular the suspension check follows
+drop(active). This is a narrow source check. A changed layout
+or ambiguous owner requires review. Keep the exact test,
+diagnostic, source location and failure conditions. Python
+semantic controls passed 14/14, including moved, missing,
+duplicated, stale and neighboring sites. The executed check
+uses the actual staged source even when the substitution
+changes earlier lines. The read slice in the send control
+now explicitly borrows SoftwareClock values.
+
+DuplicateFirst replaces the entire first measurement with a
+copy of the second. It keeps the second and third positions
+and the original receipt history intact. The membership check
+compares the allocation witness. The mandatory 28-case
+history_worker_rechecks_prepared_authority control requires
+ForeignReceipt before a closing read or publication. With
+only the first comparison removed in the disposable build,
+that case alone reached unexpected preparation. The 22 other
+selected tests passed. The unchanged build passed all 23
+and Clippy. See dispatch ke fault-first 135 and green 159,
+ke/fault-first.log and ke/green.log. Focused product
+e1b277f4 differs from the final product only in the later
+Windows receipt reader in scripts/verify.py.
+
+**ENG-Q2.** The delayed acceptance trial retains zero
+advertised contributions. The receive trial uses the signed
+Advertised middle reply through the actual worker and exporter.
+Python reconstructs each nine-word quality block from the
+elapsed interval and selected declaration. The Rust consumer
+independently checks both delay and dispersion pairs, both
+half-delay plus dispersion equations and the original Q16
+additions 0xcafe4321 and 0xa0b09080. Fit weights use peer
+distance. Projection terms come from the root. The middle
+root distance must exceed its peer distance. Direct Core
+challenges flip each of the six fields, exchange just the
+distances, exchange both internally consistent triples or
+remove the declaration. All must refuse without disclosing
+the date. The three observations still have one operator.
+
+replay-preflight.log retains 12 instrumentation refusals
+and 12 data controls with the old C113 targets reproduced
+byte for byte. The first ordinary and optimized runs at
+b4bfc637 passed. The last QA-2 correction changed a bound
+input used by both runners. Keep those runs separately and
+re-admit the affected comparison on the final inputs.
+
+**Combined inputs and gates.** Product 864 at 4bb3be10,
+UI 882 at ed572dae, service 1,015 at 86a56e3c. Freeze
+e1de6a46 covers the 2,739 inputs outside the five narrative
+files. The first inventory comparisons missed the UI version
+tests and then the service README in the expected changes.
+Reconciled both against the real projections before the full
+checks. Reviewed all 73, 34 and 25 protected inputs for
+Phase/Step, conditioned fit and window. Changed the product
+and the two affected verifier pins. The Engine and Time Domain
+policies changed only their external compiler candidate.
+Policy admission alone supplies no execution result. Keep
+C115 historical, the original denominators, thresholds,
+resource ceilings and closed campaigns.
+
+Used the admitted tools and frozen vendor inputs under
+private offline Linux isolation. The final and ep1 Engine KE
+runs passed 800/800 ordinary and 800/800 optimized with the
+same discovered identities, no filtering and no skips.
+ke-account.py joined discovery, execution and JUnit
+0f5729ea and 102be539. All 85 and 86 required identities
+ran, including 62 KE requirements, 13 history worker cases
+and the 23 focused cases. Each profile executed 434 KE-prefixed
+tests. The 103 doctests, boundary, format, dependency, compiler,
+Clippy, Rustdoc and Windows x64 MSVC target checks passed.
+These target checks do not exercise Windows at runtime.
+
+The readers driver ran verify then analysis. read-account.py
+checked the ordered test identities, skips, failures and
+terminal result in all 23 module logs. All 726 verification,
+Windows and host cases and 670 analysis cases passed,
+1,396 distinct identities (1532bccd). See reading/verify.log
+88ab655f and reading/analysis.log d8a6a7ee. Includes both
+dependency profiles, restored UI and Observe receipts,
+handoff, guarded staging, archive, ignored child status and
+ordinary pre-start outcomes.
+
+The admitted semantic/start.sh ran the current
+scripts/verify_engine_semantics.py (6596c1e5) on the same
+product in six fresh builds. semantic-account.py checked
+the common Nextest configuration, changed source roster,
+child exits and exact names against the raw XML. Each run
+selected six tests of 800. No other test was credited.
+
+Build | Nextest exit | Passed | Expected failure | JUnit SHA-256 prefix
+--- | ---: | ---: | --- | ---
+Healthy | 0 | 6 | None | 72dc0f25de
+Earlier timestamp endpoint | 100 | 5 | Ordered send return | b15667f83c
+Retired generation | 100 | 5 | Preparation after retirement | a0e039273c
+First socket identity | 100 | 5 | Retained exchange history | e0fd8efe8d
+Foreign receiving owner | 100 | 5 | Consuming history | 7e17dcd7f7
+Suspended binding | 100 | 5 | Preparation during suspension | 98f368d749
+
+The first fault reached the exact receive count assertion at
+6385:5 with one read instead of zero. semantic/semantic.log
+5135410c retains the six build and six boundary exits. These
+five directed results supply no generated mutation score.
+
+The final launch driver ran spaced trace-r1 215 and
+optimized-r1 350 on 4bb3be10. In each mode Engine ran
+13/800 and Core ran 7/733 selected tests successfully,
+with 787 and 726 filtered respectively. Ordinary XML
+b160cf3f85 and 18c1ae1425, optimized a79ed12af2 and
+a2e82ce298. Separate actual exports in each mode.
+spaced/readback.py checked both 672-byte records, their
+digests, projections and seven separated fresh and stale
+target brackets for each trial. Each mode refused 59 changes
+on the acceptance record and 61 on the receive record under
+each of expected and reweighted, including the distance
+and complete group exchanges. The same mode refused 12
+additional representation changes. Keep raw observations
+private. No numerical or worker result here supplies a
+calibrated input or continuous authority across processes.
+
+The sealed checks archive e072ac34 and manifest 45f5e5c3
+matched on creation and independent reread of all 423 file
+entries including the manifest. Retain the separate semantic
+reports, failed controls, logs, candidate pins, command
+drivers and review records. Never use the local held
+projection to reproduce a result for the selected tree.
+
+**Independent result review, 15:32 UTC.** Fresh c130_result
+at afec2c54. The working and index delta before narrative
+closeout matched 9cf9fbd1. Both comprehension paragraphs
+follow.
+
+> C130 would publish the reviewed Engine and Windows fixture changes with directed CI, receipt, child-status and replay checks. The withheld deployment path and production gates stay outside this checkpoint.
+
+> The controlled worker calculates three receipt-bound measurements and accepts a proposal only when each measurement belongs to its original history and agrees with the collector’s input declaration. Windows records the two resource compiles with equal arguments and separate mounts, and the pre-start controller depends on its own waitable children.
+
+Complete, read-only, charge 30 seconds. No substantive blocker
+for the development selection. Accepted the ENG-Q1 description
+correction. The fixture replaces the entire first measurement,
+leaving the other two positions intact. The reviewer traced
+the production and test callers, checked the 32-path delta,
+all frozen files, the three complete source maps, command and
+test records and raw semantic, Windows and replay evidence.
+Reconstructed all nine quality words per row independently,
+the two exchanged groups and the C113-R1 alteration and
+failure sites. No duplicate test execution. Both independent
+writers and all reviews are complete.
+
+**Pre-commit checkpoint.** Applied §5, the imported queue,
+pre-commit and continuity rules to the selected tree. Charge
+1,674 seconds for the eleven timed gates including earlier
+inputs and first faults, 272 for workers, independent reads
+and reviews, and reserve 500 for setup, coordination, short
+commands and the two dispatch-only controls. Keep the remaining
+1,004 seconds of the original allowance for staged checks,
+publication and retirement through 16:08 UTC. No campaign reset.
+Reconcile five narrative files against the freeze, check local
+links, workspace policy, pinned redacted history and file
+scans, modes, attributes and all index objects in the complete
+private checkout. Require identical staged tree in main and
+preserved local work before signing. Keep the exact tree,
+scan results and publication readback with C130. CHECK-19
+still requires the full Rust product workflow on the pushed
+commit. No hosted success claimed from local checks.
+
+Recheck affected inputs after any source, policy, fixture,
+runner or configuration change. Preserve C128-R5, all §7
+holds and OD-10. C130 leaves production mapping and continuous
+withdrawal through Core publication open. The next integration
+owner needs the original authority across that handoff. No
+coverage or mutation gate, installed behavior, signing trust,
+phase acceptance or release approval follows. Keep the
+90% executable-line and 95% per-critical-file mutation
+requirements and their original qualification owners.

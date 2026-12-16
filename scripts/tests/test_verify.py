@@ -4540,7 +4540,7 @@ class ExecutionAccountingTests(unittest.TestCase):
     def complete_msix_handoff_fixture(self, *, guarded: bool = False, calendar: bool = False,
                                       ke: bool = False) -> Path:
         """Publish the maintained export with checked metadata and controlled PE and PNG bytes."""
-        from test_windows_versioninfo import _MANIFEST, record, version_link_lane, version_resource
+        from test_windows_versioninfo import _MANIFEST, record, version_entry_lane, version_link_lane, version_resource
 
         # The synthetic resource reflects the reviewed prototype metadata and Cargo version.
         ui_strings: dict[str, str] = {
@@ -4599,6 +4599,8 @@ class ExecutionAccountingTests(unittest.TestCase):
         ]
         lanes.insert(0, {"lane": "windows-metadata-expectation", "exit_code": 0, "failure": None,
                          "command": ["python3", "-I", "-B", "scripts/windows_versioninfo_expectation.py", "generation"]})
+        if guarded:
+            lanes.insert(0, version_entry_lane())
         for role, name in (("ui", "nevrotick-ui.exe"), ("observe", "nevrotick-observe.exe")):
             image: Path = release / name
             records[role + "_versioninfo"] = {
@@ -5309,6 +5311,123 @@ class ExecutionAccountingTests(unittest.TestCase):
                     VERIFY.check_version_tool_receipt(report, role)
             del compiler[end:end + 3]
             VERIFY.check_version_tool_receipt(report, role)
+
+    def test_default_handoff_binds_the_entry_compile_and_unique_role_commands(self) -> None:
+        self.check_guarded_version_commands(ke=False)
+
+    def test_ke_handoff_binds_the_entry_compile_and_unique_role_commands(self) -> None:
+        self.check_guarded_version_commands(ke=True)
+
+    def check_guarded_version_commands(self, *, ke: bool) -> None:
+        """Change one recorded fact per new pin, keeping the linked PE, map and object intact."""
+        output: Path = self.complete_msix_handoff_fixture(guarded=True, ke=ke)
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        healthy: tuple[int, str, str] = self.run_msix_handoff(output, digest(original))
+        self.assertEqual((healthy[0], healthy[2]), (0, ""))
+        self.assertFalse(json.loads(healthy[1])["assembly_ready"])
+
+        def refused(report: dict[str, Any], role: str, cause: str) -> None:
+            """Challenge the single-role reader too, without relying on the other role's rejection."""
+            error: str = f"Windows {role} version {cause} evidence differs."
+            raw: bytes = json.dumps(report).encode()
+            receipt.write_bytes(raw)
+            status: int
+            stdout: str
+            stderr: str
+            status, stdout, stderr = self.run_msix_handoff(output, digest(raw))
+            self.assertEqual(status, 1, stderr)
+            self.assertEqual(stdout, "")
+            self.assertIn(f"version {cause} evidence differs", stderr)
+            self.assertNotIn("/fixture", stderr)
+            with self.assertRaises(ValueError) as rejected:
+                VERIFY.check_version_tool_receipt(report, role)
+            self.assertEqual(str(rejected.exception), error)
+
+        for role, other in (("ui", "observe"), ("observe", "ui")):
+            with self.subTest(role=role, change="duplicate under sibling name"):
+                single: dict[str, Any] = json.loads(original)
+                single["lanes"] = [row for row in single["lanes"] if row["lane"] not in (
+                    f"{other}-versioninfo-expectation", f"{other}-versioninfo-compile",
+                    f"{other}-versioninfo-readback", "windows-link" if other == "ui" else "windows-engine-link")]
+                VERIFY.check_version_tool_receipt(single, role)
+                duplicate: _VersionCommandFixture = next(row for row in single["lanes"]
+                                                          if row["lane"] == f"{role}-versioninfo-compile")
+                # The runner label is different, but the compiler still writes the same role's output.
+                single["lanes"].append({**duplicate, "lane": f"{other}-versioninfo-compile",
+                                        "sandbox_command": ["/fixture/other-runner", *duplicate["sandbox_command"][1:]]})
+                with self.assertRaisesRegex(ValueError, "version link evidence differs"):
+                    VERIFY.check_version_tool_receipt(single, role)
+            with self.subTest(role=role, change="sibling dispatch repeats selected readback"):
+                pair: dict[str, Any] = json.loads(original)
+                roles: dict[str, _VersionCommandFixture] = {item["lane"]: item for item in pair["lanes"]}
+                roles[f"{other}-versioninfo-readback"]["sandbox_command"] = roles[
+                    f"{role}-versioninfo-readback"]["sandbox_command"]
+                with self.assertRaisesRegex(ValueError, "version command evidence differs"):
+                    VERIFY.check_version_tool_receipt(pair, role)
+            for step in ("compile", "readback"):
+                label: str = f"{role}-versioninfo-{step}"
+                for change in ("missing", "renamed duplicate", "renamed dispatch", "crossed dispatch"):
+                    with self.subTest(label=label, change=change):
+                        report: dict[str, Any] = json.loads(original)
+                        rows: list[_VersionCommandFixture] = report["lanes"]
+                        row: _VersionCommandFixture = next(item for item in rows if item["lane"] == label)
+                        if change == "missing":
+                            rows.remove(row)
+                        elif change == "renamed duplicate":
+                            rows.append({**row, "lane": "other-build-step"})
+                        elif change == "renamed dispatch":
+                            rows.append({**row, "lane": "other-build-step", "command": ["other-tool"]})
+                        else:
+                            row["sandbox_command"] = next(item["sandbox_command"] for item in rows
+                                                          if item["lane"] == f"{other}-versioninfo-{step}")
+                        refused(report, role, "link" if change == "crossed dispatch" and step == "compile"
+                                else "command")
+
+        for change in ("missing", "renamed duplicate", "late", "bool", "failed", "wrong output", "dispatch",
+                       "overlaid", "other build", "other object", "writable", "compiler moved", "traversal"):
+            with self.subTest(entry=change):
+                report = json.loads(original)
+                rows = report["lanes"]
+                entry: _VersionCommandFixture = next(row for row in rows if row["lane"] == "ui-baseline-entry-compile")
+                compile_args: list[str] = entry["sandbox_command"]
+                link_args: list[str] = next(row["sandbox_command"] for row in rows if row["lane"] == "windows-link")
+                source: int = link_args.index("/fixture/compiled-ui-entry/entry.obj")
+                target: int = compile_args.index("/baseline-build")
+                cause: str = "command"
+                if change == "missing":
+                    rows.remove(entry)
+                elif change == "renamed duplicate":
+                    rows.append({**entry, "lane": "additional-entry-step"})
+                elif change == "late":
+                    rows.remove(entry)
+                    rows.append(entry)
+                elif change == "bool":
+                    entry["exit_code"] = False
+                elif change == "failed":
+                    entry["failure"] = "timeout"
+                elif change == "wrong output":
+                    entry["command"][-1] = compile_args[-1] = "/baseline-build/other.obj"
+                elif change == "dispatch":
+                    compile_args[-1] = "/baseline-build/other.obj"
+                else:
+                    cause = "link"
+                    if change == "overlaid":
+                        compile_args[1:1] = ["--bind", "/fixture/other.obj", "/baseline-build/entry.obj"]
+                    elif change == "other build":
+                        link_args[source] = "/fixture/other/compiled-ui-entry/entry.obj"
+                    elif change == "other object":
+                        link_args[source] = "/fixture/compiled-ui-entry/entry-controls"
+                    elif change == "writable":
+                        link_args[source - 1] = "--bind"
+                    elif change == "compiler moved":
+                        compile_args[target - 1] = "/fixture/other/compiled-ui-entry"
+                    else:
+                        compile_args[target - 1] = "/fixture/../compiled-ui-entry"
+                        link_args[source] = compile_args[target - 1] + "/entry.obj"
+                refused(report, "ui", cause)
+        receipt.write_bytes(original)
+        self.assertEqual(self.run_msix_handoff(output, digest(original)), healthy)
 
     def test_msix_handoff_requires_the_compiled_resource_at_the_release_link(self) -> None:
         """Repin one contradiction at a time with the original PE and readback intact."""

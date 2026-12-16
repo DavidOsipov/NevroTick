@@ -20,7 +20,7 @@ from time import monotonic, sleep
 from typing import BinaryIO, Literal, TextIO
 import unittest
 from unittest.mock import MagicMock, patch
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from xml.etree import ElementTree as ET
 
 import prepare_payload as stage
@@ -1061,6 +1061,8 @@ class ControllerTests(unittest.TestCase):
             "args": ["--version"], "exit_code": exit_code,
             "stdout_sha256": sha256(stdout).hexdigest(), "stderr_sha256": sha256(stderr).hexdigest(),
         }
+        if fail_close:
+            expected["cleanup_failures"] = ["selector-close"]
         if fail_capture:
             expected["capture_failure"] = "control-capture-unconfirmed"
             self.assertTrue((self.receipt / "00.stdout.raw").is_dir())
@@ -1119,6 +1121,70 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(report["failure"], "control-output-limit")
         self.assertEqual(report["control_cleanup_failure"], "control-cleanup-unconfirmed")
         self.assertFalse(report["stop_confirmed"])
+
+    def assert_cleanup_ordinal(self, failure: Literal["start", "stop"] | None) -> None:
+        """Move a lost selector acknowledgement between otherwise identical failed calls."""
+        native: Callable[[Path, tuple[str, ...], float], tuple[int, bytes, bytes]] = host.native
+        close: Callable[[selectors.BaseSelector], None] = selectors.DefaultSelector.close
+        released: list[str] = []
+        child: str = "import os; os.write(1,b'out'); os.write(2,b'err'); raise SystemExit(17)"
+
+        class FailedPair(LifecycleCli):
+            def __call__(self, cli: Path, args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                """Keep the inventory transitions but collect both local children with native."""
+                result: tuple[int, bytes, bytes] = super().__call__(cli, args, timeout)
+                if args[0] not in ("start", "stop"):
+                    return result
+
+                def release(selector: selectors.BaseSelector) -> None:
+                    """Release exactly once before reporting the selected failure."""
+                    close(selector)
+                    released.append(args[0])
+                    if args[0] == failure:
+                        raise OSError("private-selector-detail")
+
+                with patch.object(selectors.DefaultSelector, "close", release):
+                    return native(Path(sys.executable), ("-I", "-B", "-c", child), timeout)
+
+        fake: FailedPair = FailedPair(self.output)
+        report: host.HostReport = self.run_main(fake, 1)
+        directory: Path = self.root / "fresh-receipt"
+        self.assertEqual(released, ["start", "stop"])
+        self.assertEqual([row["args"][0] for row in report["calls"]], ["--version", "list", "start", "stop", "list"])
+        self.assertEqual(fake.calls[-2:], [("stop", "--id", RUN_ID, "--raw"), ("list", "--raw")])
+        self.assertEqual(report["status"], "incomplete")
+        self.assertEqual(report["failure"], "control-exit")
+        self.assertEqual(report["stop_failure"], "control-exit")
+        self.assertFalse(report["stop_confirmed"])
+        self.assertTrue(report["final_inventory_empty"])
+        self.assertFalse((directory / "guest-output").exists())
+        self.assertNotIn("private-selector-detail", json.dumps(report))
+        if failure is None:
+            self.assertNotIn("control_cleanup_failure", report)
+        else:
+            self.assertEqual(report["control_cleanup_failure"], "control-cleanup-unconfirmed")
+        index: int
+        row: host.CallRecord
+        for index, row in enumerate(report["calls"]):
+            if index in (2, 3):
+                self.assertEqual(row["exit_code"], 17)
+                self.assertEqual(row["stdout_sha256"], sha256(b"out").hexdigest())
+                self.assertEqual(row["stderr_sha256"], sha256(b"err").hexdigest())
+                self.assertEqual((directory / f"{index:02d}.stdout.raw").read_bytes(), b"out")
+                self.assertEqual((directory / f"{index:02d}.stderr.raw").read_bytes(), b"err")
+            if row["args"][0] == failure:
+                self.assertEqual(row.get("cleanup_failures"), ["selector-close"])
+            else:
+                self.assertNotIn("cleanup_failures", row)
+
+    def test_cleanup_ordinal_start(self) -> None:
+        self.assert_cleanup_ordinal("start")
+
+    def test_cleanup_ordinal_stop(self) -> None:
+        self.assert_cleanup_ordinal("stop")
+
+    def test_cleanup_ordinal_clean(self) -> None:
+        self.assert_cleanup_ordinal(None)
 
     def assert_retirement_cleanup_failure(self, operation: Literal["stop", "list"]) -> None:
         """Check the private host record after a control and its cleanup both fail."""
@@ -1477,9 +1543,79 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual((self.receipt / "00.stdout.raw").read_bytes(), b"partial")
             self.assertEqual(row["stderr_sha256"], sha256(b"").hexdigest())
             self.assertFalse(self.export.exists())
+            self.assertEqual(row.get("cleanup_failures"), ["child-wait"])
         finally:
             for child in children:
                 self.assertEqual(original_wait(child, timeout=2), -signal.SIGKILL)
+
+    def test_interrupted_cleanup_records_only_failed_operations_in_order(self) -> None:
+        """Lose acknowledgements after the real operations, with a separate primary error."""
+        send: Callable[[int, int], None] = os.killpg
+        wait: Callable[..., int] = subprocess.Popen.wait
+        order: tuple[str, ...] = ("group-signal", "child-wait", "selector-close", "stdout-close", "stderr-close")
+        stack: ExitStack
+        failed: tuple[str, ...]
+        for failed in ((), ("group-signal",), ("stdout-close",), ("stderr-close",), order):
+            with self.subTest(failed=failed), ExitStack() as stack:
+                self.receipt = self.root / ("case-" + "-".join(failed))
+                self.receipt.mkdir()
+                selected: selectors.BaseSelector = selectors.DefaultSelector()
+                completed: list[str] = []
+
+                def acknowledge(name: str) -> None:
+                    """Record actual completion before injecting a redacted failure."""
+                    completed.append(name)
+                    if name in failed:
+                        raise OSError("private-cleanup-" + name)
+
+                def signal_group(pid: int, sig: int) -> None:
+                    send(pid, sig)
+                    acknowledge("group-signal")
+
+                def wait_for_child(process: subprocess.Popen[bytes], timeout: float) -> int:
+                    """Intercept the original pipes after reaping and before closing them."""
+                    code: int = wait(process, timeout=timeout)
+                    self.assertIsNotNone(process.stdout)
+                    self.assertIsNotNone(process.stderr)
+                    stack.enter_context(patch.object(process.stdout, "close", partial(
+                        release, process.stdout.close, "stdout-close",
+                    )))
+                    stack.enter_context(patch.object(process.stderr, "close", partial(
+                        release, process.stderr.close, "stderr-close",
+                    )))
+                    acknowledge("child-wait")
+                    return code
+
+                def release(close: Callable[[], None], name: str) -> None:
+                    close()
+                    acknowledge(name)
+
+                def invoke(_cli: Path, _args: tuple[str, ...], timeout: float) -> tuple[int, bytes, bytes]:
+                    """Use the real group signal and wait while keeping the child bounded."""
+                    script: str = "import time; time.sleep(6)"
+                    with (patch.object(host.selectors, "DefaultSelector", return_value=selected),
+                          patch.object(selected, "select", side_effect=OSError("private-interruption")),
+                          patch.object(selected, "close", partial(release, selected.close, "selector-close")),
+                          patch.object(os, "killpg", signal_group),
+                          patch.object(subprocess.Popen, "wait", wait_for_child)):
+                        return host.native(Path(sys.executable), ("-I", "-B", "-c", script), timeout)
+
+                report: host.HostReport = self.run_fake(invoke)
+                self.assertEqual(completed, list(order))
+                self.assertEqual(report["failure"], "control-collection-failed")
+                self.assertEqual(report["status"], "incomplete")
+                self.assertNotIn("private-", json.dumps(report))
+                self.assertEqual(len(report["calls"]), 1)
+                row: host.CallRecord = report["calls"][0]
+                self.assertEqual(row["exit_code"], None if "child-wait" in failed else -signal.SIGKILL)
+                self.assertIs(row["stdout_eof"], False)
+                self.assertIs(row["stderr_eof"], False)
+                if failed:
+                    self.assertEqual(report["control_cleanup_failure"], "control-cleanup-unconfirmed")
+                    self.assertEqual(row.get("cleanup_failures"), list(failed))
+                else:
+                    self.assertNotIn("control_cleanup_failure", report)
+                    self.assertNotIn("cleanup_failures", row)
 
     def test_interrupted_wait_requires_default_child_disposition_before_spawn(self) -> None:
         """Ignore cannot provide a trustworthy exit. Restore before the real neighboring wait."""

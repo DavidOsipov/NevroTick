@@ -3372,7 +3372,16 @@ must bind its role's output directory once, without a second
 mount over the file. The link must select that directory's
 `version.res` read-only. Match the UI digest selector or Observe
 digest-specific link argument and the selected dependency profile.
-For guarded UI, check the entry object selection as well.
+Check command identity across every lane. Resource compilation shares
+arguments across roles. Distinguish the `compiled-ui` and
+`compiled-observe` source directories for the two outputs. Reject
+relabeled copies, including a sibling compiler reusing the same
+role's directory. Require the matching readback exactly once.
+For guarded UI, require the original baseline entry compile before
+the resource steps. Match its exact arguments, writable
+`compiled-ui-entry` directory mapped to `/baseline-build` and
+fixed `entry.obj` output to the link's read-only object source.
+Keep these recorded paths inert on the inspection host.
 
 For historical C49 readback alone, recognize `--message-format=json`
 and `--quiet` together before the Cargo separator on both guarded
@@ -3876,6 +3885,38 @@ original declaration with itself in place of the current one.
 Require the middle substitution and narrowed date respectively
 to fail the authority case with the other 22 cases healthy.
 
+In [C129](tasks/engine-transport-pilot.md#c129-original-quality-inputs-at-guarded-publication--16-december-2026),
+keep the collector's quality assumptions independent of each
+calculation. Use the checked original inputs for the local
+quantum, transmit and receive allowances, signed frequency
+endpoints and all three limits. The historical quantum and
+current weighting precision have separate checks.
+
+In `history_worker_keeps_original_declaration`, shift the middle
+interval from `[-1/64, 1/64]` to `[0, 1/32]`. Repeat with all
+three calculations shifted, leaving the collector unchanged.
+Each leg must still produce its expected distances and a
+frequency half-width of `1/64`. Also remove the original
+collector declaration alone. Require `Quality` at preparation,
+no proposal, no closing sample and no write in all three cases.
+
+In `history_worker_rechecks_prepared_authority`, reconstruct
+identical inputs and require one sample and publication.
+Repeat with a negative zero lower bound. Change just that sign
+to positive, change each original input separately by one
+binary64 step, translate the whole interval or remove the
+declaration. Require `Quality` before the closing sample and
+no write. Withdraw the mapping together with a translation
+and require `MappingWithdrawn` first. Inspect the original
+receipts, policy, retirement and charges on refusal.
+
+On two disposable copies omit only the preparation or the
+publication quality check. Among the same 23 focused KE cases,
+require the first test alone to detect an unexpected proposal
+and the second alone to detect acceptance of the sign change,
+respectively. Neither the distances nor the 672-byte export
+establish the original inputs after Engine releases its guards.
+
 For the [C91 observations](tasks/engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 and [C94 precision retry](tasks/engine-transport-pilot.md#c94-precision-and-reweighting-at-a-prepared-retry--15-december-2026),
 continue the [C88 comparison](tasks/engine-transport-pilot.md#c88-same-association-measurements-at-conditioned-history--15-december-2026)
@@ -3901,13 +3942,29 @@ for that profile. Keep the earlier observations and their original
    dispatch. In Healthy and AgeLimit it keeps the middle write
    ready and schedules read readiness four milliseconds after
    script setup. Preserve any earlier unpaced result separately.
+   For [C130](tasks/engine-transport-pilot.md#c130-audit-follow-up-and-signed-development-checkpoint--16-december-2026)
+   use `instrument_advertised_middle` on a fresh worker instead.
+   Keep the delayed AgeLimit trial intact. Select Advertised for
+   ReceiveLimit only, with the original signed middle quality reply.
+   Bind that selection before reading the records. For this trial
+   only, pass `advertised=True` on the receive side to each Python
+   reader and apply `advertised_replay` once to the disposable
+   `series_history.rs`. Record both original and effective hashes.
 2. Require every selected case to pass before reading
    `/work/series.observations` (AgeLimit with Equal) and
-   `/work/receive.observations` (Healthy with ReceiveLimit). Each
-   file is written once after publication and cleanup. Require
+   `/work/receive.observations` (Healthy or the declared
+   Advertised trial with ReceiveLimit). Each file is written once after publication and cleanup. Require
    two distinct regular 672-byte files with one link each. Pin
    each SHA-256. The three original 208-byte rows carry the
-   published phase, peer distance and root distance. In
+   published phase, peer distance and root distance. Check delay,
+   dispersion and distance at byte offsets 160/168/176 and
+   184/192/200 separately. For the advertised middle row, add
+   unsigned Q16 `0xcafe4321` and `0xa0b09080` to peer delay and
+   dispersion respectively before computing half the total delay
+   plus total dispersion. Require distinct distances, peer weighting
+   and root projection inputs. Reject a distance swap and a complete
+   triple swap both with new record pins and in the Core reader.
+   Keep diagnostics free of raw observations. In
    [C109](tasks/engine-transport-pilot.md#c109-guarded-measurement-consumption--16-december-2026)
    the published measurement also supplies the serial, leading
    send, leading receive, midpoint and trailing receive. Read those
@@ -3928,7 +3985,8 @@ for that profile. Keep the earlier observations and their original
    It checks the original limits, then computes seven rational
    brackets at publication for each of two precisions. Pin each
    224-byte result as `series.targets` or `receive.targets`.
-   Pass the same three arguments to `reweighted`. Pin the additional
+   Use the same arguments, including the selected advertised terms,
+   for `reweighted`. Pin the additional
    112-byte result as `series.reweighted` or `receive.reweighted`.
    The fixed 2^-24 second test precision must change a retained
    weight and the incoming weight. An input without that contrast
@@ -3993,8 +4051,9 @@ for that profile. Keep the earlier observations and their original
    cutoff to the second at commit. Require the premature restart
    assertion in `inclusive_and_expired` alone and six passing
    neighbors. Keep this check incomplete. C113 also triggered
-   the separate raw anchor assertion. An isolated control must
-   leave that neighbor's original inputs intact.
+   the separate raw anchor assertion. [C130](tasks/engine-transport-pilot.md#c130-audit-follow-up-and-signed-development-checkpoint--16-december-2026)
+   traced both failures to a write shared by every three-row commit.
+   An isolated control must leave that neighbor's original inputs intact.
    For the C94 directed trial give only `derive_divisors` the old
    1/2048 second precision on the new trial in a disposable copy.
    Leave declared and stored precision intact. Require a missed
@@ -4108,7 +4167,20 @@ replace each identity in both reports while preserving the count.
 Engine KE requires actual observers of timing,
 generation, socket identity, receiver ownership and suspend state.
 The [site and attribution checks](scripts/tests/test_engine_semantic_controls.py)
-run in portable CI. Run the [isolated substitutions](scripts/verify_engine_semantics.py)
+run in portable CI. Include them before committing changes anywhere
+in a source file that contains a pinned assertion. Resolve each panic
+location in the actual staged build from the exact assertion, owning
+function and any distinguishing preceding line. Require a unique
+match within the reviewed rustfmt layout and a file of at most
+1 MiB. The suspend control checks the assertion after `drop(active)`.
+An unrelated insertion moves the diagnostic. A stale coordinate or
+a second matching statement with the same context must refuse.
+
+```sh
+python3 -X dev -Werror -B -m unittest -v scripts.tests.test_engine_semantic_controls
+```
+
+Run the [isolated substitutions](scripts/verify_engine_semantics.py)
 when changing these sites or observers, using the admitted toolchain,
 Nextest and vendor paths and a fresh absolute output outside the checkout
 on the private Linux filesystem.
@@ -4132,7 +4204,7 @@ One unchanged build
 must pass all six selected cases. Each subsequent build changes one site
 in a fresh copy. Its designated assertion must fail at the reviewed Rust
 location with the expected diagnosis and all five neighbors must pass.
-Review moved assertions against the new source before updating pins.
+Review any change to the owner, selected context or statement before updating the matcher.
 For the send-return substitution check both raw instants, their 3 ns
 separation and the unexpected first read at the original assertion.
 The runner allows 120 seconds per build and 480 seconds total, with a

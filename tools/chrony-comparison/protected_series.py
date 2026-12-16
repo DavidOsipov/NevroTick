@@ -87,6 +87,38 @@ def instrument_delayed_middle(worker: str) -> str:
     return prefix + marker + body.replace(site, site + delay)
 
 
+def instrument_advertised_middle(worker: str) -> str:
+    """Choose the signed middle quality reply only for the delayed ReceiveLimit trial.
+
+    Retain the original acceptance-limited series. Refuse changed selection
+    sites so the preparation, readiness delay and exporter cannot diverge.
+    """
+    observed: str = instrument_delayed_middle(worker)
+    edits: tuple[tuple[str, str], ...] = (
+        ("let case: Case = if action == Closing::AcceptanceLate {",
+         """let case: Case = if action == Closing::ReceiveLimit {
+                Case::Advertised
+            } else if action == Closing::AcceptanceLate {"""),
+        ("if matches!(self.case, Case::Healthy | Case::AgeLimit) {",
+         "if matches!(self.case, Case::Healthy | Case::AgeLimit | Case::Advertised) {"),
+        ("|| (case, action) == (Case::Healthy, Closing::ReceiveLimit)",
+         "|| (case, action) == (Case::Advertised, Closing::ReceiveLimit)"),
+    )
+    old: str
+    new: str
+    for old, new in edits:
+        require(observed.count(old) == 1, "advertised selection")
+        observed = observed.replace(old, new)
+    return observed
+
+
+def advertised_replay(replay: str) -> str:
+    """Bind the disposable Core reader to this trial independently of the exported fields."""
+    marker: str = "const ADVERTISED_RECEIVE: bool = false;"
+    require(replay.count(marker) == 1, "advertised replay")
+    return replay.replace(marker, "const ADVERTISED_RECEIVE: bool = true;")
+
+
 @dataclass(frozen=True, slots=True, repr=False)
 class Point:
     """One privately checked row in half nanoseconds and exact phase units."""
@@ -96,23 +128,27 @@ class Point:
     peer: float
 
 
-def quality(wall_ns: int) -> bytes:
-    """Round each original rational once. This series has zero advertised terms."""
+def quality(wall_ns: int, *, advertised: bool = False) -> bytes:
+    """Reconstruct each rounded component from the wall span and literal reply claims."""
+    require(type(advertised) is bool, "case")
     elapsed: Fraction = Fraction(wall_ns, 10**9)
     server: Fraction = Fraction(0x1111111111111111, 1 << 32)
     local: float = float(elapsed)
     raw: float = float(elapsed - server)
-    precision: float = 1025 / 1024
+    precision: float = 513 / 524288 if advertised else 1025 / 1024
     delay: float = max(abs(raw), precision)
-    dispersion: float = precision + abs(local) / 64
+    dispersion: float = max(precision, 1 / 256) + abs(local) / 64
     distance: float = delay / 2 + dispersion
+    root_delay: float = delay + (0xCAFE4321 / 65536 if advertised else 0)
+    root_dispersion: float = dispersion + (0xA0B09080 / 65536 if advertised else 0)
     return struct.pack("<9d", local, raw, precision, delay, dispersion, distance,
-                       delay, dispersion, distance)
+                       root_delay, root_dispersion, root_delay / 2 + root_dispersion)
 
 
-def observations(data: bytes, *, acceptance: bool) -> tuple[list[Point], int]:
+def observations(data: bytes, *, acceptance: bool, advertised: bool = False) -> tuple[list[Point], int]:
     """Check the complete series and redundant clock relations before fitting."""
     require(type(data) is bytes and len(data) == 672, "extent")
+    require(type(acceptance) is bool and type(advertised) is bool and not (advertised and acceptance), "case")
     published: int
     deadline: int
     mapping_end: int
@@ -172,7 +208,7 @@ def observations(data: bytes, *, acceptance: bool) -> tuple[list[Point], int]:
         total, remainder = divmod(sum(stamps) * 10**9 - phase, 1 << 32)
         require(remainder == 0 and (total - wall) % 2 == 0
                 and abs(wall) <= total < (2 << 32) * 10**9 - abs(wall), "phase")
-        require(record[136:] == quality(wall), "quality")
+        require(record[136:] == quality(wall, advertised=advertised and ordinal == 2), "quality")
         rows.append(Point(mid, phase, struct.unpack_from("<d", record, 176)[0]))
     require(previous <= readings[0] and readings[0] + 3 == readings[1]
             and readings[2] == terminal, "processing")
@@ -244,27 +280,26 @@ def targets(rows: list[Point], closing: int, precision: float) -> bytes:
     ))
 
 
-def _pinned(data: bytes, digest: str, *, acceptance: bool) -> tuple[list[Point], int]:
+def _pinned(data: bytes, digest: str, *, acceptance: bool, advertised: bool = False) -> tuple[list[Point], int]:
     """Refuse a changed record or a crossed case before computing any target."""
     require(type(data) is bytes and len(data) == 672, "extent")
     require(type(digest) is str and sha256(data).hexdigest() == digest, "digest")
-    require(type(acceptance) is bool, "case")
-    return observations(data, acceptance=acceptance)
+    return observations(data, acceptance=acceptance, advertised=advertised)
 
 
 CURRENT: float = 1 / 2048
 
 
-def expected(data: bytes, digest: str, *, acceptance: bool) -> bytes:
+def expected(data: bytes, digest: str, *, acceptance: bool, advertised: bool = False) -> bytes:
     """Produce the two original 112-byte tables only for the pinned observation."""
     rows: list[Point]
     closing: int
-    rows, closing = _pinned(data, digest, acceptance=acceptance)
+    rows, closing = _pinned(data, digest, acceptance=acceptance, advertised=advertised)
     adjacent: float = math.nextafter(CURRENT, math.inf)
     return targets(rows, closing, CURRENT) + targets(rows, closing, adjacent)
 
 
-def reweighted(data: bytes, digest: str, *, acceptance: bool) -> bytes:
+def reweighted(data: bytes, digest: str, *, acceptance: bool, advertised: bool = False) -> bytes:
     """Produce seven new brackets only if retained and incoming weights change.
 
     This fixed test precision has no calibration or runtime significance.
@@ -272,7 +307,7 @@ def reweighted(data: bytes, digest: str, *, acceptance: bool) -> bytes:
     """
     rows: list[Point]
     closing: int
-    rows, closing = _pinned(data, digest, acceptance=acceptance)
+    rows, closing = _pinned(data, digest, acceptance=acceptance, advertised=advertised)
     trial: float = 2.0**-24
     old: list[Fraction] = divisors(rows, CURRENT)
     fresh: list[Fraction] = divisors(rows, trial)
@@ -280,14 +315,14 @@ def reweighted(data: bytes, digest: str, *, acceptance: bool) -> bytes:
     return targets(rows, closing, trial)
 
 
-def check_delayed_middle(data: bytes, digest: str, *, acceptance: bool) -> None:
+def check_delayed_middle(data: bytes, digest: str, *, acceptance: bool, advertised: bool = False) -> None:
     """Require observed separation in the delayed trial, regardless of timer intent.
 
     Check the monotonic spans and the independently validated peer distances.
     The ordinary reweighting and numerical checks still apply separately.
     """
     rows: list[Point]
-    rows, _ = _pinned(data, digest, acceptance=acceptance)
+    rows, _ = _pinned(data, digest, acceptance=acceptance, advertised=advertised)
     spans: list[int] = []
     index: int
     for index in range(3):
