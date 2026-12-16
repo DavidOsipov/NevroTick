@@ -22,6 +22,13 @@ to distinguish client-side loss from server-side closure. Identify the original
 connection and what orders withdrawal against the final consumer. A responsive
 replacement with the same revision number cannot validate earlier work.
 
+For [peer and request identity](../../../../docs/supporting-reviews/windows-service-security-and-ipc.md#peer-and-request-identity),
+trace one original read to its current authorized effect. Use the
+[disconnect cases](../../../../docs/supporting-reviews/windows-service-security-and-ipc.md#three-different-disconnects)
+to distinguish lost observation authority from an uncertain applied result.
+If the server proof remains infeasible, document the exact missing evidence
+before comparing the [conditional local RPC path](../../../../docs/supporting-reviews/windows-service-security-and-ipc.md#when-to-evaluate-local-rpc).
+
 Apply [protected management admission](../../../../docs/windows-time-architecture.md#421-service-management-admission-and-administrative-recovery).
 Keep separate from actor/verb authorization. Bind genuine OS package/component
 evidence to actual peer and approved installed release; request identity

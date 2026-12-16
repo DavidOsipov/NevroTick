@@ -1794,6 +1794,13 @@ task principal, supported initial/reentry invocation, package activation and
 finite retirement remain to be established. The tested elevated-login denial
 in §7.5 remains evidence for that actor; approval of a direction is no access pass.
 
+Compare the [separate installer owners](../supporting-reviews/windows-service-security-and-ipc.md#what-installer-projects-actually-demonstrate)
+and [independent activation cases](../supporting-reviews/windows-service-security-and-ipc.md#recovery-with-no-interactive-user).
+For A → B, compare package readiness with the actual executable and journal
+version the invoker can use after deregistration. Preserve any task registration
+warning about triggers or logon. Observe the first compatible activation and
+dummy settlement independently. These comparisons qualify no provisioner.
+
 The helper owns W32Time service operations, while the Broker remains the narrow
 clock writer. Before initial normal startup of the product services, preserve
 the prior state and current ownership, establish pre-start isolation and usable

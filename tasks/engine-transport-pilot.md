@@ -32571,6 +32571,13 @@ is selected here. Qualified mapping and the other production prerequisites
 in [development §7](../docs/plans/development-plan.md#current-v1-continuation)
 remain open.
 
+For [the three disconnect cases](../docs/supporting-reviews/windows-service-security-and-ipc.md#three-different-disconnects),
+record which endpoint went away and which consumer can still commit.
+Observe both row count and freshness at Core. The separate Broker outcome
+case belongs to the durable reservation owner. An unknown result keeps
+its charge and requires reconciliation under the same operation identity.
+An interrupted UI subscription alone cannot revoke independent Engine work.
+
 ###### Consume-once admission handoff for original joined protected receipts — 27 November 2026
 
 **Current source child. Implementation and configured development checks passed.

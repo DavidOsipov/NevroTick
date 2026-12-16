@@ -18,6 +18,11 @@ actually observes. Distinguish a simulated completion, an acknowledged close
 and independent observation by the final consumer. Check platform gates and
 ignored tests before crediting coverage.
 
+Select the affected [disconnect and outcome case](../../../../docs/supporting-reviews/windows-service-security-and-ipc.md#three-different-disconnects).
+Distinguish handler drain, native completion, durable result, delivery and
+Core publication. Record which observer saw each claimed outcome.
+A skipped or unenrolled installed case leaves that result open.
+
 After root-cause confirmation, use [the bounded variant-search method](../references/defect-variants.md) for potentially relevant related occurrences. Calibrate on known defect; inspect each candidate; record unsearched areas. Pattern matches are not findings.
 
 Apply [execution efficiency](../CONTRACT.md#execution-efficiency) to justify reused

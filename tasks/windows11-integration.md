@@ -1050,6 +1050,15 @@ failure and any separate cleanup failure. Supported provisioning, independent
 loss observation and native qualification remain open. The default laboratory
 reservation stays unarmed.
 
+**Installed identity and request lifetime — 16 December 2026.** At the
+existing W11-W05 entry, use [the peer checks](../docs/supporting-reviews/windows-service-security-and-ipc.md#peer-and-request-identity)
+with the intended user and service tokens. Bind one completed read before
+the next one, observe zero protected dispatch on failed admission and
+repeat with a fresh admitted connection. Compare [handler and native retirement](../docs/supporting-reviews/windows-service-security-and-ipc.md#shutdown-and-bounded-work)
+with Stop while a public read is pending. Track the original buffers and
+permits to terminal completion and the outcome to its owner. Keep OPEN-4
+separate. No new native run or authority follows from this source review.
+
 **Privilege evidence — 13 December 2026.** The [configured privilege list comparison](#configured-service-privilege-observations-before-activation--13-december-2026)
 passed its ordinary source checks. Keep November scores with their original
 candidate. [Service analysis schema 7](../policy/service-analysis.json)
@@ -30049,6 +30058,14 @@ SERVICE_CHANGE_CONFIG denial and zero-dispatch ownership-feasibility receipt at
 their actual scope. No inferred positive access or supported activation follows
 from either. An unavailable necessary owner/path ends this profile with its
 specific blocker; do not cycle through broader identities or weaken protection.
+
+For this profile use [the installed token comparison](../docs/supporting-reviews/windows-service-security-and-ipc.md#installed-identity-and-service-privileges)
+and [the recovery cases](../docs/supporting-reviews/windows-service-security-and-ipc.md#recovery-with-no-interactive-user).
+Pair a compatible successor with one that satisfies package readiness but
+cannot consume A's obligation. Record task registration, actual no-UI launch,
+observed actor and settlement separately. A registered task or retained
+file alone leaves independent recovery open. Preserve the existing inert
+stage before any separately admitted W32Time handover.
 
 Use the [Sandbox skill](../.agents/skills/environment/manage-windows-sandbox/SKILL.md)
 and the current [owned-Sandbox scope](#419-owner-ready-sandbox-scope--3-november-2026).

@@ -9,6 +9,10 @@ suggest cases for the existing owners. [Development §7](../plans/development-pl
 still controls execution order and holds. [Architecture §5](../windows-time-architecture.md#5-secure-local-ipc)
 owns the transport and message contract.
 
+For installed privileges, independent recovery, GUI authorization and uncertain
+outcomes, continue with the [Windows service security and IPC guide](windows-service-security-and-ipc.md).
+It compares Windows APIs with additional Rust, C++ and C# implementations.
+
 | Question | Read | Local owner |
 | --- | --- | --- |
 | Can the Engine observe loss of its original pipe before a history write? | [OpenVMM](#openvmm-and-original-pipe-loss) and [Mio](#mio-and-operation-identity) | [W11-W05](../../tasks/windows11-integration.md#w11-w05-observe-effective-scm-maintenance-and-process-policy) and [S2.1/S2.2](../../tasks/engine-transport-pilot.md#original-channel-loss-at-core-publication) |

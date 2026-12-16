@@ -615,6 +615,12 @@ Source presence, publication/archive parity, target build and native behavior
 remain separate evidence. Reuse qualified mappings when unchanged; do not
 restart a repository-wide library survey for each slice.
 
+For Windows services, use the [implementation comparisons](../supporting-reviews/windows-service-security-and-ipc.md)
+to select a matching operation and healthy/refused pair. Record the upstream
+symbol and licence, the local difference and the final observer. For a lost
+reply, distinguish original Core publication from the Broker's durable outcome.
+These are inputs to the existing W11, S2 and D2 tasks. Execution order is unchanged.
+
 | Existing consumer / owner | Next bounded action and trigger | Observable exit / disposition |
 | --- | --- | --- |
 | S0.2/S0.3, P2–P4; W11 platform/IPC/network/clock owners | At the next dependent adapter, consume [W11 task §4.29](../../tasks/windows11-integration.md#429-windows-component-reuse-routing--5-november-2026). Map generated APIs and compatible wrappers before considering handwritten bindings. | Exact API/type/error/lifetime coverage and remaining product owner are explicit; CHECK-26/27 admission and the relevant native CHECK remain open until exercised. Microsoft plural services stays held; Mullvad stays a candidate. |

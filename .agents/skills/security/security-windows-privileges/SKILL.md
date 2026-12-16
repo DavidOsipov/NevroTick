@@ -13,6 +13,11 @@ and [per-service recovery matrix](../../implementation/implement-rust/references
 Keep installer/helper configuration authority separate from runtime status
 reporting; verify effective rights and recovery behavior under actual accounts.
 
+For [installed role checks](../../../../docs/supporting-reviews/windows-service-security-and-ipc.md#installed-identity-and-service-privileges),
+observe configured privileges, complete starting tokens and effective rights
+independently. Bind each observation to the actual role and launch. Keep
+test observer privileges out of runtime profiles.
+
 Apply [management admission and recovery](../../../../docs/windows-time-architecture.md#421-service-management-admission-and-administrative-recovery).
 SCM rights authorize principals, not EXE names; record exact normal/admin routes
 and fixed verbs. Normal management requires qualified component admission, current actor

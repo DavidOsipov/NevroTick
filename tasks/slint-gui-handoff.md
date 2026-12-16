@@ -96,6 +96,14 @@ Pair a delayed response with a healthy reconnect. Closing the UI must leave
 the services running. Preserve [bounded incident catch-up](#emergency-reporting-and-component-failure-handoff--3-december-2026).
 These are future cases. UI-M0 remains fixture-only.
 
+At D2 use the [PowerToys reset and ProtonVPN version cases](../docs/supporting-reviews/windows-service-security-and-ipc.md#status-across-reconnect-and-upgrade).
+Pause a read, reconnect, deliver a burst and then release the old reply.
+Check the actual displayed value, bounded refresh count and event gap.
+Compare [a different approving administrator and two sessions of one user](../docs/supporting-reviews/windows-service-security-and-ipc.md#users-sessions-and-approval).
+Keep preferences and operation results with the initiating session. Show
+uncertainty until the Broker reconciles a lost protected reply. Never replay
+the action from the GUI. These controls add no live behavior to UI-M0.
+
 ## Emergency reporting and component failure handoff — 3 December 2026
 
 **Accepted owner requirement; implementation and native qualification open.**

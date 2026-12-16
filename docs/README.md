@@ -1564,6 +1564,9 @@ affected routes below at stage entry.
   The [Rust service and IPC comparisons](supporting-reviews/windows-rust-ipc-upstream-lessons.md)
   map pipe loss, service shutdown, GUI reconnect and status snapshots to
   pinned examples and the existing task owners.
+  The [Windows service security and IPC guide](supporting-reviews/windows-service-security-and-ipc.md)
+  maps installed privileges, recovery without a GUI, per-request authorization,
+  reply loss and mixed versions to Rust, C++ and C# source and tests.
   Use the [W11 task](../tasks/windows11-integration.md), its
   [second-pass assignments](../tasks/windows11-integration.md#44-microsoft-learn-second-pass-integration--3-november-2026)
   and the [two-family matrix](../tasks/windows11-integration.md#432-two-family-windows-qualification-matrix--5-november-2026).

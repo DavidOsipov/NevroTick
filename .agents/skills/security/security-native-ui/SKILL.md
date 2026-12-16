@@ -9,6 +9,11 @@ Read [the security contract](../CONTRACT.md), architecture sections 4.2, 5, 8.3,
 
 Apply architecture section 16.5 first: UI-M0 remains fixture-only, with D1/D2/D3 deferred. The production IPC/effect requirements below apply when their integrations exist; this skill adds no input surface or milestone blocker.
 
+At D2 apply the [session and approval cases](../../../../docs/supporting-reviews/windows-service-security-and-ipc.md#users-sessions-and-approval).
+Separate the initiating user, approving actor and other sessions. Pair a
+fresh view with a delayed old result after reconnect. Reconcile a lost
+protected reply through its owner before showing success.
+
 For tray/toast boundaries, apply [desktop delivery](../../implementation/implement-native-ui/references/desktop-delivery.md):
 budget before native work, establish the selected mirroring policy before Show,
 and distinguish callback/banner/history cleanup with current observer ownership.
