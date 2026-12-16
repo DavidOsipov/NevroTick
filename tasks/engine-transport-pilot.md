@@ -32551,6 +32551,26 @@ W11-W05/W11-W10 re-entry needs that actual supplier, while W11-W01 remains held.
 | `link.json` | `a7a1f4db2be47d7cbfd786ede7b3229237f513f374d74de2ef0b213627f46ea7` |
 | `native-observation.json` | `9d2b5b123dfa4fe9afde7f2b66203b1a29801e22cd9c0242569d7f1527d5817d` |
 
+###### Original channel loss at Core publication
+
+**S2.1/S2.2 and W11-W05 / OPEN-4 — 16 December 2026.** Compare the
+[pipe lifecycle cases](../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#pipe-lifecycle-comparisons)
+with the acknowledged close above. The controlled `PreparedSeries::publish`
+releases its guards before the separate Core replay. A successful pipe query
+can precede a disconnect in that interval. Identify what orders loss of the
+original connection against the actual history write and freshness update.
+
+At the existing [W11-W05](windows11-integration.md#w11-w05-observe-effective-scm-maintenance-and-process-policy)
+re-entry, observe the writer with the Broker still alive, the original
+wait-only event clear and no close acknowledgment. Pair the intact exchange
+with a foreign equal-numbered revision, loss after preparation and a genuine
+reissue. Loss and substitution must leave row count and freshness unchanged.
+Each eligible original can publish once. A reissue needs its own admission.
+Keep the original cutoff, charges and retirement obligations. No transport
+is selected here. Qualified mapping and the other production prerequisites
+in [development §7](../docs/plans/development-plan.md#current-v1-continuation)
+remain open.
+
 ###### Consume-once admission handoff for original joined protected receipts — 27 November 2026
 
 **Current source child. Implementation and configured development checks passed.

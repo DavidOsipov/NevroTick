@@ -80,6 +80,22 @@ midnight, timezone changes and daylight-saving behavior.
 [OD-13 calendar decision](../docs/nevrotick-owner-decisions.md#slint-calendar-dependency--24-november-2026)
 [Build evidence](build-optimization.md#replace-chrono-in-the-selected-slint-desktop-graph)
 
+## Service readiness and reconnection
+
+**S0.5 / D2 — 16 December 2026.** At live-backend re-entry compare
+[Firezone's greeting](../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#firezone-and-gui-readiness)
+and the [NymVPN reconnect loop](../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#additional-comparisons).
+Independently delay SCM startup, connection, the first authenticated current
+snapshot and usable time evidence. Show only the state each observation
+supports. A responsive service may still be waiting for synchronization.
+
+Change state between snapshot and subscription, then restart the service
+with the same numeric revision. Check that the view discards results from
+the old instance, reconciles any gap and displays the current snapshot.
+Pair a delayed response with a healthy reconnect. Closing the UI must leave
+the services running. Preserve [bounded incident catch-up](#emergency-reporting-and-component-failure-handoff--3-december-2026).
+These are future cases. UI-M0 remains fixture-only.
+
 ## Emergency reporting and component failure handoff — 3 December 2026
 
 **Accepted owner requirement; implementation and native qualification open.**

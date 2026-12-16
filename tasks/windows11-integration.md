@@ -1033,6 +1033,23 @@ retrieval; DNS-C14/17 when the DNS service participates.
 
 ### W11-W05 Observe effective SCM, maintenance and process policy
 
+**Original pipe loss and service retirement — 16 December 2026.**
+Source comparison only. For W11-W05 / OPEN-4, compare the
+[OpenVMM client and server cases](../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#openvmm-and-original-pipe-loss)
+with the existing [offline observation](engine-transport-pilot.md#feasibility-of-an-original-broker-withdrawal-event--11-december-2026).
+Check which endpoint observes loss, whether the observation depends on a
+separate acknowledgment, and whether the API and pipe mode fit both supported
+Windows targets. At native re-entry use the intended identities and rights.
+Keep the Broker alive and the original event clear. Trace the observation to
+[Core publication](engine-transport-pilot.md#original-channel-loss-at-core-publication).
+
+For the [retirement cases](../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#pipe-lifecycle-comparisons),
+distinguish local request expiry from service Stop. Follow the original
+operation, wake and permit through actual completion. Preserve the first
+failure and any separate cleanup failure. Supported provisioning, independent
+loss observation and native qualification remain open. The default laboratory
+reservation stays unarmed.
+
 **Privilege evidence — 13 December 2026.** The [configured privilege list comparison](#configured-service-privilege-observations-before-activation--13-december-2026)
 passed its ordinary source checks. Keep November scores with their original
 candidate. [Service analysis schema 7](../policy/service-analysis.json)

@@ -17,6 +17,11 @@ Read [the security contract](../CONTRACT.md), architecture sections 4–6 and re
 5. Serialized effect owner rechecks operation rights, policy/authorization revision, engine/clock generation, monotonic freshness, sequence/request reuse, ownership and cumulative correction budget. Bind exceptional approval to exact correction/evidence/identity/revisions and finite single-use validity. Product-grant revocation and issued Windows group tokens have different limits; repeated inspection of same token cannot promise immediate OS account revocation.
 6. Define cancellation/disconnect/partial-read behavior and actual acknowledgement. Reconcile ambiguous outcomes before retrying non-idempotent effects. Reconnect/restart/cancel/sign changes must not refund correction authority or resurrect consumed approvals.
 
+For channel continuity, use the [pipe lifecycle comparisons](../../../../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#pipe-lifecycle-comparisons)
+to distinguish client-side loss from server-side closure. Identify the original
+connection and what orders withdrawal against the final consumer. A responsive
+replacement with the same revision number cannot validate earlier work.
+
 Apply [protected management admission](../../../../docs/windows-time-architecture.md#421-service-management-admission-and-administrative-recovery).
 Keep separate from actor/verb authorization. Bind genuine OS package/component
 evidence to actual peer and approved installed release; request identity

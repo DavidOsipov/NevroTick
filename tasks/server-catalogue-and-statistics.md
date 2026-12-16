@@ -4361,6 +4361,22 @@ This is Windows execution of the in-memory Python fixture. It does not qualify
 production persistence, supported Windows product profiles, native PRI,
 Engine/Core admission or release.
 
+## Bounded statistics delivery
+
+**DATA/Q-S and S0.5 / D2 — 16 December 2026.** For future readback, compare
+[Statime's observer](../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#statime-and-time-status)
+with [Defguard's bounded publisher and WinSched's wake tests](../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#additional-comparisons).
+Change the source set during a read. Pair a responsive observer with a stalled
+one, then disconnect and reconnect. Check that each displayed snapshot has
+a coherent revision, observation age and explicit gaps. A successful read
+cannot renew synchronization evidence.
+
+Measure queued bytes, pending callbacks and completion under Stop at the
+actual consumer. Coalesce replaceable display updates only. Preserve terminal
+cycle writes, required incident accounting and acknowledgments. A slow viewer
+must not delay acquisition or recovery. These comparison cases change no
+storage cadence, retention, quota, IPC limit or execution hold.
+
 ## V1 source selection, storage and lifecycle qualification — 2 December 2026
 
 **Status:** selected bounded cross-owner V1 verification campaign; preparation only. Existing owners implement and exercise actual consumers at their existing phase/dependency/hold boundaries. No new serial stage, production code change, executed result or hold release. Reuse CHECK/TA/DATA/Q-S and Engine cases rather than duplicate D5-V01–57. Pair useful positive controls with refusals. Record exact candidate, independent expected result, actual result/environment and residual scope.

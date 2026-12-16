@@ -11,6 +11,13 @@ Inspect actual patch/producer → state → consumer paths: serializers, constru
 
 Map each changed guarantee/plausible regression to existing check/specific new case. Retain original failure/valid earlier controls; include failure/recovery seams/cross-worker interactions. Separate host/core checks/required Windows configurations.
 
+For Windows service or pipe changes, map the relevant
+[upstream cases](../../../../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#pipe-lifecycle-comparisons)
+to existing fixtures first. Record the endpoint, operation and timing each test
+actually observes. Distinguish a simulated completion, an acknowledged close
+and independent observation by the final consumer. Check platform gates and
+ignored tests before crediting coverage.
+
 After root-cause confirmation, use [the bounded variant-search method](../references/defect-variants.md) for potentially relevant related occurrences. Calibrate on known defect; inspect each candidate; record unsearched areas. Pattern matches are not findings.
 
 Apply [execution efficiency](../CONTRACT.md#execution-efficiency) to justify reused

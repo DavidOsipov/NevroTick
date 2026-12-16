@@ -148,6 +148,12 @@ and its relevant [service adapter details](references/windows-service-adapters.m
 That leaf owns service workflow, including management, diagnostics and
 measured optimization; keep separate engine/broker recovery and access records.
 
+For Windows pipe ownership changes, compare the relevant
+[OpenVMM and Mio paths](../../../../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#openvmm-and-original-pipe-loss).
+Identify the active adapter and locked version first. Trace each operation
+and its buffers through actual completion, including a late result after
+disconnection. An upstream example selects no runtime or dependency.
+
 For compiler/runner/feature changes or review-feedback intake, read
 [execution evidence](references/execution-evidence.md) before selecting commands.
 

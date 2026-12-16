@@ -1561,6 +1561,9 @@ affected routes below at stage entry.
   for brokered recovery.
 - **Windows adapters and IPC.** Reuse [role-owned adapters](windows-time-architecture.md#34-shared-windows-adapters-and-diagnostics)
   and the [IPC contracts](windows-time-architecture.md#54-native-ipc-implementation-and-qualification).
+  The [Rust service and IPC comparisons](supporting-reviews/windows-rust-ipc-upstream-lessons.md)
+  map pipe loss, service shutdown, GUI reconnect and status snapshots to
+  pinned examples and the existing task owners.
   Use the [W11 task](../tasks/windows11-integration.md), its
   [second-pass assignments](../tasks/windows11-integration.md#44-microsoft-learn-second-pass-integration--3-november-2026)
   and the [two-family matrix](../tasks/windows11-integration.md#432-two-family-windows-qualification-matrix--5-november-2026).

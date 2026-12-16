@@ -1600,6 +1600,10 @@ and the [Engine history boundary](../../tasks/engine-transport-pilot.md#clock-wi
 The [withdrawal-event feasibility review](../../tasks/engine-transport-pilot.md#feasibility-of-an-original-broker-withdrawal-event--11-december-2026)
 identifies the original handle access and channel-loss conditions to settle
 before selecting a continuity transport.
+Use the [OpenVMM and Mio comparisons](../supporting-reviews/windows-rust-ipc-upstream-lessons.md#openvmm-and-original-pipe-loss)
+to distinguish client-side loss observation from ordering at the
+[actual Core write](../../tasks/engine-transport-pilot.md#original-channel-loss-at-core-publication).
+These source examples leave the native re-entry conditions below unchanged.
 The [pending-read close cases](../../tasks/engine-transport-pilot.md#feasibility-of-an-original-broker-withdrawal-event--11-december-2026)
 passed in one same-process and one distinct-process offline Windows lab run.
 The distinct-process observation uses one elevated account and a private
