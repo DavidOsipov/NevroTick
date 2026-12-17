@@ -8455,6 +8455,15 @@ code where adequate. The [build task](../../tasks/build-optimization.md#conditio
 owns the conditional evaluation and exact graph/native/numerical evidence;
 no dependency or extra phase is selected.
 
+**SIMD arithmetic and dispatch (18 December 2026).** Profile the optimized
+v3 caller first. For repeated conditioned fits, compare scalar reuse of
+checked reciprocals within one selection. If independent arithmetic remains
+costly, evaluate [`fearless_simd`](../supporting-reviews/x86-runtime-optimization.md#when-to-evaluate-fearless_simd)
+before writing custom dispatch. Keep chronological sums, intermediate checks
+and first-error order intact. The [build task](../../tasks/build-optimization.md#evaluate-reciprocal-reuse-and-simd-arithmetic)
+owns the comparison under the existing hotspot and native stages. Both SIMD
+crates remain conditional. Section 7 priorities and holds are unchanged.
+
 **Exploit-hardening closure — 28 November 2026:** the
 [existing build queue](../../tasks/build-optimization.md#exploit-hardening-closure--28-november-2026)
 applies [architecture §15.4](../windows-time-architecture.md#154-per-process-mitigation-profiles-and-startup-admission)

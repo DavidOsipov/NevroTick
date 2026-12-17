@@ -33,6 +33,28 @@ native useful-work measurements and the adoption or rejection reason in this
 task. If no such need emerges or the full comparison fails, retain baseline
 and stop this candidate. No new V1 gate, priority change or benchmark receipt.
 
+## Evaluate reciprocal reuse and SIMD arithmetic
+
+**18 December 2026 · Deferred pending profiling.** Under
+[OD-07 and development §8.1](../docs/plans/development-plan.md#81-x64-baseline-and-runtime-optimization-workstream),
+the build and numerical owners can use the
+[worked examples and source review](../docs/supporting-reviews/x86-runtime-optimization.md#when-to-evaluate-fearless_simd)
+when a real caller shows material CPU cost. No dependency or new V1 gate
+is selected.
+
+1. Measure the optimized v3 baseline. For repeated suffix fits, compare
+   scalar reuse within one selection against the original, including
+   searches that stop immediately. Report counts separately from timings.
+2. If independent arithmetic still warrants explicit SIMD, try `fearless_simd`
+   first on the variance loop or a measured batch consumer. Compare against
+   the best safe baseline, including dispatch, tails and scratch space.
+3. Have independent QA check result bits, enclosures, first-error order and
+   failure atomicity. Exercise v3 fallback on a host missing part of the
+   optional feature set. Record the executed paths, dependency review and
+   native Windows results under CHECK-19/20/21/25/26. Keep a change only
+   if it preserves behavior, meets the predeclared benefit and stays within
+   resource limits. Otherwise record the reason for rejection and when to retry.
+
 ## Scope and independent expectations
 
 - Owners: workspace `Cargo.toml`, `.cargo/config.toml`, admitted policy/checkers,

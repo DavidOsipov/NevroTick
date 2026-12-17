@@ -271,6 +271,85 @@ Keep results in the
 No benchmarks, product tests, new dependency, feature, implementation or native
 qualification were performed for this documentation decision.
 
+## When to evaluate fearless_simd
+
+**18 December 2026.** If profiling justifies explicit vector arithmetic or
+runtime dispatch, evaluate `fearless_simd` first. Its
+[vector API and `dispatch!`](https://github.com/linebender/fearless_simd/blob/2ac6acdd13efb7689a6e80049a4933516a57ec20/fearless_simd/README.md#L41-L114)
+let a kernel use safe slice access, lane-wise arithmetic and runtime backend
+selection without writing a separate set of intrinsics for each CPU. Keep
+[`safe_unaligned_simd`](#conditional-candidate-safe_unaligned_simd--15-december-2026)
+for kernels that only need safer loads and stores. Neither dependency is
+approved. In the [dependency graph at `03b057dd8418`](https://github.com/DavidOsipov/NevroTick/blob/03b057dd841838e596c319e1888a5a54248cbe2f/Cargo.lock),
+the [Engine](https://github.com/DavidOsipov/NevroTick/blob/03b057dd841838e596c319e1888a5a54248cbe2f/crates/nevrotick-engine/Cargo.toml)
+does not depend on the workspace `time-core`. Measure Core and replay work
+separately until an integrated caller can demonstrate an Engine benefit.
+
+### Check for repeated work first
+
+[Window preparation](https://github.com/DavidOsipov/NevroTick/blob/03b057dd841838e596c319e1888a5a54248cbe2f/crates/time-core/src/conditioned_window.rs#L1445-L1469)
+derives the divisors once. The [selector](https://github.com/DavidOsipov/NevroTick/blob/03b057dd841838e596c319e1888a5a54248cbe2f/crates/time-core/src/conditioned_fit.rs#L2337-L2402)
+keeps them fixed while trimming one row at a time. Each fit's
+[geometry pass](https://github.com/DavidOsipov/NevroTick/blob/03b057dd841838e596c319e1888a5a54248cbe2f/crates/time-core/src/conditioned_fit.rs#L1004-L1040)
+recomputes each remaining row's rounded reciprocal and its interval enclosure.
+
+The [suffix selection fixture](https://github.com/DavidOsipov/NevroTick/blob/03b057dd841838e596c319e1888a5a54248cbe2f/crates/time-core/tests/conditioned_fit.rs#L2556-L2599)
+with `h = 27` and minimum 3 expects start index 8. The nine fits cover
+12 down to 4 rows. This gives 72 evaluations of the reciprocal and its
+enclosure for 12 distinct rows. Reuse could reduce that count from 72 to 12
+in this fixture. Any time saved depends on search depth and storage costs.
+
+If repeated fits are costly, benchmark scalar reuse within **one selection**.
+As the first fit proceeds, save each successful pair by original row in
+bounded scratch. Reuse it only for that immutable batch. Recompute each
+suffix's sums in chronological order and discard scratch on return. Compare
+first-fit success, repeated trimming, stopping at the minimum and early
+failure. Check selected rows, interval bounds, result bits and the first
+error with its original indexes. Include scratch cost even on an early exit.
+
+### Where SIMD fits
+
+- Start with the independent [variance divisor loop](https://github.com/DavidOsipov/NevroTick/blob/03b057dd841838e596c319e1888a5a54248cbe2f/crates/time-core/src/window_variance.rs#L307-L387)
+  only if profiling identifies it as costly. Measure the complete operation
+  for 1–64 samples, including validation, sorting, masks and tails. Distances
+  at or below the threshold must keep a divisor of one. Preserve subnormals,
+  separate rounding and the first failing row's arithmetic stage. Publish
+  results only after all rows succeed.
+- Check error order with precision $q = 2^{-1074}$ (the smallest positive
+  binary64 value) and distances $[2^{-500}, 1, q, q, q]$.
+  The first distance overflows at `Square`. The second would fail at `Ratio`.
+  Swapping them must change the reported stage to `Ratio`. Checking all lanes
+  for division failure first would report the wrong error in the original order.
+- Keep the [five chronological passes](https://github.com/DavidOsipov/NevroTick/blob/03b057dd841838e596c319e1888a5a54248cbe2f/crates/time-core/src/conditioned_fit.rs#L1403-L1415)
+  in order. The [1.3.0 four-lane sum](https://github.com/linebender/fearless_simd/blob/2ac6acdd13efb7689a6e80049a4933516a57ec20/fearless_simd/src/generated/simd_trait.rs#L6094-L6099)
+  pairs the two halves. For binary64 inputs $[1, 2^{-53}, 2^{-53}, 2^{-53}]$,
+  a left fold yields 1 while this pairing yields $1 + 2^{-52}$. Fixed-width
+  reproducibility alone cannot ensure scalar parity. Preserve the left fold
+  and separate arithmetic steps. Avoid `reduce_sum()`, fused operations and
+  approximate reciprocals in these fits.
+- Future statistics or replay code could vectorize across independent
+  observations. Measure those batches separately from live tracking.
+
+### Dependency and dispatch checks
+
+The [1.3.0 release](https://docs.rs/crate/fearless_simd/1.3.0) dates to
+24 November 2026. Its [workspace](https://github.com/linebender/fearless_simd/blob/2ac6acdd13efb7689a6e80049a4933516a57ec20/Cargo.toml#L11-L18)
+declares Rust 1.89 and Apache-2.0 OR MIT. The [core crate](https://github.com/linebender/fearless_simd/blob/2ac6acdd13efb7689a6e80049a4933516a57ec20/fearless_simd/Cargo.toml)
+defaults to `std` with no mandatory dependencies. Review optional `libm` and
+the separate [`fearless_simd_macros` crate](https://github.com/linebender/fearless_simd/blob/2ac6acdd13efb7689a6e80049a4933516a57ec20/fearless_simd/README.md#L51-L67)
+only if used. Recheck the exact graph, internal unsafe code, advisories, MIT
+grant and 14-day cooldown under [dependency admission](../../.agents/skills/environment/dependency-updates/SKILL.md).
+Keep `#![forbid(unsafe_code)]` in Core.
+
+The [x86 detector](https://github.com/linebender/fearless_simd/blob/2ac6acdd13efb7689a6e80049a4933516a57ec20/fearless_simd/src/lib.rs#L282-L349)
+requires an Ice Lake feature set for `Avx512`, including VNNI and VBMI2
+beyond x86-64-v4. A v4 machine can therefore take the v3 path. Keep v3
+launch admission separate from `Level::new()`. Compare the best safe
+O3/ThinLTO/v3 implementation against each eligible backend under the
+[native qualification rules](#required-qualification-and-selection-rule).
+Include dispatch, code size and power costs. Record the decision in the
+[build task](../../tasks/build-optimization.md#evaluate-reciprocal-reuse-and-simd-arithmetic).
+
 ## Required qualification and selection rule
 
 Freeze the selected component, feature sets, source/graph/tool identities, scalar
@@ -282,7 +361,7 @@ alone establish no executed instruction coverage.
 | --- | --- |
 | Below v3, including a v2-only CPU or masked VM | Lower-baseline-compatible prerequisite rejects before v3 payload execution; no illegal-instruction-based admission scheme |
 | Qualified v3 CPU and OS | The v3 baseline completes healthy and hostile cases, including its AVX2-capable code, without requiring AVX-512 |
-| Qualified v4 host | Exact supported AVX-512 kernels execute and meet the declared correctness and measurement rule |
+| Qualified v4 host | Execute each eligible AVX-512 kernel and verify its correctness and benefit. Confirm v3 fallback when a required extra feature is missing. |
 | AVX unavailable to OS or guest | Prerequisite rejects before v3 payload execution despite physical CPU capability |
 | AVX-512 unavailable but full v3 usable | Dispatcher selects the v3 baseline despite underlying physical CPU capability |
 | Forced fallback on capable hardware | Baseline executes through the real dispatcher and retains expected results and failures |
