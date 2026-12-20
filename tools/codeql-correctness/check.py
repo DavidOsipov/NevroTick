@@ -7,17 +7,23 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
-from typing import NamedTuple, NotRequired, TypeAlias, TypedDict
+from typing import BinaryIO, NamedTuple, NotRequired, TypeAlias, TypedDict
 from zipfile import ZipFile
 
 # The workflow enters the freshly verified bundle directory before starting Python.
 CODEQL = "./codeql/codeql"
 PACK = Path(__file__).resolve().parent
 ROOT = PACK.parents[1]
+CREATE_TIMEOUT: float = 600
+QUERY_TIMEOUT: float = 900
+RETIRE_TIMEOUT: float = 5
 MARKER = re.compile(r"\{\{([^{}\n]+?)=>([^{}\n]+?)\}\}")
 DURATION = """use std::time::Duration;
 fn units(d: Duration) -> Result<(), std::num::TryFromIntError> {
@@ -297,6 +303,102 @@ def check_inputs(source: Path, database: Path) -> None:
         print(f"Verified {len(files)} archived source and control files.")
 
 
+class RetirementUnconfirmed(RuntimeError):
+    """The command's process group may still own scratch resources."""
+
+
+def retire(process: subprocess.Popen[bytes]) -> None:
+    """Signal only while the unreaped session leader reserves its identity."""
+    deadline: float = time.monotonic() + RETIRE_TIMEOUT
+    if signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL or process.returncode is not None:
+        raise RetirementUnconfirmed("command leader is not exclusively waitable")
+    try:
+        os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+    except OSError as error:
+        raise RetirementUnconfirmed("command leader custody could not be confirmed") from error
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except OSError as error:
+        raise RetirementUnconfirmed("command group termination failed") from error
+    try:
+        process.wait(timeout=max(0, deadline - time.monotonic()))
+        # After reaping, only probe the group; never signal a potentially reused ID.
+        while True:
+            try:
+                os.killpg(process.pid, 0)
+            except ProcessLookupError:
+                return
+            if time.monotonic() >= deadline:
+                raise RetirementUnconfirmed("command group retirement timed out")
+            time.sleep(0.02)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise RetirementUnconfirmed("command group retirement could not be confirmed") from error
+
+
+def run_command(command: list[str | Path], *, timeout: float,
+                env: dict[str, str] | None = None, capture: bool = False) -> bytes:
+    """Run a Linux command in an owned session; settle its group before returning."""
+    if signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL:
+        raise RuntimeError("command requires the default waitable-child disposition")
+    output: BinaryIO = tempfile.TemporaryFile()
+    try:
+        process: subprocess.Popen[bytes] | None = None
+        try:
+            process = subprocess.Popen(
+                command, env=env, stdout=output if capture else None, start_new_session=True)
+            deadline: float = time.monotonic() + timeout
+            # WNOWAIT reserves the leader PID until the group has been signalled.
+            status: os.waitid_result | None
+            while True:
+                if time.monotonic() >= deadline:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                status = os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+                if time.monotonic() >= deadline:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                if status is not None:
+                    break
+                time.sleep(0.02)
+            returncode: int = status.si_status if status.si_code == os.CLD_EXITED else -status.si_status
+            if returncode:
+                raise subprocess.CalledProcessError(returncode, command)
+        except BaseException as primary:
+            if process is None:
+                # The launcher did not return custody. No numeric process ID
+                # can be safely used to settle a possibly started command.
+                raise RetirementUnconfirmed("command launch ownership could not be confirmed") from primary
+            raise
+        finally:
+            if process is not None:
+                primary: BaseException | None = sys.exception()
+                try:
+                    retire(process)
+                except BaseException as cleanup_error:
+                    error: RetirementUnconfirmed
+                    if isinstance(cleanup_error, RetirementUnconfirmed):
+                        error = cleanup_error
+                    else:
+                        error = RetirementUnconfirmed("command retirement was interrupted")
+                    if primary is not None:
+                        secondary: BaseException = cleanup_error.__cause__ or cleanup_error
+                        error.add_note(f"Retirement failure: {type(secondary).__name__}")
+                        raise error from primary
+                    if error is cleanup_error:
+                        raise
+                    raise error from cleanup_error
+        output.seek(0)
+        return output.read() if capture else b""
+    finally:
+        primary: BaseException | None = sys.exception()
+        try:
+            output.close()
+        except BaseException as error:
+            if primary is None:
+                raise
+            primary.add_note(f"Command capture close failed: {type(error).__name__}")
+
+
 def read_rows(database: Path) -> list[Row]:
     """Verify one complete BQRS table per query before interpreting any rows."""
     outputs = database / "results/nevrotick/rust-correctness/queries"
@@ -306,16 +408,16 @@ def read_rows(database: Path) -> list[Row]:
     rows: list[Row] = []
     for name in sorted(expected):
         result = outputs / (name + ".bqrs")
-        info = json.loads(subprocess.check_output(
-            [CODEQL, "bqrs", "info", "--format=json", result], timeout=30))
+        info = json.loads(run_command(
+            [CODEQL, "bqrs", "info", "--format=json", result], timeout=30, capture=True))
         table, = info["result-sets"]
         count = table["rows"]
         if table["name"] != "#select" or type(count) is not int or not 0 <= count <= 4096:
             raise ValueError(f"Unexpected table or size for {name}")
         if result.stat().st_size > 4 * 1024 * 1024:
             raise ValueError(f"Oversized results for {name}")
-        data = json.loads(subprocess.check_output(
-            [CODEQL, "bqrs", "decode", "--format=json", result], timeout=30))
+        data = json.loads(run_command(
+            [CODEQL, "bqrs", "decode", "--format=json", result], timeout=30, capture=True))
         values = data["#select"]["tuples"]
         if len(values) != count:
             raise ValueError(f"Incomplete decode for {name}")
@@ -421,14 +523,32 @@ def run(work: Path) -> None:
     env = {"PATH": f"{sysroot}/bin:/usr/bin:/bin", "HOME": str(work), "LANG": "C.UTF-8",
            "CARGO_NET_OFFLINE": "true", "RAYON_NUM_THREADS": "2"}
     limits = ["--threads=2", "--ram=5000"]
-    subprocess.run([CODEQL, "database", "create", database, "--language=rust", "--build-mode=none",
-                    f"--source-root={source}", *limits], env=env, timeout=600, check=True)
+    run_command([CODEQL, "database", "create", database, "--language=rust", "--build-mode=none",
+                 f"--source-root={source}", *limits], env=env, timeout=CREATE_TIMEOUT)
     check_inputs(source, database)
-    subprocess.run([CODEQL, "database", "run-queries", *limits, database, PACK / "queries"],
-                   env=env, timeout=900, check=True)
+    run_command([CODEQL, "database", "run-queries", *limits, database, PACK / "queries"],
+                env=env, timeout=QUERY_TIMEOUT)
     verify(sites, read_rows(database))
 
 
+def main() -> None:
+    """Keep scratch under explicit custody until command retirement is confirmed."""
+    scratch: Path = Path(tempfile.mkdtemp(prefix="nevrotick-correctness-"))
+    try:
+        run(scratch)
+    except RetirementUnconfirmed as error:
+        error.add_note(f"Scratch retained at {scratch}")
+        raise
+    finally:
+        primary: BaseException | None = sys.exception()
+        if not isinstance(primary, RetirementUnconfirmed):
+            try:
+                shutil.rmtree(scratch)
+            except OSError:
+                if primary is None:
+                    raise
+                primary.add_note(f"Scratch cleanup failed at {scratch}")
+
+
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="nevrotick-correctness-") as scratch:
-        run(Path(scratch))
+    main()

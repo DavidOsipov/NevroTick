@@ -66785,3 +66785,64 @@ All eight V1 phase exits, current remaining coverage/mutation gates,
 original production authority, native and complete hardened MSIX
 acceptance remain open; public release requires its own exact-qualified
 candidate decision.
+
+**Published development checkpoint.** The exact 35-path staged tree
+`1ffdb82bf93e15e636eaee52c0a0335763b3c7ae` was independently read back
+against all 2,747 file entries and modes. Rust formatting, strict workspace,
+three grouped policy readers, actual source maps, 7,379 local references,
+offline workflow checks and complete retained-history/staged-source secret
+scans passed. All 83 selected code and fixture methods passed. The first
+invocation's four handoff fixture import errors were retained and resolved
+by selecting the configured test module search path. Ordinary discovery
+executed 126 successful security methods with one existing explicit
+phase-failure lifecycle case skipped. The independent staged review
+completed within its bound. The signed commit
+[`c2e36859`](https://github.com/DavidOsipov/NevroTick/commit/c2e368593d85bd024cc1a71c3d3d7fba7ce9bee0)
+was published, its GPG signature and remote `main` verified, and the
+isolated staged copy retired after evidence custody. GitHub reported two
+expected required checks pending at push. The exact-candidate hosted
+results still require their completion and readback. C149 resumes
+the current interrupted service-source prerequisite in the Windows task;
+the native and production holds continue.
+
+**Hosted C148 observation.** Repository Security and Rust product checks
+on c2e36859 completed successfully. The separately selected
+[Rust correctness job](https://github.com/DavidOsipov/NevroTick/actions/runs/50644793749/job/156272823016)
+failed at its original query timeout, with a subsequent cleanup failure.
+The [C151 source-runner repair](codeql-cloud-handoff.md#c151-rust-correctness-runner-retirement-after-hosted-timeout--20-december-2026)
+retains that first failure and current incomplete hosted gate. Automatic
+CodeQL separately completed successfully at the 16:18 UTC readback. The
+actual [completed product job](https://github.com/DavidOsipov/NevroTick/actions/runs/50644793791/job/156272823222)
+logged successful ordinary and optimized discovery/execution and doctests
+for Core and Engine in both the default and explicit KE profiles. The
+PR41 service row was skipped; C149/C150 provide their separate current
+source-only service prerequisite. The failed custom correctness lane
+remains a current separate gate.
+
+### C155 Publish the current runner and Windows build follow-up — 20 December 2026
+
+David separately authorized signing and pushing the eight-file C149–C154
+follow-up to `origin/main`. The verified scope includes the integrated
+correctness runner and regression controls, independently reviewed current
+service graph/privilege and guarded four-role Windows build receipts, and
+their owning task and plan updates. No shipping product inputs, role source
+maps, workflow configuration, query or qualification criteria changed.
+Retain C151's hosted timeout and C154's narrower local acceptance. Native
+MakePRI, assembly, installed behavior, current production clock authority,
+remaining line/mutation gates and all eight V1 phase exits remain open.
+
+Apply plan-code-change, qa-environment-preflight, qa-test-planning,
+qa-regression-selection, qa-pre-commit, qa-context-checkpoint,
+qa-independent-review and qa-final-qualification. Freeze the complete
+authorized index, materialize it in an owned isolated tree with the actual
+retained Git history, verify exact file/mode/attribute and current product/
+role identities, execute all 29 current correctness-runner methods, check
+the maintained documentation links, workspace/static and security gates,
+and independently reconcile changes, prior evidence, acceptance and scope.
+Reuse C148's unchanged Rust and other product qualification where its exact
+inputs and prerequisites still apply. The actual unchanged queries remain
+due on the new hosted candidate. One complete staged preparation/check/review
+interval up to 300 command seconds, with no expensive product rebuild, one
+causally justified setup correction if needed, and separate signed publication
+and remote readback after the local candidate is verified. Preserve actual
+hosted outcomes and leave pending or failed gates open.

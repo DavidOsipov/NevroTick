@@ -2154,6 +2154,37 @@ metric acceptance follows from either checkpoint.
 reconciles the verified local development and qualification records
 for the requested Git publication. It does not change the remaining
 current production, native, mutation or complete-package prerequisites.
+[C149](../../tasks/windows11-integration.md#c149-restore-current-service-source-prerequisites-after-wsl-restart--20-december-2026)
+continues the actual current graph and privilege-source prerequisite
+from signed C148. The exact recorded vendor was restored and admitted;
+the current graph and its original durable receipt passed independent
+review. The combined checkpoint could not dispatch privilege within
+its original wall interval. [C150](../../tasks/windows11-integration.md#c150-receive-the-admitted-c149-graph-at-the-original-privilege-checkpoint--20-december-2026)
+continues with that exact graph at the undispatched privilege lane,
+charging against the remaining aggregate command budget. The actual
+C150 privilege checkpoint and its independent source prerequisite
+review passed. [C152](../../tasks/windows11-integration.md#c152-current-guarded-service-role-links-on-admitted-c149c150--20-december-2026)
+uses those exact original receipts and current tool/source bindings at
+the next guarded service role-link checkpoint. That actual four-command
+link and independent original/durable artifact consumer passed.
+[C153](../../tasks/windows11-integration.md#c153-conditional-preparation-for-current-guarded-ui-and-service-pairing--20-december-2026)
+passes the actual matching guarded UI/Observe export, paired four-role
+artifact checks and 51-asset Linux PRI-input handoff on those current
+roles, with independent original and durable readback. C146 and C147 retain their
+interrupted/undispatched dispositions. Native work needs its separate
+original environment and ownership prerequisites.
+The signed C148 Rust correctness workflow failed at the query timeout;
+[C151](../../tasks/codeql-cloud-handoff.md#c151-rust-correctness-runner-retirement-after-hosted-timeout--20-december-2026)
+reproduces and repairs the local subprocess retirement gap while
+preserving the original queries, controls and limits. Its late affected
+review remains incomplete. [C154](../../tasks/codeql-cloud-handoff.md#c154-integrated-correctness-runner-custody-before-process-identity-return--20-december-2026)
+completes the bounded integrated launch/capture custody correction,
+29 local methods and independent source review. Current complete hosted
+correctness remains due. Hosted product, Repository Security and
+automatic CodeQL on C148 passed.
+[C155](../../tasks/engine-transport-pilot.md#c155-publish-the-current-runner-and-windows-build-follow-up--20-december-2026)
+owns the separately authorized publication of the verified C149–C154
+follow-up and the next exact-candidate hosted observations.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matched the guarded UI and both disabled service exports on the 864
 shared product inputs of `91378fce`.

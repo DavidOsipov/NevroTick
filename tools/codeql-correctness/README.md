@@ -71,6 +71,15 @@ correctness inside unexpanded macros or general program correctness.
 The pinned [Rust-only bundle](https://github.com/github/codeql-action/releases/tag/codeql-bundle-v2.27.3)
 provides CLI 2.27.3 and rust-all 0.2.24. The workflow verifies the digest,
 uses two threads and a 5,000 MB RAM hint, and bounds the job to 45 minutes.
+Database creation and query execution retain their 600- and 900-second
+limits. These commands and the BQRS readers use owned Linux process groups
+with one wait owner and the default waitable-child signal disposition.
+The runner preserves the original command failure through bounded group
+retirement and capture-stream cleanup. It retains scratch if the launcher
+does not return process ownership or retirement cannot be confirmed.
+The group observation covers descendants that remain in the original
+session; external hard termination and escaped processes require
+separate evidence.
 The runner checks BQRS counts against the full decoded tables. It requires
 each named site exactly once in each of three separate source trees.
 [Independent literal oracles](oracles.toml) specify the healthy and particular

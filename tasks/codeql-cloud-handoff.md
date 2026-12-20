@@ -1104,3 +1104,146 @@ sites. Require 175 decoded rows from 14 queries including the original 163
 rows by role. Keep the macro expansion limits above and check the hosted
 result on the new candidate. The isolated arithmetic test supplies no full
 workspace or Windows build evidence.
+
+### C151 Rust correctness runner retirement after hosted timeout — 20 December 2026
+
+CHECK-19/25/26/27. The exact signed development commit
+[`c2e36859`](https://github.com/DavidOsipov/NevroTick/commit/c2e368593d85bd024cc1a71c3d3d7fba7ce9bee0)
+failed the [custom Rust correctness job](https://github.com/DavidOsipov/NevroTick/actions/runs/50644793749/job/156272823016)
+at the real query execution boundary. Thirteen of fourteen query
+evaluations had reported completion. At the existing 900-second query
+deadline, Python raised `subprocess.TimeoutExpired`. A CodeQL disk-cache
+write error and subsequent `TemporaryDirectory` removal failure were
+also logged. No result validation or 14-query acceptance follows from
+this run. The initial timeout is confirmed; a product logic failure,
+root cause of query cost and actual disk capacity are unestablished.
+Preserve the original raw job log and exact candidate.
+
+Independent, no-overlap implementation/QA slice while C150 retains
+its frozen service source. Apply plan-code-change, qa-failure-triage,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-contract-tests,
+qa-static-checks, qa-test-planning, qa-regression-selection,
+qa-environment-preflight, qa-subagent-dispatch and independent review.
+The actual process-owning correctness runner must preserve the first
+command failure and retain process/scratch custody until bounded
+retirement is confirmed. Exercise the healthy local command, nonzero
+child outcome and a real local timed-out command with an owned descendant
+and scratch output, through the same process/cleanup boundary. Observe
+retirement before harness cleanup, and preserve a primary failure and
+explicit incomplete state if cleanup cannot be confirmed. No query,
+expected role, source projection, tool, resource or 600/900-second
+deadline change; keep the four deferred repository SAST jobs and
+existing host/service/package holds intact. Do not run local CodeQL or
+start a second hosted attempt on an unchanged failed method. The separate
+hosted cost diagnosis compares prior and current actual logs and source
+projection. Coordinator owns integration and current source re-admission.
+Bound the private implementation and focused checks to 240 command
+seconds, separate review/integration 90, through 16:06 UTC; one causal
+repair of focused failures within the same envelope. Full current
+hosted correctness remains due after the verified fix is published.
+
+**Paired hosted cost observation.** The exact previous completed
+[c6231d06 correctness job](https://github.com/DavidOsipov/NevroTick/actions/runs/50590974427)
+and the failed c2e36859 job each verified 312 archived source/control
+files. The workflow, query pack, oracles, Rust tool preparation and
+correctness runner bytes did not change across these commits. Five
+projected Engine Rust files changed by 221 added and 59 removed lines.
+The earlier job completed all fourteen evaluations and original semantic
+controls. Its last `ExchangeArithmetic` evaluation reported 11m46s;
+approximately 895 seconds elapsed from archive verification to that
+completion, close to the 900-second command limit. The failed job began
+evaluation about 212 seconds after archive verification versus 189
+seconds in the successful job. The thirteenth result completed at 9m09s
+of evaluation versus 8m33s previously. The current timeout therefore
+left less evaluation time than the prior successful last-query duration.
+This supports a tight and variable timing budget. It establishes no
+specific source-induced query cost or disk-capacity root cause. Preserve
+all fourteen queries, all projected sources and the existing deadline.
+The separate proven process-retirement failure can be repaired without
+changing those criteria; the next actual hosted execution must still
+meet them.
+
+**Focused local correction and review status.** The isolated worker
+reproduced the actual query-timeout descendant fault through the existing
+runner: 20/21 baseline methods passed, and the intended method observed
+the child-owned writer still live at timeout. Its first repair passed
+23/23. Fresh independent review found missing waitable-leader admission,
+unconfirmed interrupted retirement and terminal deadline observation
+coverage. The bounded coordinator correction requires the default
+SIGCHLD disposition, non-consuming waitability immediately before the
+only group signal, an observed terminal result within the original
+deadline and explicit retention on interrupted retirement. Four additional
+controls cover ignored disposition, lost leader with zero group signals,
+interrupted retirement preserving the timeout and scratch, and terminal
+observation at the cutoff. All 27 configured Python methods passed in
+0.850 seconds on the revised isolated source. Original baseline, first
+repair and revised test output remain in durable custody. Revised exact
+binary/full-index patch SHA-256
+`c2635d90e9767e67967b7f413bbbaeb94208504d6cfde1e1ccdae271046ae091`.
+Only the two assigned runner/test files changed. The affected independent
+recheck returned after 16:06 UTC and inspected the corrected source but
+did not finish its exact-identity readback within the assigned cutoff.
+The coordinator matched its ordinary diff digest `706ee6b5…` to the
+same isolated tree and matched the saved full-index patch byte-for-byte,
+then integrated these exact tested files locally. The independent
+recheck gate remains incomplete. The existing runner documentation
+now records the owned Linux group scope, single wait owner, deadline
+and unresolved scratch behavior. Hard external cancellation, an
+interruption before process ownership is established and escaping
+descendant sessions are outside the demonstrated recovery scope.
+No query, control/fixture, projection, tool or resource limit changed.
+The next publication requires current independent staged review and the
+actual complete hosted correctness execution. No hosted rerun, stage,
+commit or push was performed in this packet.
+
+### C154 Integrated correctness-runner custody before process identity return — 20 December 2026
+
+The C151 tested patch is now integrated in the working checkout. Its
+late affected review explicitly identified the interrupted-construction
+boundary. The current runner enters its retirement `finally` only
+after `Popen` returns. An exception before the process identity is
+returned can therefore reach `main`'s scratch removal despite unresolved
+launch ownership. A secondary capture-stream close error can similarly
+replace an explicit `RetirementUnconfirmed` outcome before the actual
+scratch owner receives it. Preserve the C151 original deadline and
+incomplete independent recheck; this new integrated candidate exercises
+these separate ownership boundaries.
+
+Apply plan-code-change, qa-contract-tests, qa-state-concurrency-lifecycle,
+qa-fault-recovery, qa-failure-triage, qa-regression-selection,
+qa-independent-review and qa-context-checkpoint. Use the actual local
+`run_command` and `main` with independently selected launch interruption
+and capture close failure. Require zero guessed group signals, retained
+original scratch, preserved primary exception and secondary cleanup
+diagnostic, plus existing real timeout/healthy/nonzero neighbors. No
+query, deadline, tool, feature, projection or product graph change. One
+focused correction and actual configured Python regression suite, then
+fresh independent integrated review within 180 command seconds through
+16:24:30 UTC. No local/hosted CodeQL campaign or external effect. The
+original failed hosted correctness gate remains open until the exact
+published candidate runs all fourteen queries.
+
+**Integrated C154 result.** Both focused fault controls failed against
+the integrated C151 source at the intended exception/ownership assertions.
+Actual baseline returned KeyboardInterrupt directly on the ambiguous
+launcher and OSError on the failing capture close, rather than the
+required explicit unresolved-retirement outcome. The correction keeps
+the process identity optional until returned, records uncertainty on
+launch failure without signalling a guessed group, and releases the
+capture separately while preserving any existing outcome. All 29 actual
+configured Python methods passed in 0.897 seconds, including the prior
+real timeout/descendant, healthy and nonzero controls. Exact integrated
+two-file full-index/binary patch SHA-256
+`f6e8b911f5d6461d2bec1c3a11fcbe7caf6fd9904490e4b05facc83e6d1e0be3`.
+Fresh independent integrated review matched this precise patch and
+all actual RED/GREEN receipts, inspected sole-group signaling, the
+non-consuming leader custody check, terminal deadline, both launch and
+capture-close outcomes and actual scratch consumer. It accepted the
+scoped runner correction before the C154 deadline. C151's prior late
+gate remains recorded. Same-group descendants and the single Linux
+wait owner remain the demonstrated scope; hard external termination,
+escaped sessions or repeated asynchronous interruption remain outside
+it. No local CodeQL execution, workflow rerun, staging or push occurred.
+The original hosted timeout and complete current query evaluation still
+need exact-candidate execution; no 14-query or timing success is claimed
+by the local lifecycle controls.

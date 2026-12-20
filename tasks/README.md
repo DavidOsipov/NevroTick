@@ -565,6 +565,27 @@ current source admission under the existing bounds before guarded links.
 [C148](engine-transport-pilot.md#c148-publish-the-verified-december-20-development-checkpoint)
 records the requested publication scope, surviving exact development
 and qualification evidence, and the outstanding gates.
+[C149](windows11-integration.md#c149-restore-current-service-source-prerequisites-after-wsl-restart--20-december-2026)
+continues the exact vendor restoration and current service-source
+qualification after the interrupted C146 and accepts the current graph.
+[C150](windows11-integration.md#c150-receive-the-admitted-c149-graph-at-the-original-privilege-checkpoint--20-december-2026)
+continues the separate actual privilege command on that admitted
+original graph. Its independently reviewed source prerequisite passed.
+[C152](windows11-integration.md#c152-current-guarded-service-role-links-on-admitted-c149c150--20-december-2026)
+continues the guarded role links with the exact current original
+receipts and accepts both original/durable disabled role artifacts.
+[C153](windows11-integration.md#c153-conditional-preparation-for-current-guarded-ui-and-service-pairing--20-december-2026)
+accepts their actual matching current UI/Observe and Linux PRI-input
+handoff within the independently reviewed cross-build scope.
+[C151](codeql-cloud-handoff.md#c151-rust-correctness-runner-retirement-after-hosted-timeout--20-december-2026)
+owns the separate hosted query timeout and process-retirement
+follow-up, preserving the historical affected-review timing gap.
+[C154](codeql-cloud-handoff.md#c154-integrated-correctness-runner-custody-before-process-identity-return--20-december-2026)
+passes the integrated local runner custody controls and fresh review;
+the exact current hosted correctness gate remains open.
+[C155](engine-transport-pilot.md#c155-publish-the-current-runner-and-windows-build-follow-up--20-december-2026)
+owns the authorized current C149–C154 publication and exact-candidate
+hosted readback.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.
 The separate Core replay uses the original closing reading

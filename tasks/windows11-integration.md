@@ -42369,3 +42369,391 @@ tool admission, guarded link, role readback or package operation ran.
 The deadline expired; retain all original bounds and requirements.
 The next changed-condition entry needs a new admitted C146 source
 prerequisite and actual current capacity. C135/C136 stay historical.
+
+### C149 Restore current service-source prerequisites after WSL restart — 20 December 2026
+
+W11-W05/W10, S0.2/S0.6, P3/P6, CHECK-11/15/16/18/19/20/23/24/25/26/27.
+The signed C148 tree `1ffdb82b` at `c2e36859` retains product 91103a0c
+and service d635eaa0. C146's prior budget expired, and the original
+workspace and receipt are absent. The new condition is a fresh host
+boot with enough private tmpfs for exact restoration from the retained
+reviewed vendor inputs and a durable destination for each completed lane
+before the next lane can start. This does not convert C146's graph
+observation into accepted evidence.
+
+| Stage, skills and owner | Concrete exit and evidence | Current disposition |
+| --- | --- | --- |
+| Planning/environment: plan-code-change, qa-context-checkpoint, dependency-updates, qa-environment-preflight, qa-test-planning, qa-regression-selection | Reconcile source and signed tree, original service recipe, exact 595-package/29,772-file vendor, current tools, effective storage/memory, ownership and changed boot. The coordinator owns restoration and shared execution. | Ready for one bounded restoration, donor and locked archives present; actual vendor admission pending. |
+| Source/verification preparation: applicable C134/C146 service, Rust/contracts, data-flow, privilege/build, contract/static, lifecycle, fault/recovery and resource QA; qa-subagent-dispatch | Prepare the existing `qualification.py` graph/privilege runner and its real downstream readers in a private scope. Require the exact six and twelve command records, role rosters, matching index/source/tool/vendor, and rejection of omitted or relabeled zero-test roles. | Private worker preparation only; no product or policy edit, no compiler launch before current preflight and independent plan review. |
+| Execution/result: qa-test-orchestrator, plan-independent-review, qa-independent-review, qa-final-qualification | Run graph once and retain/read the completed original receipt in durable private custody before privilege dispatch. Run the configured privilege checkpoint once only after that gate and the original resource allowance. Verify all role counts, actual bookends and terminal release, followed by fresh independent result review. | Conditional on restored vendor and actual source/tool admission. Current link, native/installed, service metric, 95% mutation and V1 acceptance remain open. |
+
+Preserve the existing 5 GiB scratch and 4 GiB distro floors, the original
+112-second graph and 660-second privilege lane caps, CPU0–2/5,376 MiB/no
+swap/112 tasks, and actual command limits. One coordinator-owned writer
+plus nonoverlapping bounded read-only/preparation work. The new attempt
+has a fixed total 1,300 command seconds through 16:02 UTC, including
+restoration, preparation, actual lanes, terminal readback, review and
+custody. One causal setup correction before actual execution is available
+inside the same time/work bound, no automatic compiler rerun. If the
+next lane cannot fit its original full allowance, preserve completed
+evidence and leave that lane incomplete. Store each completed lane's
+original receipt and source/runner/input/terminal observations outside
+the volatile workspace; verify byte identity before proceeding. No guest
+activation, installed service, clock effect, package assembly or release.
+
+**Restoration and current environment observed.** The original reviewed
+restoration script verified the four locked Serde registry archives,
+the retained file map and every restored byte against current actual
+`admit_vendor`. It completed in 21.617 seconds with 29,772 files and
+595 package directories. Canonical compact inventory SHA-256
+`7cdfac7c0a0b0bb7944394c918086bd24d03690c69e8fd97fee1a2510e9a28dc`.
+Current scratch free 7,790,850,048 bytes; distro free 5,654,605,824
+bytes at exit. The separate service metric 6 GiB prerequisite is
+still unavailable. The signed tree and all paths match the new isolated
+clean checkout; no graph or compiler was launched by restoration.
+The configured Windows Sandbox MCP status read found `running=false`
+and an empty other-instance list. This establishes only the current
+controller observation. Host headroom, exact mappings, intended service
+tokens and provisioning/retirement evidence remain due before the
+corresponding native execution. No guest was created or modified.
+
+**Current preflight and graph execution.** C149's independent preparation
+used the actual C134 six/twelve-command recipe and durable current output
+scope. The preparation returned syntax-checked scripts; some referenced
+guidance was not fully inspected by that worker. Coordinator applied
+unchanged service/QA guidance and reviewed the integration. The fresh
+plan reviewer identified a premature-exit ownership gap in the local
+monitor. The corrected wrapper arms bounded stop, wait, terminal and
+receipt reconciliation before dispatch and refuses an unresolved
+retirement; `bash -n` and independent recheck passed. Original script
+`1fc589aa…`, corrected `30b936bd…`, patch `7563b3df…`. Initial reviewer
+read commands lacked explicit confinement; the focused recheck used
+CPU6 and 1.5 GiB. No product or acceptance-policy bytes changed.
+
+The actual preflight completed 15:45:10–15:45:21 UTC, admitting 1,015
+current service source files, 3,975 original compiler entries and 29,772
+vendor files. It reproduced the two 107/247 historical ordinary and
+optimized rosters, including both zero-test fixture roles, and the
+39/0 doctest rosters. The one actual graph command completed between
+15:49:10 and 15:49:44 UTC; its original six commands report 28.236
+seconds, successful bookends and exact current service candidate.
+Graph receipt SHA-256
+`caf686c34925f50ffd6ba302fa1b1e0a0fc98c9dd96dbf35fc838c9456cb8703`.
+Original and durable receipt bytes match. Observed actual cgroup
+5637144576-byte memory max, zero swap, 112 processes, 300000/100000
+CPU quota, CPUs0–2. Terminal inactive/dead with zero PIDs and the
+original cgroup absent. The graph prerequisite reader passed;
+independent raw review and privilege dispatch remain conditional.
+
+**Conditional link preparation.** The private C147 re-entry worker
+returned after its independent preparation deadline. Its shell syntax
+passed but the Python preflight had an unquoted path syntax error;
+the paired role reader was not syntax-verified. Preserve the partial
+runner and first failure. No actual guarded link or retirement ran.
+The original C147/C135 link command, resource requirements and
+current actual source prerequisite remain unchanged; later dependent
+work uses a separately reviewed runnable preparation only.
+
+**Independent graph gate accepted; privilege undispatched.** The fresh
+reviewer checked the original and durable graph, actual graph/command
+custody consumers, all current pins and exact terminal/effective state.
+It matched six commands, source d635eaa0, product 91103a0c, the original
+index epoch and vendor/tool binding. The minimum observed scratch free
+was 7,754,870,784 bytes, distro free 5,644,742,656 bytes and available
+memory 12,771,172 KiB. The GNU and Windows role graphs preserve the
+production/test distinction. Initial orientation lacked confinement;
+substantive review used CPU6/1.5 GiB. The graph result is accepted for
+this source prerequisite. The following privilege-dispatch tool call
+was aborted before execution during reviewer handoff. At 15:51:01 UTC
+the remaining original wall interval could no longer fit its whole
+660-second lane and 18-second entry allowance. No privilege start
+record, work or active unit exists. C149 is incomplete as a combined
+checkpoint. Preserve the pre-existing 16:02 UTC stop and all actual
+graph evidence, with no graph re-execution or claim of privilege credit.
+
+### C150 Receive the admitted C149 graph at the original privilege checkpoint — 20 December 2026
+
+The new concrete prerequisite is the independently accepted current
+graph `caf686c3…`, with original and durable bytes still present, on the
+same signed source, index, runner, admitted tool and vendor. This is the
+next undispatched command, preserving the existing C149 exhaustion and
+original 112/660-second lane limits. Use the unchanged reviewed C149
+wrapper, current graph reader, and identical twelve-command privilege
+recipe. Before action verify all exact current pins, the accepted graph
+receipt and terminal state, fresh storage/memory and the same private
+serial lock. No repeat vendor preparation, source preflight or graph
+campaign while those exact prerequisites remain current. Require
+ordinary/optimized 107 platform and 247 fixture test identities, original
+per-role launch and result evidence including both zero-test roles,
+39/0 doctests, all required command results, actual cross-link prerequisite
+consumer with the existing refusal/restoration controls, and independent
+result readback on the original durable receipt. The healthy/refused
+checks and script review already described in C149 remain applicable.
+
+Separate receipt and scope, same C149 aggregate command budget. Charge
+the prior observed restoration/preflight/graph 67 command seconds,
+the full 200 preparation, 85 independent admission/correction, 40 graph
+review and a conservative 60 coordinator command seconds to C149
+(452 seconds total). The separate incomplete C147 conditional prep
+retains its own 160-second assigned preparation limit. Use at most
+780 further command seconds from the original 1,300, including
+the privilege wrapper/terminal collection and fresh result review;
+no new repair allowance or repeated privilege compiler dispatch.
+The standalone next-lane wall stop is 16:06 UTC. Original C149 wall
+cutoff is unchanged and its combined status remains incomplete. Retain
+actual resource samples, first failure, every role receipt and original
+terminal observation. No native service/guest, actual installed identity,
+metric, package or clock effect follows from the source-only checkpoint.
+
+**C150 actual source qualification passed.** The original twelve-command
+privilege checkpoint completed 15:52:31–15:57:16 UTC on d635eaa0,
+producer elapsed 256.626 seconds. Receipt SHA-256
+`6df27055cb702c36472339fa1cd732f697812379e8bcfb3fcbe7b042b2e58c2e`.
+All original and durable graph/privilege records match, including
+source, exact graph receipt path/digest, tool/vendor, recipe and index
+bookends. The actual `source_prerequisites` consumer accepted the
+original records. Ordinary and optimized each executed 107 platform
+and 247 fixture tests, platform roles 17/31/13/10/8/7/21 and fixture
+roles 244/0/0/2/1, plus 39 platform and zero fixture doctests. The
+original Windows-target Clippy, formatting and Rustdoc lanes passed.
+Actual negative controls refused a crossed graph binding, six mandatory
+fixture identities, eight omitted/relabeled zero-role executions and
+twelve missing/replaced receipt cases; restored originals passed.
+Roster digest `0ed652104121ae8532ad82093ca17df92c4be9a32cbe622c89a7ebc75706795f`.
+
+Independent fresh review re-read all 44 selected pins, both command
+vectors, original/durable receipt bytes and current actual cross-link
+reader. Its own eight zero-role omission/relabel controls refused and
+its restored original reader passed. It independently checked all
+twelve retained receipt substitutions against the single intended
+identity change and the observed real refusals. The current service
+source prerequisite is accepted. Substantive review used CPU6/1.5 GiB
+with exit zero; initial orientation lacked explicit confinement and
+some triggered reference reads remain unverified because of output
+truncation. The actual coordinator terminal check returned inactive/dead,
+zero PIDs and original cgroup absent. Both effective cgroups preserved
+CPU0–2/300%, 5,637,144,576-byte memory max, zero swap and 112 tasks.
+Privilege minima over 122 samples: scratch 6,925,512,704 bytes, distro
+5,641,973,760 bytes and available memory 11,372,440 KiB. The initial
+C149 combined expiration remains explicit, and C150 ran one actual
+privilege checkpoint on its accepted graph. The guarded role links,
+native/installed behavior, separate 6 GiB metric capacity, mutation,
+package and release remain independently due.
+
+### C152 Current guarded service role links on admitted C149/C150 — 20 December 2026
+
+W11-W05/W10, MD-P4, P3/P6 and CHECK-18/19/20/23/24/25/26/27.
+The actual current C149 graph and C150 privilege-source receipt and
+fresh result gate are now admitted on the same source/index/vendor.
+Re-enter the previously undispatched C147 role-link action. The
+current scratch has over 5.79 GB entry free and the distro over 4 GiB;
+no unrelated worktree or C149 output retirement is justified. Use the
+existing C135 baseline-entry two-role cross-link, current receipts and
+exact stable/SDK/Clang/tool inputs. Require the actual four commands,
+both emitted role PE/PDB/map and entry object bindings, original
+`prepare_payload.role_images` consumer, crossed-role/map/source and
+restored actual artifact observations. Keep the first C147 syntax
+failure and incomplete preparation. The coordinator may repair the
+specific private preparation failures and the independently identified
+premature-monitor termination pattern before one actual link. Source,
+lockfile, role policy, thresholds and native holds remain unchanged.
+
+Apply §5 plan-code-change/context-checkpoint, maintain-windows-metadata,
+implement-windows-service/Rust contracts, security-build-deployment and
+privileges, test planning/orchestration, environment/static/contract,
+package-artifact, regression/lifecycle/fault/resource, independent plan
+and result review and final-qualification skills for this scope. Exact
+receipt/tool/source/runner owners and independent controls are those in
+C135/C147. Native, signing, package pairing/assembly, installed identity,
+mapping/clock and metric gates remain separate.
+
+Reserve the prior incomplete 160 command seconds for C147 preparation
+against the original 720-command-second role-link envelope; at most
+560 further command seconds for repaired preparation, actual preflight,
+fresh review, one 290-second link, actual role readback, custody and
+independent final review. Whole new-stage wall deadline 16:14 UTC.
+One causal setup correction only before actual compiler dispatch within
+this remaining bound, no link rerun or changed floor. Original CPU0–3,
+6 GiB memory/no swap, 96 tasks, exact 5.79 GB entry/5.52 GB runtime
+scratch and 4 GiB distro reserve. Use the one shared serial lock and
+positive terminal observation of current C150 before link. Bound
+private link output, preserve first failures and original/durable
+receipt and artifact bytes before downstream inspection; no forced
+retirement of earlier work. Current C151's isolated CodeQL runner work
+does not touch the source or shared vendor used by the role link.
+
+**C152 completed before dependent C153 execution.** Current private
+preflight corrected the prior unquoted path and reused the reviewed
+C149 premature-exit monitor pattern, including exact group ownership,
+durable receipt retention and terminal readback. Both Python scripts
+and shell syntax passed; actual source/link preflight passed
+16:02:28–16:02:32 UTC. Reviewed wrapper SHA-256
+`f8648258f5d3af24af1f8e7264432bbd31dd43e2c697659eec7a1c5d31e12082`,
+admission manifest `73fbd748c71a54d8f8200b77197c59a61fb53ee7850a7dd125c3108fcb81547d`.
+The fresh admission review returned at 16:05:02, after its assigned
+16:04:30 slot but within the original C152 stage and allowance;
+its actual inspection accepted the exact current prerequisites.
+
+The one actual guarded link completed 16:06:13–16:07:45 UTC on
+d635eaa0. Its four configured commands exited zero, raw producer
+elapsed 89.602 seconds. Receipt SHA-256
+`fd39c921b9dbae66f9965c6b2e5f08eb91a4e3a0e7e555e00a41b05608841a36`.
+Independent result review matched 1,015 service and all 864 shared
+product files, current graph/checkpoint, original index and raw
+namespace/linker command vectors, actual exact tool/SDK and original
+library identity, cargo executable records and two raw static PE
+readbacks. All ten original, durable and restored-control files
+(4,118,771 bytes) matched. Original and relocated real `role_images`
+readback returned both expected distinct images. The seven controls
+refused altered map bytes, crossed map roles, altered entry facts for
+both images and mismatching shared source. Restored neighbors passed.
+A fresh independent read-only `role_images` invocation independently
+returned both expected images at all three locations.
+
+| Artifact | Engine digest prefix | Broker digest prefix |
+| --- | --- | --- |
+| PE | `2c3916a1` | `1d21500c` |
+| PDB | `c686efd4` | `07ddea74` |
+| Map | `0d7335e4` | `64d89ac6` |
+
+Both retained links used the shared original entry object `c324fe22…`.
+Effective CPUs0–3, 6 GiB, zero swap, 96 tasks and actual original
+terminal inactive/dead, zero PIDs and cgroup absent. Minima across
+165 samples: scratch 6,666,498,048 bytes, distro 5,552,001,024 bytes,
+available memory 9,290,712 KiB. Independent substantive review ran
+CPU6/1.5 GiB, exit zero in 2.44 seconds. Report returned after its
+assigned intermediate review slot, within the original 16:14 stage;
+initial orientations lacked confinement and some triggered reference
+reads were truncated. No link or control mutation was rerun by the
+reviewer. C152 accepts the current guarded disabled two-role static
+cross-link and actual artifact consumer scope. C153's current UI
+export and pairing, native authority, installed behavior, signed
+complete package and release remain due.
+
+### C153 Conditional preparation for current guarded UI and service pairing — 20 December 2026
+
+W11-W10/MD-P4, W11-W05, ST-W07, P3/P5/P6, S0.5/S0.6,
+CHECK-18/19/20/23/24/25/26/27. Use C136's actual successful
+default Windows UI/Observe build and the C112 original artifact
+comparison, with current product 91103a0c, UI 25ced140 and service
+d635eaa0. Prepare the same private source-to-version-resource/PE
+and authoring-lane recipe on the current source. The original
+C152 service role artifacts and independent result acceptance are
+required before the actual new UI build/pairing. Verify all 882/864/1,015
+source identities and actual stale/healthy shared input comparisons.
+Retain the original tool/SDK/vendor/artwork checks, nested offline
+16 GiB work method, 40 configured lane records, actual guarded entry
+and role resource readbacks, and separate final 51-asset PRI input
+consumer. Native MakePRI/signing/assembly/install remain subject to
+their own original prerequisites and accepted holds.
+
+Preparation applies the same C136 lifecycle, phase, metadata, service,
+UI, dependency/hardening, package/contract/environment and independent
+QA guidance. Bounded private worker may materialize and syntax-check
+the existing historical method under exclusive outputs. It may not
+dispatch a compiler, native Windows, guest or package operation or
+change the current source/candidate. Require independent actual
+preflight and current shared resource owner before the build. Keep the
+original 85-second preflight, selected 1099-second outer UI cap and
+740-second minimum admission, original resource limits, per-command
+deadlines, and 1500 command-second total envelope. Reserve 200 seconds
+for preparation, 200 for result/readback/custody; execute actual lanes
+only when their original remaining allowance fits. This current
+preparation is due by 16:13:30 UTC; a later actual build has its own
+current C136 prerequisites and overall 16:35 UTC wall stop. No
+qualification credit for preparatory output or prematurely opened
+gate; retain failed and incomplete worker observations.
+
+**Actual admission before UI dispatch.** The preparation worker
+materialized and syntax-checked the current scripts and the selected
+original C112/C136 archive inputs. Its result returned after the
+assigned 16:13:30 preparation cutoff; charge its full preparation
+reservation, with no claim of timely return. It verified the 1,033
+current source files, ten original role pins, 81 historical archive
+members, 235 test identities and original 16 command vectors/40 labels.
+The actual stale historical comparison differs at 11 UI inputs,
+10 shared. The coordinator preserved the original script receipts
+and reused the reviewed owned-unit monitor for preflight, build and
+readback. The actual inert preflight passed 16:16:31–16:17:01 UTC,
+admitting 529 SDK libraries, guarded entry, tools, original vendor
+and artwork. Preflight manifest `8b1aae7e…`, admission `2577c68a…`,
+monitor pin manifest `7f5ac26f…`. The first durable manifest command
+included its own output; the corrected list and original preflight
+bytes verify, manifest `d8a098f5…`. Effective CPU0–5/600%, 8 GiB,
+128 tasks and original swap allocation, nested 16 GiB private tmpfs
+and exact inner AS/CPU/task/file limits matched. Unit inactive/dead,
+zero PIDs and original cgroup absent. Fresh independent review
+rehashed all 1,033 source files, fixed/readback/monitor pins, original
+index/role receipts and actual preflight. It accepted one guarded
+UI build under the original dynamic limit and aggregate budget.
+Initial reads lacked explicit confinement and some combined reference
+reads were truncated; substantive source readback used CPU6/1.5 GiB.
+No artifact credit follows yet. The actual UI build was dispatched
+on the accepted receipts with selected outer allowance 780 seconds,
+within the unchanged 740–1099 range, stage deadline and remaining
+aggregate budget.
+
+**Actual current UI, paired roles and PRI inputs.** The single configured
+Windows build ran 16:18:25–16:27:57 UTC. Supervisor exit zero, no failure,
+534.749 seconds elapsed; all 40 current default-lane command records
+passed. Exported verification receipt is byte-identical to the original
+report, SHA-256
+`c76c04083033d2cc7f7fec282cbf8fddb8ba6720dff171f11610fdb4c49491a6`.
+All 63 original export members matched their pin list `17483953…`.
+The first post-build current UI archive retained 83 original files,
+124,879,785 bytes, manifest `0e89bb48…`, archive `ab510d00…` before
+dependent pairing. The actual effective UI unit retired with zero PIDs
+and absent original cgroup. Its 2,132 samples retained at least
+13,263,589,376 scratch bytes, 6,542,151,680 output/recovery bytes,
+3,960,696,832 available memory bytes and 5,172,961,280 distro bytes.
+
+The real pair readback accepted the original and relocated current UI
+and Observe handoffs with the two C152 guarded role images. An actual
+historical UI export passed its own inspector and refused the current
+service source pairing. The restored current pair passed; all nine
+additional resource/entry command and map controls refused as specified.
+The actual original 63 and ten role file pins remained unchanged.
+The first pair custody command expected a relocated pin file which the
+consumer did not emit. It stopped before PRI dispatch; the coordinator
+independently hashed all 63 restored relocated files and matched them
+to the original pin list, then retained the exact pair evidence. There
+was no rerun of the pair implementation or a control mutation.
+
+The actual Linux PRI-input consumer refused the altered guest script
+with no published output, then admitted all 53 selected members plus
+two metadata/control files, 51 original artwork inputs totaling
+1,665,476 bytes, controller fingerprint `676872c0…`. Both disabled
+service start declarations independently refused when changed and the
+original authoring manifest was restored (`60526ce6…`, 2,734 bytes).
+Both pair and PRI units recorded their exact CPU6/1.5 GiB/24-task
+profile and positive terminal retirement. No emitted Windows executable
+or guest MakePRI command ran. Final current retained archive
+`b4cbb5d269eb6c77198ae36fae68e7e86a47a453e8032f1ba323df2a0a7bb331`,
+manifest `2f6e414b3af33bbb6340db64df4847736a763e3da135a267125d92ff8c6941a2`,
+206 original files, 127,452,300 uncompressed bytes and 31,604,106
+archive bytes. Complete archive readback and current durable bytes
+matched.
+
+**Independent C153 result.** The separate bounded result reader completed
+within the overall stage deadline and accepted the scoped current Linux
+cross-build, pairing and PRI-input evidence. It independently streamed
+both durable archives, confirmed every recorded member and byte count,
+and matched the original and restored relocated 63-file exports and ten
+original service files. It reconciled the actual 864/882/1,015 source
+maps, 40 successful lane identities and 235 named test outcomes, the
+529 SDK libraries, twelve tool records, metadata and resource evidence,
+both x64 PE/RSDS and PDB identities, and the paired service receipt.
+The actual stale mismatch, nine additional refusals, restored evidence,
+51 artwork inputs, wrong-script refusal and two service-start controls
+were independently reconciled. All four observed units had positive
+terminal evidence and absent retired cgroups. The reader confirmed the
+relocated-pin correction directly from the original and restored bytes.
+Substantive commands used CPU7 and a 1.5 GiB address-space limit; initial
+orientation was unconfined and some combined guidance/reference reads
+were truncated or unfinished. The reviewer reused the prior admitted
+tool/source evidence and inspected the actual raw resource/role
+transcripts without rerunning the inspector, role reader or decoder.
+This closes C153's scoped source, cross-build, pairing and Linux
+PRI-input checkpoint. Native MakePRI, assembly, installed and effective
+Windows behavior, signing, release and remaining metric obligations
+retain their separate prerequisites.
