@@ -7730,6 +7730,21 @@ pub(in crate::nts_ke_experiment) fn history_initial<'control>(
     control: &'control Control,
     spurious: usize,
 ) -> Result<super::ProtectedCompletion<'control>, Failure> {
+    history_initial_with_wall(owner, control, spurious, None)
+}
+
+/// Supply an optional fixed fixture wall date at the original application captures.
+/// The actual monotonic brackets, initial exchange and retirement are unchanged.
+/// # Errors
+/// Preserve the original setup, send and retirement refusals.
+/// # Panics
+/// Reject a premature continuation or unexpected response kind.
+fn history_initial_with_wall<'control>(
+    owner: &mut AssociationOwner<'_>,
+    control: &'control Control,
+    spurious: usize,
+    fixed_utc: Option<SystemTime>,
+) -> Result<super::ProtectedCompletion<'control>, Failure> {
     assert_successor_refused(owner, control, Failure::Control);
     let selected: RetiredProtectedResponse<'_> = super::reached::exchange_initial_with(
         owner,
@@ -7743,7 +7758,9 @@ pub(in crate::nts_ke_experiment) fn history_initial<'control>(
             let mut reads: Vec<ScriptRead> =
                 (0..spurious).map(|_| ScriptRead::WouldBlock).collect();
             reads.push(ScriptRead::Packet(fixtures::WRONG_ORIGIN, peer));
-            Ok(backend(peer, Script::new(ScriptSend::Full, reads)))
+            let mut script: Script = Script::new(ScriptSend::Full, reads);
+            script.fixed_utc = fixed_utc;
+            Ok(backend(peer, script))
         },
     )?;
     assert_successor_refused(owner, control, Failure::Control);

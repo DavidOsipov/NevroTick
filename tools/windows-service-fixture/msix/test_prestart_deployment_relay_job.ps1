@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #Requires -Version 5.1
 #Requires -PSEdition Desktop
-param([Parameter(Mandatory)][ValidateSet('healthy', 'expired', 'recover', 'writer-release', 'writer-recover')]
+param([Parameter(Mandatory)][ValidateSet('healthy', 'expired', 'recover', 'writer-release', 'writer-recover',
+                                        'writer-owner-incomplete')]
       [string]$Case, [switch]$WriterOwner)
 
 Set-StrictMode -Version Latest
@@ -129,11 +130,18 @@ function Open-WriterProcess([IO.Stream]$Stream) {
     }
 }
 
-if ($Case -in @('writer-release', 'writer-recover')) {
+if ($Case -in @('writer-release', 'writer-recover', 'writer-owner-incomplete')) {
     [bool]$recover = $Case -eq 'writer-recover'
     $directory = Join-Path $PSScriptRoot $Case
     if (Test-Path -LiteralPath $directory) { throw 'relay-writer:occupied' }
     if ($WriterOwner) {
+        if ($Case -eq 'writer-owner-incomplete') {
+            # The observer must refuse this incomplete record and retain the original owner exit.
+            [IO.Stream]$partial = [Console]::OpenStandardOutput()
+            $partial.WriteByte(0)
+            $partial.Flush()
+            exit 23
+        }
         Invoke-WriterOwner $directory $recover
         exit 0
     }
@@ -150,8 +158,12 @@ if ($Case -in @('writer-release', 'writer-recover')) {
     $writer = $null
     $primary = $null
     $cleanup = [Collections.Generic.List[string]]::new()
+    [bool]$ownerExitKnown = $false
+    [int]$ownerExit = 0
+    [string]$ownerExitStage = 'unconfirmed'
+    [bool]$ownerStopAttempted = $false
     $observation = [Diagnostics.Stopwatch]::StartNew()
-    $owner = [Diagnostics.Process]::Start($info)
+    [Diagnostics.Process]$owner = [Diagnostics.Process]::Start($info)
     try {
         $source = $owner.StandardOutput.BaseStream
         $sink = $owner.StandardInput.BaseStream
@@ -213,7 +225,11 @@ if ($Case -in @('writer-release', 'writer-recover')) {
             if ($writerId -notin $members) { throw 'relay-writer:membership' }
         } elseif ($count -ne 0 -or $active -ne 0 -or $began -ne 0 -or $terminated -ne 0 -or
                   $empty -ge 8 * $frequency) { throw 'relay-writer:healthy' }
-        if (!$owner.WaitForExit((Get-WriterWait)) -or $owner.ExitCode -ne 0) { throw 'relay-writer:owner' }
+        if (!$owner.WaitForExit((Get-WriterWait))) { throw 'relay-writer:owner' }
+        $ownerExit = $owner.ExitCode
+        $ownerExitKnown = $true
+        $ownerExitStage = 'before-stop'
+        if ($ownerExit -ne 0) { throw 'relay-writer:owner' }
         foreach ($stream in @($source, $owner.StandardError.BaseStream)) {
             $end = $stream.ReadAsync([byte[]]::new(1), 0, 1)
             if (!$end.Wait((Get-WriterWait)) -or $end.Result -ne 0) { throw 'relay-writer:eof' }
@@ -221,7 +237,7 @@ if ($Case -in @('writer-release', 'writer-recover')) {
         $null = Get-WriterWait
         $receipt = [ordered]@{
             case = $Case; owner = $owner.Id; relay = $relayId; writer = $writerId
-            originalExit = $relayCode; writerExit = $writerCode; ownerExit = $owner.ExitCode
+            originalExit = $relayCode; writerExit = $writerCode; ownerExit = $ownerExit
             frequency = $frequency; first = $first; last = $last; observed = $originalExit
             challenge = $answer[0]; witness = $witness; total = $total; active = $active
             members = $members; recovery = $began; terminated = $terminated; empty = $empty
@@ -231,11 +247,33 @@ if ($Case -in @('writer-release', 'writer-recover')) {
         $primary = $_
     } finally {
         try {
-            if (!$owner.HasExited) {
-                $owner.Kill()
-                if (!$owner.WaitForExit(2000)) { $cleanup.Add('owner-wait') }
+            if (!$ownerExitKnown) {
+                [int]$naturalWait = 0
+                if ($null -ne $primary -and $primary.Exception.Message -ceq 'relay-writer:missing-bytes') {
+                    # EOF may precede the original process signal. Use only remaining observer time.
+                    try { $naturalWait = [Math]::Min(250, (Get-WriterWait)) }
+                    catch {
+                        if ($_.Exception.Message -cne 'relay-writer:observer-deadline') { throw }
+                    }
+                }
+                if ($owner.HasExited -or ($naturalWait -gt 0 -and $owner.WaitForExit($naturalWait))) {
+                    $ownerExit = $owner.ExitCode
+                    $ownerExitKnown = $true
+                    $ownerExitStage = 'before-stop'
+                } else {
+                    $ownerStopAttempted = $true
+                    $owner.Kill()
+                    if (!$owner.WaitForExit(2000)) { $cleanup.Add('owner-wait') }
+                }
             }
         } catch { $cleanup.Add('owner-stop') }
+        try {
+            if (!$ownerExitKnown -and $owner.HasExited) {
+                $ownerExit = $owner.ExitCode
+                $ownerExitKnown = $true
+                $ownerExitStage = if ($ownerStopAttempted) { 'after-stop-attempt' } else { 'before-stop' }
+            }
+        } catch { $cleanup.Add('owner-exit') }
         foreach ($name in @('StandardInput', 'StandardOutput', 'StandardError')) {
             try { $owner.$name.Dispose() } catch { $cleanup.Add($name) }
         }
@@ -245,7 +283,19 @@ if ($Case -in @('writer-release', 'writer-recover')) {
             }
         }
     }
-    if ($cleanup.Count) { [Console]::Error.WriteLine('relay-writer:cleanup ' + ($cleanup -join ',')) }
+    if ($null -ne $primary -or $cleanup.Count) {
+        try {
+            if ($cleanup.Count) { [Console]::Error.WriteLine('relay-writer:cleanup ' + ($cleanup -join ',')) }
+            if ($ownerExitKnown) {
+                [Console]::Error.WriteLine('relay-writer:owner-result ' + $ownerExitStage + ' ' +
+                    $ownerExit.ToString([Globalization.CultureInfo]::InvariantCulture))
+            } else {
+                [Console]::Error.WriteLine('relay-writer:owner-result unconfirmed')
+            }
+        } catch {
+            # Failure delivering diagnostics must preserve the original failure or cleanup exit.
+        }
+    }
     if ($null -ne $primary) { throw $primary }
     if ($cleanup.Count) { exit 25 }
     [IO.File]::Delete((Join-Path $directory 'prestart_deployment_relay.ps1'))

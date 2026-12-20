@@ -41450,9 +41450,10 @@ distro prerequisite; no metric or mutation was dispatched.
 c134_native_entry examined the existing pre-start and
 original-channel-loss routes after the C131 local acquisition
 fix and C132 controlled guarded Core commit. The exact
-pre-start host owner is
-`launch_rendered_prestart_session` → `launch_prestart_session`
-in prestart_deployment_owner.py, taking two independently
+pre-start host owner starts at
+`launch_rendered_prestart_session` in prestart_deployment_owner.py
+and calls `launch_prestart_session` in prestart_deployment_session.py,
+taking two independently
 admitted PrestartAccessAttempt owners and an original
 MappedDeploymentAttempt. The caller must supply the original
 signed ScmFixture archive, matching role/observer/helper pins,
@@ -41860,7 +41861,8 @@ seconds, PRI input 2 seconds, exclusively on CPU 6
 with 1,536 MiB and 24 tasks. The fixed 1500 command
 second stage budget includes setup, preflight, link,
 both actual consumers and independent reviews.
-No repeated compiler or reader invocation.
+The full compiler and directed reader campaign ran once.
+The independent healthy readback below is a separate result observation.
 
 **Independent result and custody.** Fresh c136_ui_result
 scoped PASS. Independently rehashed the three source maps,
@@ -41922,3 +41924,448 @@ and publication are still pending. The current
 pair supports the next admitted artifact consumer,
 and its native PRI predecessor remains held at the
 recorded feasibility boundary.
+
+### C140 Mapped host rollback and build evidence — 20 December 2026
+
+The two December 20 independent audits reopen C131's pre-thread
+rollback and the operation-accounting part of MD-P4. See
+[C139/C140](engine-transport-pilot.md#c139-independent-december-20-audit-follow-up--20-december-2026)
+for the bounded integrated development record and exact product
+identities. C131 remains historical for its original tested paths.
+
+**Mapped launch owner.** The actual local rendered launcher now
+attempts caller pipe closure independently of cancellation
+notification. An unstarted worker cannot acquire the known raw
+ends, so those ends retire independently of the cancellation flag.
+A potentially running waiter is awakened only after the flag is
+observed. Failed or unconfirmed endpoint release retains original
+ownership uncertainty and the outer launcher preserves its first
+failure. The before/after-flag acquisition controls first reproduced
+the two remaining original endpoints and one remaining endpoint
+respectively. After correction each known end was attempted once
+and none remained open. Compound close acknowledgement loss and
+the two waiting-worker controls retain unresolved settlement where
+required. Each of two directed substitutions failed its own
+cancellation observation while the neighbor passed. Nested
+setup cleanup is registered before setup. The descriptor rescue
+checks actual original identities and excludes released/transferred
+ends, including a sentinel assigned to a reused number.
+All 97 independent worker mapped/session cases passed, with
+zero skips. The combined main selection included the same 37 and
+60 cases and passed. The changed local host source SHA-256
+bdf70d86f98eb5fbf8f59f112c4e8664f9ae30f98cb176c2199d8da7493c217e
+has its exact role inventory binding; strict workspace source
+admission passed. No native guest or installed activation credit.
+
+**Build evidence.** The role, selected artifact output and operation
+cardinality precede exact recorded argv and original dispatch checks.
+Both dependency profiles retain legitimate paired resources, historical
+map-only records with their required map and separate import
+inspections. Changed options, relabeled duplicate writes and
+readbacks, and duplicate Cargo links whose selected binary is the
+same must refuse. The C139 and C140 controlled full handoff,
+single-role staging and archive evidence has its exact source scope;
+the old actual matching C136 UI/Observe and service export is still
+historical on product 1293820f. Re-admit matching current exports
+before combining the actual package inputs.
+
+**Relay observation LIFE-1.** The revised private PowerShell
+test observer retains a known owner process exit independently
+from an incomplete transport record, labels whether it was observed
+before or after a cleanup stop attempt, and preserves the original
+first failure if bounded diagnostic delivery fails. Keep the
+new `-Case writer-owner-incomplete` with the two existing writer
+release and recovery cases. It must refuse the incomplete 16-byte
+initial record, retain the original owner exit 23 as a before-stop
+result, and leave the disposable owner and streams retired. Capture
+that source and native receipt separately. No native execution of
+the revised script or PowerShell syntax admission occurred. The
+selected Windows Sandbox MCP had no running guest and exposed no
+host-capacity observation required for a new guest launch. Re-enter
+when the original offline controlled relay route, available host
+headroom, current tool/fixture identities and retirement observations
+are admitted. Preserve W11-W01/W05/W10, OPEN-4, distinct actors,
+production authority and release holds.
+
+### C142 Carry complete signing requirements through the ScmFixture archive reader — 20 December 2026
+
+C141's independent P6 source-readiness pass identified an available
+W11-W10/S6.4 source prerequisite. OD-05 §7.7/7.9, architecture
+§19.7 and CHECK-18/20/23/26 require an independently reconciled
+complete signing inventory. The actual ScmFixture archive CLI
+currently verifies the authored/archived bytes, fixed selected
+profile, input-set pins, manifest and block map but omits each
+authored file's signature requirement. The ArtworkLab archive
+consumer already publishes the per-member obligation roster. Use
+that existing representation and the existing event resource-only
+PE reader for the optional event DLL; do not introduce another
+signer or grant code mitigation credit from the format check.
+
+Apply plan-code-change, maintain-windows-metadata,
+evolve-data-contracts, security-build-deployment, qa-package-artifacts,
+qa-contract-tests, qa-regression-selection, qa-subagent-dispatch,
+qa-environment-preflight, qa-failure-triage and independent plan/result
+review. Keep the metadata, signing inventory, generation/verification,
+security and testing references. Use the actual CLI's already checked
+members, after input-set and authored-byte reconciliation, for a
+digest-linked complete requirement projection. Reuse the existing
+AMD64 PE header check for the three executable members; maintain
+existing callers, including the ArtworkLab PRI preparation reader.
+Check the three fixed PNG headers, already parsed XML and the exact
+selected resource-only event DLL through its existing bounded parser.
+Every PE, including the unsigned inert event resource DLL without
+executable code, requires embedded Authenticode and the outer MSIX
+requires a package signature. Keep signature verification not-run in
+all four fixture profiles. Preserve signed-lab structure and all
+original report fields, member checks, direct pre-start structure
+reader behavior and profile selection. Do not change package bytes,
+trust, manifests, actual sign verification or native operations.
+
+Healthy original/guarded/event-resource and signed-lab cases through
+the maintained CLI must emit the exact selected member roster.
+Independently repin wrong file formats, including a PE in a PNG slot,
+a non-AMD64 PE and a purported resource DLL with executable content;
+they must refuse classification with empty receipt stdout while the
+restored bytes succeed. Keep existing negative archive and guard
+controls. Review the retained unsigned/signed actual archive bytes
+and event input if available; separate any missing retained fixture
+from executable host test evidence. The exact strict role source
+binding and its current consumers must be reconciled for any changed
+archive reader. C141's in-flight compiler candidate remains frozen.
+
+C142 has one source worker in an isolated checkout of the current
+C141 source, one fresh plan review and one fresh combined review.
+Coordinator owns all product/strict/policy rebinding, docs and
+integration. Worker owns the existing archive reader, any shared
+format-check move and their direct portable tests only, with
+300 command seconds, CPU5/6 and 1.5 GiB, no native, network or
+Cargo work. Fixed 950 aggregate command-second stage limit through
+08:16 UTC. Preserve both archive scopes, C140 receipts and C141
+compiler identities; no public signature, package delivery, owner
+decision or phase exit follows.
+
+**Integrated implementation and test readback.** The maintained archive
+CLI derives `signing_inventory` after the original exact payload,
+archive, input-set, selected profile and guarded build checks. The
+base roster contains three AMD64 PE32+ executable rows, three PNG
+assets and the checked XML manifest. The optional unsigned event
+profile admits the resource-only DLL through the existing bounded
+metadata reader, making four embedded Authenticode requirements.
+The data rows and outer MSIX require package-signature coverage.
+Generated package footprint records retain their separate checks.
+Each profile reports `verification: not-run`. The shared PE format
+check retains its original ArtworkLab/PRI consumer and the direct
+`read_fixture_package` structure reader is unchanged. The ordinary
+relocated two-script ArtworkLab command does not import metadata.
+
+The source worker returned exact three-file patch
+`266fe26b38468bdedc3c28956ddd9fbe8e73c5ae7378b66b010016ad4bfd6dd3`
+from private staged tree `a83138318c2e68e2853ec5513248b8b385f5e46f`.
+The first edit setup used the wrong relative directory and two
+test identities had not been created. No RED credit follows from
+that attempt. Once the tests were present, the baseline produced
+11 assertion failures in three methods, including all eight
+independently repinned malformed-format cases and three missing
+inventory observations. The repaired three methods passed. The
+first 63-method archive run had one guarded-source import error
+under a nonisolated Python invocation. The required `-I -B` entry
+passed the focused guard case and then all 63 archive methods.
+All 83 adjacent PRI preparation and prestart session/owner methods
+passed, 146 distinct successful methods across the two complete
+selections, no skips. The worker's complete test time was recorded
+with the first failures, CPU5/6 and 1.5 GiB limits.
+
+The coordinator integrated the reviewed patch and independently
+updated the MSIX Inert strict reader source pin. The actual
+workspace product roster stays 864 paths, SHA-256
+`91103a0c322a09c880fa46b09f0aacf7619cb8a99bde658febdecc5c51a9b3ce`.
+The only changed product-map entry from C141 is
+`policy/verification-manifest.toml`, new SHA-256
+`37bdfe958c666ccffe908bbd094b37058e4b2ca628fbb0585603019a0679f369`.
+Renewed the two ordinary external compiler candidate bindings
+and the three grouped policy candidate/manifest/helper bindings.
+The actual role readers admit the new identity and refuse the old
+full product map. Engine/Domain generated specimen source digests
+are unchanged. All 73/34/25 protected pins, 729/883 test rosters
+and 90/95 acceptance thresholds match. C141's actual compiler
+receipt is retained on 561b87c7. No new compiler, coverage or
+mutation execution was performed for this re-admission.
+
+The integrated root controls passed four strict MSIX role methods
+and six targeted archive methods, including both guarded and
+signed-lab entries and the two malformed-format methods. An
+incorrect class name caused one additional ArtworkLab loader
+error; the correctly named relocated ArtworkLab CLI method passed
+in its separate invocation. These eleven actual passes overlap the
+worker selections. Both first errors remain in the raw logs.
+
+**Retained bytes.** The named earlier original test-signed and
+event-resource authoring/receipt locations are absent. Two actual
+historical unsigned fixture archives remain accessible from the
+earlier prestart evidence and match the original independent
+archive pins `c0f85f3e…` and `1bf4a79f…`. Their recorded independent
+Engine/Broker length and digest pairs also match. The structural
+library read and new format projection passed for both exact
+nine-member archives, with seven authored requirement rows and
+three embedded-authenticode requirements apiece. The archive and
+pin record were re-read unchanged. Full external authoring and
+SDK receipts were unavailable, so these two observations are
+limited to actual archived formats/structure and those retained
+pins. No full original CLI replay, signer verdict, installed
+Windows effect or assembly credit follows.
+
+**Fresh-context result gate.** The reviewer first independently
+assessed the changed consumer and original profile paths, then
+compared the three patch-owned hashes, private and integrated
+strict role policy, all recorded test identities and raw execution
+results. It independently rehashed all 864 current product files
+and confirmed the single manifest-entry difference from C141.
+Direct readback of the two actual original unsigned archives of
+191,828 and 191,364 bytes matched the independent pinned records,
+the two archive member sets and seven format/requirement rows.
+Input bookends passed. Three additional actual current isolated
+PRI/prestart methods passed in 0.434 seconds, overlapping the
+existing selections. It found no remaining material issue in the
+selected C142 contract. Initial orientation reads lacked the
+assigned explicit CPU/address-space limits; substantive reads and
+controls used CPU7 and 1.5 GiB, and review completed within the
+fixed deadline. Signature verification, final shipping roster,
+current native carrier and operational installation remain open.
+
+The durable C142 raw records and exact recovery patch were copied
+and hash-verified, including the source identities, worker patch,
+initial failures, integrated role/readback results and fresh review.
+Receipt manifest SHA-256
+`c37c275ac7c1feda7ef458a3ae27429ed0a2faff28f844cd8da221008d5920d5`,
+historical-format result
+`762cb3b4305a99bdf67ce3336cbff6515f687e9b155683089216e45b067e819b`.
+The main index remains unchanged. Both C141 and C142 original
+disposable copies remain preserved because the tool refused the
+requested recursive forced retirement before execution. No
+publication, signature or release action was performed. Continue
+the available FULL placement and actual first-sample prerequisite
+in the existing task routes.
+
+### C144 Reconcile the current package-role source maps — 20 December 2026
+
+W11-W05/W10, S0.2/S0.6, MD-P4, B1 and CHECK-18/19/20/23/25/26/27.
+While C143 owns the actual shared compiler/tool admission resources,
+advance the independent read-only prerequisite for a new guarded
+UI/service pairing. C134–C136 supply the original admitted source
+and exact successful build/role records on 1293820f. The current
+product is 91103a0c, following Engine, build-reader and package
+reader changes. Use the actual product, service and UI admission
+rosters, the retained C134 and C136 original maps, and the original
+unchanged graph/privilege/cross-link recipe and capacity checks.
+Verify exact path counts, all shared digests and permissible role
+specific inputs. Refuse the older pairing where actual shared
+digests differ. No cross-build or new graph command before the
+serial tool/vendor resource is free and its exact prerequisites
+have been independently admitted. The separate 6 GiB durable
+service metric prerequisite remains held.
+
+Apply plan-code-change, qa-context-checkpoint, qa-environment-preflight,
+maintain-windows-metadata, security-build-deployment, qa-package-artifacts,
+qa-contract-tests, qa-regression-selection, qa-subagent-dispatch and
+independent review to this source/admission-only operation. Identify
+actual changed source classes, the required next existing command
+set and its real current capacity/owner prerequisites. Reuse only
+matching source and exact prior build evidence; record the new
+map identities and any condition that prevents dispatch. This
+does not establish new artifacts, complete shipping role selection,
+signer, native work or installed identity. Independent review may
+check the original maps and current recipe without acquiring the
+tool/vendor lock. Fixed 200 command seconds through 08:26 UTC for
+current map and readiness readback. Later actual graph/build and
+artifact consumer stages have their original independent gates.
+
+**C144 source result with incomplete review timing.** The first
+actual map selection on the dirty main filesystem observed 1,019
+service paths. Four unrelated ignored `__pycache__` entries
+explain the extra roster members. Preserve that first refusal;
+none was deleted or included in current build credit. The corrected
+read-only selection used the exact clean private C143 frozen tree
+12ecbee8 and all actual source-roster owners. It read the original
+C134 service map and C136 exact retained UI map, independently
+rehashing all current 1,033 union files without a build.
+
+| Current map | Files | SHA-256 | Changed from C134–C136 |
+| --- | ---: | --- | ---: |
+| Product | 864 | `91103a0c322a09c880fa46b09f0aacf7619cb8a99bde658febdecc5c51a9b3ce` | 8 |
+| UI | 882 | `25ced1400b554cffe7ce5299f873f0891fb18ed171dbfb4fecf102a727f7640d` | 8 shared |
+| Service | 1,015 | `d635eaa033cf0444048e67c226dc19764c6a1ca7f155bdf8e5b8ed83b7e788d6` | 8 shared, 9 service-only |
+
+All 864 current shared digests agree. The previous actual pair
+differs from the current product at eight paths, including the
+Engine quality/fixture controls, verification manifest and build
+reader. No original role receipt is altered. The independent
+readback corroborated the current and archived maps, prior actual
+graph/privilege/role receipt linkage and exact unchanged six graph
+and twelve privilege command vectors. The remaining independent
+tool/custody review was not completed by the 08:26 UTC deadline;
+the worker returned at 08:27 UTC. Retain its source-map observations
+as late evidence; the planned timely review gate is incomplete.
+The unchanged recipe and 6.61 GB scratch/5.54 GB distro sample
+meet the previous graph entry floors, subject to a fresh admitted
+owner, closed output and exact service tool/vendor inputs before
+any dispatch. The durable service metric 6 GiB floor is still
+unmet. No graph, role link, actual current pair or native run
+was executed. Continue only with the existing graph/privilege
+preflight entry and its fresh resource/role review once the
+serial shared tool owner is free.
+The initial source-map refusal, corrected map/delta records, original
+archive map selections and late-review result remain in verified
+private custody, manifest SHA-256
+`2edf2f0047ebb7df2489db5b8505d9c6d61f24bf97be3c99f1b7dc31c90ac902`.
+
+### C146 Current service graph and privilege-source prerequisites — 20 December 2026
+
+W11-W05/W10, S0.2/S0.6, P3/P6, CHECK-11/15/16/18/19/20/23/25/26/27.
+Resume the existing C134 graph and privilege recipe on clean current
+service map d635eaa0 with product 91103a0c. C144's current map
+readback and original recipe observations were obtained, but its
+independent deadline was exceeded. Re-admit the exact frozen current
+source, original unchanged service role graph/locks, selected tool
+and offline vendor, independent current rosters and privately owned
+scratch/receipt/index through the existing service preflight. Require
+fresh bounded review. Preserve C134 actual old receipts, C144 first
+dirty-tree refusal and late source review. Do not repeat the same
+dirty filesystem selection or delete its unowned cache files.
+
+Apply current lifecycle/phase owners for graph, implementation and
+verification by the C134 route, including plan-code-change and
+plan-independent-review, implement-windows-service and Rust contracts,
+dependency-updates, security-windows-privileges/build-deployment,
+qa-environment-preflight, qa-test-planning/orchestrator/regression-selection,
+contract/component/static/positive/negative/boundary/state-lifecycle,
+failure-triage/resources, independent review and qa-context-checkpoint.
+The real consumers remain `qualification.py` and the cross-link
+source-prerequisite reader. Require the six exact graph commands and
+twelve actual privilege-checkpoint commands, original current feature
+delta and distinct executable-role rosters of 107 platform and 247
+fixture cases in each profile, with 39 platform and zero fixture
+doctests. Verify the two zero-test execution roles, original raw
+receipt and index bookends, deliberately omitted/same-count replacement
+and restored evidence controls. No native service activation, token
+change, installed provisioning, coverage/mutation or release effect.
+
+Keep the one actual shared vendor/tool resource lock. Source/recipe
+preparation may proceed independently of C145; dispatch only after
+actual original writer retirement, zero live cgroup, complete custody
+and current capacity/readiness. Use a separate owned clean source
+projection, current 5 GiB scratch/4 GiB distro floors, original actual
+112-second graph and 660-second privilege caps, CPU0–2, 5,376 MiB
+memory, no swap, 112 tasks, original work and runner limits. Preserve
+effective resource-stop, terminal-state and exact original output
+custody, including first failure. The separate service metric still
+needs 6 GiB distro free. Fixed 1,100 command seconds including
+preflight, actual commands, independent reviews and custody through
+09:05 UTC. No extra compilation run on a failed lane without changed
+cause and remaining original budget. Graph/privilege success would
+establish only current source/tool prerequisites for the separate
+guarded Windows role links and eventually actual installed actors.
+
+**Private runner preparation.** The source worker prepared the
+existing C134 preflight/acceptance and actual graph/privilege recipe
+under an exclusive current private output scope. It returned source
+and syntax checks only; its separate retirement audit script remains
+incomplete. Owned raw output retention and positive original unit
+retirement stay mandatory, and no forced cleanup is required for
+dispatch. The coordinator independently checked the original
+graph/privilege receipts through the current source and command
+readers. The actual same historical roster digest
+`0ed652104121ae8532ad82093ca17df92c4be9a32cbe622c89a7ebc75706795f`
+was printed, and a mistyped coordinator-only final literal assertion
+was corrected by comparing the retained observation against the
+worker's exact expected literal. No actual tool rehash or graph
+execution followed that structural readback. The current runner
+retains the original stage caps and conservatively reserves the
+worker's full 220 command seconds, 60 for independent reviews and
+50 for coordinator preparation/custody. Actual runner elapsed
+time must fit the remaining 770 seconds and original absolute
+deadline. Require each next lane's own full configured allowance
+before dispatch; a successful graph cannot authorize an over-budget
+privilege command. The private runner and its exact script pins
+are separately retained for the current fresh preflight review.
+
+**Interrupted C146 execution, incomplete.** Before the pause the actual
+current preflight admitted 3,975 service-compiler entries and 29,772
+vendor files. The runner observed exit zero for the six-command graph,
+reported 29.774 seconds and receipt SHA-256
+`bf4c3ba8390796748aa9a7d4447e0a9cad580a12183dbf9bf5a6d22a596d449d`.
+The privilege checkpoint began at 08:49:38 UTC. The prior-boot systemd
+journal confirms a stop at 08:52:23 UTC. After the WSL restart both units
+are inactive with zero PIDs and no associated cgroup. The original private
+tmpfs checkout, scratch, graph receipt, privilege output and vendor tree
+are absent. There is no completed privilege receipt or independent
+combined result. Preserve the observed graph result as an interrupted
+development observation without current graph-prerequisite acceptance.
+The prior-boot journal is retained with SHA-256
+`0c4a4e92f402e141dcd2dc4a65d96410670b3340b283d329ba2f6d5b0b5b46ce`.
+The original bounded stage expired. Resume via exact vendor restoration,
+fresh private source and actual graph/privilege admission, with durable
+receipt retention at each completed lane. No credit transfers from the
+lost receipt, no repair budget is renewed, and the existing native and
+service metric holds remain.
+
+### C147 Current guarded service role links and owned scratch handoff — 20 December 2026
+
+W11-W05/W10, MD-P4, S0.2/S0.6, CHECK-18/19/20/23/25/26/27.
+Conditional on C146 actual graph, privilege and fresh result gates,
+link the existing two disabled service roles on the identical
+d635eaa0 / 91103a0c source and original receipt/index. Use the
+configured C135 `cross-link-service-fixture.py link --baseline-entry`
+recipe, original current service prerequisites and exact admitted
+SDK library, baseline Clang, stable compiler/link/readback and
+vendor inputs, four original commands and both role PE/PDB/map
+bindings. Require the actual existing `prepare_payload.role_images`
+consumer, healthy original, distinct crossed-role/map and source
+refusals with restored original input. No native service or
+package/UI pairing, clock, installed or signer effect belongs to
+this link. Current artifact and role prerequisite gates stay
+independent from older C135 or C136 receipts and the C145 Core
+coverage result.
+
+Select current §5 build/package and service contract/testing skills
+from C135, including plan-code-change/plan-independent-review,
+qa-environment-preflight, qa-package-artifacts, implement-windows-service,
+maintain-windows-metadata, Rust contract and privilege/build security
+owners, contract/regression/static/fault/lifecycle/resource and
+independent review, plus wsl-cleanup and qa-context-checkpoint for
+owned scratch retirement. Preserve exact source/index and raw
+receipts in both original and durable custody. Original C146 two
+scratch roles are the only contemplated derived-work retirement.
+The C146 source, role receipts, private evidence and earlier owned
+or user work remain outside that scope. Require actual completed
+terminal units, no live consumers, unique registered canonical
+owner/inode/mode, shared serial and source-cache locks, exact
+source/receipt/config and per-file identity inventory before any
+retirement. Reconcile inode, type, aliases and permissions again
+before releasing each registered leaf. Use explicit owned-file
+release and directory retirement; if any uncertainty or tool
+refusal occurs, preserve the original. No forced recursive action.
+The original C134 tested retirement method is the reference.
+No cleanup runs until durable copies have been independently
+confirmed, and all capacity samples must reflect actual resources.
+
+The previous source stage's derived targets may reduce scratch
+capacity below C135's actual 5.79 GB entry and 5.52 GB runtime
+evidence floors. Do not lower either. Keep 4 GiB distro reserve,
+original memory and CPU0–3, 6 GiB memory, no swap, 96 tasks,
+290-second actual link cap. Source/runner preparation is independent
+of any in-flight C146 command; actual retirement and link need
+positive completion and the original serial resource. Fixed 720
+command seconds through 09:18 UTC for preparation, actual verified
+retirement if needed, preflight and one link, separate original
+reader check and fresh evidence review. No repeat of the actual
+link after failure unless the existing pre-compiler causal setup
+condition, unchanged expected role and remaining original budget
+admit it. No package or release acceptance follows.
+
+**C147 undispatched.** The user paused work while C146 was active.
+The private C147 preparation did not return a completed runner before
+the pause. Its tmpfs location is absent after restart. No cleanup,
+tool admission, guarded link, role readback or package operation ran.
+The deadline expired; retain all original bounds and requirements.
+The next changed-condition entry needs a new admitted C146 source
+prerequisite and actual current capacity. C135/C136 stay historical.

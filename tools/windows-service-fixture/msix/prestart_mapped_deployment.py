@@ -313,8 +313,9 @@ class MappedDeploymentProcess:
 
     def _close_caller_pipes(self) -> None:
         """Collect all identifiable caller releases independently of worker allocation."""
-        failure = _retire("mapped deployment caller pipe closure failed",
-                          (self._request.close_caller, self._reply.close_caller))
+        failure: BaseException | None = _retire(
+            "mapped deployment caller pipe closure failed", (self._request.close_caller, self._reply.close_caller),
+        )
         if failure is not None:
             raise failure
 
@@ -407,25 +408,29 @@ class MappedDeploymentProcess:
             self._error = failure
 
     def _abandon(self) -> None:
-        """Stop only local forwarding before admission has transferred pipe ownership."""
-        self._abandoned.set()
-        # A lost notification may or may not have woken the worker. Wake it cancelled
-        # before waiting for retirement, including a partial Event.set notification.
-        operations: tuple[Callable[[], None], ...] = (self._close_caller_pipes,)
-        if self._thread_start_attempted:
-            operations = (self._ready.set, *operations)
+        """Stop local forwarding and release caller ends despite a failed notification."""
+
+        def wake_cancelled_worker() -> None:
+            # A lost cancellation acknowledgement may precede the flag change.
+            # Never wake an uncancelled waiter into the admitted bridge.
+            if self._thread_start_attempted and self._abandoned.is_set():
+                self._ready.set()
+
         failure: BaseException | None = _retire(
-            "mapped deployment pipe closure failed", operations,
+            "mapped deployment pipe closure failed",
+            (self._abandoned.set, wake_cancelled_worker, self._close_caller_pipes),
         )
         if failure is not None:
             raise failure
 
     def _join_abandoned(self, deadline: float) -> None:
         """Observe any attempted start, even when the caller never admitted the worker."""
-        require(self._abandoned.is_set(), "mapped deployment pipe retirement was not requested")
         if self._thread_start_attempted:
+            require(self._abandoned.is_set(), "mapped deployment pipe retirement was not requested")
             self._join_worker(min(deadline, self._retirement))
         else:
+            # No worker could have acquired these ends. Their retirement is
+            # independent of the cancellation notification's outcome.
             self._close_worker_pipes()
         failure: BaseException | None = _combined_failure(
             "deployment relay pipe closure failed", self._close_errors[self._reported_close_errors:],

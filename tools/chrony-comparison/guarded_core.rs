@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use time_core::{
     ConditionedHistory, DeclaredObservationContext, ExactObservationRow, FixtureConditionedError,
-    FixtureConditionedSource, FixtureContributor, FixtureEnclosureError, FixtureProjectionTerms,
-    PreparedFixtureConditionedAppend,
+    FixtureConditionedSource, FixtureConditionedView, FixtureContributor, FixtureEnclosureError,
+    FixtureInterval, FixtureProjectionTerms, PreparedFixtureConditionedAppend,
 };
 use time_domain::{MonotonicDurationNs, MonotonicNs};
 
@@ -19,7 +19,7 @@ use super::{
     ManagedReceivingContext, PreparedSeries, PublicationRefusal, PublishedSeries,
     SeriesMeasurement,
 };
-use crate::nts_ke_experiment::Failure;
+use crate::{SoftwareClock, nts_ke_experiment::Failure};
 
 /// One original row in the invocation chart, with its absolute inclusive lifetime.
 #[derive(Clone, Copy)]
@@ -170,6 +170,64 @@ fn check_contributors(stamps: &[FixtureContributor], inputs: &[Input]) {
     }
 }
 
+/// Independent numerical expectation selected by the controlled trial driver.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(in crate::nts_ke_experiment) enum ProjectionCase {
+    /// Retain the displaced phase and peer-only observations.
+    Baseline,
+    /// The middle authenticated response adds both advertised root terms.
+    AdvertisedMiddle,
+    /// The newest response has distinct root terms and a representable raw interval.
+    AdvertisedNewest,
+}
+
+/// Observe the actual second-row warmup before the third append changes its
+/// projection terms. Reconstruct independent rounded expectations from the
+/// original wall captures and the literal authenticated middle response.
+/// # Errors
+/// Reject absent or incomplete Core warmup state.
+/// # Panics
+/// Fail on a changed middle input or loss of either advertised root term.
+fn check_advertised_warmup(
+    source: &FixtureConditionedSource,
+    original: &ManagedProtectedHistory,
+) -> Result<(), Failure> {
+    // The era-zero trial's wall difference is bounded by 2^32 seconds. At
+    // that scale the allowance below covers several rounded operations,
+    // while omission of either Q16 contribution changes thousands of seconds.
+    const ROUNDING_ALLOWANCE: f64 = 1.0 / 1_024.0;
+    const ERA_SECONDS: f64 = 4_294_967_296.0;
+    let [send, _, receive]: [SoftwareClock; 3] = original.history().captures();
+    let local: f64 = receive.utc().duration_since(send.utc()).map_or_else(
+        |error: std::time::SystemTimeError| -> f64 { -error.duration().as_secs_f64() },
+        |span: Duration| -> f64 { span.as_secs_f64() },
+    );
+    assert!(local.abs() <= ERA_SECONDS, "unexpected middle wall span");
+    let server: f64 = 286_331_153.0 + f64::from(0x1111_1111_u32) / ERA_SECONDS;
+    let precision: f64 = 513.0 / 524_288.0;
+    let peer_delay: f64 = (local - server).abs().max(precision);
+    let peer_dispersion: f64 = 1.0 / 256.0 + local.abs() / 64.0;
+    let peer_distance: f64 = peer_delay / 2.0 + peer_dispersion;
+    let root_half_delay: f64 = f64::midpoint(peer_delay, f64::from(0xcafe_4321_u32) / 65_536.0);
+    let root_dispersion: f64 = peer_dispersion + f64::from(0xa0b0_9080_u32) / 65_536.0;
+    let [_, middle]: &[ExactObservationRow] = source.history().original_rows() else {
+        return Err(Failure::Control);
+    };
+    let (_, stamps, terms): (MonotonicNs, &[FixtureContributor], FixtureProjectionTerms) =
+        source.development_observation().ok_or(Failure::Control)?;
+    let [_, contributor]: &[FixtureContributor] = stamps else {
+        return Err(Failure::Control);
+    };
+    assert!(
+        (middle.peer_distance_seconds() - peer_distance).abs() <= ROUNDING_ALLOWANCE
+            && (contributor.half_delay_seconds() - root_half_delay).abs() <= ROUNDING_ALLOWANCE
+            && (terms.half_delay_seconds() - root_half_delay).abs() <= ROUNDING_ALLOWANCE
+            && (terms.dispersion_seconds() - root_dispersion).abs() <= ROUNDING_ALLOWANCE,
+        "advertised middle warmup differs from independent wall and wire claims"
+    );
+    Ok(())
+}
+
 /// A private history owner. Its first two rows remain staging state.
 /// Only the final gated operation may make the completed history observable.
 pub(in crate::nts_ke_experiment) struct CoreDraft {
@@ -179,6 +237,8 @@ pub(in crate::nts_ke_experiment) struct CoreDraft {
     witnesses: [Weak<ManagedProtectedHistory>; 3],
     /// Full expected population, including the third contributor.
     inputs: [Input; 3],
+    /// The independently selected controlled numerical expectation.
+    projection_case: ProjectionCase,
     /// Original chart origin, before acquisition.
     origin: Instant,
     /// Initial joint observation on that chart.
@@ -199,6 +259,7 @@ impl CoreDraft {
     pub(in crate::nts_ke_experiment) fn new<T>(
         prepared: &PreparedSeries<T>,
         context: &ManagedReceivingContext,
+        projection_case: ProjectionCase,
     ) -> Result<Self, Failure> {
         let lease: &FixtureMappingLease = context.fixture.as_ref().ok_or(Failure::Control)?;
         if !prepared.issuer.ptr_eq(&Arc::downgrade(&lease.owner))
@@ -211,7 +272,7 @@ impl CoreDraft {
         let mapping: &FixtureMapping = state
             .mapping
             .as_ref()
-            .filter(|_| state.revision == Some(prepared.revision))
+            .filter(|_: &&FixtureMapping| -> bool { state.revision == Some(prepared.revision) })
             .ok_or(Failure::Control)?;
         let bounds: [Duration; 3] = prepared
             .remaining(mapping, prepared.terminal, context.deadline)
@@ -240,13 +301,18 @@ impl CoreDraft {
                 .commit_at(terminal, prepared.precision)
                 .map_err(|_| Failure::Control)?;
         }
+        if projection_case == ProjectionCase::AdvertisedMiddle {
+            check_advertised_warmup(&source, &prepared.originals[1])?;
+        }
         Ok(Self {
             source,
-            witnesses: prepared
-                .rows
-                .each_ref()
-                .map(|(row, _)| row.exchange().clone()),
+            witnesses: prepared.rows.each_ref().map(
+                |row: &(SeriesMeasurement, T)| -> Weak<ManagedProtectedHistory> {
+                    Weak::clone(row.0.exchange())
+                },
+            ),
             inputs,
+            projection_case,
             origin,
             terminal,
             precision: prepared.precision,
@@ -288,10 +354,38 @@ impl CoreDraft {
         result: Result<(), PublicationRefusal>,
         published: Option<&PublishedSeries<T>>,
         originally_occupied: bool,
+        expected_revision: NonZeroU64,
     ) -> Result<(), Failure> {
+        // The issuing script selects revision seven for the distinct newest-root
+        // trial. Every other controlled context label remains one.
+        let mapping: u64 = match self.projection_case {
+            ProjectionCase::AdvertisedNewest => 7,
+            ProjectionCase::Baseline | ProjectionCase::AdvertisedMiddle => 1,
+        };
+        assert_eq!(expected_revision.get(), mapping);
         let count: usize = if result.is_ok() { 3 } else { 2 };
         let expected: &[Input] = &self.inputs[..count];
         let history: &ConditionedHistory = self.source.history();
+        let one: NonZeroU64 = NonZeroU64::MIN;
+        let expected_context: DeclaredObservationContext =
+            DeclaredObservationContext::new(one, one, one, one, expected_revision, one);
+        assert!(
+            history.context() == expected_context,
+            "changed retained context"
+        );
+        for row in history
+            .original_rows()
+            .iter()
+            .chain(history.decision_rows())
+        {
+            let actual: DeclaredObservationContext = row.context();
+            assert_eq!(actual.clock_generation(), one);
+            assert_eq!(actual.mapping_generation(), expected_revision);
+            assert!(
+                actual == expected_context,
+                "changed retained mapping revision"
+            );
+        }
         assert_eq!(history.sample_count(), count, "guarded Core count");
         assert_eq!(history.configured_minimum(), 3);
         assert_eq!(history.retained_prefix(), 0);
@@ -324,7 +418,7 @@ impl CoreDraft {
                 at == stored && at == coordinate(self.origin, batch.at)?,
                 "changed admitted Core time"
             );
-            self.inspect_projection(newest, at)?;
+            self.inspect_projection(newest, at, expected_revision)?;
         } else {
             assert!(
                 result.is_err()
@@ -337,12 +431,18 @@ impl CoreDraft {
     }
 
     /// Observe the real fitted and eligibility consumers at original boundaries.
-    /// The artificial large phase is not a usable raw anchor.
+    /// The original displaced phase refuses. The separate constant-phase case
+    /// must project its actual authenticated newest root terms.
     /// # Errors
     /// Reject a missing fitted result or exhausted coordinate.
     /// # Panics
     /// Reject disagreement with admitted time and original lifetimes.
-    fn inspect_projection(&self, newest: Input, at: MonotonicNs) -> Result<(), Failure> {
+    fn inspect_projection(
+        &self,
+        newest: Input,
+        at: MonotonicNs,
+        expected_revision: NonZeroU64,
+    ) -> Result<(), Failure> {
         let horizon: MonotonicDurationNs = MonotonicNs::new(u64::MAX)
             .duration_since(MonotonicNs::new(0))
             .map_err(|_| Failure::Deadline)?;
@@ -355,6 +455,9 @@ impl CoreDraft {
             fitted.projected_at() == at,
             "changed fit projection instant"
         );
+        let actual: DeclaredObservationContext = fitted.newest_row().context();
+        assert_eq!(actual.clock_generation(), NonZeroU64::MIN);
+        assert_eq!(actual.mapping_generation(), expected_revision);
         if at > self.terminal {
             let before: MonotonicNs =
                 MonotonicNs::new(at.nanoseconds().checked_sub(1).ok_or(Failure::Deadline)?);
@@ -365,16 +468,41 @@ impl CoreDraft {
                 Some(FixtureConditionedError::Chronology)
             );
         }
-        assert_eq!(
-            self.source.project_latest(&newest.row, at, horizon).err(),
-            Some(FixtureConditionedError::Enclosure(
-                FixtureEnclosureError::Unrepresentable
-            ))
-        );
+        match self.projection_case {
+            ProjectionCase::AdvertisedNewest => {
+                let view: FixtureConditionedView<'_> = self
+                    .source
+                    .project_latest(&newest.row, at, horizon)
+                    .map_err(|_| Failure::Control)?;
+                let actual: DeclaredObservationContext = view.fit().newest_row().context();
+                assert_eq!(actual.clock_generation(), NonZeroU64::MIN);
+                assert_eq!(actual.mapping_generation(), expected_revision);
+                check_newest_projection(&view, newest, at);
+            }
+            ProjectionCase::Baseline | ProjectionCase::AdvertisedMiddle => {
+                // One Q33 tick equals one billion phase-numerator units. The
+                // actual newest row's signed shift cannot be rescued even by
+                // the largest possible residual endpoint on the i64 lattice.
+                assert!(
+                    fitted
+                        .newest_row()
+                        .corrected_phase_numerator()
+                        .div_euclid(1_000_000_000)
+                        <= -(1_i128 << 64),
+                    "old phase no longer establishes an unrepresentable raw interval"
+                );
+                assert_eq!(
+                    self.source.project_latest(&newest.row, at, horizon).err(),
+                    Some(FixtureConditionedError::Enclosure(
+                        FixtureEnclosureError::Unrepresentable
+                    ))
+                );
+            }
+        }
         let earliest: MonotonicNs = self
             .inputs
             .iter()
-            .map(|input| input.through)
+            .map(|input: &Input| -> MonotonicNs { input.through })
             .min()
             .ok_or(Failure::Control)?;
         let expired: MonotonicNs = MonotonicNs::new(
@@ -391,6 +519,77 @@ impl CoreDraft {
         );
         Ok(())
     }
+}
+
+/// Observe the actual successful raw enclosure against the independently fixed
+/// exchange and quality literals. The original midpoint determines elapsed age.
+/// # Panics
+/// Fail on peer/root substitution, changed phase/rate or inaccurate endpoints.
+fn check_newest_projection(view: &FixtureConditionedView<'_>, newest: Input, at: MonotonicNs) {
+    const Q33: i128 = 1_i128 << 33;
+    const NANOS_PER_SECOND: i128 = 1_000_000_000;
+    const RECEIVE: i128 = 0x2233_4455_6677_8899;
+    const TRANSMIT: i128 = 0x3344_5566_7788_99aa;
+    const WALL_NTP_SECONDS: i128 = 716_950_750;
+    // Thirty-two ulps allow bounded outward rounding at the radius magnitude.
+    const ENDPOINT_ALLOWANCE: i128 = 32 * 256;
+
+    // The fixed wall readings both equal WALL_NTP_SECONDS. The three identical
+    // peer midpoints give the exact constant phase and therefore zero fitted rate.
+    let center: i128 = RECEIVE + TRANSMIT - WALL_NTP_SECONDS * Q33;
+    assert!(
+        newest.row.corrected_phase_numerator() == center * NANOS_PER_SECOND,
+        "constant phase anchor changed"
+    );
+    assert_eq!(
+        view.fit().report().frequency_ratio().value().to_bits(),
+        0.0_f64.to_bits(),
+        "constant phase rate changed"
+    );
+    assert_eq!(view.fit().projected_at(), at);
+    // Raw absolute round-trip is the server's Q32 span, since local wall elapsed
+    // is zero. Its rounded half delay plus 4 s (8 s advertised delay / 2),
+    // and 16 + 1/256 s dispersion, give these independently calculated bits.
+    let terms: FixtureProjectionTerms = view.terms();
+    assert_eq!(
+        newest.row.peer_distance_seconds().to_bits(),
+        0x41a1_1111_1113_1111
+    );
+    assert_eq!(terms.half_delay_seconds().to_bits(), 0x41a1_1111_1911_1111);
+    assert_eq!(
+        terms.dispersion_seconds().to_bits(),
+        (16.0_f64 + 1.0 / 256.0).to_bits()
+    );
+    assert_eq!(
+        terms.skew_seconds_per_second().to_bits(),
+        (1.0_f64 / 64.0).to_bits()
+    );
+
+    // At this magnitude one binary64 ulp is 256 Q33 ticks; nearest rounding of
+    // the peer half-delay removes 17 ticks. Both additions are exact in Q33.
+    // The independently expected radius is that admitted base plus elapsed/64.
+    let base: i128 = TRANSMIT - RECEIVE - 17 + 20 * Q33 + Q33 / 256;
+    let reference_twice: i128 =
+        i128::from(newest.row.reference_whole_ns()) * 2 + i128::from(newest.row.reference_half());
+    let elapsed_twice: i128 = i128::from(at.nanoseconds()) * 2 - reference_twice;
+    assert!((0..=2 * NANOS_PER_SECOND).contains(&elapsed_twice));
+    let denominator: i128 = 128 * NANOS_PER_SECOND;
+    let growth: i128 = (elapsed_twice * Q33 + denominator - 1) / denominator;
+    let radius: i128 = base + growth;
+    let interval: &FixtureInterval = view.interval();
+    let lower: i128 = i128::from(interval.lower());
+    let upper: i128 = i128::from(interval.upper());
+    // Outward arithmetic may enlarge each endpoint. Thirty-two ulps at the
+    // radius magnitude allow this bounded rounding while separating the missing
+    // 4 s half-delay and 16 s dispersion (billions of Q33 ticks) independently.
+    assert!(
+        (0..=ENDPOINT_ALLOWANCE).contains(&(center - radius - lower)),
+        "changed lower root enclosure"
+    );
+    assert!(
+        (0..=ENDPOINT_ALLOWANCE).contains(&(upper - center - radius)),
+        "changed upper root enclosure"
+    );
 }
 
 /// A consuming Core append and the draft's publication marker.
@@ -430,7 +629,7 @@ impl CoreCommit<'_> {
                 context,
                 power,
                 observe,
-                |batch: PublishedSeries<T>| {
+                |batch: PublishedSeries<T>| -> Result<Result<(), PublicationRefusal>, Failure> {
                     if slot.is_some() {
                         return Ok(Err(PublicationRefusal::Occupied));
                     }

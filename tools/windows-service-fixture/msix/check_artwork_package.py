@@ -5,7 +5,6 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
-import struct
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
@@ -14,6 +13,7 @@ import zlib
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_package as reader
+from check_package import check_pe
 
 
 UI: str = "nevrotick-ui.exe"
@@ -37,7 +37,7 @@ ARCHIVE_NAMES: set[str] = PAYLOAD_NAMES | {reader.BLOCK_MAP_FILE, reader.CONTENT
 MAX_ARCHIVE: int = 32 * 1024 * 1024
 MAX_EXPANDED: int = 32 * 1024 * 1024
 MAX_UI: int = 24 * 1024 * 1024
-PNG_SIGNATURE: bytes = b"\x89PNG\r\n\x1a\n"
+PNG_SIGNATURE: bytes = reader.PNG_SIGNATURE
 PRI_SIGNATURE: bytes = b"mrm_pri2"
 FOOTPRINT_NS: dict[str, str] = {
     **reader.MANIFEST_NAMESPACES,
@@ -173,17 +173,6 @@ def check_manifest(raw: bytes, *, recovery_dependency_target: bool = False) -> N
     for entry in capabilities:
         reader.require(entry.tag == rescap + "Capability", "capability namespace differs")
         reader.exact_leaf(entry, {"Name": entry.get("Name")}, "Capability")
-
-
-def check_pe(name: str, raw: bytes) -> None:
-    """Check the architecture declaration of the already pinned image bytes."""
-    reader.require(len(raw) >= 64 and raw[:2] == b"MZ", f"{name} DOS header differs")
-    offset: int = struct.unpack_from("<I", raw, 60)[0]
-    reader.require(64 <= offset <= len(raw) - 26 and raw[offset:offset + 4] == b"PE\0\0",
-                   f"{name} PE header differs")
-    machine: int = struct.unpack_from("<H", raw, offset + 4)[0]
-    magic: int = struct.unpack_from("<H", raw, offset + 24)[0]
-    reader.require(machine == 0x8664 and magic == 0x20B, f"{name} is not AMD64 PE32+")
 
 
 def payload_signing_inventory(members: dict[str, reader.PackageMember]) -> dict[str, dict[str, str]]:

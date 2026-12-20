@@ -6,8 +6,16 @@ the one development edge, staged sources, test roster and actual outcomes.
 These transformations neither read observations nor establish product authority.
 """
 
+from decimal import Decimal
 import json
+import math
 import tomllib
+from typing import NoReturn
+
+
+# The original Cargo admission uses the same 8 MiB output ceiling.
+MAX_METADATA_BYTES: int = 8 * 1024 * 1024
+MAX_METADATA_DEPTH: int = 64
 
 
 def require(condition: bool, reason: str) -> None:
@@ -61,7 +69,7 @@ def receiving(source: str) -> str:
         """#[cfg(test)]
 mod fixture;
 #[cfg(test)]
-pub(super) use fixture::guarded_core::{CoreCommit, CoreDraft};""",
+pub(super) use fixture::guarded_core::{CoreCommit, CoreDraft, ProjectionCase};""",
     )
 
 
@@ -78,11 +86,18 @@ def worker(source: str) -> str:
     body: str
     prefix, marker, body = source.partition("mod history_worker {")
     require(bool(marker) and marker not in body, "guarded composition worker owner")
-    body = "\n    use crate::nts_ke_experiment::receiving::{CoreCommit, CoreDraft};" + body
+    body = "\n    use crate::nts_ke_experiment::receiving::{CoreCommit, CoreDraft, ProjectionCase};" + body
     body = replace_once(
         body, """            match self.action {
                 Closing::Undeclared =>""",
-        """            let mut core: CoreDraft = CoreDraft::new(&prepared, &self.context)?;
+        """            let projection_case: ProjectionCase = if facts.case == Case::NewestAdvertised {
+                ProjectionCase::AdvertisedNewest
+            } else if self.action == Closing::ReceiveLimit || facts.case == Case::Advertised {
+                ProjectionCase::AdvertisedMiddle
+            } else {
+                ProjectionCase::Baseline
+            };
+            let mut core: CoreDraft = CoreDraft::new(&prepared, &self.context, projection_case)?;
             let pending: CoreCommit<'_> = core.prepare()?;
             match self.action {
                 Closing::Resume => self.power.deliver(
@@ -123,7 +138,7 @@ def worker(source: str) -> str:
                 },
                 published,
             )?;
-            core.inspect(result, published.as_ref(), occupied)?;
+            core.inspect(result, published.as_ref(), occupied, facts.case.mapping_revision()?)?;
             Ok(ClosingAttempt::Taken(result))
 """,
     )
@@ -209,6 +224,99 @@ def lockfile(source: str) -> str:
     return effective
 
 
+def _decode_metadata(output: str) -> dict[str, object]:
+    """Decode one bounded UTF-8 Cargo object without duplicate or nonfinite values."""
+    require(type(output) is str and len(output) <= MAX_METADATA_BYTES,
+            "guarded composition metadata size")
+    try:
+        require(len(output.encode("utf-8")) <= MAX_METADATA_BYTES,
+                "guarded composition metadata size")
+    except UnicodeError:
+        raise ValueError("guarded composition metadata encoding") from None
+
+    # Bound nesting before constructing Python containers. Delimiters inside
+    # strings, including escaped quotes, are part of the string value.
+    depth: int = 0
+    quoted: bool = False
+    escaped: bool = False
+    for character in output:
+        if quoted:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == '"':
+                quoted = False
+        elif character == '"':
+            quoted = True
+        elif character in "[{":
+            depth += 1
+            require(depth <= MAX_METADATA_DEPTH, "guarded composition metadata depth")
+        elif character in "]}":
+            depth -= 1
+            require(depth >= 0, "guarded composition metadata depth")
+
+    def unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        fields: dict[str, object] = {}
+        for key, value in pairs:
+            require(key not in fields, "guarded composition duplicate metadata field")
+            fields[key] = value
+        return fields
+
+    def invalid(_token: str) -> NoReturn:
+        raise ValueError("guarded composition nonfinite metadata number")
+
+    def number(token: str, *, floating: bool) -> int | Decimal:
+        require(len(token) <= 128, "guarded composition metadata number size")
+        if not floating:
+            return int(token)
+        value: Decimal = Decimal(token)
+        require(math.isfinite(value), "guarded composition nonfinite metadata number")
+        return value
+
+    try:
+        result: object = json.loads(output, object_pairs_hook=unique, parse_constant=invalid,
+                                    parse_int=lambda token: number(token, floating=False),
+                                    parse_float=lambda token: number(token, floating=True))
+    except (ValueError, ArithmeticError, RecursionError):
+        raise ValueError("guarded composition invalid metadata JSON") from None
+    if type(result) is not dict:
+        raise ValueError("guarded composition metadata object")
+    return result
+
+
+def _same_json(left: object, right: object) -> bool:
+    """Compare decoded objects recursively, preserving numeric and boolean types."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_same_json(value, right[key]) for key, value in left.items())
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(_same_json(a, b) for a, b in zip(left, right))
+    return left == right
+
+
+def _metadata_object(value: object) -> dict[str, object]:
+    """Admit one decoded Cargo object before accessing its fields."""
+    if type(value) is not dict:
+        raise ValueError("guarded composition metadata graph shape")
+    return value
+
+
+def _metadata_records(value: object) -> list[dict[str, object]]:
+    """Admit a Cargo array of objects before selecting or removing records."""
+    if type(value) is not list or any(type(row) is not dict for row in value):
+        raise ValueError("guarded composition metadata graph shape")
+    return value
+
+
+def _metadata_ids(value: object) -> list[str]:
+    """Admit the dependency identity array before counting or removing an ID."""
+    if type(value) is not list or any(type(item) is not str for item in value):
+        raise ValueError("guarded composition metadata graph shape")
+    return value
+
+
 def metadata(original: str, extended: str) -> None:
     """Reconcile actual Cargo metadata after removing precisely the local development edge.
 
@@ -217,36 +325,45 @@ def metadata(original: str, extended: str) -> None:
     and target inputs. Compare all remaining fields, including all resolved
     packages, dependency roles, features, scripts and local identities.
     """
-    base: dict[str, object] = json.loads(original)
-    candidate: dict[str, object] = json.loads(extended)
-    packages: list[dict[str, object]] = candidate["packages"]
+    base: dict[str, object] = _decode_metadata(original)
+    candidate: dict[str, object] = _decode_metadata(extended)
+    packages: list[dict[str, object]] = _metadata_records(candidate.get("packages"))
     engines: list[dict[str, object]] = [
-        p for p in packages if p.get("name") == "nevrotick-engine" and p.get("version") == "0.0.0"
+        row for row in packages if row.get("name") == "nevrotick-engine" and row.get("version") == "0.0.0"
     ]
     cores: list[dict[str, object]] = [
-        p for p in packages if p.get("name") == "time-core" and p.get("version") == "0.0.0"
+        row for row in packages if row.get("name") == "time-core" and row.get("version") == "0.0.0"
     ]
-    require(len(engines) == len(cores) == 1 and engines[0]["source"] is None
-            and cores[0]["source"] is None, "guarded composition metadata owners")
+    require(len(engines) == len(cores) == 1, "guarded composition metadata owners")
     engine: dict[str, object] = engines[0]
     core: dict[str, object] = cores[0]
-    added: list[dict[str, object]] = [d for d in engine["dependencies"] if d["name"] == "time-core"]
-    require(added == [{
+    engine_id: object = engine.get("id")
+    core_id: object = core.get("id")
+    if ("source" not in engine or engine["source"] is not None
+            or "source" not in core or core["source"] is not None
+            or type(engine_id) is not str or type(core_id) is not str or engine_id == core_id):
+        raise ValueError("guarded composition metadata owners")
+    dependencies: list[dict[str, object]] = _metadata_records(engine.get("dependencies"))
+    added: list[dict[str, object]] = [row for row in dependencies if row.get("name") == "time-core"]
+    require(_same_json(added, [{
         "name": "time-core", "source": None, "req": "=0.0.0", "kind": "dev",
         "rename": None, "optional": False, "uses_default_features": True,
         "features": [], "target": None, "registry": None,
         "path": "/work/fixture/crates/time-core",
-    }], "guarded composition metadata dev edge")
-    engine["dependencies"].remove(added[0])
-    nodes: list[dict[str, object]] = candidate["resolve"]["nodes"]
-    owners: list[dict[str, object]] = [node for node in nodes if node["id"] == engine["id"]]
+    }]), "guarded composition metadata dev edge")
+    dependencies.remove(added[0])
+    resolve: dict[str, object] = _metadata_object(candidate.get("resolve"))
+    nodes: list[dict[str, object]] = _metadata_records(resolve.get("nodes"))
+    owners: list[dict[str, object]] = [node for node in nodes if node.get("id") == engine_id]
     require(len(owners) == 1, "guarded composition resolve owner")
     owner: dict[str, object] = owners[0]
-    require(owner["dependencies"].count(core["id"]) == 1, "guarded composition resolved dependency")
-    actual: list[dict[str, object]] = [d for d in owner["deps"] if d["pkg"] == core["id"]]
-    require(actual == [{"name": "time_core", "pkg": core["id"],
-                        "dep_kinds": [{"kind": "dev", "target": None}]}],
+    resolved: list[str] = _metadata_ids(owner.get("dependencies"))
+    require(resolved.count(core_id) == 1, "guarded composition resolved dependency")
+    records: list[dict[str, object]] = _metadata_records(owner.get("deps"))
+    actual: list[dict[str, object]] = [row for row in records if row.get("pkg") == core_id]
+    require(_same_json(actual, [{"name": "time_core", "pkg": core_id,
+                                 "dep_kinds": [{"kind": "dev", "target": None}]}]),
             "guarded composition resolved edge")
-    owner["dependencies"].remove(core["id"])
-    owner["deps"].remove(actual[0])
-    require(candidate == base, "guarded composition metadata other change")
+    resolved.remove(core_id)
+    records.remove(actual[0])
+    require(_same_json(candidate, base), "guarded composition metadata other change")

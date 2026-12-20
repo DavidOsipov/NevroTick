@@ -92,6 +92,15 @@ manifest and files. Sort the exact ASCII names with `/` separators and hash
 the concatenated `name<TAB>decimal-length<TAB>sha256<LF>` rows. The package
 carrier digest stays separate. Keep the independent payload pin from the
 approved final inner files, including any signatures added before packing.
+The `signing_inventory` records the format and required signature for each
+reconciled authored member, keyed by its name in `members`. The generated
+package footprint entries keep their separate structural checks. The selected
+AMD64 PE32+ executables and optional checked resource-only event DLL require
+embedded Authenticode. The checked manifest, three PNG assets and outer MSIX
+require package-signature coverage. The event-resource profile uses the
+repository's resource-only PE reader for the unsigned fixture. The signed
+laboratory profile retains its separate signing-part checks. The inventory
+reports `verification: not-run` for every profile.
 
 ### Confirm a private staging result
 

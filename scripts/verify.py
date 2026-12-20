@@ -16,6 +16,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import posixpath
 import re
 import shutil
 import socket
@@ -168,6 +169,7 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_keeps_original_declaration",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_rechecks_receive_and_acceptance",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_rechecks_prepared_authority",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_projects_newest_root_terms",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_keeps_middle_nak",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_retains_middle_read",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_rejects_reissued_mapping",
@@ -3593,7 +3595,8 @@ def _version_dispatch(row: dict[str, object], command: list[str], error: str) ->
 def _compiler_output_directory(compiler: list[str], mount: str, leaf: str, error: str) -> str:
     """From a checked dispatch, return the sole writable output label or refuse without opening it."""
     compile_options: list[str] = compiler[:compiler.index("--")]
-    if compile_options.count(mount) != 1 or any(arg.startswith(mount + "/") for arg in compile_options):
+    protected: list[str] = [arg for arg in compile_options if _version_mount_label(arg, mount)]
+    if protected != [mount]:
         raise ValueError(error)
     output: int = compile_options.index(mount)
     if output < 3 or compile_options[output - 2] != "--bind":
@@ -3603,6 +3606,17 @@ def _compiler_output_directory(compiler: list[str], mount: str, leaf: str, error
             or len(directory) > 4096 or any(part in ("", ".", "..") for part in directory[1:].split("/"))):
         raise ValueError(error)
     return directory
+
+
+def _version_path_label(argument: str) -> str:
+    """Normalize an absolute sandbox label lexically, without resolving it on the host."""
+    return posixpath.normpath("/" + argument.lstrip("/")) if argument.startswith("/") else argument
+
+
+def _version_mount_label(argument: str, mount: str) -> bool:
+    """Compare inert absolute Linux labels, including lexical aliases of a protected subtree."""
+    canonical: str = _version_path_label(argument)
+    return canonical == mount or canonical.startswith(mount + "/")
 
 
 def _check_version_mounts(role: str, digest: str, compiler: list[str], link: list[str], command: list[str],
@@ -3632,9 +3646,70 @@ def _check_version_mounts(role: str, digest: str, compiler: list[str], link: lis
             selection.extend(("--ro-bind", source, command[-5].removeprefix("link-arg=")))
     earlier: list[str] = options[:-len(selection)]
     if (not earlier or options[-len(selection):] != selection
-            or any(arg == RESOURCE_DIGEST_ENV or arg == "/work/metadata" or arg.startswith("/work/metadata/")
+            or any(arg == RESOURCE_DIGEST_ENV or _version_mount_label(arg, "/work/metadata")
                    for arg in earlier)):
         raise ValueError(error)
+
+
+def _version_operation_lanes(command: object) -> tuple[str, ...]:
+    """Identify the reserved tool operation and fixed output or readback image.
+
+    The producer uses the pinned RC compiler solely for the two version
+    resources. The pinned Clang also has one separate baseline control build.
+    Count these producers before checking exact output arguments or spellings.
+    The readback image is a sandbox label. No host paths are opened.
+    """
+    if type(command) is not list or not command or not all(type(arg) is str for arg in command):
+        return ()
+    tool: str = _version_path_label(command[0])
+    if posixpath.basename(tool) == "cargo" and ("build" in command or "rustc" in command):
+        # These are the two possible Cargo link operations in this producer.
+        binaries: list[str] = [
+            command[index + 1] for index, arg in enumerate(command[:-1]) if arg == "--bin"
+        ]
+        binaries.extend(arg.removeprefix("--bin=") for arg in command if arg.startswith("--bin="))
+        if binaries == [PACKAGE]:
+            return ("windows-link",)
+        if binaries == ["nevrotick-observe"]:
+            return ("windows-engine-link",)
+        # A Cargo build without an unambiguous selected binary has no admitted lane.
+        return ("unadmitted-windows-link",)
+    if tool not in (RC_COMPILER, str(UI_ENTRY_CLANG), f"/toolchain/{READOBJ}"):
+        return ()
+    if tool == RC_COMPILER:
+        return ("ui-versioninfo-compile", "observe-versioninfo-compile")
+    if tool == str(UI_ENTRY_CLANG):
+        control: list[str] = [*UI_ENTRY_FLAGS, "--target=" + HOST_TARGET,
+                              "/work/fixture/" + UI_ENTRY_CONTROL_SOURCE,
+                              "-o", "/baseline-build/entry-controls"]
+        if command == control:
+            return ()
+        return (UI_ENTRY_COMPILE_LANE,)
+    # The producer's separate import inspection is the only unrelated read
+    # of a selected release image. Resolve relative labels in the two work
+    # locations without consulting the inspecting host's filesystem.
+    if command[1:2] == ["--coff-imports"] and len(command) == 3:
+        return ()
+    arguments: set[str] = {
+        _version_path_label(posixpath.join(base, argument))
+        for base in ("/work", "/work/fixture") for argument in command[1:]
+        if argument and not argument.startswith("-")
+    }
+    return tuple(f"{role}-versioninfo-readback" for role in ("ui", "observe")
+                 if _version_read_command(role)[-1] in arguments)
+
+
+def _dispatched_version_operation_lanes(dispatch: object) -> tuple[str, ...]:
+    """Recognize the actual tool after a sandbox/wrapper separator without executing it."""
+    if type(dispatch) is not list or not all(type(arg) is str for arg in dispatch):
+        return ()
+    tools: tuple[str, ...] = (RC_COMPILER, str(UI_ENTRY_CLANG), f"/toolchain/{READOBJ}")
+    for index, arg in enumerate(dispatch[:-1]):
+        if arg == "--":
+            tool: str = _version_path_label(dispatch[index + 1])
+            if posixpath.basename(tool) == "cargo" or tool in tools:
+                return _version_operation_lanes(dispatch[index + 1:])
+    return ()
 
 
 def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
@@ -3698,8 +3773,18 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
     sibling: str = "observe" if role == "ui" else "ui"
     sibling_compile: str = f"{sibling}-versioninfo-compile"
     sibling_reader: str = f"{sibling}-versioninfo-readback"
+    sibling_link: str = "windows-link" if sibling == "ui" else "windows-engine-link"
     exclusive_commands[sibling_compile] = list(VERSION_COMPILE_COMMAND)
     exclusive_commands[sibling_reader] = _version_read_command(sibling)
+    if any(type(row) is dict and row.get("lane") == sibling_link for row in lanes):
+        sibling_version: object = report.get(f"{sibling}_versioninfo")
+        sibling_digest: object = sibling_version.get("res_sha256") if type(sibling_version) is dict else None
+        if type(sibling_digest) is not str or re.fullmatch(r"[0-9a-f]{64}", sibling_digest) is None:
+            raise ValueError(f"Windows {sibling} version link evidence differs.")
+        exclusive_commands[sibling_link] = _version_link_command(
+            report, sibling, sibling_link, sibling_digest)
+    if report.get("ui_preentry") is not None:
+        exclusive_commands[UI_ENTRY_COMPILE_LANE] = list(UI_ENTRY_COMPILE_COMMAND)
     sibling_error: str = f"Windows {sibling} version command evidence differs."
     selected: list[dict[str, object]] = []
     seen_exclusive: set[str] = set()
@@ -3708,9 +3793,16 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
             raise ValueError(error)
         lane: str = row["lane"]
         recorded_command: object = row.get("command")
+        dispatch: object = row.get("sandbox_command")
+        # Match the operation before the exact argv. A renamed second compile
+        # or readback cannot replace the original by varying an option.
+        for operation_lanes in (_version_operation_lanes(recorded_command),
+                                _dispatched_version_operation_lanes(dispatch)):
+            if operation_lanes and (lane not in operation_lanes or lane not in exclusive_commands):
+                raise ValueError(sibling_error if lane in (sibling_compile, sibling_reader, sibling_link) else error)
         if lane in exclusive_commands:
             if lane in seen_exclusive or recorded_command != exclusive_commands[lane]:
-                if lane in (sibling_compile, sibling_reader):
+                if lane in (sibling_compile, sibling_reader, sibling_link):
                     raise ValueError(sibling_error)
                 raise ValueError(error)
             seen_exclusive.add(lane)
@@ -3719,12 +3811,13 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
                 sibling_dispatch: list[str] = _version_dispatch(row, exclusive_commands[lane], sibling_error)
                 _compiler_output_directory(sibling_dispatch, "/metadata-build", "compiled-" + sibling,
                                            f"Windows {sibling} version link evidence differs.")
+            if lane == sibling_link:
+                _version_dispatch(row, exclusive_commands[lane], sibling_error)
         elif lane == METADATA_RECONCILE or recorded_command in exclusive_commands.values():
             raise ValueError(error)
         # Count the actual dispatch even if both the lane and its declared
         # command changed. A legitimate sibling compile shares the command
         # and has already been checked for its own output directory.
-        dispatch: object = row.get("sandbox_command")
         if type(dispatch) is list and any(
                 dispatch[-len(expected) - 1:] == ["--", *expected] and recorded_command != expected
                 for expected in commands.values()):
@@ -3851,12 +3944,10 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
         if entry["object_artifact"] != UI_ENTRY_OBJECT_LEAF or entry.get("map_artifact") != UI_ENTRY_MAP_LEAF:
             raise ENV.Incomplete("Windows MSIX handoff UI entry object or link map artifact differs.")
         artifacts[UI_ENTRY_OBJECT_LEAF] = "private-ui-entry-object"
-    if entry is not None and "map_artifact" in entry:
-        if entry["map_artifact"] != UI_ENTRY_MAP_LEAF:
+    if entry is not None:
+        if entry.get("map_artifact") != UI_ENTRY_MAP_LEAF:
             raise ENV.Incomplete("Windows MSIX handoff UI link map artifact differs.")
         artifacts[UI_ENTRY_MAP_LEAF] = "private-ui-link-map"
-    else:
-        entry = None
     initial = _msix_handoff_inventory(descriptor, set(artifacts))
     # The roster bookends include all files. Rebind the receipt to the first bookend
     # as it supplied the selection read before the roster could be established.

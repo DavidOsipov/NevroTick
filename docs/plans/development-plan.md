@@ -2069,8 +2069,91 @@ verified the current three grouped Core policy bindings and exact
 before any coverage command, and the independent full role remained
 undispatched. Full nested admission feasibility timed out. Re-enter
 through a separately proven permitted work placement and preserve
-all file gates. The current C132 source was signed and pushed as
-[signed e84dd621](https://github.com/DavidOsipov/NevroTick/commit/e84dd621d6d19a752c3cb988f81b11b18dbc8150). Hosted status remains pending.
+all file gates. [C138](../../tasks/s1.2-regression-readiness.md#c138-restore-coverage-workspace-capacity--20-december-2026)
+retired fourteen obsolete worktree copies with verified recoverable
+source and original receipt custody. That recovered 1.477 GiB of
+distro space and restored the stable-core measurement prerequisite.
+The actual private Linux Phase/Step run executed all 729 exact names
+and passed every one of the ten selected per-file executable-line
+gates on 1293820f. Its separate full-profile fit/window, current
+critical-file mutation and durable service metric requirements remain
+open. Reassess full-profile placement with the changed available
+capacity and current admission. Preserve the failed C137 full nested
+method and its stop condition. The current C132 source was signed and
+pushed as [e84dd621](https://github.com/DavidOsipov/NevroTick/commit/e84dd621d6d19a752c3cb988f81b11b18dbc8150).
+The later signed documentation-only commit
+[c6231d06](https://github.com/DavidOsipov/NevroTick/commit/c6231d067c051baeb6861a546c1bfa858c820110)
+retained the same product input map and completed all four hosted
+workflows, including both portable product profiles. The original
+e84dd621 product and correctness runs were cancelled. Refer to the
+[exact-commit hosted results](../../tasks/engine-transport-pilot.md#signed-c132-development-publication--20-december-2026)
+for their separate scope and skipped service row.
+[C139/C140](../../tasks/engine-transport-pilot.md#c139-independent-december-20-audit-follow-up--20-december-2026)
+address the December 20 measurement, verification and lifecycle findings.
+The controlled Engine-to-Core experiment now distinguishes the newest
+authenticated root contribution through a representable raw projection,
+checks the original displaced phase bound and the middle advertised
+terms, and observes the original mapping generation through Core.
+The local mapped pre-thread rollback independently retires known ends
+even when cancellation notification is interrupted. Preserve the
+original uncertainty and the separate native [C140 service follow-up](../../tasks/windows11-integration.md#c140-mapped-host-rollback-and-build-evidence--20-december-2026).
+The current local product bindings require their own compiler, metric
+and Windows staging evidence before qualification. C138's completed
+Phase/Step coverage retains its original 1293820f identity. Continue
+the first actual production sample and original authority supplier
+through the existing §7 prerequisites, with no clock effect until
+admitted.
+[C141](../../tasks/engine-transport-pilot.md#c141-current-compiler-qualification-and-independent-ready-source--20-december-2026)
+completed the four ordinary external compiler-contract groups on
+561b87c7 with 102 exact specimens, five legal executions and 97
+required refusals. All original source and actual raw compiler
+records matched the independent fresh-context review. The separate
+FULL tool placement remained undispatched within that checkpoint's
+original budget. Its independently reviewed direct-host inert
+method is available for a new bounded entry with current inputs.
+[C142](../../tasks/windows11-integration.md#c142-carry-complete-signing-requirements-through-the-scmfixture-archive-reader--20-december-2026)
+adds the complete authored member signing requirement inventory to
+the ScmFixture archive CLI, including the bounded resource-only DLL
+format for the unsigned event profile. The current source roles and
+all four portable archive profiles retain their existing selection
+and signature-verification gates. The single stricter reader source
+pin changes the 864-path product digest to 91103a0c. The current
+policy readers re-admit that source; the actual C141 compiler
+commands retain their 561b87c7 identity. Native package assembly,
+complete shipping inventory, signer/trust, installed roles and all
+current metric campaigns retain their original gates.
+[C143](../../tasks/s1.2-regression-readiness.md#c143-admit-the-current-full-tool-and-work-placement--20-december-2026)
+owns the bounded direct-host FULL placement preflight on 91103a0c.
+It retains the original C137 timeout and C141 undispatched condition.
+The actual placement and independent raw-result gate passed.
+[C145](../../tasks/s1.2-regression-readiness.md#c145-current-grouped-conditioned-fit-coverage-and-window-readback--20-december-2026)
+completed the separate one-run conditioned-fit coverage and exact current
+window-role derived readback on 91103a0c. All 729 ordinary execution
+identities and five per-file 90% gates passed. Keep that actual
+physical FULL coverage evidence separate from the historical
+Phase/Step run, mutation, baseline, native and runtime requirements.
+[C144](../../tasks/windows11-integration.md#c144-reconcile-the-current-package-role-source-maps--20-december-2026)
+recorded current clean UI (25ced140) and service (d635eaa0)
+maps and eight actual changed shared digests from C134–C136. Its
+independent readback returned late, so the planned gate remains
+incomplete. The next actual graph/privilege source preflight needs
+fresh service tool/vendor/owner and shared resource admission before
+new guarded role links and matching UI staging.
+[C146](../../tasks/windows11-integration.md#c146-current-service-graph-and-privilege-source-prerequisites--20-december-2026)
+recorded a successful source preflight and observed graph completion
+before the privilege run was interrupted. A WSL restart removed the
+original private workspace, vendor and graph receipt. The current
+prerequisite is incomplete. Restore the exact vendor and retain each
+completed new lane's actual receipt in durable custody before continuing.
+[C147](../../tasks/windows11-integration.md#c147-current-guarded-service-role-links-and-owned-scratch-handoff--20-december-2026)
+was undispatched when interrupted. Preserve its original link and
+capacity requirements; only the newly admitted source prerequisites
+authorize the next guarded role-link stage. No installed role or
+metric acceptance follows from either checkpoint.
+[C148](../../tasks/engine-transport-pilot.md#c148-publish-the-verified-december-20-development-checkpoint)
+reconciles the verified local development and qualification records
+for the requested Git publication. It does not change the remaining
+current production, native, mutation or complete-package prerequisites.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matched the guarded UI and both disabled service exports on the 864
 shared product inputs of `91378fce`.

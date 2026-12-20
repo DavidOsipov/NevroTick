@@ -19,12 +19,19 @@ finally:
     sys.path.pop(0)
 
 
-def diagnostic(file: str, marker: str, delta: int, column: int) -> str:
-    """Build a synthetic panic from an independently selected line of the real observer."""
-    lines: list[str] = (ROOT / controls.DIRECTORY / file).read_text().splitlines()
-    if lines.count(marker) != 1:
-        raise ValueError("The diagnostic fixture needs a unique reference line.")
-    return f"{file}:{lines.index(marker) + 1 + delta}:{column}"
+def diagnostic(file: str, owner: str, marker: str, delta: int, column: int, *, source: Path = ROOT) -> str:
+    """Build a synthetic panic from an independently named observer and reference line."""
+    lines: list[str] = (source / controls.DIRECTORY / file).read_text().splitlines()
+    owners: list[int] = [index for index, line in enumerate(lines) if line.startswith(owner)]
+    if len(owners) != 1:
+        raise ValueError("The diagnostic fixture needs a unique owner.")
+    start: int = owners[0]
+    indent: int = len(owner) - len(owner.lstrip())
+    end: int = lines.index(" " * indent + "}", start + 1)
+    sites: list[int] = [index for index in range(start + 1, end) if lines[index] == marker]
+    if len(sites) != 1 or not start < sites[0] + delta < end:
+        raise ValueError("The diagnostic fixture needs a unique reference line in its owner.")
+    return f"{file}:{sites[0] + 1 + delta}:{column}"
 
 
 class SemanticControls(unittest.TestCase):
@@ -91,7 +98,8 @@ class SemanticControls(unittest.TestCase):
         root.set("failures", "1")
         suite.set("failures", "1")
         failure = ET.SubElement(cases[target], "failure")
-        location: str = diagnostic("recovery/worker_tests.rs", '        "KE-HIST-01-socket-identity"', -2, 5)
+        location: str = diagnostic("recovery/worker_tests.rs", "fn assert_retained_history(",
+                                   '        "KE-HIST-01-socket-identity"', -2, 5)
         failure.text = (f"thread '{target}' (123) panicked at crates/nevrotick-engine/src/"
                         f"nts_ke_experiment/{location}:\nKE-HIST-01-socket-identity")
         xml = ET.tostring(root)
@@ -99,8 +107,9 @@ class SemanticControls(unittest.TestCase):
         for result in (0, 1, 101):
             with self.subTest(exit=result), self.assertRaises(ValueError):
                 controls.observe(xml, result, fault)
+        file, line, column = location.split(":")
         for before, after in ((b"KE-HIST-01-socket-identity", b"unrelated panic"),
-                              (location.encode(), b"recovery/worker_tests.rs:7308:5"),
+                              (location.encode(), f"{file}:{int(line) + 1}:{column}".encode()),
                               (b"worker_tests.rs:", b"other.rs:"), (b"thread '", b"logged '"),
                               (b'tests="6"', b'tests="7"'), (b'failures="1"', b'failures="0"'),
                               (b'classname="nevrotick-engine"', b'classname="other"'),
@@ -113,16 +122,21 @@ class SemanticControls(unittest.TestCase):
             controls.observe(ET.tostring(root), 100, fault)
 
     def test_neighboring_assertion_and_misleading_panic_cannot_receive_credit(self):
+        timestamp_owner: str = "fn check_scripted_return("
+        timestamp_marker: str = "        observed.receive_calls, frames,"
         entries = (
-            ("lifecycle", diagnostic("power_target.rs", "        drop(active);", 1, 9),
+            ("lifecycle", diagnostic("power_target.rs", "    fn observed_suspend_refuses_preparation_until_automatic_resume(",
+                                     "        drop(active);", 1, 9),
              "assertion failed: matches!(target.prepare(), Err(Failure::Control))"),
             ("generation", diagnostic("power_target.rs",
+                                      "    fn retirement_fences_old_preparation_and_stop_scope(",
                                       "            duplicate.activate_scope(second.clone()),", -1, 9),
              "assertion failed: matches!(duplicate.activate_scope(second.clone()), Err(Failure::Control))"),
             ("owner", diagnostic("recovery/receiving_tests.rs",
+                                 "fn consuming_history_rejects_foreign_receiver_context_and_population(",
                                  "                assert!(matches!(result, Err(Failure::Control)));", 0, 17),
              "assertion failed: matches!(result, Err(Failure::Control))"),
-            ("timestamp", diagnostic("datagram/tests.rs", "        observed.receive_calls, frames,", -1, 5),
+            ("timestamp", diagnostic("datagram/tests.rs", timestamp_owner, timestamp_marker, -1, 5),
              "assertion `left == right` failed: return start Instant { tv_sec: 4, tv_nsec: 999999999 }, "
              "tail Instant { tv_sec: 5, tv_nsec: 2 }\n  left: 1\n right: 0"),
         )
@@ -145,16 +159,34 @@ class SemanticControls(unittest.TestCase):
                     source: Path = Path(directory)
                     path: Path = source / controls.DIRECTORY / file
                     path.parent.mkdir(parents=True)
-                    path.write_text("// Later assertion.\n" + (ROOT / controls.DIRECTORY / file).read_text())
+                    original: str = (ROOT / controls.DIRECTORY / file).read_text()
+                    start: int = original.index(timestamp_owner)
+                    end: int = original.index("\n}", start) + 2
+                    observer: str = original[start:end]
+                    duplicate: str = observer.replace(timestamp_owner, "fn unrelated_diagnostic_marker(", 1)
+                    path.write_text("// Later assertion.\n" + original + "\n" + duplicate + "\n")
+                    moved: str = diagnostic(file, timestamp_owner, timestamp_marker, -1, 5, source=source)
+                    self.assertEqual(moved, f"{file}:{int(line) + 1}:{column}")
                     with self.assertRaises(ValueError):
                         controls.observe(xml, 100, fault, source=source)
-                    moved: bytes = f"{file}:{int(line) + 1}:{column}".encode()
-                    controls.observe(xml.replace(location.encode(), moved), 100, fault, source=source)
+                    controls.observe(xml.replace(location.encode(), moved.encode()), 100, fault, source=source)
+                    # A former hardcoded wrong coordinate can become the real assertion.
+                    # Relocate the exact owning function to that line with an unrelated copy.
+                    local_line: int = observer.splitlines().index(timestamp_marker)
+                    path.write_text("\n" * (6167 - local_line) + observer + "\n" + duplicate + "\n")
+                    relocated: str = diagnostic(file, timestamp_owner, timestamp_marker, -1, 5, source=source)
+                    self.assertEqual(relocated, f"{file}:6167:5")
+                    relocated_xml: bytes = xml.replace(location.encode(), relocated.encode())
+                    controls.observe(relocated_xml, 100, fault, source=source)
+                    for wrong_location in (f"{file}:6168:5", f"{file}:6167:6"):
+                        with self.assertRaises(ValueError):
+                            controls.observe(relocated_xml.replace(relocated.encode(), wrong_location.encode()),
+                                             100, fault, source=source)
             wrong = [xml.replace(location.encode(), f"{file}:{int(line) + 2}:{column}".encode()),
                      xml.replace(b"assertion ", b"unrelated panic containing assertion ")]
             if kind == "timestamp":
-                wrong.extend((xml.replace(location.encode(), b"datagram/tests.rs:5993:5"),
-                              xml.replace(location.encode(), b"datagram/tests.rs:6167:5"),
+                wrong.extend((xml.replace(location.encode(), f"{file}:{int(line) + 1}:{column}".encode()),
+                              xml.replace(location.encode(), f"{file}:{line}:{int(column) + 1}".encode()),
                               xml.replace(f"thread '{target}'".encode(), f"thread '{controls.NEIGHBOR}'".encode()),
                               xml.replace(b"tail Instant", b"tail Fixed(Instant"),
                               xml.replace(b"tv_nsec: 2", b"tv_nsec: 1"),
@@ -166,7 +198,7 @@ class SemanticControls(unittest.TestCase):
                 with self.subTest(fault=kind, variant=variant), self.assertRaises(ValueError):
                     controls.observe(variant, 100, fault)
 
-    def test_shifted_build_requires_unique_statement_in_original_owner(self):
+    def test_shifted_build_requires_unique_statement_in_original_owner(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source: Path = Path(directory)
             for kind, fault in controls.CHALLENGES.items():

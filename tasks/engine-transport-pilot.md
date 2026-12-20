@@ -65998,7 +65998,7 @@ on 03b057dd attempt 2. The old failed workflow remains failed.
 | Finding | Current disposition |
 | --- | --- |
 | QA-CI-2 and assertion stability | C130 resolves the exact source assertions; obsolete, neighboring and ambiguous sites refuse. 14 local semantic controls; hosted product passed. |
-| QA-1, QA-2 | C130 binds the original entry output and accounts for compilation, linking and readback for each selected role, including relabeled dispatch records and restored profiles. Preserve the independent paired-role requirement. |
+| QA-1, QA-2 | C130 binds the original entry output and refuses the tested exact duplicate compilation, linking and readback records, including relabeled dispatches and restored profiles. The December 20 audit identified same-output commands with different arguments outside that original control set. C139 owns the remaining operation accounting. |
 | WIN-1 | C130 both pre-start launchers check default SIGCHLD before acquiring a child, preserve the disposition and require exclusive observation through retirement. Native change and external competing-waiter behavior remain outside the local observation. |
 | ENG-Q1, explicit capture type | C130 isolated first-measurement-only substitution and named the capture slice type. |
 | ENG-Q2 | C130 passed the distinct advertised peer/root replay and rejected swapped individual fields and complete triples. |
@@ -66339,6 +66339,14 @@ identities, exact tree
 local and remote main bb873f9c. The normal signed Git
 commit completed on that tree. The verified GPG result
 was G and the original parent matched.
+The retained staged-tree check, strict workspace policy, link check
+and redacted full-history and exact-tree scans each returned zero
+on 138dde92. The independent link receipt records 7,341 local
+references and zero issues or duplicate headings. The private stage
+packet retains check.log (2bacc48d), strict.log (824436bc),
+links.json (07eefa88), workspace.json (1aa4e1d0) and
+scan.log (e4d44920), bound to that tree. These are the scoped
+publication controls, with no qualification extension.
 Published
 [e84dd621](https://github.com/DavidOsipov/NevroTick/commit/e84dd621d6d19a752c3cb988f81b11b18dbc8150)
 to origin/main with a normal Git push; remote readback
@@ -66359,3 +66367,421 @@ in progress at 06:15 UTC.
 [repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/50589840297)
 and [CodeQL](https://github.com/DavidOsipov/NevroTick/actions/runs/50589839462).
 Subsequent final results retain their own exact-run evidence.
+
+**Signed documentation follow-up and hosted results.** David also
+authorized the five-path post-publication documentation update. The
+verified GPG commit [c6231d06](https://github.com/DavidOsipov/NevroTick/commit/c6231d067c051baeb6861a546c1bfa858c820110)
+has parent e84dd621 and tree 8c4464eca0be22ae3538cca7a037ce883315c754.
+The complete 2,746-entry staged projection and full retained history
+passed the pinned redacted scans. The original working-directory scan
+reported 1,137 findings limited to thirty ignored historical artifact
+files. The separate exact staged projection contained none. The five
+files changed documentation and task evidence, retaining the identical
+864-input product 1293820f. A normal Git push returned zero and the
+remote returned c6231d06. Both pushes reported two expected required
+checks at publication time.
+
+The subsequent exact-commit hosted readback confirmed all four
+workflows successful on c6231d06. The e84dd621 repository security
+and general CodeQL workflows also completed successfully. Its product
+and correctness workflows were cancelled after publication of the
+documentation follow-up. Keep each original result on its own commit.
+
+| Current exact-commit hosted workflow | Observed result |
+| --- | --- |
+| [Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/50590974373/job/156104711671) | Both portable product profiles and all 22 steps of the UI-M0 portable job successful. PR41 inert service source job skipped. |
+| [Rust correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/50590974427/job/156104702589) | Pinned Rust source checks and paired controls successful. |
+| [Repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/50590974349) | Full-history and working-tree secret scan, workflow policy and gate successful. Four separately deferred CodeQL jobs skipped. |
+| [General CodeQL](https://github.com/DavidOsipov/NevroTick/actions/runs/50590973726) | Rust, Python, Actions, C/C++ and C# analysis jobs successful. |
+
+All four current workflow records identify c6231d06. This supplies the
+current hosted scope, with separate measurement, native, package,
+production authority and release gates retained.
+
+### C139 Independent December 20 audit follow-up — 20 December 2026
+
+The supplied audit reviews signed c6231d06 and the preceding C132
+development source. Current main retains that committed code plus the
+local C138 task updates. The completed C138 host line-coverage result
+belongs to product 1293820f. Recheck the findings at their actual
+consumer boundaries before the next candidate freeze and retain the
+earlier scope of any invalidated qualification evidence.
+
+| Existing owner and requirement | Selected development action and observable exit |
+| --- | --- |
+| P6/W11-W10, MD-P4, CHECK-18/19/23/26, QA-2/WIN-E1/WIN-E2 | Reconcile required recorded resource and entry operations by their selected role and original artifact output. Refuse repeated operations with changed arguments, inconsistent destination labels and missing guarded-map evidence at the actual inspection, staging and archive consumers. Retain admitted default, explicit KE and historical scoped map-only cases. |
+| P2/S1.2, ENG-Q3/Q4/Q5 | Distinguish each original quality declaration and the actual mapping revision through the guarded measurement path. Preserve the existing middle-row and unrepresentable projection controls. Establish a separately discriminating newest-row peer/root projection case within the controlled composition. Check actual refusal before publication, successful projection and original history preservation. |
+| C132-JSON and QA-CI-3, CHECK-19/25/26 | Require the real comparison reader to preserve JSON types and reject duplicate keys, including the added dependency record. Keep the valid unchanged graph. Require the independent semantic test observer to follow source placement and distinguish unrelated markers and obsolete coordinates. |
+| C131-HARNESS and LIFE-1, P3/W11-W05, CHECK-19/27 | Inspect test-owned endpoint retirement and owner/transport failure attribution. Retain original failure, exact loopback/lab endpoint ownership and healthy controls. Native execution remains subject to its existing prerequisites. |
+
+Stage skills are plan-code-change, plan-independent-review,
+qa-context-checkpoint, qa-subagent-dispatch, evolve-data-contracts,
+maintain-windows-metadata, implement-rust and implement-rust-contracts for
+the selected boundaries, plus applicable security/build, contract,
+fault-recovery, regression, environment and independent result QA.
+Numerical comparisons retain independent inputs and the original
+Chrony-derived semantics. Source-only fixture observations supply no
+live production authority.
+
+The coordinator owns the shared product and policy identities. Three
+private development checkout scopes cover the Windows evidence reader,
+the guarded measurement fixtures and the Python contract/semantic
+readers. Keep their source changes disjoint until integrated. Use
+focused development controls before any cumulative expensive gate.
+Preserve current Windows, physical, formal and native holds, and return
+to the first production sample dependency after the audit packet. The
+finite packet expires at 07:28 UTC with 2,200 command seconds across
+the independent owners and combined checks. An incomplete worker or
+unadmitted environment leaves its named requirement open.
+
+**C139 scoped result.** Protected input product ebfdfb42
+(864 rows, full canonical SHA-256
+`ebfdfb42c2355683bb6a9386cc8a7e77d3f063dfcf459db379038f6bf06b56fc`).
+Frozen isolated direct composition had 865 inputs. Independent
+readback verified all 864 original rows, both composition helper
+hashes and all nine retained direct command/log pairs.
+
+| Requirement | Actual observation |
+| --- | --- |
+| QA-2, WIN-E1/E2 | Both dependency profiles refused same-output resource and entry compiles with changed arguments, renamed/changed dispatches, relative/aliased labels, and selected-image readback variants. The actual full inspector and role readers retained healthy paired, map-only and unrelated inspection controls. Guarded exports without the retained map refused. Actual downstream staging and archive controls passed. Independent C139 review additionally reproduced a relabeled Cargo release link with changed verbosity in both selected-role and complete readers. Keep release-link cardinality incomplete and repair that related boundary in C140. |
+| C132-JSON, QA-CI-3 | Prior invalid graph type/duplicate controls and misleading assertion-position controls reproduced. The changed Cargo helper bounds decode, rejects duplicate/nonfinite data and compares recursive types. Actual original and extended offline Cargo metadata and tree admission passed. Exact semantic-site and metadata controls passed together (20 cases); the added metadata contract is selected by the product workflow. |
+| ENG-Q3/Q4/Q5 | Exact authenticated third reply and independent rational oracle reached the actual guarded Core write and representable projection under revision seven. The ordinary direct run passed all six selected cases with 801 discovered, 795 filtered, no errors/failures. Feature Clippy first refused one misplaced constant; after correcting its declaration order it passed. A separate disposable projection substitution failed only the newest-root endpoint assertion while the pair neighbor passed. No generated mutation credit. |
+| C131-HARNESS, LIFE-1 | Mapped ownership regression first reproduced closure of a reused descriptor. Fixed observer/rescue checks original identity and release/transfer state. All 29 mapped methods passed before the newly reported pre-thread compound failure. Relay owner-exit retention and compound partial writer case are source-only. Windows Sandbox MCP reported no running guest, and the existing native re-entry requirements remain unmet. |
+
+The combined Python selection passed 44 methods, and the separate
+hosted workflow policy selection passed 30. The optimized direct
+Engine build stopped before execution with exit -9 and resource
+stop RESERVE at 62.37 seconds; minimum observed distro free bytes
+5,383,520,256 fell below the original 5 GiB plus 16 MiB reserve.
+Zero optimized executions earn credit at this candidate. The
+independent result reviewer completed within its resource limits
+and independently recomputed the newest fixture's Q33 center,
+peer/half-delay bits and base radius. Its disposition remains
+incomplete on the optimized and release-link obligations.
+The original direct attempt, repaired ordinary selection, resource
+stop, directed substitution, source/worker patches and Python
+outputs are retained in the durable C139 evidence packet (159 exact
+files, archive SHA-256
+`929d82ebf2e782b87156a8c72050da830acc0fdfbd8785db8b9dff5047757585`).
+All archive member hashes matched on readback. Retired only
+the three owned worktrees after preserving their changes.
+No main index change, native effect or phase acceptance.
+
+#### Additional December 20 contract audit — C140
+
+The second user-supplied audit adds an independent reproduced
+pre-thread retirement defect and nested test setup ownership gaps.
+It also identifies future-field exhaustiveness at the quality
+declaration comparator, two fixture assumptions and evidence
+continuity gaps. C139's original budget and evidence remain separate.
+The following additional requirements are ready on the existing
+P2/P3 and CHECK-18/19/24/25/26/27 owners.
+
+| Finding | Scope and observable exit |
+| --- | --- |
+| C131-ROLLBACK | Actual mapped launcher, second pipe acquisition refusal and interruption before or after cancellation notification. Attempt each known still-owned endpoint independently, preserve the original failure and uncertainty, and observe exact original identities before harness rescue. Keep successful, ambiguous-transfer and possibly-running-worker neighbors. |
+| C131-HARNESS, TYPE-1 | Register nested cleanup before fallible setup, prove both helper paths release owned directories on setup failure, preserve reassigned descriptor sentinels, and name the changed callbacks and expressible bindings. |
+| RUST-EQ1 | An exhaustive bitwise declaration comparator beside the three private quality types. Existing signed-zero and field controls retain their behavior. A disposable added-field compiler control must reach and refuse at the comparison itself. |
+| ENG-Q3/Q5 | Establish the actual old unrepresentable phase premise with signed Q33 arithmetic, distinguish the intended middle advertised terms independently, and separately verify actual new mapping and clock labels through retained rows and projection. |
+| QA-2 continuation | Close the independently reproduced same-output release-link operation with altered options. Require the selected artifact's one link lane and original argv/dispatch while preserving both release roles and independent inspections. |
+| C132/C137 evidence continuity | Reconcile retained staged-tree checks and C137's durable private archive. Explicitly classify deterministic conversion controls and the remaining fuzz, native and metric scope. |
+
+C140 has two isolated development workers under a combined 1,800
+command-second allowance through 07:45 UTC, including integration,
+focused compiler and actual consumer checks and fresh result review.
+One host lifecycle slice and one Rust contract slice have disjoint
+writable owners. The coordinator controls all shared source/policy
+bindings and the selected Rust runner; no simultaneous Rust build.
+Do not count C139's earlier source results as C140 acceptance if a
+relevant input changes. Preserve both candidate identities.
+
+**C140 combined outcome.** The additional rollback, quality and
+numerical control patches were integrated against the exact C139
+source and independently reviewed. The mapped-host source dependency
+binding initially refused the changed bytes. Its matching closed
+source pin was renewed before the combined tests. Strict workspace
+admission then passed. The final ordinary and optimized disposable
+Engine/Core executions each passed the six exact selected identities
+with 801 discovered and 795 deliberately filtered. Both effective
+865-input maps are identical and Clippy passed after moving the
+independent middle half-delay oracle to the explicit floating-point
+midpoint operation. Direct execution product 3d8b6b04 retains its
+exact current receipt, including the initial Clippy failure.
+
+The exhaustive quality comparator explicitly names all eight
+original binary64 fields in the outer declaration, frequency
+interval and limits. It compares their original bits, including
+signed zero. The compiler controls added one Garde-admitted field
+to each of the outer, frequency and limits declarations in
+separate disposable variants of the explicit KE built-in test
+target. All three reported E0027 at the comparator's exhaustive
+pattern. Providing the explicit new semantic field in each variant
+then compiled successfully. The first compiler campaign completed
+the outer pair but stopped before the frequency diagnostic on
+inventory accounting for its altered in-module test literal.
+A bounded changed runner recorded that exact second input, ran
+only the remaining frequency and limits pairs and passed the
+restored original Clippy control. Retain the first stop and both
+raw campaigns. No generated mutation score follows.
+
+The newest case retains a representable actual Core enclosure,
+separate peer/root terms and independently expected clock generation
+one and mapping generation seven. The original displaced case
+now independently checks the negative Q33 shift against the
+signed output range. The advertised-middle case checks actual
+private warmup row and contributor terms against original wall
+captures and authenticated literal wire terms. Existing first-only
+and last-only quality substitutions preserve receipt identity and
+refuse before the closing sample or publication. The six real
+ordinary/optimized selected tests exercise this composition.
+The canonical release-commit design has no permanent added
+Core dependency.
+
+The final release-link accounting received another independent
+challenge. Ordinary relabeling with varied Cargo flags refused,
+but the same executable using its absolute sandbox label was
+accepted on both roles and both profiles. The focused actual
+full-reader/role controls reproduced eight failures, excluding
+one setup-only import failure. After normalizing Cargo invocation
+labels, eight focused Python inspection, staging and archive methods
+passed (69.520 seconds). Original and sibling link, compiler and
+reader ownership controls remain. Current final dependency bindings
+are product
+`561b87c7815f28d2a907e43a92e818dc06d226d9bf371c40642c37598db8fdc5`,
+864 files. Only scripts/verify.py changed in the product map after
+the two completed direct compositions. Their source identities
+remain 3d8b6b04. The last change is confined to Windows operation
+classification, with its own current-reader tests.
+
+The final Cargo comparison additionally narrows the required
+graph containers, owner IDs and dependency arrays before field
+access. Six focused methods passed, including equally malformed
+owner records and invalid nested arrays. Re-admitted both actual
+retained original/extended Cargo metadata pairs using that reader.
+Those pairs have identical original and extended hashes in the
+ordinary and optimized direct runs. The six Rust/source composition
+transformations are unchanged by this last reader refinement.
+The existing raw parser and authenticated measurement-to-domain
+input types are unchanged. For the test-only typed conversion,
+deterministic original-byte, independent arithmetic, signed-bound,
+one-field refusal and consumer-effect controls cover the changed
+fixture assumptions. No new product parser target or fuzz campaign
+is entered here. Preserve P1/P2 structured-fuzz obligations and
+their existing execution holds for actual parser/conversion
+qualification.
+
+The independently completed mapped worker suite (97 methods),
+the first combined source selection (144 methods) and the final
+eight method alias selection overlap. Do not sum them as unique
+coverage. The grouped strict/source reader selection passed 190
+methods and re-admitted Phase/Step (73 input pins), conditioned
+fit (34) and conditioned window (25) on the final candidate. Only
+the candidate and the two changed source/helper hashes were renewed.
+Their 90% executable-line and 95% critical-file mutation gates,
+all rosters, inventories and existing campaign holds are unchanged.
+No current metric result is awarded by binding renewal. The older
+Engine/time-domain external compiler and native service evidence
+remain source-bound and require their next current admission.
+C138's stable-core line result stays on 1293820f. The C137 incomplete
+setup archive remains available in the durable private custody
+recorded under [C138](s1.2-regression-readiness.md#c138-restore-coverage-workspace-capacity--20-december-2026);
+recomputed SHA-256 f2789c622e1982de91ec3ec6af5405a4f4992e3e1ecbbde672cd665b7d0894db
+matched its original 380,299-byte retained copy.
+
+**Final candidate checks.** On 561b87c7 the configured canonical
+explicit KE source run passed format, original GNU graph admission,
+compiler, Clippy, all 801 ordinary cases (zero filtered) and all
+103 documentation cases. Discovery and actual ordinary identities
+matched. The next rustdoc command was stopped by the unchanged
+RESERVE guard after its Rust tool output reported completion.
+Observed command exit -9, minimum distro free 5,382,713,344 bytes;
+no successful rustdoc result is awarded. The Windows-target graph,
+compiler and Clippy were consequently undispatched in this run.
+The current canonical optimized and complete hosted candidate have
+no new execution receipt yet. Do not re-run the stopped job without
+changed capacity or an independently admitted placement. The
+previous direct profile runs and field compiler controls remain
+on 3d8b6b04, with the exact one-file Windows-reader delta described
+above. All production, native, coverage and generated mutation
+qualification exits remain open.
+
+**Independent review and custody.** The first C140 result reviewer
+completed the original combined readback, explicitly found the
+absolute Cargo invocation alias and left that scope open. A fresh
+final reviewer independently rehashed all 864 current product inputs,
+confirmed the single-file delta, reviewed the eight intended RED
+subtests and eight passing reader methods, checked the final typed
+metadata shapes and both actual raw replays, and reconciled the
+73/34/25 protected input sets and unchanged acceptance fields.
+It found no material remaining issue within the supported producer
+operation scope. Both reviewers used their bounded CPU/address-space
+limits for substantive reads. Initial orientation reads lacked the
+assigned explicit isolation, so no broader resource-control claim
+follows. All 285 exact raw files and both worker source patches
+are in durable private C140 custody, archive SHA-256
+`94d4e5efeea4128f6ad84d3c81c07a1541b6fdd1fe462b6578d3a9832771c878`
+and member manifest
+`8b9d573d1cc3d3a12abd428f4be4b090de90e3cb5a83f32a3086bb0cd189bfa3`.
+Every archive member hash matched on readback. Retired only the
+two C140 worktree copies after preservation. The current document
+checks resolve 7,363 local references with zero issues or duplicate
+headings. The 1,800 command-second C140 allowance retained the
+initial setup, compiler and resource failures and ended before the
+07:45 UTC cutoff; no budget renewal. Main HEAD and index remain
+c6231d06 with local development changes.
+
+### C141 Current compiler qualification and independent ready source — 20 December 2026
+
+Start 07:47 UTC. The C139/C140 audit packet made source and execution
+progress. Main remains c6231d06, with 28 unstaged paths and the
+admitted product map 561b87c7 (864 paths). The canonical ordinary
+Engine selection and direct controlled composition advance the
+existing requirement. The final C140 rustdoc stop retains its
+5 GiB plus 16 MiB reserve and original outcome. It is not
+redispatched on the same fluctuating distro capacity.
+
+S2.1/S2.2, S1.2/S1.4, W11-W05/W10, BND-1 and CHECK-7/8/10/11/18/19/20/25/26.
+Read §5 common, lifecycle and phase routing with current §7. Apply
+plan-code-change, qa-context-checkpoint, qa-subagent-dispatch,
+qa-test-planning/orchestrator/regression-selection, qa-environment-preflight,
+qa-static-checks, qa-contract-tests, qa-coverage-gap-analysis, qa-failure-triage,
+plan-independent-review and qa-independent-review to the selected
+compiler/measurement scope. The ordinary protected receiving
+path still returns MappingUnavailable. The original independent
+reference, authenticated service actor, original channel-loss and
+final-current-authority prerequisites have no changed evidence.
+Do not substitute an event, a simulated token, a fixture history or
+new production graph. Keep those dependent positive effects held.
+
+**Ready independent current compiler gate.** Rebind the two
+external ordinary contract candidate digests and their shared
+CONTRACT_PRODUCT_BINDING to the exact admitted product. Renew the
+three current grouped policies' exact affected portable-analysis
+helper hash. Verify that their remaining fields stay equal. Compare
+all four C115/C133 specimen rosters, verify the actual stable-core
+and offline vendor inventories and unchanged compiler controls.
+Use the current C133 stable-core Linux nested placement with
+canonical readonly inputs and an independent preflight review.
+Require two legal prepared-history consumers and their exact
+compiler refusals, then all 13 Engine and 80 Domain specimens,
+five legal executions overall and exact error codes/spans.
+Observe the original file/command/source bookends and terminal
+retirement. Preserve the 300-second lane limits, 545-second serial
+compiler cap, 5 GiB work and 4 GiB distro reserve. This is fresh
+candidate-specific compiler evidence; retained historical
+coverage/mutation and enabled KE/runtime/native qualification
+remain separate.
+
+**Other independent work.** One read-only reviewer will identify
+an actual producible P3/P6 source prerequisite on already accepted
+roles and contracts, checking real entry points and avoiding
+unavailable native or signer-dependent work. A second independent
+reader will examine the prior C137 timed-out full-profile tool
+admission and current tool placement to select a genuinely changed
+bounded preflight for the exact grouped fit/window role. No build,
+native access, dependency policy change or formal proof may be
+taken by these readers. Coordinator owns source and shared tool or
+vendor custody. Only one compiler/coverage writer at once.
+
+The fixed C141 total is 2,100 command seconds through 08:10 UTC,
+including all reviews, prerequisites, serial compiler/possible
+coverage actions and durable receipt work. Individual read-only
+work has its own shorter deadline. A full-profile preflight must
+establish the current exact closure and permitted output/work
+placement before a real coverage command. Retain prior C137
+timeout and independent window reuse conditions. The existing
+numerical thresholds, mutation capacity and campaign admission,
+native, UI-M0, signing and release holds remain. No staging,
+signature or publication authorization is inferred.
+
+**C141 current compiler result.** The exact documented role and source
+preflight completed with exit zero. The stable-core inventory matched
+3,975 entries and the offline vendor inventory matched 29,772 entries.
+All four original specimen digests and six role/candidate refusal
+controls matched. The three grouped policies retained their complete
+73/34/25 protected input sets, existing coverage/baseline rosters and
+unchanged thresholds. The scoped preflight review used inherited context.
+The compiler run on local product 561b87c7, frozen source tree
+`57ca6b1a89f4788012d25d08fce35c4aa3d9d002`, completed between
+07:53:17 and 07:59:17 UTC in its original 545-second cap.
+
+| External controls | Specimens | Commands | Legal | Refused | Elapsed seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Conditioned prepared history | 2 | 4 | 1 | 1 | 41.969 |
+| Adaptive prepared history | 7 | 9 | 1 | 6 | 52.319 |
+| Ordinary Engine | 13 | 15 | 1 | 12 | 69.417 |
+| Time Domain | 80 | 83 | 2 | 78 | 184.738 |
+| Total | 102 | 111 | 5 | 97 | 348.443 |
+
+The actual readers accepted all four groups. Independent raw readback
+replayed 104 coded errors and 111 primary spans, including the two
+forwarded-result must-use controls and the conditioned diagnostic note.
+All captured 875/875/924/924 source maps and the retained 31/31/47/28
+dependency inventories matched. The reader's first assumption of six
+jobs for the prepared child was corrected to the configured single job
+and the full raw readback then passed. This reviewer inherited
+conversation context, so a separate fresh-context result gate is due.
+The original unit exited zero, its terminal state was inactive/dead
+with both PIDs zero, and the original vendor ownership was restored.
+Minimum sampled distro free bytes 5,616,152,576; private evidence
+filesystem free bytes 6,749,024,256. The 3,905-file raw archive and
+independent readback were copied to durable private custody. All member
+hashes were verified. Archive SHA-256
+`b62b015baaa0a25b7a510f4549751945e8dd948c63a3e6593aea3b0b0917bd95`,
+member manifest
+`ff37ea68657048b2bad80374a76893848b565e4041b57a079a9ac6aa317635b0`.
+The compiler commands cover the original ordinary external APIs and
+prepared-history compiler contracts. They establish no enabled KE
+runtime, coverage, mutation, native or production clock qualification.
+
+**FULL placement.** The independent feasibility pass identified a
+changed direct-host inert placement using the actual FULL Session,
+the existing runtime and a bounded read-only/writable mount observation.
+The revised local wrapper requires a successful positive terminal-state
+observation, zero PIDs, original empty or absent cgroup and explicit
+directory custody before cleanup. Independent readback confirmed both
+corrections after the first rejected wrapper. The final reviewed Python
+and wrapper hashes are `e2ee61da…` and `823fd84f…`. The fixed 08:00:15
+UTC latest dispatch time passed before retirement and review were both
+ready. No FULL Session was dispatched and no coverage or compiler
+command was run on that route. Preserve the earlier C137 failed route,
+the new reviewed inert method and its separate current candidate,
+capacity, original vendor and resource prerequisites for future re-entry.
+
+**Fresh-context result gate.** The separate C141 judge independently
+streamed and matched all 3,905 regular files and 713 archive directories,
+the exact staged tree and 864 product inputs, all 102 generated specimen
+keys/bytes and every raw compiler lane, expected code, primary line and
+token. It confirmed all four library builds, five legal executions and
+97 precise refusals, original stable/vendor bindings and source and tool
+bookends. The two current units were inactive/dead with zero PIDs and
+empty cgroups, original vendor restored. This completed the fresh result
+gate on 561b87c7 within C141's 08:10 UTC cutoff. The reported current
+compiler result is scoped to that frozen identity. C142 changes the
+strict archive-reader role pin and therefore changes the product map.
+Any new full-candidate compiler admission must identify that difference;
+reuse the exact C141 specimen and input evidence only within its scope.
+
+### C148 Publish the verified December 20 development checkpoint
+
+David requested finalization, staging, commit and push of the current
+work. The publication candidate includes the C139/C140 audit repairs,
+C142 authored signing inventory and the current C141–C147 evidence
+records. All 27 changed code, configuration and fixture paths match
+the independently reviewed frozen C143 source. The C139 and C140
+durable archive hashes and the complete C141–C145 retained receipt
+manifests were rechecked after the WSL restart. C146's interrupted
+source prerequisite and C147's undispatched link remain open in the
+Windows task. The canonical explicit KE compiler/ordinary/Clippy
+results retain their C140 scope. C141's compiler commands retain
+561b87c7; the current 91103a0c product has actual C145 FULL fit/window
+line-coverage evidence for its five selected files. The WSL restart
+removed the ephemeral vendor. No additional compiler, current service
+graph, native package or mutation qualification is inferred from
+publication. Current source binding and staged-candidate review use
+qa-context-checkpoint, qa-pre-commit, qa-final-qualification and the
+affected configured workflow, static, contract and regression checks.
+All eight V1 phase exits, current remaining coverage/mutation gates,
+original production authority, native and complete hardened MSIX
+acceptance remain open; public release requires its own exact-qualified
+candidate decision.

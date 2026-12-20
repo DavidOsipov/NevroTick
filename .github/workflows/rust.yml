@@ -111,6 +111,7 @@ jobs:
           python3 -X dev -Werror -B scripts/check-ui-text.py --root .
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_slint_dependency_profile.py -v
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_engine_ke_dependency_profile.py -v
+          python3 -X dev -Werror -B -m unittest -v scripts.tests.test_guarded_core_metadata
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_accesskit_path_patch.py -v
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_slint_linux_sdk.py -v
           python3 -X dev -Werror -B -m unittest discover -s scripts/tests -p test_prepare_product.py -v

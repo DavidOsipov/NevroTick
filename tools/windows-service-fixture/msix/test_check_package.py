@@ -157,6 +157,76 @@ def opaque_der(marker: bytes) -> bytes:
     return b"\x30\x82" + struct.pack(">H", len(body)) + body
 
 
+def pe_marker(body: bytes) -> bytes:
+    """Author an inert marker with the admitted AMD64 PE32+ header."""
+    image: bytearray = bytearray(90)
+    image[:2] = b"MZ"
+    struct.pack_into("<I", image, 60, 64)
+    image[64:68] = b"PE\0\0"
+    struct.pack_into("<H", image, 68, 0x8664)
+    struct.pack_into("<H", image, 88, 0x20B)
+    return bytes(image) + body
+
+
+def resource_only_marker() -> bytes:
+    """Author two inert resources across the original fixture's block boundary."""
+    message: bytes = b"R" * BLOCK_BYTES
+    virtual_size: int = 200 + len(message)
+    raw_size: int = (virtual_size + 511) // 512 * 512
+    image_size: int = 4096 + (virtual_size + 4095) // 4096 * 4096
+    result: bytearray = bytearray(512 + raw_size)
+    result[:120] = bytes.fromhex(
+        "4d5a780001000000040000000000000000000000000000004000000000000000"
+        "0000000000000000000000000000000000000000000000000000000078000000"
+        "0e1fba0e00b409cd21b8014ccd21546869732070726f6772616d2063616e6e6f"
+        "742062652072756e20696e20444f53206d6f64652e240000"
+    )
+    struct.pack_into("<4sHHIIIHH", result, 120, b"PE\0\0", 0x8664, 1, 0, 0, 0, 240, 0x2022)
+    struct.pack_into("<HBBIIIIIQ", result, 144, 0x20B, 14, 0, 0, raw_size, 0, 0, 0, 0x180000000)
+    struct.pack_into("<II6HIIIIHH4QII", result, 176, 4096, 512, 6, 0, 0, 0, 6, 0,
+                     0, image_size, 512, 0, 2, 0x160, 0x100000, 0x1000, 0x100000, 0x1000, 0, 16)
+    struct.pack_into("<II", result, 272, 4096, virtual_size)
+    struct.pack_into("<8sIIIIIIHHI", result, 384, b".rsrc", virtual_size, 4096, raw_size,
+                     512, 0, 0, 0, 0, 0x40000040)
+    base: int = 512
+    struct.pack_into("<IIIHHIIII", result, base, 0, 0, 0, 1, 1, 0x80000020, 0x8000003C, 11, 0x8000006C)
+    name: bytes = "WEVT_TEMPLATE".encode("utf-16-le")
+    struct.pack_into("<H", result, base + 32, len(name) // 2)
+    result[base + 34:base + 60] = name
+    for offset, key, pointer in (
+        (60, 1, 0x80000054), (84, 0x409, 156), (108, 1, 0x80000084), (132, 0x409, 172),
+    ):
+        struct.pack_into("<IIIHHII", result, base + offset, 0, 0, 0, 0, 1, key, pointer)
+    struct.pack_into("<IIIIIIII", result, base + 156, 4096 + 192, 8, 0, 0, 4096 + 200, len(message), 0, 0)
+    result[base + 192:base + 200] = b"TEMPLATE"
+    result[base + 200:base + 200 + len(message)] = message
+    return bytes(result)
+
+
+def expected_signing_inventory(*, include_event_resource: bool = False) -> dict[str, object]:
+    """Expect the exact authored role inventory, independently of the reader."""
+    formats: dict[str, str] = {
+        "AppxManifest.xml": "xml",
+        "Inert.exe": "pe32+",
+        "nevrotick-lab-s02-engine.exe": "pe32+",
+        "nevrotick-lab-s02-broker.exe": "pe32+",
+        "Assets/PackageLogo.png": "png",
+        "Assets/Square44x44Logo.png": "png",
+        "Assets/Square150x150Logo.png": "png",
+    }
+    if include_event_resource:
+        formats["nevrotick-test-events.dll"] = "pe32+-resource-only-dll"
+    return {
+        "verification": "not-run",
+        "package": {"format": "msix", "signature_requirement": "package-signature"},
+        "payload": {
+            name: {"format": kind, "signature_requirement": (
+                "embedded-authenticode" if kind.startswith("pe32+") else "package-signature"
+            )} for name, kind in formats.items()
+        },
+    }
+
+
 class PackageReaderTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -165,12 +235,12 @@ class PackageReaderTests(unittest.TestCase):
         self.input_set = self.root / "inputs.json"
         self.payload = {
             MANIFEST: (HERE / MANIFEST).read_bytes(),
-            INERT: b"A" * BLOCK_BYTES + b"second expanded block",
-            "nevrotick-lab-s02-engine.exe": b"engine marker",
-            "nevrotick-lab-s02-broker.exe": b"broker marker",
-            LOGO: b"package logo marker",
-            "Assets/Square44x44Logo.png": b"small logo marker",
-            "Assets/Square150x150Logo.png": b"large logo marker",
+            INERT: pe_marker(b"A" * (BLOCK_BYTES - 90) + b"second expanded block"),
+            "nevrotick-lab-s02-engine.exe": pe_marker(b"engine marker"),
+            "nevrotick-lab-s02-broker.exe": pe_marker(b"broker marker"),
+            LOGO: b"\x89PNG\r\n\x1a\npackage logo marker",
+            "Assets/Square44x44Logo.png": b"\x89PNG\r\n\x1a\nsmall logo marker",
+            "Assets/Square150x150Logo.png": b"\x89PNG\r\n\x1a\nlarge logo marker",
         }
         for name, data in self.payload.items():
             path = self.payload_dir / name
@@ -280,6 +350,7 @@ class PackageReaderTests(unittest.TestCase):
                 name: {"bytes": len(data), "sha256": sha256(data).hexdigest()}
                 for name, data in members.items()
             },
+            "signing_inventory": expected_signing_inventory(include_event_resource=include_event_resource),
         })
         return report
 
@@ -315,6 +386,10 @@ class PackageReaderTests(unittest.TestCase):
         self.assertEqual(positive.returncode, 0, positive.stderr)
         report: dict[str, object] = json.loads(positive.stdout)
         self.assertEqual(report["status"], "unsigned-guarded-scmfixture-package-checked")
+        self.assertEqual(report["signing_inventory"], expected_signing_inventory())
+        observed_members: dict[str, dict[str, int | str]] = report["members"]
+        for name, data in exact.items():
+            self.assertEqual(observed_members[name], {"bytes": len(data), "sha256": sha256(data).hexdigest()})
         self.assertEqual(report["guarded_build"], {
             "scope": "static-guarded-archive-members",
             "service_link_receipt_sha256": role_pin, "inert_build_receipt_sha256": inert_pin,
@@ -434,7 +509,7 @@ class PackageReaderTests(unittest.TestCase):
         self.assertEqual(report["signature_verification"], "not-run")
         self.assertEqual(report["package_sha256"], sha256(signed_package).hexdigest())
         self.assertEqual(report["package_bytes"], len(signed_package))
-        for field in ("package_identity", "input_set_sha256", "payload_sha256"):
+        for field in ("package_identity", "input_set_sha256", "payload_sha256", "signing_inventory"):
             self.assertEqual(report[field], unsigned_report[field])
         self.assertEqual(report["members"], {
             name: {"bytes": len(data), "sha256": sha256(data).hexdigest()}
@@ -592,7 +667,7 @@ class PackageReaderTests(unittest.TestCase):
                 self.assert_refused(reason)
 
     def add_event_resource(self):
-        data = b"R" * BLOCK_BYTES + b"event resource marker"
+        data: bytes = resource_only_marker()
         self.payload[EVENT_RESOURCE] = data
         resource = self.payload_dir / EVENT_RESOURCE
         resource.write_bytes(data)
@@ -625,6 +700,63 @@ class PackageReaderTests(unittest.TestCase):
         self.assert_refused(f"authored payload member differs from the frozen input set: {EVENT_RESOURCE}",
                             include_event_resource=True)
         resource.write_bytes(self.payload[EVENT_RESOURCE])
+        self.assert_accepted(self.write_package(types_xml=types), include_event_resource=True)
+
+    def test_signing_inventory_refuses_repinned_wrong_formats(self) -> None:
+        engine: str = "nevrotick-lab-s02-engine.exe"
+        broker: str = "nevrotick-lab-s02-broker.exe"
+        foreign: bytearray = bytearray(self.payload[engine])
+        struct.pack_into("<H", foreign, 68, 0x014C)
+        wrong_magic: bytearray = bytearray(self.payload[broker])
+        struct.pack_into("<H", wrong_magic, 88, 0x10B)
+        cases: tuple[tuple[str, bytes, str], ...] = (
+            (LOGO, self.payload[INERT], f"{LOGO} PNG signature differs"),
+            ("Assets/Square44x44Logo.png", b"not a PNG", "Assets/Square44x44Logo.png PNG signature differs"),
+            ("Assets/Square150x150Logo.png", b"not a PNG", "Assets/Square150x150Logo.png PNG signature differs"),
+            (engine, bytes(foreign), f"{engine} is not AMD64 PE32+"),
+            (broker, bytes(wrong_magic), f"{broker} is not AMD64 PE32+"),
+            (INERT, b"MZ", f"{INERT} DOS header differs"),
+        )
+        self.write_package()
+        self.assertEqual(self.run_reader().returncode, 0)
+        for name, replacement, reason in cases:
+            with self.subTest(name=name):
+                path: Path = self.payload_dir / name
+                changed: dict[str, bytes] = {**self.payload, name: replacement}
+                path.write_bytes(replacement)
+                self.write_input_set(changed)
+                self.write_package(payload=changed)
+                try:
+                    self.assert_refused(reason)
+                finally:
+                    path.write_bytes(self.payload[name])
+                    self.write_input_set(self.payload)
+                    self.write_package()
+        self.assert_accepted(self.write_package())
+
+    def test_signing_inventory_refuses_repinned_executable_event_resources(self) -> None:
+        resource: Path = self.add_event_resource()
+        types: bytes = content_types(EVENT_DEFAULT_TYPE)
+        original: bytes = self.payload[EVENT_RESOURCE]
+        entry: bytearray = bytearray(original)
+        struct.pack_into("<I", entry, 144 + 16, 4096)
+        section: bytearray = bytearray(original)
+        struct.pack_into("<I", section, 384 + 36, 0x60000040)
+        self.write_package(types_xml=types)
+        self.assertEqual(self.run_reader(include_event_resource=True).returncode, 0)
+        for label, replacement in (("entry", bytes(entry)), ("executable-section", bytes(section))):
+            with self.subTest(label=label):
+                changed: dict[str, bytes] = {**self.payload, EVENT_RESOURCE: replacement}
+                resource.write_bytes(replacement)
+                self.write_input_set(changed)
+                self.write_package(payload=changed, types_xml=types)
+                try:
+                    self.assert_refused(f"{EVENT_RESOURCE} resource-only PE differs",
+                                        include_event_resource=True)
+                finally:
+                    resource.write_bytes(original)
+                    self.write_input_set(self.payload)
+                    self.write_package(types_xml=types)
         self.assert_accepted(self.write_package(types_xml=types), include_event_resource=True)
 
     def test_requires_exact_event_resource_rosters(self):

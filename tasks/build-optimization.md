@@ -8788,6 +8788,14 @@ archive construction and complete signed MSIX qualification remain open.
 | `stage/pack-inputs/input-set.json` | `33110781d8a613e633adf6fbf4ed201d24008bdb3be16efee0167e7725e923e1` |
 | `static-input-readback.json` | `a2f32740ad723dcdcd46310678f458be1190d798251345950e0cc20667788660` |
 
+[C138 workspace retirement](s1.2-regression-readiness.md#c138-restore-coverage-workspace-capacity--20-december-2026)
+preserved the surviving cross-link receipt before retiring the old linked
+source checkout. Its same bytes now reside under
+`retained-source-artifacts/artifacts/windows-services/recovery-20261107-v1/cross-w11-dynamic-r2-links.json`
+in the same December 10 evidence directory. The other three original source
+receipt paths were already absent at the C138 inventory. Keep their historical
+attribution without assuming raw replay availability.
+
 ### Verify the admitted MakeAppx inventory at archive readback — 11 December 2026
 
 W11-W10/P6 and CHECK-18/23/26. The ScmFixture and combined ArtworkLab

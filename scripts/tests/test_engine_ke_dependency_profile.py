@@ -614,6 +614,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                                      "history_worker_keeps_original_declaration",
                                      "history_worker_rechecks_receive_and_acceptance",
                                      "history_worker_rechecks_prepared_authority",
+                                     "history_worker_projects_newest_root_terms",
                                      "history_worker_keeps_middle_nak",
                                      "history_worker_retains_middle_read",
                                      "history_worker_rejects_reissued_mapping",

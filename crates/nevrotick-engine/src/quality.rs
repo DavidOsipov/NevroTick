@@ -471,6 +471,42 @@ impl DeclaredQualityAssumptions {
         Ok(candidate)
     }
 
+    /// Compare every original declaration bit, including signed zero and both
+    /// endpoints of the prior. This tests historical input identity, not current
+    /// truth or authority. Exhaustive patterns require a policy decision for any
+    /// added field in this declaration or either nested declaration.
+    #[cfg(all(test, feature = "ke-association-prototype"))]
+    pub(super) fn same_declared_bits(&self, expected: &Self) -> bool {
+        let bits = |input: &Self| -> [u64; 8] {
+            let Self {
+                local_quantum,
+                transmit_allowance,
+                receive_allowance,
+                frequency:
+                    DeclaredFrequencyInterval {
+                        endpoints: [lower, upper],
+                    },
+                limits:
+                    DeclaredQualityLimits {
+                        advertised_distance,
+                        delay,
+                        server_processing,
+                    },
+            }: Self = *input;
+            [
+                local_quantum.to_bits(),
+                transmit_allowance.to_bits(),
+                receive_allowance.to_bits(),
+                lower.to_bits(),
+                upper.to_bits(),
+                advertised_distance.to_bits(),
+                delay.to_bits(),
+                server_processing.to_bits(),
+            ]
+        };
+        bits(self) == bits(expected)
+    }
+
     /// Return the original declared historical local quantum in seconds.
     #[must_use]
     pub const fn historical_local_quantum_seconds(&self) -> f64 {

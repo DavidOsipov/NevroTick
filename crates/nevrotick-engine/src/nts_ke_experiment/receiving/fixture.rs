@@ -289,7 +289,10 @@ fn require_quality<T>(
         .quality
         .as_ref()
         .ok_or(PublicationRefusal::Quality)?;
-    if rows.iter().all(|(row, _)| row.matches_quality(expected)) {
+    if rows
+        .iter()
+        .all(|row: &(SeriesMeasurement, T)| -> bool { row.0.matches_quality(expected) })
+    {
         Ok(())
     } else {
         Err(PublicationRefusal::Quality)
@@ -424,13 +427,18 @@ impl<T> PreparedSeries<T> {
         observe: impl FnOnce() -> (Instant, f64),
         slot: &mut Option<PublishedSeries<T>>,
     ) -> Result<(), PublicationRefusal> {
-        self.with_current_publication(context, power, observe, |batch| {
-            if slot.is_some() {
-                return Err(PublicationRefusal::Occupied);
-            }
-            *slot = Some(batch);
-            Ok(())
-        })?
+        self.with_current_publication(
+            context,
+            power,
+            observe,
+            |batch: PublishedSeries<T>| -> Result<(), PublicationRefusal> {
+                if slot.is_some() {
+                    return Err(PublicationRefusal::Occupied);
+                }
+                *slot = Some(batch);
+                Ok(())
+            },
+        )?
     }
 
     /// Apply one bounded, synchronous controlled-history effect under the original gates.

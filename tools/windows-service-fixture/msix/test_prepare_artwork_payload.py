@@ -140,6 +140,40 @@ def changed_ui_version_reports(report: dict[str, object]) -> tuple[tuple[str, di
         repeated: dict[str, object] = next(row for row in duplicate_lanes if row["lane"] == label)
         duplicate_lanes.append({**repeated, "lane": "another-build-step"})
         changes.append(("renamed-" + label.rsplit("-", 1)[1], duplicate))
+    labels: tuple[str, ...] = ("ui-versioninfo-compile", "ui-versioninfo-readback", "windows-link")
+    if "ui_preentry" in report:
+        labels += ("ui-baseline-entry-compile",)
+    for label in labels:
+        duplicate = deepcopy(report)
+        duplicate_lanes = duplicate["lanes"]
+        repeated = next(row for row in duplicate_lanes if row["lane"] == label)
+        argv: list[str] = repeated["command"].copy()
+        if label == "ui-versioninfo-compile":
+            argv[argv.index("65001")] = "1252"
+        elif label == "ui-versioninfo-readback":
+            argv[1], argv[2] = argv[2], argv[1]
+        elif label == "windows-link":
+            position: int = argv.index("--") if "--" in argv else len(argv)
+            argv.insert(position, "--verbose")
+        else:
+            argv[argv.index("-O2")] = "-O1"
+        dispatch: list[str] = repeated["sandbox_command"][:-len(repeated["command"])] + argv
+        duplicate_lanes.append({**repeated, "lane": "another-build-step", "command": argv,
+                                "sandbox_command": dispatch})
+        changes.append(("renamed-varied-" + label, duplicate))
+        if label == "windows-link":
+            aliased: dict[str, object] = deepcopy(duplicate)
+            aliased_lanes: object = aliased["lanes"]
+            if type(aliased_lanes) is not list or type(aliased_lanes[-1]) is not dict:
+                raise AssertionError("missing additional link fixture")
+            extra: dict[str, object] = aliased_lanes[-1]
+            aliased_command: object = extra["command"]
+            aliased_dispatch: object = extra["sandbox_command"]
+            if type(aliased_command) is not list or type(aliased_dispatch) is not list:
+                raise AssertionError("missing additional link command")
+            alias: str = "/toolchain/./bin/cargo"
+            aliased_command[0] = aliased_dispatch[-len(argv)] = alias
+            changes.append(("renamed-alias-link", aliased))
     if "ui_preentry" in report:
         substituted: dict[str, object] = deepcopy(report)
         guarded: object = substituted["lanes"]

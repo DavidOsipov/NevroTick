@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
+import errno
 from hashlib import sha256
 import json
 import os
@@ -12,6 +13,7 @@ import threading
 from threading import Event, Thread
 from time import monotonic, sleep
 from traceback import format_exception
+from types import FrameType
 import unittest
 from typing import BinaryIO, Literal
 from unittest.mock import Mock, patch
@@ -38,6 +40,7 @@ class WorkerPipes:
     def __init__(self, lost: tuple[str, ...]) -> None:
         self.lost: tuple[str, ...] = lost
         self.pairs: list[tuple[int, int]] = []
+        self.originals: dict[int, tuple[int, int, int]] = {}
         self.attempts: list[tuple[int, Thread]] = []
         self.released: list[int] = []
 
@@ -47,6 +50,8 @@ class WorkerPipes:
     def pipe(self) -> tuple[int, int]:
         pair: tuple[int, int] = os.pipe()
         self.pairs.append(pair)
+        for fd in pair:
+            self.originals[fd] = self.descriptor_identity(fd)
         return pair
 
     def close(self, fd: int) -> None:
@@ -59,6 +64,29 @@ class WorkerPipes:
                 or "reply" in self.lost and fd == self.pairs[1][1]):
             raise OSError("private worker close diagnostic")
 
+    @staticmethod
+    def descriptor_identity(fd: int) -> tuple[int, int, int]:
+        """Observe the underlying file of a fixture-owned descriptor."""
+        observed: os.stat_result = os.fstat(fd)
+        return observed.st_dev, observed.st_ino, observed.st_mode
+
+    def original_open(self, fd: int) -> bool:
+        """Distinguish a retained original pipe from an unrelated reuse of its number."""
+        try:
+            return self.descriptor_identity(fd) == self.originals[fd]
+        except OSError as error:
+            if error.errno != errno.EBADF:
+                raise
+            return False
+
+    def rescue_raw(self, transferred: set[int]) -> None:
+        """Release only the original raw endpoints still owned by the test harness."""
+        for fd in self.originals:
+            if fd in transferred or fd in self.released:
+                continue
+            if self.original_open(fd):
+                os.close(fd)
+
 
 class MappedDeploymentTests(unittest.TestCase):
     def assert_worker_retired(self, pipes: WorkerPipes, host: MappedDeploymentProcess) -> None:
@@ -69,9 +97,9 @@ class MappedDeploymentTests(unittest.TestCase):
         self.assertEqual(pipes.released, [reply, request])
 
     def exercise(self, *, crossed_retirement: bool, lost: tuple[str, ...] = ()) -> None:
-        launch = fixtures.FullPrestartLaunchTests()
-        launch.setUp()
+        launch: fixtures.FullPrestartLaunchTests = fixtures.FullPrestartLaunchTests()
         self.addCleanup(launch.doCleanups)
+        launch.setUp()
         fixture = launch.full
         work = monotonic() + 3
         retirement = work + 1
@@ -229,15 +257,15 @@ class MappedDeploymentTests(unittest.TestCase):
     def test_failed_activation_retires_original_guest_and_unadmitted_pipes(self) -> None:
         for mode in ("preparation", "before-commit", "after-commit", "unconfirmed-native", "both"):
             with self.subTest(mode=mode):
-                launch = fixtures.FullPrestartLaunchTests()
-                launch.setUp()
+                launch: fixtures.FullPrestartLaunchTests = fixtures.FullPrestartLaunchTests()
                 self.addCleanup(launch.doCleanups)
+                launch.setUp()
                 work, retirement = launch.work_deadline, launch.retirement_deadline
                 events = []
                 committed: bool = mode in ("after-commit", "unconfirmed-native", "both")
                 pipes: WorkerPipes = WorkerPipes(("reply",) if mode == "both" else ())
-                entered = Event()
-                bridge = MappedDeploymentProcess._bridge
+                entered: Event = Event()
+                bridge: Callable[[MappedDeploymentProcess, int, int], None] = MappedDeploymentProcess._bridge
                 test = self
                 with (
                     TemporaryDirectory() as temp,
@@ -273,7 +301,7 @@ class MappedDeploymentTests(unittest.TestCase):
 
                     original = mapped.publish_deployment_activation
 
-                    def observe_bridge(host, request, reply):
+                    def observe_bridge(host: MappedDeploymentProcess, request: int, reply: int) -> None:
                         entered.set()
                         bridge(host, request, reply)
 
@@ -449,31 +477,341 @@ class MappedDeploymentTests(unittest.TestCase):
     def test_prethread_unreturned_stream_identity_keeps_transfer_unconfirmed(self) -> None:
         self.exercise_prethread_interruption(2, 2, unreturned="stream")
 
+    def test_failed_second_pipe_acquisition_releases_the_first(self) -> None:
+        self.exercise_rollback_notification("normal")
+
+    def test_cancellation_interrupted_before_flag_releases_the_first_pipe(self) -> None:
+        self.exercise_rollback_notification("before")
+
+    def test_cancellation_interrupted_after_flag_releases_the_first_pipe(self) -> None:
+        self.exercise_rollback_notification("after")
+
+    def test_cancellation_interruption_retains_both_close_failures(self) -> None:
+        self.exercise_rollback_notification("before", lost=True)
+
+    def exercise_rollback_notification(
+        self, edge: Literal["normal", "before", "after"], *, lost: bool = False,
+    ) -> None:
+        """Fail the second acquisition and interrupt cancellation without starting a worker."""
+        launch: fixtures.FullPrestartLaunchTests = fixtures.FullPrestartLaunchTests()
+        self.addCleanup(launch.doCleanups)
+        launch.setUp()
+        pipes: WorkerPipes = WorkerPipes(("request",) if lost else ())
+        acquire: Callable[[], tuple[int, int]] = pipes.pipe
+        acquisition: OSError = OSError("second pipe acquisition refused")
+        interruption: KeyboardInterrupt = KeyboardInterrupt("cancellation notification interrupted")
+        stream_attempts: list[int] = []
+        streams: list[tuple[int, BinaryIO, Callable[[], None]]] = []
+        acquisitions: int = 0
+        abandoned: Event = Event()
+        ready: Event = Event()
+        cancel: Callable[[], None] = abandoned.set
+
+        def acquire_pipe() -> tuple[int, int]:
+            nonlocal acquisitions
+            acquisitions += 1
+            if acquisitions == 2:
+                raise acquisition
+            return acquire()
+
+        def acquire_stream(fd: int, mode: str, buffering: int = -1) -> BinaryIO:
+            stream: BinaryIO = os.fdopen(fd, mode, buffering=buffering)
+            close: Callable[[], None] = stream.close
+            streams.append((fd, stream, close))
+
+            def observe_close() -> None:
+                stream_attempts.append(fd)
+                close()
+                if lost:
+                    raise OSError("private caller close diagnostic")
+
+            self.enterContext(patch.object(stream, "close", observe_close))
+            return stream
+
+        def notify_cancellation() -> None:
+            if edge == "before":
+                raise interruption
+            cancel()
+            if edge == "after":
+                raise interruption
+
+        guest: Mock = Mock(spec=mapped.MappedRelayGuest)
+        captures: PrestartCaptures = PrestartCaptures()
+        with (
+            TemporaryDirectory() as temp,
+            launch.full.actor(b"") as access,
+            launch.full.actor(b"") as standard,
+            patch.object(mapped, "Event", side_effect=(abandoned, ready)),
+            patch.object(abandoned, "set", notify_cancellation),
+            patch.object(ready, "set", side_effect=AssertionError("uncalled waiter woke")) as wake,
+            patch.object(pipes, "pipe", acquire_pipe),
+            patch.object(pipes, "fdopen", acquire_stream),
+            patch.object(mapped, "os", pipes),
+            patch.object(mapped, "Thread", side_effect=AssertionError("thread allocated after failed acquisition")) as worker,
+        ):
+            inbox: Path = Path(temp) / "in"
+            outbox: Path = Path(temp) / "out"
+            inbox.mkdir()
+            outbox.mkdir()
+            attempt: MappedDeploymentAttempt = MappedDeploymentAttempt(inbox, outbox, guest)
+            try:
+                with self.assertRaises(BaseExceptionGroup) as problem:
+                    launch_rendered_prestart_session(
+                        launch.run, fixtures.ScriptedOwnerAttempt("provisioning", launch.events, access),
+                        fixtures.ScriptedOwnerAttempt("standard", launch.events, standard),
+                        attempt, launch.rendered_inputs(), launch.work_deadline,
+                        launch.retirement_deadline, captures=captures,
+                    )
+                self.assertEqual(acquisitions, 2)
+                self.assertEqual(len(pipes.pairs), 1)
+                self.assertEqual(len(streams), 1)
+                request: int
+                caller: int
+                request, caller = pipes.pairs[0]
+                self.assertEqual(streams[0][0], caller)
+                self.assertEqual(abandoned.is_set(), edge != "before")
+                launch.assert_rollback("provisioning", "standard")
+                launch.assert_unused_retired(access, standard)
+                self.assertEqual(guest.mock_calls, [])
+                worker.assert_not_called()
+                wake.assert_not_called()
+                self.assertEqual(captures.records, ())
+                self.assertEqual((list(inbox.iterdir()), list(outbox.iterdir())), ([], []))
+                self.assertIsNotNone(attempt._host)
+                self.assertIsNone(attempt._host._thread)
+                self.assertEqual(attempt._host._retirement, launch.retirement_deadline)
+                self.assertIs(problem.exception.exceptions[0], acquisition)
+                # The host owns the first returned pair and stream, regardless of
+                # whether the cancellation flag changed. Observe before rescue.
+                self.assertEqual(
+                    (len(pipes.attempts), len(stream_attempts),
+                     sum(pipes.original_open(fd) for fd in (request, caller))),
+                    (1, 1, 0), "raw and stream close attempts, then still-open original ends",
+                )
+                self.assertEqual(pipes.attempts, [(request, threading.current_thread())])
+                self.assertEqual(pipes.released, [request])
+                self.assertEqual(stream_attempts, [caller])
+                self.assertTrue(streams[0][1].closed)
+
+                cleanup: BaseException = problem.exception.exceptions[1]
+                if edge != "normal":
+                    self.assertIsInstance(cleanup, BaseExceptionGroup)
+                    notification: BaseException
+                    notification, cleanup = cleanup.exceptions
+                    if lost:
+                        self.assertIsInstance(notification, BaseExceptionGroup)
+                        self.assertIs(notification.exceptions[0], interruption)
+                        self.assertIsInstance(notification.exceptions[1], ReceiptRefused)
+                        self.assertEqual(str(notification.exceptions[1]), "deployment relay request stream close failed")
+                    else:
+                        self.assertIs(notification, interruption)
+                self.assertIsInstance(cleanup, ReceiptRefused)
+                expected: str = ("deployment relay request pipe close failed" if lost
+                                 else "deployment relay reply pipe acquisition unconfirmed")
+                self.assertEqual(str(cleanup), expected)
+                self.assertNotIn("private caller close diagnostic", "".join(format_exception(problem.exception)))
+                self.assertNotIn("private worker close diagnostic", "".join(format_exception(problem.exception)))
+            finally:
+                for _, stream, close in streams:
+                    if not stream.closed:
+                        close()
+                pipes.rescue_raw({fd for fd, _, _ in streams})
+
+    def test_uncertain_cancellation_does_not_wake_or_release_the_waiter(self) -> None:
+        self.exercise_waiter_cancellation("before")
+
+    def test_observed_cancellation_wakes_the_waiter_despite_lost_acknowledgement(self) -> None:
+        self.exercise_waiter_cancellation("after")
+
+    def exercise_waiter_cancellation(self, edge: Literal["before", "after"]) -> None:
+        """Change only the cancellation flag on failure and observe the existing waiter."""
+        fixture: fixtures.FullPrestartSessionTests = fixtures.FullPrestartSessionTests()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        pipes: WorkerPipes = WorkerPipes(())
+        streams: list[tuple[int, BinaryIO]] = []
+        readiness_failure: KeyboardInterrupt = KeyboardInterrupt("readiness notification interrupted")
+        cancellation_failure: KeyboardInterrupt = KeyboardInterrupt("cancellation notification interrupted")
+
+        def track_stream(fd: int, mode: str, buffering: int = -1) -> BinaryIO:
+            stream: BinaryIO = os.fdopen(fd, mode, buffering=buffering)
+            streams.append((fd, stream))
+            return stream
+
+        with (
+            TemporaryDirectory() as temp,
+            patch.object(mapped, "os", pipes),
+            patch.object(pipes, "fdopen", track_stream),
+            patch.object(MappedDeploymentProcess, "_bridge") as bridge,
+        ):
+            inbox: Path = Path(temp) / "in"
+            outbox: Path = Path(temp) / "out"
+            inbox.mkdir()
+            outbox.mkdir()
+            work: float = monotonic() + 3
+            retirement: float = work + 1
+            host: MappedDeploymentProcess = MappedDeploymentProcess(
+                fixture.bind(object(), object()), inbox, outbox, work, retirement,
+                lambda _cutoff: (881, b""),
+            )
+            cancel: Callable[[], None] = host._abandoned.set
+            wake: Callable[[], None] = host._ready.set
+            signals: list[bool] = []
+
+            def notify_ready() -> None:
+                signals.append(host._abandoned.is_set())
+                if len(signals) == 1:
+                    raise readiness_failure
+                wake()
+
+            def notify_cancellation() -> None:
+                if edge == "after":
+                    cancel()
+                raise cancellation_failure
+
+            try:
+                with (
+                    patch.object(host._ready, "set", notify_ready),
+                    patch.object(host._abandoned, "set", notify_cancellation),
+                ):
+                    with self.assertRaises(KeyboardInterrupt) as start:
+                        host._start_bridge()
+                    self.assertIs(start.exception, readiness_failure)
+                    self.assertIsNotNone(host._thread)
+                    self.assertTrue(host._thread.is_alive())
+                    with self.assertRaises(KeyboardInterrupt) as cancellation:
+                        host._abandon()
+                    self.assertIs(cancellation.exception, cancellation_failure)
+                    self.assertEqual(signals, [False] if edge == "before" else [False, True])
+                    self.assertEqual(len(streams), 2)
+                    self.assertTrue(all(stream.closed for _, stream in streams))
+                    request: int = pipes.pairs[0][0]
+                    reply: int = pipes.pairs[1][1]
+                    if edge == "before":
+                        with self.assertRaisesRegex(ReceiptRefused, "retirement was not requested"):
+                            host._join_abandoned(retirement)
+                        self.assertTrue(host._thread.is_alive())
+                        self.assertEqual(pipes.attempts, [])
+                        self.assertTrue(all(pipes.original_open(fd) for fd in (request, reply)))
+                    else:
+                        host._join_abandoned(retirement)
+                        self.assertFalse(host._thread.is_alive())
+                        owner: Thread = threading.current_thread()
+                        self.assertEqual(pipes.attempts, [(reply, owner), (request, owner)])
+                        self.assertEqual(pipes.released, [reply, request])
+                        self.assertFalse(any(pipes.original_open(fd) for fd in (request, reply)))
+                    bridge.assert_not_called()
+                    self.assertEqual((list(inbox.iterdir()), list(outbox.iterdir())), ([], []))
+            finally:
+                # The test owns recovery from the deliberately lost notification.
+                # Cancel before signalling the original waiter and release raw ends
+                # only after confirmed retirement.
+                for _, stream in streams:
+                    if not stream.closed:
+                        stream.close()
+                cancel()
+                wake()
+                if host._thread is not None and host._thread.ident is not None:
+                    host._thread.join(timeout=max(0.0, retirement - monotonic()) + 1)
+                    self.assertFalse(host._thread.is_alive())
+                pipes.rescue_raw({fd for fd, _ in streams})
+
+    def test_failed_nested_acquisition_setup_releases_the_inner_directory(self) -> None:
+        self.exercise_failed_nested_setup("test_prethread_interruption_after_stdin_acquisition")
+
+    def test_failed_nested_notification_setup_releases_the_inner_directory(self) -> None:
+        self.exercise_failed_nested_setup("test_notification_interrupted_before_wake_reclaims_both_pipes")
+
+    def exercise_failed_nested_setup(self, method: str) -> None:
+        """Keep the inner owner alive while the outer unittest runner cleans up."""
+        inner: fixtures.FullPrestartLaunchTests = fixtures.FullPrestartLaunchTests()
+        self.addCleanup(inner.doCleanups)
+        outer: MappedDeploymentTests = MappedDeploymentTests(method)
+        directories: list[Path] = []
+        refusal: OSError = OSError("controlled nested fixture write failure")
+
+        def refuse_write(path: Path) -> None:
+            self.assertTrue(path.parent.is_dir())
+            directories.append(path.parent)
+            raise refusal
+
+        result: unittest.TestResult = unittest.TestResult()
+        with (
+            patch.object(fixtures, "FullPrestartLaunchTests", return_value=inner),
+            patch.object(fixtures, "write_signed_prestart_fixture", refuse_write),
+        ):
+            outer.run(result)
+        self.assertEqual(result.testsRun, 1)
+        self.assertEqual(len(result.errors), 1)
+        self.assertEqual((result.failures, result.skipped), ([], []))
+        self.assertIn(str(refusal), result.errors[0][1])
+        self.assertEqual(len(directories), 1)
+        self.assertFalse(directories[0].exists(), "failed nested setup retained its temporary directory")
+
+    def test_prethread_cleanup_preserves_reused_descriptors(self) -> None:
+        """Release a raw or transferred original, reuse its number, and observe harness cleanup."""
+        for transferred in (False, True):
+            with self.subTest(transferred=transferred):
+                pipes: WorkerPipes = WorkerPipes(())
+                released: int
+                outstanding: int
+                released, outstanding = pipes.pipe()
+                outstanding_stat: os.stat_result = os.fstat(outstanding)
+                replacement: int | None = None
+                replacement_stat: os.stat_result | None = None
+                try:
+                    if transferred:
+                        with os.fdopen(released, "rb", buffering=0):
+                            pass
+                    else:
+                        pipes.close(released)
+                    replacement = os.open(os.devnull, os.O_RDONLY)
+                    replacement_stat = os.fstat(replacement)
+                    self.assertEqual(replacement, released)
+                    pipes.rescue_raw({released} if transferred else set())
+                    self.assertEqual(os.fstat(replacement), replacement_stat)
+                    with self.assertRaises(OSError) as gone:
+                        os.fstat(outstanding)
+                    self.assertEqual(gone.exception.errno, errno.EBADF)
+                finally:
+                    for fd, expected in ((replacement, replacement_stat), (outstanding, outstanding_stat)):
+                        if fd is None or expected is None:
+                            continue
+                        try:
+                            observed: os.stat_result = os.fstat(fd)
+                        except OSError as error:
+                            if error.errno != errno.EBADF:
+                                raise
+                            continue
+                        if (observed.st_dev, observed.st_ino, observed.st_mode) == (
+                                expected.st_dev, expected.st_ino, expected.st_mode):
+                            os.close(fd)
+
     def exercise_prethread_interruption(self, pair_count: int, stream_count: int, *, lost: bool = False,
                                        unreturned: Literal["pipe", "stream"] | None = None) -> None:
         """Interrupt after a real acquired handle is returned, before its next host operation."""
-        launch = fixtures.FullPrestartLaunchTests()
-        launch.setUp()
+        launch: fixtures.FullPrestartLaunchTests = fixtures.FullPrestartLaunchTests()
         self.addCleanup(launch.doCleanups)
-        pipes = WorkerPipes(("reply",) if lost else ())
+        launch.setUp()
+        pipes: WorkerPipes = WorkerPipes(("reply",) if lost else ())
         streams: list[tuple[int, BinaryIO, Callable[[], None]]] = []
         stream_attempts: list[int] = []
-        interrupted = KeyboardInterrupt("private acquisition interruption")
+        interrupted: KeyboardInterrupt = KeyboardInterrupt("private acquisition interruption")
         faults: list[tuple[int, int]] = []
         observations: list[tuple[float, BaseException | None]] = []
-        original_trace = sys.gettrace()
-        original_pipe = pipes.pipe
+        original_trace: Callable[[FrameType, str, object], object] | None = sys.gettrace()
+        original_pipe: Callable[[], tuple[int, int]] = pipes.pipe
 
         def track_pipe() -> tuple[int, int]:
-            pair = original_pipe()
+            pair: tuple[int, int] = original_pipe()
             if unreturned == "pipe" and len(pipes.pairs) == pair_count:
                 faults.append((pair_count, stream_count))
                 raise interrupted
             return pair
 
         def track_stream(fd: int, mode: str, buffering: int = -1) -> BinaryIO:
-            stream = os.fdopen(fd, mode, buffering=buffering)
-            close = stream.close
+            stream: BinaryIO = os.fdopen(fd, mode, buffering=buffering)
+            close: Callable[[], None] = stream.close
             streams.append((fd, stream, close))
 
             def close_once() -> None:
@@ -488,7 +826,7 @@ class MappedDeploymentTests(unittest.TestCase):
                 raise interrupted
             return stream
 
-        def trace(frame, event, _arg):
+        def trace(frame: FrameType, event: str, _arg: object) -> Callable[[FrameType, str, object], object]:
             if (event == "line" and frame.f_globals is mapped.__dict__
                     and (len(pipes.pairs), len(streams)) == (pair_count, stream_count)):
                 faults.append((pair_count, stream_count))
@@ -500,8 +838,8 @@ class MappedDeploymentTests(unittest.TestCase):
                 return [cause for item in problem.exceptions for cause in causes(item)]
             return [problem]
 
-        guest = Mock(spec=mapped.MappedRelayGuest)
-        captures = PrestartCaptures()
+        guest: Mock = Mock(spec=mapped.MappedRelayGuest)
+        captures: PrestartCaptures = PrestartCaptures()
         with (
             TemporaryDirectory() as temp,
             launch.full.actor(b"") as access,
@@ -511,11 +849,12 @@ class MappedDeploymentTests(unittest.TestCase):
             patch.object(mapped, "os", pipes),
             patch.object(mapped, "Thread", side_effect=AssertionError("thread allocated after interruption")) as worker,
         ):
-            inbox, outbox = Path(temp) / "in", Path(temp) / "out"
+            inbox: Path = Path(temp) / "in"
+            outbox: Path = Path(temp) / "out"
             inbox.mkdir()
             outbox.mkdir()
-            attempt = MappedDeploymentAttempt(inbox, outbox, guest)
-            observe = attempt.wait_retired
+            attempt: MappedDeploymentAttempt = MappedDeploymentAttempt(inbox, outbox, guest)
+            observe: Callable[[float], None] = attempt.wait_retired
 
             def wait_retired(cutoff: float) -> None:
                 try:
@@ -552,12 +891,14 @@ class MappedDeploymentTests(unittest.TestCase):
                 self.assertEqual(len(observations), 1)
                 self.assertEqual(observations[0][0], launch.retirement_deadline)
                 self.assertEqual(len(streams), stream_count)
-                retained_streams = streams[:-1] if unreturned == "stream" else streams
+                retained_streams: list[tuple[int, BinaryIO, Callable[[], None]]] = (
+                    streams[:-1] if unreturned == "stream" else streams
+                )
                 self.assertTrue(all(stream.closed for _, stream, _ in retained_streams))
                 self.assertCountEqual(stream_attempts, [fd for fd, _, _ in retained_streams])
                 if unreturned == "stream":
                     self.assertFalse(streams[-1][1].closed)
-                raw = [fd for pair in pipes.pairs for fd in pair]
+                raw: list[int] = [fd for pair in pipes.pairs for fd in pair]
                 raw = [fd for fd in raw if fd not in [number for number, _, _ in streams]]
                 if unreturned == "pipe":
                     raw = []
@@ -566,11 +907,10 @@ class MappedDeploymentTests(unittest.TestCase):
                 for pair in pipes.pairs:
                     for fd in pair:
                         if unreturned == "pipe" or unreturned == "stream" and fd == streams[-1][0]:
-                            os.fstat(fd)
+                            self.assertTrue(pipes.original_open(fd))
                         else:
-                            with self.assertRaises(OSError):
-                                os.fstat(fd)
-                errors = causes(problem.exception)
+                            self.assertFalse(pipes.original_open(fd))
+                errors: list[BaseException] = causes(problem.exception)
                 self.assertIs(errors[0], interrupted)
                 if unreturned:
                     self.assertIsInstance(observations[0][1], ReceiptRefused)
@@ -589,13 +929,7 @@ class MappedDeploymentTests(unittest.TestCase):
                 for _, stream, close in streams:
                     if not stream.closed:
                         close()
-                for pair in pipes.pairs:
-                    for fd in pair:
-                        try:
-                            os.fstat(fd)
-                        except OSError:
-                            continue
-                        os.close(fd)
+                pipes.rescue_raw({fd for fd, _, _ in streams})
 
     def test_notification_interrupted_after_bridge_entry_settles_the_worker(self) -> None:
         self.exercise_interrupted_notification("running")
@@ -617,8 +951,8 @@ class MappedDeploymentTests(unittest.TestCase):
     ) -> None:
         """Interrupt only the first readiness notification of a real rendered launch."""
         launch: fixtures.FullPrestartLaunchTests = fixtures.FullPrestartLaunchTests()
-        launch.setUp()
         self.addCleanup(launch.doCleanups)
+        launch.setUp()
         pipes: WorkerPipes = WorkerPipes(("reply",) if edge == "expired" else ())
         streams: list[BinaryIO] = []
         threads: list[Thread] = []

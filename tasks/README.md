@@ -518,7 +518,53 @@ assembly, metrics and production authority retain their gates.
 [C137](s1.2-regression-readiness.md#c137-current-grouped-core-coverage-placement--20-december-2026)
 records the current exact grouped policies and the incomplete
 coverage placement and full-profile feasibility attempts.
-C132 was signed and published as [e84dd621](https://github.com/DavidOsipov/NevroTick/commit/e84dd621d6d19a752c3cb988f81b11b18dbc8150). Hosted status is pending.
+[C138](s1.2-regression-readiness.md#c138-restore-coverage-workspace-capacity--20-december-2026)
+restored workspace capacity, preserved fourteen recoverable old source
+states and passed the actual 729-case Phase/Step coverage run for all
+ten selected file gates. The full-profile fit/window, mutation and
+durable service metric prerequisites remain open.
+C132 was signed and published as [e84dd621](https://github.com/DavidOsipov/NevroTick/commit/e84dd621d6d19a752c3cb988f81b11b18dbc8150).
+The same product inputs were retained in the signed documentation
+follow-up c6231d06. Its four hosted workflows passed according to the
+[current exact-commit readback](engine-transport-pilot.md#signed-c132-development-publication--20-december-2026).
+[C139/C140](engine-transport-pilot.md#c139-independent-december-20-audit-follow-up--20-december-2026)
+carry the two December 20 audit follow-ups, including the independent
+newest-root and original-revision Core observations, typed metadata
+comparison and recorded Windows operation checks. The
+[mapped-host rollback and build evidence](windows11-integration.md#c140-mapped-host-rollback-and-build-evidence--20-december-2026)
+retain separate native and current-candidate qualification obligations.
+[C141](engine-transport-pilot.md#c141-current-compiler-qualification-and-independent-ready-source--20-december-2026)
+completed all four ordinary compiler-contract groups on 561b87c7,
+with the raw scoped result independently checked. The FULL
+placement method was reviewed but undispatched in its original budget.
+[C142](windows11-integration.md#c142-carry-complete-signing-requirements-through-the-scmfixture-archive-reader--20-december-2026)
+records the required signing inventory on all four ScmFixture
+profiles, bounded event resource classification, current source
+admission 91103a0c and actual historical unsigned archive format
+readback. The original external compiler result remains on 561b87c7;
+signature, complete package and installed lifecycle remain open.
+[C143](s1.2-regression-readiness.md#c143-admit-the-current-full-tool-and-work-placement--20-december-2026)
+routes the next actual FULL tool/placement preflight on 91103a0c.
+The independent preflight and the real conditioned fit/window
+coverage lane retain separate outcomes and the original acceptance
+requirements.
+[C144](windows11-integration.md#c144-reconcile-the-current-package-role-source-maps--20-december-2026)
+reconciles the clean current package-role source maps and exact
+historical shared differences; independent review returned late.
+[C145](s1.2-regression-readiness.md#c145-current-grouped-conditioned-fit-coverage-and-window-readback--20-december-2026)
+passed the actual selected fit coverage and distinct window-policy
+raw readback on the same physical run, 729 ordinary identities and
+five per-file executable-line gates. Current critical-file mutation
+and other qualification remain open.
+[C146](windows11-integration.md#c146-current-service-graph-and-privilege-source-prerequisites--20-december-2026)
+observed graph completion but lost the private source, vendor and raw
+receipt after interruption. Current graph/privilege acceptance is open.
+[C147](windows11-integration.md#c147-current-guarded-service-role-links-and-owned-scratch-handoff--20-december-2026)
+remained undispatched. Resume with exact input restoration and new
+current source admission under the existing bounds before guarded links.
+[C148](engine-transport-pilot.md#c148-publish-the-verified-december-20-development-checkpoint)
+records the requested publication scope, surviving exact development
+and qualification evidence, and the outstanding gates.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.
 The separate Core replay uses the original closing reading

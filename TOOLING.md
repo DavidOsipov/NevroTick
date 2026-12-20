@@ -3372,15 +3372,23 @@ must bind its role's output directory once, without a second
 mount over the file. The link must select that directory's
 `version.res` read-only. Match the UI digest selector or Observe
 digest-specific link argument and the selected dependency profile.
-Check command identity across every lane. Resource compilation shares
+Check operation identity across every lane before matching exact command
+and dispatch. The Windows producer's direct Cargo build/rustc links are
+assigned to the one selected binary, including changed options and
+alternate binary-selector spellings. Resource compilation shares
 arguments across roles. Distinguish the `compiled-ui` and
 `compiled-observe` source directories for the two outputs. Reject
-relabeled copies, including a sibling compiler reusing the same
-role's directory. Require the matching readback exactly once.
+relabeled or option-varied repetitions, including a sibling compiler
+reusing the same role's directory. Require the matching release link and
+selected-image readback exactly once. Retain the original unrelated
+import inspection and baseline control compile.
 For guarded UI, require the original baseline entry compile before
 the resource steps. Match its exact arguments, writable
 `compiled-ui-entry` directory mapped to `/baseline-build` and
 fixed `entry.obj` output to the link's read-only object source.
+Require the retained guarded entry map for complete handoff inspection.
+Map-only historical exports still require their actual declared map; an
+external map belongs to the separate explicitly pinned reader.
 Keep these recorded paths inert on the inspection host.
 
 For historical C49 readback alone, recognize `--message-format=json`
@@ -4107,6 +4115,17 @@ control to fail at the post-commit gate observation and the
 independent pair case to succeed. Keep the negative variant
 outside the canonical graph. These controlled results supply
 neither a production mapping nor native cross-process authority.
+
+The C139 follow-up adds the exact quality-declaration and newest-root
+projection cases to the four C132 direct selections. The distinct
+authenticated newest observation supplies both a nonzero advertised root
+contribution and a representable raw projection on mapping revision seven.
+Retain the displaced raw-refusal and middle-advertised cases. Check the
+actual retained and projected contexts and the independently expected
+enclosure endpoints. A disposable substitution of the newest peer terms at
+the real raw projection must fail the new case while the pair neighbor
+passes. The original and extended Cargo metadata reader also has a focused
+contract check, `python3 -X dev -Werror -B -m unittest -v scripts.tests.test_guarded_core_metadata`.
 
 For the [C84 quorum comparison](tasks/s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
 with the [C100 controls](tasks/s1.3-source-selection-readiness.md#c100-fresh-surviving-peer-and-unequal-phase-weights--16-december-2026),

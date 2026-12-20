@@ -8706,7 +8706,7 @@ mod history_worker {
     use std::num::NonZeroU64;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex, OnceLock, Weak};
-    use std::time::{Duration, Instant};
+    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
     use zeroize::Zeroizing;
 
@@ -8719,7 +8719,7 @@ mod history_worker {
     use crate::nts_ke_experiment::association::{AssociationCandidate, AssociationOwner};
     use crate::nts_ke_experiment::datagram::tests::{
         CORRELATED_NTSN, PROTECTED_DENY, ReceiveSchedule, ReceiveStep, Script, ScriptRead,
-        ScriptSend, backend, entropy, exchange_successor_observing, history_initial,
+        ScriptSend, backend, entropy, exchange_successor_observing, history_initial_with_wall,
         managed_attempt_config, managed_component_keys, successor_entropy,
     };
     use crate::nts_ke_experiment::datagram::{
@@ -8765,6 +8765,9 @@ mod history_worker {
         Healthy,
         /// A separately sealed middle reply advertises nonzero root contributions.
         Advertised,
+        /// The three fixed wall observations give a representable constant phase.
+        /// The newest authenticated reply adds distinct root delay and dispersion.
+        NewestAdvertised,
         /// Common observation exactly one second after the oldest acceptance.
         AgeLimit,
         /// The oldest alone expires before the last original is processed.
@@ -8853,6 +8856,7 @@ mod history_worker {
                     case,
                     Case::Healthy
                         | Case::Advertised
+                        | Case::NewestAdvertised
                         | Case::AgeLimit
                         | Case::Repeated
                         | Case::Across
@@ -8861,7 +8865,12 @@ mod history_worker {
                 pending: Mutex::new(None),
                 receive_limit: if matches!(
                     case,
-                    Case::Healthy | Case::Advertised | Case::Repeated | Case::Across | Case::Denied
+                    Case::Healthy
+                        | Case::Advertised
+                        | Case::NewestAdvertised
+                        | Case::Repeated
+                        | Case::Across
+                        | Case::Denied
                 ) {
                     AGE
                 } else {
@@ -9011,6 +9020,10 @@ mod history_worker {
         Precision,
         /// Change only the middle calculation under the original context.
         MixedQuality,
+        /// Change only the first calculation under the original context.
+        FirstQuality,
+        /// Change only the last calculation under the original context.
+        LastQuality,
         /// Supply three mutually consistent calculations from another interval.
         SharedQuality,
         /// Calculate without a declaration on the original collector.
@@ -9167,6 +9180,8 @@ mod history_worker {
                     Admission::MappingWithdrawn
                 }
                 Self::MixedQuality
+                | Self::FirstQuality
+                | Self::LastQuality
                 | Self::SharedQuality
                 | Self::MissingQuality
                 | Self::LostQuality
@@ -9329,7 +9344,11 @@ mod history_worker {
             );
             let invalid_quality: bool = matches!(
                 action,
-                Closing::MixedQuality | Closing::SharedQuality | Closing::MissingQuality
+                Closing::MixedQuality
+                    | Closing::FirstQuality
+                    | Closing::LastQuality
+                    | Closing::SharedQuality
+                    | Closing::MissingQuality
             );
             let prepared: bool = !crossed
                 && !invalid_quality
@@ -9337,6 +9356,7 @@ mod history_worker {
                     case,
                     Case::Healthy
                         | Case::Advertised
+                        | Case::NewestAdvertised
                         | Case::AgeLimit
                         | Case::Repeated
                         | Case::Across
@@ -9502,10 +9522,47 @@ mod history_worker {
         packet
     };
 
+    /// Public quality neighbor sealed independently with cryptography 41.0.7 AESSIV.
+    /// Retain the successor reply's correlation, nonce, encrypted cookie and length.
+    /// Its lower peer timestamps match both preceding observations; root delay = 8 s,
+    /// root dispersion = 16 s, precision exponent = -19.
+    const NEWEST_QUALITY_REPLY: &[u8] = &[
+        0x24, 0x07, 0x00, 0xed, 0x00, 0x08, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
+        0xee, 0xff, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0x33, 0x44, 0x55, 0x66, 0x77,
+        0x88, 0x99, 0xaa, 0x01, 0x04, 0x00, 0x24, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
+        0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x04, 0x04, 0x00, 0x38, 0x00, 0x10,
+        0x00, 0x20, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c,
+        0x7d, 0x7e, 0x7f, 0x25, 0x9f, 0xaa, 0x60, 0x24, 0xab, 0xb7, 0x95, 0xab, 0x9c, 0x6d, 0xff,
+        0x44, 0xfd, 0x48, 0xff, 0xfa, 0xe3, 0x79, 0x73, 0x74, 0x43, 0x70, 0x92, 0xd4, 0x0e, 0x7a,
+        0xb4, 0xd0, 0x3b, 0xa5, 0x7f,
+    ];
+
     impl Case {
         /// Reserve the sealed control's request coordinates for operation three.
         const fn alternate_middle(self) -> bool {
-            matches!(self, Self::Repeated | Self::Across | Self::Denied)
+            matches!(
+                self,
+                Self::Repeated | Self::Across | Self::Denied | Self::NewestAdvertised
+            )
+        }
+
+        /// Use the same synthetic era-zero wall date in every original capture of
+        /// the constant-phase case (716,950,750 NTP seconds). Monotonic time and
+        /// its bounds continue to come from the actual fixture backend.
+        /// # Errors
+        /// Refuse an unrepresentable fixture wall reading.
+        fn fixed_utc(self) -> Result<Option<SystemTime>, Failure> {
+            if self == Self::NewestAdvertised {
+                Ok(Some(
+                    UNIX_EPOCH
+                        .checked_sub(Duration::from_secs(1_492_038_050))
+                        .ok_or(Failure::Control)?,
+                ))
+            } else {
+                Ok(None)
+            }
         }
 
         /// The ordinary reply and DENY see the same two charged NAK reads.
@@ -9569,7 +9626,8 @@ mod history_worker {
         ) -> Result<RetiredProtectedResponse<'tx>, Failure> {
             self.wait_due()?;
             assert_eq!(association.cookie_population()?, (2, 36));
-            history_initial(association, control, 0).map(RetiredProtectedResponse::Ordinary)
+            history_initial_with_wall(association, control, 0, self.case.fixed_utc()?)
+                .map(RetiredProtectedResponse::Ordinary)
         }
 
         fn exchange_successor<'tx>(
@@ -9606,6 +9664,7 @@ mod history_worker {
                         reads.push(ScriptRead::Packet(reply, peer));
                         let mut script: Script = Script::new(ScriptSend::Full, reads);
                         script.read_captures = Some(Arc::clone(&self.witness.captures));
+                        script.fixed_utc = self.case.fixed_utc()?;
                         Ok(backend(peer, script))
                     },
                 ));
@@ -9631,6 +9690,14 @@ mod history_worker {
                     alternate_entropy
                 },
                 |peer: SocketAddr| {
+                    if self.case == Case::NewestAdvertised {
+                        let mut script: Script = Script::new(
+                            ScriptSend::Full,
+                            vec![ScriptRead::Packet(NEWEST_QUALITY_REPLY, peer)],
+                        );
+                        script.fixed_utc = self.case.fixed_utc()?;
+                        return Ok(backend(peer, script));
+                    }
                     if self.case.alternate_middle() {
                         return Ok(backend(
                             peer,
@@ -9773,6 +9840,7 @@ mod history_worker {
                 Self::Outer
                 | Self::Healthy
                 | Self::Advertised
+                | Self::NewestAdvertised
                 | Self::AgeLimit
                 | Self::PastLimit
                 | Self::BeforeCommit
@@ -9977,12 +10045,31 @@ mod history_worker {
     type Claims = (u8, i8, u32, u32);
 
     impl Case {
-        /// The independently sealed quality neighbor changes only the middle header.
+        /// Each independently sealed quality neighbor changes one selected header.
         const fn claims(self, index: usize) -> Claims {
             match (self, index) {
                 (Self::Advertised, 1) => (7, -19, 0xcafe_4321, 0xa0b0_9080),
+                (Self::NewestAdvertised, 2) => (7, -19, 0x0008_0000, 0x0010_0000),
                 _ => (2, 0, 0, 0),
             }
+        }
+
+        /// Expected peer timestamps in original acquisition order, independent of decoding.
+        const fn peer_timestamps(self, index: usize) -> [u64; 2] {
+            let successor: usize = if self.alternate_middle() { 2 } else { 1 };
+            if !matches!(self, Self::NewestAdvertised) && index == successor {
+                [0x4455_6677_8899_aabb, 0x5566_7788_99aa_bbcc]
+            } else {
+                [0x2233_4455_6677_8899, 0x3344_5566_7788_99aa]
+            }
+        }
+
+        /// Bind a non-default revision independently of the numerical labels.
+        /// # Errors
+        /// Refuse an invalid fixture revision.
+        fn mapping_revision(self) -> Result<NonZeroU64, Failure> {
+            let revision: u64 = if self == Self::NewestAdvertised { 7 } else { 1 };
+            NonZeroU64::new(revision).ok_or(Failure::Control)
         }
 
         /// Choose the genuine pre-submission declaration. Only the two outside
@@ -10078,6 +10165,7 @@ mod history_worker {
             let expected: Option<Joint> = match self {
                 Self::Healthy
                 | Self::Advertised
+                | Self::NewestAdvertised
                 | Self::AgeLimit
                 | Self::Nak
                 | Self::Pair
@@ -10205,17 +10293,22 @@ mod history_worker {
                             self.readings[index].checked_duration_since(timing.accepted_at)
                         );
                         assert_eq!(timing.accepted_at.checked_add(ages[index]), Some(closing));
-                        let successor: usize = if self.case.alternate_middle() { 2 } else { 1 };
-                        let stamps: [u64; 2] = if index == successor {
-                            [0x4455_6677_8899_aabb, 0x5566_7788_99aa_bbcc]
-                        } else {
-                            [0x2233_4455_6677_8899, 0x3344_5566_7788_99aa]
-                        };
+                        let stamps: [u64; 2] = self.case.peer_timestamps(index);
+                        if self.case == Case::NewestAdvertised {
+                            for (_, wall, _) in timing.captures {
+                                assert_eq!(
+                                    numerics_tests::ntp_nanoseconds(wall)?,
+                                    716_950_750_000_000_000
+                                );
+                            }
+                        }
                         assert_peer_timestamps(receipt, stamps);
                         let claims: Claims = self.case.claims(index);
                         assert_peer_quality(receipt, claims);
                         let assumptions: &DeclaredQualityAssumptions = match handoff.action {
                             Closing::MixedQuality if index == 1 => &shifted,
+                            Closing::FirstQuality if index == 0 => &shifted,
+                            Closing::LastQuality if index == 2 => &shifted,
                             Closing::SharedQuality => &shifted,
                             _ => &self.assumptions,
                         };
@@ -10256,7 +10349,7 @@ mod history_worker {
     }
 
     /// Check the phase by integer arithmetic over independent wall nanoseconds.
-    /// The sealed middle neighbor's precision falls below the transmit allowance.
+    /// Both sealed quality neighbors' precision falls below the transmit allowance.
     /// # Errors
     /// Reject a failed local conversion or a missing original elapsed time.
     /// # Panics
@@ -10282,7 +10375,9 @@ mod history_worker {
         assert_eq!(value.acquisition_age().checked_add(elapsed), Some(age));
         let (precision, floor): (f64, f64) = match claims {
             (2, 0, 0, 0) => (1_025.0 / 1_024.0, 1_025.0 / 1_024.0),
-            (7, -19, 0xcafe_4321, 0xa0b0_9080) => (513.0 / 524_288.0, 1.0 / 256.0),
+            (7, -19, 0xcafe_4321, 0xa0b0_9080) | (7, -19, 0x0008_0000, 0x0010_0000) => {
+                (513.0 / 524_288.0, 1.0 / 256.0)
+            }
             _ => return Err(Failure::Control),
         };
         assert_eq!(
@@ -10327,6 +10422,7 @@ mod history_worker {
                 case,
                 Case::Healthy
                     | Case::Advertised
+                    | Case::NewestAdvertised
                     | Case::AgeLimit
                     | Case::PastLimit
                     | Case::Repeated
@@ -10342,6 +10438,8 @@ mod history_worker {
 
     /// Issue the controlled revision before reservation. Exercise reissue of
     /// identical evidence at member three and reject any two-row probe.
+    /// # Errors
+    /// Refuse an invalid fixture revision before issuing evidence.
     /// # Panics
     /// Reject missing power serialization, revision exhaustion or unbounded visits.
     fn mapping_owner(
@@ -10352,7 +10450,7 @@ mod history_worker {
         witness: &Arc<Witness>,
         power: &Arc<PowerTarget>,
         handoff: Arc<Handoff>,
-    ) -> Arc<FixtureMappingOwner> {
+    ) -> Result<Arc<FixtureMappingOwner>, Failure> {
         let issue = move || evidence(case, &definition, start, cutoff);
         let visits: Arc<Witness> = Arc::clone(witness);
         let probes: Arc<Witness> = Arc::clone(witness);
@@ -10360,8 +10458,8 @@ mod history_worker {
         let joint_target: Arc<PowerTarget> = Arc::clone(power);
         let pairs: Arc<Witness> = Arc::clone(witness);
         let target: Arc<PowerTarget> = Arc::clone(power);
-        Arc::new(
-            FixtureMappingOwner::new(NonZeroU64::MIN, issue())
+        Ok(Arc::new(
+            FixtureMappingOwner::new(case.mapping_revision()?, issue())
                 .with_before_receipt(move |owner: &FixtureMappingOwner| {
                     assert_eq!(target.receiving_gate_is_held(), case != Case::Unobserved);
                     let previous: usize = visits.visits.fetch_add(1, Ordering::AcqRel);
@@ -10383,7 +10481,7 @@ mod history_worker {
                 .with_pair_probe(move |_| {
                     pairs.pairs.fetch_add(1, Ordering::AcqRel);
                 }),
-        )
+        ))
     }
 
     /// Verify the one-shot guarded transfer against facts retained before consumption.
@@ -10639,7 +10737,7 @@ mod history_worker {
             &witness,
             &power,
             Arc::clone(&handoff),
-        );
+        )?;
         let ManagedObservedJob {
             reservation,
             active,
@@ -10933,7 +11031,11 @@ mod history_worker {
             assert_eq!(remaining, [Duration::ZERO; 3]);
         } else if matches!(
             case,
-            Case::Healthy | Case::Advertised | Case::Repeated | Case::Across
+            Case::Healthy
+                | Case::Advertised
+                | Case::NewestAdvertised
+                | Case::Repeated
+                | Case::Across
         ) && matches!(
             action,
             Closing::Equal | Closing::Restated | Closing::RestatedZero
@@ -10958,16 +11060,8 @@ mod history_worker {
             );
             let t1: i128 = numerics_tests::ntp_nanoseconds(timing.captures[0].1)?;
             let t4: i128 = numerics_tests::ntp_nanoseconds(timing.captures[2].1)?;
-            let successor: usize = if matches!(case, Case::Repeated | Case::Across) {
-                2
-            } else {
-                1
-            };
-            let stamps: i128 = if index == successor {
-                0x4455_6677_8899_aabb_i128 + 0x5566_7788_99aa_bbcc_i128
-            } else {
-                0x2233_4455_6677_8899_i128 + 0x3344_5566_7788_99aa_i128
-            };
+            let [receive, transmit]: [u64; 2] = case.peer_timestamps(index);
+            let stamps: i128 = i128::from(receive) + i128::from(transmit);
             assert!(
                 row.phase() == stamps * 1_000_000_000 - ((t1 + t4) << 32),
                 "published phase changed"
@@ -10987,7 +11081,10 @@ mod history_worker {
                 row.root_distance().to_bits() == root.to_bits(),
                 "published root changed"
             );
-            if case == Case::Advertised && index == 1 {
+            if matches!(
+                (case, index),
+                (Case::Advertised, 1) | (Case::NewestAdvertised, 2)
+            ) {
                 assert!(
                     row.root_distance() > row.distance(),
                     "published distances collapsed"
@@ -11177,6 +11274,23 @@ fn history_worker_retains_originals() -> Result<(), Failure> {
     history_worker::exercise([history_worker::Case::Healthy], &SLOTS, &ADMISSIONS)
 }
 
+/// Publish three constant-phase originals with a distinct newest root geometry.
+/// # Errors
+/// Preserve the worker, authority or original numerical refusal.
+/// # Panics
+/// Fail if the newest authenticated inputs or actual publication change.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_projects_newest_root_terms() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 1] = [const { WorkerSlot::new() }; 1];
+    static ADMISSIONS: [ProcessAdmission; 1] = [const { ProcessAdmission::new() }; 1];
+    history_worker::exercise(
+        [history_worker::Case::NewestAdvertised],
+        &SLOTS,
+        &ADMISSIONS,
+    )
+}
+
 /// Distinguish the inclusive acceptance age from both receive age and job expiry.
 /// # Errors
 /// Propagate unexpected worker, policy, clock or receiving failures.
@@ -11244,12 +11358,14 @@ fn history_worker_keeps_original_declaration() -> Result<(), Failure> {
     use history_worker::{Case, Closing};
     static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
     static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    static QUALITY_SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
-    static QUALITY_ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    static QUALITY_SLOTS: [WorkerSlot; 5] = [const { WorkerSlot::new() }; 5];
+    static QUALITY_ADMISSIONS: [ProcessAdmission; 5] = [const { ProcessAdmission::new() }; 5];
     history_worker::exercise([Case::Narrow, Case::Advertised], &SLOTS, &ADMISSIONS)?;
     history_worker::closing(
         [
             Closing::MixedQuality,
+            Closing::FirstQuality,
+            Closing::LastQuality,
             Closing::SharedQuality,
             Closing::MissingQuality,
         ],

@@ -59,6 +59,7 @@ EVENT_RESOURCE: str = "nevrotick-test-events.dll"
 LOGO = "Assets/PackageLogo.png"
 SMALL_LOGO = "Assets/Square44x44Logo.png"
 LARGE_LOGO = "Assets/Square150x150Logo.png"
+PNG_SIGNATURE: bytes = b"\x89PNG\r\n\x1a\n"
 ASSETS = {LOGO, SMALL_LOGO, LARGE_LOGO}
 BASE_PAYLOAD: set[str] = {MANIFEST, "Inert.exe", *SERVICES, *ASSETS}
 SDK_FILES: set[str] = {
@@ -661,6 +662,68 @@ def read_fixture_package(
     return members
 
 
+def check_pe(name: str, raw: bytes) -> None:
+    """Check the architecture declaration of the already pinned image bytes."""
+    require(len(raw) >= 64 and raw[:2] == b"MZ", f"{name} DOS header differs")
+    offset: int = struct.unpack_from("<I", raw, 60)[0]
+    require(64 <= offset <= len(raw) - 26 and raw[offset:offset + 4] == b"PE\0\0",
+                   f"{name} PE header differs")
+    machine: int = struct.unpack_from("<H", raw, offset + 4)[0]
+    magic: int = struct.unpack_from("<H", raw, offset + 24)[0]
+    require(machine == 0x8664 and magic == 0x20B, f"{name} is not AMD64 PE32+")
+
+
+def check_event_resource_only(raw: bytes) -> None:
+    """Read the selected unsigned DLL without making other profiles import metadata."""
+    try:
+        root: Path = Path(__file__).resolve().parents[3]
+    except IndexError as error:
+        raise Refused("event resource verifier unavailable") from error
+    sys.path.insert(0, str(root))
+    try:
+        from metadata.event_resource_pe import read_resource_dll
+
+        read_resource_dll(raw)
+    except ImportError as error:
+        raise Refused("event resource verifier unavailable") from error
+    except ValueError as error:
+        raise Refused(f"{EVENT_RESOURCE} resource-only PE differs") from error
+    finally:
+        sys.path.pop(0)
+
+
+def payload_signing_inventory(
+    members: dict[str, PackageMember], payload_names: set[str],
+) -> dict[str, object]:
+    """Classify the already reconciled authored members, without verifying signatures."""
+    inventory: dict[str, dict[str, str]] = {}
+    for name in sorted(payload_names):
+        raw: bytes = members[name].data
+        signature_requirement: str = "package-signature"
+        artifact_format: str
+        if name == "Inert.exe" or name in SERVICES:
+            check_pe(name, raw)
+            artifact_format = "pe32+"
+            signature_requirement = "embedded-authenticode"
+        elif name == EVENT_RESOURCE:
+            check_event_resource_only(raw)
+            artifact_format = "pe32+-resource-only-dll"
+            signature_requirement = "embedded-authenticode"
+        elif name in ASSETS:
+            require(raw.startswith(PNG_SIGNATURE), f"{name} PNG signature differs")
+            artifact_format = "png"
+        elif name == MANIFEST:
+            artifact_format = "xml"
+        else:
+            raise Refused("no signing policy for an authored member")
+        inventory[name] = {"format": artifact_format, "signature_requirement": signature_requirement}
+    return {
+        "verification": "not-run",
+        "package": {"format": "msix", "signature_requirement": "package-signature"},
+        "payload": inventory,
+    }
+
+
 def fixture_payload_sha256(members: dict[str, PackageMember], payload_names: set[str]) -> str:
     """Hash the canonical ASCII inventory of the already checked authored members."""
     catalog = "".join(
@@ -757,16 +820,18 @@ def main() -> int:
             check_guarded_build(guarded, members, expected["Inert.exe"])
             if guarded is not None else None
         )
+        signing: dict[str, object] = payload_signing_inventory(members, payload_names)
     except Refused as error:
         cli.exit(1, f"Fixture package refused: {error}\n")
     except (OSError, zipfile.BadZipFile, zlib.error, EOFError, ValueError, RecursionError) as error:
         cli.exit(1, f"Fixture package refused: unreadable input ({type(error).__name__})\n")
-    report = {"status": "unsigned-fixture-package-checked", "package_identity": IDENTITY,
+    report: dict[str, object] = {"status": "unsigned-fixture-package-checked", "package_identity": IDENTITY,
               "input_set_sha256": args.input_set_sha256,
               "package_bytes": len(package), "package_sha256": package_sha256,
               "payload_sha256": fixture_payload_sha256(members, payload_names),
               "members": {name: {"bytes": len(member.data), "sha256": sha256(member.data).hexdigest()}
-                          for name, member in sorted(members.items())}}
+                          for name, member in sorted(members.items())},
+              "signing_inventory": signing}
     if args.signed_fixture:
         report["status"] = "signed-scmfixture-structure-checked"
         report["signature_verification"] = "not-run"

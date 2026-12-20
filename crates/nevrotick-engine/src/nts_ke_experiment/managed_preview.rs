@@ -630,22 +630,7 @@ impl SeriesMeasurement {
     /// Compare the original binary64 declarations. The computed dispersion loses the
     /// location of the interval, and numeric equality alone loses the sign of zero.
     pub(super) fn matches_quality(&self, expected: &crate::DeclaredQualityAssumptions) -> bool {
-        let bits = |input: &crate::DeclaredQualityAssumptions| -> [u64; 8] {
-            [
-                input.historical_local_quantum_seconds().to_bits(),
-                input.transmit_capture_allowance_seconds().to_bits(),
-                input.receive_capture_allowance_seconds().to_bits(),
-                input.frequency_interval().lower().to_bits(),
-                input.frequency_interval().upper().to_bits(),
-                input
-                    .limits()
-                    .maximum_advertised_distance_seconds()
-                    .to_bits(),
-                input.limits().maximum_delay_seconds().to_bits(),
-                input.limits().maximum_server_processing_seconds().to_bits(),
-            ]
-        };
-        bits(&self.quality) == bits(expected)
+        self.quality.same_declared_bits(expected)
     }
 
     /// Require allocation identity even for equal packet fields on one association.

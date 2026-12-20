@@ -4851,12 +4851,26 @@ class ExecutionAccountingTests(unittest.TestCase):
         report: dict[str, Any] = json.loads(original)
         del report["ui_preentry"]["object_artifact"]
         receipt.write_text(json.dumps(report), encoding="utf-8")
-        historical_pin: str = digest(receipt.read_bytes())
+        historical: bytes = receipt.read_bytes()
+        historical_pin: str = digest(historical)
         result, stdout, stderr = self.run_msix_handoff(output, historical_pin)
         self.assertEqual((result, stderr), (0, ""))
         files: dict[str, Any] = json.loads(stdout)["files"]
         self.assertEqual(files["nevrotick-ui-entry.map"]["disposition"], "private-ui-link-map")
         self.assertNotIn(sidecar.name, files)
+
+        # A complete guarded export must actually supply the map. Removing
+        # both declarations and both leaves cannot turn it into an ordinary UI.
+        map_path: Path = output / "nevrotick-ui-entry.map"
+        map_bytes: bytes = map_path.read_bytes()
+        map_path.unlink()
+        del report["ui_preentry"]["map_artifact"]
+        receipt.write_text(json.dumps(report), encoding="utf-8")
+        result, stdout, stderr = self.run_msix_handoff(output, digest(receipt.read_bytes()))
+        self.assertEqual((result, stdout), (1, ""))
+        self.assertIn("UI link map artifact differs", stderr)
+        map_path.write_bytes(map_bytes)
+        receipt.write_bytes(historical)
 
         sidecar.write_bytes(object_bytes)
         result, stdout, stderr = self.run_msix_handoff(output, historical_pin)
@@ -5306,11 +5320,18 @@ class ExecutionAccountingTests(unittest.TestCase):
             lanes[other]["command"] = original
             compiler: list[str] = lanes[role + "-versioninfo-compile"]["sandbox_command"]
             end: int = compiler.index("--")
-            with self.subTest(role=role, fault="overlaid compiler output"):
-                compiler[end:end] = ["--bind", "/other/output", "/metadata-build/version.res"]
-                with self.assertRaisesRegex(ValueError, "version"):
+            for target in ("/metadata-build/version.res", "/./metadata-build/version.res"):
+                with self.subTest(role=role, fault="overlaid compiler output", target=target):
+                    compiler[end:end] = ["--bind", "/other/output", target]
+                    with self.assertRaisesRegex(ValueError, "version"):
+                        VERIFY.check_version_tool_receipt(report, role)
+                del compiler[end:end + 3]
+            link: list[str] = lanes["windows-link" if role == "ui" else "windows-engine-link"]["sandbox_command"]
+            with self.subTest(role=role, fault="aliased protected link mount"):
+                link[1:1] = ["--bind", "/other/output", "/work//metadata"]
+                with self.assertRaisesRegex(ValueError, "version link evidence differs"):
                     VERIFY.check_version_tool_receipt(report, role)
-            del compiler[end:end + 3]
+            del link[1:4]
             VERIFY.check_version_tool_receipt(report, role)
 
     def test_default_handoff_binds_the_entry_compile_and_unique_role_commands(self) -> None:
@@ -5327,6 +5348,28 @@ class ExecutionAccountingTests(unittest.TestCase):
         healthy: tuple[int, str, str] = self.run_msix_handoff(output, digest(original))
         self.assertEqual((healthy[0], healthy[2]), (0, ""))
         self.assertFalse(json.loads(healthy[1])["assembly_ready"])
+
+        # Other inspections can use the same admitted tool and image without
+        # reading VERSIONINFO a second time.
+        inspected: dict[str, Any] = json.loads(original)
+        for role in ("ui", "observe"):
+            reader: _VersionCommandFixture = next(
+                row for row in inspected["lanes"] if row["lane"] == f"{role}-versioninfo-readback")
+            command: list[str] = [reader["command"][0], "--coff-imports", reader["command"][-1]]
+            inspected["lanes"].append({**reader, "lane": f"{role}-static-import-readback", "command": command,
+                                      "sandbox_command": ["/fixture/runner", "--", *command]})
+        entry: _VersionCommandFixture = next(
+            row for row in inspected["lanes"] if row["lane"] == VERIFY.UI_ENTRY_COMPILE_LANE)
+        control: list[str] = [*VERIFY.UI_ENTRY_FLAGS, "--target=" + VERIFY.HOST_TARGET,
+                              "/work/fixture/" + VERIFY.UI_ENTRY_CONTROL_SOURCE,
+                              "-o", "/baseline-build/entry-controls"]
+        inspected["lanes"].append({**entry, "lane": "ui-baseline-entry-controls-compile",
+                                  "command": control, "sandbox_command": ["/fixture/runner", "--", *control]})
+        for role in ("ui", "observe"):
+            VERIFY.check_version_tool_receipt(inspected, role)
+        raw: bytes = json.dumps(inspected).encode()
+        receipt.write_bytes(raw)
+        self.assertEqual(self.run_msix_handoff(output, digest(raw))[0], 0)
 
         def refused(report: dict[str, Any], role: str, cause: str) -> None:
             """Challenge the single-role reader too, without relying on the other role's rejection."""
@@ -5346,6 +5389,30 @@ class ExecutionAccountingTests(unittest.TestCase):
             self.assertEqual(str(rejected.exception), error)
 
         for role, other in (("ui", "observe"), ("observe", "ui")):
+            link_label: str = "windows-link" if role == "ui" else "windows-engine-link"
+            for change in ("varied link", "varied link dispatch", "joined binary selector",
+                           "absolute cargo", "aliased cargo dispatch"):
+                with self.subTest(role=role, change=change):
+                    report: dict[str, Any] = json.loads(original)
+                    link: _VersionCommandFixture = next(
+                        row for row in report["lanes"] if row["lane"] == link_label)
+                    command: list[str] = link["command"].copy()
+                    position: int = command.index("--") if "--" in command else len(command)
+                    command.insert(position, "--verbose")
+                    if change == "joined binary selector":
+                        binary_arg: int = command.index("--bin")
+                        command[binary_arg:binary_arg + 2] = ["--bin=" + command[binary_arg + 1]]
+                    elif change == "absolute cargo":
+                        command[0] = "/toolchain/bin/cargo"
+                    elif change == "aliased cargo dispatch":
+                        command[0] = "/toolchain/./bin//cargo"
+                    dispatch: list[str] = link["sandbox_command"][:-len(link["command"])] + command
+                    report["lanes"].append({
+                        **link, "lane": "additional-link-step", "sandbox_command": dispatch,
+                        "command": ["other-tool"] if change in ("varied link dispatch", "aliased cargo dispatch")
+                        else command,
+                    })
+                    refused(report, role, "command")
             with self.subTest(role=role, change="duplicate under sibling name"):
                 single: dict[str, Any] = json.loads(original)
                 single["lanes"] = [row for row in single["lanes"] if row["lane"] not in (
@@ -5368,7 +5435,8 @@ class ExecutionAccountingTests(unittest.TestCase):
                     VERIFY.check_version_tool_receipt(pair, role)
             for step in ("compile", "readback"):
                 label: str = f"{role}-versioninfo-{step}"
-                for change in ("missing", "renamed duplicate", "renamed dispatch", "crossed dispatch"):
+                for change in ("missing", "renamed duplicate", "renamed dispatch", "crossed dispatch",
+                               "varied duplicate", "varied dispatch", "varied label", "varied notation"):
                     with self.subTest(label=label, change=change):
                         report: dict[str, Any] = json.loads(original)
                         rows: list[_VersionCommandFixture] = report["lanes"]
@@ -5379,13 +5447,35 @@ class ExecutionAccountingTests(unittest.TestCase):
                             rows.append({**row, "lane": "other-build-step"})
                         elif change == "renamed dispatch":
                             rows.append({**row, "lane": "other-build-step", "command": ["other-tool"]})
+                        elif change.startswith("varied"):
+                            command: list[str] = row["command"].copy()
+                            if step == "compile":
+                                command[command.index("65001")] = "1252"
+                                if change == "varied label":
+                                    command[command.index("/metadata-build/version.res")] = "/metadata-build/./version.res"
+                                if change == "varied notation":
+                                    output_arg: int = command.index("/FO")
+                                    command[output_arg:output_arg + 2] = ["/FO" + command[output_arg + 1]]
+                            else:
+                                command[1], command[2] = command[2], command[1]
+                                if change == "varied label":
+                                    command[-1] = "/./" + command[-1].lstrip("/")
+                                if change == "varied notation":
+                                    command = [command[0], "--all", command[-1].removeprefix("/work/")]
+                            dispatch: list[str] = row["sandbox_command"][:-len(row["command"])]
+                            if change == "varied dispatch":
+                                dispatch.extend(("/usr/bin/prlimit", "--cpu=90", "--"))
+                            dispatch.extend(command)
+                            rows.append({**row, "lane": "other-build-step", "sandbox_command": dispatch,
+                                         "command": ["other-tool"] if change == "varied dispatch" else command})
                         else:
                             row["sandbox_command"] = next(item["sandbox_command"] for item in rows
                                                           if item["lane"] == f"{other}-versioninfo-{step}")
                         refused(report, role, "link" if change == "crossed dispatch" and step == "compile"
                                 else "command")
 
-        for change in ("missing", "renamed duplicate", "late", "bool", "failed", "wrong output", "dispatch",
+        for change in ("missing", "renamed duplicate", "varied duplicate", "varied dispatch", "varied notation", "late", "bool",
+                       "failed", "wrong output", "dispatch",
                        "overlaid", "other build", "other object", "writable", "compiler moved", "traversal"):
             with self.subTest(entry=change):
                 report = json.loads(original)
@@ -5400,6 +5490,14 @@ class ExecutionAccountingTests(unittest.TestCase):
                     rows.remove(entry)
                 elif change == "renamed duplicate":
                     rows.append({**entry, "lane": "additional-entry-step"})
+                elif change.startswith("varied"):
+                    command = entry["command"].copy()
+                    command[command.index("-O2")] = "-O1"
+                    if change == "varied notation":
+                        command[-2:] = ["-o" + command[-1]]
+                    dispatch = compile_args[:-len(entry["command"])] + command
+                    rows.append({**entry, "lane": "additional-entry-step", "sandbox_command": dispatch,
+                                 "command": ["other-tool"] if change == "varied dispatch" else command})
                 elif change == "late":
                     rows.remove(entry)
                     rows.append(entry)
