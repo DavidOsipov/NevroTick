@@ -2045,8 +2045,32 @@ the withheld C127 and C128 work has identity `cc05002c`.
 C131 retains that prior failure history and advances the local
 mapped retirement case. The combined C132 candidate is
 `1293820f`, including the renewed local Python tool pin.
-Re-admit its exact external compiler, coverage, mutation and
-service graph prerequisites before transferring qualification.
+[C133](../../tasks/engine-transport-pilot.md#c133-current-external-compiler-on-the-staged-c132-product--20-december-2026)
+ran the four external caller groups on that product. All 102
+specimens matched, including five legal executions and 97
+required refusals. [C134](../../tasks/windows11-integration.md#c134-current-service-source-prerequisites-before-pairing--20-december-2026)
+admitted the current 1,015 service inputs (fefd85e4) through the
+six graph and twelve privilege commands, with unchanged
+role rosters and refusal/restoration controls.
+[C135](../../tasks/windows11-integration.md#c135-current-guarded-service-role-links-before-pairing--20-december-2026)
+linked both current guarded service roles, with four successful
+commands and original/relocated held reader controls.
+[C136](../../tasks/windows11-integration.md#c136-matching-guarded-ui-service-and-pri-input-handoffs--20-december-2026)
+completed the actual guarded UI and Observe export on the same
+864 shared inputs. The current pair, all 40 selected build lanes,
+235 control identities, ten pair/refusal controls and current PRI
+inputs passed. Native PRI custody and W11-W05/OPEN-4 remain
+held pending their original owner, mapping and retirement proofs. The effective native tokens, original
+withdrawal and Core authority, coverage and mutation
+retain their separate prerequisites.
+[C137](../../tasks/s1.2-regression-readiness.md#c137-current-grouped-core-coverage-placement--20-december-2026)
+verified the current three grouped Core policy bindings and exact
+729-name coverage roster. The Phase/Step work placement refused
+before any coverage command, and the independent full role remained
+undispatched. Full nested admission feasibility timed out. Re-enter
+through a separately proven permitted work placement and preserve
+all file gates. The current C132 source was signed and pushed as
+[signed e84dd621](https://github.com/DavidOsipov/NevroTick/commit/e84dd621d6d19a752c3cb988f81b11b18dbc8150). Hosted status remains pending.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matched the guarded UI and both disabled service exports on the 864
 shared product inputs of `91378fce`.

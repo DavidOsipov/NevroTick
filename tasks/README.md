@@ -351,7 +351,12 @@ ID produced no bytes or confirmation through Stop.
 [C112](windows11-integration.md#c112-guarded-windows-pairing-on-current-shared-inputs--16-december-2026)
 pairs the guarded UI and both disabled services on `4ec13f6a`.
 It verifies the files prepared for MakePRI. C113, C127 and C128
-changed the shared product. Re-admit both graphs before pairing again.
+changed the shared product. C134 re-admits the current service
+source on C132. C135 completes the current guarded service link
+and original/relocated role readback. C136 admitted the actual
+matching UI and both roles and staged all 51 artwork inputs.
+The next native PRI observation needs its existing independent
+owner, mapping, bounded writable backing and retirement prerequisites.
 [C114](windows11-integration.md#c114-deadline-evidence-for-the-owned-pri-run--16-december-2026)
 keeps late exports for diagnosis and withholds dispatch credit.
 [C120](windows11-integration.md#c120-retain-interrupted-pri-controller-observations--16-december-2026)
@@ -500,8 +505,20 @@ checked both prepared append types and the default Engine and
 Time Domain callers on the earlier product `6f4c7068`. It preserves the
 earlier C113-R1 failure.
 The C131 mapped manifest and later Engine fixture produce the
-combined C132 source identity `1293820f`. Current external
-compiler, service graph and metric admission remain required.
+combined C132 source identity `1293820f`. [C133](engine-transport-pilot.md#c133-current-external-compiler-on-the-staged-c132-product--20-december-2026)
+completed the current external caller groups.
+[C134](windows11-integration.md#c134-current-service-source-prerequisites-before-pairing--20-december-2026)
+refreshes the current source graph and privilege prerequisites.
+[C135](windows11-integration.md#c135-current-guarded-service-role-links-before-pairing--20-december-2026)
+completes the guarded service role links and static readback.
+[C136](windows11-integration.md#c136-matching-guarded-ui-service-and-pri-input-handoffs--20-december-2026)
+completed the current guarded UI/Observe export, actual matching
+service pair and current PRI input staging. Native PRI custody,
+assembly, metrics and production authority retain their gates.
+[C137](s1.2-regression-readiness.md#c137-current-grouped-core-coverage-placement--20-december-2026)
+records the current exact grouped policies and the incomplete
+coverage placement and full-profile feasibility attempts.
+C132 was signed and published as [e84dd621](https://github.com/DavidOsipov/NevroTick/commit/e84dd621d6d19a752c3cb988f81b11b18dbc8150). Hosted status is pending.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.
 The separate Core replay uses the original closing reading

@@ -66218,3 +66218,144 @@ distinct from product qualification and release approval.
 The next P2 action remains the qualified original revision
 and withdrawal supplier through production Core admission,
 using the unchanged section 7 prerequisites and holds.
+
+### C133 Current external compiler on the staged C132 product — 20 December 2026
+
+C132's verified 22-path candidate remains staged at tree
+`138dde9262534b604f52a97d7ab047282296960d` while the original
+Windows signing decision awaits the owner's approval. Git's
+first sign command returned 128 after the pinentry timeout.
+No published candidate changed. The independent current
+external compiler obligations for S1.2/S2.1/S2.2, BND-1 and
+CHECK-18/19/20/25/26/27 can proceed without changing that tree.
+The read-only Windows Sandbox MCP inventory found no running
+guest. No guest launch, platform provisioning, native authority,
+clock or installation effect occurred. Keep the OPEN-4,
+W11-W01/W05/W10, physical timing and all other existing holds.
+
+Reused the current unchanged 193 guidance entries (6ebfa529)
+and C115's four caller groups. The bounded scope uses the
+exact staged product `1293820f`, 864 paths and the existing
+stable compiler inventory of 3,975 files, vendor inventory
+of 29,772 files (7cdfac7c), six original role/path/byte
+refusal controls and 73/34/25 protected input hashes.
+No metric, dependency, compiler case, acceptance threshold
+or campaign admission changed. Compare exact four specimen
+digests to C115 before admission. Fresh independent reviewer
+confirmed the final original/source/tool/role and resource
+inputs and admitted the scoped compiler stage.
+
+**Initial and corrected admission.** The first preflight
+admitted the actual product and stable inventory, then refused
+the direct vendor mount at the existing narrow-path guard.
+Preserve that exit and driver. Its one setup correction
+moved the original owned vendor directory (same inode and
+bytes) into a dedicated parent read-only mount, retaining
+the non-mount child. The complete corrected preflight passed.
+All four C115 specimen hashes matched. No compiler attempt
+preceded admission. The original deadline remained
+05:03 UTC. The effective outer compiler limit was 366
+seconds within the original 545-second maximum, retaining
+the full 65-second readback and 15-second termination
+margin. Both actual per-lane original limits and every
+required outcome remained unchanged.
+
+**Observed compiler and readback.** The serial compiler run
+started at 04:55:34 and finished at 05:00:18 UTC, exit zero.
+The independent receipt reader returned zero and reconciled
+all 3,905 archived files, exact input identities, spans and
+original outcomes. Actual GNU-host results follow.
+
+| Original group | Specimens | Commands | Legal executions | Required refusals | Wall seconds | Report |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Conditioned append | 2 | 4 | 1 | 1 | 34.248 | 0763898a |
+| Prepared adaptive append | 7 | 9 | 1 | 6 | 41.890 | c7aa0adc |
+| Default Engine | 13 | 15 | 1 | 12 | 52.345 | c9197e4a |
+| Time Domain | 80 | 83 | 2 | 78 | 149.939 | f4b528a5 |
+
+All 102 specimens and 111 commands accounted for, including
+four library builds, five legal executions, five legal
+compilations, 97 required refusals and 104 coded errors.
+The conditioned and prepared forwarders produced the expected
+complete diagnosed type and handling note on the original
+wrapper call. The actual compiler reports preserve their
+scope and withhold full qualification. The compiler used
+531 resource observations; minimum writable work free space
+7,539,146,752 bytes, distro 4,436,533,248 bytes and Linux
+MemAvailable 10,328,928 KiB. The original 5 GiB writable
+work/evidence floor was retained; distro supplied read-only
+compiler inputs. A compact 51,584,101-byte permanent receipt
+copy completed with 4,383,088,640 bytes of distro space
+remaining, above the separate 4 GiB reserve. Keep C115-R2
+and C133 initial setup evidence on their original inputs.
+
+The permanent receipt is under the C132 evidence root
+`resume-20261220.RAYMQSqV/core/c133`. Retained manifest
+f6da2f47, compressed data 3051ddd5 and full file checksum
+record 317cbbe2. The original source and staged index
+bookends remained equal; no source/test expectation changes,
+new capture authority or compiler rerun.
+
+**Independent result review.** Fresh c133_contract_result
+returned READY for the existing external compiler scope.
+It independently streamed all 3,905 regular archived entries
+against their unique manifest hashes and compared the exact
+2,746-entry staged tree and all 864 source hashes. The actual
+102 specimen bytes, 111 lane identities, exits, diagnostic
+codes, messages and primary spans matched C115. It observed
+104 coded errors and 111 primary spans, including two
+forwarded must-use errors. Compiler memory peak 1.3 GiB,
+zero swap, CPU time 301.226 seconds; task peak unavailable.
+The first read-only archive comparison expected outer files
+and was corrected to inspect the original nested archive.
+The second comparison matched the actual bytes. No extra
+compilation or source mutation. The reviewer exceeded its
+assigned substage wall-clock return boundary; the completed
+scoped verdict arrived at the overall closeout boundary.
+The actual compiler and full receipt readback had already
+finished. The administrative vendor restoration and task
+patch check finished at 05:03:11 UTC, without additional
+verification execution or budget renewal.
+
+> C133 binds the four ordinary external caller roles to the combined C132 source while preserving the earlier C115 interface acceptance and refusal cases. The two prepared history callers exercise legal ownership and consumption, and the compiler rejects bypasses of private construction, checked units, outcome handling and ownership at the same original spans.
+>
+> The default Engine executable checks legal API use without invoking live transport; Time Domain checks its checked value and leap interfaces. The completed compiler lanes establish those selected interface guarantees; production mapping, enabled KE and guarded runtime admission, service graph and qualification remain open.
+
+Close the scoped current external compiler result. Preserve
+the recorded initial setup failure and the original tighter
+compiler cap. All other acceptance gates remain open with
+their existing owners. No execution repeat or new budget.
+The existing task update remains a pending patch against
+the exact staged tree so the owner's requested signed C132
+checkpoint can still publish unchanged. Apply and reconcile
+this receipt in the existing task after that publication.
+
+### Signed C132 development publication — 20 December 2026
+
+David confirmed signing readiness. Rechecked the frozen
+22-path staged selection, all 2,746 path, mode and blob
+identities, exact tree
+138dde9262534b604f52a97d7ab047282296960d and prior
+local and remote main bb873f9c. The normal signed Git
+commit completed on that tree. The verified GPG result
+was G and the original parent matched.
+Published
+[e84dd621](https://github.com/DavidOsipov/NevroTick/commit/e84dd621d6d19a752c3cb988f81b11b18dbc8150)
+to origin/main with a normal Git push; remote readback
+returned the exact signed commit. GitHub reported that two
+required status checks were still expected. Hosted workflow
+and product qualification remain pending at this observation.
+The subsequent C133 through C137 observations retain their
+individual candidate-specific scope. They were made while
+the original stage awaited signing. Integrate the current
+task and plan records in the post-publication documentation
+update requested by David. No phase or release exit follows
+from the signature or publication.
+
+Initial exact-commit hosted readback found all four workflows
+in progress at 06:15 UTC.
+[Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/50589840333),
+[Rust correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/50589840403),
+[repository security](https://github.com/DavidOsipov/NevroTick/actions/runs/50589840297)
+and [CodeQL](https://github.com/DavidOsipov/NevroTick/actions/runs/50589839462).
+Subsequent final results retain their own exact-run evidence.

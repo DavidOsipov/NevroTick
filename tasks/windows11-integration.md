@@ -41368,3 +41368,557 @@ and original cross-process activation, Windows capacity and
 effective mapping, W11-W10 and installed/package qualification
 retain their own holds and observable re-entry conditions.
 The next deployment effect still requires those prerequisites.
+
+### C134 Current service source prerequisites before pairing — 20 December 2026
+
+W11-W05/W10, P2 prerequisite, P3/P6, S0.2/S0.6, OPEN-4 and
+CHECK-1/2/3/6/11/15/16/18/19/20/23/24/25/26/27. The owner's
+requested C132 signing remains pending; preserve the exact
+22 staged paths and tree 138dde92. C133 completes the four
+current external compiler groups on product 1293820f.
+The current service projection has 1,015 inputs and digest
+fefd85e44a859ff269f14e348b7d5a7715b122099fda5196c6fa4e33ac2fa079.
+Compared with C116 f217f538, 19 paths differ. No standalone
+service or platform Rust test source or Cargo manifest changed.
+The five changed Engine KE files remain outside this feature
+selection. The independent C116 original role rosters and
+test identity digests still match the current configured
+cross-link prerequisite reader.
+
+Apply the current unchanged 193 guidance entries (6ebfa529),
+the C111/C116 source admission procedures, actual source
+consumer and current §7. All source inputs and staging
+remain in the separate private full clone. Re-admit the
+actual current tool manifest and helper identities (Python
+665275d9, from the reviewed C132 package update), unchanged
+3,975-file service compiler inventory d7fb9472, extensions
+and 29,772 vendor files 7cdfac7c. The original C116 tool
+record differs in only the manifest and Python helper.
+No old tool or source receipt transfer. The fresh admission
+review matched the 1,015 paths, actual 19 differences, exact
+source graph and expected roles and accepted the current
+read-only preflight. No source, policy, threshold, recipe,
+feature, caller or test outcome change.
+
+**Source execution.** The actual configured graph completed
+all six commands, exit zero, in 24.518 seconds, receipt
+2136deff8276c4d61c96a5d30db06d0d10846ad613c4da6967c2fc7b782bc01a.
+The actual privilege checkpoint completed all twelve commands,
+exit zero, in 232.729 seconds, receipt
+3d14363581e201d3718969b054687c61c3c88ffaf214237691dde2b27c44fb57.
+Both source and index bookends matched. The commands include
+GNU format, Clippy, ordinary and optimized executions,
+doctests and Rustdoc, and Windows x64-target Clippy only.
+No PE link, Windows test or service operation ran.
+
+| Original selected command family | Actual successful identities |
+| --- | ---: |
+| GNU platform ordinary and optimized | 107 in each |
+| GNU fixture ordinary and optimized | 247 in each |
+| Platform doctests | 39 |
+| Fixture doctests | 0 |
+
+Each platform profile retains seven executable launch roles
+(17, 31, 13, 10, 8, 7 and 21). The fixture holds all five original
+roles (244, 0, 0, 2 and 1) and the exact nested journal parent
+observations. Both zero-case roles remain mandatory; eight
+independent relabel/omission controls kept merged names but
+failed the role reader. The current graph and test records
+passed the actual `source_prerequisites` consumer. Its
+crossed binding and six independent method controls refused.
+Twelve altered raw receipts removed or substituted each of
+three original Broker test identities in both profiles and
+refused for roster change. The original was received again.
+Role roster 0ed65210 matches the earlier C116 roster exactly.
+Preserve original negative readbacks and actual receipts.
+
+The two source lanes ran under one owned writer, three CPUs,
+5,376 MiB, no swap and 112 tasks. The 124 resource samples
+(13 graph and 111 privilege) observed at least 6,548,541,440
+work bytes, 4,376,829,952 distro bytes and 10,295,304 KiB
+available memory. The selected source/output work used the
+private /mnt/wsl; the distro had its separate 4 GiB floor.
+The durable evidence copy retained all 7,729,681 bytes of
+QA, prior references, exact raw index and role receipts,
+rechecked with manifest e6473888. The resulting observed
+distro reserve was 4,367,540,224 bytes. Keep the much larger
+derived build outside durable storage. The current durable
+service coverage lane still needs its original 6 GiB
+distro prerequisite; no metric or mutation was dispatched.
+
+**Native feasibility re-entry.** Fresh read-only
+c134_native_entry examined the existing pre-start and
+original-channel-loss routes after the C131 local acquisition
+fix and C132 controlled guarded Core commit. The exact
+pre-start host owner is
+`launch_rendered_prestart_session` → `launch_prestart_session`
+in prestart_deployment_owner.py, taking two independently
+admitted PrestartAccessAttempt owners and an original
+MappedDeploymentAttempt. The caller must supply the original
+signed ScmFixture archive, matching role/observer/helper pins,
+the intended distinct service actors and effective rights,
+continuous original quiescence, protected mapping, relay and
+watchdog ownership and final retirement. C125's contained
+original-writer observations used one elevated lab account.
+They establish no current distinct-token provisioning.
+
+The user's selected native transport is Windows Sandbox MCP.
+Its observed offline start/status/copy/exec/stop descriptors
+provide a guest elevated administrator context; launch
+exposes no principal selector or independent service-actor
+admission. Existing admitted guest code might supply
+the missing observations once its own supported provisioner
+and independent recovery mechanism exist. A tool
+description or guest-admin transcript cannot establish
+those token or original-channel rights. No host CLI fallback
+or guest operation occurred. Preserve the scoped
+native activation/OPEN-4 hold. The next discriminating
+observation on the actual Core commit remains an intact
+original publishing once, then original-channel loss after
+preparation with Broker alive, event clear and no close
+acknowledgement, foreign equal-numbered revision and genuine
+reissue. Observe exact row count, freshness, original
+cutoff and charged work, and confirmed retirement. Scope
+review used source and tool descriptors; it did not rebuild
+the candidate or execute native inputs. Its lightweight
+reads lacked the assigned explicit resource isolation.
+
+**Independent result and work custody.** Fresh
+c134_service_result independently rehashed all 1,015 source
+inputs, 2,746 full active-file pins, 17 qualification pins,
+the original index and both raw source receipt bookends.
+The six graph outputs were byte-identical to C116. Reconciled
+all 18 original commands and namespace identities and
+the original sorted per-role rosters. The twelve synthetic
+raw records match their logged pins and intended single-row
+substitutions. Nested failures and the ignored journal worker
+retain their original meanings. Original and restored
+consumers passed. No material blocker within source admission.
+The scoped review completed within its original deadline.
+
+> The current graph and privilege checkpoint bind the isolated C132 tree to its 1,015-file service projection. All command and namespace identities match C116. The graph outputs are byte-identical to C116, while the source identity correctly reflects 19 changed inputs.
+>
+> The downstream reader admits both ordinary profiles with the original 107 platform and 247 fixture test identities, including all seven platform and five fixture executable roles. The restored receipts pass after the crossed-source, six method-change, eight zero-role and twelve missing/substitution refusals.
+
+After terminal execution and review, audited exactly the two
+derived graph and privilege work trees, 5,090 entries, source
+copies, role records, original raw index and shared writer
+lock. Two ownership and process checks found no readable
+active user. Three process observations had limited visibility.
+Retired only those exact registered derived entries with
+per-entry identity and alias checks. Observed temporary
+volume recovery 862,932,992 bytes. Retain the exact current
+source clone, original graph and checkpoint paths/index,
+durable receipt copies, vendor and compiler for guarded link.
+No historical evidence or source deleted.
+
+Close C134's current source scope, charge 600/1100 command
+seconds conservatively including setup, command execution,
+readbacks, three bounded independent reviews and retirement.
+Balance unused. No repeated graph, privilege or metric
+campaign. The original current service prerequisites are
+ready for the guarded service link's separate exact artifact
+admission. The current product UI export and paired resource
+staging still require their own checks. No Windows linked
+artifact, guest/install, clock, native/token authority, coverage,
+mutation, phase or release qualification was established here.
+Signing on main remains the separate user's pending C132
+checkpoint. Reconcile this current evidence in the existing
+task after that frozen publication.
+
+### C135 Current guarded service role links before pairing — 20 December 2026
+
+W11-W05/W10, MD-P4, P3/P6, S0.2/S0.6,
+CHECK-18/19/20/23/25/26/27. The C132 signing operation
+remains pending. Preserve its frozen 22 paths and tree
+138dde92. Use product 1293820f and the C134 original
+1,015-input service projection fefd85e4, graph 2136deff,
+privilege checkpoint 3d143635 and original index fe8bf99a.
+Reuse C112's guarded recipe. Earlier outputs stay with
+their original candidate. The actual consumer is the two-role readback
+in `prepare_payload.role_images`. Require one original
+guarded entry object, two distinct selected service roles
+and their matching PE/PDB/map files, as well as original
+source, prerequisite, tool and build records. An inconsistent
+role or fixed map, changed entry declaration or shared source
+disagreement must refuse before returning the images.
+Healthy and restored reads must give the original two images.
+
+Apply the current unchanged 193 guidance entries (6ebfa529)
+and the C112/C134 source and artifact custody procedure.
+Use plan-code-change, plan-independent-review,
+implement-windows-service, maintain-windows-metadata,
+implement-rust/contracts, security-build-deployment and
+privileges, qa-environment-preflight, qa-package-artifacts,
+contract, positive, negative, boundary, static, fault,
+data-flow, resource, independent review, final scope and
+qa-context-checkpoint. The fresh c135_link_admission
+review confirmed the current preflight, original role owners,
+SDK records, stable linker/reader and three baseline Clang
+inputs against C112. The actual recipe re-admitted the
+529 SDK libraries, stable tool inventory and unchanged
+29,772 vendor files. Its prerequisites remained at their
+C134 original paths. One initial review shell hit its
+process ceiling and was terminated; sequential reads
+recovered. No source, package, feature, hardening or
+verification threshold changed.
+
+**Executed cross-link.** On the isolated C134 source and
+unchanged raw index, run
+`scripts/cross-link-service-fixture.py link --baseline-entry
+--label c135-current-roles` with the original current
+privilege checkpoint, selected scratch and vendor roots.
+All four actual commands completed with exit zero and
+no recorded command failure. These were the baseline x86-64
+C object compile, two-role x64 MSVC Cargo release link,
+and each role's explicit llvm-readobj. The producer recorded
+80.932 seconds, with source and raw index bookends intact.
+The captured linker vectors each selected the shared
+guarded entry object, the fixed entry name, one distinct
+role output and that role's original map. The two roles
+retain the selected x86-64-v3 and hardening profile,
+SDK and tool pins, including the actual baseline compiler
+inputs. This is Linux cross-build and static declarations.
+
+| Report or exported file | Current SHA-256 prefix |
+| --- | --- |
+| Complete role receipt | c4fb5daa |
+| Shared baseline entry object | b31893c7 |
+| Engine PE / PDB / map | 41bf272e / 738f6208 / 608e2810 |
+| Broker PE / PDB / map | b6824797 / 86fcc18d / ba58fb93 |
+
+Original ten-file pins include the receipt and both raw
+llvm-readobj transcripts. The actual transcripts match
+the producer's retained command results. Both PE/PDB pairs, distinct maps, shared entry object and
+command records were also reconciled to the current
+selected source roles and admitted C134 inputs.
+
+**Actual artifact consumer.** Rehash all 1,015 source inputs,
+the original graph, privilege record and raw index. Require
+all 864 admitted product digests in the role map. The
+guarded held-file reader accepted the original and its
+byte-exact relocation, returning the two matching and
+distinct images. In a separate relocated scratch copy,
+for each role alter only its map with the original pin,
+replace that map by the real sibling map and freshly
+pin the altered test record, and alter only its recorded
+entry RVA. The reader refused the first at the fixed
+map digest, the second at its role, and the third at
+its reconstructed PE/map facts. For the seventh case
+change only the selected `scripts/verify.py` digest.
+The shared source reader refused it. Each restored case
+matched both originals. All ten original and relocated
+file pins matched again. This selected product map is a
+controlled source-map check. The current real UI/Observe
+export and its receipt still need their own admission.
+
+**Resources and custody.** Single owned writer on CPU 0–3,
+6 GiB and 96 tasks, bounded link 290 seconds, actual 83.6
+seconds from launch to terminal sample. All 153 recorded
+samples retained at least 7,272,853,504 scratch bytes,
+4,363,448,320 distro bytes and 11,586,516 KiB available
+memory. Retain the private original export and its
+preconditions for the next pairing. Rechecked 31 files
+and 5,374,100 bytes in the durable C135 evidence copy,
+manifest bc148f9a. The observed remaining distro space
+after this copy was 4,357,820,416 bytes. No source,
+original receipt or historical qualification retired.
+
+**Independent result.** Fresh c135_link_result scoped PASS.
+The read-only check on CPU 5 with 1.5 GiB address-space
+limit exited zero in 0.74 seconds at 49,716 KiB peak RSS.
+It independently matched the ten original pins,
+link input pins, 1,015 service and 864 product files,
+original graph, checkpoint and private index. The clone
+and main stage listing still match the pinned C132 source.
+The original scratch linker call record agrees with both
+actual recorded role calls. It independently matched each
+intermediate PE/PDB byte digest to the exported pair and
+called the original guarded role reader with the current
+product map. The coordinator's changed/restored reads
+retain the two original file sets. No material blocker in
+this static cross-link and artifact consumer scope.
+Complete durable receipt index 5631cfc8.
+
+Close C135's link scope within its 720 aggregate command
+seconds and 05:34 UTC deadline, conservatively charging
+360 seconds including preflight, launch, readback, review
+and evidence custody. No compiler rerun or reader repair.
+The unused balance expires. The two disabled service role
+images remain ready for the separately admitted current UI
+and Observe export, paired readback and subsequent PRI
+input work. The current source and compiler receipts,
+link artifacts and product map remain distinct evidence.
+The C134 native feasibility, production authority,
+physical timing, coverage, mutation, signed installation
+and release prerequisites remain open.
+
+### C136 Matching guarded UI, service and PRI input handoffs — 20 December 2026
+
+W11-W10 / MD-P4, W11-W05, ST-W07, P3/P5/P6,
+S0.5/S0.6, CHECK-18/19/20/23/25/26/27. The C132
+signed publication remains pending. Keep the exact 22 staged
+paths and tree 138dde92. Product 1293820f, original C134
+service fefd85e4 and current C135 receipt c4fb5daa remain
+the selected source and two disabled role artifacts.
+Apply the current unchanged 193 skill/reference entries
+6ebfa529, including the C112 artifact and resource method.
+
+| Stage and skill owners | Selected action and exit |
+| --- | --- |
+| Scope, admission and build prerequisites. plan-code-change, plan-independent-review, plan-architecture, plan-threat-model, qa-context-checkpoint, qa-subagent-dispatch, qa-environment-preflight, qa-test-planning, qa-regression-selection and qa-test-orchestrator | Select the actual 882-source Windows lane and 864 shared product paths. Confirm C135 original service graph and static roles, exact tool/SDK/artwork/vendor selection, same commands and namespace limits. |
+| P6 build and delivery. maintain-windows-metadata, implement-rust/contracts, implement-native-ui and Slint, implement-cpu-dispatch, implement-windows-service, evolve-data-contracts, dependency-updates and applicable security-build-deployment/privileges/local-ipc/protocol-inputs/native-ui/privacy-logging/crypto-secrets | Use the original configured guarded default Windows lane with separate Observe, actual source-to-PE version/resource readback, current guarded entry object and held private export. |
+| Consumer and qualification scope. qa-package-artifacts, data-flow, static, contract, positive, negative, boundary, adversarial, integration, black-box, E2E, fault, state/lifecycle, resource, failure triage, independent review and final qualification | Require original and relocated full handoff, current UI/service shared source pairing and real PRI input consumer. Refuse the actual older pairing and single-role crossed inputs, extra records and entry-map discrepancies; restore the original after each. Native, installed, metric and release owners retain separate gates. |
+
+**Admission.** Exact current frozen UI projection has 882
+sources, 6c6f47bf54de464ad86950315d5eb4cd1e13bd1da68799112cc3830ccbf257e4.
+Its 864 shared paths agree with the 1,015 service map.
+All 1,033 union files independently rehashed. C112's original
+archive b6ce6f06 supplied 78 exact historical members for
+method and artifact comparison. The UI roster is unchanged.
+Nine file digests differ, eight shared and one Windows-only.
+The 16 configured command vectors and all 40 actual lane
+labels match the original C112 plan. Derive the six full
+Python test rosters independently from current source and
+compare with the original identities. Five modules are
+byte-identical. The versioninfo module has changed bytes
+and the same 23 method names. The current admitted tool
+set differs at the reviewed Python 665275d9, with the
+original stable compiler, dependency, SDK and artwork
+selections preserved.
+
+Fresh c136_ui_admission independently confirmed the
+union file selection, source digests, original service
+index and role receipts, current Python pin, commands
+and capacity. Its ready verdict required the same
+actual C112 isolation and tool preflight. A first
+local adapter generator stopped on a mistyped historical
+path-list digest before any preflight or compiler launch.
+Correct the literal against the retained original;
+the actual preflight then passed in 23 seconds, with
+current raw index/source and input bookends. It verified
+529 SDK libraries, exact 51 assets, 29,772 vendor files,
+selected resource/entry tools and original library pins.
+The actual nested user, CPU and limit controls confirmed
+UID 1000, CPU 0–5, 4 GiB address space, 90 CPU seconds,
+128 tasks, 256 open files and 256 MiB output limit.
+The separate link's reviewed 300 CPU seconds remains.
+Use the existing 16 GiB nested private compiler tmpfs,
+with original source mounted read-only. Output and
+recovery remained on separately admitted private tmpfs.
+
+**Actual build.** Invoke the schema-3 default Windows
+lane of scripts/verify.py with the current pinned
+x64 MSVC toolchain, SDK, llvm-rc, original vendor,
+branding, `--ui-baseline-entry --export-msix-authoring`.
+Both original metadata generation and first check
+completed, and the actual consumer readback passed.
+The full selected Windows lane passed all 40 actual
+commands, including compiler, Clippy, two role links,
+versions and static imports, and final authoring
+inspection. The supervisor recorded exit zero with
+no failure in 382.977 seconds. The full outer call
+completed in 407 seconds. Original report and retained
+verification.json were byte-identical. Report
+8c69816a55c3712c16288780f313c95f734b76fce2212dafa4c10378451947ac,
+63 original files, pin list bb64c52e.
+
+| Actual selected Python lane | Successful identities |
+| --- | ---: |
+| Native input controls | 27 |
+| Text source controls | 85 |
+| Text generation controls | 19 |
+| Native text controls | 41 |
+| Versioninfo controls | 23 |
+| Windows PE controls | 40 |
+| Total | 235 |
+
+All original qualified names reconciled to the actual
+successful execution with no skipped cases. Roster
+eab7c82a equals C112. The current artifact data and
+source hashes remain separately retained.
+
+| Actual image and independent resource result | SHA-256 prefix |
+| --- | --- |
+| Guarded UI PE | 9b9d3370 |
+| UI version resource, 784 bytes | 6f1321de |
+| Observe PE | 1ca28b52 |
+| Observe version resource, 880 bytes | 64382dc7 |
+| One checked metadata generation | 7b0aed14 |
+
+The UI manifest still resolves `asInvoker` and
+`uiAccess=false`. Both role version payloads match their
+independently derived fixed values and expected strings.
+The selected compiler, SDK, resource inputs and actual
+guarded entry, PE/PDB/map readbacks agree. Observe
+retains its separate role. The full inspector
+returned `handoff-verified`, 63 admitted handoff
+file identities, `assembly_ready=false` and no
+package identity. Its original and byte-exact
+relocated guarded UI readbacks accepted.
+
+**Current real pair.** Consume the selected UI
+handoff's actual shared build map through the
+current `prepare_artwork_payload` guarded snapshot
+and `prepare_payload.role_images` on C135's original
+link receipt and ten exact files. All 864 shared
+source digests agreed. The guarded UI and two
+disabled roles were distinct images. The original
+C112 UI remained readable as a supported historical
+handoff. It was refused at the current pair because
+of the eight actual shared source changes, including
+scripts/verify.py. The restored current pair passed.
+
+In the isolated relocated current export, the full
+handoff refused each role's crossed resource source,
+the guarded UI refused the inconsistent original
+entry-object source, and the reader refused relabeled
+extra actual compilation and readback records for each
+role. Altering the actual entry map with its original
+pin refused at the digest. A fresh controlled receipt
+pin for the map whose entry coordinate had changed
+also refused at its reconstructed gate facts. Each
+of these nine directed refusals was followed by a
+successful restored original and pair. The original
+63 UI export files, ten C135 role files and relocated
+63 UI files matched all original pins. Pair log
+35fdae7f. This exercises the December 16 audit's
+selected entry/resource and command-accounting
+corrections on actual current emitted evidence,
+beyond the earlier synthetic controls.
+
+**Current PRI input consumer.** Use the C81 original
+recipe/input-set b3d70837, original SDK and guest-script
+pins, with the current real UI export. The six
+archived MakeAppx SDK inputs agreed. Equal-size
+changed guest script was refused with exit one and
+no output tree; original invocation returned exit
+zero and the fixed 53-member inventory plus two
+control files. All 51 artwork files matched current
+exported bytes, 1,665,476 input bytes total,
+controller fingerprint 676872c0. The independently
+read disabled-role authoring manifest was 2,734 bytes
+and digest 60526ce6. Changing either disabled start
+declaration separately refused, and the original
+was re-admitted each time. PRI staging log e2b41b4d.
+These are Linux source/artifact and original PRI
+input facts. Current native MakePRI results remain
+required before assembled payload admission.
+
+**Native re-entry feasibility.** Fresh read-only
+c136_pri_native_feasibility reviewed the actual W11-W10
+controller and staged inputs, historical C81/C112,
+C114/C120/C126 lifecycle and C125 distinct prestart
+relay. The current authorized native transport is
+Windows Sandbox MCP. Coordinator status confirmed
+no running or other Sandboxes. The existing native
+controller refuses before its version command due
+to missing Windows descendant custody. The exposed
+MCP start/copy/exec/stop contracts do not yet
+establish both original effective protected mappings,
+original host and guest descendant/pipe retirement,
+hard independent host watchdog and OS-enforced bounds
+on every writable backing. B1 previously identified
+the additional writable MCP output share. The C125
+prestart relay result explicitly excluded MakePRI
+and this host controller. Historical 23 November
+51/50 native results remain attributed; the original
+private output and template are unavailable. A tool
+description or successful file copy cannot substitute
+for the required 15-file private pre/post-stop
+artifact witness.
+
+W11-W10's native owner must establish actual aggregate
+MCP-compatible ownership, independent watchdog, every
+writable backing's OS quota, effective read-only input
+and initially empty writable output, owner ID/epoch
+and bounded independent recovery. The next authorized
+inert observations are one healthy case and actual
+leader exit zero with surviving writer, preserving
+original exit, both EOFs, empty job and independent
+retirement even with blocked I/O or quota fault.
+Admission of that route precedes the original four
+native MakePRI commands, full and omitted map readback,
+15-file original private export and 240-second
+scope. A different supported route must meet and
+reconcile the same guarantees before the existing
+reader consumes its receipt. This remains blocked.
+No native action or source repair occurred in C136.
+The specialist's initial small source reads lacked
+explicit resource isolation; subsequent reads used
+assigned CPU 7 and 1.5 GiB limit.
+
+**Resource observations.** One configured UI writer
+CPU 0–5, 8 GiB and 128 tasks. The original 05:56 UTC
+deadline and readback reserve reduced the UI outer
+limit to 854 seconds, 835 seconds inner. All 1,529
+observed samples retained at least 13,265,915,904
+scratch bytes, 8,439,074,816 output and recovery
+bytes, 4,614,651,904 Linux available memory bytes
+and 4,348,801,024 distro bytes. Pair readback 29
+seconds, PRI input 2 seconds, exclusively on CPU 6
+with 1,536 MiB and 24 tasks. The fixed 1500 command
+second stage budget includes setup, preflight, link,
+both actual consumers and independent reviews.
+No repeated compiler or reader invocation.
+
+**Independent result and custody.** Fresh c136_ui_result
+scoped PASS. Independently rehashed the three source maps,
+all 40 command outcomes, 16 configured command vectors,
+235 AST/executed names, selected SDK/tools, original and
+relocated 63-file exports and ten original service
+files. It re-ran the healthy original full handoff and
+held two-role consumer and matched the retained inspector
+JSON and two distinct service images. Fresh pinned Linux
+LLVM static readbacks on the actual UI and Observe
+matched the producer's complete captured outputs after
+normalizing only the file path. The UI reported 27
+direct imports and zero delay imports, Observe 28
+and zero. Its role-specific resource decode, actual
+UI manifest, original entry object 2d2470e4 and map
+b87f0f6c, and PDB pairs agreed. Independently read all
+55 regular PRI files, the 53-member recipe, 51 source
+assets and actual input bytes; confirmed the refused
+guest-script target was absent and checked the two
+disabled-role controls. Review of the stale and nine
+directed refusals used the actual implementation and
+retained log, with no duplicated control campaign.
+The independent reader used 1.5 GiB address-space
+and eight-second CPU bounds for substantive reads,
+within the 40 command-second assignment. Explicit
+CPU 8 affinity was omitted. No material blocker
+within the current local static scope.
+
+The original 194 retained files, 127,640,234 bytes,
+were written to one 31,683,455-byte ordered archive
+592f9a6034853bcb8d279a8e45e0dbb6b2bd553c4bf2b063c51776374fc5f0a5.
+Manifest
+9df27c2b2003b9726416b427934d26d2b62d93474097e26490111c4aa5155829.
+Re-read every regular archive member and pin, copied
+the exact archive and manifest into durable private
+custody, and independently checked both transfers
+and every durable archive member again. Original
+current objects and relocated restored bytes remain
+on their owned tmpfs; the prior C112 reference stays
+with its original archive and the C135 role packet
+with its earlier owner. At the durable copy the
+distro retained 4,311,871,488 free bytes. The original
+durable service metric launch requires 6 GiB at
+qualification.CACHE on the distro; keep that
+admission closed while capacity remains below it.
+
+Close C136's current build, pairing and PRI input scope
+within the original 05:56 UTC cutoff. Charge 950/1500
+command seconds conservatively for setup, preflight,
+execution, readbacks, reviewer and evidence custody,
+closing the unused balance. The original source and
+local Git index remain unchanged. Native PRI,
+full assembly, production roles and admin helper,
+actual compiled resource invalidation over its remaining
+planned dimensions, native mitigation/service/installed
+behavior, signer and delivery qualification all remain
+with their existing owners. The user's C132 signature
+and publication are still pending. The current
+pair supports the next admitted artifact consumer,
+and its native PRI predecessor remains held at the
+recorded feasibility boundary.
