@@ -40641,6 +40641,527 @@ or cleanup remains. Charge 145 of 520 command seconds including
 reviews and readbacks. Close unused attempts and balance.
 Index and worktree registrations preserved.
 
+### C127 Confirm mapped worker pipe retirement at the supervisor — 16 December 2026
+
+**13:15 UTC.** W11-W05/W11-W10, S0.6, P6, CHECK-18/24/25/26/27.
+Continue C126-R3 and the existing joined pre-start retirement
+contract. Local main afec2c54, 2,744 files be6b283f, 11
+unstaged paths 06701643, unchanged index a74b524f and 16
+registrations. C126 record 94b590e5. No owned job, guest or
+pending cleanup. Rechecked AGENTS, guide and task map, §5,
+§7 and imported queue, TOOLING, manifests and actual callers.
+Reuse full readings of the 68 skills and triggered references
+under the unchanged 193-file manifest 6ebfa529. No new
+original clock, observer, provisioner or trust evidence.
+Preserve OPEN-4/8, W11-W01, C34, fuzz, optional storage, SAC,
+OD-05/10, delivery and release holds. Work here exercises a
+Linux host and controlled peers. No new Windows experiment.
+
+**Planning and scope.** plan-code-change, plan-architecture,
+plan-threat-model, plan-independent-review, qa-context-checkpoint,
+qa-subagent-dispatch, qa-test-planning, qa-test-orchestrator,
+qa-environment-preflight, qa-data-flow-analysis,
+qa-regression-selection and qa-failure-triage. The mapped
+host 355495a4 stores bridge failures. Its thread exits an
+ExitStack after that observation. Test whether a lost close
+acknowledgement at either worker pipe lets the supervisor
+return a joined result. Drive the actual rendered session
+with the existing three owners, four captures and independent
+retirement. Expect a healthy result only on full confirmation.
+After a real release and reported failure, require withholding,
+no uncaught thread diagnostic and one attempt per endpoint.
+Preserve primary, independent retirement and cleanup causes
+in order under the original cutoffs, also on activation
+rollback. Retain the interrupted construction control.
+
+**Proposed contract.** implement-rust-contracts enforcement
+guidance, implement-windows-service, maintain-windows-metadata,
+evolve-data-contracts, dependency-updates, security-build-deployment,
+security-local-ipc, security-privacy-logging, security-protocol-inputs,
+security-windows-privileges and security-crypto-secrets. If
+confirmed, keep the two existing worker releases in reverse
+acquisition order. Collect failures only in their owner.
+Consume the bounded outcome after join at both exit paths.
+Keep synchronous custody before thread transfer and avoid
+retrying a possibly reused descriptor. No new permission, wire,
+Garde DTO, Rust source, timing allowance, binary or dependency.
+Check the deployment role's source pin and dependent selectors.
+Re-admit changed inputs without transferring measurement credit.
+
+**Ownership and limits.** Coordinator owns source, tests,
+shared manifest, bindings, documentation and combined checks.
+Private nevrotick-c127.12Sq2jFT. Fresh read-only plan and result
+reviews successively on CPU 10, separate binding investigation
+on CPU 11. Each up to 45 command seconds, 640 MiB and eight
+tasks. One serial offline Linux group on CPUs 0–2, 2,400 MiB,
+72 tasks, 180 s per invocation. Aggregate five CPUs, 4 GiB,
+100 tasks, retain 4 GiB distro free. At most 1,080 command
+seconds including reviews by 13:48 UTC. One setup correction,
+two causal repair rounds, one directed fault and one combined
+pass per affected suite after freeze. Preserve failures. No
+native operations, destructive cleanup or new publication.
+
+**Verification.** qa-unit-tests, qa-component-tests,
+qa-contract-tests, qa-integration-tests, qa-positive-paths,
+qa-negative-paths, qa-boundary-edge-cases, qa-adversarial-inputs,
+qa-fault-recovery, qa-state-concurrency-lifecycle,
+qa-performance-resources, qa-security-boundaries, qa-static-checks,
+qa-package-artifacts, qa-e2e-tests, qa-black-box-acceptance,
+qa-mutation-testing, qa-coverage-gap-analysis, qa-independent-review
+and qa-final-qualification. Prove rejection at the returning
+supervisor and distinguish silent loss from premature closure.
+Review identity changes separately. No compiler, generated
+mutation, native handle, 90%/95%, package or release credit
+from Python execution.
+
+**C127-R1 and R2.** Fresh c127_plan, task 5d0ba1c0,
+roster 6aeb1b29, five command seconds, read only.
+
+> C127 would make the supervisor withhold the joined observation if either worker pipe reports a failed close. It would retain all four completed captures and any earlier refusal, attempt each release once, and keep the original deadlines during activation rollback.
+>
+> The mapped host starts a POSIX bridge before guest preparation. The bridge records work failures, then its ExitStack closes the reply writer and request reader. After handoff the supervisor waits for EOF, independent guest confirmation and the worker. Before handoff it signals every attempted owner and waits separately for guest and host retirement.
+
+Include R2 in the same descriptor custody check. Delay the
+return from starting the actual worker past its readiness
+cutoff. Require the caller to retain and dispose of unclaimed
+endpoints, with no bridge operation. Challenge interrupted
+start with an additional close failure. During rollback
+distinguish expected EOF from failed cleanup. After transfer
+pair late releases with a returned crossed PID as well as a
+raised native refusal and a bridge error. Preserve original
+control interruptions. Use bounded pipe-specific diagnostics
+on ordinary close errors to keep OS details out of reports.
+The test proxy delegates actual operating system operations.
+It loses only the selected acknowledgements after release.
+Inspect evidence before fixture teardown.
+
+Fresh c127_bindings checked the same roster. Charge two
+command seconds, read only.
+
+> C127 changes the mapped deployment host and its Python controls so the supervisor can account for both worker-owned pipes. The source identity must be renewed after the final edit, including any formatting changes. The adjacent PowerShell fixture has its own identity.
+>
+> The strict reader binds eleven source files to a test-composed deployment role. The shared manifest also belongs to the product inventory used by the UI, service fixture and analysis readers. A fresh source admission supplies no compiler, native, package or measurement credit.
+
+Use qa-static-checks and dependency-updates on the test role
+pin, shared manifest, product, UI and tracked service maps,
+external caller and three grouped selectors after local results.
+Preserve historical fields, limits and admission flags. The
+C110 roster 74386141 matches all 194 original methods.
+
+**C127 first execution.** Python 3.12, private dispatch.sh
+8f86f79b, isolated read-only checkout and 256 MiB temporary
+volume. unittest discovery -s tools/windows-service-fixture/msix
+-p test_prestart_mapped_deployment.py -v, -I -X dev -Werror -B.
+Original host, tests ede8710d, manifest e5d445e4, patch 7b7eddf9.
+Exit 1, 2.412 seconds, log b20cced2. Six passed. Seven failed.
+Either late release alone still returned an observation after
+the four captures and original native callback. Neither close
+accompanied the crossed PID or raised native and bridge
+failures. Startup rollback lost the additional release fault.
+Interrupted start surfaced the close instead of the interrupt.
+A delayed start returned a host after the worker had already
+exited. The control retired caller pipes and reclaimed untouched
+ends on that path. Existing happy, PID refusal, stopped launch,
+oversized reply, native plus bridge refusal and slot controls
+passed. Apply the listed custody, failure and redaction skills
+at constructor, callbacks and both joins. Keep unclaimed releases
+with the original owner until a confirmed join.
+
+**C127 implementation.** Worker 8d483379 used the existing
+ExitStack, retained two release outcomes and checked readiness
+and work before transfer. After confirmed join only untouched
+callbacks can run. Native and transcript checks still report
+crossed identity independently. Focused green exit zero, 13/13
+in 2.418 s, log a0577e14. Two new schedule controls on that
+repair used an actual late readiness signal and a prior work
+timeout. fix1, exit 1, log 9a12b8b2. The late signal and both
+existing neighbors passed. When expiry and release both failed,
+the release preceded the earlier timeout. The second repair
+keeps the earlier work error ahead of release errors. fix2,
+worker 9b8cef6a, patch 78d64856, 15/15 in 2.778 s, log 70bc45d4.
+Both causal rounds spent. Only test wrapping, README, admission
+control and binding work followed. The independent C110 roster
+plus eight new identities gives 202 methods.
+
+**Source admission.** The actual role and product readers
+refused the changed host under the old manifest, log 9f64c36d.
+Added that host to the stale-source case through product
+admission. Renewed only the mapped host pin in the 11-file
+deployment role, manifest 44b47420. Original activation and
+PowerShell pins, privileges and test-only role remain. Private
+rebind.py 8c61ea54, maps.py and read.py. Product 864
+b24790cc and UI projection 882 a819fabd each changed only the
+manifest. Service projection 1,015 350caec0 changed the mapped
+host and test, README, manifest and portable reader. Local
+inventory includes four extra ignored bytecode files. Keep
+qualified work on a clean projection. The external Engine and
+Time Domain readers admitted their new contract selector only.
+The three grouped Core readers accepted the 73/34/25 protected
+inputs and original 883/729 inventories. Phase/Step refused
+mutation dispatch. Maps log 3f0c3817, admission 28e4a570.
+Preserve all metric histories, closed campaigns and thresholds.
+
+**Freeze.** Apply the verification skills at entry and the
+independent result review to the combined candidate. Use
+dispatch.sh fault with overlay 8fedfff1, dropping release errors
+only when there is no earlier failure. Require precisely the two
+single-end result checks to fail, with intact healthy, crossed
+PID and interrupted neighbors. Restore and run all 11 pre-start
+modules once. Private group.sh 382a1577 and suite.py 0be4d4bd
+check the selected product control, Windows role, strict policy,
+analysis configuration and C113's seven reader suites serially
+in separate read-only groups with 3 GiB temporary volumes,
+67,108,865-byte file limits and the existing memory cap. Match
+individual test IDs. Keep C115 compiler observations historical.
+
+**C127-R3.** Frozen task 1f0c70d3, 2,744 files f8329dd6,
+21-path diff 483b6b7d, input manifest e16566f9. On the
+controlled substitution `bash dispatch.sh fault` exited 1.
+Only test_unconfirmed_reply_close_withholds_joined_observation
+and test_unconfirmed_request_close_withholds_joined_observation
+failed. Both returned the forbidden joined result. Six
+neighbors passed in the same invocation, 0.520 s, de3851f0.
+With the worker restored, `bash dispatch.sh final -p 'test_prestart*.py'`
+passed 202/202, 13.849 s, 7b13ac02. Checked exact identities
+against the original 194 and eight additions.
+
+Private group.sh and suite.py passed the one selected product
+admission test, 89 Windows role, 49 strict policy, 14 strict
+analysis configuration, 16 conditioned window, 15 fit and 120
+Phase/Step methods. First Engine analysis invocation f3154019,
+exit 1 in 62.108 s, all 230 started and finished. 218 passed.
+There were 47 errors in 12 methods. 45 failed the address
+storage check requiring 4 GiB free. Two needed the original
+Engine equivalences task outside the mount set. Retain this
+as a failed setup. Before proceeding recorded c127-setup
+94c267c0. Used the sole environment correction. Private
+renew.sh 076863fe included tasks and docs read only, sized the
+temporary filesystem at 8 GiB and preserved the process,
+memory, file and time limits. No source change. Repeated only
+the affected suite, same 230 names, 230 passed in 61.261 s,
+9f69bb91. Remaining Time Domain 40, KE profile 32 and
+portable analysis 203 passed once.
+
+results.py 1935c305 reconciled per-invocation records against
+observed outcomes. 1,011 distinct successful methods across
+12 frozen invocations, zero skipped. ids.json 921f4735,
+result.log eab927a5, result.sha256 95209830 (207 entries).
+The 17 recorded runs include development and directed
+controls, 1,064 starts. Including the initial Engine setup
+failure gives 18 runs and 1,294 starts. No duplicate credit.
+
+**Capacity.** wsl-cleanup read-only survey in parallel with
+the reader checks. df showed about 5.05 billion bytes free
+in the distro. du -x -B1 --max-depth=1 on the verification
+store, allocated 7a47b3a8, 14,782,550,016 bytes. Displaying a
+sorted prefix returned 141 after the inventory completed.
+Additional child.du 3bba3397. No removal, deduplication or
+storage policy change. The C115 compiler and service measurement
+free-space conditions remain unmet. Recheck the actual evidence
+and work volumes before starting either. Keep original artifacts
+and receipt identities. Reuse none of C115's compiler results,
+C124's Rust substitutions or C125's Windows observations for
+the new product.
+
+**C127-R4.** Fresh c127_result. Six command seconds, read
+only, complete. Reconciled all 207 entries, 1,011 names,
+18 invocations (293.340 reported unittest seconds), worker
+and role maps, 25/34/73 bindings and 883/729 inventories.
+
+> C127 makes a joined observation depend on confirmation that both worker pipe ends were released. The host retains all completed captures, the primary failure and separate retirement failures, without extending the original deadlines.
+>
+> The rendered session creates a gated POSIX bridge before preparing the guest. Before handoff, launch failure triggers signaling and settlement of all attempted owners. After handoff, the supervisor checks the four captures and currentness, then requires retirement of the deployment and both access owners before returning.
+
+Medium finding, open. I confirmed the custody gap in the
+constructor and launch attempt. In 9b8cef6a, readiness
+signalling at line 211 occurs after the caller stack has
+been emptied and outside the recovery handler. An interruption
+before notification can leave the attempt without a host.
+On timeout the new worker skips its own stack and nobody
+joins it to reclaim the untouched descriptors. The predecessor
+could enter the stack after a timeout when admitted. Python
+3.12 disassembly confirms the handler placement. No runtime
+reproduction or false joined observation in C127. Delayed
+successful signalling and interrupted Thread.start have
+separate tests. Keep the close results above, withhold
+startup and combined acceptance. Both repair rounds, the
+directed control and the setup correction are spent.
+
+Next W11-W05 owner must establish the attempt's custody from
+construction to notification and handoff, including signals
+that took effect before an interruption. Observe actual releases,
+no guest launch and no retained worker through the original
+launch rollback, under the original deadlines. This is a
+separate ownership transition from collection of reported
+close failures. Keep C127 incomplete. No dependent deployment.
+
+**C127 close, 13:43 UTC.** Only the plan and two task
+documents changed after freeze. links.py, 30ccb3e8 result,
+7,312 local links and 101 JSON inputs. No broken or ambiguous
+target. The separate S1.4b chart comparison still has no
+incoming plan or task link. Charge 520/1,080 command seconds
+conservatively including 302 seconds between group start and
+stop timestamps, all three reviews and storage inspection.
+No owned live process, guest, cleanup, staging or publication.
+Unchanged index and 16 registrations. W11-W01, OPEN-4 and
+the remaining holds at entry stand.
+
+### C128 Keep the launching attempt responsible through notification — 16 December 2026
+
+**13:45 UTC.** W11-W05/W11-W10, S0.6 P6, CHECK-18/24/25/26/27.
+Follow the new C127-R4 source finding at the transfer from
+construction to the rendered launch attempt. C127 remains
+incomplete at 520 seconds, both repairs and setup spent. No
+further repair of worker close reporting, activation rollback
+or ordering of work and release errors. This check concerns a
+host that may never reach those paths. No deployment or
+publication until custody and source admission are settled.
+
+Entry afec2c54, unstaged 21 paths 7e2acfa6, files 7aea190a,
+index a74b524f, 16 registrations unchanged. C127 record 38a71994.
+No live group, guest or pending cleanup. Rechecked AGENTS b7ee5070,
+manifests, docs and task routes, §5 and §7, imported queue and
+TOOLING. Same 193 entries 6ebfa529. Reuse the full 68 skill
+readings and triggered references. Keep the P2 original
+authority requirement. No changed OPEN-4, trust or provisioner
+input. Preserve W11-W01, OPEN-8, C34, fuzz, storage, SAC,
+OD-05/10, package, signing and release holds. Only controlled
+Linux launch, no actual access roles, guest or clock effects.
+
+**Plan.** plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, qa-subagent-dispatch, qa-context-checkpoint,
+qa-test-planning, qa-test-orchestrator, qa-environment-preflight,
+qa-regression-selection, qa-data-flow-analysis and qa-failure-triage.
+Trace launch_rendered_prestart_session through the real attempt
+and back through the two-pass signal and settlement owner.
+The healthy path returns four captures after settlement. Interrupt
+notification just before and just after its effect and at the
+late edge. Require the original interruption, no activation,
+no guest call or publication, both previous owners settled,
+no surviving worker or open descriptor, one release each with
+no retry and earlier failure ahead of any reported close loss.
+Observe before fallback teardown. Keep the original work and
+retirement cutoffs. An unconfirmed join must not release pipes
+still available to a worker.
+
+**Implementation trigger.** If reproduced, establish the
+attempt's ownership before notification. Keep private pipes,
+independent observers and actual shutdown order. Use
+implement-rust-contracts for enforcement guidance, implement-windows-service,
+maintain-windows-metadata, evolve-data-contracts, dependency-updates,
+security-build-deployment, security-local-ipc, security-protocol-inputs,
+security-privacy-logging, security-crypto-secrets and
+security-windows-privileges. No runtime wire, credentials, Rust,
+Garde DTO, installed role, activation or mitigation change.
+Re-admit affected source and selectors according to C127's
+input trace. No historical results on changed inputs.
+
+**Verification.** qa-component-tests, qa-unit-tests,
+qa-contract-tests, qa-integration-tests, qa-positive-paths,
+qa-negative-paths, qa-adversarial-inputs, qa-boundary-edge-cases,
+qa-state-concurrency-lifecycle, qa-fault-recovery,
+qa-performance-resources, qa-security-boundaries, qa-static-checks,
+qa-package-artifacts, qa-e2e-tests, qa-black-box-acceptance,
+qa-coverage-gap-analysis, qa-mutation-testing,
+qa-independent-review and qa-final-qualification. Use focused
+counterexamples with healthy controls before freezing. Test
+the effectiveness of the transfer with a deliberately late
+assignment. Require the complete pre-start family and changed
+admission consumers on final inputs. No compiler, native,
+package, generated mutation or coverage qualification credit.
+
+**Budget.** Coordinator owns all shared writes, raw evidence
+and integration in nevrotick-c128.DBKqYp0T. Fresh read-only
+plan and result reviewers in succession, CPU 10, 640 MiB,
+eight tasks and 40 command seconds each. Serial controller
+and checks in the C127 isolated profile with the corrected
+mounts, CPUs 0–2, 2,400 MiB, 72 tasks and 180 s per group.
+Total five CPUs, 4 GiB, 100 tasks. Retain 4 GiB free. One
+startup transition implementation and one focused correction,
+one environment correction, one directed control and one
+combined pass. At most 900 aggregate command seconds by
+14:14 UTC. Stop on exhaustion and retain failures.
+
+**C128-R1.** Fresh c128_plan on 96fe5787, task 41c6b8cf,
+patch 2d35666d. Complete read-only trace of session, rendered
+owner, mapped attempt, role and tests. Five command seconds.
+
+> C128 proposes making the launching attempt responsible for the local bridge before it signals readiness. A failed signal should leave the original interruption visible, settle the two earlier access launches and the local bridge within the original cutoffs, and reach neither guest preparation nor publication. Successful handoff still requires the four captures and confirmed retirement.
+>
+> In 9b8cef6a the constructor starts a waiting thread, detaches the caller’s streams and admits the worker before calling ready.set(). The attempt stores its host only after the constructor returns. The coordinator already signals every attempted role before waiting for any, but this attempt has no host to signal or join if notification raises. C127 covers a delayed successful signal and a failing Thread.start separately. Native deployment and release remain open.
+
+Use the planned controls and record the owner at notification.
+A waiting worker must notice cancellation even if readiness
+never took effect. Require no forwarding in that case. Rendezvous
+with actual bridge entry for the other ordering. Model just the
+expired readiness wait separately to keep the role cutoffs
+available and require a late close error after the interruption.
+Keep the actual delayed readiness and expiry cases from C127.
+Observe real streams, releases and both role retirements
+before test cleanup. Private dispatch.sh 152fb369 and Python
+3.12 -I -X dev -Werror -B discovery in the C127 Linux profile.
+
+**C128-R2.** Red against 9b8cef6a, tests eedb5885,
+`bash dispatch.sh red -p test_prestart_mapped_deployment.py`
+with five -k filters recorded in red.args. Exit 1, 0.825 s,
+log 1b47822d. All three notification cases observed no worker
+releases at launch return instead of the two expected.
+Five neighbors passed. Earlier access attempts settled, no
+activation or guest calls. Only the running case entered the
+bridge. Rescue ran after observation. No residual job.
+
+Apply the implementation skills above. Make construction
+inert, register the host on the attempt and only then start
+the bridge. On rollback ensure a waiter can wake already
+cancelled. A worker that entered the bridge retains the
+stack until actual exit. Leave the C127 close callbacks
+and joined consumer unchanged. Use the private start step
+in the six direct test constructions. No other direct users
+found. The rendered launcher retains its existing signature.
+
+**Focused implementation.** Host 25d9f84c and tests b29fd143,
+`bash dispatch.sh green -p test_prestart_mapped_deployment.py`,
+18/18 in 2.795 s, f51b3228. Next check the planned unconfirmed
+join while the actual worker owns the pipes. Also force the
+earlier Thread.start acknowledgement to fail immediately before
+the readiness wake itself raises. The current early return on
+an unadmitted host might skip the waiting worker. Require no
+outstanding waiter before returning a completed rollback, retain
+the earlier failure first and prevent bridge use. Keep this
+within the single startup correction and original time bound.
+
+**C128-R3.** Startup host 25d9f84c and tests d9a9f1a7,
+dispatch.sh confirm, 0.125 s, exit 1, f5cab5f6. Seven passed.
+Withholding join completion left the actual live worker in
+sole possession of both raw pipes. Releasing its barrier
+retired it and released both. The paired loss of the start
+acknowledgement and wake left a live waiter at launch return.
+The synchronous startup owner had closed both pipes. Use the
+single correction. Distinguish a thread launch attempt from
+admission to forward, wake even an unadmitted waiter during
+rollback, observe that thread before returning, keep startup
+close losses with their original failure and preserve the
+original cutoffs. Ambiguous launch stays unconfirmed.
+
+**C128 implementation and admission.** Keep a distinct
+attempted thread identity through settlement even on loss of
+both startup acknowledgements. Python 3.12 repair invocation
+of the mapped module passed 21/21 in 2.802 s, log 4ddd6b06.
+The sixth control covers missing thread identity. Host
+186b7730, tests 3a696b73 and fixture README 2b23c74e.
+No more implementation changes in this allowance.
+
+Both original readers refused the host against the C127 pin,
+stale.py log 9f64c36d. Rebind.py 2a7e724f with pin and select,
+maps.py and read.py. Only the mapped owner pin changed in the
+eleven-source test role. It still requires a concrete guest
+and installed activation. Manifest f69b5dd1 is the only
+changed shared product or UI input. Product 864 c48edcf0,
+UI 882 3d1861c7, tracked service 1,015 f7d4e41f. Service also
+changed the host, its test, README and portable-analysis.py
+941d0696. Four extra ignored bytecode files remain outside
+the tracked map. Logs 15a2a832 and 95217e8d. Both external
+contract selectors accepted the new identity, the three grouped
+policies retained 25/34/73 checked bindings and 883/729
+inventories. Phase/Step still refused campaign activation.
+No metric, privilege, test profile, exclusion or threshold change.
+
+**Freeze and review.** Apply the entry verification list.
+Roster 53201dfd adds six rendered launch methods to C127's
+202. Run dispatch.sh fault with overlay 418c80c5, storing
+the host only after starting the bridge. Expect the original
+three interrupted notification cases alone to fail on missing
+releases, with the five red-run neighbors still successful.
+Restore, then run the whole pre-start family. Use group.sh
+ed46108e and suite.py 0be4d4bd on each entry of groups
+serially with the corrected mounts. Check C127's exact selected
+identities against successful starts and finishes on this
+new shared manifest and portable reader. Include the actual
+role, product and policy readers, grouped consumers, external
+selectors and KE profile. Prior passes inform selection only.
+No other package or compiler campaign. Require fresh independent
+readback of the integrated evidence.
+
+**C128-R4.** Frozen task 07af1477, files 7d92caa8, full
+21-path patch c03c62be and inputs db1de11a. The directed
+assignment move alone reproduced the same three missing-release
+assertions as red, with five healthy neighbors. dispatch.sh
+fault exit 1 in 0.822 s, log 335313bf. Restored host and
+ran dispatch.sh final -p 'test_prestart*.py', 208/208
+successful in 14.160 s, 7c941ad2. All original cases and
+six new notifications accounted for. For a worker already
+executing the bridge, the worker released both ends. After
+an expired wait or cancellation before entry, the launch
+owner collected the unclaimed ends after joining. The
+unconfirmed join control kept both raw pipe ends pending
+until the actual worker exited. No missing identity received
+retirement credit. The expired wait control models its return
+value separately from the delayed real signal in C127.
+
+Ran group.sh once per name in groups, same mounts and caps
+as C127's corrected analysis environment. The selected
+product admission case and all 89 Windows release role, 49
+strict policy, 14 strict analysis configuration, 16 window,
+15 fit, 120 Phase/Step, 230 Engine analysis, 40 Time Domain,
+32 KE profile and 203 portable analysis methods passed.
+results.py b3f2a211 checked the historical lists, new roster,
+selection, starts, outcomes, completions, frozen inputs, exits
+and failure outcomes. 1,017 distinct final successes, no skips.
+17 invocations and 1,080 starts including development,
+refusals and the substitution. Preserve result.log c982e0d5,
+ids.json daef6f93 and result.sha256 005a7f78 (188 entries).
+The earlier failures and controls stay with the
+inputs above. No generated mutation credit.
+
+**Independent result.** Fresh c128_result read-only review,
+completed in six command seconds. Matched the frozen source,
+all 188 result entries, independent launch accounting and
+all eleven deployment pins. Reversing digest changes alone
+recovered all seven original policy and helper files.
+Two reader assumptions about the Engine policy and a test
+name containing “skipped” were corrected during review.
+
+> C128 makes the mapped launch attempt retain an inert bridge before it opens the local pipes or starts a thread. If readiness fails, rollback wakes the waiter with forwarding cancelled, closes the caller streams and waits for the original worker. A missing thread identity or a still-live worker leaves settlement unconfirmed.
+>
+> The rendered host checks the fixture archive and acquires two separate access owners before deployment. A failed launch signals all attempted owners before waiting under the original cutoff. Successful supervision still requires four captures and confirmed retirement. The Linux fixtures exercise real pipes and threads with scripted access roles and a simulated guest. Installed activation remains open.
+
+**C128-R5, medium, incomplete.** C127-R4 verified at the
+specified notification edges. Keep C127's result and spent
+allowance unchanged. Joint startup acceptance remains open.
+I confirmed the further source finding in the synchronous
+stream constructor. Host 186b7730 lines 199–211 store stdin
+and stdout before registering their exits. In Python 3.12
+contextlib.py lines 526–527 registration follows entry. An
+interruption there can leave the corresponding stream open
+on the retained host. The startup handler closes worker ends.
+Both launch rollback methods return before observing a host
+with no thread. That registration window predates the change.
+No runtime reproduction, false admission or guest effect
+observed here. The startup implementation and correction,
+directed control and combined pass are spent. No new attempt
+in this budget. Hold the mapped changes, admission updates and
+dependent activation. The next W11-W05 design must account
+for acquisition through release even before a thread exists.
+Observe both streams at each registration interruption, before
+rescue, and refuse any unconfirmed retirement.
+
+Keep C115, C124, C125, C126 and C127 evidence scoped to
+their inputs. Signed main afec2c54 still has its failed
+hosted Rust product job. Required storage reserves for the
+external compiler and service coverage are unavailable.
+No new authority, native, installed or qualification claim.
+All P0–P7 exits and the entry holds remain open.
+
+**C128 close, 14:05 UTC.** links.py result d1df6ace,
+7,314 local links and 101 JSON inputs checked. No missing
+or ambiguous targets. Same isolated chart comparison page.
+Only the plan and two task documents changed since freeze.
+17 unit groups, 236 s by timestamps, 228.587 reported test
+seconds. Charge 390/900 command seconds conservatively
+including both reviews, setup, admission and inventory.
+No owned job, guest or outstanding cleanup. Index and 16
+registrations unchanged. Keep this incomplete proposal local.
+
 ### C130 Original entry object and child exit evidence — 16 December 2026
 
 W11-W05 and W11-W10 retain the pre-start and MD-P4 handoff
@@ -40749,3 +41270,101 @@ withheld. Recheck supervisor ownership and writable capacity
 before any new Sandbox run. Before fresh paired exports admit
 the current UI and service inputs separately and compare the
 complete shared product projection.
+
+### C131 Mapped bridge ownership before thread creation — 20 December 2026
+
+Independent W11-W05/W10 and MD-P4 slice, CHECK-18/24/25/26/27.
+Preserve C128-R5's concrete source finding, prior attempts
+and incomplete disposition. The changed approach isolates
+caller stream and worker descriptor acquisition before a
+thread can exist. The owner is the original
+MappedDeploymentAttempt through request_retirement and
+wait_retired. Interrupted registration must preserve the
+first cause, attempt each acquired resource's release through
+that owner and withhold settlement if any required release
+is unconfirmed. If no thread launch was attempted, only
+actual stream and descriptor retirement can settle this local
+attempt. Preserve the existing ambiguous-start and live
+thread cases and their original deadline. The successful
+full supervisor must still join both access owners, the
+mapped deployment reply and confirmed retirement. Exercise
+the actual Python host path with private local pipes and the
+existing simulated guest, observing resources before any
+test rescue. No installed/native dispatch, endpoint, account
+or clock operation. Preserve C127–128's earlier failure logs.
+
+Use the C131 private mapped checkout based on bb873f9c plus
+57ea29e4 (local held patch). Worker owns only
+prestart_mapped_deployment.py and test_prestart_mapped_deployment.py.
+Coordinator owns all other paths, shared admission policy and
+review. The plan-code-change/implement-windows-service and
+lifecycle, fault recovery, independent QA, data-flow,
+preflight and Python reader routes apply. Up to 280 command
+seconds including diagnosis, focused healthy/failure controls,
+one causal correction and full selected host suite through
+04:06 UTC. One CPU, 768 MiB, 24 tasks, host-only local fixture
+effects. Report exact patch and raw records, red/green sets,
+any no-thread or acquisition uncertainty, and terminal
+process/resource disposition. C128-R5 and activation remain
+held until integrated evidence is checked.
+
+**C131 worker result.** The first bounded readiness run failed
+before tests with a process-limit error. The corrected CPU 4,
+768 MiB, 24-task offline cgroup admitted the same local fixture.
+The six RED identities recorded five actual unreleased-resource
+failures and one healthy supervisor. After acquisition ownership
+was repaired, all five intended controls passed. Three subtests
+of the original activation test then failed its closing-thread
+expectation. The corrected test observes entry into the bridge
+before expecting worker-owned closure. Separate unentered and
+expired-wait cases continue to check launcher reclamation.
+The final run completed 28/28 original and new identities,
+including two lost-acquisition-identity controls, without skips.
+Its exact source hashes are `cd4c76dd` and `004050c9`, delta
+`ded7ad1d`. Keep the earlier failures in the same receipt.
+The mapped owner releases each identifiable endpoint once.
+Lost acquisition identity or a failed release acknowledgement
+withholds retirement. The controls inspect actual descriptor
+state and close attempts before rescue. No guest ran.
+
+**Independent result review.** c131_mapped_result matched the
+two changed source files and all other tracked inputs, the index,
+21 result entries, eight preflight entries and 27 final inputs.
+Its disposition is PASS for the local C128-R5 source and host
+control scope. The five-second lightweight reads lacked the
+assigned CPU, address-space and task limits. No builds, native
+operations or additional writes occurred. The review retained
+the following comprehension of the acquisition and effect.
+
+> C131 retains each returned pipe pair and caller stream in the original MappedDeploymentAttempt before further acquisition. Rollback can now release those resources before any worker exists. Acquisition or release without a confirmed identity or acknowledgement leaves retirement unconfirmed.
+>
+> The rendered launcher still acquires both access owners first, signals all attempted owners before waiting, and preserves the original launch failure ahead of cleanup failures. Guest preparation, activation, command publication and captures remain absent in the pre-thread interruption cases.
+
+Charge 80/280 command seconds including the prior worker
+reservation, plus the independent five-second result review.
+Retain `mapped/result.sha256` and final identities under the
+C131 private evidence root. Integrated admission and dependent
+activation still require their own dispositions.
+
+**C131 combined host result.** At product 1293820f the
+read-only product projection carried the updated mapped source
+and its exact verification-manifest pin. The bounded offline
+reader group executed 675 distinct, successful methods in
+286.85 seconds. It included all 28 mapped deployment, 60
+deployment session, 32 access process, 29 supervisor, 13
+receipt, seven activation and 17 deployment owner methods,
+plus 89 Windows release roles, 53 environment, 284 verifier,
+49 strict policy and 14 strict analysis configuration methods.
+Discovery, execution and per-method outcomes matched with no
+skips or failures. This includes the actual combined manifest
+and unchanged prior admission controls. The original C127
+and C128 records remain scoped to their inputs.
+
+C128-R5's local acquisition, transfer and synchronous rollback
+guarantee is now development-checked on the combined candidate.
+Keep unavailable acquisition identity/acknowledgement and live
+worker retirement inconclusive. W11-W05's native provisioning
+and original cross-process activation, Windows capacity and
+effective mapping, W11-W10 and installed/package qualification
+retain their own holds and observable re-entry conditions.
+The next deployment effect still requires those prerequisites.

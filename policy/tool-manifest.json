@@ -212,7 +212,7 @@
     },
     "python3": {
       "path": "/usr/bin/python3.12",
-      "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410",
+      "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
       "version": "Python 3.12.3"
     }
   },

@@ -551,6 +551,8 @@ pub(super) struct SeriesMeasurement {
     quality: crate::DeclaredQualityAssumptions,
     /// Peer distance for weighting, in seconds.
     distance: f64,
+    /// Original root delay and dispersion in seconds, before combining them.
+    root_terms: [f64; 2],
     /// Root distance including the peer's advertised contributions, in seconds.
     root_distance: f64,
 }
@@ -595,6 +597,7 @@ impl SeriesMeasurement {
             phase: value.nominal_phase().numerator(),
             quality: *value.declared_assumptions(),
             distance: value.peer_distance_seconds(),
+            root_terms: [value.root_delay_seconds(), value.root_dispersion_seconds()],
             root_distance: value.root_distance_seconds(),
         })
     }
@@ -663,6 +666,11 @@ impl SeriesMeasurement {
     /// Read the original peer distance in seconds.
     pub(super) const fn distance(&self) -> f64 {
         self.distance
+    }
+
+    /// Read the original root delay and dispersion in seconds without reconstructing them.
+    pub(super) const fn root_terms(&self) -> [f64; 2] {
+        self.root_terms
     }
 
     /// Read the original root distance in seconds.

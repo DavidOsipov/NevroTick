@@ -424,6 +424,29 @@ impl<T> PreparedSeries<T> {
         observe: impl FnOnce() -> (Instant, f64),
         slot: &mut Option<PublishedSeries<T>>,
     ) -> Result<(), PublicationRefusal> {
+        self.with_current_publication(context, power, observe, |batch| {
+            if slot.is_some() {
+                return Err(PublicationRefusal::Occupied);
+            }
+            *slot = Some(batch);
+            Ok(())
+        })?
+    }
+
+    /// Apply one bounded, synchronous controlled-history effect under the original gates.
+    /// Its numerical preparation and destination ownership must already be established.
+    /// The batch carries checked inputs at the closing instant; after the gates release
+    /// it is historical. The effect must not wait, acquire the gates again, or perform I/O.
+    /// # Errors
+    /// Refuse loss of the original authority, chronology, inputs or availability
+    /// before reaching the effect. A downstream refusal remains the effect's own result.
+    fn with_current_publication<R>(
+        self,
+        context: &ManagedReceivingContext,
+        power: &ActivePower<'_>,
+        observe: impl FnOnce() -> (Instant, f64),
+        effect: impl FnOnce(PublishedSeries<T>) -> R,
+    ) -> Result<R, PublicationRefusal> {
         power.while_observed(&context.scope, |power: Option<ManagedPowerObservation>| {
             match power {
                 Some(ManagedPowerObservation::NoEventObserved) => {}
@@ -472,15 +495,11 @@ impl<T> PreparedSeries<T> {
                 return Err(PublicationRefusal::Precision);
             }
             let remaining: [Duration; 3] = self.remaining(mapping, closing, context.deadline)?;
-            if slot.is_some() {
-                return Err(PublicationRefusal::Occupied);
-            }
-            *slot = Some(PublishedSeries {
+            Ok(effect(PublishedSeries {
                 rows: self.rows,
                 at: closing,
                 remaining,
-            });
-            Ok(())
+            }))
         })
     }
 

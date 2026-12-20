@@ -8823,6 +8823,8 @@ mod history_worker {
 
     /// The receipt owner supplies the numerical payload, even in the export build.
     type Row = (SeriesMeasurement, Trace);
+    /// Original measurements retained across the occupied-destination refusal.
+    type SavedMeasurement = (Weak<ManagedProtectedHistory>, i128, u64, [u64; 2], u64);
 
     /// The receiving callback only prepares. The collector alone takes the rows.
     struct Handoff {
@@ -10821,15 +10823,15 @@ mod history_worker {
         let before: &PublishedSeries<Trace> = published.as_ref().ok_or(Failure::Control)?;
         let at: Instant = before.at;
         let remaining: [Duration; 3] = before.remaining;
-        let saved: [(Weak<ManagedProtectedHistory>, i128, u64, u64); 3] =
-            before.rows.each_ref().map(|(row, ..): &Row| {
-                (
-                    row.exchange().clone(),
-                    row.phase(),
-                    row.distance().to_bits(),
-                    row.root_distance().to_bits(),
-                )
-            });
+        let saved: [SavedMeasurement; 3] = before.rows.each_ref().map(|(row, ..): &Row| {
+            (
+                row.exchange().clone(),
+                row.phase(),
+                row.distance().to_bits(),
+                row.root_terms().map(f64::to_bits),
+                row.root_distance().to_bits(),
+            )
+        });
 
         let (_, _, second): (Instant, Instant, Arc<Witness>) = run_into(
             Case::Healthy,
@@ -10845,7 +10847,7 @@ mod history_worker {
             retained.remaining == remaining,
             "occupied contributor limits changed"
         );
-        for (((identity, phase, peer, root), (row, ..)), other) in saved
+        for (((identity, phase, peer, terms, root), (row, ..)), other) in saved
             .into_iter()
             .zip(&retained.rows)
             .zip(&challenger.receipts)
@@ -10860,6 +10862,10 @@ mod history_worker {
             assert!(
                 row.distance().to_bits() == peer,
                 "occupied distance changed"
+            );
+            assert!(
+                row.root_terms().map(f64::to_bits) == terms,
+                "occupied root terms changed"
             );
             assert!(
                 row.root_distance().to_bits() == root,
@@ -10967,10 +10973,15 @@ mod history_worker {
                 "published phase changed"
             );
             let local_ns: i128 = t4.checked_sub(t1).ok_or(Failure::Control)?;
-            let (peer, root): (f64, f64) = expected_distances(local_ns, case.claims(index))?;
+            let (peer, terms, root): (f64, [f64; 2], f64) =
+                expected_distances(local_ns, case.claims(index))?;
             assert!(
                 row.distance().to_bits() == peer.to_bits(),
                 "published distance changed"
+            );
+            assert!(
+                row.root_terms().map(f64::to_bits) == terms.map(f64::to_bits),
+                "published root terms changed"
             );
             assert!(
                 row.root_distance().to_bits() == root.to_bits(),
@@ -11016,7 +11027,7 @@ mod history_worker {
     fn expected_distances(
         local_ns: i128,
         (_, exponent, delay_bits, dispersion_bits): Claims,
-    ) -> Result<(f64, f64), Failure> {
+    ) -> Result<(f64, [f64; 2], f64), Failure> {
         use time_domain::{RationalSign, RoundedRationalSeconds};
 
         let seconds = |value: i128, scale: u64| -> Result<f64, Failure> {
@@ -11035,7 +11046,11 @@ mod history_worker {
         // The unsigned Q16 contributions enter their respective totals before halving delay.
         let root_delay: f64 = delay + f64::from(delay_bits) / 65_536.0;
         let root_dispersion: f64 = dispersion + f64::from(dispersion_bits) / 65_536.0;
-        Ok((delay / 2.0 + dispersion, root_delay / 2.0 + root_dispersion))
+        Ok((
+            delay / 2.0 + dispersion,
+            [root_delay, root_dispersion],
+            root_delay / 2.0 + root_dispersion,
+        ))
     }
 
     /// Run one distinct worker per intervening change.

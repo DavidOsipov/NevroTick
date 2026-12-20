@@ -4063,6 +4063,51 @@ for that profile. Keep the earlier observations and their original
    original receiver's conditional results. It supplies no live
    mapping, continuous withdrawal or production history authority.
 
+For [C132](tasks/engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026),
+a direct controlled history commit uses a separate disposable EP1
+source tree. Admit the original product, tools, vendor, target and
+actual dependency metadata/tree first. Bind the full original
+inventory. Use the functions in
+[guarded_core.py](tools/chrony-comparison/guarded_core.py) exactly once
+on their respective copies.
+
+| Function | Input |
+| --- | --- |
+| fixture | Engine nts_ke_experiment/receiving/fixture.rs |
+| receiving | Engine nts_ke_experiment/receiving.rs |
+| worker | Engine nts_ke_experiment/recovery/worker_tests.rs |
+| core | time-core src/conditioned_fit/history.rs |
+| manifest | nevrotick-engine/Cargo.toml |
+| lockfile | Cargo.lock |
+
+Copy [guarded_core.rs](tools/chrony-comparison/guarded_core.rs) as
+the added child `nts_ke_experiment/receiving/guarded_core.rs`.
+Keep the canonical tree unchanged. Format the changed disposable
+Rust sources and inventory the entire effective directory,
+including the new child. Run actual offline Cargo metadata on
+the original and extended graph in the same mount chart. Use
+the helper's `metadata` comparison and require the additional
+development-only Core dependency tree section. The existing normal
+Engine tree and separate Core tree must still match their admitted
+roles. Preserve both source maps, exact invocations and original
+graph evidence. No production Cargo policy is widened.
+
+Use the configured isolated EP1 ordinary and optimized Engine
+test commands with a fresh target and the exact four C132 test
+identities in the task record. Require the full discovery roster
+and the selected completed results in both profiles, with the
+applicable Clippy check. The independent Core observer reads
+actual stored contributors and the committed report, including
+the real fit and the expected raw enclosure refusal at the
+admitted time. The disposable power Resume is delivered after
+the real third append has been prepared. For the directed
+outside-guard variant, have the original gate return the batch
+before invoking the effect. Require the original receipt-history
+control to fail at the post-commit gate observation and the
+independent pair case to succeed. Keep the negative variant
+outside the canonical graph. These controlled results supply
+neither a production mapping nor native cross-process authority.
+
 For the [C84 quorum comparison](tasks/s1.3-source-selection-readiness.md#c84-automatic-correction-after-loss-of-quorum--15-december-2026)
 with the [C100 controls](tasks/s1.3-source-selection-readiness.md#c100-fresh-surviving-peer-and-unequal-phase-weights--16-december-2026),
 copy [quorum_cycle.rs](tools/chrony-comparison/quorum_cycle.rs)

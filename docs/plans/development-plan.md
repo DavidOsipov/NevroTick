@@ -1877,16 +1877,19 @@ managed protected control responses. It grants no timing authority.
 [C130](../../tasks/engine-transport-pilot.md#c130-audit-follow-up-and-signed-development-checkpoint--16-december-2026)
 checks the original assertion in each staged build, the first
 measurement alone and distinct peer and root distances through
-Core replay. The two C113-R1 failures are now explained. Keep
-the original prediction incomplete and retain the separate
-live authority requirement.
+Core replay. Both C113-R1 failures are attributed to the original
+shared three-row write. Keep that prediction incomplete.
+The signed C130 checkpoint `03b057dd` passed CHECK-19 on hosted
+attempt 2, including the semantic controls and both portable product
+profiles. Keep the separate live authority and qualification requirements.
 [C124](../../tasks/engine-transport-pilot.md#c124-engine-send-return-assertion-after-the-c108-test-additions--16-december-2026)
 reproduced the hosted product failure on afec2c54 after these
 additions moved the send-return assertion. The corrected verifier
 passed all 13 Python checks and detected all five directed Engine
 substitutions locally. The hosted result on afec2c54 remains
-failed. Check the pinned locations before committing changes in
-their source files.
+failed. C130 now resolves each original assertion from its unique
+staged source and still rejects stale and neighboring locations.
+Preserve the exact assertion identity when changing those source owners.
 
 [C109](../../tasks/engine-transport-pilot.md#c109-guarded-measurement-consumption--16-december-2026)
 also carries the exchange serial, both leading observations, the
@@ -1909,18 +1912,25 @@ Changing both signed frequency bounds can leave dispersion
 unchanged. Require the actual inputs even when all rows agree.
 These declarations have no production calibration.
 [C115](../../tasks/engine-transport-pilot.md#c115-external-callers-after-the-final-measurement-checks--16-december-2026)
-checked all 102 external compiler cases on product `6f4c7068`.
+checked all 102 external compiler cases on product `6f4c7068`
+before the C127 and C128 deployment manifest changes.
 Five legal callers ran and 97 cases failed compilation for
 the expected reasons. Keep C113-R1 incomplete. Compiler evidence
 does not cover the runtime handoff or the current service graph.
 
-The separate Core replay still occurs after Engine releases its
-guards. Next retain the original authority through the actual
-Core commit, including withdrawal after Engine publication.
-Keep the live path on the existing prerequisite order. A file,
-a receipt age or the fitted line cannot establish that continuity.
-Require current trust, source scale and a qualified clock mapping
-before positive production admission.
+The separate C130 Core replay runs after the Engine releases its
+guards. [C132](../../tasks/engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026)
+adds a disposable direct composition using one local development
+dependency on Core. The third history write takes place inside the
+original guarded Engine decision, after checking the original
+allocation identities and cutoffs. The controlled late withdrawal
+leaves both prior private rows intact. Removing the original guard
+from the Core effect fails the independent post-commit observer.
+Continue through the production owner and original cross-process
+withdrawal, on the existing prerequisite order. Require current
+trust, source scale and a qualified clock mapping before positive
+production admission. A controlled Core history, original receipt or
+fitted line supplies no independent live authority.
 [C81](../../tasks/engine-transport-pilot.md#c81-original-time-evidence-at-the-receiver--15-december-2026)
 applies C73's common processing observation to the six-row timing
 export and both jobs of the Windows facade. An ordered native capture
@@ -2028,6 +2038,15 @@ the Engine fixture and verification changes. Renew compiler,
 coverage and mutation admission for those inputs. The C111 service
 and C112 paired results stay with their original inputs. Recheck
 both source inventories and graphs before new exports.
+The local deployment manifest changed the shared product to `b24790cc`
+at C127 and `c48edcf0` at C128. C129 changed four Engine test
+inputs, yielding `b535d212`. The local C130 projection including
+the withheld C127 and C128 work has identity `cc05002c`.
+C131 retains that prior failure history and advances the local
+mapped retirement case. The combined C132 candidate is
+`1293820f`, including the renewed local Python tool pin.
+Re-admit its exact external compiler, coverage, mutation and
+service graph prerequisites before transferring qualification.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matched the guarded UI and both disabled service exports on the 864
 shared product inputs of `91378fce`.
@@ -2067,6 +2086,20 @@ emptied the job before the deadline. Recovery found the blocked
 writer in the job, terminated it and observed an empty job
 before the retirement cutoff. The host PRI controller still
 needs its own Windows supervisor, capacity and mapping evidence.
+[C127](../../tasks/windows11-integration.md#c127-confirm-mapped-worker-pipe-retirement-at-the-supervisor--16-december-2026)
+withholds the pre-start result after either worker pipe reports
+a failed close. Its review found a gap during readiness signalling.
+[C128](../../tasks/windows11-integration.md#c128-keep-the-launching-attempt-responsible-through-notification--16-december-2026)
+keeps the host with the launching attempt before the worker starts.
+The Linux launcher checks both sides of an interrupted notification.
+An unidentified or still-running worker leaves retirement unconfirmed.
+[C131](../../tasks/windows11-integration.md#c131-mapped-bridge-ownership-before-thread-creation--20-december-2026)
+checks C128-R5 through actual local stream and pipe acquisition
+before thread creation. Retain each returned identity immediately
+and attempt its release through the original launch owner.
+Loss of an acquisition identity or release acknowledgement
+withholds confirmed retirement. Keep guest activation, native
+mapping, deployment and installed service behavior open.
 The [event resource builder](../../tasks/windows11-integration.md#event-resource-publication-and-report-delivery--13-december-2026)
 has a separate two-file publication. Preserve the output after a
 failure to confirm either the filesystem operation or report delivery.

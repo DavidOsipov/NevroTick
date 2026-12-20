@@ -507,7 +507,7 @@ required_evidence = "guest-receiver-helper-source-to-dll-rendered-staged-bytes-l
 source_sha256 = [
     { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.py", sha256 = "036df0f4af4bee333f3dc35c62f4ada675b74f44adfaf9c386a1f7e03ab59280" },
     { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in", sha256 = "2268c4513cf6101d3765133e025dbd8fb26fa0aa333bd81b4de13fa2606f0956" },
-    { path = "tools/windows-service-fixture/msix/prestart_mapped_deployment.py", sha256 = "355495a4ea5456dab24ee7d865a12ab542d7f57c1676b48525131a6b8e8affce" },
+    { path = "tools/windows-service-fixture/msix/prestart_mapped_deployment.py", sha256 = "cd4c76ddad2328cb1511d77361ca8f7ad08e9d9d87db015523b1c9220369ab4c" },
     { path = "tools/windows-service-fixture/msix/prestart_deployment_activation.py", sha256 = "6381836c19917e1bdbac2a3cecb01dc3cfb1556f844eccf52cc6af4a97b0d324" },
     { path = "tools/windows-service-fixture/msix/prestart_deployment_session.psm1", sha256 = "695fc5df5fb60fd13be067246a17974511dc7181dba67854e8bce41ddd8d6676" },
     { path = "tools/windows-service-fixture/msix/prestart_child.psm1", sha256 = "69de289a6f9e80c9674771e57ad63a00b7ac6e3d76da111fb6b44751b4afe7d9" },

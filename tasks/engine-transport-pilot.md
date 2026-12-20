@@ -65888,3 +65888,333 @@ coverage or mutation gate, installed behavior, signing trust,
 phase acceptance or release approval follows. Keep the
 90% executable-line and 95% per-critical-file mutation
 requirements and their original qualification owners.
+
+### C131 Resume the original authority work — 20 December 2026
+
+Resumed the V1 goal after C130. S2.1/S2.2, W11-W01/W05,
+S1.2/S1.4 and OPEN-4 retain CHECK-6/7/8/9/11/14/21/24/25/27.
+OD-05/07/10/14/22/23 and the current section 7 holds apply.
+C130's product workflow 49834667352 passed on attempt 2,
+job 153552772555, on commit 03b057dd. All 22 recorded steps
+succeeded, including the semantic controls and both product
+profiles. The first run failed in Ubuntu package retrieval.
+The PR41 job was skipped. The correctness, security and
+push workflows also confirmed success on that commit.
+
+Fetched and fast-forwarded to bb873f9c, the new optimization
+guidance. It has three documentation paths and no code or
+policy changes. Preserve the conditional reciprocal/SIMD
+evaluation under its existing build owner. The section 7
+order does not change. All six recorded workflows for that
+commit are successful. Private record
+resume-20261220.RAYMQSqV retains the original index, patch
+29246082 and current local patch 57ea29e4. All 2,741
+unoverlapped tracked paths matched byte for byte, including
+the pending C127–128 work. Independently merged the plan
+with the new paragraphs and checked the result. The temporary
+plan stash remains recoverable. No user content discarded.
+
+**Stage scope.** The next P2 requirement is the actual Core
+history write and freshness observation while retaining
+authority from the original acquisition. The production
+Engine-to-Core graph edge, positive mapping, Windows-token
+and physical qualifications are held. Inspect a direct
+same-owner Core consumption route with the existing
+controlled receipt, mapping and history contracts, documenting
+where native loss still cannot be ordered. Set the exact
+implementation and gate budget after source/graph feasibility.
+Use no live source or clock effect. In parallel, W11 can
+advance the independent local mapped-bridge retirement
+guarantee in C128-R5 using a new acquisition-ownership
+control. Its prior budgets and failures remain historical.
+
+Rechecked all 193 guidance hashes from C129, manifest
+6ebfa529, unchanged. Apply plan-code-change, plan-architecture,
+qa-context-checkpoint, development delegation and
+qa-subagent-dispatch now, then the P1/P2 and changed-owner
+Rust, Garde, boundary, system and applicable QA routes.
+The coordinator owns shared contracts, source inventories and
+policy binding, aggregate resources, final review and integration.
+Read-only source/graph investigation plus one isolated Python
+worker; no overlapping output or native operation. Initial
+investigation 120 command seconds total through 04:05 UTC.
+Reserve 5 GiB on /mnt/wsl, 4 GiB on the distro and at least
+1.5 GiB MemAvailable. Keep the existing hardware/native,
+signing and formal deferrals. The earlier service coverage
+capacity remains unresolved at this observation.
+
+**C132 direct Core stage plan.** Private core/plan in the
+C131 evidence directory supersedes the initial source-probe
+budget for this new bounded integration stage. Baseline
+bb873f9c, clean source roster e35d2532. The current permanent
+graph rejects the extra local Engine development edge. A
+separately admitted disposable developer composition may
+exercise the existing real Core owner without changing that
+production dependency. Final guard remains on the original
+object. Prepare first, recheck original closure and then
+observe real third Core commit and historical output while
+the original guards are held. Core freshness is observed
+through the real projection consumer. Keep the prior two
+rows private until the complete handoff succeeds. Require
+independent healthy and refused outcomes listed in the plan.
+Fresh review before implementation. The 1,500 command-second
+budget has its own named change and gates, retaining the
+earlier C130 and C128 failures and budgets.
+
+**Independent source and plan reviews, 04:04 UTC.** Fresh
+c131_core_route_retry verified the original gate, prepared
+Core operation and controlled temporary dependency route.
+The first attempt's handle disappeared without output.
+Reserve 20 seconds for it, charge the completed read ten.
+The two comprehension paragraphs from the fresh C132 plan
+review follow.
+
+> C132 proposes preparing three original Engine observations in a private Core history, then committing the third observation while the original power, Stop, source-policy and mapping guards remain held. The fixture will independently observe the actual Core mutation and distinguish committed history from mathematical projection availability.
+
+> The current Engine already consumes an identity-bound PreparedSeries under these four guards. Core separately supports exclusive, consuming preparation and commit with checked contributor lifetimes and precision. The missing connection is the guarded cross-crate effect.
+
+c132_plan reviewed bb873f9c and the revised plan 72138145.
+Ready for bounded implementation. Two findings resolved.
+The existing scheduled resume precedes Core preparation.
+In the disposable direct case deliver the original power
+event after preparing the third row. Preserve canonical
+Resume. Check actual committed timing with a read-only
+disposable Core observer, since the raw range may refuse
+even for an admitted fit. Core retains all half-delays and
+only newest full projection terms. Test the mathematical
+fit separately from usable projection. No tests or execution
+qualification in the review. Charge five command seconds.
+Vendor restore ran once, admitted the exact 29,772 files
+and four retained archive identities, 7cdfac7c, under the
+bounded offline runner. The first 864 source inputs remain
+4bb3be10. Source work may proceed in the private core copy.
+
+**December 16 audit closeout recheck.** At the user's request
+reconciled the previous afec2c54 findings against the signed C130
+source and current work. The C130 result retains the original
+audit identities. CHECK-19 now has completed hosted evidence
+on 03b057dd attempt 2. The old failed workflow remains failed.
+
+| Finding | Current disposition |
+| --- | --- |
+| QA-CI-2 and assertion stability | C130 resolves the exact source assertions; obsolete, neighboring and ambiguous sites refuse. 14 local semantic controls; hosted product passed. |
+| QA-1, QA-2 | C130 binds the original entry output and accounts for compilation, linking and readback for each selected role, including relabeled dispatch records and restored profiles. Preserve the independent paired-role requirement. |
+| WIN-1 | C130 both pre-start launchers check default SIGCHLD before acquiring a child, preserve the disposition and require exclusive observation through retirement. Native change and external competing-waiter behavior remain outside the local observation. |
+| ENG-Q1, explicit capture type | C130 isolated first-measurement-only substitution and named the capture slice type. |
+| ENG-Q2 | C130 passed the distinct advertised peer/root replay and rejected swapped individual fields and complete triples. |
+| C113-R1 | Both recorded failures attributed; the original experiment still has two failures against its predeclared one-failure selection. No rerun or generated mutation credit. |
+
+The independent recheck traced the selected-role receipt and
+native child contracts, and confirmed the exact C130 hosted
+commit and 22 successful steps. A single-role UI reader's
+dispatch accounting does not certify a hidden unrelated
+Observe operation; the paired handoff checks both roles.
+Keep this scope when interpreting its receipt. No new
+native qualification or phase acceptance follows.
+
+### C132 Keep original gates through Core history commit — 20 December 2026
+
+**Source and execution.** The private controlled receiver now
+has one consuming `with_current_publication` operation. Its
+effect receives a checked batch while its original power, Stop,
+policy and mapping gates remain held. The canonical fixture
+uses this operation for its existing publication. Preserve
+the original receipt allocations, acquisition inputs, age
+limits and deadline. Retain root delay and dispersion
+separately from the distance used for fitting. The occupied
+destination control supplies two distinct successful worker
+histories and observes that the second cannot replace the first.
+
+In a disposable copy, apply the guarded_core.py transformations
+and add guarded_core.rs as a private child of that original owner.
+The only dependency addition is the existing local time-core
+development edge with its corresponding locked package identity.
+Compare the actual metadata after removing that exact edge
+and the corresponding dependency-tree section. The ordinary
+and optimized compositions share effective inventory 96c3fb3a,
+with the actual new child included. All production manifests,
+feature rows and the canonical graph are unchanged. No public
+API, runtime dependency, live authority or date calibration
+is supplied by this experiment.
+
+The draft prepares two private rows and the third original
+append before the late action. The original Resume delivery
+moves to that boundary in this disposable copy. Its canonical
+earlier delivery remains unchanged. A synchronous effect
+commits at the closing reading and the already-declared
+precision, checks the original allocation witnesses and
+absolute valid-through cutoffs, then records the committed
+state under those same gates. The passive Core observer
+checks both retained populations, exact phase/midpoint,
+peer weighting, all contributor cutoffs and half delays,
+newest root projection terms, minimum, precision and the
+actual history report. A refused third append preserves
+both private warmup rows. The fitted projection succeeds at
+the admitted instant, while the artificially displaced
+raw Q33 enclosure refuses. An earlier closing time and a
+one-nanosecond-expired contributor also refuse projection.
+The controlled receive cutoff trial uses the nonzero
+advertised terms. No usable network sample is published.
+
+**Environment and first outcomes.** Preserve the initial
+direct dispatch's Python pin refusal and the bootstrap
+refusal. Ubuntu installed Python 3.12.3-1ubuntu0.19.
+The four installed packages passed dpkg verification.
+The exact downloaded python3.12-minimal archive matched
+the signed package metadata (SHA-256 88a2a37c). Its extracted
+binary matched the installed executable byte for byte,
+665275d9. Only the Python binary digest in the local tool
+manifest changes. The first revised smoke invocation used
+the wrong systemd working directory and exited before
+running the checker. The corrected absolute invocation
+passed the isolated two-unit, one-doctest and Windows
+compile bootstrap, renewal receipt 4bb12de8. Neither
+result establishes product or native qualification.
+
+The first admitted direct build stopped before compilation
+because its disposable inventory checker compared the
+expanded map against the original map's keys. The repaired
+driver checks the entire actual effective directory against
+the expanded map, including the added child. The next
+direct run admitted both metadata and trees but Clippy
+refused the now-unused fixture wrapper, a misplaced import
+in the instrumented worker and the canonical occupied-state
+tuple type. Remove only the unused wrapper in the temporary
+composition, place the import at module scope and explicitly
+name the saved measurement tuple in canonical source.
+Keep both failed runs and the two bounded causal repairs.
+
+**Direct results.** Product 1293820f, 864 inputs. Original
+and extended metadata, Engine trees and extended Core tree
+matched the reviewed one-edge change in each of three final
+disposable builds. The full discovery had 800 cases in both
+profiles. direct-r3 passed four selected ordinary cases with
+796 filtered, and Clippy. direct-opt-r3 passed the same four
+selected optimized cases, with the retained archive unchanged.
+Their identities are history_worker_retains_originals,
+history_worker_never_projects_a_pair,
+history_worker_rechecks_receive_and_acceptance and
+history_worker_rechecks_prepared_authority. Original and
+effective source maps match across both.
+
+The directed direct-outside-r3 variant changes the original
+gate owner to return its checked batch before invoking the
+effect. It preserves the rest of the declared composition.
+The exact selected two-case execution returned 100, with
+history_worker_retains_originals failing at the post-commit
+original-power-gate observation and
+history_worker_never_projects_a_pair passing. The independent
+observer detects the changed location of the actual Core
+write. Both product profiles and the directed result exhausted
+their original commands once, with no generated mutation
+credit. Retain the raw source/graph/selection and JUnit records
+under the original C131 receipt root.
+
+The production receiver still reports MappingUnavailable
+without its qualified supplier. Continue the original
+clock-revision and withdrawal evidence through a production
+owner, including a real cross-process loss before commit.
+These three controlled observations represent one operator.
+No new source eligibility, external compiler, coverage,
+mutation, native, installation, phase or release acceptance
+follows.
+
+**Independent direct result.** The fresh c132_direct_result
+review found no material blocker for the scoped development
+experiment. It matched all 864 product inputs (roster SHA
+df25cb31), both helper hashes, both 865-entry effective
+source maps, all three metadata pairs of 462 packages, the
+selected dependency trees and 26, 26 and 25 receipt entries.
+The directed effective map 702faa85 differs from both healthy
+maps only in the original fixture gate owner. Actual execution
+took 56.574, 176.562 and 45.058 seconds respectively. The
+independent JUnit reconciliation confirmed all four healthy
+identities in each profile and the two-case directed result.
+It also checked the retained first failures, the original
+gates through commit, exact contributor records, occupied-slot
+and two-row refusal state, and the separate fitted and raw
+projection outcomes. An initial per-user process ceiling
+prevented the review commands from forking. Subsequent
+bounded CPU 5/1 GiB sequential reads recovered the review.
+Charge 12 command seconds. No additional execution by the reviewer.
+
+> The change routes a prepared real third Core append through the already-existing consuming Engine closing decision. It privately warms two original rows, binds same-chart original receipt allocations, root terms and inclusive cutoffs, then publishes both the admitted Core history and historical Engine slot only while the original power/Stop/policy/mapping owners remain held.
+>
+> The existing controlled worker has prepared one-shot exact conditional receipts and guarded historical slot publication, while Core is a separate numerical/timed owner with a consuming prepare/commit API. The real source still lacks production mapping/trust/scale continuity; the disposable composition exercises that seam and preserves raw enclosure refusal, with no current/tracking/clock authority inferred.
+
+The fresh c132_audit_recheck independently confirmed the
+C130 finding dispositions and hosted receipt SHA prefixes
+244517fb and 7ccdf9e. Its original process-limit setup also
+failed before inspection. Bounded sequential reads recovered
+the review. C113-R1 was attributed from the retained C130
+record rather than rereading the original raw artifact.
+Charge the reviewed read-only budget conservatively.
+
+**Canonical Engine checkpoint.** On the same 864-file product
+and the unchanged explicit KE graph, the isolated canonical
+final command passed format, compiler, Clippy, Rustdoc,
+boundary and GNU dependency checks. Full ordinary discovery
+and JUnit matched all 800 executed identities, no filtering.
+All 103 doctests passed. The Windows x64 MSVC dependency
+graph, compiler and Clippy passed. No Windows operations ran.
+The separate canonical ep1 invocation passed the optimized
+archive build, discovered and executed all 800 identities
+with exact equality to ordinary and no filtering. Preserve
+both native exits, input and report bookends with the
+direct receipts. This completes the scoped portable Rust
+development checks; the existing independent compiler and
+metric campaigns remain pending on the changed candidate.
+
+**Combined reader result.** The C131/C132 private product
+ran the exact 12 verification and pre-start suites once.
+All 675 discovered methods completed successfully without
+skips, in 286.85 seconds. The reader retained ordered method
+identities, exits and full result records. This includes the
+Windows host acquisition ownership, paired source and role
+admission, local tool configuration and manifest consumers.
+See the [C131 host result](windows11-integration.md#c131-mapped-bridge-ownership-before-thread-creation--20-december-2026).
+
+The direct policy readback compared the current hashes for
+73 Phase/Step, 34 conditioned-fit and 25 conditioned-window
+protected inputs. All matched. The five policies preserve
+their previous thresholds, exclusions, equivalences and
+campaign permissions. Engine and Time Domain change only
+the external-contract candidate field. An initial inspection
+helper assumed the wrong field name and refused; the exact
+external_contracts field readback then matched. Current
+bindings admit preparation of their scoped checks only.
+
+The separate bound analysis reader group completed all eight
+modules, 670 distinct methods, in 136.791 seconds. It includes
+the 32 KE selection, 230 Engine analysis, 40 Time Domain,
+15 fit, 16 window, 120 Phase/Step, 203 portable-analysis
+and 14 semantic-control methods. Across both groups the
+1,345 identities are distinct and all passed. Neither
+generated mutation nor coverage qualification ran.
+
+**Development exit and publication stage.** Both direct and
+canonical Engine profiles, compiler and lint checks, the
+directed effect control, combined readers and independent
+reviews complete the bounded development exit on 1293820f
+before the 04:40 UTC cutoff. Record all initial failures
+and both source/test corrections. Retain the build and
+reader evidence archives with their SHA-256 manifests in
+the original C131 receipt root. Charge 1,400 of the
+1,500 command seconds conservatively including all
+dispatches, setup, inspection, review and short commands.
+Close the remaining allowance unused. No further campaign
+or retry in this stage.
+
+The user requested publication of the verified checkpoint.
+Apply qa-pre-commit, qa-context-checkpoint, the staged
+candidate and configured-tooling references. Freeze the
+complete 22-path selection with updated plan, task map and
+owning receipts. Inspect all attributes, modes, index blobs,
+exact source and graph inputs and retained history. Use the
+separate bounded publication checks for workspace policy,
+local links, redacted secret scan and stage readback. Keep
+the signed Git candidate and hosted workflow evidence
+distinct from product qualification and release approval.
+The next P2 action remains the qualified original revision
+and withdrawal supplier through production Core admission,
+using the unchanged section 7 prerequisites and holds.

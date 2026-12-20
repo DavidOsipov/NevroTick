@@ -2,7 +2,6 @@
 """Host pipe endpoint for an admitted full-mode Sandbox deployment relay."""
 
 from collections.abc import Callable
-from contextlib import ExitStack
 from hashlib import sha256
 import json
 import os
@@ -11,7 +10,7 @@ import select
 import stat
 from threading import Event, Thread
 from time import monotonic
-from typing import BinaryIO, Protocol
+from typing import BinaryIO, Literal, Protocol
 
 from check_package import read_regular, unique_object
 from prestart_deployment_activation import publish_deployment_activation
@@ -82,10 +81,12 @@ class MappedDeploymentAttempt:
         require(self._retirement is None, "mapped deployment attempt already used")
         _require_deadlines(deadline, retirement_deadline)
         self._retirement = retirement_deadline
-        host = MappedDeploymentProcess(
+        host: MappedDeploymentProcess = MappedDeploymentProcess(
             entry.run, self._in, self._out, deadline, retirement_deadline, self._guest.confirm_native,
         )
+        # Rollback must be able to reach the original worker even if notification raises.
         self._host = host
+        host._start_bridge()
         _remaining(deadline)
         self._guest_attempted = True
         require(self._guest.prepare(entry.run, deadline, retirement_deadline) is None,
@@ -135,6 +136,82 @@ class MappedDeploymentAttempt:
             raise problem
 
 
+class _PipeEnds:
+    """Retain one original pipe pair before opening its caller stream.
+
+    The launch owner retains the raw endpoints and the returned stream. A lost
+    acquisition or ownership-transfer acknowledgement stays unconfirmed. A
+    close attempt can release its endpoint even when it raises; never retry it.
+    """
+
+    def __init__(self, name: Literal["request", "reply"], worker_end: Literal[0, 1], mode: str) -> None:
+        self._name: Literal["request", "reply"] = name
+        self._worker_end: Literal[0, 1] = worker_end
+        self._mode: str = mode
+        self._pair: tuple[int, int] | None = None
+        self._pipe_attempted: bool = False
+        self._stream_attempted: bool = False
+        self._stream: BinaryIO | None = None
+        self._worker_released: bool | None = None
+        self._caller_released: bool | None = None
+
+    def acquire(self) -> BinaryIO:
+        """Acquire once, retaining each returned identity before further work."""
+        require(not self._pipe_attempted, "deployment relay pipe already used")
+        self._pipe_attempted = True
+        self._pair = os.pipe()
+        self._stream_attempted = True
+        self._stream = os.fdopen(self._pair[1 - self._worker_end], self._mode, buffering=0)
+        return self._stream
+
+    def worker_fd(self) -> int:
+        """Provide the original endpoint only to an admitted bridge."""
+        require(self._pair is not None and self._worker_released is None, "deployment relay worker pipe custody")
+        assert self._pair is not None
+        return self._pair[self._worker_end]
+
+    def close_worker(self) -> None:
+        """Release the original raw endpoint once, recording any lost acknowledgement."""
+        if self._pair is None or self._worker_released is not None:
+            return
+        self._worker_released = False
+        try:
+            os.close(self._pair[self._worker_end])
+        except (OSError, ValueError):
+            raise ReceiptRefused(f"deployment relay {self._name} pipe close failed") from None
+        self._worker_released = True
+
+    def close_caller(self) -> None:
+        """Release the retained stream or its still-unwrapped original endpoint once."""
+        if self._pair is None or self._caller_released is not None:
+            return
+        if self._stream is None and self._stream_attempted:
+            # fdopen may have consumed this descriptor without returning its stream.
+            # Closing a possibly reused descriptor cannot establish retirement.
+            return
+        self._caller_released = False
+        try:
+            if self._stream is None:
+                os.close(self._pair[1 - self._worker_end])
+            elif not self._stream.closed:
+                self._stream.close()
+        except (OSError, ValueError):
+            raise ReceiptRefused(f"deployment relay {self._name} stream close failed") from None
+        require(self._stream is None or self._stream.closed,
+                f"deployment relay {self._name} stream retirement unconfirmed")
+        self._caller_released = True
+
+    def confirm_retired(self) -> None:
+        """Require actual local retirement even when no worker could be launched."""
+        if self._pair is None:
+            require(not self._pipe_attempted, f"deployment relay {self._name} pipe acquisition unconfirmed")
+            return
+        require(self._stream is not None or not self._stream_attempted,
+                f"deployment relay {self._name} stream acquisition unconfirmed")
+        require(self._caller_released is True and self._worker_released is True,
+                f"deployment relay {self._name} pipe retirement unconfirmed")
+
+
 class MappedDeploymentProcess:
     """Bridge one run over protected input/output mappings with private POSIX pipes.
 
@@ -161,50 +238,85 @@ class MappedDeploymentProcess:
         self._work: float = work
         self._retirement: float = retirement
         self._confirm_native: Callable[[float], tuple[int, bytes]] = confirm_native
-        self._commands = bytearray()
-        self._forwarded = bytearray()
+        self._commands: bytearray = bytearray()
+        self._forwarded: bytearray = bytearray()
         self._terminal: dict[str, object] | None = None
         self._error: BaseException | None = None
         self._work_expired: TimeoutError | None = None
-        self._abandoned = Event()
-        with ExitStack() as caller:
-            worker = ExitStack()
-            ready = Event()
-            admitted = False
+        self._abandoned: Event = Event()
+        self._ready: Event = Event()
+        self._start_attempted: bool = False
+        self._admitted: bool = False
+        self._thread: Thread | None = None
+        self._thread_start_attempted: bool = False
+        self._request: _PipeEnds = _PipeEnds("request", 0, "wb")
+        self._reply: _PipeEnds = _PipeEnds("reply", 1, "rb")
+        self._close_errors: list[BaseException] = []
+        self._reported_close_errors: int = 0
 
-            def drive() -> None:
-                ready.wait(timeout=max(0.0, retirement - monotonic()))
-                if admitted:
-                    with worker:
-                        self._bridge(request, reply)
-
-            try:
-                request, sender = os.pipe()
-                worker.callback(os.close, request)
+    def _start_bridge(self) -> None:
+        """Open once under the launch owner's custody. Only an admitted worker may forward."""
+        require(not self._start_attempted and not self._abandoned.is_set(), "deployment bridge already used")
+        self._start_attempted = True
+        _remaining(self._work)
+        def drive() -> None:
+            if (self._ready.wait(timeout=max(0.0, self._retirement - monotonic()))
+                    and self._admitted and not self._abandoned.is_set()):
                 try:
-                    self.stdin: BinaryIO = os.fdopen(sender, "wb", buffering=0)
-                except BaseException:
-                    os.close(sender)
-                    raise
-                caller.enter_context(self.stdin)
-                receiver, reply = os.pipe()
-                worker.callback(os.close, reply)
-                try:
-                    self.stdout: BinaryIO = os.fdopen(receiver, "rb", buffering=0)
-                except BaseException:
-                    os.close(receiver)
-                    raise
-                caller.enter_context(self.stdout)
-                self._thread = Thread(target=drive, daemon=True)
-                self._thread.start()
-                admitted = True
-                caller.pop_all()
-            finally:
-                try:
-                    if not admitted:
-                        worker.close()
+                    self._bridge(self._request.worker_fd(), self._reply.worker_fd())
                 finally:
-                    ready.set()
+                    self._close_worker_pipes()
+
+        try:
+            self.stdin: BinaryIO = self._request.acquire()
+            self.stdout: BinaryIO = self._reply.acquire()
+            self._thread = Thread(target=drive, daemon=True)
+            self._thread_start_attempted = True
+            self._thread.start()
+            _remaining(self._work)
+            self._admitted = True
+        except BaseException as primary:
+            self._admitted = False
+            if not self._thread_start_attempted:
+                # The original attempt still owns each partially acquired pair and
+                # stream. Its rollback observes them even without a thread.
+                raise
+            # Thread.start can raise after creating a waiter. It never owned the pipes.
+            self._close_worker_pipes()
+            self._reported_close_errors = len(self._close_errors)
+            errors: list[BaseException] = [primary, *self._close_errors]
+            try:
+                self._close_caller_pipes()
+            except BaseException as close:
+                errors.append(close)
+            try:
+                self._ready.set()
+            except BaseException as wake:
+                raise BaseExceptionGroup(
+                    "mapped deployment startup and wake failed", [*errors, wake],
+                ) from None
+            if len(errors) > 1:
+                raise BaseExceptionGroup(
+                    "mapped deployment startup and pipe closure failed", errors,
+                ) from None
+            raise
+        # Only the original owner may reclaim untouched worker ends after notification.
+        self._ready.set()
+
+    def _close_worker_pipes(self) -> None:
+        """Release remaining worker ends in reverse acquisition order."""
+        for pipe in (self._reply, self._request):
+            try:
+                pipe.close_worker()
+            except BaseException as problem:
+                self._close_errors.append(problem)
+
+    def _close_caller_pipes(self) -> None:
+        """Collect all identifiable caller releases independently of worker allocation."""
+        failure = _retire("mapped deployment caller pipe closure failed",
+                          (self._request.close_caller, self._reply.close_caller))
+        if failure is not None:
+            raise failure
 
     def _committed(self, name: str, extent: int) -> bytes | None:
         try:
@@ -297,36 +409,76 @@ class MappedDeploymentProcess:
     def _abandon(self) -> None:
         """Stop only local forwarding before admission has transferred pipe ownership."""
         self._abandoned.set()
-        failure = _retire("mapped deployment pipe closure failed", (self.stdin.close, self.stdout.close))
+        # A lost notification may or may not have woken the worker. Wake it cancelled
+        # before waiting for retirement, including a partial Event.set notification.
+        operations: tuple[Callable[[], None], ...] = (self._close_caller_pipes,)
+        if self._thread_start_attempted:
+            operations = (self._ready.set, *operations)
+        failure: BaseException | None = _retire(
+            "mapped deployment pipe closure failed", operations,
+        )
         if failure is not None:
             raise failure
 
     def _join_abandoned(self, deadline: float) -> None:
-        require(self._abandoned.is_set() and self.stdin.closed and self.stdout.closed,
-                "mapped deployment pipe retirement was not requested")
-        self._thread.join(timeout=max(0.0, min(deadline, self._retirement) - monotonic()))
+        """Observe any attempted start, even when the caller never admitted the worker."""
+        require(self._abandoned.is_set(), "mapped deployment pipe retirement was not requested")
+        if self._thread_start_attempted:
+            self._join_worker(min(deadline, self._retirement))
+        else:
+            self._close_worker_pipes()
+        failure: BaseException | None = _combined_failure(
+            "deployment relay pipe closure failed", self._close_errors[self._reported_close_errors:],
+        )
+        if failure is not None:
+            raise failure
+        self._request.confirm_retired()
+        self._reply.confirm_retired()
+
+    def _join_worker(self, cutoff: float) -> None:
+        """Take back only unclaimed callbacks after the original worker is gone."""
+        if self._thread is None or self._thread.ident is None:
+            raise ReceiptRefused("deployment relay writer startup unconfirmed")
+        self._thread.join(timeout=max(0.0, cutoff - monotonic()))
         require(not self._thread.is_alive(), "deployment relay writer retirement unconfirmed")
+        # The readiness wait can expire while the launcher is descheduled.
+        # The original endpoints have already been attempted if the worker entered the bridge.
+        self._close_worker_pipes()
 
     def wait_retired(self, deadline: float) -> None:
+        """Require the guest result, transcript and both local pipe releases before success."""
         require(self.stdin.closed and self.stdout.closed, "deployment relay pipe custody")
         cutoff: float = min(deadline, self._retirement)
         observed: tuple[int, bytes] | None = None
         errors: list[BaseException] = []
+        close_errors: list[BaseException] = []
         try:
             _remaining(cutoff)
             observed = self._confirm_native(cutoff)
         except BaseException as problem:
             errors.append(problem)
-        self._thread.join(timeout=max(0.0, cutoff - monotonic()))
-        if self._thread.is_alive():
-            errors.append(ReceiptRefused("deployment relay writer retirement unconfirmed"))
-        elif self._error is not None:
-            errors.append(self._error)
-        if errors and self._work_expired is not None:
+        try:
+            self._join_worker(cutoff)
+        except BaseException as problem:
+            errors.append(problem)
+        else:
+            if self._error is not None:
+                errors.append(self._error)
+            if not errors:
+                try:
+                    self._check_terminal(observed, cutoff)
+                except BaseException as problem:
+                    errors.append(problem)
+            close_errors = self._close_errors
+        if (errors or close_errors) and self._work_expired is not None:
             errors.append(self._work_expired)
+        errors.extend(close_errors)
         failure: BaseException | None = _combined_failure("deployment relay retirement failed", errors)
         if failure is not None:
             raise failure
+
+    def _check_terminal(self, observed: tuple[int, bytes] | None, cutoff: float) -> None:
+        """Reconcile the original guest result independently of the local close outcomes."""
         require(type(observed) is tuple and len(observed) == 2, "invalid native relay observation")
         assert observed is not None
         observed_pid, observed_diag = observed

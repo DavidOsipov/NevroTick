@@ -713,13 +713,31 @@ managed pipe setup fails before the process object receives its handle.
 The [mapped deployment attempt](msix/prestart_mapped_deployment.py)
 accepts dedicated input and fresh output mappings and the original
 guest relay owner. Pass the attempt to
-`launch_rendered_prestart_session`. It opens the host bridge, waits
-for the original guest relay's readiness and commits the exact
-rendered entry. The guest owner supplies independent relay and
+`launch_rendered_prestart_session`. The attempt retains the local
+host before opening its pipes and starting its worker. Only after
+that worker is admitted and signalled may the attempt prepare the
+original guest relay and commit the exact rendered entry. The
+guest owner supplies independent relay and
 watchdog settlement before any wait for final package cleanup.
 If activation fails before handoff, the attempt stops the local
 bridge and observes native settlement under the original cutoff.
 The guest owner handles either outcome of the commit marker.
+The host retains each returned pipe pair and caller stream before
+further acquisition. Both worker ends and caller streams require
+confirmed retirement, including interruption before creating a
+thread. Lost acquisition or stream-transfer identity leaves
+retirement unconfirmed. The owner does not close a descriptor
+that may already have been consumed or reused. A reported close
+failure withholds the joined observation even after EOF and a
+matching guest result. The host keeps earlier refusals and the
+original captures, records failed releases in reply then request
+order and never retries an endpoint release. Before worker admission
+the caller retains the pipes. If readiness notification is interrupted,
+the attempt cancels forwarding and wakes the worker for shutdown.
+It observes even a launch whose acknowledgement was lost. Missing
+thread identity or a live worker leaves retirement unconfirmed.
+After admission the host reclaims untouched ends only after the
+worker has stopped. These operations keep the original cutoffs.
 The existing access endpoints keep their own pipes, actor identities
 and retirement observations. See the
 [mapped host checkpoint](../../tasks/windows11-integration.md#drive-the-full-supervisor-through-the-mapped-deployment-pipe).

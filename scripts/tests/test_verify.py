@@ -1155,6 +1155,7 @@ class ProductAdmissionTests(unittest.TestCase):
         VERIFY.admit_product(self.root)
         for name in (
             "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in",
+            "tools/windows-service-fixture/msix/prestart_mapped_deployment.py",
             "tools/windows-service-fixture/msix/prestart_deployment_session.psm1",
             "tools/windows-service-fixture/msix/prestart_child.psm1",
             "tools/windows-service-fixture/msix/prestart_helper_build.py",

@@ -350,8 +350,8 @@ frame reached the client. Changing its availability or request
 ID produced no bytes or confirmation through Stop.
 [C112](windows11-integration.md#c112-guarded-windows-pairing-on-current-shared-inputs--16-december-2026)
 pairs the guarded UI and both disabled services on `4ec13f6a`.
-It verifies the files prepared for MakePRI. C113 changes the
-shared product. Re-admit both graphs before pairing again.
+It verifies the files prepared for MakePRI. C113, C127 and C128
+changed the shared product. Re-admit both graphs before pairing again.
 [C114](windows11-integration.md#c114-deadline-evidence-for-the-owned-pri-run--16-december-2026)
 keeps late exports for diagnosis and withholds dispatch credit.
 [C120](windows11-integration.md#c120-retain-interrupted-pri-controller-observations--16-december-2026)
@@ -364,6 +364,17 @@ mapped deployment path on hold through original pipe retirement.
 [C126](windows11-integration.md#c126-attribute-controller-cleanup-failures-to-the-original-call--16-december-2026)
 identifies which cleanup operations failed on each incomplete
 call and preserves the original exit and stream evidence.
+[C127](windows11-integration.md#c127-confirm-mapped-worker-pipe-retirement-at-the-supervisor--16-december-2026)
+requires the pre-start supervisor to confirm both worker pipe
+releases.
+[C128](windows11-integration.md#c128-keep-the-launching-attempt-responsible-through-notification--16-december-2026)
+retains the host during interrupted readiness signalling. Linux
+tests observed the worker and both access owners before cleanup.
+[C131](windows11-integration.md#c131-mapped-bridge-ownership-before-thread-creation--20-december-2026)
+observes release before thread creation and withholds retirement
+when an original acquisition or close acknowledgement is lost.
+The independent local C128-R5 result passed. Native deployment,
+activation and installation remain held at the existing prerequisites.
 [C121](windows11-integration.md#c121-original-relay-exit-with-a-live-output-writer--16-december-2026)
 retains the failed directory transfer into Windows Sandbox.
 [C123](windows11-integration.md#c123-original-writer-after-individual-guest-transfers--16-december-2026)
@@ -450,9 +461,9 @@ retirement before a protected restriction can affect policy.
 [C130](engine-transport-pilot.md#c130-audit-follow-up-and-signed-development-checkpoint--16-december-2026)
 checks the original assertion in each staged build, the first
 measurement alone and distinct peer and root distances through
-Core replay. The two C113-R1 failures are now explained. Keep
-the original prediction incomplete and retain the separate
-live authority requirement.
+Core replay. Both C113-R1 failures are explained, with the original
+prediction incomplete. The signed `03b057dd` passed hosted
+CHECK-19 on attempt 2. Keep live authority and qualification open.
 [C124](engine-transport-pilot.md#c124-engine-send-return-assertion-after-the-c108-test-additions--16-december-2026)
 tracks the moved assertion and the independent Engine checks.
 [C101](engine-transport-pilot.md#c101-third-protected-operation-and-original-history--16-december-2026)
@@ -488,10 +499,18 @@ controlled Engine check ends before the separate Core replay.
 checked both prepared append types and the default Engine and
 Time Domain callers on the earlier product `6f4c7068`. It preserves the
 earlier C113-R1 failure.
+The C131 mapped manifest and later Engine fixture produce the
+combined C132 source identity `1293820f`. Current external
+compiler, service graph and metric admission remain required.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.
 The separate Core replay uses the original closing reading
-and all three cutoffs.
+and all three cutoffs. [C132](engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026)
+joins an actual third Core append to the final Engine decision in a
+disposable development composition. Check the original allocation,
+precision and cutoffs before the real commit and retain two private
+rows on withdrawal. The independent outside-guard control fails.
+Production mapping and continuous cross-process authority remain open.
 [C94](engine-transport-pilot.md#c94-precision-and-reweighting-at-a-prepared-retry--15-december-2026)
 checks that a retry actually recomputes the weighted fit and
 projection after a change of precision. The public plan still
