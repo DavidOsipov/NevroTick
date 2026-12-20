@@ -592,7 +592,34 @@ with the existing native and current-source qualification prerequisites.
 passes the current stable-core Phase/Step line-coverage gate under
 its original placement and evidence limits.
 [C158](engine-transport-pilot.md#c158-publish-the-verified-receipt-and-phasestep-follow-up--20-december-2026)
-owns the authorized current C156/C157 publication and hosted readback.
+records the authorized C156/C157 publication and hosted readback.
+[C159](engine-transport-pilot.md#c159-current-ordinary-external-compiler-contracts--20-december-2026)
+passes current ordinary external compiler contract admission; the
+physical, production and native prerequisites remain with their
+existing owners.
+[C160](s1.2-regression-readiness.md#c160-current-full-conditioned-fit-coverage-and-matched-window-readback--20-december-2026)
+passes the current FULL fit/window five-file coverage requalification.
+[C161](s1.2-regression-readiness.md#c161-current-phasestep-stable-core-baseline--20-december-2026)
+passes the current Phase/Step named baseline.
+[C162](windows11-integration.md#c162-current-service-graph-and-privilege-source-admission--20-december-2026)
+passes current service graph/privilege source re-admission.
+[C163](windows11-integration.md#c163-current-guarded-service-role-links--20-december-2026)
+records current guarded service link preparation and its
+undispatched original deadline.
+[C164](windows11-integration.md#c164-resume-the-undispatched-current-guarded-role-link--20-december-2026)
+passes the remaining bounded current guarded link continuation.
+[C165](windows11-integration.md#c165-current-guarded-ui-and-service-pairing--20-december-2026)
+passes the current guarded UI/Observe producer, four-role pairing and portable
+PRI-input re-admission. [C166/C167](development-backlog.md#emergency-handling-follow-through--3-december-2026)
+pass current S3.3 compiler-role and workspace journal line coverage
+(502/510). [C168](development-backlog.md#emergency-handling-follow-through--3-december-2026)
+accepts the 127-descriptor current journal inventory; keep the mutation
+campaign, distinct fixture metric and native gates open.
+[C169](s1.2-regression-readiness.md#c169-bounded-historical-checkout-custody-for-current-capacity--21-december-2026)
+records verified historical snapshot recovery and still unmet storage
+prerequisites. [C170](engine-transport-pilot.md#c170-publish-current-compiler-coverage-and-windows-build-evidence--21-december-2026)
+owns publication and exact staged verification of the authorized C159–C169
+follow-up.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.
 The separate Core replay uses the original closing reading

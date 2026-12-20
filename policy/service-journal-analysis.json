@@ -22,104 +22,13 @@
   "mutation_process_limit": 512,
   "mutation_message_format": "json",
   "maximum_mutants": 512,
-  "mutation_equivalences": [
-    {
-      "id": "JOURNAL-E-SCHEMA-ONE",
-      "candidate_sha256": "a000e36f0a8ec988befda0913d24cbc2c4488c5d8f3b4f0494dd46140f244238",
-      "source_sha256": "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
-      "mutant": {
-        "file": "crates/windows-platform/src/clock_journal.rs",
-        "function": {
-          "function_name": "JournalHeader::schema_version",
-          "return_type": "-> u32",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 455
-            },
-            "start": {
-              "column": 5,
-              "line": 451
-            }
-          }
-        },
-        "genre": "FnValue",
-        "name": "crates/windows-platform/src/clock_journal.rs:454:9: replace JournalHeader::schema_version -> u32 with 1",
-        "package": "windows-platform",
-        "replacement": "1",
-        "span": {
-          "end": {
-            "column": 23,
-            "line": 454
-          },
-          "start": {
-            "column": 9,
-            "line": 454
-          }
-        }
-      },
-      "requirement": "S3.3 / CHECK-25",
-      "rationale": "The getter directly returns the immutable u32 constant SCHEMA_VERSION, currently 1, and reads no header field. Literal 1 returns the same value for every admitted call without allocation, failure, state or external effect. This exact-source review approves no other schema or replacement and gives zero additional kills.",
-      "proof": {
-        "path": "tasks/clock-journal-mutation-equivalences.md",
-        "sha256": "ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da",
-        "section": "JOURNAL-E-SCHEMA-ONE",
-        "reviewer": "journal_known_persistence_plan_review",
-        "verdict": "independently-justified-equivalent"
-      }
-    },
-    {
-      "id": "JOURNAL-E-POSTWRITE-SETTLE",
-      "candidate_sha256": "a000e36f0a8ec988befda0913d24cbc2c4488c5d8f3b4f0494dd46140f244238",
-      "source_sha256": "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
-      "mutant": {
-        "file": "crates/windows-platform/src/clock_journal.rs",
-        "function": {
-          "function_name": "JournalOwner<S, B>::persist_known_outcome",
-          "return_type": "-> Result<Execution, OperationError>",
-          "span": {
-            "end": {
-              "column": 6,
-              "line": 1186
-            },
-            "start": {
-              "column": 5,
-              "line": 1150
-            }
-          }
-        },
-        "genre": "BinaryOperator",
-        "name": "crates/windows-platform/src/clock_journal.rs:1180:41: replace || with && in JournalOwner<S, B>::persist_known_outcome",
-        "package": "windows-platform",
-        "replacement": "&&",
-        "span": {
-          "end": {
-            "column": 43,
-            "line": 1180
-          },
-          "start": {
-            "column": 41,
-            "line": 1180
-          }
-        }
-      },
-      "requirement": "S3.3 / CHECK-25",
-      "rationale": "The exact post-write predicate is reached only after settlement_record_count enforced the matching unresolved trailing operation and one reserved slot, and append_and_sync returned Ok. Exclusive owner borrowing and the private entries representation prevent admitted storage callbacks from changing that entry. Both pure operands are false, so OR and AND return the same result with identical state, errors and effects. Failed admission, NoWrite, uncertainty and unwind do not reach this predicate. This covers no pre-write guard, historical settle predicate or other replacement and gives zero additional kills.",
-      "proof": {
-        "path": "tasks/clock-journal-mutation-equivalences.md",
-        "sha256": "ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da",
-        "section": "JOURNAL-E-POSTWRITE-SETTLE",
-        "reviewer": "journal_known_persistence_plan_review",
-        "verdict": "independently-justified-equivalent"
-      }
-    }
-  ],
+  "mutation_equivalences": [],
   "binding": {
-    "source_file_count": 847,
-    "candidate_sha256": "a000e36f0a8ec988befda0913d24cbc2c4488c5d8f3b4f0494dd46140f244238",
+    "source_file_count": 864,
+    "candidate_sha256": "02427f1ae6b559e09a41e37edc2ef1d12746de4490892f70a9f16538a89363af",
     "inputs_sha256": {
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-      "Cargo.lock": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+      "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
       "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
       "rustfmt.toml": "e98945f7a321644d11671515c1eff79ed12eccd8db2a517aa9c0e9106cac508a",
       "clippy.toml": "6e6800cb3d293f1ec076d5f3efa33cfecd93850e497a952cc058d7fc6503af50",
@@ -128,30 +37,30 @@
       "policy/rust-workspace.toml": "c24281adc9de8b53b9b0d88e0942a53a029375e2d8a422ddb48f7734d095f8df",
       "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
       "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
-      "crates/windows-platform/src/clock_journal.rs": "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
-      "crates/windows-platform/tests/clock_journal.rs": "981246ba7737c75ee9c26e5cc2ac86ee8691cc6dc07d03a0faae430ba13b7682",
-      "crates/windows-platform/src/clock_journal/tests/private_cases.rs": "7c9af8476de8bbb88504d0552b3f94ec6dae176148f98a9e721f0216063a2e13",
-      "scripts/verify-service-analysis.py": "fe8fe9b905d02df605489ef39c0eaa7ee1933a8d2c4756c4366b22766bbe2c47",
-      "scripts/tests/test_verify_service_analysis.py": "fca742a2efcff38f4d53f60cd81571150a6c3a3ecf0551c08d3fa67775d69d69",
-      "scripts/run-service-analysis.py": "62bcb874e521af0b376596c32f5b7fed314a4e81918429d433c12b2cf0eedb16",
-      "scripts/portable-analysis.py": "6836245a1fdc9296225ef1ddfeada2af631d32d864990f9fab94286b2be9fc79",
-      "scripts/tests/test_portable_analysis.py": "d14e2a57a236f90dfa9504aa71a2d47d97becb5bcc43d6b35713b31f2d62ea46",
-      "scripts/analysis-runtime.py": "0de6d23b2e52fea78ee81f038d216c962ef87511df53443984bb6e6aacb79dc9",
+      "crates/windows-platform/src/clock_journal.rs": "4a0c8d75a81af774e62663b5bb2f91cbb741ec09071b6b4d27ae474c838ca773",
+      "crates/windows-platform/tests/clock_journal.rs": "947460df3d3f419038404ec216620af5bc582b13d6367f8d653d9729edc798ce",
+      "crates/windows-platform/src/clock_journal/tests/private_cases.rs": "8bc51dc709502a3528c84a5c02ea1391d82edaa5c5dcb46405ba81731e678033",
+      "scripts/verify-service-analysis.py": "7e647200f84fc817f857458c77751eac36694f11204bed7b3927738e247c17cc",
+      "scripts/tests/test_verify_service_analysis.py": "1f0c4ea746dbaacb52bb4600cd01bd589e78a7d6c63d653830d459aff02bc5d1",
+      "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
+      "scripts/portable-analysis.py": "b63a2fd0edfb9da24fbc99fe0482188d7de4344732d1b53c02ca9e2b5a46b902",
+      "scripts/tests/test_portable_analysis.py": "faeac63b4d557484ca0b4037673d20739a8d80c916936131ea6ea0f525cbf927",
+      "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
       "scripts/analysis-controls.py": "f39eb0123e279331e38b48addc5bdc61d29dcbb3e26e8c18ec99512b0affe1a0",
-      "scripts/check-environment.py": "59eaad695a1db3f2bf0d32c89f8ecd7d351c427da12b065522a8251e86b7c2d9",
-      "scripts/check-strict.py": "bd6d5b43ff4c15383282979950f877b551f12319ba244bbf39b9b2cdffc5e393",
-      "scripts/dependency_cooldown.py": "12a48a55f54527fcc6d79d7514a05dfa60dd32f70bf6946763ccc0b6aa39af18",
+      "scripts/check-environment.py": "57418834b77161d3b333ff50e83c8c2f8e4d215e9ac2eacb78d85f0a4dc22eee",
+      "scripts/check-strict.py": "4ab8f35369fa3e0e73a69645698bafd912a41661cd61056183f2c4c4e0d57d45",
+      "scripts/dependency_cooldown.py": "27069981f671507f58f1fe45b4f9cb2217a0ff5f25bdf65f96bce8a3667d8b20",
       "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
       "scripts/advisory_snapshot.py": "ecfe75811cb40a1d9c12b842e5bfb3f5b8bf8ffdbfe1a196531ce08c474a9ccd",
-      "scripts/tests/test_service_journal_metrics.py": "0fc1dcf1cb1034f6dea1112fcd3fecbf1b3c87a89f85dcd52ceb651265185388",
+      "scripts/tests/test_service_journal_metrics.py": "003a0dfe3d840ca9247dbc2885ced9542478dc78e12128c3ed5b764717163bc0",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-      "scripts/verify.py": "9fd256c27c33b7bb6dae4a0b0b992fca373debff42741a8c14050dfd5d41af9f",
-      "scripts/slint_dependency_profile.py": "e49c17faff516efd26ac574bf515f938388d7f2847c99de435c9cb797066a71a",
-      "policy/verification-manifest.toml": "11686a299cd5ecc04a9f2892b9c16880a5f751d759167b7bf21feb2ad73d3506",
+      "scripts/verify.py": "2ac17def9b33ba3ec216c70f90c9e90e29828e1c1febdc3d160149c0dcda718c",
+      "scripts/slint_dependency_profile.py": "386165994d919cacb3be715d687cdfe9b5664e3ba0828d9464cca82c9a75b137",
+      "policy/verification-manifest.toml": "37bdfe958c666ccffe908bbd094b37058e4b2ca628fbb0585603019a0679f369",
       "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
-      "policy/tool-manifest.json": "8e549bf8bd15cf431729008ab37bfad71dba9e57b6e5d3ffbc784fd7e00a88ba",
-      "policy/ui-m0-dependencies.json": "5904851bc6bb86ac20d5149617bcf0086be451fe176980c156452eaaf56f8e94",
+      "policy/tool-manifest.json": "ea2e0c8661c988481270f0fcd04b5e618b5630f340b2346ba3c15c24a1544d6f",
+      "policy/ui-m0-dependencies.json": "ef711c6b5ed1f1389bfa5353d166eb913e909c1885104ddea9ae4764aa91acd2",
       "tasks/clock-journal-mutation-equivalences.md": "ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da"
     },
     "ordinary_tests": [
@@ -169,13 +78,17 @@
       "checked_public_projections_preserve_exact_context_and_provisioned_limits",
       "checked_values_reject_unknown_identity_and_unbounded_profiles",
       "checking_a_stuck_phase_does_not_fabricate_progress",
+      "clock_journal::contract_tests::nested_constructors_enforce_private_garde_rules",
       "clock_journal::contract_tests::retry_requires_both_outcome_fence_and_unused_slot",
       "clock_journal::contract_tests::settlement_requires_exact_reserved_count_and_original_ceiling",
       "clock_journal::contract_tests::settlement_requires_the_pending_operation_and_preserves_charged_uncertainty",
+      "clock_journal::contract_tests::unattempted_reservation_rejects_the_wrong_pending_slot_before_readback",
       "complete_zero_and_unrelated_captures_preserve_named_absence_only",
       "completion_is_required_for_readiness_and_bounded_capacity",
       "concrete_consumer_failures_preserve_required_route_and_explicit_health",
       "concurrent_notifications_preserve_a_single_sticky_stop_request",
+      "configured_names_require_the_exact_role_multistring",
+      "confirmed_outcome_readback_uses_existing_slot_after_uncertain_retry",
       "controls_decode_only_stop_and_interrogate",
       "count_neighbors_and_header_only_counts_remain_distinct",
       "decoder_rejects_classification_tags_canonical_payloads_and_reserved_bytes",
@@ -212,6 +125,7 @@
       "fresh_foreign_installation_is_rejected_before_callbacks_without_spending_id",
       "known_outcome_retry_is_one_append_without_authority_or_effect_callbacks",
       "known_outcome_retry_is_unavailable_without_live_proven_no_write",
+      "known_outcome_retry_preserves_prior_history_and_uses_final_reserved_slot",
       "known_outcome_retry_uncertainty_and_unwind_never_duplicate_append",
       "known_outcome_retry_uses_reserved_capacity_at_exact_limits",
       "late_completion_is_bound_to_the_original_invocation",
@@ -224,6 +138,7 @@
       "optional_profile_by_importance_matrix_and_checked_mask_are_independent",
       "original_observation_is_frozen_before_delayed_consumption_and_restart",
       "outcome_failures_publish_no_success_and_recovery_uses_only_records",
+      "outcome_readback_unwind_consumes_live_expectation",
       "parallel_completion_restores_only_the_explicit_job_capacity",
       "passive_claims_preserve_exact_integer_and_utc_boundary_meaning",
       "passive_debug_omits_accepted_opaque_synthetic_secret_claims",
@@ -244,6 +159,7 @@
       "recovery_rejects_foreign_reservation_under_current_installation_header",
       "repeated_stop_checks_time_without_repeating_the_status_effect",
       "required_info_off_has_literal_original_fields_and_real_consumer_acceptance",
+      "reservation_readback_unwind_consumes_live_proof",
       "settled_known_outcome_requires_new_current_authority_for_next_operation",
       "snapshot_and_role_refusals_keep_unknown_capture_data_private",
       "startup_deadline_failure_cannot_be_hidden_by_a_clean_terminal_outcome",
@@ -251,20 +167,23 @@
       "successful_pending_report_does_not_clear_the_permanent_failure_fence",
       "terminal_deadline_guard_cannot_be_bypassed_by_omitting_the_observer",
       "terminal_report_is_never_retried_even_when_it_fails",
+      "unattempted_reservation_readback_reuses_only_the_reserved_outcome_slot",
       "uncertain_reservation_fences_but_preserves_exact_historical_replay",
       "unrelated_attributes_cannot_be_filtered_into_absence",
       "useful_commit_replays_across_restart_then_a_fresh_operation_succeeds"
     ],
     "doctests": [
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 18) - compile fail",
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 23) - compile fail",
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 28) - compile fail",
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 35) - compile fail",
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 43) - compile fail",
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 50) - compile fail",
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 57) - compile fail",
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 62) - compile fail",
-      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 69)",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 21) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 26) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 31) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 38) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 46) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 53) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 60) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 67) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 74) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 79) - compile fail",
+      "crates/windows-platform/src/clock_journal.rs - clock_journal (line 86)",
       "crates/windows-platform/src/diagnostics.rs - diagnostics (line 119) - compile fail",
       "crates/windows-platform/src/diagnostics.rs - diagnostics (line 12)",
       "crates/windows-platform/src/diagnostics.rs - diagnostics (line 125) - compile fail",
@@ -295,10 +214,5 @@
       "crates/windows-platform/src/scm.rs - scm (line 38) - compile fail"
     ]
   },
-  "mutation_inventories": {
-    "journal": {
-      "count": 114,
-      "sha256": "51300a007c8b3f5b13c8dd099391d11bc0320faf8af2dbd59fd8bdee71583ac3"
-    }
-  }
+  "mutation_inventories": {}
 }

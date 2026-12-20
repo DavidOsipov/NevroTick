@@ -294,8 +294,8 @@
   "native_execution": false,
   "formal_execution": false,
   "binding": {
-    "source_file_count": 861,
-    "candidate_sha256": "0a6c44f722324513499b38b1bdead0843409ce8e59f500403e902bca48cec068",
+    "source_file_count": 864,
+    "candidate_sha256": "02427f1ae6b559e09a41e37edc2ef1d12746de4490892f70a9f16538a89363af",
     "inputs_sha256": {
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
       "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
@@ -313,18 +313,18 @@
       "scripts/tests/test_service_journal_contracts.py": "20d25cdbe0fd2196d1481e56a686e7de7b81abd2bd0dc378249a8a17140faf22",
       "scripts/tests/test_journal_archive.py": "37ade9d09efd6128a36a8ce0d53ee9dc5ded025250b138c68bdf44b5c2f5dac1",
       "scripts/verify-service-analysis.py": "7e647200f84fc817f857458c77751eac36694f11204bed7b3927738e247c17cc",
-      "scripts/tests/test_verify_service_analysis.py": "fca742a2efcff38f4d53f60cd81571150a6c3a3ecf0551c08d3fa67775d69d69",
+      "scripts/tests/test_verify_service_analysis.py": "1f0c4ea746dbaacb52bb4600cd01bd589e78a7d6c63d653830d459aff02bc5d1",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
-      "scripts/portable-analysis.py": "9c8a2a4c82b13338b1be6cfe53366949985d2794127e95dcb59e896570fa4f26",
-      "scripts/tests/test_portable_analysis.py": "c452a13cf5f66be24b498852c635f957d1d6895067ab714f821249dcf564488b",
-      "scripts/analysis-runtime.py": "0de6d23b2e52fea78ee81f038d216c962ef87511df53443984bb6e6aacb79dc9",
+      "scripts/portable-analysis.py": "b63a2fd0edfb9da24fbc99fe0482188d7de4344732d1b53c02ca9e2b5a46b902",
+      "scripts/tests/test_portable_analysis.py": "faeac63b4d557484ca0b4037673d20739a8d80c916936131ea6ea0f525cbf927",
+      "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-      "scripts/verify.py": "15892306ca1bec5ce22aa7c046054260017c22a5574b92d6cc7386dd93be5de5",
+      "scripts/verify.py": "2ac17def9b33ba3ec216c70f90c9e90e29828e1c1febdc3d160149c0dcda718c",
       "scripts/slint_dependency_profile.py": "386165994d919cacb3be715d687cdfe9b5664e3ba0828d9464cca82c9a75b137",
-      "policy/verification-manifest.toml": "ec1e1b8eadfd3b6ef2abdaa6655de0bc3cd2caa1b5499d93f8df50e3d0fbbb60",
+      "policy/verification-manifest.toml": "37bdfe958c666ccffe908bbd094b37058e4b2ca628fbb0585603019a0679f369",
       "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
-      "policy/tool-manifest.json": "8e549bf8bd15cf431729008ab37bfad71dba9e57b6e5d3ffbc784fd7e00a88ba",
+      "policy/tool-manifest.json": "ea2e0c8661c988481270f0fcd04b5e618b5630f340b2346ba3c15c24a1544d6f",
       "policy/ui-m0-dependencies.json": "ef711c6b5ed1f1389bfa5353d166eb913e909c1885104ddea9ae4764aa91acd2"
     }
   }

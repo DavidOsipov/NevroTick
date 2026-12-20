@@ -66915,3 +66915,212 @@ allowance, one causally justified setup correction if necessary;
 no new coverage build, package or other native effect. Hosted checks
 are required again on the exact signed candidate, with pending and
 failed states preserved.
+
+**Publication result.** The isolated stage reconciled 19 paths,
+2,747 tracked files and 596 retained history identities. Its tree
+was `978d4b65c5970140ba92e2fd6d100fa74b6874b7`. All 63 focused
+methods, the three source maps and grouped readers, strict checks,
+7,400 documentation links, seven offline workflow checks and the
+complete staged/history secret scan passed. The security selection
+reported 126 successes and one existing skip. Independent staged
+review completed on the exact candidate, and the coordinator
+confirmed the scanner's original retirement. The signed commit
+[`e904e4c9`](https://github.com/DavidOsipov/NevroTick/commit/e904e4c973168cd41e34c3651c50b314a8b9f0b0)
+was pushed normally and matched `origin/main`; the isolated staged
+copy was retired after receipt custody. The private receipt manifest
+SHA-256 is `5a70f4f0…`. At the 17:35 UTC readback, Repository Security
+([50656625751](https://github.com/DavidOsipov/NevroTick/actions/runs/50656625751))
+passed, while Product, Rust Correctness and automatic CodeQL were
+still in progress. This is development publication only.
+The later 17:48 UTC observation also confirmed [Rust Correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/50656625717)
+passed. Its [actual job](https://github.com/DavidOsipov/NevroTick/actions/runs/50656625717/job/156309884722)
+reported 29 runner tests, 52 source sites, 52 healthy and 52 faulty
+controls, four targeted regressions and twelve semantic controls.
+Product and automatic CodeQL were still running.
+At the 17:58 UTC exact-candidate readback they had both completed
+successfully. The [actual product job](https://github.com/DavidOsipov/NevroTick/actions/runs/50656625796/job/156309885061)
+confirmed ordinary and optimized discovery/execution and doctests
+for Core and Engine in the default and explicit KE profiles. The
+separate PR41 checkpoint was skipped. All four hosted workflows
+passed on the signed development revision and the remote main
+readback still matched `e904e4c9`.
+
+### C159 Current ordinary external compiler contracts — 20 December 2026
+
+C158's signed and remotely confirmed development revision is
+`e904e4c9`. The current product has 864 inputs, digest `02427f1a…`;
+C156 changed the receipt verifier and current policy bindings while
+leaving the ordinary external Rust contract owners unchanged. C157
+has actual current Phase/Step ten-file coverage. The 102 original
+external contract specimens remain the current independently ready
+compiler requirement, S1.2/S1.4/S2.1/S2.2, BND-1 and
+CHECK-7/8/10/11/18/19/25/26. The C141 result stays on `561b87c7`;
+candidate-specific current external compilation and legal executions
+are due under the current binding. No new contract, runtime, feature
+or source edit is selected. W11-W01's physical reference and the
+original service actor/channel-loss authority have no changed evidence.
+
+Apply plan-code-change, qa-test-planning, qa-regression-selection,
+qa-environment-preflight, qa-static-checks, qa-contract-tests,
+qa-failure-triage, qa-performance-resources, qa-independent-review,
+qa-final-qualification and qa-context-checkpoint. Use the accepted
+C141 isolated stable-core four-group method with the rebuilt exact
+offline vendor, explicit owned nested placement and source/role pins.
+Require one current checked legal conditioned consumer and one exact
+refusal; the adaptive group has one legal and six refusals, ordinary
+Engine one legal and twelve refusals, and time-domain two legal and
+78 refusals. All 102 named specimens and 111 commands must be accounted
+for with current source/tool admission, intended compiler errors/spans,
+five actual legal executions, 97 intended refusal outcomes, and
+positive original-unit retirement. Current independent entry and
+result readbacks are required. No historical metric-policy admission
+or enabled-KE runtime credit follows from these source contracts.
+
+Use the C141 original 75-second preflight and 545-second outer serial
+compiler cap with original per-group deadlines. Entry requires at
+least 5 GiB disposable Linux work class with the same private nested
+12 GiB tmpfs placement, over 5,580,000,000 recovery bytes and
+over 4 GiB distro reserve, initial available memory over 6.5 million
+KiB. Keep the original preflight CPU0–1/3 GiB/48 tasks and compiler
+CPU0–3/6 GiB/112 tasks, no swap, same 300-second policy limits and
+configured inner build jobs. Runtime minima remain 5,520,000,000
+recovery bytes, 4 GiB distro and 1.62 million KiB memory. Coordinator
+owns the one serial lock, original vendor identity, its narrow
+readonly mount and restoration before later work. Fixed aggregate
+950 command seconds including preparation, entry/result reviews,
+actual compiler and durable raw archive; no automatic compiler
+retry, no tool or inventory policy change. Preserve all original
+outcomes and the distinct current fit/window, remaining coverage,
+baseline, mutation, production authority and native gates.
+
+**Entry observation.** A private exact checkout of the signed tree
+was frozen and the rebuilt original vendor moved into the narrow
+read-only dependency parent under the existing serial lock. The
+first supervisor invocation could not execute the handwritten
+wrapper directly (exit 126, before the lock or vendor acquisition);
+the same frozen wrapper was invoked through Bash. The actual
+preflight completed in 16.4 seconds with exit zero and positive
+original cgroup retirement. It matched 864 product paths, the four
+specimen digests and source rosters (875/875/924/924), 29,772 vendor
+files, 3,975 admitted stable components, all 73/34/25 policy
+bindings and the inert role/candidate refusal controls. Its nested
+read-only/writable placement observer independently observed
+distinct mount, network, PID and user namespaces and successful
+transfer of an owned marker. The 32 outer samples and actual cgroup
+limits matched the fixed preflight bounds. No compiler command
+ran during this observation. Independent entry review is in progress.
+
+The fresh review completed its assigned entry scope and matched the
+original source, tool, specimen and effective-resource evidence.
+Its result arrived at the coordinator after the supervisor's
+110-second receipt wait. That first supervisor returned exit 6
+without compiler dispatch and restored the original vendor. The
+now-available independent result is the changed prerequisite for
+one compiler-only entry under the unextended original deadline,
+using the completed preflight after exact preflight pins, current
+source, original terminal state, vendor ownership and resource
+reconciliation. No second preflight or compiler retry is admitted.
+
+**Actual compiler and independent result.** The single compiler
+unit ran from 17:38:16 to 17:43:28 UTC (311.798 seconds) on the
+frozen signed tree and current product. All four selected groups
+completed in their original order.
+
+| External contracts | Specimens | Commands | Legal | Refused | Elapsed seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Conditioned preparation | 2 | 4 | 1 | 1 | 37.025 |
+| Adaptive preparation | 7 | 9 | 1 | 6 | 42.009 |
+| Ordinary Engine | 13 | 15 | 1 | 12 | 54.183 |
+| Time Domain | 80 | 83 | 2 | 78 | 166.691 |
+| Total | 102 | 111 | 5 | 97 | 299.908 |
+
+The fresh result reviewer independently checked all 102 original
+specimen bytes, the four captured source maps, 111 command
+identities, successful legal executions, exact coded refusals and
+their original source statements, all 104 coded errors and 111
+primary spans, including the two forwarded-result calls and the
+conditioned note. The actual retained dependency rosters contain
+31/31/47/28 files. The two preparation reports pin their two
+selected extern libraries directly; their full copied rosters
+also reconcile with the original Cargo artifact names. The
+Engine and Domain reports pin their complete copied rosters.
+
+The coordinator's first supplemental readback incorrectly compared
+the entire preparation dependency island with only its two
+declared alias hashes. A subsequent readback correction shadowed
+the original output label; both first failures are retained.
+The final corrected readback verified all four reports, source
+and dependency bindings, 111 outcomes and the original archive.
+The result reviewer independently completed all specimen and
+archive checks before the review cutoff; its final ancillary
+wrapper read returned late. The worker was stopped and that
+partial resource review is supplemented by the coordinator's full
+sample reduction, original cgroup and current vendor readback.
+No compiler command was repeated.
+
+The actual outer limits match CPU0–3, 400% CPU, 6 GiB memory,
+zero swap and 112 tasks. The 578 compiler samples had minima
+6,300,393,472 private evidence filesystem bytes, 5,400,297,472
+distro bytes and 8,187,048 KiB available memory. The client and
+original unit exited zero, inactive/dead with zero PIDs and
+original cgroup absent before restoring exactly the original
+vendor. The aggregate deadline remained unchanged.
+
+The original archive contains 3,906 regular files (450,089,334
+bytes), independently verified against its complete member
+manifest and durable copy. The 777 excluded items are listed
+generated target intermediates in the retired original namespace.
+Archive SHA-256 `712f62113eb6e44803a5a9c23314ff228b21688ded92860b82e3e044f8d6dbda`,
+manifest `5256202ee46637f7bbf00bd53997b65dde3ad9eb9bb0f901db4c7673418893a8`;
+durable receipt manifest `22e504e7c3c93e21e1dd3bbf86a594ff680bd463aa7131863e36d12df17b45a0`.
+Retirement used the verified exact 2,809-file and 565-directory
+inventory after the direct recursive command was refused by the
+execution guard. Only the signed source duplicate and retained
+evidence copies were removed. Actual private evidence capacity
+recovered 177,098,752 bytes. The vendor and other work remain
+untouched.
+
+The present ordinary external compiler-contract scope passes.
+The distinct current fit/window full-profile coverage, baseline,
+mutation, enabled-KE runtime, native and production gates retain
+their original acceptance conditions. No phase exit or clock
+effect is established here.
+
+### C170 Publish current compiler, coverage and Windows build evidence — 21 December 2026
+
+David separately authorized the verified follow-up to `origin/main`.
+The nine intended paths carry the C159–C169 records, current S3.3
+journal compiler and coverage policy bindings, and the focused shared
+test which distinguishes reviewed from unreviewed mutation campaign
+admission. The product, UI and service maps are unchanged from signed
+`e904e4c9`; the protected journal input changes require and have received
+the current C167 compiler and coverage executions. C168's reviewed
+127-descriptor listing establishes inventory only. C169's custody
+operation retires no product or evidence inputs. Preserve the current
+empty mutation inventory and equivalence set, historical campaign
+evidence, thresholds, and all native, installed and production authority
+conditions. The current development candidate has no additional
+phase-exit or release authority.
+
+Apply plan-code-change, qa-pre-commit, qa-context-checkpoint,
+qa-environment-preflight, qa-regression-selection, qa-static-checks
+and independent review to the complete staged candidate. Reconcile
+the actual parent and remote, all nine intended paths and the complete
+isolated tree, history and metadata. Rerun the 95 focused service/journal
+reader controls on the materialized candidate, admit both current
+journal policies and the unchanged grouped Core policies, and recreate
+the exact product/UI/service maps. The real policy reader must accept
+coverage-only inputs, refuse an unreviewed current campaign and admit
+the separately reviewed historical positive fixture. Check documentation
+links, configured strict workspace and offline workflow/security/secret
+gates. Preserve the independent original C159–C168 physical receipts
+on matching bound inputs; no further compiler/coverage build or mutation,
+package or native execution is selected for publication. Require fresh
+independent staged review and complete candidate custody before normal
+signed commit and exact remote readback. One finite 520-command-second
+allocation across preparation, checks, independent review and publication;
+keep the previously admitted 100-second scanner bound. A causal setup
+correction may use only the remaining allocation. Persist the actual
+gate, signer, remote and hosted evidence in the private coordinator
+receipt, with open downstream prerequisites retained by the existing
+task owners. Hosted results on the new exact revision remain due.

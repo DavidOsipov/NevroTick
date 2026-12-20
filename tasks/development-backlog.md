@@ -143,6 +143,487 @@ before dispatch. Reconcile reached paths, rosters and descriptor identity
 before reusing any prior execution. The 90% line and 95% per-critical-file
 mutation requirements remain open for the current source.
 
+**C166 current journal compiler-role feasibility — 20 December 2026.**
+S3.3, CHECK-10/12/13/18/19/25/26/27. The current signed product `e904e4c9`
+has 864 selected product inputs. C162 provides current service graph and
+privilege source evidence and C165 is executing the independent UI artifact
+stage. The closed journal compiler policy currently records 23 negative
+specimens (20 E-code cases, three type-lint cases) and one legal consumer,
+with older product and helper bindings. The initial comparison found six
+changed protected helper/configuration bytes out of 29 and unchanged
+registry/subject requirements. The journal compiler policy is excluded
+from the current product and selected service maps. Perform one bounded
+independent read-only feasibility review of the actual closed-policy
+producer/frontend, protected input map, historical genuine legal/refusal
+controls and current placement/capacity. The result must identify whether
+the exact current role can be admitted with binding-only work, the
+configured actual receipt reader and the original 300-second job bound
+within a finite total budget. No compiler, source mutation, cache change or
+campaign during the concurrent C165 build. Plan-code-change, relevant
+contract/static, environment, independent review and context-continuity
+guidance apply. Current journal metric and native/production gates retain
+their separate conditions. Dispatch of any new journal job waits for
+independent current admission and the shared resource owner's release.
+
+The fresh feasibility reviewer independently reconstructed the 864-file
+product and the current UI/service maps, confirmed exclusion of this
+policy from all three, and derived the current compact binding SHA-256
+`1276dfedf8f1c030f6fc2e376a7d07169d7b7310def5f2a88da97ac9024ccf14`.
+The six changed protected inputs are `portable-analysis.py`, its test,
+`analysis-runtime.py`, `verify.py`, `verification-manifest.toml` and
+`tool-manifest.json`. Preserve the 9 E0277, 7 E0451, 4 E0599 and three
+exact `unused_must_use` refusals, the one real legal execution, library
+build and all 26 commands in the original order. The later
+[AUD13 actual 23-case result](#aud13-journal-archive-and-compiler-evidence--11-december-2026)
+retains its independent raw 874-source/934-export observations on
+`0a6c44f7`; it supersedes the earlier eleven-case role for current routing.
+The historical private receipt was unavailable at its documented locator;
+its result is retained as attributed evidence. The actual closed-policy
+validator admitted the new in-memory binding and the 877-file current
+role source union. The reviewer made no persistent changes.
+The existing frontend/Session requires a canonical admitted vendor,
+exclusive private cache writer, 2 GiB execution and export reserve,
+actual current source/index/registry and the original remaining
+300-second monotonic deadline through complete export. Current disk
+headroom is above that compiler-role reserve. Current source-only
+binding preparation is viable after C165's resource release; no
+execution or current metric credit follows from this review.
+
+**C166 binding and focused admission.** After the actual C165 units
+retired, update only the eight binding scalars (product count/digest and
+six helper hashes). The complete policy semantics and all 23 cases are
+unchanged. Current policy SHA-256
+`5f13832a2dae8bb6504369ffa3f58c7e92ab74b2b31012e2828f8da5e9829207`.
+The real frontend's closed source-freeze admitted all 877 current
+paths, canonical inventory SHA-256
+`c5027f0838fff27be4c76cf2cd7288eeff5288e0425e464dcb358fad9133f51f`.
+It refused the original stale `verify.py` helper pin with its intended
+diagnostic and admitted the restored current binding. The exact 25
+journal compiler-harness and five archive/frontend controls passed.
+Current product/UI/service source maps and the C165 accepted evidence
+are unaffected. The 90%/95% metric policy and inventories are unchanged
+and not admitted by this work.
+
+Apply plan-code-change, qa-test-planning, qa-regression-selection,
+qa-static-checks, qa-contract-tests, environment preflight, failure triage,
+performance/resources for bounded execution, independent review and
+final qualification. No new Rust or decoding behavior is selected.
+Use the original direct configured journal frontend in the actual
+checkout, binding current raw index and source, private cache and owner,
+the existing admitted vendor and stable tool inventory. Acquire the
+shared serial resource and let the actual frontend acquire its own
+exclusive writer. The original shared absolute remaining deadline is
+at most 300 seconds through export. One current owned GNU/debug unit
+uses the six configured jobs, CPU0–5/600%, 6 GiB memory, no swap, 128
+tasks, retained terminal ownership and existing 2 GiB execution/export
+reserve. Keep the independent frontend/source and raw-result readback,
+legal-first execution and 23 exact intended causes, original source and
+compiler evidence and complete generated archive. Current total fixed
+envelope is 600 command seconds (70 feasibility, 40 prep/focused checks,
+60 entry, 330 owned actual lane, 100 result/custody) with wall stop
+19:53:06 UTC. No repeat of an incomplete actual compiler run follows
+without changed cause and separately admitted remaining work. The
+current fresh entry review and direct bookends precede dispatch.
+
+The fresh entry reviewer accepted the exact eight scalar changes,
+the 877 current source and 29 helper pins, original main index,
+30 named focused Python outcomes, real closed producer/frontend and
+stale/restored admission. An initial unittest line matcher missed
+one multiline docstring; inspection of the actual named terminal
+result reconciled all 25 + 5. The existing owned direct method,
+original remaining 299.5-second monotonic invocation bound (within
+300), 315/330-second ownership bounds, current cache/record floors
+and vendor identity matched. The reviewer did not acquire shared
+resources; the coordinator's current direct bookends passed and
+the actual frontend will acquire its own writer and admit the
+stable tool/vendor payload before compilation. Some initial combined
+guidance reads were truncated. The current actual compiler frontend
+has been dispatched once; no result is credited yet.
+
+**C166 actual current compiler evidence.** The single owned direct
+frontend ran 19:43:53–19:45:22 UTC and passed. The actual stable-core
+3,975-entry inventory `ee3099ad…` matches before and after. The
+producer contains all 26 ordered lanes, with the library and legal
+build/run successful and exactly one `JOURNAL_CONTRACT_LEGAL_PASS`,
+then the 20 intended E-code diagnostics and three exact must-use
+refusals. Actual source map contains 877 entries and final custody
+finished; the frontend correctly exported 937 entries with no
+errors and exact current source/index bookends. The effective unit
+retained CPU0–5/600%, 6 GiB/no swap/128 tasks and observed retirement
+with absent original cgroup. The first supplemental coordinator
+summary used a nonexistent `commands` field; the original producer
+schema uses `lanes`. The corrected reader verified the actual 26
+without another compiler invocation. Raw frontend
+`5b5301707b0122f789e3492caf4add03ef0de38892673adb7db8d744ff6a58e0`,
+producer `0e3f3c69e8bb52be8bbef9ffd06f9733529fbcb854d76652fd75f6e7035969ef`,
+export map `9535d21a71854dc9eb6bc368d42c75c9bf1771a5c9e8134d3b24d97180c2b6ae`.
+The original legal binary digest is
+`3333b28faa41e5c81b2e272cc4e42e91288d7ac7c9eb3f39461a91967929d4cd`.
+The original execution work, raw exported namespace and receipt remain
+in private custody. Fresh independent exact-case and full archive
+review is in progress. No metric or native qualification follows.
+
+The first fresh result reader independently matched all 937 raw
+archive/original files (76,856,862 bytes), all 877 current source
+bytes across main, original captured work and archive, raw main
+index and frontend bookends, seven receipt hashes, exact 29 protected
+inputs, actual 26 ordered command outcomes, one legal marker and
+23 recorded refusals. Complete raw diagnostic/vector/dependency
+review remained incomplete at its cutoff. Its additional comparison
+initially expected the final tool-admission object to have the same
+entire shape as entry; the actual final object retains the matching
+profile/inventory plus `unchanged=true`. The coordinator confirmed
+that current field contract. Keep the partial review. Actual owned
+runtime was 89 seconds of its original 330-second allocation; charge
+100 including wrapper/observations, and retain the prior 70/40/60
+preparatory allocations and first 85-second review assignment. The
+remainder of the original 600 command-second total supports one
+targeted complementary fresh readback of the omitted diagnostic,
+command and dependency seam, without repeating the completed 937-file
+review or any compilation. The original 19:53:06 wall stop remains.
+
+**Independent C166 compiler scope accepted.** The complementary fresh
+reader completed the omitted seam at 19:49:55 UTC. The actual pure
+receipt consumer reconstructed all 26 full sandbox command vectors;
+the separate raw diagnostic comparison established all 23 primary
+owned source spans, exact codes/lines/tokens and original and archived
+specimen bytes. All 28 immutable dependencies, 24 specimen inputs,
+both retained legal binary copies and the actual Cargo artifact matched.
+The first supplemental assertion expected a semicolon within a lint
+diagnostic span; the corrected comparison retains the actual expression
+span and separately checks the complete original source call. No
+compiler or test repeated. Both fresh reviewers' relevant completed
+work and limitations, the exact original work and archive, raw source,
+and current terminal/bookend receipts are retained. Durable coordinator
+manifest SHA-256
+`450de3170dedf6cd992c67434331814d8bfa0c1f83d99d19118ff2ea0b6e6888`.
+The complete current C166 GNU/debug external contract scope passes on
+the recorded binding and exact helper bytes. Must-use remains a lint;
+current line/mutation, native durability, installed behavior and
+production authority are independent obligations.
+
+**C167 current workspace journal metric-route feasibility — 20 December
+2026.** This is the existing S3.3 `journal-metrics` workspace role for
+`clock_journal.rs`, CHECK-10/12/15/25/26, distinct from the separately
+held six-file service-fixture metric (its 6 GiB distro prerequisite
+remains unchanged). C162 has exact current GNU platform 107 ordinary
+and 39 doctest execution identities; C166's actual compiler receipt is
+under independent review. The historical workspace metric policy on
+847 product inputs retains 114 descriptors and two historical reviewed
+equivalences, but its journal source and multiple helper pins have
+changed. The current role permits coverage with no mutation inventory
+or exclusions and refuses campaign admission without a current reviewed
+inventory. Assess one bounded current coverage-only route using the
+actual role, exact current platform test roster, current candidate/source
+and existing capacity/deadline requirements. Preserve the historical
+descriptor/equivalence evidence, 90%/95% thresholds and later current
+mutation admission. A scoped independent read-only assessment must
+reconcile the historical coverage method, exact existing current
+producer/reader and real ordinary/doctest rosters, compute the current
+binding if viable and identify any genuine remaining capacity or
+semantic prerequisite. No source/policy mutation, current enumeration,
+coverage or campaign before the assessment and C166 result closeout.
+
+**C167 route and source coupling.** The fresh assessor confirmed the
+current 35-input binding (18 changed inputs, including journal source
+and both current test owners), 864-product/877-captured-path roles and
+exact 107/39 name expectations from C162's original GNU root commands.
+The original selected coverage command uses the same `windows-platform`
+library/test targets and one test thread with the per-file 90% threshold.
+The original reviewed binding before new test work hashes to
+`d83cbb7fa2fb15553092c0b4dc20f544e5ff2a2bc57c511675f6a0fef91b07b2`;
+the projected closed coverage-only policy was accepted by the real
+validator. The historical instrumented receipt records 156,452,065
+selected bytes and a 325,230,592-byte filesystem decrease, only as
+attributed plausibility because the old private archive is unavailable.
+Current free distro space is above the original workspace frontend's
+2 GiB execution/export reserve. Keep the prior 4 GiB host reserve
+and the actual original 1,800-second deadline ceiling/300-second
+instrumented command. The separate service-fixture 6 GiB hold remains.
+
+The coordinator identified a concrete shared-test dependency that
+the feasibility study had not reached. The live policy test requires
+the historical 114 reviewed descriptors even when the current role
+has deliberately closed campaign admission. Modeling the current
+coverage-only policy through that actual test produced the expected
+assertion failure while the real policy validator accepted it (raw
+first failure `bd165752…`). This is a stale test expectation, not a
+product or metric failure. Retain the historical policy bytes and exact
+descriptor/equivalence controls. Repair the existing test so it
+exercises both the reviewed-inventory and unreviewed-coverage policy
+states explicitly, including real campaign refusal without reviewed
+descriptors and the unchanged 90%/95% contract. This test file is a
+shared C166 protected input although outside the product/UI/service
+maps. After the narrow repair, update the two actual policy bindings
+to its new exact hash. Preserve the completed C166 original result;
+the next actual combined qualification must re-admit the newly
+bound compiler helper before the current coverage-only receipt is
+credited. No previous result is relabeled or gate waived.
+
+**C167 integrated source preparation.** The affected test now checks
+the actual closed live role, a separate reviewed-descriptor positive
+fixture, coverage-only admission and refusal of a campaign without
+reviewed descriptors. The prior historical 114-descriptor and exact
+two-equivalence controls retain their independent positive fixtures.
+The new live journal metric policy removes only the stale inventory
+and exclusions from the active candidate and binds the current 107
+ordinary/39 documentation names and 35 input hashes. Its 90%/95%
+thresholds, subject, execution limits and source-only status are
+unchanged. Historical policy bytes are retained (`9ea79032…`).
+All 47 service-analysis, 18 journal-metric, 25 compiler and five
+archive controls passed. The actual policy reader accepted current
+coverage and rejected current campaign admission. A directed in-memory
+substitution accepting an unreviewed campaign caused the repaired
+test to fail; normal and restored cases passed. This is a test-harness
+sensitivity check, not generated mutation credit.
+
+The active metric policy is `03c6fb6b…`, binding
+`947ba3b73f9920e395e5e08815c73c1a0cfaba4848f4cbaa6de611a6057e0899`,
+captured 877-path inventory
+`940e4497604bfe2baa19e44ddaa4118710ea10ce4dd6731c8a9c452249b469e8`.
+The compiler policy `9cef7202…` binds the changed shared test
+`1f0c4ea7…`; current compiler binding
+`da9a7a41df12e069a11604e9c485eac12ed7cfa39496d101f1e6ba8ae2b09251`,
+captured 877-path compiler inventory
+`035975a8e23e0f1c6f07bff256b80ff5e957425b6bff02a8e6fff8aa51932578`.
+The real current compiler freeze refused the preceding helper hash
+and admitted the restored current freeze. Exactly the compiler policy
+and the changed shared test differ from the completed C166 captured
+source; compiled Rust/product, actual runtime helpers, legal and
+negative registry and all current UI/service inputs remain identical.
+
+Apply the common stage skills, failure triage, contract/static and
+regression QA, coverage-gap analysis, environment/resource and
+independent-plan/result review on this integrated frozen source.
+The next bounded execution is the existing compiler frontend once
+on the changed shared helper, followed by the existing workspace
+journal coverage command once if current compiler admission and
+actual current resource guards pass. Preserve the original compiler
+300-second deadline and ownership bound. The journal metrics original
+parent ceiling is 1,800 seconds and coverage command 300; select a
+current 480-second parent within that ceiling, preserving complete
+coverage and export time and a 510-second outer ownership bound.
+Both roles serialize against the actual private cache and shared
+serial writer, select six configured jobs and one test thread,
+CPU0–5/6 GiB/128 tasks, and preserve the existing 2 GiB role floor
+and 4 GiB continuous host reserve. Keep original source, raw LLVM
+profile/target, 107 exact executed ordinary names, whole-file
+denominator and separately expected doctest roster; no coverage
+or mutation is awarded from C162 or historical binding. Require a
+fresh entry review and independent raw result reviews before
+credit. Total fixed allocation is 1,250 command seconds across the
+75 feasibility, 90 preparation, 90 entry, 330 owned compiler,
+510 owned coverage and 155 independent result/custody. No automatic
+rerun, mutation enumeration or campaign follows on failure or success.
+Current wall stop is 20:20:33 UTC. The compiler uses no swap;
+the coverage unit has the previously exercised 512 MiB swap cap.
+The shared ownership monitor records actual disk/memory samples and
+stops an owned unresolved operation on the existing host reserve.
+The unchanged real producer retains its independent deadlines and
+frontend archive writer, and current compiler result acceptance
+precedes the coverage dispatch.
+
+The fresh integrated entry reader accepted both exact 877-path maps,
+35/29 protected inputs, C162 107/39 roster evidence, the historical
+positive/unreviewed controls and all 95 current named outcomes, fixed
+script/index pins, actual role validators and current resource/deadline
+guards. The reviewer did not acquire locks or rerun tests; its initial
+combined reference reads were partly truncated. Both proposed outputs
+and original named units were absent. The coordinator rechecked the
+current source/helper/index pins and dispatched the current single
+compiler role. The subsequent actual coverage command remains held
+until compiler receipt acceptance and fresh current capacity checks.
+
+**C167 actual current compiler re-admission.** The single owned
+changed-helper invocation ran 19:59:36–20:01:04 UTC and passed all
+26 configured lanes, one legal marker and 23 intended diagnostic
+results. The stable 3,975-entry inventory matches before/after;
+the current 877 captured inputs, frontend source/index bookends and
+complete 937-file raw export passed. Actual legal executable remains
+`3333b28f…`, as in C166. Raw frontend
+`23f1770244bc6f0d02b408acb6f1a63e0b98f61f0913d08706a9bb14252c162e`,
+producer `4dc8ab7b50c551a35840e2545cc86a009c97a3111a36c5c71bbbee1fa6633a3a`,
+export map `186309ae7425f7cab7a9158bb8fa3da491a196d6a74d5fef10ec898ff171ea93`.
+The actual unit enforced the expected CPU0–5/600%, 6 GiB/no swap
+and 128-task profile, with 43 availability samples and minimum
+4,760,518,656 distro bytes and 8,448,552 KiB memory. Exit zero and
+absent original group were observed. Fresh independent actual
+readback remains due before the selected coverage dispatch.
+
+**Current C167 compiler scope accepted.** The fresh reader matched all
+937 original/archived files (76,857,118 bytes), complete raw namespace,
+all 877 live/original copied/archived current sources, 30 protected
+frontend inputs and original index. The actual current pure receipt
+consumer checked all 26 full vectors. The 25 legal-build/run and
+negative lane outputs are byte-identical to the independently
+accepted C166 observations, with the same closed journal result,
+28 dependency and 24 specimen-input files and actual legal binary.
+The reviewer checked all 43 resource samples, effective limits and
+original absent group, using the actual producer's complete tool
+payload admission without repeating it; some ancillary guidance
+reads were truncated. Current source/helper bookends and capacity
+were rechecked by the coordinator, original compiler acceptance is
+retained and the current single instrumented coverage command has
+now been dispatched. No current line gate has passed yet.
+
+**C167 actual current workspace journal coverage accepted.** The
+single instrumented command/frontend ran 20:03:03–20:03:39 UTC.
+The seven actual GNU test targets executed the complete 107-name
+ordinary roster (17/31/13/10/8/7/21), all successful with no
+ignored, failed or filtered results. The separate 39 documentation
+identities are bound but not executed by this coverage command.
+The exact `clock_journal.rs` raw LLVM summary is **502/510 executable
+lines (98.4313725490196%)**, passing the unchanged 90% threshold.
+It reports 61/61 functions, 399/418 regions and 99/143 generic
+instantiations; zero branch/MC-DC counters provide no branch evidence.
+The actual `cargo-llvm-cov` invoked the original package/lib/tests,
+six jobs, one test thread and per-file 90% rule. No mutation campaign
+was admitted or executed.
+
+The complete frontend and producer bookends passed; 1,110 original
+raw files totaling 161,632,051 bytes were exported, including 224
+retained LLVM target files and original profdata. Fresh independent
+result review matched every original/archived file and all 877
+current source bytes, original index, 14 frontend-protected and 35
+current policy inputs, actual seven targets and 107-name roster,
+stable inventory re-admission, raw metrics, current resource samples
+and absent original group. Raw frontend
+`3634a0323714fe06ec734ee8123273872fe6c4cea41f071be524dd93174f9897`,
+producer `15f11257ac6b800cc12193a88fdba4561785497aa2ecdb334bc450643ae31c41`,
+map `8a84cb79562ad896216f155dbaa18c5917cc1982331d560b8c84ca4d67bed9b3`,
+LLVM `30d8966424343f965e82e7d238854c0955b3a50083da895087883aeb10da0b31`.
+Effective CPU0–5/6 GiB/128 tasks and 512 MiB swap cap matched.
+The 18 resource samples retained at least 4,565,811,200 distro
+bytes and 8,645,488 KiB available memory; original unit exit zero,
+absent group, post-export 4,412,436,480 distro bytes.
+
+The coordinator also read the original seven instrumented image files
+and actual profdata with admitted `llvm-cov show` without
+executing a test. The raw summary records eight uncovered executable
+lines. The displayed source has 510 counted rows and seven explicit
+zero rows (925, 929, 955, 1115, 1225, 1307, 1376); preserve the
+one additional aggregate miss that cannot be uniquely assigned from
+this display. Zero-region/partial scopes include defensive recovery
+capacity/allocation, reservation/outcome readback and settlement,
+operation/record limits and acknowledgement uncertainty/checked
+arithmetic. The 332 zero regions across generic instantiations and
+17 zero non-gap segment-start lines are not the whole-file line
+denominator. Original LLVM images, profiles and raw report remain
+in custody, with complete display and region navigation receipts.
+Some independent initial guidance display was truncated; substantive
+current raw and resource review completed within the assigned bound.
+
+This closes the current workspace journal line gate and changed-helper
+compiler scope; no formal S3.3/V1 phase exit, native durability,
+production journal integration, branch or per-file mutation pass
+follows. Durable coordinator evidence manifest SHA-256
+`8257d4dabdfa2ad04d9e38947b5260a39ae5d6ec09461d5c83753c1cc3088367`.
+The old 114 descriptors/two historical exclusions remain in prior
+candidate history. A current descriptor inventory, independent
+review/admission and a separately feasible complete mutation
+execution remain required. The separate service-fixture 6 GiB
+metric gate, physical reference, original service actors/channel
+loss, production receiving supplier and native MSIX holds remain.
+
+**C168 current workspace journal descriptor inventory — 21 December
+2026.** S3.3/ER-W02, CHECK-10/12/15/25/26. C167 has the current
+compiler contracts and actual 502/510 line gate. Current C162 GNU
+ordinary/optimized and documentation rosters also retain their
+matching product-source identity. The active current workspace
+journal policy deliberately has no admitted campaign inventory or
+equivalence; its prior 114 descriptors remain historical. The
+next required input is one actual current `journal-metrics`
+`enumerate` invocation through the same configured frontend and
+stable-core tool admission, on the exact C167 source/helper/policy.
+Review every current descriptor, observed source function/guard and
+omitted behavior independently. Keep the actual 120-second listing
+and combined 512-descriptor cap, original role parent ceiling,
+current checked source/registry/configuration and no mutant execution.
+The historical metadata-only run took 36.383 seconds and exported
+38,218,753 bytes under the 4 GiB host reserve. The current distro is
+only slightly above that same reserve; current entry and complete
+original/export space must remain sufficient, with a continuously
+observed 4 GiB floor and existing frontend 2 GiB role floor. No
+cleanup of C167's retained instrumented targets, original work,
+archives or checked role sources is selected. If current space is
+inadequate, record the precise blocker and re-enter only on changed
+capacity. Apply existing planning, mutation/contract/static,
+environment/regression, coverage-gap, resource/lifecycle, independent
+entry/result and final qualification guidance. This step supplies
+only current descriptor identity/omitted-scope evidence.
+
+The current source-only preparation matched all 877 exact C167
+mapped source bytes, current closed journal metric policy, original
+raw 502/510 coverage and 107-name execution. Select the existing
+direct frontend `--role journal-metrics --lane enumerate` with the
+current 299.5-second parent within the original ceiling and unchanged
+120-second listing. Preserve exact current original/index/tool/vendor,
+single writer and 4 GiB continuously observed host reserve,
+CPU0–5/6 GiB/no swap/128 tasks and original owned retirement. The
+current metadata-only stage total is 600 command seconds (40
+preparation, 70 independent entry, 330 owned actual, 120 independent
+inventory review, 40 custody), wall stop 20:20:48 UTC. Initial direct
+available space was 4,402,176,000 bytes. Entry requires the current
+independent resource/recipe/identity check before the one actual
+listing. Retain its exact raw results and source mapping; never
+infer a kill or score from the descriptor inventory.
+
+**C168 actual current enumeration accepted.** The single metadata-only
+owned frontend ran 20:11:20–20:11:50 UTC. The actual cargo-mutants
+`--list --json` lane retained the selected workspace package/file,
+four mutation jobs, no lint capping, no compiler baseline and no
+executed mutant. Current raw frontend/export completed with 881
+files, 40,686,556 bytes, unchanged current 877-source and index
+bookends, stable tool admission and terminal retirement. The exact
+127 descriptors have canonical digest
+`7736ed7795bdec777322a067375e0019cfaaeace14cf2c2661cdc2eabe3d8a37`
+(73 function-value, 51 binary operator, two match-arm guard, one
+unary operator). Frontend
+`e899d0eafbf145dbc81bd56f7d2393140292caa076addb379ca3496dba3a4c8f`,
+producer `86129cb870d5f13a4c289873a78d588198bc13c178e79c81028ddfbf3baf66f6`,
+map `2b042d647e81c8e913255bbca8043d4c2073d357b5dad88109fe206df7bf4ccd`.
+The original unit matched CPU0–5/600%, 6 GiB/no swap/128 tasks,
+15 samples minimum 4,349,345,792 distro bytes and 9,149,032 KiB
+memory, followed by exit zero and absent original cgroup. Immediate
+post-export availability was 4,305,014,784 bytes, and final custody
+available space was 4,299,522,048 bytes, only 4,554,752 bytes above
+the existing 4 GiB reserve.
+
+Fresh independent raw readback matched every current descriptor
+and source span and all 881 original/archive files, all 877 current
+source copies, current 35 policy/14 frontend protected inputs, seven
+receipt hashes and original index. Of 56 concrete function bodies,
+49 have generated variants. The seven omitted bodies remain the
+checked Garde constructors: `InstallationId::new` (145),
+`OperationId::new` (173), `Correction100ns::new` (201),
+`CurrentGuard::new` (263), `ClockOperation::new` (325),
+`JournalLimits::new` (383) and `JournalHeader::new` (454).
+Each actual private constructor invokes mandatory validation. The
+current C167 named invalid/healthy value, public projection and
+nested-constructor controls independently observe their checked
+values and refusals. The generated `valid_correction` and
+`within_gross` cases do not substitute for the seven omitted
+constructor bodies. Seven bodyless storage/readback/authority
+methods, seven derived validation types and compiler-only privacy,
+ownership and must-use controls remain distinct ungenerated scope;
+native callbacks/effects and derived semantics are not wholly
+established by the external compiler results. The reviewer found
+no newly omitted concrete function, retained limitations and
+completed no additional tool/actual execution. Some initial
+ancillary reference output was truncated.
+
+The current physical listing and independent generated/omitted
+source map are accepted. Durable coordinator manifest
+`887495bea16838d8c96fc2f0cc6d6aa60574f3fb6966baceb8fd7f3c037b0af9`
+retains the original/current evidence pointers. Current policy keeps
+empty mutation inventory and exclusions; a separately feasible
+complete current campaign, independent sensitivity classification,
+95% per-file mutation gate and native/production requirements are
+still open. The present capacity cannot support a four-worker
+compiler campaign within the existing reserve. Do not launch it
+or admit stale equivalences; next re-entry requires changed
+owned storage/capacity and reviewed exact current campaign inputs.
+
 **Selected journal tool admission — 4 December 2026.** The existing
 `check-analysis.py::admit(profile="stable-core")` verified all 3,975 entries in
 the selected stable inventory. The standalone `admit_service_tools()` and
