@@ -2185,6 +2185,18 @@ automatic CodeQL on C148 passed.
 [C155](../../tasks/engine-transport-pilot.md#c155-publish-the-current-runner-and-windows-build-follow-up--20-december-2026)
 owns the separately authorized publication of the verified C149–C154
 follow-up and the next exact-candidate hosted observations.
+[C156](../../tasks/windows11-integration.md#c156-complete-receipt-operation-identity-and-sibling-readback-checks--20-december-2026)
+owns the remaining QA-2 relative executable and sibling-readback
+consistency controls. C153's original cross-build and pairing scope
+remains on 91103a0c; the changed reader requires its own current source
+map admission and affected artifact qualification.
+[C157](../../tasks/s1.2-regression-readiness.md#c157-current-phasestep-stable-core-executable-line-coverage--20-december-2026)
+passes the ten-file Phase/Step coverage gate on the admitted C156
+product with current original and independent readback. Mutation,
+baseline and other current qualification remain due.
+[C158](../../tasks/engine-transport-pilot.md#c158-publish-the-verified-receipt-and-phasestep-follow-up--20-december-2026)
+owns the separately authorized publication of C156/C157 and subsequent
+exact-candidate hosted checks.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matched the guarded UI and both disabled service exports on the 864
 shared product inputs of `91378fce`.

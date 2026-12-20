@@ -102,6 +102,78 @@ def ui_version_lanes(entry: str | None = None) -> list[dict[str, object]]:
     ]
 
 
+def with_observe_version_commands(report: dict[str, object]) -> dict[str, object]:
+    """Extend a UI-only command fixture with the legitimate sibling operation sequence."""
+    paired: dict[str, object] = deepcopy(report)
+    lanes: object = paired["lanes"]
+    old_version: object = paired.get("observe_versioninfo", {})
+    if type(lanes) is not list or type(old_version) is not dict:
+        raise AssertionError("missing paired command fixture")
+    paired["observe_versioninfo"] = {
+        "rc_sha256": "6" * 64, **old_version, "tools": ui_version_tools(), "res_sha256": "4" * 64,
+    }
+    compiler: list[str] = ["/tools/llvm/bin/llvm-rc", "/no-preprocess", "/C", "65001", "/FO",
+                           "/metadata-build/version.res", "--", "/metadata-input/version.rc"]
+    reader: list[str] = ["/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-readobj",
+                         "--file-headers", "--coff-resources",
+                         "/work/target/x86_64-pc-windows-msvc/release/nevrotick-observe.exe"]
+    lanes.extend([
+        {"lane": "observe-versioninfo-expectation", "exit_code": 0, "failure": None,
+         "command": ["python3", "-I", "-B", "scripts/windows_versioninfo_expectation.py", "observe"]},
+        {"lane": "observe-versioninfo-compile", "exit_code": 0, "failure": None, "command": compiler,
+         "sandbox_command": ["/fixture/runner", "--bind", "/fixture/compiled-observe", "/metadata-build", "--", *compiler]},
+        version_link_lane("observe", "4" * 64, ke=paired["dependency_profile"] == "engine-ke-association"),
+        {"lane": "observe-versioninfo-readback", "exit_code": 0, "failure": None, "command": reader,
+         "sandbox_command": ["/fixture/runner", "--", *reader]},
+    ])
+    return paired
+
+
+def changed_paired_readbacks(report: dict[str, object]) -> tuple[tuple[str, str, dict[str, object]], ...]:
+    """Vary one actual operation at a time while preserving all selected artifact bytes."""
+    changes: list[tuple[str, str, dict[str, object]]] = []
+    role: str
+    for role in ("ui", "observe"):
+        changed: dict[str, object] = deepcopy(report)
+        lanes: object = changed["lanes"]
+        if type(lanes) is not list:
+            raise AssertionError("missing readback fixture")
+        readback: dict[str, object] = next(row for row in lanes if row["lane"] == f"{role}-versioninfo-readback")
+        recorded: object = readback["command"]
+        actual: object = readback["sandbox_command"]
+        if type(recorded) is not list or type(actual) is not list:
+            raise AssertionError("missing readback command vectors")
+        command: list[str] = recorded.copy()
+        command[0] = "../.." + command[0]
+        command[1], command[2] = command[2], command[1]
+        dispatch: list[str] = actual[:-len(command)] + command
+        lanes.append({**readback, "lane": "additional-readback", "command": command, "sandbox_command": dispatch})
+        changes.append(("relative-" + role, "ui", changed))
+    variant: str
+    for variant in ("mixed-images", "repeated-image", "changed-flags"):
+        changed = deepcopy(report)
+        lanes = changed["lanes"]
+        if type(lanes) is not list:
+            raise AssertionError("missing sibling fixture")
+        selected: dict[str, object] = next(row for row in lanes if row["lane"] == "ui-versioninfo-readback")
+        sibling: dict[str, object] = next(row for row in lanes if row["lane"] == "observe-versioninfo-readback")
+        selected_command: object = selected["command"]
+        sibling_command: object = sibling["command"]
+        actual = sibling["sandbox_command"]
+        if type(selected_command) is not list or type(sibling_command) is not list or type(actual) is not list:
+            raise AssertionError("missing sibling command vectors")
+        dispatch = actual.copy()
+        if variant == "mixed-images":
+            dispatch.append(selected_command[-1])
+        elif variant == "repeated-image":
+            dispatch.append(sibling_command[-1])
+        else:
+            dispatch[-3], dispatch[-2] = dispatch[-2], dispatch[-3]
+        sibling["sandbox_command"] = dispatch
+        changes.append((variant, "observe", changed))
+    return tuple(changes)
+
+
 def changed_ui_version_reports(report: dict[str, object]) -> tuple[tuple[str, dict[str, object]], ...]:
     """Leave the original intact and change one producer fact per repinned receipt."""
     wrong_tool: dict[str, object] = deepcopy(report)
@@ -1037,6 +1109,52 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             self.assertEqual((status, stderr), (0, ""))
             self.assertEqual(stdout, original_stdout)
             self.assertEqual(json.loads(stdout)["guarded_ui_receipt_sha256"], options[3])
+            self.assertEqual((self.output / self.ui_path.name).read_bytes(), image)
+
+    def test_guarded_profiles_refuse_relative_and_mixed_readback_claims(self) -> None:
+        """A paired build report must remain consistent at the actual staging consumer."""
+        linked: Path = self.role_directory / (self.role_receipt.stem + "-artifacts")
+        role_report: dict[str, object]
+        _, _, role_report = write_guarded_role_export(linked)
+        role_report["source_sha256"] = {
+            **GUARDED_ROLE_SOURCES, "tools/windows-service-fixture/msix/service_entry.c": "b" * 64,
+        }
+        roles: bytes = json.dumps(role_report).encode()
+        self.role_receipt.write_bytes(roles)
+        role_args: tuple[str, ...] = (*self.role_args[:-1], sha256(roles).hexdigest())
+        profile: str
+        for profile in ("default", "engine-ke-association"):
+            options: tuple[str, ...]
+            image: bytes
+            options, image = self.guarded_fixture(with_entry_object=True, profile=profile)
+            receipt: Path = Path(options[1]) / "verification.json"
+            paired: dict[str, object] = with_observe_version_commands(json.loads(receipt.read_bytes()))
+
+            def stage_with(report: dict[str, object], name: str) -> tuple[int, str, str]:
+                self.output = self.root / f"{profile}-{name}"
+                raw: bytes = json.dumps(report).encode()
+                receipt.write_bytes(raw)
+                return self.invoke((*role_args, *options[:3], sha256(raw).hexdigest(), *options[4:]))
+
+            healthy: tuple[int, str, str] = stage_with(paired, "original-pair")
+            self.assertEqual((healthy[0], healthy[2]), (0, ""))
+            self.assertEqual((self.output / self.ui_path.name).read_bytes(), image)
+            fact: str
+            role: str
+            altered: dict[str, object]
+            for fact, role, altered in changed_paired_readbacks(paired):
+                with self.subTest(profile=profile, fact=fact):
+                    before: set[Path] = set(self.root.iterdir())
+                    status: int
+                    stdout: str
+                    stderr: str
+                    status, stdout, stderr = stage_with(altered, fact)
+                    self.assertEqual((status, stdout), (1, ""), stderr)
+                    self.assertIn(f"Windows {role} version command evidence differs.", stderr)
+                    self.assertNotIn("/fixture/", stderr)
+                    self.assertFalse(self.output.exists())
+                    self.assertEqual(set(self.root.iterdir()), before)
+            self.assertEqual(stage_with(paired, "restored-pair"), healthy)
             self.assertEqual((self.output / self.ui_path.name).read_bytes(), image)
 
     def test_guarded_ui_requires_the_ordinary_version_sources(self) -> None:

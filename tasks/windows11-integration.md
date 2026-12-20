@@ -42757,3 +42757,116 @@ This closes C153's scoped source, cross-build, pairing and Linux
 PRI-input checkpoint. Native MakePRI, assembly, installed and effective
 Windows behavior, signing, release and remaining metric obligations
 retain their separate prerequisites.
+
+### C156 Complete receipt operation identity and sibling readback checks — 20 December 2026
+
+W11-W10/MD-P4, P6, CHECK-18/19/24/25/26/27. The independent review of
+signed C148 describes two remaining QA-2 cases beyond the previous
+successful same-output controls. The current parent `a1787be7` adds
+the C149–C155 evidence and correctness runner work without changing
+the Windows receipt consumer. Preserve the distinction between the
+original C152/C153 four-role cross-build evidence and current
+verification source admission after a checker change.
+
+For QA-2a, follow the fixed `/work/fixture` producer directory into
+operation selection in both the recorded command and actual sandbox
+dispatch. A relative spelling of the admitted resource compiler,
+guarded entry compiler or image reader can denote the same tool. A
+second operation targeting the same admitted artifact must refuse
+even with a different lane or options. Resolve inert Linux labels
+lexically, retain the actual producer's exact admitted command
+validation, and preserve separate import inspection. For QA-2b,
+require a supplied sibling readback to have the exact original
+single-image command and dispatch. A legitimate record containing
+only the selected role remains admissible. Exercise both default and
+explicit KE guarded fixtures through the actual selected-role/full
+handoff and artwork staging/archive consumers, with independent
+refusal diagnostics, healthy siblings and restoration controls.
+
+Apply plan-code-change, maintain-windows-metadata, security-build-deployment,
+qa-contract-tests, qa-boundary-edge-cases, qa-data-flow-analysis,
+qa-package-artifacts, qa-regression-selection, qa-static-checks,
+qa-independent-review and qa-context-checkpoint. In a separate
+test-only worker scope, address TYPE-1, C131-HARNESS-G1 and C132-JSON-G1
+with real fixture cleanup/decoder controls and source-visible types;
+no production service/clock effect. LIFE-1 retains its native held
+requirements. Coordinator owns the receipt consumer, integrated
+regressions, source policy re-admission, documentation and review.
+Give each owner a private worktree/output directory, explicit CPU,
+memory and wall/command bounds. One RED/repair/focused GREEN packet
+with a single bounded causal correction and fresh integrated review;
+total 480 command seconds, excluding separately gated product
+requalification. No new native, assembly, signing or release action.
+Retain original and any failed receipts; no acceptance of a current
+rebuilt package until the changed source prerequisites are re-admitted.
+
+**Actual C156 repair and source readback.** Before modifying the
+receipt owner, the new default and KE controlled handoffs ran against
+the original verifier. They produced 64 intended subcase failures
+with zero setup errors: 30 relative-tool substitutions escaped in
+each of the single-role and full handoff consumers, and four mixed
+sibling dispatches escaped the single-role consumer. The corrected
+owner resolves executable labels from the actual producer's fixed
+sandbox directory, in both command and dispatch. It recognizes
+multiple selected-image operands as an inadmissible readback and
+reconciles every supplied sibling's exact single-image dispatch.
+The existing positive import, baseline-control, original command,
+historical map and single-role controls remain. Eight focused
+handoff methods passed, including both new profile cases, the prior
+command, ordering and entry-object families. After adding the actual
+producer-directory observation, both new methods passed again.
+The three actual staging/archive fixture methods passed, including
+five independently varied readback records, healthy and restored
+pairs in both dependency profiles at each consumer. An isolated
+substitution removing only the sibling dispatch comparison caused
+four intended single-role failures with the other controls passing.
+
+The separately assigned fixture worker returned the three exact
+test-file changes, with 21 semantic/metadata and 38 mapped-host
+methods passing in the confined read-only filesystem and network
+namespace. The coordinator verified the patch and independently
+refined the sentinel assertion to report a lost reused descriptor
+directly. The integrated 21 plus 38 methods passed again. In two
+bounded fault-control runs, replacing the strict numerical decoder
+with ordinary JSON decoding produced the fifteen intended
+malformed-number assertion failures; replacing the rescue identity
+comparison with open-number observation failed the new sentinel
+assertion while the acknowledged/transferred neighbor passed. The
+actual Rust and native service production paths are unchanged.
+The worker's owned restored worktree was retired after exact patch
+and evidence retention; the original C153 restored duplicate was
+retired after the 63-file pin, original export and durable archive
+checks. LIFE-1's native relay execution remains open.
+
+The first service source readback detected four existing ignored
+generated December 6 Python bytecode cache files. After verifying
+their identities and absent consumers, only those four caches were
+removed. The clean actual source readback passed with 864 product
+inputs `02427f1a…`, 882 UI inputs `c54148c0…` and 1,015 service inputs
+`8e789f5a…`; all 1,033 distinct files were hashed, and the 864 shared
+paths agree exactly. The product/UI changes are solely `scripts/verify.py`;
+the service also binds the three affected fixture test files and the
+current portable-analysis source binding. Rebound only current
+candidate and affected helper digests in the five policies. The actual
+three grouped readers and all 151 selected policy tests passed.
+No threshold, critical roster, test inventory, campaign admission or
+historical result changed. The current source-only code/policy delta
+has exact binary/full-index SHA-256
+`78c3009ea5801c2d6e2c984737e80aca78357ae3711bec7993c0346d13c12f0a`.
+The completed fresh-context independent review matched the 13 code
+and policy paths, the actual patch and raw test outcomes. It inspected
+the selected-role and full handoff consumers, both default and KE
+staging/archive fixtures, historical entry-map handling, exact sibling
+dispatch and unrelated inspection controls; no material defect remained
+within the selected contract. Staging substitutes the outer handoff
+inspection while exercising the actual receipt and staging consumer;
+the archive test invokes the actual reader on generated fixture archives.
+The reviewer independently rehashed all 864/882/1,015 source-map
+entries and confirmed the unchanged rosters and eleven policy-binding
+changes. Substantive review commands were confined to CPU7–8 and
+1.5 GiB with no tests rerun, no writes or remaining process. C156
+passes its bounded verification-source and fixture-control scope.
+Current full
+compiler/metric and product-role build qualification retain their
+own actual exit conditions; C152/C153 retain the earlier source
+identity and real cross-build scope.

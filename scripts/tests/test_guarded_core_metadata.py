@@ -85,9 +85,7 @@ class GuardedCoreMetadata(unittest.TestCase):
     def test_duplicate_fields_and_malformed_documents_refuse_in_either_input(self) -> None:
         for raw in (self.base, self.good):
             for before, after in (("\"version\": 1", "\"version\": 1, \"version\": 1"),
-                                  ("\"counter\": 1", r'"\u0063ounter": 1, "counter": 1'),
-                                  ("2.5", "NaN"), ("2.5", "Infinity"), ("2.5", "1e9999"),
-                                  ("2.5", "1" * 129)):
+                                  ("\"counter\": 1", r'"\u0063ounter": 1, "counter": 1')):
                 candidate: str = raw.replace(before, after, 1)
                 with self.subTest(before=before, after=after), self.assertRaises(ValueError):
                     self.assertNotEqual(candidate, raw)
@@ -104,6 +102,27 @@ class GuardedCoreMetadata(unittest.TestCase):
         duplicate_edge: str = self.good.replace('"optional": false', '"optional": false, "optional": false', 1)
         with self.assertRaises(ValueError):
             guarded_core.metadata(self.base, duplicate_edge)
+        guarded_core.metadata(self.base, self.good)
+
+    def test_nonfinite_and_oversize_numbers_refuse_before_graph_comparison(self) -> None:
+        maximum: str = "1" * 128
+        guarded_core.metadata(self.base.replace("2.5", maximum, 1), self.good.replace("2.5", maximum, 1))
+        for number in ("NaN", "Infinity", "-Infinity", "1e9999", "1" * 129):
+            original: str = self.base.replace("2.5", number, 1)
+            extended: str = self.good.replace("2.5", number, 1)
+            self.assertNotEqual(original, self.base)
+            self.assertNotEqual(extended, self.good)
+            # Equal malformed numbers must be refused by decoding even when the
+            # rest of the graphs agree after the development edge is removed.
+            reports: tuple[tuple[str, str, str], ...] = (
+                ("original", original, self.good),
+                ("extended", self.base, extended),
+                ("both", original, extended),
+            )
+            for side, base, candidate in reports:
+                with self.subTest(number=number, side=side), self.assertRaisesRegex(
+                        ValueError, "^guarded composition invalid metadata JSON$"):
+                    guarded_core.metadata(base, candidate)
         guarded_core.metadata(self.base, self.good)
 
     def test_wrong_graph_shape_refuses(self) -> None:

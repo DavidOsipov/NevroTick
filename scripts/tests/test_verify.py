@@ -5340,6 +5340,96 @@ class ExecutionAccountingTests(unittest.TestCase):
     def test_ke_handoff_binds_the_entry_compile_and_unique_role_commands(self) -> None:
         self.check_guarded_version_commands(ke=True)
 
+    def test_default_handoff_checks_relative_tools_and_sibling_readback(self) -> None:
+        self.check_relative_tools_and_sibling_readback(ke=False)
+
+    def test_ke_handoff_checks_relative_tools_and_sibling_readback(self) -> None:
+        self.check_relative_tools_and_sibling_readback(ke=True)
+
+    def check_relative_tools_and_sibling_readback(self, *, ke: bool) -> None:
+        """Observe the same command from the producer's directory in both receipt vectors."""
+        with patch.object(VERIFY.ENV.shutil, "which", side_effect=["/usr/bin/bwrap", "/usr/bin/prlimit"]):
+            producer: list[str] = VERIFY.sandbox(Path("/fixture/toolchain"), Path("/fixture/work"),
+                                                ROOT, Path("/fixture/vendor"), ["fixture"], None)
+        self.assertEqual(producer[producer.index("--chdir") + 1], "/work/fixture")
+        self.assertEqual(VERIFY.PRODUCT_SOURCE_MOUNT, "/work/fixture")
+        output: Path = self.complete_msix_handoff_fixture(guarded=True, ke=ke)
+        receipt: Path = output / "verification.json"
+        original: bytes = receipt.read_bytes()
+        healthy: tuple[int, str, str] = self.run_msix_handoff(output, digest(original))
+        self.assertEqual((healthy[0], healthy[2]), (0, ""))
+        self.assertIs(json.loads(healthy[1])["assembly_ready"], False)
+
+        def refused(report: dict[str, Any], role: str, diagnostic_role: str) -> None:
+            """Exercise the standalone role and the combined handoff independently."""
+            expected: str = f"Windows {diagnostic_role} version command evidence differs."
+            with self.subTest(consumer="role"):
+                with self.assertRaises(ValueError) as refusal:
+                    VERIFY.check_version_tool_receipt(report, role)
+                self.assertEqual(str(refusal.exception), expected)
+            with self.subTest(consumer="handoff"):
+                raw: bytes = json.dumps(report).encode()
+                receipt.write_bytes(raw)
+                status: int
+                stdout: str
+                stderr: str
+                status, stdout, stderr = self.run_msix_handoff(output, digest(raw))
+                self.assertEqual((status, stdout), (1, ""), stderr)
+                self.assertIn("version command evidence differs.", stderr)
+                self.assertNotIn("/fixture/", stderr)
+
+        role: str
+        label: str
+        vector: str
+        for role in ("ui", "observe"):
+            labels: tuple[str, ...] = (f"{role}-versioninfo-compile", f"{role}-versioninfo-readback")
+            if role == "ui":
+                labels += ("ui-baseline-entry-compile",)
+            for label in labels:
+                for vector in ("both", "command", "dispatch"):
+                    with self.subTest(role=role, label=label, vector=vector):
+                        report: dict[str, Any] = json.loads(original)
+                        row: _VersionCommandFixture = next(item for item in report["lanes"] if item["lane"] == label)
+                        command: list[str] = row["command"].copy()
+                        if label.endswith("versioninfo-compile"):
+                            command[command.index("65001")] = "1252"
+                        elif label.endswith("readback"):
+                            command[1], command[2] = command[2], command[1]
+                        else:
+                            command[command.index("-O2")] = "-O1"
+                        # Two traversals from /work/fixture return to the sandbox root.
+                        command[0] = "../.." + command[0]
+                        actual: list[str] = row["sandbox_command"][:-len(row["command"])] + command
+                        report["lanes"].append({
+                            **row, "lane": "additional-version-operation",
+                            "command": ["unrelated"] if vector == "dispatch" else command,
+                            "sandbox_command": ["/fixture/runner", "--", "unrelated"] if vector == "command" else actual,
+                        })
+                        refused(report, role, role)
+
+            other: str = "observe" if role == "ui" else "ui"
+            with self.subTest(role=role, sibling=other):
+                report = json.loads(original)
+                rows: dict[str, _VersionCommandFixture] = {item["lane"]: item for item in report["lanes"]}
+                sibling: _VersionCommandFixture = rows[f"{other}-versioninfo-readback"]
+                selected: _VersionCommandFixture = rows[f"{role}-versioninfo-readback"]
+                sibling["sandbox_command"].append(selected["command"][-1])
+                # The unchanged sibling declaration names only its own image.
+                refused(report, role, other)
+            with self.subTest(role=role, sibling=other, dispatch="one image, different flags"):
+                report = json.loads(original)
+                sibling = next(item for item in report["lanes"] if item["lane"] == f"{other}-versioninfo-readback")
+                command = sibling["command"].copy()
+                command[1], command[2] = command[2], command[1]
+                sibling["sandbox_command"] = sibling["sandbox_command"][:-len(command)] + command
+                refused(report, role, other)
+
+        receipt.write_bytes(original)
+        self.assertEqual(self.run_msix_handoff(output, digest(original)), healthy)
+        restored: dict[str, Any] = json.loads(original)
+        for role in ("ui", "observe"):
+            VERIFY.check_version_tool_receipt(restored, role)
+
     def check_guarded_version_commands(self, *, ke: bool) -> None:
         """Change one recorded fact per new pin, keeping the linked PE, map and object intact."""
         output: Path = self.complete_msix_handoff_fixture(guarded=True, ke=ke)

@@ -3613,6 +3613,11 @@ def _version_path_label(argument: str) -> str:
     return posixpath.normpath("/" + argument.lstrip("/")) if argument.startswith("/") else argument
 
 
+def _version_executable_label(argument: str) -> str:
+    """Resolve a tool label from the producer's fixed sandbox working directory."""
+    return _version_path_label(posixpath.join(PRODUCT_SOURCE_MOUNT, argument))
+
+
 def _version_mount_label(argument: str, mount: str) -> bool:
     """Compare inert absolute Linux labels, including lexical aliases of a protected subtree."""
     canonical: str = _version_path_label(argument)
@@ -3661,7 +3666,7 @@ def _version_operation_lanes(command: object) -> tuple[str, ...]:
     """
     if type(command) is not list or not command or not all(type(arg) is str for arg in command):
         return ()
-    tool: str = _version_path_label(command[0])
+    tool: str = _version_executable_label(command[0])
     if posixpath.basename(tool) == "cargo" and ("build" in command or "rustc" in command):
         # These are the two possible Cargo link operations in this producer.
         binaries: list[str] = [
@@ -3682,7 +3687,7 @@ def _version_operation_lanes(command: object) -> tuple[str, ...]:
         control: list[str] = [*UI_ENTRY_FLAGS, "--target=" + HOST_TARGET,
                               "/work/fixture/" + UI_ENTRY_CONTROL_SOURCE,
                               "-o", "/baseline-build/entry-controls"]
-        if command == control:
+        if [tool, *command[1:]] == control:
             return ()
         return (UI_ENTRY_COMPILE_LANE,)
     # The producer's separate import inspection is the only unrelated read
@@ -3690,13 +3695,18 @@ def _version_operation_lanes(command: object) -> tuple[str, ...]:
     # locations without consulting the inspecting host's filesystem.
     if command[1:2] == ["--coff-imports"] and len(command) == 3:
         return ()
-    arguments: set[str] = {
-        _version_path_label(posixpath.join(base, argument))
-        for base in ("/work", "/work/fixture") for argument in command[1:]
+    arguments: list[set[str]] = [
+        {_version_path_label(posixpath.join(base, argument)) for base in ("/work", PRODUCT_SOURCE_MOUNT)}
+        for argument in command[1:]
         if argument and not argument.startswith("-")
-    }
-    return tuple(f"{role}-versioninfo-readback" for role in ("ui", "observe")
-                 if _version_read_command(role)[-1] in arguments)
+    ]
+    readbacks: tuple[str, ...] = tuple(
+        f"{role}-versioninfo-readback" for labels in arguments for role in ("ui", "observe")
+        if _version_read_command(role)[-1] in labels
+    )
+    if len(readbacks) > 1:
+        return ("unadmitted-versioninfo-readback",)
+    return readbacks
 
 
 def _dispatched_version_operation_lanes(dispatch: object) -> tuple[str, ...]:
@@ -3706,7 +3716,7 @@ def _dispatched_version_operation_lanes(dispatch: object) -> tuple[str, ...]:
     tools: tuple[str, ...] = (RC_COMPILER, str(UI_ENTRY_CLANG), f"/toolchain/{READOBJ}")
     for index, arg in enumerate(dispatch[:-1]):
         if arg == "--":
-            tool: str = _version_path_label(dispatch[index + 1])
+            tool: str = _version_executable_label(dispatch[index + 1])
             if posixpath.basename(tool) == "cargo" or tool in tools:
                 return _version_operation_lanes(dispatch[index + 1:])
     return ()
@@ -3811,7 +3821,7 @@ def check_version_tool_receipt(report: dict[str, object], role: str) -> None:
                 sibling_dispatch: list[str] = _version_dispatch(row, exclusive_commands[lane], sibling_error)
                 _compiler_output_directory(sibling_dispatch, "/metadata-build", "compiled-" + sibling,
                                            f"Windows {sibling} version link evidence differs.")
-            if lane == sibling_link:
+            if lane in (sibling_link, sibling_reader):
                 _version_dispatch(row, exclusive_commands[lane], sibling_error)
         elif lane == METADATA_RECONCILE or recorded_command in exclusive_commands.values():
             raise ValueError(error)

@@ -17,8 +17,9 @@ import unittest
 from prepare_payload import SDK_SHA256
 from test_check_package import block_map, make_zip, with_zip64_end_records
 from test_prepare_artwork_payload import (
-    ArtworkPayloadInputs, GUARDED_ROLE_SOURCES, GUI_CHECKERS, changed_ui_version_reports, ui_metadata_success,
-    ui_version_lanes, ui_version_tools,
+    ArtworkPayloadInputs, GUARDED_ROLE_SOURCES, GUI_CHECKERS, changed_paired_readbacks,
+    changed_ui_version_reports, ui_metadata_success, ui_version_lanes, ui_version_tools,
+    with_observe_version_commands,
 )
 from test_prepare_payload import write_guarded_role_export
 from test_windows_pe import PE, _ui_resource_image, linked_ui_entry_fixture
@@ -506,6 +507,8 @@ class CombinedPackageTests(unittest.TestCase):
             guarded=write_receipt(ke_report), pack_inputs=pack_inputs,
         )
         self.assertEqual(ke_healthy.returncode, 0, ke_healthy.stderr)
+        self.assert_paired_readback_evidence(ui_report, write_receipt, pack_inputs)
+        self.assert_paired_readback_evidence(ke_report, write_receipt, pack_inputs)
         omitted: set[str] = {"crates/nevrotick-engine/src/series.rs", "scripts/verify.py"}
         self.assertTrue(omitted <= service_sources.keys())
         joint_omission: bytes = json.dumps({
@@ -660,6 +663,37 @@ class CombinedPackageTests(unittest.TestCase):
         )
         self.assertEqual(restored.returncode, 0, restored.stderr)
         self.assertEqual(restored.stdout, original_stdout)
+
+    def assert_paired_readback_evidence(
+        self,
+        report: dict[str, object],
+        write_receipt: Callable[[dict[str, object]], tuple[str, ...]],
+        pack_inputs: tuple[str, ...],
+    ) -> None:
+        """Reach the real archive consumer with consistent and inconsistent paired command claims."""
+        paired: dict[str, object] = with_observe_version_commands(report)
+        healthy: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(paired), pack_inputs=pack_inputs,
+        )
+        self.assertEqual((healthy.returncode, healthy.stderr), (0, b""))
+        package: bytes = self.package.read_bytes()
+        pins: bytes = self.pins.read_bytes()
+        fact: str
+        altered: dict[str, object]
+        for fact, _, altered in changed_paired_readbacks(paired):
+            with self.subTest(profile=report["dependency_profile"], fact=fact):
+                result: subprocess.CompletedProcess[bytes] = self.run_reader(
+                    guarded=write_receipt(altered), pack_inputs=pack_inputs,
+                )
+                self.assert_refusal(result, b"guarded UI build input evidence refused")
+                self.assertNotIn(b"/fixture/", result.stderr)
+                self.assertEqual(self.package.read_bytes(), package)
+                self.assertEqual(self.pins.read_bytes(), pins)
+        restored: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(paired), pack_inputs=pack_inputs,
+        )
+        self.assertEqual((restored.returncode, restored.stdout, restored.stderr), (0, healthy.stdout, b""))
+        write_receipt(report)
 
     def assert_guarded_calendar(
         self,

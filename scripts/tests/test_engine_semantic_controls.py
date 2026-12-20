@@ -37,7 +37,7 @@ def diagnostic(file: str, owner: str, marker: str, delta: int, column: int, *, s
 class SemanticControls(unittest.TestCase):
     """A matching exit, count or arbitrary panic alone cannot establish detection."""
 
-    def test_unique_substitutions_and_required_observers(self):
+    def test_unique_substitutions_and_required_observers(self) -> None:
         self.assertEqual(set(controls.CHALLENGES), {"timestamp", "generation", "identity", "owner", "lifecycle"})
         self.assertEqual(len(controls.SELECTED), 6)
         # An unrelated assertion may occupy an old diagnostic line after edits.
@@ -56,6 +56,9 @@ class SemanticControls(unittest.TestCase):
         helpers = {"timestamp": "check_scripted_return", "identity": "assert_retained_history"}
         for challenge, fault in controls.CHALLENGES.items():
             with self.subTest(source=fault.source, name=fault.observer):
+                file: str
+                line: str
+                column: str
                 file, line, column = fault.site.location(ROOT).split(":")
                 observer = (ROOT / controls.DIRECTORY / file).read_text().splitlines()
                 start = int(line) - 1
@@ -84,7 +87,7 @@ class SemanticControls(unittest.TestCase):
                     required = controls.verify.planned_test_cases(kind + ":nevrotick-engine", "engine-ke-association")
                     self.assertIn(("nevrotick-engine", "nts_ke_experiment::" + fault.observer), required)
 
-    def test_only_the_designated_consumer_assertion_counts(self):
+    def test_only_the_designated_consumer_assertion_counts(self) -> None:
         fault = controls.CHALLENGES["identity"]
         target = ("nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::"
                   "whole_job_protected_history_retains_nonzero_and_zero_timestamps")
@@ -107,6 +110,9 @@ class SemanticControls(unittest.TestCase):
         for result in (0, 1, 101):
             with self.subTest(exit=result), self.assertRaises(ValueError):
                 controls.observe(xml, result, fault)
+        file: str
+        line: str
+        column: str
         file, line, column = location.split(":")
         for before, after in ((b"KE-HIST-01-socket-identity", b"unrelated panic"),
                               (location.encode(), f"{file}:{int(line) + 1}:{column}".encode()),
@@ -121,7 +127,7 @@ class SemanticControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             controls.observe(ET.tostring(root), 100, fault)
 
-    def test_neighboring_assertion_and_misleading_panic_cannot_receive_credit(self):
+    def test_neighboring_assertion_and_misleading_panic_cannot_receive_credit(self) -> None:
         timestamp_owner: str = "fn check_scripted_return("
         timestamp_marker: str = "        observed.receive_calls, frames,"
         entries = (
@@ -153,6 +159,9 @@ class SemanticControls(unittest.TestCase):
                         f"{location}:\n{message}")
             xml = ET.tostring(root)
             controls.observe(xml, 100, fault)
+            file: str
+            line: str
+            column: str
             file, line, column = location.split(":")
             if kind == "timestamp":
                 with tempfile.TemporaryDirectory() as directory:
@@ -202,6 +211,9 @@ class SemanticControls(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source: Path = Path(directory)
             for kind, fault in controls.CHALLENGES.items():
+                file: str
+                line: str
+                column: str
                 file, line, column = fault.site.location(ROOT).split(":")
                 path: Path = source / controls.DIRECTORY / file
                 path.parent.mkdir(parents=True, exist_ok=True)

@@ -3373,7 +3373,9 @@ mount over the file. The link must select that directory's
 `version.res` read-only. Match the UI digest selector or Observe
 digest-specific link argument and the selected dependency profile.
 Check operation identity across every lane before matching exact command
-and dispatch. The Windows producer's direct Cargo build/rustc links are
+and dispatch. Normalize executable labels lexically from the producer's
+fixed `/work/fixture` directory in both recorded vectors. The Windows
+producer's direct Cargo build/rustc links are
 assigned to the one selected binary, including changed options and
 alternate binary-selector spellings. Resource compilation shares
 arguments across roles. Distinguish the `compiled-ui` and
@@ -3381,7 +3383,10 @@ arguments across roles. Distinguish the `compiled-ui` and
 relabeled or option-varied repetitions, including a sibling compiler
 reusing the same role's directory. Require the matching release link and
 selected-image readback exactly once. Retain the original unrelated
-import inspection and baseline control compile.
+import inspection and baseline control compile. Refuse a version
+readback naming multiple selected images, including repeated operands,
+and require each supplied sibling readback dispatch to match that
+sibling's exact declared command even in a single-role reader.
 For guarded UI, require the original baseline entry compile before
 the resource steps. Match its exact arguments, writable
 `compiled-ui-entry` directory mapped to `/baseline-build` and

@@ -638,6 +638,9 @@ class MappedDeploymentTests(unittest.TestCase):
             streams.append((fd, stream))
             return stream
 
+        def confirm_native(_cutoff: float) -> tuple[int, bytes]:
+            return 881, b""
+
         with (
             TemporaryDirectory() as temp,
             patch.object(mapped, "os", pipes),
@@ -652,7 +655,7 @@ class MappedDeploymentTests(unittest.TestCase):
             retirement: float = work + 1
             host: MappedDeploymentProcess = MappedDeploymentProcess(
                 fixture.bind(object(), object()), inbox, outbox, work, retirement,
-                lambda _cutoff: (881, b""),
+                confirm_native,
             )
             cancel: Callable[[], None] = host._abandoned.set
             wake: Callable[[], None] = host._ready.set
@@ -786,6 +789,61 @@ class MappedDeploymentTests(unittest.TestCase):
                         if (observed.st_dev, observed.st_ino, observed.st_mode) == (
                                 expected.st_dev, expected.st_ino, expected.st_mode):
                             os.close(fd)
+
+    def test_prethread_cleanup_preserves_reused_descriptor_after_lost_close_acknowledgement(self) -> None:
+        """Exercise identity-based rescue when the raw close happened without acknowledgment."""
+        pipes: WorkerPipes = WorkerPipes(())
+        released: int
+        outstanding: int
+        released, outstanding = pipes.pipe()
+        owned: dict[int, os.stat_result] = {fd: os.fstat(fd) for fd in (released, outstanding)}
+        real_close: Callable[[int], None] = os.close
+
+        def close_without_acknowledgement(fd: int) -> None:
+            self.assertEqual(fd, released)
+            real_close(fd)
+            raise OSError("private lost close acknowledgement")
+
+        try:
+            sentinel: tuple[int, int] = os.pipe()
+            for fd in sentinel:
+                owned[fd] = os.fstat(fd)
+            with patch.object(os, "close", close_without_acknowledgement):
+                with self.assertRaisesRegex(OSError, "private lost close acknowledgement"):
+                    pipes.close(released)
+            self.assertEqual(pipes.attempts, [(released, threading.current_thread())])
+            self.assertEqual(pipes.released, [])
+            with self.assertRaises(OSError) as gone:
+                os.fstat(released)
+            self.assertEqual(gone.exception.errno, errno.EBADF)
+
+            self.assertNotEqual(owned[released].st_ino, owned[sentinel[0]].st_ino)
+            os.dup2(sentinel[0], released)
+            owned[released] = owned[sentinel[0]]
+            self.assertEqual(os.fstat(released), owned[released])
+            self.assertEqual(os.fstat(outstanding), owned[outstanding])
+            pipes.rescue_raw(set())
+            try:
+                retained: os.stat_result = os.fstat(released)
+            except OSError as error:
+                self.fail(f"reassigned sentinel descriptor did not survive rescue ({error.errno})")
+            self.assertEqual(retained, owned[released])
+            with self.assertRaises(OSError) as gone:
+                os.fstat(outstanding)
+            self.assertEqual(gone.exception.errno, errno.EBADF)
+        finally:
+            # Retain independent custody of the sentinel and any original pipe
+            # that a faulty rescue left open. Inspect before fallback cleanup.
+            for fd, expected in owned.items():
+                try:
+                    observed: os.stat_result = os.fstat(fd)
+                except OSError as error:
+                    if error.errno != errno.EBADF:
+                        raise
+                    continue
+                if (observed.st_dev, observed.st_ino, observed.st_mode) == (
+                        expected.st_dev, expected.st_ino, expected.st_mode):
+                    real_close(fd)
 
     def exercise_prethread_interruption(self, pair_count: int, stream_count: int, *, lost: bool = False,
                                        unreturned: Literal["pipe", "stream"] | None = None) -> None:

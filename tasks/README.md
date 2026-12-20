@@ -544,10 +544,9 @@ admission 91103a0c and actual historical unsigned archive format
 readback. The original external compiler result remains on 561b87c7;
 signature, complete package and installed lifecycle remain open.
 [C143](s1.2-regression-readiness.md#c143-admit-the-current-full-tool-and-work-placement--20-december-2026)
-routes the next actual FULL tool/placement preflight on 91103a0c.
-The independent preflight and the real conditioned fit/window
-coverage lane retain separate outcomes and the original acceptance
-requirements.
+passed actual FULL tool/placement preflight on 91103a0c. Its independent
+preflight and the subsequent C145 conditioned fit/window coverage lane
+retain separate recorded outcomes and the original acceptance requirements.
 [C144](windows11-integration.md#c144-reconcile-the-current-package-role-source-maps--20-december-2026)
 reconciles the clean current package-role source maps and exact
 historical shared differences; independent review returned late.
@@ -586,6 +585,14 @@ the exact current hosted correctness gate remains open.
 [C155](engine-transport-pilot.md#c155-publish-the-current-runner-and-windows-build-follow-up--20-december-2026)
 owns the authorized current C149–C154 publication and exact-candidate
 hosted readback.
+[C156](windows11-integration.md#c156-complete-receipt-operation-identity-and-sibling-readback-checks--20-december-2026)
+addresses the remaining QA-2 operation-label and sibling-command gaps,
+with the existing native and current-source qualification prerequisites.
+[C157](s1.2-regression-readiness.md#c157-current-phasestep-stable-core-executable-line-coverage--20-december-2026)
+passes the current stable-core Phase/Step line-coverage gate under
+its original placement and evidence limits.
+[C158](engine-transport-pilot.md#c158-publish-the-verified-receipt-and-phasestep-follow-up--20-december-2026)
+owns the authorized current C156/C157 publication and hosted readback.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.
 The separate Core replay uses the original closing reading

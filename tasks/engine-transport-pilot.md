@@ -66846,3 +66846,72 @@ interval up to 300 command seconds, with no expensive product rebuild, one
 causally justified setup correction if needed, and separate signed publication
 and remote readback after the local candidate is verified. Preserve actual
 hosted outcomes and leave pending or failed gates open.
+
+**Published C155 scope.** Signed commit
+[`a1787be7`](https://github.com/DavidOsipov/NevroTick/commit/a1787be75bb986b0ac48b1e261228c63eeb7e0c8)
+and remote `main` were confirmed against the exact staged tree
+`6532791dfb34c1e48c6be7b25754e85c1e95a5a1`, 2,747 file entries and
+595 retained commits. Independent review reconciled all eight changed
+paths. The 29 runner methods, 7,394 local references, exact product and
+role maps, three grouped policy readers, strict workspace, seven offline
+workflows and pinned retained-history/staged-source secret checks passed.
+The 127 security methods had 126 successes and one existing explicit
+skip. The first strict attempt lacked Rustup in the unit's PATH, and
+the first scan exhausted the new 50-second outer limit. Both failed
+attempts and retired groups were retained. Correcting PATH and restoring
+the proven 100-second scanner allowance completed those gates on the
+unchanged staged tree within the remaining aggregate command allowance.
+The post-signature tree and parent matched, the remote readback passed
+and the owned staged duplicate was retired. GitHub recorded two pending
+required checks and four newly queued/running workflows. Use their
+actual completed outcomes for further hosted acceptance; publication
+grants no native, installed or release qualification.
+
+**C155 hosted correctness.** The [completed exact-candidate job](https://github.com/DavidOsipov/NevroTick/actions/runs/50652020228/job/156295497343)
+passed on `a1787be7`. Its raw log records all 29 runner methods,
+312 archived source/control files, all fourteen query evaluations,
+52 production source sites and 52 paired healthy/faulty controls,
+four targeted and twelve semantic controls. The two broader checks
+reported only the expected three duration and four getter controls.
+Repository Security also passed. The first observation saw Product
+and automatic CodeQL running. The later exact-candidate readback
+confirmed both completed successfully. The [product job](https://github.com/DavidOsipov/NevroTick/actions/runs/50652020327/job/156295497315)
+logged ordinary and optimized discovery/execution and doctests for
+Core and Engine in its default and explicit KE portable profiles.
+The separate PR41 service job was skipped. C148's original failed
+hosted run remains historical; all four hosted workflows passed on
+C155 before the subsequent C156 source change.
+
+### C158 Publish the verified receipt and Phase/Step follow-up — 20 December 2026
+
+David separately authorized signing and pushing the completed C156
+and C157 follow-up to `origin/main`. The selected candidate includes
+the relative executable and sibling-readback correction, the three
+test-contract follow-ups, current source and protected policy bindings,
+and the actual, independently reconciled Phase/Step coverage records.
+The source/product identity is `02427f1a…` with the C156 exact 13-path
+code/policy delta and the 895 Session inputs from C157. All original
+acceptance thresholds and earlier source/build evidence retain their
+scope. The new candidate has no fresh current role build, external
+compiler-contract or fit/window requalification; native LIFE-1,
+MakePRI, physical mapping, production admission, baseline, generated
+mutation and all full-phase/release exits remain open.
+
+Apply plan-code-change, qa-pre-commit, qa-context-checkpoint,
+qa-environment-preflight, qa-regression-selection, qa-static-checks,
+qa-independent-review and qa-final-qualification to the complete
+authorized stage. Require all intended logical paths, modes, bytes,
+history and exact source-policy/coverage bindings in a faithful
+isolated candidate. Execute the affected default/KE handoff and
+downstream staging/archive controls, semantic/metadata and mapped
+fixture controls from that candidate. Preserve actual earlier 151
+grouped-reader results on identical bound inputs, re-admit current
+grouped policies, check documentation, Rust workspace/static and
+the configured offline workflow/security/secret gates. Require
+fresh independent staged scope review and unchanged custody before
+the signed commit and normal remote readback. One staged interval,
+420 aggregate command seconds, original 100-second scanner outer
+allowance, one causally justified setup correction if necessary;
+no new coverage build, package or other native effect. Hosted checks
+are required again on the exact signed candidate, with pending and
+failed states preserved.
