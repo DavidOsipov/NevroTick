@@ -2244,7 +2244,42 @@ recovers 225,841,152 bytes from two independently reconstructed historical
 source snapshots. Current baseline, service metric and mutation capacity
 conditions remain open. [C170](../../tasks/engine-transport-pilot.md#c170-publish-current-compiler-coverage-and-windows-build-evidence--21-december-2026)
 owns the separately authorized publication of the verified C159–C169
-follow-up and current development candidate checks.
+follow-up and current development candidate checks. Signed `c05229ac`
+retains the same product identity and established staged verification.
+[C171](../../tasks/s1.2-regression-readiness.md#c171-restore-direct-full-baseline-capacity-from-reconstructible-source-snapshots--21-december-2026)
+reaches the direct five-GiB distro floor by retiring only reconstructed
+index copies from eight historical snapshots. Unique local Git metadata,
+changed working files, ignored evidence and all original staged object
+dependencies remain retained. Re-admit the separate evidence placement
+and current reserves before the FULL baseline. [C172](../../tasks/s1.2-regression-readiness.md#c172-current-full-conditioned-fit-and-window-baseline--21-december-2026)
+passes the current selected FULL baseline (883 exact executions) with the
+same actual execution accepted by both fit and window readers. Original
+full tool, source, command and resource custody are reconciled. [C173](../../tasks/development-backlog.md#emergency-handling-follow-through--3-december-2026)
+retains the current workspace journal mutation gate: changed storage still
+does not establish its complete four-worker/export envelope, and current
+descriptor dispositions remain open. C174 has independently reviewed the
+current schema and the separate reservation/acknowledgment contracts. Its
+next focused private-boundary control and exact current catalog admission
+remain due under the same S3.3 record.
+[C175](../../tasks/s1.2-regression-readiness.md#c175-remaining-historical-source-and-generated-output-custody-feasibility--21-december-2026)
+identifies a further conditionally reconstructible source subset and
+holds the generated outputs pending exact vendor and ownership evidence.
+[C176](../../tasks/codeql-cloud-handoff.md#c176-current-audit-follow-up-scratch-ownership-and-verifier-controls--21-december-2026)
+addresses the next independent audit's runner scratch ownership, the
+Windows test-only descriptor setup and live journal-policy refusal.
+The current integrated Python controls and source-map re-admission pass.
+Service and journal role identities retain the explicitly recorded test
+and policy deltas, and interactive signing is pending. Current physical
+qualification retains the applicable role-specific admission gates.
+[C177](../../tasks/s1.2-regression-readiness.md#c177-remaining-index-exact-historical-source-recovery--21-december-2026)
+records the verified retirement of 5,972 index-exact source copies,
+complete dependency reconstruction and net recovered distro capacity.
+The current separate service and journal mutation resource requirements
+remain open. The C174 private contract control is the next focused
+journal source task, alongside the existing P2 and Windows prerequisite
+owners.
+Other current critical-file mutation, service, production and native
+requirements retain their existing owners.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)
 matched the guarded UI and both disabled service exports on the 864
 shared product inputs of `91378fce`.

@@ -43420,3 +43420,47 @@ This closes current C165 static cross-build and pairing, without
 accepting native MakePRI, complete MSIX assembly/signing, installed
 behavior, production clock authority or a V1 phase. No compiler
 command or actual verification campaign was repeated.
+
+### C176 Mapped fixture setup ownership — 21 December 2026
+
+The [C176 audit packet](codeql-cloud-handoff.md#c176-current-audit-follow-up-scratch-ownership-and-verifier-controls--21-december-2026)
+owns C131-HARNESS-G2 and the shared host verification. The independent
+worker reproduced six identity-observation failures in the actual
+lost-acknowledgment fixture, including the two partial `WorkerPipes`
+observations. The independent observer found respectively 2/2/2/2/2/1
+fixture-owned descriptors still open before fallback on the old source.
+Both healthy descriptor-reuse methods passed. The repaired setup records
+each raw pair before further identity observations, and retires the
+known original ends when observation fails before transfer. The healthy
+lost-close-acknowledgment route retains identity-aware selective rescue.
+All six repaired observations found zero retained original descriptors
+and the independently acquired sentinel survived. The isolated worker
+passed 39/39 methods with zero skips and verified actual original/revised
+resources before and after its fallback cleanup.
+
+The worker's variant review identified an analogous pre-cleanup original
+identity read in the older raw/transferred descriptor reuse fixture.
+The coordinator also found its returned replacement identity read could
+fail before cleanup registration. The first nested subtest attempt did
+not propagate the inner error to the intended assertion. That harness
+failure was retained and the existing common fixture was extracted.
+The resulting four subcases independently failed the original retained
+descriptor assertion, for each of raw/transferred release and
+original/replacement identity observation. The correction keeps both
+original identities from acquisition through setup. The newly returned
+replacement is already owned before its fallible identity read. The
+independent observer checks the unrelated sentinel, original and
+replacement resources before fallback cleanup. The integrated module
+passed **40/40** methods with zero skips, including all six lost-ack
+and four older-fixture subcases. The final test source SHA-256 is
+`7e9195c094f140a24729f5ceaafe5b21de1c025c460cdc0ac35eecec80f3f8df`.
+This is host fixture/test evidence. The mapped-deployment implementation
+and Windows role runtime sources retain their existing behavior and each
+native/installed outcome keeps its original scope. The selected service
+input map now contains the new test source and has identity
+`3a555c37ec151e73f3cbe0d0d50cd22153f15c8a3fec1cea9611f97e6dd17d78`
+over the same 1,015 paths. The 864 shared product and all 882 UI inputs
+match C165's current previous source maps. The exact original C162,
+C164 and C165 physical receipts remain available. Re-admit the changed
+service input identity before dependent current service/package credit.
+Native LIFE-1, MakePRI and full service/package/installed gates remain open.

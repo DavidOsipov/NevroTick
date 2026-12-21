@@ -67124,3 +67124,78 @@ correction may use only the remaining allocation. Persist the actual
 gate, signer, remote and hosted evidence in the private coordinator
 receipt, with open downstream prerequisites retained by the existing
 task owners. Hosted results on the new exact revision remain due.
+
+**C170 publication result.** The nine intended paths, all 2,747 staged
+files (117,930,184 bytes), complete 606-entry retained history and the
+tree `50b8fa4d6218177f4730edcbe8871e86fb2465d6` matched. The initial isolated
+history excluded private retention refs; local reconciliation restored the
+complete exact history before checks. The first journal compiler-reader
+fixture used an inadmissible temporary path under `/dev`; its setup refusal
+and derivative failures are retained. Under the corrected private `/tmp`
+fixture, all 95 selected focused methods passed. Current journal metrics
+and compiler maps, grouped Core roles, product/UI/service maps, strict
+workspace checks, 7,423 documentation links and seven offline workflow
+checks passed. The security selection reported 126 successes and its one
+existing skip; current staged and entire retained-history secret checks
+passed. Fresh independent staged review accepted the exact candidate.
+The signed commit
+[`c05229ac`](https://github.com/DavidOsipov/NevroTick/commit/c05229ac3cfebc45c62f0314fb142d69833059cc)
+was verified by GitHub and pushed normally with exact remote readback;
+the owned isolated duplicate was retired after custody. Receipt manifest
+`c0556b6172922e7ecfc021c92bf34d7cee39758fd72b5a54beac348923a72c21`.
+GitHub accepted the push with two expected required checks. At the
+21:00 UTC observation, [Repository Security](https://github.com/DavidOsipov/NevroTick/actions/runs/50677021067)
+and [Rust Correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/50677021038)
+were successful; [Rust Product](https://github.com/DavidOsipov/NevroTick/actions/runs/50677021060)
+and [automatic CodeQL](https://github.com/DavidOsipov/NevroTick/actions/runs/50677020006)
+remained in progress. All native, current mutation and production acceptance
+conditions retain their own evidence requirements.
+
+The subsequent 21:06 UTC exact-revision observation confirmed all four
+hosted workflows successful. The actual
+[product job](https://github.com/DavidOsipov/NevroTick/actions/runs/50677021060/job/156373843037)
+passed Core and Engine ordinary and optimized discovery/execution and
+doctests in both portable configurations. The separate PR41 service row
+was skipped. The actual [correctness job](https://github.com/DavidOsipov/NevroTick/actions/runs/50677021038/job/156373842834)
+reported 29 runner tests and 52 source sites with their 52 healthy and
+52 faulty controls, four targeted regressions and twelve semantic controls.
+The private raw hosted-readback manifest SHA-256 is
+`dfc4de0c68398bddaa0d549e8fc041b8d47e5bc136db8122fcd6a7d5c3d6f243`.
+Remote main matched the signed candidate. This closes C170's hosted
+development readback only.
+
+**Current original-channel prerequisite reference — 21 December 2026.**
+The source navigation and official Microsoft Learn readback confirm
+the existing requirement for operation-specific overlapped custody and
+an event indicating completion of its pending I/O. The documented event
+transition supplies the completion observation, while the outstanding
+original-loss interleaving at the consuming history transaction remains
+unqualified under the existing [OPEN-4 owner](#original-channel-loss-at-core-publication).
+[Named Pipe Server Using Overlapped I/O](https://learn.microsoft.com/windows/win32/ipc/named-pipe-server-using-overlapped-i-o)
+[Synchronous and Overlapped Pipe I/O](https://learn.microsoft.com/windows/win32/ipc/synchronous-and-overlapped-input-and-output).
+The Windows Sandbox MCP status reports no running guest. The existing
+intended-token, original loss and physical-reference prerequisites
+have no newly admitted method or input from this read-only observation.
+Production mapping, date/trust/scale admission and actual Core history
+acceptance therefore retain the current re-entry requirements.
+
+### C179 Prepare the verified current development checkpoint for signing — 21 December 2026
+
+The owner authorized publication of the verified follow-up and subsequently
+reported that interactive signing is unavailable while asleep. Establish the
+exact staged C170–C177 evidence and C176 source correction candidate against
+the signed `c05229ac` baseline. Current product and UI source identities
+match the retained C170 and C172 evidence. The changed service/journal
+test-only inputs retain the C176 role-specific deltas. Apply qa-pre-commit,
+staged-candidate verification, qa-context-checkpoint, independent review
+and configured source/secret gates. Preserve all live work, materialize the
+entire authorized index and actual retained Git history, compare original
+path/mode/bytes, and run the selected Python owner checks, exact role
+source-map re-admission, applicable workspace and documentation controls,
+and the configured staged-tree/full-history secret check. Existing unchanged
+product/compiler/metric/native receipts retain their exact scope.
+Use a finite 240-command-second preparation and verification envelope.
+Record the exact checked tree, controls and any incomplete result in the
+private coordinator receipt. Retain a verified staged candidate until the
+interactive signer is available. No unsigned publication, native execution,
+clock effect or release action is admitted by this checkpoint.

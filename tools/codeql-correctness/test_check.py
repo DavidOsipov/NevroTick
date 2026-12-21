@@ -1,4 +1,5 @@
 """Challenge the result consumer independently of Rust extraction and compilation."""
+from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
 import io
 from pathlib import Path
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from typing import BinaryIO
 from unittest.mock import MagicMock, Mock, patch
 
 import check
@@ -17,6 +19,10 @@ class ProcessRetirementTests(unittest.TestCase):
     """Observe the real query subprocess and its scratch-writing descendant."""
 
     def test_query_timeout_retires_descendant_before_return(self) -> None:
+        self.exercise_query_timeout()
+
+    def exercise_query_timeout(self) -> None:
+        """Run the real fixture with fallback observation through every exit."""
         with tempfile.TemporaryDirectory() as folder:
             work: Path = Path(folder)
             executable: Path = work / "codeql-fixture"
@@ -38,56 +44,111 @@ class ProcessRetirementTests(unittest.TestCase):
                 except FileNotFoundError:
                     return False
 
-            with (patch.object(check, "CODEQL", str(executable)),
-                  patch.object(check, "QUERY_TIMEOUT", 0.5),
-                  patch.object(check, "project", return_value=set()),
-                  patch.object(check, "check_inputs"),
-                  patch("subprocess.check_output", side_effect=[b'{"version":"2.27.3"}', str(work)])):
-                with self.assertRaises(subprocess.TimeoutExpired):
-                    check.run(work)
-            pid: int = int((work / 'worker').read_text())
             try:
+                with (patch.object(check, "CODEQL", str(executable)),
+                      patch.object(check, "QUERY_TIMEOUT", 0.5),
+                      patch.object(check, "project", return_value=set()),
+                      patch.object(check, "check_inputs"),
+                      patch("subprocess.check_output", side_effect=[b'{"version":"2.27.3"}', str(work)])):
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        check.run(work, check.CommandCustody())
+                pid: int = int((work / 'worker').read_text())
                 self.assertFalse(live(pid), 'descendant remains alive when query timeout is returned')
                 self.assertFalse((work / 'late-write').exists())
             finally:
+                # Retain the fixture before attempting its first PID read, even
+                # when the command returns an unexpected failure.
                 deadline: float = time.monotonic() + 3
-                while live(pid) and time.monotonic() < deadline:
+                worker_pid: int | None = None
+                while time.monotonic() < deadline:
+                    try:
+                        worker_pid = int((work / 'worker').read_text())
+                    except (FileNotFoundError, ValueError):
+                        pass
+                    if worker_pid is not None and not live(worker_pid):
+                        break
                     time.sleep(0.02)
-                self.assertFalse(live(pid), 'fixture did not retire')
+                if worker_pid is not None:
+                    self.assertFalse(live(worker_pid), 'fixture did not retire')
 
+    def test_query_fixture_fallback_after_unexpected_exit_or_pid_read(self) -> None:
+        real_run: Callable[[Path, check.CommandCustody], None] = check.run
+        real_read: Callable[..., str] = Path.read_text
+        for unexpected_exit in (True, False):
+            with self.subTest(unexpected_exit=unexpected_exit):
+                reads: list[Path] = []
+
+                def run_fixture(work: Path, custody: check.CommandCustody) -> None:
+                    try:
+                        real_run(work, custody)
+                    except subprocess.TimeoutExpired as error:
+                        if unexpected_exit:
+                            raise OSError("private unexpected fixture exit") from error
+                        raise
+
+                def read_fixture(path: Path, *args: str | None, **kwargs: str | None) -> str:
+                    if path.name == "worker":
+                        reads.append(path)
+                        if not unexpected_exit and len(reads) == 1:
+                            raise OSError("private first PID read failed")
+                    return real_read(path, *args, **kwargs)
+
+                with (patch.object(check, "run", side_effect=run_fixture),
+                      patch.object(Path, "read_text", read_fixture),
+                      self.assertRaisesRegex(OSError, "private unexpected fixture exit" if unexpected_exit
+                                             else "private first PID read failed")):
+                    self.exercise_query_timeout()
+                self.assertGreaterEqual(len(reads), 1 if unexpected_exit else 2)
+                self.assertFalse(reads[-1].parent.exists())
 
     def test_healthy_and_nonzero_commands(self) -> None:
+        custody: check.CommandCustody = check.CommandCustody()
         self.assertEqual(check.run_command([sys.executable, "-c", "print('healthy')"],
-                                           timeout=2, capture=True), b"healthy\n")
+                                           custody=custody, timeout=2, capture=True), b"healthy\n")
+        self.assertFalse(custody.pending)
         with self.assertRaises(subprocess.CalledProcessError) as failure:
-            check.run_command([sys.executable, "-c", "raise SystemExit(17)"], timeout=2)
+            check.run_command([sys.executable, "-c", "raise SystemExit(17)"], custody=custody, timeout=2)
         self.assertEqual(failure.exception.returncode, 17)
+        self.assertFalse(custody.pending)
 
     def test_ignored_child_disposition_refuses_before_spawn(self) -> None:
+        custody: check.CommandCustody = check.CommandCustody()
         with (patch.object(check.signal, "getsignal", return_value=signal.SIG_IGN),
               patch.object(check.subprocess, "Popen") as spawn,
               self.assertRaisesRegex(RuntimeError, "waitable-child")):
-            check.run_command(["fixture"], timeout=2)
+            check.run_command(["fixture"], custody=custody, timeout=2)
         spawn.assert_not_called()
+        self.assertFalse(custody.pending)
 
     def test_lost_leader_custody_does_not_signal_group(self) -> None:
-        process = Mock(pid=12345, returncode=None)
+        process: Mock = Mock(pid=12345, returncode=None)
+        custody: check.CommandCustody = check.CommandCustody()
         with (patch.object(check.subprocess, "Popen", return_value=process),
               patch.object(check.os, "waitid", side_effect=ChildProcessError),
               patch.object(check.os, "killpg") as kill_group,
               self.assertRaises(check.RetirementUnconfirmed) as failure):
-            check.run_command(["fixture"], timeout=2)
+            check.run_command(["fixture"], custody=custody, timeout=2)
         kill_group.assert_not_called()
         self.assertIsInstance(failure.exception.__cause__, ChildProcessError)
+        self.assertTrue(custody.pending)
+        with (patch.object(check.subprocess, "Popen") as spawn,
+              self.assertRaises(check.RetirementUnconfirmed)):
+            check.run_command(["fixture"], custody=custody, timeout=2)
+        spawn.assert_not_called()
 
     def test_interrupted_retirement_keeps_timeout_and_scratch(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             scratch: Path = Path(folder) / "scratch"
             scratch.mkdir()
             (scratch / "sentinel").touch()
-            process = Mock(pid=12345, returncode=None)
+            process: Mock = Mock(pid=12345, returncode=None)
+
+            def run_fixture(work: Path, custody: check.CommandCustody) -> None:
+                self.assertEqual(work, scratch)
+                check.run_command(["fixture"], custody=custody, timeout=0.5)
+
             with (patch("tempfile.mkdtemp", return_value=str(scratch)),
-                  patch.object(check, "run", side_effect=lambda _: check.run_command(["fixture"], timeout=0.5)),
+                  patch.object(check, "run", side_effect=run_fixture),
                   patch.object(check.subprocess, "Popen", return_value=process),
                   patch.object(check.time, "monotonic", side_effect=[0.0, 1.0]),
                   patch.object(check, "retire", side_effect=KeyboardInterrupt),
@@ -97,15 +158,75 @@ class ProcessRetirementTests(unittest.TestCase):
             self.assertIn("Retirement failure: KeyboardInterrupt", failure.exception.__notes__)
             self.assertTrue((scratch / "sentinel").exists())
 
+    def assert_interruption_preserves_owned_scratch(self, *, after_retirement_failure: bool) -> None:
+        """Interrupt one failure observation on the real scratch-cleanup path."""
+        capture: BinaryIO
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile() as capture:
+            scratch: Path = Path(folder) / "scratch"
+            scratch.mkdir()
+            sentinel: Path = scratch / "owned"
+            sentinel.touch()
+            process: Mock = Mock(pid=12345, returncode=None)
+            observed: list[BaseException] = []
+            real_exception: Callable[[], BaseException | None] = sys.exception
+            retirement: check.RetirementUnconfirmed = check.RetirementUnconfirmed(
+                "private modeled retirement refusal")
+
+            def observe_failure() -> BaseException | None:
+                current: BaseException | None = real_exception()
+                matching: bool = (current is retirement if after_retirement_failure
+                                  else isinstance(current, subprocess.TimeoutExpired))
+                if current is not None and matching and not observed:
+                    observed.append(current)
+                    raise KeyboardInterrupt("private single interruption")
+                return current
+
+            def run_fixture(work: Path, custody: check.CommandCustody) -> None:
+                self.assertEqual(work, scratch)
+                check.run_command(["fixture"], custody=custody, timeout=0.5)
+
+            with (patch("tempfile.mkdtemp", return_value=str(scratch)),
+                  patch.object(check, "run", side_effect=run_fixture),
+                  patch.object(check.subprocess, "Popen", return_value=process),
+                  patch.object(check.tempfile, "TemporaryFile", return_value=capture),
+                  patch.object(check.time, "monotonic", side_effect=[0.0, 1.0]),
+                  patch.object(check, "retire", side_effect=retirement) as retire,
+                  patch.object(check.sys, "exception", side_effect=observe_failure),
+                  self.assertRaises(BaseException) as failure):
+                check.main()
+            self.assertEqual(len(observed), 1)
+            if after_retirement_failure:
+                retire.assert_called_once_with(process)
+            else:
+                retire.assert_not_called()
+            self.assertTrue(sentinel.exists(), "unconfirmed command lost its original scratch")
+            self.assertIsInstance(failure.exception, check.RetirementUnconfirmed)
+            self.assertIn(str(scratch), "\n".join(failure.exception.__notes__))
+            original: BaseException | None = retirement.__cause__ if after_retirement_failure else observed[0]
+            self.assertIsInstance(original, subprocess.TimeoutExpired)
+            self.assertIs(failure.exception.__cause__, original)
+            self.assertIn("KeyboardInterrupt", "\n".join(failure.exception.__notes__))
+            if after_retirement_failure:
+                self.assertIn("private modeled retirement refusal", str(failure.exception))
+            self.assertTrue(capture.closed, "the runner retained its capture stream after interruption")
+
+    def test_interruption_before_retirement_preserves_owned_scratch(self) -> None:
+        self.assert_interruption_preserves_owned_scratch(after_retirement_failure=False)
+
+    def test_interruption_after_failed_retirement_preserves_owned_scratch(self) -> None:
+        self.assert_interruption_preserves_owned_scratch(after_retirement_failure=True)
+
     def test_terminal_observation_after_deadline_refuses(self) -> None:
-        process = Mock(pid=12345, returncode=None)
+        process: Mock = Mock(pid=12345, returncode=None)
+        custody: check.CommandCustody = check.CommandCustody()
         with (patch.object(check.subprocess, "Popen", return_value=process),
               patch.object(check.time, "monotonic", side_effect=[0.0, 0.1, 0.5]),
               patch.object(check.os, "waitid", return_value=Mock(si_status=0)),
               patch.object(check, "retire") as retire,
               self.assertRaises(subprocess.TimeoutExpired)):
-            check.run_command(["fixture"], timeout=0.5)
+            check.run_command(["fixture"], custody=custody, timeout=0.5)
         retire.assert_called_once_with(process)
+        self.assertFalse(custody.pending)
 
     def test_interrupted_launch_retains_scratch_without_signalling(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -113,8 +234,13 @@ class ProcessRetirementTests(unittest.TestCase):
             scratch.mkdir()
             sentinel: Path = scratch / "owned"
             sentinel.touch()
+
+            def run_fixture(work: Path, custody: check.CommandCustody) -> None:
+                self.assertEqual(work, scratch)
+                check.run_command(["fixture"], custody=custody, timeout=2)
+
             with (patch("tempfile.mkdtemp", return_value=str(scratch)),
-                  patch.object(check, "run", side_effect=lambda _: check.run_command(["fixture"], timeout=2)),
+                  patch.object(check, "run", side_effect=run_fixture),
                   patch.object(check.subprocess, "Popen", side_effect=KeyboardInterrupt),
                   patch.object(check.os, "killpg") as kill_group,
                   self.assertRaises(BaseException) as failure):
@@ -135,8 +261,13 @@ class ProcessRetirementTests(unittest.TestCase):
             stream.__enter__.return_value = stream
             stream.__exit__.side_effect = OSError("capture close fault")
             stream.close.side_effect = OSError("capture close fault")
+
+            def run_fixture(work: Path, custody: check.CommandCustody) -> None:
+                self.assertEqual(work, scratch)
+                check.run_command(["fixture"], custody=custody, timeout=2)
+
             with (patch("tempfile.mkdtemp", return_value=str(scratch)),
-                  patch.object(check, "run", side_effect=lambda _: check.run_command(["fixture"], timeout=2)),
+                  patch.object(check, "run", side_effect=run_fixture),
                   patch.object(check.tempfile, "TemporaryFile", return_value=stream),
                   patch.object(check.subprocess, "Popen", return_value=process),
                   patch.object(check.os, "waitid", side_effect=ChildProcessError),
@@ -164,6 +295,33 @@ class ProcessRetirementTests(unittest.TestCase):
             self.assertIs(failure.exception.__cause__, primary)
             self.assertTrue((scratch / "sentinel").exists())
             self.assertIn(str(scratch), failure.exception.__notes__[0])
+
+    def test_main_releases_scratch_after_confirmed_retirement(self) -> None:
+        for timed_out in (False, True):
+            with self.subTest(timed_out=timed_out), tempfile.TemporaryDirectory() as folder:
+                scratch: Path = Path(folder) / "scratch"
+                scratch.mkdir()
+                (scratch / "sentinel").touch()
+                process: Mock = Mock(pid=12345, returncode=None)
+                readings: list[float] = [0.0, 1.0] if timed_out else [0.0, 0.1, 0.2]
+
+                def run_fixture(work: Path, custody: check.CommandCustody) -> None:
+                    self.assertEqual(work, scratch)
+                    check.run_command(["fixture"], custody=custody, timeout=0.5)
+
+                with (patch("tempfile.mkdtemp", return_value=str(scratch)),
+                      patch.object(check, "run", side_effect=run_fixture),
+                      patch.object(check.subprocess, "Popen", return_value=process),
+                      patch.object(check.time, "monotonic", side_effect=readings),
+                      patch.object(check.os, "waitid", return_value=Mock(si_status=0, si_code=check.os.CLD_EXITED)),
+                      patch.object(check, "retire") as retire):
+                    if timed_out:
+                        with self.assertRaises(subprocess.TimeoutExpired):
+                            check.main()
+                    else:
+                        check.main()
+                retire.assert_called_once_with(process)
+                self.assertFalse(scratch.exists())
 
 
 class EvidenceTests(unittest.TestCase):
@@ -382,10 +540,10 @@ class EvidenceTests(unittest.TestCase):
             results.mkdir(parents=True)
             for query in (check.PACK / "queries").glob("*.ql"):
                 (results / query.with_suffix(".bqrs").name).touch()
-            replies = [b'{"result-sets":[{"name":"#select","rows":1}]}', b'{"#select":{"tuples":[]}}']
+            replies: list[bytes] = [b'{"result-sets":[{"name":"#select","rows":1}]}', b'{"#select":{"tuples":[]}}']
             with patch.object(check, "run_command", side_effect=replies), self.assertRaisesRegex(
                     ValueError, "Incomplete decode"):
-                check.read_rows(root)
+                check.read_rows(root, check.CommandCustody())
 
 
 class SemanticOracleTests(unittest.TestCase):

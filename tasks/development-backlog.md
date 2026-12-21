@@ -598,7 +598,8 @@ checked Garde constructors: `InstallationId::new` (145),
 `OperationId::new` (173), `Correction100ns::new` (201),
 `CurrentGuard::new` (263), `ClockOperation::new` (325),
 `JournalLimits::new` (383) and `JournalHeader::new` (454).
-Each actual private constructor invokes mandatory validation. The
+Each public checked constructor has private representation fields and
+invokes mandatory validation. The
 current C167 named invalid/healthy value, public projection and
 nested-constructor controls independently observe their checked
 values and refusals. The generated `valid_correction` and
@@ -623,6 +624,174 @@ still open. The present capacity cannot support a four-worker
 compiler campaign within the existing reserve. Do not launch it
 or admit stale equivalences; next re-entry requires changed
 owned storage/capacity and reviewed exact current campaign inputs.
+
+**C173 changed-capacity journal campaign feasibility — 21 December
+2026.** C171 has recovered 860,798,976 net distro bytes with exact
+historical source and receipt custody. The current S3.3 workspace journal
+role retains its C167 source/compiler/line evidence and C168 exact
+127-descriptor current inventory. Its active policy still has no admitted
+mutation inventory or exclusions. The historical 114-descriptor campaign
+and two historical exclusions retain their original source identities.
+With C172's single FULL baseline in progress, use one bounded read-only
+independent feasibility assessment of the present journal campaign contract
+and the changed capacity. No concurrent heavy command or policy/source
+edit, tool acquisition, campaign admission, mutant execution or scoring.
+
+Apply plan-code-change, qa-mutation-testing, qa-environment-preflight,
+qa-performance-resources, qa-independent-review and context continuity.
+Identify the actual `journal-metrics` producer, consumer and baseline, the
+current generated binding, the original four-worker/1,200-second campaign,
+90/60-second build/test and 1,800-second parent limits, actual resource
+floor and ownership guards. Reconcile relevant historical actual
+resource/workload evidence and the current changed storage with the same
+guarantee. Determine the exact current admission/test-binding changes
+required if feasible, and whether an unchanged coverage behavior needs
+fresh candidate-bound evidence at that later checkpoint. Keep 95% per-file
+viable mutation, zero unresolved survivors and omitted/generated scope.
+Account explicitly for historical misses/exclusions and current unknowns;
+do not infer feasibility from elapsed time or enumeration alone. Assess
+only one current route within 100 aggregate read-only command seconds.
+Exit scoped viable for a separately prepared campaign or blocked with the
+specific additional prerequisite. Recheck actual capacity after C172
+terminal/custody before any dependent decision or execution.
+
+**C173 independent feasibility result.** The current 877 captured paths,
+864-product digest `02427f1a…`, all 35 policy pins, 107/39 roster and
+C168's 127-descriptor digest `7736ed7795…` still match. The existing
+reader and its C167 controls support a prospective inventory-only policy
+change with empty exclusions and unchanged source binding/roster; the
+selected policy's own captured hash would change. The 502/510 current
+coverage remains reusable on its actual source and coverage-role identity
+with a separately documented policy delta and fresh admission. No previous
+raw report becomes a post-edit receipt. No policy change was made in C173.
+
+The independent reviewer could not recover the historical 114-descriptor
+campaign's original continuous resource receipts from the checked private
+locations. An older 99-descriptor campaign reported endpoint storage
+delta of 101,879,808 bytes and an estimated one-GiB envelope above the
+two-GiB role floor, using the historical placement. Neither establishes
+the peak of the four current workers plus retained output. Actual C167
+single-role coverage target export was 126,319,692 bytes, and the original
+current C167/C168 storage samples and C162 combined build measurements
+do not establish the aggregate four-worker target/baseline/log/export
+footprint. At C171's accepted final receipt the headroom above the current
+four-GiB distro guard was 1,106,677,760 bytes, just 32,935,936 bytes over
+that historical estimate. The reviewer therefore withholds actual current
+campaign dispatch pending post-C172 capacity and a defensible full current
+worker/export envelope. The separate six-GiB service-fixture prerequisite
+does not apply to this workspace journal role.
+
+The current listing includes the replacement of the immutable schema
+constant with literal 1; on its present source this is a likely actual
+survivor. The former post-write guard has changed owner/callers, so its
+historical equivalence cannot transfer. Independent current semantic and
+descriptor-specific disposition remains due; no old exclusion or new
+assertion-backed kill is credited. Preserve the 107/39 actual current
+baseline, 127 exact descriptors, four workers and original 90/60-second,
+1,200/1,800-second recipe, 95% per-file and zero unresolved survivors.
+Scoped C173 current campaign execution is blocked pending those concrete
+capacity and admission conditions; no generated mutation or product
+qualification ran in this feasibility stage.
+
+After the accepted C172 baseline and original-resource retirement, the
+actual fresh distro availability is 5,367,808,000 bytes. This leaves
+1,072,840,704 bytes above the four-GiB host reserve, already 901,120 bytes
+below even the old one-GiB estimated envelope. It still does not establish
+the complete four-worker current footprint. Preserve the closed campaign
+state and exact current C168 descriptor readback. The next re-entry
+requires changed adequate storage and a defensible complete owned-worker
+and export envelope, together with the current descriptor dispositions.
+
+**C174 Current journal descriptor and private-boundary disposition —
+21 December 2026.** S3.3/ER-W02, CHECK-25/26. The current C168 listing
+contains the literal-schema replacement and the former post-write guard
+in its new `acknowledge_outcome` owner. C173 identifies these as requiring
+current, descriptor-specific interpretation before a campaign can be
+fully admitted. Apply plan-code-change, qa-mutation-testing and its
+boundary-domain review, implement-rust-contracts/qa-contract-tests for
+the actual private contract, independent review and context continuity.
+The first stage is a bounded current-source and descriptor review. Bind
+the actual source/configuration/descriptor/diff identities; determine
+the admitted helper domain, normally admitted caller states, independent
+healthy/refused expectations and existing actual assertion coverage.
+Challenge both operands of the acknowledgment predicate and the
+reservation/count predecessor. A constant-return source argument can
+support a prospective equivalent disposition only; neither a currently
+unexecuted descriptor nor an old approved miss can affect a score.
+
+Use a fresh independent source reviewer and coordinator reconciliation,
+with at most 120 aggregate read-only command seconds for this stage.
+Select the smallest required private-boundary control only if current
+evidence establishes a real discrimination gap. No change to the
+historical proof bytes, active inventory/exclusion policy, product source
+or qualification result is admitted by this initial read-only stage. A
+later coherent changed candidate requires the applicable focused controls,
+fresh bindings and exact descriptor admission before a campaign. C173's
+actual capacity hold and the production/native prerequisites persist.
+
+**C174 source review result.** The fresh reviewer completed the assigned
+source/descriptor review on the current `02427f1a…` product. The coordinator
+matched the current journal source, private cases, policy and three exact
+C168 descriptor/diff identities against the actual producer inventory.
+The schema getter returns the immutable constant `1` without reading its
+fields or producing an effect. Its literal-1 descriptor is prospectively
+equivalent over the current admitted domain. The corresponding literal-0
+descriptor is distinct. Both the reserved-count and acknowledgment guards
+have independent obligations for the matching pending reservation and an
+unresolved tail. The current private settlement test observes the former
+through mismatched settlement and normal durability. Direct acknowledgment
+of a different operation and direct acknowledgment after resolution remain
+untested. The prior post-write equivalence belongs to the historical owner
+and its exact source and inventory.
+
+The source-review input SHA-256 is
+`4a0c8d75a81af774e62663b5bb2f91cbb741ec09071b6b4d27ae474c838ca773`.
+The private-case input is
+`8bc51dc709502a3528c84a5c02ea1391d82edaa5c5dcb46405ba81731e678033`.
+The current descriptor identities (excluding the independently hashed diff)
+are `30849e6129040366af8efec3cdae301d25452378ae7f1688ccf911f8608868ab`,
+`99ca94850b8368b94dfb24702b0454fd553c8ddb4810c6dc56ddbb7f28f2d663`, and
+`efa22db41529ba82167cb91103f9c3a89b81fdccc659a006b764f978c3b584a6`,
+respectively. The corresponding raw diffs match the original C168 producer
+records. All 35 policy pins and the 127-descriptor binding match.
+
+The next private-boundary control extends the existing
+`settlement_requires_the_pending_operation_and_preserves_charged_uncertainty`
+case with existing admitted reservation construction. Its pending and
+resolved controls must preserve the original accounting, fence, replay,
+entries, records, append attempts and zero backend effects on refusal.
+Retain the matching settlement through the existing modeled durable
+consumer. This preserves the 107/39 identities and requires a new binding
+for changed test bytes. The current metric reader's historical two-entry
+equivalence catalog needs separately reviewed current schema-only admission
+before that prospective disposition can receive campaign credit. No active
+policy update or Rust execution was performed in this source-review stage.
+C173's campaign capacity, current admission and mutation gates remain open.
+
+**C176/C167-QA1 current journal-policy control.** The independent audit
+showed that the prior method emptied a copy, so changing the live policy
+could leave that test successful. The isolated worker reproduced the
+blind spot with one structurally eligible historical inventory. The
+corrected method asserts the actual unmodified live policy has empty
+inventory and exclusions, and checks its actual campaign-admission
+refusal. The independent modeled historical reviewed inventory still
+admits as intended. Each of two separately substituted nonempty live
+fields triggered its intended assertion, and the restored method passed.
+The worker's full 47-method suite and the combined 95-method journal
+selection passed. Both the 35-input metric and 29-input compiler policy
+bindings update only the changed shared test SHA-256
+`7961fee6eecb2123c61ebaf0d69eb8e2658cdb1e870f93de00b60eac2de53fb7`.
+The product digest, 107/39 actual roster, closed exclusions/inventory,
+95% per-file and 90% line criteria retain their current values. The actual
+role source-map admission yields 877 inputs each, metric
+`7da2d811f228482009e31bb2cc6511ae42c73915bad056199f12e1fdc69a59e8`
+and compiler
+`f8d3f01e06c154a7bd69fb27c38578d2e700bb3e6febda32cd9d6bf85f7940fa`.
+Both current maps differ from the C167 physical-receipt identities only
+at the shared test and their respective policy. Preserve the historical
+actual compiler and coverage executions with these explicit deltas.
+Current metric campaign admission, current descriptor review, capacity
+and required 95% per-file mutation remain open.
 
 **Selected journal tool admission — 4 December 2026.** The existing
 `check-analysis.py::admit(profile="stable-core")` verified all 3,975 entries in

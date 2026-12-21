@@ -77,9 +77,10 @@ with one wait owner and the default waitable-child signal disposition.
 The runner preserves the original command failure through bounded group
 retirement and capture-stream cleanup. It retains scratch if the launcher
 does not return process ownership or retirement cannot be confirmed.
-The group observation covers descendants that remain in the original
-session; external hard termination and escaped processes require
-separate evidence.
+An invocation records possible ownership before launch and releases scratch
+only after confirming retirement. The observation covers descendants that
+remain in the original process group. External hard termination and
+descendants outside that group require separate evidence.
 The runner checks BQRS counts against the full decoded tables. It requires
 each named site exactly once in each of three separate source trees.
 [Independent literal oracles](oracles.toml) specify the healthy and particular

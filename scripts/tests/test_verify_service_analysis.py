@@ -808,6 +808,7 @@ class JournalMetricAnalysisControls(unittest.TestCase):
     """Source/admission controls only; no real compiler, producer or metric result."""
 
     def test_journal_policy_is_separate_closed_and_bound_with_reviewed_descriptors(self) -> None:
+        """Require a closed live campaign alongside a modeled historical admission."""
         policy: dict[str, object] = json.loads((ROOT / "policy/service-journal-analysis.json").read_text())
         self.assertEqual(policy["schema_version"], 8)
         self.assertEqual(policy["package"], "windows-platform")
@@ -816,21 +817,20 @@ class JournalMetricAnalysisControls(unittest.TestCase):
         self.assertIsNotNone(policy["binding"])
         self.assertEqual((policy["coverage_minimum_line_percent"],
                           policy["mutation_minimum_viable_killed_percent"]), (90, 95))
+        self.assertEqual(policy["mutation_inventories"], {})
+        self.assertEqual(policy["mutation_equivalences"], [])
         historical_reviewed_inventory: dict[str, dict[str, int | str]] = {"journal": {
             "count": 114, "sha256": "51300a007c8b3f5b13c8dd099391d11bc0320faf8af2dbd59fd8bdee71583ac3"}}
         self.assertEqual(MODULE.policy_path("journal-metrics"), "policy/service-journal-analysis.json")
         self.assertEqual(MODULE.policy_path(), "policy/service-analysis.json")
         with patch.object(MODULE, "codec_module", side_effect=AssertionError("journal codec load")):
             self.assertIs(MODULE.validate_policy(policy, role="journal-metrics"), policy)
+        with self.assertRaisesRegex(MODULE.Incomplete, "reviewed and bound"):
+            MODULE.validate_policy(policy, campaign=True, role="journal-metrics")
         reviewed: dict[str, object] = journal_metric_policy_fixture()
         reviewed["mutation_inventories"] = historical_reviewed_inventory
         self.assertIs(MODULE.validate_policy(reviewed, campaign=True, role="journal-metrics"), reviewed)
-        unreviewed: dict[str, object] = {
-            **policy, "mutation_inventories": {}, "mutation_equivalences": []}
-        self.assertIs(MODULE.validate_policy(unreviewed, role="journal-metrics"), unreviewed)
-        with self.assertRaisesRegex(MODULE.Incomplete, "reviewed and bound"):
-            MODULE.validate_policy(unreviewed, campaign=True, role="journal-metrics")
-        null_policy: dict[str, object] = {**policy, "binding": None, "mutation_equivalences": []}
+        null_policy: dict[str, object] = {**policy, "binding": None}
         MODULE.validate_policy(null_policy, require_binding=False, role="journal-metrics")
         with self.assertRaisesRegex(MODULE.Incomplete, "not bound"):
             MODULE.validate_policy(null_policy, role="journal-metrics")

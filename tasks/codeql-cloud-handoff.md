@@ -1247,3 +1247,128 @@ it. No local CodeQL execution, workflow rerun, staging or push occurred.
 The original hosted timeout and complete current query evaluation still
 need exact-candidate execution; no 14-query or timing success is claimed
 by the local lifecycle controls.
+
+### C176 Current audit follow-up: scratch ownership and verifier controls — 21 December 2026
+
+CHECK-19/24/25/26. The independent review of `a1787be7` through
+`c05229ac` accepts the repaired Windows receipt controls and current
+qualification records. It reports C154-RETIRE at two interruption
+boundaries in the Linux correctness runner, C131-HARNESS-G2 in the
+descriptor-test setup and C167-QA1 in the current journal-policy test.
+The owner asks to continue the existing V1 work and is unavailable for
+interactive commit signing. This is a local source/verification packet.
+The preceding accepted source, native and package evidence keeps its
+original identity and scope.
+
+Apply plan-code-change, qa-contract-tests, qa-state-concurrency-lifecycle,
+qa-fault-recovery, qa-failure-triage, qa-regression-selection, harness
+qualification, the source-visible Python typing guidance, independent
+review, subagent dispatch and context continuity. Resolve C154-RETIRE at
+the actual scratch owner with an invocation-local state that records
+possible command ownership before launch and confirms retirement only
+after the actual group observation. Exercise the real `main` path with
+one interrupted retirement handoff and one interruption following failed
+retirement. Both must preserve the initial failure, available retirement
+diagnostic and original scratch. Healthy and ordinary settled timeout
+paths release scratch. Preserve the lost-launch, ignored-SIGCHLD,
+nonzero exit, deadline and actual descendant controls, and promptly own
+test fallback cleanup. Correct the README to the original group scope and
+the affected explicit callback/local types. Query identities, limits,
+projection, tool inputs and all existing hosted acceptance criteria stand.
+
+Delegate two independent test-only slices in isolated source trees:
+C131-HARNESS-G2 repairs partial acquisition and independently observes
+actual test-owned endpoints after each failed setup identity read, with
+healthy descriptor reuse. C167-QA1 checks the actual unmodified closed
+journal policy and its existing independent historical positive, with
+both affected journal-policy test-source pins updated. Each worker owns
+only its assigned files and private outputs. The coordinator owns the
+runner, combined source/binding reconciliation, all public task updates,
+and fresh independent integrated review. Preserve first failures and
+confirmed cleanup with bounded local fixtures. Use one 120-command-second
+budget per independent slice, 180 command seconds for the runner and
+120 for combined readback/review, with one focused correction within
+each original allocation. No generated mutation, local CodeQL campaign,
+Windows dispatch, production effect or release action is part of this
+packet. The changed test-only service/journal role inputs require exact
+candidate-specific readmission before awarding dependent new qualification.
+
+**C176 actual local controls and integration.** Both new scratch-owner
+controls reproduced the intended original failure on the signed baseline:
+29 neighboring methods passed and the two interruption cases removed
+their private scratch. The correction makes the possible in-flight command
+state an explicit value shared by `main`, the database create/query lanes
+and every BQRS read. It marks possible custody before launch and releases
+it only after original-group retirement. Interrupted failure reporting
+retains the original timeout, available retirement outcome and scratch.
+The real descendant fixture's fallback now covers unexpected exit and
+interrupted first PID read, before its directory is removed. Both controls
+reached the real fallback observation.
+
+The first integrated 33-method runner execution passed the assertions
+and emitted an unclosed-capture ResourceWarning following the failed
+retirement observation. Independent review identified that remaining
+resource discrepancy. The added real capture-stream observation failed
+on that exact case before fallback and the before-retirement neighbor
+passed. The final nested cleanup protects capture release during the
+failure observation and preserves existing primary/secondary diagnostics.
+All 33 configured runner methods passed again with zero skipped cases
+and no ResourceWarning, ignored exception or unraisable result. This
+includes ordinary successful and timed-out `main` retirement, interrupted
+launch, both single-interruption controls and the owned real descendant.
+The fixture observation remains Linux process-group scope. The README
+and affected test bindings/callbacks now match that scope.
+
+The disjoint mapped-host and journal workers returned exact reviewed
+patches. Their owning details are in the [Windows fixture record](windows11-integration.md#c176-mapped-fixture-setup-ownership--21-december-2026)
+and the [journal continuation](development-backlog.md#emergency-handling-follow-through--3-december-2026).
+On the combined candidate the 40 mapped and 95 journal Python methods
+passed, alongside the final runner's 33 methods. All 168 are distinct
+actual selected methods, with no skips. The three lane groups had effective
+CPU sets 0–1, 2–3 and 4–5, respectively, 200% CPU quota, one GiB memory,
+zero swap and 64 task limits. Their source inputs were read-only and
+temporary files and network access isolated. A first entry observation
+found that the systemd CPU set alone was ineffective. The final wrapper
+explicitly sets affinity and every counted unit reports its expected
+effective CPUs and terminal result. All original local test units retired.
+
+The complete final seven-path code and contract patch SHA-256 is
+`67561ec177d980610dae7b1e38121ece8336f98419a35f9cfe53cbafe849eb1b`.
+The earlier freeze `252b2d06…` remains associated with the original
+capture-warning observation. Current product and UI input maps are
+identical to C170. The current service and journal policy captures changed
+only at their test-only inputs and the corresponding journal policy pins.
+The configured current source readers admit the product and all five
+selected role maps, while campaign admission refuses the closed journal
+policy. The first coordinator count conflated the 29 compiler policy
+inputs with the 30-entry frontend map including the policy itself.
+Reconciliation of both actual previous/current maps and bytes passed
+without repeating source admission. The raw execution and candidate
+identity receipts remain in the private coordinator record. Current
+hosted correctness on the eventual signed source and the separate native,
+coverage/mutation and production gates remain open.
+
+Fresh independent integrated review reproduced the final complete patch
+and all seven file hashes, rehashed the five actual source maps against
+the exact base and current bytes, and inspected the original and revised
+failure/healthy results with the actual consumers. It identified the
+capture-close issue in the first freeze, then accepted its targeted
+correction and the unchanged mapped/journal evidence. The read-only
+review completed within its assigned deadline. The original main index
+matches its entry inventory. The bounded local correction and independent
+review are complete, with current source and role evidence retained for
+the next staged-candidate checks. Signing and current hosted execution
+await the owner's availability. The existing production and release
+prerequisites remain open.
+
+The final coordinator readback matched 168 unique executed identities,
+the final patch and unchanged entry index. The documentation check
+resolved 7,436 local links and anchors with zero missing or ambiguous
+targets. Both privately created disposable worker clones matched their
+retained exact patches, original indexes and owned path inventories.
+They were retired after the worker/terminal reconciliation, reclaiming
+249,024,512 temporary-filesystem bytes. Original raw logs and private
+patches remain in the 96-file durable coordinator manifest SHA-256
+`39fe158d90b6a6f7ef66891a5032dafc224e2941adcb1c4fbdae122ddbaa76c6`.
+The C176 local checkpoint is ready for the separately authorized
+staged-candidate review and available signer.

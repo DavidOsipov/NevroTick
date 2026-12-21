@@ -41,7 +41,7 @@
       "crates/windows-platform/tests/clock_journal.rs": "947460df3d3f419038404ec216620af5bc582b13d6367f8d653d9729edc798ce",
       "crates/windows-platform/src/clock_journal/tests/private_cases.rs": "8bc51dc709502a3528c84a5c02ea1391d82edaa5c5dcb46405ba81731e678033",
       "scripts/verify-service-analysis.py": "7e647200f84fc817f857458c77751eac36694f11204bed7b3927738e247c17cc",
-      "scripts/tests/test_verify_service_analysis.py": "1f0c4ea746dbaacb52bb4600cd01bd589e78a7d6c63d653830d459aff02bc5d1",
+      "scripts/tests/test_verify_service_analysis.py": "7961fee6eecb2123c61ebaf0d69eb8e2658cdb1e870f93de00b60eac2de53fb7",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
       "scripts/portable-analysis.py": "b63a2fd0edfb9da24fbc99fe0482188d7de4344732d1b53c02ca9e2b5a46b902",
       "scripts/tests/test_portable_analysis.py": "faeac63b4d557484ca0b4037673d20739a8d80c916936131ea6ea0f525cbf927",

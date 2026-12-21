@@ -619,7 +619,25 @@ campaign, distinct fixture metric and native gates open.
 records verified historical snapshot recovery and still unmet storage
 prerequisites. [C170](engine-transport-pilot.md#c170-publish-current-compiler-coverage-and-windows-build-evidence--21-december-2026)
 owns publication and exact staged verification of the authorized C159–C169
-follow-up.
+follow-up on `c05229ac`. [C171](s1.2-regression-readiness.md#c171-restore-direct-full-baseline-capacity-from-reconstructible-source-snapshots--21-december-2026)
+records exact partial source-snapshot retirement and preserved original
+Git/working/receipt custody. The direct FULL baseline distro floor was
+restored for C172; the separate service/mutation capacities retain their
+existing conditions. [C172](s1.2-regression-readiness.md#c172-current-full-conditioned-fit-and-window-baseline--21-december-2026)
+records the current 883-name FULL baseline, both exact role readbacks and
+delivered original evidence custody. [C173](development-backlog.md#emergency-handling-follow-through--3-december-2026)
+keeps the journal campaign closed pending current complete resource and
+descriptor admission. C174 records the independent prospective semantic
+dispositions and the next private-boundary control at the same owner.
+[C175](s1.2-regression-readiness.md#c175-remaining-historical-source-and-generated-output-custody-feasibility--21-december-2026)
+records the conditionally reconstructible source inventory and open
+generated-output prerequisites. [C176](codeql-cloud-handoff.md#c176-current-audit-follow-up-scratch-ownership-and-verifier-controls--21-december-2026)
+records current runner custody, mapped fixture and live journal-policy
+verification and candidate-specific source readmission.
+[C177](s1.2-regression-readiness.md#c177-remaining-index-exact-historical-source-recovery--21-december-2026)
+records validated retirement and preserved recovery custody for the
+remaining three historical source subsets. The service and
+production/native gates remain.
 [C91](engine-transport-pilot.md#c91-original-inputs-at-the-conditioned-history-boundary--15-december-2026)
 checks the published phase and peer distance for each row.
 The separate Core replay uses the original closing reading

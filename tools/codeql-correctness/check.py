@@ -307,6 +307,15 @@ class RetirementUnconfirmed(RuntimeError):
     """The command's process group may still own scratch resources."""
 
 
+class CommandCustody:
+    """Keep the scratch owner's one in-flight command and original failures."""
+
+    def __init__(self) -> None:
+        self.pending: bool = False
+        self.command_failure: BaseException | None = None
+        self.retirement_failure: BaseException | None = None
+
+
 def retire(process: subprocess.Popen[bytes]) -> None:
     """Signal only while the unreaped session leader reserves its identity."""
     deadline: float = time.monotonic() + RETIRE_TIMEOUT
@@ -337,14 +346,22 @@ def retire(process: subprocess.Popen[bytes]) -> None:
         raise RetirementUnconfirmed("command group retirement could not be confirmed") from error
 
 
-def run_command(command: list[str | Path], *, timeout: float,
+def run_command(command: list[str | Path], *, custody: CommandCustody, timeout: float,
                 env: dict[str, str] | None = None, capture: bool = False) -> bytes:
-    """Run a Linux command in an owned session; settle its group before returning."""
+    """Run one Linux command and confirm retirement before releasing its scratch custody."""
+    if custody.pending:
+        raise RetirementUnconfirmed("an earlier command still owns scratch")
     if signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL:
         raise RuntimeError("command requires the default waitable-child disposition")
+    custody.command_failure = None
+    custody.retirement_failure = None
+    capture_failure: BaseException | None = None
     output: BinaryIO = tempfile.TemporaryFile()
     try:
         process: subprocess.Popen[bytes] | None = None
+        # A launch can be interrupted before it returns an owned process identity.
+        # Keep custody until retire() confirms the entire original process group.
+        custody.pending = True
         try:
             process = subprocess.Popen(
                 command, env=env, stdout=output if capture else None, start_new_session=True)
@@ -364,6 +381,7 @@ def run_command(command: list[str | Path], *, timeout: float,
             if returncode:
                 raise subprocess.CalledProcessError(returncode, command)
         except BaseException as primary:
+            custody.command_failure = primary
             if process is None:
                 # The launcher did not return custody. No numeric process ID
                 # can be safely used to settle a possibly started command.
@@ -375,6 +393,7 @@ def run_command(command: list[str | Path], *, timeout: float,
                 try:
                     retire(process)
                 except BaseException as cleanup_error:
+                    custody.retirement_failure = cleanup_error
                     error: RetirementUnconfirmed
                     if isinstance(cleanup_error, RetirementUnconfirmed):
                         error = cleanup_error
@@ -387,19 +406,26 @@ def run_command(command: list[str | Path], *, timeout: float,
                     if error is cleanup_error:
                         raise
                     raise error from cleanup_error
+                else:
+                    custody.pending = False
         output.seek(0)
         return output.read() if capture else b""
     finally:
-        primary: BaseException | None = sys.exception()
         try:
-            output.close()
-        except BaseException as error:
-            if primary is None:
-                raise
-            primary.add_note(f"Command capture close failed: {type(error).__name__}")
+            capture_failure = sys.exception()
+        finally:
+            # Even interrupted failure observation leaves the capture owned here.
+            try:
+                output.close()
+            except BaseException as error:
+                primary: BaseException | None = (
+                    capture_failure if capture_failure is not None else error.__context__)
+                if primary is None:
+                    raise
+                primary.add_note(f"Command capture close failed: {type(error).__name__}")
 
 
-def read_rows(database: Path) -> list[Row]:
+def read_rows(database: Path, custody: CommandCustody) -> list[Row]:
     """Verify one complete BQRS table per query before interpreting any rows."""
     outputs = database / "results/nevrotick/rust-correctness/queries"
     expected = {p.stem for p in (PACK / "queries").glob("*.ql")}
@@ -409,7 +435,7 @@ def read_rows(database: Path) -> list[Row]:
     for name in sorted(expected):
         result = outputs / (name + ".bqrs")
         info = json.loads(run_command(
-            [CODEQL, "bqrs", "info", "--format=json", result], timeout=30, capture=True))
+            [CODEQL, "bqrs", "info", "--format=json", result], custody=custody, timeout=30, capture=True))
         table, = info["result-sets"]
         count = table["rows"]
         if table["name"] != "#select" or type(count) is not int or not 0 <= count <= 4096:
@@ -417,7 +443,7 @@ def read_rows(database: Path) -> list[Row]:
         if result.stat().st_size > 4 * 1024 * 1024:
             raise ValueError(f"Oversized results for {name}")
         data = json.loads(run_command(
-            [CODEQL, "bqrs", "decode", "--format=json", result], timeout=30, capture=True))
+            [CODEQL, "bqrs", "decode", "--format=json", result], custody=custody, timeout=30, capture=True))
         values = data["#select"]["tuples"]
         if len(values) != count:
             raise ValueError(f"Incomplete decode for {name}")
@@ -508,7 +534,7 @@ def verify(sites: set[Site], rows: list[Row],
     print(summary)
 
 
-def run(work: Path) -> None:
+def run(work: Path, custody: CommandCustody) -> None:
     """Run a fresh, offline source projection, then evaluate only this pack."""
     if json.loads(subprocess.check_output([CODEQL, "version", "--format=json"], timeout=20))["version"] != "2.27.3":
         raise ValueError("This pack requires the pinned 2.27.3 Rust bundle")
@@ -524,24 +550,44 @@ def run(work: Path) -> None:
            "CARGO_NET_OFFLINE": "true", "RAYON_NUM_THREADS": "2"}
     limits = ["--threads=2", "--ram=5000"]
     run_command([CODEQL, "database", "create", database, "--language=rust", "--build-mode=none",
-                 f"--source-root={source}", *limits], env=env, timeout=CREATE_TIMEOUT)
+                 f"--source-root={source}", *limits], custody=custody, env=env, timeout=CREATE_TIMEOUT)
     check_inputs(source, database)
     run_command([CODEQL, "database", "run-queries", *limits, database, PACK / "queries"],
-                env=env, timeout=QUERY_TIMEOUT)
-    verify(sites, read_rows(database))
+                custody=custody, env=env, timeout=QUERY_TIMEOUT)
+    verify(sites, read_rows(database, custody))
 
 
 def main() -> None:
     """Keep scratch under explicit custody until command retirement is confirmed."""
+    custody: CommandCustody = CommandCustody()
     scratch: Path = Path(tempfile.mkdtemp(prefix="nevrotick-correctness-"))
     try:
-        run(scratch)
-    except RetirementUnconfirmed as error:
-        error.add_note(f"Scratch retained at {scratch}")
+        run(scratch, custody)
+        if custody.pending:
+            raise RetirementUnconfirmed("command retirement remained unconfirmed")
+    except BaseException as error:
+        if isinstance(error, RetirementUnconfirmed):
+            custody.pending = True
+            error.add_note(f"Scratch retained at {scratch}")
+            raise
+        if custody.pending:
+            unresolved: RetirementUnconfirmed
+            if isinstance(custody.retirement_failure, RetirementUnconfirmed):
+                unresolved = custody.retirement_failure
+            else:
+                unresolved = RetirementUnconfirmed("command retirement remained unconfirmed")
+                if custody.retirement_failure is not None:
+                    unresolved.add_note(f"Retirement failure: {type(custody.retirement_failure).__name__}")
+            unresolved.add_note(f"Retirement observation interrupted: {type(error).__name__}")
+            unresolved.add_note(f"Scratch retained at {scratch}")
+            first: BaseException = custody.command_failure if custody.command_failure is not None else error
+            raise unresolved from first
         raise
     finally:
-        primary: BaseException | None = sys.exception()
-        if not isinstance(primary, RetirementUnconfirmed):
+        # Exception formatting or later cleanup can itself be interrupted.
+        # Only the retained command-custody state can authorize scratch removal.
+        if not custody.pending:
+            primary: BaseException | None = sys.exception()
             try:
                 shutil.rmtree(scratch)
             except OSError:

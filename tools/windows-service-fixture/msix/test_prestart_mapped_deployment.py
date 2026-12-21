@@ -48,10 +48,22 @@ class WorkerPipes:
         return getattr(os, name)
 
     def pipe(self) -> tuple[int, int]:
+        """Transfer a complete observed pair, retiring both raw ends on observation failure."""
         pair: tuple[int, int] = os.pipe()
+        identities: dict[int, tuple[int, int, int]] = {}
+        try:
+            for fd in pair:
+                identities[fd] = self.descriptor_identity(fd)
+        except BaseException:
+            # The pair has not been returned; observation cannot transfer or
+            # retire either endpoint. Both raw ends remain exclusively owned.
+            try:
+                os.close(pair[0])
+            finally:
+                os.close(pair[1])
+            raise
         self.pairs.append(pair)
-        for fd in pair:
-            self.originals[fd] = self.descriptor_identity(fd)
+        self.originals.update(identities)
         return pair
 
     def close(self, fd: int) -> None:
@@ -755,39 +767,121 @@ class MappedDeploymentTests(unittest.TestCase):
         """Release a raw or transferred original, reuse its number, and observe harness cleanup."""
         for transferred in (False, True):
             with self.subTest(transferred=transferred):
-                pipes: WorkerPipes = WorkerPipes(())
-                released: int
-                outstanding: int
-                released, outstanding = pipes.pipe()
-                outstanding_stat: os.stat_result = os.fstat(outstanding)
-                replacement: int | None = None
-                replacement_stat: os.stat_result | None = None
+                self.exercise_reused_descriptor_cleanup(transferred)
+
+    def exercise_reused_descriptor_cleanup(self, transferred: bool) -> None:
+        """Observe one descriptor reuse fixture, including its fallback cleanup."""
+        pipes: WorkerPipes = WorkerPipes(())
+        released: int
+        outstanding: int
+        released, outstanding = pipes.pipe()
+        # WorkerPipes has recorded both original identities before returning.
+        owned: dict[int, tuple[int, int, int] | None] = dict(pipes.originals)
+        try:
+            outstanding_stat: os.stat_result = os.fstat(outstanding)
+            owned[outstanding] = (outstanding_stat.st_dev, outstanding_stat.st_ino, outstanding_stat.st_mode)
+            if transferred:
+                with os.fdopen(released, "rb", buffering=0):
+                    pass
+            else:
+                pipes.close(released)
+            replacement: int = os.open(os.devnull, os.O_RDONLY)
+            owned[replacement] = None
+            replacement_stat: os.stat_result = os.fstat(replacement)
+            owned[replacement] = (replacement_stat.st_dev, replacement_stat.st_ino, replacement_stat.st_mode)
+            self.assertEqual(replacement, released)
+            pipes.rescue_raw({released} if transferred else set())
+            self.assertEqual(os.fstat(replacement), replacement_stat)
+            with self.assertRaises(OSError) as gone:
+                os.fstat(outstanding)
+            self.assertEqual(gone.exception.errno, errno.EBADF)
+        finally:
+            for fd, expected in owned.items():
+                if expected is None:
+                    # The newly opened replacement has yet to be transferred
+                    # or supplied to the rescue operation.
+                    os.close(fd)
+                    continue
                 try:
-                    if transferred:
-                        with os.fdopen(released, "rb", buffering=0):
-                            pass
-                    else:
-                        pipes.close(released)
-                    replacement = os.open(os.devnull, os.O_RDONLY)
-                    replacement_stat = os.fstat(replacement)
-                    self.assertEqual(replacement, released)
-                    pipes.rescue_raw({released} if transferred else set())
-                    self.assertEqual(os.fstat(replacement), replacement_stat)
-                    with self.assertRaises(OSError) as gone:
-                        os.fstat(outstanding)
-                    self.assertEqual(gone.exception.errno, errno.EBADF)
+                    observed: os.stat_result = os.fstat(fd)
+                except OSError as error:
+                    if error.errno != errno.EBADF:
+                        raise
+                    continue
+                if (observed.st_dev, observed.st_ino, observed.st_mode) == expected:
+                    os.close(fd)
+
+    def test_reused_descriptor_fixture_identity_failures_retire_owned_pipes(self) -> None:
+        """Observe failures before the first original read and the replacement read."""
+        real_pipe: Callable[[], tuple[int, int]] = os.pipe
+        real_open: Callable[[str, int], int] = os.open
+        real_fstat: Callable[[int], os.stat_result] = os.fstat
+        for transferred, replacement_failure in ((False, False), (False, True), (True, False), (True, True)):
+            with self.subTest(transferred=transferred, replacement_failure=replacement_failure):
+                owned: dict[int, tuple[int, int, int] | None] = {}
+                pairs: list[tuple[int, int]] = []
+                replacements: list[int] = []
+                original_reads: int = 0
+                replacement_refused: bool = False
+                refusal: OSError = OSError("private reused-descriptor identity failure")
+
+                def observe(fd: int) -> tuple[int, int, int] | None:
+                    try:
+                        observed: os.stat_result = real_fstat(fd)
+                    except OSError as error:
+                        if error.errno != errno.EBADF:
+                            raise
+                        return None
+                    return observed.st_dev, observed.st_ino, observed.st_mode
+
+                def record_pair() -> tuple[int, int]:
+                    pair: tuple[int, int] = real_pipe()
+                    pairs.append(pair)
+                    owned.update(dict.fromkeys(pair))
+                    for fd in pair:
+                        owned[fd] = observe(fd)
+                        self.assertIsNotNone(owned[fd])
+                    return pair
+
+                def record_replacement(path: str, flags: int) -> int:
+                    fd: int = real_open(path, flags)
+                    replacements.append(fd)
+                    owned[fd] = None
+                    owned[fd] = observe(fd)
+                    self.assertIsNotNone(owned[fd])
+                    return fd
+
+                def fail_identity(fd: int) -> os.stat_result:
+                    nonlocal original_reads, replacement_refused
+                    if pairs and fd == pairs[0][1]:
+                        original_reads += 1
+                        if not replacement_failure and original_reads == 2:
+                            raise refusal
+                    if replacement_failure and replacements and fd == replacements[0] and not replacement_refused:
+                        replacement_refused = True
+                        raise refusal
+                    return real_fstat(fd)
+
+                try:
+                    unrelated: tuple[int, int] = real_pipe()
+                    owned.update(dict.fromkeys(unrelated))
+                    for fd in unrelated:
+                        owned[fd] = observe(fd)
+                        self.assertIsNotNone(owned[fd])
+                    with (patch.object(os, "pipe", record_pair), patch.object(os, "open", record_replacement),
+                          patch.object(os, "fstat", fail_identity)):
+                        with self.assertRaises(OSError) as failed:
+                            self.exercise_reused_descriptor_cleanup(transferred)
+                    self.assertIs(failed.exception, refusal)
+                    self.assertEqual(len(pairs), 1)
+                    self.assertEqual(len(replacements), int(replacement_failure))
+                    for fd in unrelated:
+                        self.assertEqual(observe(fd), owned[fd])
+                    for fd in {*pairs[0], *replacements}:
+                        self.assertIsNone(observe(fd), "failed fixture setup retained its original descriptor")
                 finally:
-                    for fd, expected in ((replacement, replacement_stat), (outstanding, outstanding_stat)):
-                        if fd is None or expected is None:
-                            continue
-                        try:
-                            observed: os.stat_result = os.fstat(fd)
-                        except OSError as error:
-                            if error.errno != errno.EBADF:
-                                raise
-                            continue
-                        if (observed.st_dev, observed.st_ino, observed.st_mode) == (
-                                expected.st_dev, expected.st_ino, expected.st_mode):
+                    for fd, expected in owned.items():
+                        if expected is None or observe(fd) == expected:
                             os.close(fd)
 
     def test_prethread_cleanup_preserves_reused_descriptor_after_lost_close_acknowledgement(self) -> None:
@@ -796,8 +890,10 @@ class MappedDeploymentTests(unittest.TestCase):
         released: int
         outstanding: int
         released, outstanding = pipes.pipe()
-        owned: dict[int, os.stat_result] = {fd: os.fstat(fd) for fd in (released, outstanding)}
         real_close: Callable[[int], None] = os.close
+        raw: list[int] = [released, outstanding]
+        owned: dict[int, os.stat_result] = {}
+        setup_complete: bool = False
 
         def close_without_acknowledgement(fd: int) -> None:
             self.assertEqual(fd, released)
@@ -805,9 +901,13 @@ class MappedDeploymentTests(unittest.TestCase):
             raise OSError("private lost close acknowledgement")
 
         try:
+            for fd in raw:
+                owned[fd] = os.fstat(fd)
             sentinel: tuple[int, int] = os.pipe()
+            raw.extend(sentinel)
             for fd in sentinel:
                 owned[fd] = os.fstat(fd)
+            setup_complete = True
             with patch.object(os, "close", close_without_acknowledgement):
                 with self.assertRaisesRegex(OSError, "private lost close acknowledgement"):
                     pipes.close(released)
@@ -834,7 +934,13 @@ class MappedDeploymentTests(unittest.TestCase):
         finally:
             # Retain independent custody of the sentinel and any original pipe
             # that a faulty rescue left open. Inspect before fallback cleanup.
-            for fd, expected in owned.items():
+            for fd in raw:
+                if not setup_complete:
+                    # No close or reassignment has yet been attempted. Every
+                    # acquired raw endpoint remains exclusively owned.
+                    real_close(fd)
+                    continue
+                expected: os.stat_result = owned[fd]
                 try:
                     observed: os.stat_result = os.fstat(fd)
                 except OSError as error:
@@ -844,6 +950,67 @@ class MappedDeploymentTests(unittest.TestCase):
                 if (observed.st_dev, observed.st_ino, observed.st_mode) == (
                         expected.st_dev, expected.st_ino, expected.st_mode):
                     real_close(fd)
+
+    def test_lost_close_acknowledgement_setup_failures_retire_owned_pipes(self) -> None:
+        """Fail each setup identity read and observe raw endpoints before fallback cleanup."""
+        real_pipe: Callable[[], tuple[int, int]] = os.pipe
+        real_fstat: Callable[[int], os.stat_result] = os.fstat
+        for fail_at in range(1, 7):
+            with self.subTest(fail_at=fail_at):
+                pairs: list[tuple[int, int]] = []
+                owned: dict[int, tuple[int, int, int] | None] = {}
+                calls: list[int] = []
+                refusal: OSError = OSError("private pipe identity observation failure")
+
+                def observe(fd: int) -> tuple[int, int, int] | None:
+                    try:
+                        observed: os.stat_result = real_fstat(fd)
+                    except OSError as error:
+                        if error.errno != errno.EBADF:
+                            raise
+                        return None
+                    return observed.st_dev, observed.st_ino, observed.st_mode
+
+                def record_pipe() -> tuple[int, int]:
+                    pair: tuple[int, int] = real_pipe()
+                    pairs.append(pair)
+                    owned.update(dict.fromkeys(pair))
+                    for fd in pair:
+                        owned[fd] = observe(fd)
+                        self.assertIsNotNone(owned[fd])
+                    return pair
+
+                def fail_fstat(fd: int) -> os.stat_result:
+                    calls.append(fd)
+                    if len(calls) == fail_at:
+                        raise refusal
+                    return real_fstat(fd)
+
+                try:
+                    unrelated: tuple[int, int] = record_pipe()
+                    with (patch.object(os, "pipe", record_pipe), patch.object(os, "fstat", fail_fstat)):
+                        with self.assertRaises(OSError) as failed:
+                            self.test_prethread_cleanup_preserves_reused_descriptor_after_lost_close_acknowledgement()
+                    self.assertIs(failed.exception, refusal)
+                    self.assertEqual(len(pairs), 2 if fail_at <= 4 else 3)
+                    expected_calls: list[int] = [*pairs[1], *pairs[1]]
+                    if fail_at > 4:
+                        expected_calls.extend(pairs[2])
+                    self.assertEqual(calls[:fail_at], expected_calls[:fail_at])
+                    for fd in unrelated:
+                        self.assertEqual(observe(fd), owned[fd])
+                    raw: list[int] = [fd for pair in pairs[1:] for fd in pair]
+                    observed_endpoints: list[tuple[int, tuple[int, int, int] | None]] = [
+                        (fd, observe(fd)) for fd in raw
+                    ]
+                    self.assertEqual(observed_endpoints, [(fd, None) for fd in raw],
+                                     "failed setup retained owned descriptors")
+                finally:
+                    for fd, expected in owned.items():
+                        # Missing identity means recording failed before handing
+                        # out the still exclusively owned raw endpoint.
+                        if expected is None or observe(fd) == expected:
+                            os.close(fd)
 
     def exercise_prethread_interruption(self, pair_count: int, stream_count: int, *, lost: bool = False,
                                        unreturned: Literal["pipe", "stream"] | None = None) -> None:
