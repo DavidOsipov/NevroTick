@@ -221,6 +221,10 @@ pub(super) enum ReplyCustodyFault {
     WhilePending,
     /// Withdraw after the full byte count, before the worker confirms it.
     AfterFullWrite,
+    /// Change only the fixture image expectation after the preflight.
+    ComponentBeforeSubmission,
+    /// Change only the fixture image expectation after the full write count.
+    ComponentAfterFullWrite,
     /// Pair genuine unavailable custody with a valid-shaped available reply.
     AvailableFrame,
     /// Pair genuine unavailable custody with another valid request ID.
@@ -894,7 +898,7 @@ impl Reservation for NativeBrokerEndpoint {
         let EndpointPipe::FirstExchange(exchange) = &mut self.pipe else {
             return false;
         };
-        exchange.peer.observe(exchange.write.pipe())
+        exchange.peer.check_component(exchange.write.pipe()).is_ok()
             && exchange
                 .custody
                 .as_ref()
@@ -925,7 +929,7 @@ impl Reservation for NativeBrokerEndpoint {
         exchange.custody = Some(custody);
         // Preserve the original preflight observations after transferring custody.
         let preflight: ConnectionEdge = connection.reply_edge_with_peer(cutoff, || {
-            exchange.peer.observe(exchange.write.pipe())
+            exchange.peer.check_component(exchange.write.pipe()).is_ok()
                 && exchange
                     .custody
                     .as_ref()
@@ -946,6 +950,13 @@ impl Reservation for NativeBrokerEndpoint {
             }
             exchange.custody_fault = None;
         }
+        if matches!(
+            exchange.custody_fault,
+            Some(ReplyCustodyFault::ComponentBeforeSubmission)
+        ) {
+            exchange.peer.change_expected_image_for_test();
+            exchange.custody_fault = None;
+        }
         let replacement: Option<crate::private_clock_wire::Frame> =
             exchange.proposed_reply_for_test(operation)?;
         let bytes: &[u8] = replacement
@@ -956,7 +967,7 @@ impl Reservation for NativeBrokerEndpoint {
                 .write
                 .begin_guarded(bytes, |pipe: BorrowedHandle<'_>| {
                     match connection.reply_edge_with_revision(cutoff, positive_revision, || {
-                        exchange.peer.observe(pipe)
+                        exchange.peer.check_component(pipe).is_ok()
                             && exchange
                                 .custody
                                 .as_ref()
@@ -1034,6 +1045,15 @@ impl Reservation for NativeBrokerEndpoint {
             if let Some(custody) = &mut exchange.custody {
                 custody.withdraw_generation_for_test();
             }
+            exchange.custody_fault = None;
+        }
+        if matches!(completion, FirstReplyCompletion::Written)
+            && matches!(
+                exchange.custody_fault,
+                Some(ReplyCustodyFault::ComponentAfterFullWrite)
+            )
+        {
+            exchange.peer.change_expected_image_for_test();
             exchange.custody_fault = None;
         }
         if matches!(completion, FirstReplyCompletion::Written)

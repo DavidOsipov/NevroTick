@@ -295,7 +295,7 @@
   "formal_execution": false,
   "binding": {
     "source_file_count": 864,
-    "candidate_sha256": "e01e1c79dbfe64ebd5b39fcf5f6d1736c3651e9b2b65518740cb24bd6993c051",
+    "candidate_sha256": "20457d28568f04f0ad81d0de4e6c4a5ed2ce08879b70144cdf3dbaca071cf752",
     "inputs_sha256": {
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
       "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
@@ -315,7 +315,7 @@
       "scripts/verify-service-analysis.py": "58bfc2f9535f653e4d87d71706435d5ba61bc84a961177a86ea6a48e52d41db4",
       "scripts/tests/test_verify_service_analysis.py": "abc980dbe88a4988d55dc2299e2f8c83bf100d8503d04da8861a659fd3f23ab7",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
-      "scripts/portable-analysis.py": "23ba74821e279e378168ac99b0dd546f47d9cded87d9392fbe720eded320b1a9",
+      "scripts/portable-analysis.py": "c8a29336494ba045bbc8e6ead3be6bcfc88a9136186d37039261586f00c2934b",
       "scripts/tests/test_portable_analysis.py": "faeac63b4d557484ca0b4037673d20739a8d80c916936131ea6ea0f525cbf927",
       "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",

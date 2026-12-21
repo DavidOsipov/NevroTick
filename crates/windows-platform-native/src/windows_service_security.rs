@@ -54,18 +54,27 @@ impl ServiceSecurityQuery {
     /// # Errors
     /// Preserve native read failure, including an oversized required buffer,
     /// or refuse a malformed descriptor envelope.
+    pub fn query(&self) -> Result<ReportedServiceSecurity, ServiceQueryError> {
+        Self::query_on(&self.service)
+    }
+
+    /// Read the owner and DACL on one originally retained query handle.
+    /// # Errors
+    /// Preserve a native failure or refuse a malformed descriptor envelope.
     #[expect(
         unsafe_code,
         reason = "read only owner and DACL from the retained SCM object"
     )]
-    pub fn query(&self) -> Result<ReportedServiceSecurity, ServiceQueryError> {
+    pub(super) fn query_on(
+        service: &OwnedScHandle,
+    ) -> Result<ReportedServiceSecurity, ServiceQueryError> {
         let mut buffer: DescriptorBuffer = DescriptorBuffer([0; SERVICE_SECURITY_BYTES]);
         let mut bytes_needed: u32 = 0;
         // SAFETY: The owned handle stays live. The aligned 8192-byte buffer and
         // independent DWORD output are initialized and writable until return.
         let result: i32 = unsafe {
             QueryServiceObjectSecurity(
-                self.service.as_raw(),
+                service.as_raw(),
                 SECURITY_INFORMATION,
                 (&raw mut buffer).cast::<c_void>(),
                 8192,

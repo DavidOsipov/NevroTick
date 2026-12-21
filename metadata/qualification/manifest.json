@@ -20,6 +20,10 @@
     "crates/nevrotick-ui/Cargo.toml",
     "crates/nevrotick-engine/Cargo.toml"
   ],
+  "test_support_files": [
+    "metadata/check_signed_event_resource.py",
+    "metadata/event_resource_pe.py"
+  ],
   "security_modules": [
     "metadata/pipeline/__main__.py",
     "metadata/pipeline/contract.py",

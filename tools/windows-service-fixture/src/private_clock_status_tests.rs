@@ -59,7 +59,7 @@ use crate::{
 };
 
 /// Stable slots include the native pipe histories and the reply-order controls.
-const BROKER_CASES: usize = 77;
+const BROKER_CASES: usize = 79;
 /// Each scenario owns one fresh registered mailbox and one independent counter.
 static MAILBOXES: [BrokerClockChanges; BROKER_CASES] =
     [const { BrokerClockChanges::new() }; BROKER_CASES];
@@ -3018,6 +3018,10 @@ enum FirstReplyCase {
     TokenBeforeSubmission,
     /// Change captured generation after full native write, before confirmation.
     TokenAfterFullWrite,
+    /// Change the fixture component expectation after successful reply preflight.
+    ComponentBeforeSubmission,
+    /// Change the fixture component expectation after the original full write.
+    ComponentAfterFullWrite,
     /// Change captured generation while original write remains physically pending.
     TokenWhileQueued,
     /// Deliver genuine valid-shaped custody from another retained native connection.
@@ -3047,6 +3051,7 @@ impl FirstReplyCase {
         matches!(
             self,
             Self::TokenBeforeSubmission
+                | Self::ComponentBeforeSubmission
                 | Self::ForeignOriginalRead
                 | Self::AvailableFrameWithUnavailableCustody
                 | Self::WrongIdWithUnavailableCustody
@@ -3067,6 +3072,8 @@ impl FirstReplyCase {
             | Self::SuspendedWhileQueued
             | Self::TokenBeforeSubmission
             | Self::TokenAfterFullWrite
+            | Self::ComponentBeforeSubmission
+            | Self::ComponentAfterFullWrite
             | Self::TokenWhileQueued
             | Self::ForeignOriginalRead
             | Self::Refused(_) => AVAILABLE,
@@ -3111,6 +3118,10 @@ fn prepare_first_reply_endpoint<const CASE: usize>(
     let fault: Option<ReplyCustodyFault> = match scenario {
         FirstReplyCase::TokenBeforeSubmission => Some(ReplyCustodyFault::BeforeSubmission),
         FirstReplyCase::TokenAfterFullWrite => Some(ReplyCustodyFault::AfterFullWrite),
+        FirstReplyCase::ComponentBeforeSubmission => {
+            Some(ReplyCustodyFault::ComponentBeforeSubmission)
+        }
+        FirstReplyCase::ComponentAfterFullWrite => Some(ReplyCustodyFault::ComponentAfterFullWrite),
         FirstReplyCase::AvailableFrameWithUnavailableCustody => {
             Some(ReplyCustodyFault::AvailableFrame)
         }
@@ -3291,7 +3302,7 @@ fn finish_native_first_reply<P: Worker>(
     );
     if confirmed != expect_confirmation {
         return Err(
-            "the actual reply confirmation disagreed with the original clock revision".into(),
+            "the actual reply confirmation disagreed with current original authority".into(),
         );
     }
     Ok(())
@@ -4534,6 +4545,26 @@ fn native_first_reply_refuses_available_frame_with_unavailable_custody()
 fn native_first_reply_refuses_wrong_request_id_with_genuine_custody() -> Result<(), Box<dyn Error>>
 {
     observe_native_first_reply::<60>(FirstReplyCase::WrongIdWithUnavailableCustody)
+}
+
+/// Refuse a component-only mismatch after genuine read attribution and reply preflight.
+/// # Errors
+/// Preserve setup, unexpected reply bytes or terminal retirement failure.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the admitted offline Windows first-exchange fixture supervisor"]
+fn native_first_reply_rechecks_component_at_submission() -> Result<(), Box<dyn Error>> {
+    observe_native_first_reply::<77>(FirstReplyCase::ComponentBeforeSubmission)
+}
+
+/// Withhold confirmation after an original full reply and a component-only mismatch.
+/// # Errors
+/// Preserve setup, complete byte mismatch or false confirmation and retirement failure.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires the admitted offline Windows first-exchange fixture supervisor"]
+fn native_first_reply_rechecks_component_at_confirmation() -> Result<(), Box<dyn Error>> {
+    observe_native_first_reply::<78>(FirstReplyCase::ComponentAfterFullWrite)
 }
 
 /// Independent version 1.0 response for the second request after withdrawal.

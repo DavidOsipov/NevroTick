@@ -1,4 +1,4 @@
-"""Controls for awarding mutation credit from reviewed startup failures."""
+"""Controls for frozen metadata inputs and reviewed startup failures."""
 
 from __future__ import annotations
 
@@ -26,6 +26,16 @@ try:
     assert spec is not None and spec.loader is not None
     mutation = module_from_spec(spec)
     spec.loader.exec_module(mutation)
+
+    spec = spec_from_file_location("metadata_coverage_policy", QUALIFICATION / "coverage.py")
+    assert spec is not None and spec.loader is not None
+    coverage_policy = module_from_spec(spec)
+    spec.loader.exec_module(coverage_policy)
+
+    spec = spec_from_file_location("metadata_coverage_reconcile", QUALIFICATION / "coverage_reconcile.py")
+    assert spec is not None and spec.loader is not None
+    coverage_reconcile = module_from_spec(spec)
+    spec.loader.exec_module(coverage_reconcile)
 finally:
     sys.path = discovery_path
 
@@ -176,3 +186,199 @@ class StartupReviewTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "needs its actual CLI positive assertion"):
                     self.apply_review(observed, prior)
                 self.assertNotIn("reviewed_outcome", observed)
+
+
+SIGNING_SUPPORT = (
+    "metadata/check_signed_event_resource.py",
+    "metadata/event_resource_pe.py",
+)
+SIGNING_METHODS = [
+    "test_event_resource_signing.EventResourceSigningTests." + name for name in (
+        "test_exact_layout_and_separate_unsigned_reader",
+        "test_repinning_a_different_image_cannot_substitute_resource_or_header_bytes",
+        "test_table_must_match_the_exact_appended_extent_and_entry",
+        "test_direct_consumer_requires_plain_digest_strings",
+        "test_actual_cli_uses_both_independent_pins_and_refuses_a_link",
+    )
+]
+
+
+class ToolBoundaryReached(Exception):
+    """Stop before an unstaged external coverage or mutation tool is called."""
+
+
+class FrozenInputTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.directory = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="metadata-frozen-inputs-")))
+        self.repository = QUALIFICATION.parents[1]
+        self.manifest = json.loads((QUALIFICATION / "manifest.json").read_text())
+        self.root = self.directory / "source"
+        expected_names = (
+            set(self.manifest["source_modules"])
+            | set(self.manifest["input_files"])
+            | set(SIGNING_SUPPORT)
+            | {path.relative_to(self.repository).as_posix()
+               for path in (self.repository / "metadata/tests").glob("*.py")}
+            | {"docs/supporting-reviews/windows-service-metadata-catalogue.md"}
+        )
+        self.expected = {name: (self.repository / name).read_bytes() for name in expected_names}
+        self.expected_hashes = {name: sha256(raw).hexdigest() for name, raw in self.expected.items()}
+        mutation.copy_source(self.root, self.expected)
+        self.root.chmod(0o700)
+        self.manifest_path = self.root / "metadata/qualification/manifest.json"
+        self.manifest_path.parent.mkdir()
+        self.manifest_path.write_text(json.dumps(self.manifest))
+        self.measurement = self.directory / "coverage"
+        self.binding_path = self.measurement / "binding.json"
+        self.contexts_path = self.directory / "contexts.json"
+        self.contexts_path.write_text(json.dumps({SIGNING_METHODS[0]: {ENTRYPOINT: [1]}}))
+
+    def capture_binding(self) -> dict[str, Any]:
+        # The real collector writes its binding before invoking the wheel tool.
+        with patch.object(coverage_policy, "ROOT", self.root), patch.object(sys, "argv", [
+            "coverage.py", "--python", sys.executable, "--wheel", str(self.directory / "unused.whl"),
+            "--output", str(self.measurement),
+        ]), patch.object(coverage_policy.subprocess, "check_output", side_effect=ToolBoundaryReached):
+            with self.assertRaises(ToolBoundaryReached):
+                coverage_policy.main()
+        return json.loads(self.binding_path.read_text())
+
+    def mutation_entry(self, output: Path, refused: str | None = None) -> None:
+        # Only tool prerequisites and the would-be generator are substituted.
+        # The actual driver's snapshot, context admission and frozen copy run.
+        with patch.object(mutation, "ROOT", self.root), patch.object(sys, "argv", [
+            "mutation.py", "--output", str(output), "--contexts", str(self.contexts_path),
+            "--context-binding", str(self.binding_path), "--baseline-only",
+        ]), patch.object(mutation.importlib.metadata, "version", return_value="8.7.0"), \
+                patch.object(mutation, "self_controls"), \
+                patch.object(mutation, "enumerate_mutants", side_effect=ToolBoundaryReached) as enumerate_mutants, \
+                patch.object(mutation, "execute_tests") as execute_tests:
+            if refused is None:
+                with self.assertRaises(ToolBoundaryReached):
+                    mutation.main()
+                enumerate_mutants.assert_called_once_with(output / "frozen", self.manifest["critical_files"])
+            else:
+                with self.assertRaisesRegex(ValueError, refused):
+                    mutation.main()
+                enumerate_mutants.assert_not_called()
+                self.assertFalse((output / "frozen").exists())
+                self.assertFalse((output / "selection-source.json").exists())
+            execute_tests.assert_not_called()
+
+    def test_complete_snapshot_runs_all_five_real_signing_methods(self) -> None:
+        binding = self.capture_binding()
+        self.assertEqual(set(self.manifest["test_support_files"]), set(SIGNING_SUPPORT))
+        self.assertEqual(len(binding["source_hashes"]), 8)
+        self.assertEqual(len(self.manifest["critical_files"]), 6)
+        self.assertEqual(len(self.manifest["security_modules"]), 5)
+        self.assertEqual((self.manifest["minimum_executable_line_percent"],
+                          self.manifest["minimum_adjusted_mutation_percent"]), (90, 95))
+        self.assertEqual({name: binding["candidate_hashes"][name] for name in self.expected}, self.expected_hashes)
+        # Genuine coverage bindings contain extra qualification paths.
+        self.assertIn("metadata/qualification/manifest.json", binding["candidate_hashes"])
+        output = self.directory / "mutation"
+        self.mutation_entry(output)
+        frozen = output / "frozen"
+        self.assertEqual({path.relative_to(frozen).as_posix(): path.read_bytes()
+                          for path in frozen.rglob("*") if path.is_file()}, self.expected)
+        self.assertEqual(json.loads((output / "selection-source.json").read_text())["snapshot_hashes"],
+                         self.expected_hashes)
+        result = mutation.execute_tests(Path(sys.executable), frozen, SIGNING_METHODS,
+                                        self.directory / "signing-tests", 30)
+        self.assertEqual(mutation.classify(result), "survived", result)
+        self.assertEqual(result["report"]["discovered_ids"], SIGNING_METHODS)
+        self.assertEqual(result["report"]["executed_ids"], SIGNING_METHODS)
+        self.assertEqual(result["report"]["run"], 5)
+
+    def test_each_missing_support_role_or_file_refuses_before_enumeration(self) -> None:
+        self.capture_binding()
+        for index, support in enumerate(SIGNING_SUPPORT):
+            with self.subTest(support=support, fault="role"):
+                reduced = self.manifest | {"test_support_files": [
+                    name for name in SIGNING_SUPPORT if name != support
+                ]}
+                with self.assertRaisesRegex(ValueError, "manifest-required-scope-mismatch:test_support_files"):
+                    coverage_policy.admit_manifest(reduced)
+                self.manifest_path.write_text(json.dumps(reduced))
+                self.mutation_entry(self.directory / f"omitted-role-{index}", "test_support_files")
+                self.manifest_path.write_text(json.dumps(self.manifest))
+            with self.subTest(support=support, fault="file"):
+                path = self.root / support
+                path.unlink()
+                self.mutation_entry(self.directory / f"omitted-file-{index}", support)
+                path.write_bytes(self.expected[support])
+            with self.subTest(support=support, fault="changed-file"):
+                path.write_bytes(self.expected[support] + b"\n")
+                self.mutation_entry(self.directory / f"changed-file-{index}", support)
+                path.write_bytes(self.expected[support])
+        self.mutation_entry(self.directory / "restored")
+
+    def test_each_frozen_candidate_hash_is_required(self) -> None:
+        original = self.capture_binding()
+        for index, name in enumerate(sorted(self.expected)):
+            for fault in ("missing", "mismatch"):
+                with self.subTest(name=name, fault=fault):
+                    binding = deepcopy(original)
+                    if fault == "missing":
+                        del binding["candidate_hashes"][name]
+                    else:
+                        binding["candidate_hashes"][name] = "0" * 64
+                    self.binding_path.write_text(json.dumps(binding))
+                    self.mutation_entry(self.directory / f"{fault}-{index}", name)
+        obsolete = deepcopy(original)
+        obsolete["candidate_hashes"]["metadata/tests/test_retired.py"] = "1" * 64
+        self.binding_path.write_text(json.dumps(obsolete))
+        self.mutation_entry(self.directory / "retired-test", "different ordinary test inventory")
+        self.binding_path.write_text(json.dumps(original))
+        self.mutation_entry(self.directory / "restored")
+
+    def test_ambiguous_or_malformed_context_binding_is_rejected(self) -> None:
+        original = self.capture_binding()
+        cases = (
+            (b'[]', "Invalid coverage context binding"),
+            (b'{"candidate_hashes": {}, "candidate_hashes": {}}', "Duplicate key"),
+            (b'{"candidate_hashes": NaN}', "Non-finite"),
+            (b' ' * (1024 * 1024 + 1), "byte budget"),
+            (json.dumps(original | {"candidate_hashes": []}).encode(), "Invalid candidate hashes"),
+        )
+        for index, (raw, refused) in enumerate(cases):
+            with self.subTest(refused=refused):
+                self.binding_path.write_bytes(raw)
+                self.mutation_entry(self.directory / f"raw-{index}", refused)
+        self.binding_path.write_text(json.dumps(original))
+        self.mutation_entry(self.directory / "restored")
+
+    def test_coverage_reconcile_requires_each_support_identity(self) -> None:
+        original = self.capture_binding()
+        snapshot = self.directory / "snapshot.json"
+        snapshot.write_text(json.dumps({
+            "root": str(self.root),
+            "files": {path.relative_to(self.root).as_posix(): sha256(path.read_bytes()).hexdigest()
+                      for path in self.root.rglob("*") if path.is_file()},
+        }))
+        for index, name in enumerate(SIGNING_SUPPORT):
+            for fault in ("missing", "mismatch"):
+                with self.subTest(name=name, fault=fault):
+                    binding = deepcopy(original)
+                    if fault == "missing":
+                        del binding["candidate_hashes"][name]
+                    else:
+                        binding["candidate_hashes"][name] = "0" * 64
+                    self.binding_path.write_text(json.dumps(binding))
+                    with patch.object(sys, "argv", [
+                        "coverage_reconcile.py", "--measurement", str(self.measurement),
+                        "--snapshot-manifest", str(snapshot), "--output", str(self.directory / f"read-{index}-{fault}"),
+                        "--expected-tests", "296",
+                    ]):
+                        reason = "binding-test-support-inventory-mismatch" if fault == "missing" else "identity-file-changed:" + name
+                        with self.assertRaisesRegex(ValueError, reason):
+                            coverage_reconcile.main()
+        self.binding_path.write_text(json.dumps(original))
+        with patch.object(sys, "argv", [
+            "coverage_reconcile.py", "--measurement", str(self.measurement),
+            "--snapshot-manifest", str(snapshot), "--output", str(self.directory / "restored-read"),
+            "--expected-tests", "296",
+        ]):
+            with self.assertRaises(FileNotFoundError) as reached_tool:
+                coverage_reconcile.main()
+            self.assertEqual(Path(reached_tool.exception.filename), self.measurement / "tool-identity.json")

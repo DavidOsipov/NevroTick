@@ -180,8 +180,17 @@ impl ServiceConfigurationQuery {
     ///
     /// # Errors
     /// Preserve the native failure or a field-specific returned-string refusal.
-    #[expect(unsafe_code, reason = "Read one bounded SDK configuration record")]
     pub fn query(&self) -> Result<ReportedServiceConfiguration, ServiceQueryError> {
+        Self::query_on(&self.service)
+    }
+
+    /// Read the configuration through one originally retained query handle.
+    /// # Errors
+    /// Preserve a native failure or a field-specific returned-string refusal.
+    #[expect(unsafe_code, reason = "Read one bounded SDK configuration record")]
+    pub(super) fn query_on(
+        service: &OwnedScHandle,
+    ) -> Result<ReportedServiceConfiguration, ServiceQueryError> {
         let mut buffer: ServiceConfigurationBuffer = ServiceConfigurationBuffer {
             header: QueryServiceConfig::default(),
             // Unwritten storage must never supply a synthetic string terminator.
@@ -194,7 +203,7 @@ impl ServiceConfigurationQuery {
         // remain live until the call returns.
         let success: i32 = unsafe {
             QueryServiceConfigW(
-                self.service.as_raw(),
+                service.as_raw(),
                 (&raw mut buffer).cast::<QueryServiceConfig>(),
                 CONFIGURATION_BUFFER_BYTES,
                 &raw mut bytes_needed,
@@ -237,8 +246,17 @@ impl ServiceConfigurationQuery {
     ///
     /// # Errors
     /// Preserve the native query failure or refuse an invalid returned list.
-    #[expect(unsafe_code, reason = "Read one bounded required-privileges record")]
     pub fn query_required_privileges(&self) -> Result<Option<Box<[u16]>>, ServiceQueryError> {
+        Self::query_required_privileges_on(&self.service)
+    }
+
+    /// Read the stored privilege list on one originally retained query handle.
+    /// # Errors
+    /// Preserve the native query failure or refuse an invalid returned list.
+    #[expect(unsafe_code, reason = "Read one bounded required-privileges record")]
+    pub(super) fn query_required_privileges_on(
+        service: &OwnedScHandle,
+    ) -> Result<Option<Box<[u16]>>, ServiceQueryError> {
         let mut buffer: RequiredPrivilegesBuffer = RequiredPrivilegesBuffer {
             names: core::ptr::null_mut(),
             // Unwritten storage must never complete an unfinished list.
@@ -249,7 +267,7 @@ impl ServiceConfigurationQuery {
         // and disjoint DWORD are initialized, writable and live for the call.
         let success: i32 = unsafe {
             QueryServiceConfig2W(
-                self.service.as_raw(),
+                service.as_raw(),
                 SERVICE_CONFIG_REQUIRED_PRIVILEGES_INFO,
                 (&raw mut buffer).cast::<u8>(),
                 CONFIGURATION_BUFFER_BYTES,
@@ -277,8 +295,17 @@ impl ServiceConfigurationQuery {
     ///
     /// # Errors
     /// Preserve the native failure from the bounded SID-type query.
-    #[expect(unsafe_code, reason = "Read one documented DWORD service SID record")]
     pub fn query_service_sid_type(&self) -> Result<u32, ServiceQueryError> {
+        Self::query_service_sid_type_on(&self.service)
+    }
+
+    /// Read the stored SID type on one originally retained query handle.
+    /// # Errors
+    /// Preserve the native failure from the bounded SID-type query.
+    #[expect(unsafe_code, reason = "Read one documented DWORD service SID record")]
+    pub(super) fn query_service_sid_type_on(
+        service: &OwnedScHandle,
+    ) -> Result<u32, ServiceQueryError> {
         // The initializer cannot stand in for any of the known policy values.
         let mut sid_type: u32 = u32::MAX;
         let mut bytes_needed: u32 = 0;
@@ -286,7 +313,7 @@ impl ServiceConfigurationQuery {
         // outputs are initialized and writable for the synchronous call.
         let success: i32 = unsafe {
             QueryServiceConfig2W(
-                self.service.as_raw(),
+                service.as_raw(),
                 SERVICE_CONFIG_SERVICE_SID_INFO,
                 (&raw mut sid_type).cast::<u8>(),
                 SERVICE_SID_INFO_BYTES,

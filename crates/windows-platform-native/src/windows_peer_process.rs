@@ -57,6 +57,8 @@ unsafe extern "system" {
     fn GetProcessId(process: *mut c_void) -> u32;
     /// Read the server process identifier reported for the original pipe instance.
     fn GetNamedPipeServerProcessId(pipe: *mut c_void, pid: *mut u32) -> i32;
+    /// Read the client process identifier reported for the original pipe instance.
+    fn GetNamedPipeClientProcessId(pipe: *mut c_void, pid: *mut u32) -> i32;
     /// Return the package full name of the process, including its terminator.
     fn GetPackageFullName(process: *mut c_void, length: *mut u32, name: *mut u16) -> i32;
     /// Read the full executable name with a wide-unit capacity and output count.
@@ -183,6 +185,51 @@ pub fn read_connected_pipe_server_pid(
         return Err(PipeServerPidError::Native(last_error()));
     }
     NonZeroU32::new(pid).ok_or(PipeServerPidError::ZeroPid)
+}
+
+/// Refusal while querying the reported client PID of a connected pipe.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PipeClientPidError {
+    /// The native query failed with this immediate Win32 error code.
+    Native(u32),
+    /// A successful query supplied no nonzero process identifier.
+    ZeroPid,
+}
+
+impl fmt::Display for PipeClientPidError {
+    /// Describe the failed observation without disclosing a process identifier.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Native(code) => write!(formatter, "GetNamedPipeClientProcessId failed ({code})"),
+            Self::ZeroPid => formatter.write_str("pipe client query returned a zero PID"),
+        }
+    }
+}
+
+impl std::error::Error for PipeClientPidError {}
+
+/// Read the native client PID from the caller's original connected server handle.
+///
+/// The caller owns connection selection, endpoint direction and the cutoff. The
+/// reported PID supplies a comparison input for further process observation.
+///
+/// # Errors
+/// Preserve native query failure or refuse a zero PID.
+pub fn read_connected_pipe_client_pid(
+    server: BorrowedHandle<'_>,
+) -> Result<NonZeroU32, PipeClientPidError> {
+    let mut pid: u32 = 0;
+    #[expect(
+        unsafe_code,
+        reason = "query the reported client PID without driving the pipe"
+    )]
+    // SAFETY: The borrow keeps the supplied handle live for this call. The
+    // output points to one initialized, writable DWORD. Win32 checks the handle.
+    let found: i32 = unsafe { GetNamedPipeClientProcessId(server.as_raw_handle(), &raw mut pid) };
+    if found == 0 {
+        return Err(PipeClientPidError::Native(last_error()));
+    }
+    NonZeroU32::new(pid).ok_or(PipeClientPidError::ZeroPid)
 }
 
 /// Bounded refusal while acquiring or sampling a query-only primary token.

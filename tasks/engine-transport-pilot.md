@@ -67228,3 +67228,369 @@ This preserves C179's current signed-parent/staged identity while
 the follow-up awaits later integration. Production original mapping,
 withdrawal through final Core publication, native Windows and release
 prerequisites retain their existing owners.
+
+### C214 Current external compiler contracts and nested work admission — 21 December 2026
+
+S1.2/S1.4/S2.1/S2.2, BND-1 and CHECK-7/8/10/11/18/19/25/26.
+The C212 source and independently reviewed current analysis bindings
+identify the 864-input product `20457d28…`. Re-enter the C208 incomplete
+preparation on that changed source and current workstation. The original
+[C159 four-group compiler contract](#c159-current-ordinary-external-compiler-contracts--20-december-2026)
+requires 102 current specimens, 111 commands, five legal executions and
+97 intended compiler refusals. Keep the exact 875/875/924/924 source
+rosters, current policy/specimen pins and prior qualification conditions.
+
+Use the established outer isolated namespace and nested disposable
+`/tmp` work placement. The current portable reader refuses `/mnt` as the
+direct output directory. The existing C159 method exposes a private
+12-GiB tmpfs `/tmp` inside the outer namespace and the admitted vendor
+as a narrow read-only dependency child. Check whether the exact restored
+vendor can be presented using a read-only parent bind, without moving
+or duplicating its actual bytes. The source input is a separate frozen
+private tree of the signed base and current tracked changes, with private
+index and exact source/specimen identities. Keep the original 5-GiB
+disposable work, 4-GiB distro and recovery-space/memory minima and durable
+archive reserve. Observe the actual nested namespaces, read-only inputs
+and owned marker, tool and vendor inventories and the valid/refused role
+admission controls before compiling.
+
+Use the existing `plan-code-change`, preflight, static/contract, resource,
+regression, independent entry/result review and context-checkpoint skills.
+The current bounded total ends 09:45:45 UTC. The preflight and source
+preparation owner returns by 09:34:30 UTC, with the existing 75-second
+inert entry bound and a nonoverlapping CPU allocation during C213. No
+compiler command overlaps C213's writer. The later single compiler unit
+retains C159's 545-second total, original per-group limits, exact output
+and independent raw-result custody, contingent on remaining time and
+prerequisites. If these cannot be established, retain the incomplete
+entry. No additional metric, live native or production admission follows
+from preflight or external compiler contracts alone.
+
+**Actual incomplete entry.** The preparation owner materialized the exact
+signed base plus the captured current tracked patch in a private staged
+tree `652c7ef41a02c922127f8eb3d29b4e5babd978d8`. All 2,747 tracked paths
+and its private index were recorded; no unstaged or untracked source
+remained. The original vendor object was left unchanged. The first
+actual inert unit `1debd7b2…` was refused by the effective-limit guard
+during systemd activation. At that observation the CPU affinity and
+native core limits differed from the selected profile, before the
+Python preflight emitted any result. The supervisor exited 125, stopped
+the original invocation and observed its cgroup absent. No tool/vendor
+readback, nested marker, external role admission or compiler execution
+was established. Preserve the exact private frozen source, prepared
+recipe and failure. Re-entry requires a corrected effective-unit readback
+method, sustained storage headroom and the existing exact admission and
+compiler conditions. C213 independently stopped on the unchanged host
+storage floor; no additional compiler campaign is dispatched here.
+
+### C217 Corrected external-contract environment entry — 21 December 2026
+
+C215's verified owned-space recovery changes the capacity prerequisite
+for C214. The prior private materialization and current analysis contracts
+retain the exact 864-input product `20457d28…`. Re-admit its relevant
+private role inputs and original current vendor using the same established
+nested namespace placement. Correct the earlier activation-time effective
+limit check: observe the original unit only after its actual executable
+entry and require its own pre-payload CPU/cgroup/core limit observation.
+An actual mismatch refuses; preserve the original C214 early observation
+and its retired unit. Verify the original nested readonly/work marker and
+current role/specimen inventories before any compiler command.
+
+The corrected inert owner returns by 09:49:30 UTC. The new bounded
+aggregate for changed capacity and entry method ends 10:00:30 UTC,
+including the original 75-second preflight and at most one 545-second
+owned compiler unit after C216 retires, with independent actual entry
+and result reconciliation. Preserve the 102 specimens, 111 commands,
+all original resource and per-role limits, absence of a concurrent compiler
+writer and actual archive/retirement. Do not repeat any old compiler
+campaign, substitute native evidence or relax the recovery/work floor.
+
+**Actual inert result; compiler incomplete.** The corrected original
+preflight invocation `ddc150c2…` started at 09:48:01 UTC and completed
+at 09:48:17. Both producer and client returned zero and the original
+process and cgroup retired. Before the payload the executable observed
+CPU 4–5, 200% quota, 3 GiB memory, zero swap, 48 tasks and the selected
+core limit, with matching parent readback after entry. All 30 resource
+samples met their bounds. The raw preflight SHA-256 is
+`3c5a0fc3b45f28ff69d92809a9eb82fb0eb7ab0695ca3b82462b0077d889afdb`.
+The actual nested namespace probe, read-only inputs, writable marker,
+3,975 toolchain files, 29,772 vendor files and all 102 specimen identities
+passed. The role input counts are 875/875/924/924 and the phase/fit/window
+binding counts are 73/34/25.
+
+The independent reviewer verified the sealed evidence, retired unit,
+effective limits and exact successor compiler recipe. The original review
+bound ended before reconciling the signed HEAD against the private staged
+tree. A further review of that remaining scope within the aggregate
+confirmed the intended staged tree `652c7ef…`, the exact private index,
+all 933 distinct role paths, all four role maps, the product identity and
+the regenerated 102 specimen identities. The actual nested probe and its
+separate namespaces were independently read back. The planned dispatch
+retains the original 111 commands, work placement and resource bounds.
+Its SHA-256 is
+`f81c507dd4d36255dcfc0e68090ac5cbf3e0357ddf7e0d2291dd14d57c7656fc`.
+The review still lacked completion of applicable linked guidance within
+the allotted reading budget. No READY receipt was issued. By C216's
+retirement and this review disposition, the original compiler allowance
+and result review could not fit the remaining aggregate. No compiler
+command ran; retain the completed inert observations and independent
+checks. For the next ready compiler entry, reconcile the remaining review
+scope, exact source/role/recipe identities, live resources, original
+retirement and private placement. No repeat of the already observed inert
+producer is due while those relevant inputs and validity remain intact.
+The previously undispatched 111-command evidence, native gates and metric
+qualification remain open.
+
+### C219 Execute the previously undispatched current external compiler contracts — 21 December 2026
+
+S1.2/S1.4/S2.1/S2.2, BND-1 and CHECK-7/8/10/11/18/19/25/26.
+Retain the C217 actual inert environment and independently reconciled
+source, role and specimen evidence. Neither C214 nor C217 launched a
+compiler. Complete only the outstanding entry-review guidance and live
+recipe/current-source reconciliation before using the still-undispatched
+545-second compiler allowance. Preserve the C214 actual pre-entry refusal,
+C217 incomplete review bound, and completed C217 observations. No repeat of
+the admitted inert operation is needed on these unchanged inputs.
+
+The unchanged product is `20457d28…`, with C216's current configured
+service source prerequisite accepted. The fixed four external groups
+retain all 102 specimens, 111 commands, five legal executions and 97
+required refusals. Select the compiler/contract/static, regression,
+preflight, configured tooling, lifecycle, independent review and context
+checkpoint routes already applied for C214/C217/C159. Reconcile the remaining
+linked skill scope. The successor private recipe changes only the outer
+attempt identity and absolute work envelope. Check the actual same source,
+private index, role input pins, stable tool and original vendor, effective
+entry gate, no concurrent compiler and existing resource floors. Reuse the
+C216 owned invocation retirement observer with the C217 actual executable
+entry and selected compiler core-limit check. Preserve raw archive and
+independent result readback. The bounded aggregate ends 10:13:30 UTC, with
+one previously unconsumed 545-second compiler unit and one independent
+result reconciliation. Incomplete prerequisite or actual failure is retained
+without a repeat or gate change. No native or production history admission,
+metric or release credit follows from this compiler checkpoint.
+
+
+**Actual compiler producer and raw custody.** The remaining C217 entry
+review scope was completed against the same source and inert receipt.
+The independent READY binds the exact frozen tree, 102-specimen roster
+and successor command recipe. The original unit `6ca779cf…` ran from
+10:00:49 to 10:05:34 UTC (285.1 seconds) under the original effective
+0–3/400%, 6-GiB, no-swap, 112-task and core-limit profile. Outer and inner
+results were zero and the original cgroup retired. Current role/source
+bookends still agree with all 933 distinct role inputs. The four actual
+groups returned:
+
+| Group | Specimens | Commands | Legal | Required refusals |
+| --- | ---: | ---: | ---: | ---: |
+| Conditioned fit | 2 | 4 | 1 | 1 |
+| Adaptive prepare/commit | 7 | 9 | 1 | 6 |
+| Ordinary Engine | 13 | 15 | 1 | 12 |
+| Time Domain | 80 | 83 | 2 | 78 |
+| Total | 102 | 111 | 5 | 97 |
+
+The original producer's raw archive self-check passed. The durable archive
+SHA-256 is `bad876d6882c4a245f25a4f5d08110811d0cdbd3990180fda395b224829d877b`.
+A fresh independent reviewer streamed the complete original/durable
+archive: all 3,906 regular file hashes, 713 directory members, exact safe
+membership and 450,533,199 expanded bytes matched. The review also
+rechecked current product/frozen index, conditioned role and original
+specimen selection and its actual successful Cargo build. A reviewer
+assertion then stopped the remaining per-command reconciliation. Retain
+that first review failure; the actual compiler and raw archive pass
+remain scoped producer observations, while the prescribed full independent
+result review is incomplete. The readback resources retired without disk
+extraction. Correct only the uncompleted independent review path against
+the preserved actual archive. No new compiler execution is due for these
+unchanged inputs. Native authority, production and metric gates stay open.
+
+### C218 Recheck the standalone peer after the ordinary dependency cutoff — 21 December 2026
+
+PEER-01, S2.1/S2.2 and CHECK-11/25/27. The 16 December ordinary
+publication-age threshold passed. The independent read-only owner applied
+the existing dependency preparation and guarded Cargo contracts and
+verified the current peer lock, manifest and deny pins. Fresh
+[registry metadata](https://crates.io/api/v1/crates/pin-project-lite) and
+[sparse index](https://index.crates.io/pi/n-/pin-project-lite) agree that
+`0.2.19` is unyanked, was published 2 December 16:29:14 UTC, and has
+checksum `f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe`.
+All older compatible releases remain yanked. There are no normal or build
+dependencies and Tokio 1.54.1 is its sole locked reverse dependency. The
+raw response digests are `1712ea6d8d7f2f00630a205ad85648b445bf69bd73c9641d3d4773007e4be25e`
+and `a87f0126542c05a5080d89bdd06712de55b487a1c2ce486f980b76bd34c29382`.
+The cached successor archive matches the registry checksum.
+
+The unchanged standalone lock is `9969ca77…`, with 122 package records,
+114 registry entries and eight local packages. The earlier inert proposal
+`d9604449…` retains 121 other records and the dependency edges. The actual
+read-only resolver admission against the nested peer refused its legitimate
+relative path dependencies outside that directory. Using the repository
+root with `standalone` would select the root-product lock. A fixed nested
+peer selector must retain the containing workspace, select its exact
+manifest and lock, reproduce the whole proposed graph under ordinary
+14-day policy and reconcile its actual records. No arbitrary path or
+root/service exception may substitute for its scope. The existing Cargo
+context and pinned Cargo/rustc/cargo-deny identities passed the check.
+
+**Scoped disposition:** publication age is eligible, while guarded
+resolution remains blocked by the missing fixed selector and private
+acquisition quota. Subsequent frozen GNU/MSVC rows also need a fresh
+24-hour metadata snapshot, restored exact vendor and the 5-GiB durable
+start reserve. Availability at the final reading was 4,720,766,976 bytes,
+647,942,144 below that reserve. The previous peer vendor is absent. No
+resolution, package execution, archive or tool change, exception or
+native action occurred. C220 routes the bounded selector correction
+separately from the frozen current compiler candidate. Actual resolution
+retains its own environment and whole-graph admission prerequisites.
+
+### C220 Add the guarded fixed nested peer resolution scope — 21 December 2026
+
+PEER-01, S2.1/S2.2 and CHECK-11/25/27. The C218 actual manifest-path
+refusal is a present prerequisite defect; generic `standalone` cannot
+safely select the existing peer graph. Prepare the correction on an
+isolated private source child, preserve the frozen C219/C216 candidate
+and do not run acquisition while quota/storage prerequisites are open.
+Use plan-code-change, plan-architecture, plan-threat-model, dependency-updates
+and Cargo operations, plan-independent-review, security-build-deployment,
+contract/negative-path/static/regression and independent review and context
+checkpoint guidance under the existing testing contract.
+
+The independent plan review challenged producer and readback separately.
+Revise the source task to require the fixed `nts-ke-peer` scope and exact
+nested manifest/lock selector. Retain the whole containing snapshot,
+ordinary configuration and local path containment rules. Use the existing
+peer identity owner for its unchanged accepted lock/manifest/deny triple.
+Require only the selected `pin-project-lite@0.2.17` to `0.2.19` precise
+ordinary resolution, no root/service exception or free-form arguments.
+Reconcile the exact baseline registry, intended whole parsed graph, exact
+proposal bytes and registry delta through both actual producer and
+resolution receipt validation. Require a selected non-yanked sparse record
+and the existing publication-age threshold. Bind any additional loaded
+producer source and accepted bytes before/after acquisition. All sibling
+source and lock inputs stay under the existing complete-input mutation
+check. The exact intended registry maps are `8d8eddaa…` and `8afa9e11…`
+with 121 unchanged package records and the existing Tokio dependency edge.
+The intended parsed graph is `ab12aa23…`, proposal `d9604449…`.
+
+Use healthy and wrong-selector, wrong input/operation, wrong proposal or
+remainder graph, unrelated exception, yanked/young publication, wrong
+sibling lock and publication-drift controls at the actual guard and
+receipt consumer. Keep the current product, service and independent
+standalone callers' behavior. A finite isolated source/focused test
+stage ends 10:25 UTC. The acquisition quota, durable reserve, actual
+precise resolution and fresh frozen GNU/MSVC policy rows remain separate.
+The shared checker changes the product and analysis input identity,
+so retain the isolated source and its actual focused results until the
+combined integration source epoch is selected. Preserve current C219 and
+C222 input/qualification identities. No scope or dependency admission,
+network package execution, native or release authorization follows from
+the source stage alone.
+
+### C223 Correct the independent external compiler result readback — 21 December 2026
+
+C219's actual compiler passed all four groups and its complete archive
+custody was independently established. The original review incorrectly
+expected the library build's 120-second `prlimit` CPU cap on every consumer.
+The actual conditioned legal compilation instead used the configured
+60-second cap, and the actual execution used 30 seconds. This is a review
+oracle failure at the second command, not an observed compiler refusal
+or changed product input. Preserve that review and its one completed
+command plus the original complete independent archive check.
+
+Apply the existing static/contract, independent review, failure triage and
+context checkpoint contracts to the remaining 110 command observations and
+outstanding independent per-group roster/source/diagnostic/legal-execution,
+tool and retirement reconciliation. Inspect the actual per-lane producer
+and its command-specific remaining deadline cap; account for exact recorded
+values with independently regenerated intended specimens and markers.
+Do not rehash all previously verified archive members or rerun any compiler.
+Use the immutable C219 raw archive and one bounded complementary review,
+with at most 180 additional substantive read seconds and wall end
+10:24:30 UTC. Report the union of completed observations and any remaining
+assertion or mismatch. Exhaustion leaves the complete independent result
+review open. No native, production, metric or release acceptance follows.
+
+**Actual complementary review complete.** The corrected independent
+inspection reconciled all remaining 110 command observations with their
+command-specific producer limits. The union with C219's first review
+contains 111 unique commands, four actual library builds, five legal
+compilations with execution and 97 intended causal compiler refusals.
+All 102 regenerated specimen identities and all 933 distinct current
+and private role-input bytes matched. Original tool/vendor/source
+bookends, 284 resource observations and actual retirement matched.
+The retained independent result digest is
+`e15761bb16af4b36f00fc46e8f812019b29315330413d391870874fcda5c03c7`.
+No additional compiler or extraction ran. The original review oracle
+failure remains recorded. Current ordinary host external compiler
+contract qualification is complete for product `20457d28…` and the
+exact preserved source/role inputs. Other native, production, metric
+and release qualifications remain separate.
+
+### C225 Independent review of the isolated C220 peer source correction — 21 December 2026
+
+The isolated C220 child on signed base `44512470…` changed only the guarded
+resolver, existing graph-admission controls and its TOOLING instructions.
+The private patch SHA-256 is
+`15ff04c9e9dada8f269279217580d9bce5a0b79d2445d79e25c3da2e72551314`.
+The final 58 Python controls passed in 8.329 seconds, including four new
+peer methods. Syntax and diff checks passed. The actual input graph owner,
+ordinary policy/configuration readback, sibling preservation, proposal
+and generated/delivered lock, exact singleton delta, publication status
+and producer/source bookends were independently reviewed. Independently
+reconstructing the 122-record proposal matched all three expected graph
+identities, 121 unchanged records and the sole Tokio reverse dependency.
+The independent reviewer reconciled all 58 actual result identities and
+all 22 manifest names. The initial raw-log parser missed one multiline
+test description; corrected readback confirmed 58/58 without rerunning
+the tests. The final test log digest is `03424f62…`.
+
+The guarded source/control slice is independently ready in its isolated
+candidate. No actual acquisition, quota, resolution, successor approval,
+metadata/vendor or GNU/MSVC dependency-policy result follows. Keep the
+verified isolated source pending integration in a deliberate changed-input
+epoch, with required candidate-policy rebinding. The current completed
+C219/C223 external compiler and accepted C216 source have their unchanged
+original identities. The production dependency and phase gates remain.
+
+### C230 Preserve the isolated peer correction for later integration — 21 December 2026
+
+The verified C220/C225 source child awaits actual dependency acquisition
+and the combined source epoch. Preserve its signed base, exact patch and
+focused review/test receipts before considering checkout retirement for
+shared scratch capacity. Under the existing WSL cleanup and worktree
+custody contracts, compare the complete current unstaged patch, empty
+index delta and absence of unrelated/untracked or ignored files. Rebuild
+its three changed files from the signed Git base and actual patch into a
+separate owned location, byte-compare the restored files, retain them
+and the patch in durable custody, and independently confirm recovery.
+
+The first reproduction location under the workstation home accidentally
+inherited that directory's unrelated Git root; its patch command produced
+no restored change and the subsequent exact byte comparison refused.
+The corrected private nonrepository `/mnt/wsl` replay of the same base
+and patch matched TOOLING, the checker and graph-admission controls
+byte-for-byte, including the exact C220 source digests. The corrected three
+files, patch, source checkpoint and logs are durably retained. The first
+failed comparison remains recorded. No main source or private candidate
+bytes changed. After the running qualification retires, recheck actual
+capacity, all candidate content, worktree registration/history and no
+active users. Retire only the exact recoverable isolated checkout if
+needed for the next source/package stage and independently approved.
+Its unintegrated correction remains available by the same signed base
+and verified patch. Neither retirement nor restoration approves the
+peer successor graph or changes the current qualified candidate.
+
+**Actual recoverable checkout retirement.** Independent review confirmed
+all 2,747 tracked paths, exact signed reachable base, three changed
+files, empty index delta, no untracked or ignored files, no unique commit
+and no external hardlinks. The exact binary patch, copied index/staged
+state, changed source bytes/modes, base, status and review are also
+preserved in the common repository's private recovery metadata. Under
+both writer locks after the actual compiler terminated, final byte and
+registry checks matched. No readable active reference was found;
+48 process-read gaps remain recorded. Native Git worktree removal
+retired only the exact recoverable private checkout. The main index
+and worktree hashes matched before/after. Measured scratch availability
+rose from 5,650,706,432 to 5,775,052,800 bytes, net 124,346,368. The
+isolated unintegrated source remains recoverable from the durable patch
+and exact changed files. No new source or dependency admission follows.

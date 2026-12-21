@@ -9,10 +9,11 @@ use std::{
 };
 
 use windows_platform_native::{
-    ObservedServicePeer, ReportedDacl, ReportedServiceConfiguration, ReportedServiceSecurity,
-    ReportedServiceStatus, RunningServiceRefusal, ServiceConfigurationQuery, ServiceKey,
-    ServicePeerObservationError, ServiceProcessObservationError, ServiceQueryError,
-    ServiceSecurityQuery, ServiceStatusQuery, read_connected_pipe_server_pid,
+    ObservedServicePeer, ReportedDacl, ReportedServiceConfiguration, ReportedServiceRecord,
+    ReportedServiceSecurity, ReportedServiceStatus, RunningServiceRefusal,
+    ServiceConfigurationQuery, ServiceKey, ServicePeerObservationError,
+    ServiceProcessObservationError, ServiceQueryError, ServiceRecordQuery, ServiceSecurityQuery,
+    ServiceStatusQuery, read_connected_pipe_client_pid, read_connected_pipe_server_pid,
 };
 
 use crate::{
@@ -557,10 +558,11 @@ fn native_status_only_query_matches_scm() -> Result<(), Box<dyn Error>> {
     );
     println!("scm-observation missing=1060 running-pid={pid} mixed-type=110-refused");
     println!("scm-pipe-observation live-foreign-server=refused");
+    println!("scm-pipe-observation live-foreign-client=refused");
     Ok(())
 }
 
-/// Refuse a live fixture-owned pipe whose server differs from the SCM report.
+/// Refuse a live fixture-owned pipe whose client and server differ from the SCM report.
 ///
 /// Both pipe directions stay owned through observation. No bytes are exchanged
 /// and the reference service is used only for status queries.
@@ -577,19 +579,28 @@ fn check_live_service_pipe_mismatch(
     let reported: NonZeroU32 = first
         .reported_running_process()
         .map_err(ServiceProcessObservationError::IneligibleStatus)?;
-    let (_request, reply_reader, _reply_writer): (
+    let (_request, reply_reader, reply_writer): (
         LabIdentificationPipe,
         LabPipeReader,
         LabOverlappedWriter,
     ) = open_lab_duplex_pipe(53)?.into_transport();
-    let pipe_pid: NonZeroU32 = read_connected_pipe_server_pid(reply_reader.as_handle())?;
-    if pipe_pid.get() != std::process::id() || pipe_pid == reported {
+    let server_pid: NonZeroU32 = read_connected_pipe_server_pid(reply_reader.as_handle())?;
+    let client_pid: NonZeroU32 = read_connected_pipe_client_pid(reply_writer.as_handle())?;
+    if server_pid.get() != std::process::id() || client_pid != server_pid || server_pid == reported
+    {
         return Err("fixture pipe did not report the expected different live process".into());
     }
     match ObservedServicePeer::observe(service, reply_reader.as_handle()) {
+        Err(ServicePeerObservationError::PipeProcessMismatch) => (),
+        Err(error) => return Err(error.into()),
+        Ok(_) => {
+            return Err("live fixture pipe was incorrectly bound to the reference service".into());
+        }
+    }
+    match ObservedServicePeer::observe_client(service, reply_writer.as_handle()) {
         Err(ServicePeerObservationError::PipeProcessMismatch) => Ok(reported),
         Err(error) => Err(error.into()),
-        Ok(_) => Err("live fixture pipe was incorrectly bound to the reference service".into()),
+        Ok(_) => Err("live fixture client was incorrectly bound to the reference service".into()),
     }
 }
 
@@ -823,5 +834,138 @@ fn native_security_query_matches_scm() -> Result<(), Box<dyn Error>> {
         println!("scm-security {label} owner={owner:02x?} dacl={dacl:02x?}");
     }
     println!("scm-security missing-roles=2");
+    Ok(())
+}
+
+/// A reference query failed and its explicit handle retirement also failed.
+#[derive(Debug)]
+struct ReferenceQueryCloseFailure {
+    /// The original, redacted query/readback failure.
+    primary: Box<dyn Error>,
+    /// The independently acknowledged close failure.
+    close: ServiceQueryError,
+}
+
+impl fmt::Display for ReferenceQueryCloseFailure {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "{} (additional reference query close failure: {})",
+            self.primary, self.close
+        )
+    }
+}
+
+impl Error for ReferenceQueryCloseFailure {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        Some(self.primary.as_ref())
+    }
+}
+
+/// Preserve the original reference query failure and its independent close.
+/// # Errors
+/// Return either failure, keeping the close failure separately if both occur.
+fn finish_reference_query<T>(
+    result: Result<T, Box<dyn Error>>,
+    closed: Result<(), ServiceQueryError>,
+) -> Result<T, Box<dyn Error>> {
+    match (result, closed) {
+        (result, Ok(())) => result,
+        (Ok(_), Err(error)) => Err(error.into()),
+        (Err(primary), Err(close)) => Err(ReferenceQueryCloseFailure { primary, close }.into()),
+    }
+}
+
+/// Compare the combined record with independent narrow queries on two fixed services.
+/// # Errors
+/// Preserve original query and close failures, or reject a redacted difference.
+#[test]
+#[ignore = "requires the offline guest's two stopped reference services and absent lab roles"]
+fn native_combined_service_record_matches_scm() -> Result<(), Box<dyn Error>> {
+    for role in [LabRole::Engine, LabRole::ClockBroker] {
+        let key: ServiceKey<'_> =
+            ServiceKey::new(role.wide_name()).map_err(|_| "invalid fixed lab key")?;
+        match ServiceRecordQuery::open_local(key) {
+            Err(ServiceQueryError::OpenService(1060)) => (),
+            Err(error) => return Err(error.into()),
+            Ok(query) => {
+                query.close()?;
+                return Err("both lab services must be absent for this fixture".into());
+            }
+        }
+    }
+    for (_, name, expected_start) in CONFIGURATION_REFERENCES {
+        let wide: Vec<u16> = name.iter().copied().map(u16::from).collect();
+        let key: ServiceKey<'_> =
+            ServiceKey::new(&wide).map_err(|_| "invalid fixed reference key")?;
+        let query: ServiceRecordQuery = ServiceRecordQuery::open_local(key)?;
+        let reading: Result<ReportedServiceRecord, Box<dyn Error>> = (|| {
+            let observed: ReportedServiceRecord = query.query()?;
+            if query.status_query().query()? != observed.status() {
+                return Err("combined service status view differs from its report".into());
+            }
+            Ok(observed)
+        })();
+        let record: ReportedServiceRecord = finish_reference_query(reading, query.close())?;
+        if record.status().state() != SERVICE_STOPPED
+            || record.configuration().start_type() != expected_start
+        {
+            return Err(
+                "combined service record differs from the independent reference state".into(),
+            );
+        }
+        compare_narrow_reference_queries(key, &record)?;
+    }
+    println!("scm-combined-reference records=2 missing-roles=2");
+    Ok(())
+}
+
+/// The selected independently observed configuration values.
+type ReferenceConfiguration = (ReportedServiceConfiguration, Option<Box<[u16]>>, u32);
+
+/// Compare every selected combined projection with the independent narrow adapters.
+/// # Errors
+/// Keep each original query and retirement failure, or refuse a redacted mismatch.
+fn compare_narrow_reference_queries(
+    key: ServiceKey<'_>,
+    record: &ReportedServiceRecord,
+) -> Result<(), Box<dyn Error>> {
+    let status: ServiceStatusQuery = ServiceStatusQuery::open_local(key)?;
+    let reading: Result<ReportedServiceStatus, Box<dyn Error>> = status.query().map_err(Into::into);
+    if finish_reference_query(reading, status.close())? != record.status() {
+        return Err("narrow status differs from the combined record".into());
+    }
+    let config: ServiceConfigurationQuery = ServiceConfigurationQuery::open_local(key)?;
+    let reading: Result<ReferenceConfiguration, Box<dyn Error>> = (|| {
+        Ok((
+            config.query()?,
+            config.query_required_privileges()?,
+            config.query_service_sid_type()?,
+        ))
+    })();
+    let (configuration, required, sid_type): ReferenceConfiguration =
+        finish_reference_query(reading, config.close())?;
+    let combined: &ReportedServiceConfiguration = record.configuration();
+    if configuration.service_type() != combined.service_type()
+        || configuration.start_type() != combined.start_type()
+        || configuration.error_control() != combined.error_control()
+        || configuration.binary_path() != combined.binary_path()
+        || configuration.start_name() != combined.start_name()
+        || required.as_deref() != record.required_privileges()
+        || sid_type != record.service_sid_type()
+    {
+        return Err("narrow configuration differs from the combined record".into());
+    }
+    let security: ServiceSecurityQuery = ServiceSecurityQuery::open_local(key)?;
+    let reading: Result<ReportedServiceSecurity, Box<dyn Error>> =
+        security.query().map_err(Into::into);
+    let descriptor: ReportedServiceSecurity = finish_reference_query(reading, security.close())?;
+    let combined: &ReportedServiceSecurity = record.security();
+    if descriptor.control() != combined.control()
+        || descriptor.owner_sid() != combined.owner_sid()
+        || descriptor.dacl() != combined.dacl()
+    {
+        return Err("narrow security differs from the combined record".into());
+    }
     Ok(())
 }

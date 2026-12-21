@@ -104,7 +104,7 @@ pub use service_peer::{
     ObservedProcessPrimaryToken, ObservedServicePeer, ObservedServiceProcess,
     ProcessPrimaryTokenObservationError, ServicePeerComponentObservation,
     ServicePeerComponentObservationError, ServicePeerObservationError,
-    ServiceProcessObservationError,
+    ServicePeerRecordObservationError, ServiceProcessObservationError,
 };
 #[cfg(any(windows, test))]
 pub use service_role_sid::{
@@ -140,8 +140,8 @@ pub use windows_image_load_policy::{
 pub use windows_leap_presentation::read_leap_presentation;
 #[cfg(windows)]
 pub use windows_peer_process::{
-    PeerPrimaryToken, PeerPrimaryTokenError, PeerProcess, PeerProcessError, PipeServerPidError,
-    read_connected_pipe_server_pid,
+    PeerPrimaryToken, PeerPrimaryTokenError, PeerProcess, PeerProcessError, PipeClientPidError,
+    PipeServerPidError, read_connected_pipe_client_pid, read_connected_pipe_server_pid,
 };
 #[cfg(windows)]
 pub use windows_resume::{ResumeRegistrationError, ResumeUnregistrationError, ResumeWatch};
@@ -154,4 +154,7 @@ pub use windows_service_error_mode::enforce_service_critical_error_mode;
 #[cfg(windows)]
 pub use windows_service_security::ServiceSecurityQuery;
 #[cfg(windows)]
-pub use windows_service_status::{ServiceQueryError, ServiceStatusQuery};
+pub use windows_service_status::{
+    ReportedServiceRecord, ServiceQueryError, ServiceRecordObservationError, ServiceRecordQuery,
+    ServiceStatusQuery,
+};

@@ -40,6 +40,10 @@ TABLE_TEST = (
 CRITICAL_FILES = {"metadata/pipeline/" + name for name in
                   ("__main__.py", "contract.py", "delivery.py", "fields.py", "generate.py", "text_policy.py")}
 SOURCE_MODULES = CRITICAL_FILES | {"metadata/__init__.py", "metadata/pipeline/__init__.py"}
+INPUT_FILES = {"metadata/product.toml", "Cargo.toml", "crates/nevrotick-ui/Cargo.toml",
+               "crates/nevrotick-engine/Cargo.toml"}
+TEST_SUPPORT_FILES = {"metadata/check_signed_event_resource.py", "metadata/event_resource_pe.py"}
+MAX_CONTEXT_BINDING_BYTES = 1024 * 1024
 MODEL_TESTS = ["test_field_coverage.ExpandedModelTests." + name for name in (
     "test_all_seven_record_types_reject_ordinary_assignment_and_deletion",
     "test_all_seven_record_types_have_fixed_attribute_layout",
@@ -73,9 +77,33 @@ def snapshot(root: Path, names: list[str]) -> dict[str, bytes]:
     for name in names:
         path = root / name
         if path.is_symlink() or not path.is_file() or path.resolve().is_relative_to(root) is False:
-            raise ValueError("Nonregular or outside source")
+            raise ValueError("Nonregular or outside source: " + name)
         result[name] = path.read_bytes()
     return result
+
+
+def manifest_paths(manifest: dict[str, object], role: str, expected: set[str]) -> list[str]:
+    """Require the independently specified, duplicate-free path role."""
+    names = manifest.get(role)
+    if (type(names) is not list or len(names) != len(expected)
+            or any(type(name) is not str for name in names) or set(names) != expected):
+        raise ValueError("Manifest required scope mismatch: " + role)
+    return names
+
+
+def qualification_snapshot(root: Path, manifest: object) -> dict[str, bytes]:
+    """Freeze every input required by the ordinary tests and mutation copies."""
+    if type(manifest) is not dict:
+        raise ValueError("Invalid qualification manifest")
+    measured = manifest_paths(manifest, "source_modules", SOURCE_MODULES)
+    manifest_paths(manifest, "critical_files", CRITICAL_FILES)
+    inputs = manifest_paths(manifest, "input_files", INPUT_FILES)
+    support = manifest_paths(manifest, "test_support_files", TEST_SUPPORT_FILES)
+    minimum = manifest.get("minimum_adjusted_mutation_percent")
+    if type(minimum) is not int or not 95 <= minimum <= 100:
+        raise ValueError("The per-critical-file 95 percent minimum cannot be reduced")
+    tests = [path.relative_to(root).as_posix() for path in sorted((root / "metadata/tests").glob("*.py"))]
+    return snapshot(root, measured + inputs + support + tests + [CATALOGUE])
 
 
 def functions(source: bytes) -> list[dict[str, Any]]:
@@ -232,6 +260,41 @@ def unique_coverage_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(result) != len(pairs):
         raise ValueError("Duplicate key in coverage context report")
     return result
+
+
+def invalid_coverage_constant(value: str) -> object:
+    raise ValueError("Non-finite number in coverage context binding")
+
+
+def admit_context_binding(raw: bytes, sources: dict[str, bytes]) -> dict[str, str]:
+    """Return the exact frozen input hashes admitted by the supplied binding."""
+    if len(raw) > MAX_CONTEXT_BINDING_BYTES:
+        raise ValueError("Coverage context binding byte budget")
+    binding: object = json.loads(raw, object_pairs_hook=unique_coverage_object,
+                                 parse_constant=invalid_coverage_constant)
+    if type(binding) is not dict:
+        raise ValueError("Invalid coverage context binding")
+    expected = {name: digest(data) for name, data in sources.items()}
+    required = SOURCE_MODULES | INPUT_FILES | TEST_SUPPORT_FILES | {CATALOGUE}
+    if not required <= set(expected):
+        raise ValueError("Incomplete frozen qualification inputs")
+    if binding.get("source_hashes") != {name: expected[name] for name in SOURCE_MODULES}:
+        raise ValueError("Coverage contexts do not match this frozen production source")
+    candidates = binding.get("candidate_hashes")
+    if (type(candidates) is not dict or any(type(value) is not str or len(value) != 64
+            or any(character not in "0123456789abcdef" for character in value)
+            for value in candidates.values())):
+        raise ValueError("Invalid candidate hashes in coverage context binding")
+    for name, value in expected.items():
+        if candidates.get(name) != value:
+            raise ValueError("Coverage contexts do not match this frozen input: " + name)
+    expected_tests: set[str] = {name for name in expected if Path(name).parent == Path("metadata/tests")
+                                and Path(name).suffix == ".py"}
+    recorded_tests: set[str] = {name for name in candidates if Path(name).parent == Path("metadata/tests")
+                                and Path(name).suffix == ".py"}
+    if recorded_tests != expected_tests:
+        raise ValueError("Coverage context binding has a different ordinary test inventory")
+    return expected
 
 
 def coverage_files(report: dict[str, Any], sources: dict[str, bytes]) -> dict[str, dict[str, list[str]]]:
@@ -495,7 +558,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--contexts", type=Path)
     parser.add_argument("--context-binding", type=Path,
-                        help="Coverage binding.json proving exact canonical source hashes for the context map")
+                        help="Coverage binding.json proving exact frozen source, test, support and input hashes")
     parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--timeout", type=float, default=180)
     parser.add_argument("--limit", type=int)
@@ -519,28 +582,22 @@ def main() -> int:
     if args.controls_only:
         print(json.dumps({"controls": "passed", "output": str(args.output)}))
         return 0
-    manifest = json.loads((ROOT / "metadata/qualification/manifest.json").read_text())
-    if set(manifest["critical_files"]) != CRITICAL_FILES or set(manifest["source_modules"]) != SOURCE_MODULES:
-        parser.error("The complete independent eight-module/six-critical-file scope is required")
-    if manifest["minimum_adjusted_mutation_percent"] < 95:
-        parser.error("The per-critical-file 95 percent minimum cannot be reduced")
-    names = (manifest["source_modules"] + manifest["input_files"]
-             + [path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "metadata/tests").glob("*.py"))]
-             + [CATALOGUE])
-    sources = snapshot(ROOT, names)
+    manifest = json.loads((ROOT / "metadata/qualification/manifest.json").read_bytes(),
+                          object_pairs_hook=unique_coverage_object, parse_constant=invalid_coverage_constant)
+    sources = qualification_snapshot(ROOT, manifest)
     report_bytes = None
     if args.contexts:
         if not args.context_binding:
             parser.error("A source-hash context binding is required with --contexts")
-        binding_bytes = args.context_binding.read_bytes()
-        binding = json.loads(binding_bytes)
-        if binding["source_hashes"] != {name: digest(sources[name]) for name in manifest["source_modules"]}:
-            parser.error("Coverage contexts do not match this frozen production source")
+        with args.context_binding.open("rb") as stream:
+            binding_bytes = stream.read(MAX_CONTEXT_BINDING_BYTES + 1)
+        snapshot_hashes = admit_context_binding(binding_bytes, sources)
         report_bytes = args.contexts.read_bytes()
         write_json(args.output / "selection-source.json", {
             "contexts": str(args.contexts), "contexts_sha256": digest(report_bytes),
             "binding": str(args.context_binding), "binding_sha256": digest(binding_bytes),
-            "source_hashes": binding["source_hashes"],
+            "source_hashes": {name: snapshot_hashes[name] for name in manifest["source_modules"]},
+            "snapshot_hashes": snapshot_hashes,
         })
     contexts = load_contexts(args.contexts, sources, report_bytes=report_bytes)
     write_json(args.output / "candidate.json", {

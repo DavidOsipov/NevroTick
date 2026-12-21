@@ -29,12 +29,15 @@ CRITICAL_FILES = SOURCE_MODULES - MARKERS
 SECURITY_MODULES = CRITICAL_FILES - {"metadata/pipeline/fields.py"}
 INPUT_FILES = frozenset(("metadata/product.toml", "Cargo.toml", "crates/nevrotick-ui/Cargo.toml",
                          "crates/nevrotick-engine/Cargo.toml"))
+TEST_SUPPORT_FILES = frozenset(("metadata/check_signed_event_resource.py", "metadata/event_resource_pe.py"))
 
 
 def admit_manifest(manifest: dict) -> None:
     for key, expected in (("source_modules", SOURCE_MODULES), ("security_modules", SECURITY_MODULES),
-                          ("critical_files", CRITICAL_FILES), ("input_files", INPUT_FILES)):
-        if type(manifest.get(key)) is not list or len(manifest[key]) != len(expected) or set(manifest[key]) != expected:
+                          ("critical_files", CRITICAL_FILES), ("input_files", INPUT_FILES),
+                          ("test_support_files", TEST_SUPPORT_FILES)):
+        if (type(manifest.get(key)) is not list or len(manifest[key]) != len(expected)
+                or any(type(name) is not str for name in manifest[key]) or set(manifest[key]) != expected):
             raise ValueError("manifest-required-scope-mismatch:" + key)
     for key, minimum in (("minimum_executable_line_percent", 90), ("minimum_adjusted_mutation_percent", 95)):
         if type(manifest.get(key)) is not int or not minimum <= manifest[key] <= 100:
@@ -99,7 +102,8 @@ def enforcement_controls(manifest: dict, hashes: dict[str, str]) -> dict:
     for name, key, change in (("weakened-line-threshold", "minimum_executable_line_percent", 89),
                               ("omitted-manifest-module", "source_modules", manifest["source_modules"][:-1]),
                               ("omitted-security-owner", "security_modules", manifest["security_modules"][:-1]),
-                              ("omitted-source-input", "input_files", manifest["input_files"][:-1])):
+                              ("omitted-source-input", "input_files", manifest["input_files"][:-1]),
+                              ("omitted-test-support", "test_support_files", manifest["test_support_files"][:-1])):
         faulty = copy.deepcopy(manifest)
         faulty[key] = change
         try:
@@ -131,6 +135,7 @@ def main() -> int:
     admit_manifest(manifest)
     source_hashes = {name: digest(ROOT / name) for name in manifest["source_modules"]}
     candidate_files = (set(manifest["source_modules"]) | set(manifest["input_files"])
+                       | set(manifest["test_support_files"])
                        | {path.relative_to(ROOT).as_posix() for path in (ROOT / "metadata/tests").glob("*.py")}
                        | {path.relative_to(ROOT).as_posix() for path in (ROOT / "metadata/qualification").glob("coverage*") if path.is_file()}
                        | {"metadata/qualification/manifest.json", "docs/supporting-reviews/windows-service-metadata-catalogue.md"})

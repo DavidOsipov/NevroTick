@@ -700,6 +700,23 @@ Clients request identification-level security QoS. The broker obtains the OS cli
 
 Application delegation has a broker-owned authorization revision. A revoked product grant invalidates outstanding approvals and existing sessions before another protected effect; reconnection does not revive that grant. Existing Windows tokens can retain old OS group/account information. P0 must define a bounded authorization lifetime and fail behavior when current OS/directory status cannot be established; simply rechecking the same token cannot promise immediate Windows account revocation. Keep that ASVS gap explicit. Any exceptional step approval is single-use and bound to the exact correction, authorizing identity, policy revision, clock generation and short broker-measured validity interval.
 
+The [21 December private-status decision](nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026)
+selects the first fixed local Engine role's development profile. At each
+reply submission and confirmation, acquire a fresh complete observation
+of the original pipe, process, fixed SCM role, primary token, captured
+request token, effective activation/protection and approved installed
+component. Require the final checked monotonic decision within the original
+request cutoff and strictly less than one second from observation start.
+Use the original power context and current serialized product-grant
+revision. Reject unavailable or expired authority. Withdraw on relevant
+generation or grant changes, including observed power discontinuity, and
+retain charged native work through actual retirement. Previously submitted
+bytes may arrive after withdrawal, with confirmation and a second reply
+withheld. This is an initial qualification maximum for the private read-only
+status operation. SCM presentation/propagation, actual installed authority,
+broader actor/directory policy, native enforcement and the shipping limit
+remain open.
+
 Authentication is bidirectional. Before sending a policy request or trusting status, the client verifies the connected server against trusted SCM/service/process identity. A PID returned by the pipe API is only a building block: the design must hold appropriate handles and address PID reuse and service restart races. First-instance creation alone does not stop a client connecting to a squatter before the real service starts. If this proof cannot be completed, P0 evaluates local `ncalrpc` with expected server SID and per-method authorization. No release may proceed with server authentication merely assumed. [S14, S15]
 
 ### 5.2 Message contract
@@ -6404,7 +6421,7 @@ These decisions have proposed directions, not missing research disguised as impl
 | OPEN-1 | Future repository license, crypto-provider artifact parity and exact compatible dependency/native graph | Preserve GPL-2.0-only chrony derivation and OD-13's separately GPL-3.0-only original GUI composition; retain exact shared-code/graph/distribution review. AWS-LC/ring graphs blocked pending authoritative resolution. Qualify MIT CNG-provider route first, Schannel second; record compatible grants and all transitive obligations | Product/license/security owners, S0.1/CHECK-26 |
 | OPEN-2 | Exact supported Windows builds, x64 baseline and ARM64 scope | OD-14 selects intended Windows 11 26H2 x64 and Server 2025 x64 Desktop Experience; the [two-family matrix](../tasks/windows11-integration.md#432-two-family-windows-qualification-matrix--5-november-2026) retains open profile, admission, delivery and candidate-specific evidence. Required v3 is configured; CPU/OS/VM startup and native qualification remain open. Qualify ARM64 separately | Platform owner, S0.4 |
 | OPEN-3 | Final account/token/object-owner/DACL topology, including runtime replacement | Virtual-account broker plus restricted LocalService engine | Security/platform, S0.2 |
-| OPEN-4 | Race-safe mutual IPC authentication and revocation semantics | Named pipes with OS identity proof; local RPC fallback | Security/platform, S0.3 |
+| OPEN-4 | Race-safe mutual IPC authentication and revocation semantics | Named pipes with OS identity proof; local RPC fallback. [OD-04 §6.10](nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026) selects fresh per-effect observations with an exclusive one-second development bound for the first private fixed-role status operation. Actual issuers, installed/native qualification and broader OS/directory revocation remain open | Security/platform, S0.3/P3 |
 | OPEN-5 | Automatic step threshold/range/direction/count, cumulative correction windows/ceilings, durable reservation/settlement, boot epochs, production profile/freshness and holdover budgets | Amended OD-23 accepts default `q=3`, Advanced configuration and `W >= 2`, `q <= W`; qualify remaining profile/consumer behavior. OD-02 retains era/target/correction authority. Plain-NTP 12 hours remains tentative; no arbitrary constant or session/repair budget reset | Product/core/platform, S0.4/S0.7 |
 | OPEN-6 | Roughtime coarse-recovery cohort/fault/uncertainty/materiality and absolute date/era profile; one/two-plain-helper default, Pool role and NTS preset | OD-02 §4.7 selects the brokered Roughtime route, with numerical policy and provider qualification open. Plain helpers retain the opt-in baseline pending OD-03; evidence-defined protected floor and narrowly authorized supersession preserve spent budgets. Pool vendor zone/provider qualification required | Product/security, S0.7/P2/P4 |
 | OPEN-7 | Qualify selected leap mapping/presentation, OS event knowledge/behavior, finite guard/cancellation/recovery and finite-slew failure envelope | §10.5 selects Windows-only explicit events, local reviewed knowledge and guard plus measured-residual recovery; exact event-time claim needs native evidence | Platform/core, S0.4/P4; pure S1.4 cases in NV-LP-001 |

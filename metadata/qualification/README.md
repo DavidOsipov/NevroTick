@@ -11,9 +11,21 @@ retains all 30 exact locked distribution inputs. The [C199 offline tool and runn
 qualify their current installed tool graph and runner.
 [C200 inventory and incomplete baseline](../../tasks/windows11-integration.md#c200-current-full-metadata-mutation-inventory-and-incomplete-baseline--21-december-2026)
 records 9,341 current generated descriptors and the first ordinary
-failure on omitted signed-resource test dependencies. Repair and admit
-the complete frozen test-support/context roster before the next
-ordinary baseline or mutation campaign. The [24 November re-admission and continuation](CHECKPOINT.md#re-admit-current-portable-metadata-inputs--24-november-2026)
+failure on omitted signed-resource test dependencies. [C202](../../tasks/windows11-integration.md#c202-bind-signed-resource-test-inputs-in-the-frozen-metadata-qualification-tree--21-december-2026)
+repairs the complete frozen input and context roster. The former
+coverage receipt required explicit exact-input re-admission or fresh
+measurement before use. [C205](../../tasks/windows11-integration.md#c205-re-admit-metadata-context-and-complete-the-ordinary-baseline--21-december-2026)
+records the reconstructed context, complete 296-case ordinary baseline
+and unchanged 9,341-descriptor inventory. [C207](../../tasks/windows11-integration.md#c207-complete-current-generated-field-register-cohort--21-december-2026)
+passes the complete current `fields.py` cohort, with 11 behavioral kills
+and one independently justified equivalent survivor (11/11 adjusted).
+The remaining five file gates and full mutation result remain due. The
+[C210 CLI cohort](../../tasks/windows11-integration.md#c210-complete-current-generated-cli-entrypoint-cohort--21-december-2026)
+preserves 80 of 175 completed variants, four partial and 91 unstarted
+after the existing host-space guard stopped execution. No CLI score is
+awarded; retain the completed outcomes and recover the unfinished scope
+on a changed capacity prerequisite. The
+[24 November re-admission and continuation](CHECKPOINT.md#re-admit-current-portable-metadata-inputs--24-november-2026)
 retains its historical source, typing, CLI, 265-test ordinary roster and
 preceding candidate's mutation results. The 22 November activation
 results retain their own source identity. Read the
@@ -31,7 +43,8 @@ own the requirements, candidate and actual results. Generated source, compiled
 resources, native installation and release qualification are separate stages.
 
 [manifest.json](manifest.json) declares all eight source identities, five
-security modules and six critical files. Each security module needs at least
+security modules and six critical files, with a separate two-file
+signed-resource test-support role. Each security module needs at least
 90% executable-line coverage. Each critical file needs at least 95% adjusted
 viable mutation score. Branches are reported separately. Package markers have
 no executable denominator; the field registry and Unicode table retain their

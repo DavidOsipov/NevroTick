@@ -9,7 +9,8 @@ use std::{
 
 use super::{
     check_process, check_token_generation, observe_between_pipe_samples,
-    observe_component_between_peer_checks, observe_process, observe_service_peer,
+    observe_component_between_peer_checks, observe_process, observe_record_between_peer_checks,
+    observe_service_peer, require_recorded_process, require_same_service_query,
 };
 use crate::service_role_sid::{
     TokenInformation, TokenInformationBuffer, TokenModifiedId, read_modified_id,
@@ -39,6 +40,14 @@ enum Call {
     ImageName(NonZeroU32),
     /// Read the package full name on the given retained process.
     PackageFullName(NonZeroU32),
+    /// Check the original query object's identity.
+    RecordOwner,
+    /// Recheck the retained process peer around the record read.
+    RecordPeer(NonZeroU32),
+    /// Read the selected combined query object.
+    RecordRead(u8),
+    /// Compare the reported process in that record.
+    RecordProcess,
 }
 
 /// Distinct source faults and refusals for deterministic controls.
@@ -70,6 +79,10 @@ enum Fault {
     ImageQuery(u32),
     /// The retained process's package-name query failed.
     PackageQuery(i32),
+    /// The supplied record query is a separate owner.
+    ForeignRecordQuery,
+    /// Reading the complete service record failed.
+    RecordQuery(u32),
     /// An unplanned call exhausted its fixture input.
     Unexpected,
 }
@@ -312,6 +325,232 @@ fn component_readback_withholds_both_names_after_late_rollover() {
         assert_eq!(observed.err(), Some(turnover));
         assert_eq!(calls.borrow().as_slice(), COMPONENT_CALLS);
         assert_eq!(releases.get(), 1);
+    }
+}
+
+/// A noncopyable peer retaining one original status query in the model.
+struct RecordPeer<'probe> {
+    /// The original query identity, even if its value equals another query's.
+    query: &'probe u8,
+    /// The original process identity.
+    pid: NonZeroU32,
+    /// Independent count of original-peer retirement.
+    releases: &'probe Cell<usize>,
+}
+
+impl Drop for RecordPeer<'_> {
+    fn drop(&mut self) {
+        self.releases.set(self.releases.get() + 1);
+    }
+}
+
+/// A completed, independently supplied report with observable retirement.
+struct RecordReadback<'probe> {
+    /// Status from the report, distinct from the scripted outer peer checks.
+    status: ReportedServiceStatus,
+    /// Independent count of report retirement.
+    releases: &'probe Cell<usize>,
+}
+
+impl Drop for RecordReadback<'_> {
+    fn drop(&mut self) {
+        self.releases.set(self.releases.get() + 1);
+    }
+}
+
+/// The complete healthy sequence using the original service query.
+const RECORD_CALLS: [Call; 5] = [
+    Call::RecordOwner,
+    Call::RecordPeer(FIRST),
+    Call::RecordRead(7),
+    Call::RecordProcess,
+    Call::RecordPeer(FIRST),
+];
+
+/// Exercise the actual sequencing, query identity and reported-process checks.
+/// # Errors
+/// Return the first scripted failure or an actual common-kernel refusal.
+fn sample_record<'probe>(
+    original: &'probe u8,
+    requested: &'probe u8,
+    calls: &RefCell<Vec<Call>>,
+    releases: (&'probe Cell<usize>, &'probe Cell<usize>),
+    checks: [Result<(), Fault>; 2],
+    record: Result<ReportedServiceStatus, Fault>,
+) -> Result<(RecordPeer<'probe>, RecordReadback<'probe>), Fault> {
+    let (peer_releases, report_releases): (&Cell<usize>, &Cell<usize>) = releases;
+    let peer: RecordPeer<'probe> = RecordPeer {
+        query: original,
+        pid: FIRST,
+        releases: peer_releases,
+    };
+    let mut checks: std::array::IntoIter<Result<(), Fault>, 2> = checks.into_iter();
+    observe_record_between_peer_checks(
+        peer,
+        requested,
+        |peer: &RecordPeer<'probe>, query: &u8| {
+            calls.borrow_mut().push(Call::RecordOwner);
+            require_same_service_query(peer.query, query, Fault::ForeignRecordQuery)
+        },
+        |peer: RecordPeer<'probe>| {
+            calls.borrow_mut().push(Call::RecordPeer(peer.pid));
+            checks.next().ok_or(Fault::Unexpected)??;
+            Ok(peer)
+        },
+        |query: &u8| {
+            calls.borrow_mut().push(Call::RecordRead(*query));
+            Ok(RecordReadback {
+                status: record?,
+                releases: report_releases,
+            })
+        },
+        |peer: &RecordPeer<'probe>, value: &RecordReadback<'probe>| {
+            calls.borrow_mut().push(Call::RecordProcess);
+            require_recorded_process(value.status, peer.pid, Fault::Ineligible, Fault::Changed)
+        },
+    )
+}
+
+/// Distinguish the original query object from a different equal-valued query.
+/// # Errors
+/// Propagate any unexpected failure in the original-owner case.
+/// # Panics
+/// Fail on a premature release, foreign query read or changed call order.
+#[test]
+fn service_record_requires_the_original_query_owner() -> Result<(), Fault> {
+    let original: u8 = 7;
+    let other: u8 = 7;
+    let calls: RefCell<Vec<Call>> = RefCell::new(Vec::new());
+    let peer_releases: Cell<usize> = Cell::new(0);
+    let report_releases: Cell<usize> = Cell::new(0);
+    let (peer, report): (RecordPeer<'_>, RecordReadback<'_>) = sample_record(
+        &original,
+        &original,
+        &calls,
+        (&peer_releases, &report_releases),
+        [Ok(()); 2],
+        Ok(RUNNING),
+    )?;
+    assert_eq!(calls.borrow().as_slice(), RECORD_CALLS);
+    assert_eq!(report.status, RUNNING);
+    assert!(core::ptr::eq(
+        core::ptr::from_ref(peer.query),
+        &raw const original
+    ));
+    assert_eq!((peer_releases.get(), report_releases.get()), (0, 0));
+    drop((peer, report));
+    assert_eq!((peer_releases.get(), report_releases.get()), (1, 1));
+
+    calls.borrow_mut().clear();
+    let refused: Result<(RecordPeer<'_>, RecordReadback<'_>), Fault> = sample_record(
+        &original,
+        &other,
+        &calls,
+        (&peer_releases, &report_releases),
+        [Ok(()); 2],
+        Ok(RUNNING),
+    );
+    assert_eq!(refused.err(), Some(Fault::ForeignRecordQuery));
+    assert_eq!(calls.borrow().as_slice(), [Call::RecordOwner]);
+    assert_eq!((peer_releases.get(), report_releases.get()), (2, 1));
+    Ok(())
+}
+
+/// The enclosed report must independently identify the retained Running process.
+/// # Panics
+/// Refuse wrong type, state, zero or different PID even with healthy outer checks.
+#[test]
+fn service_record_rejects_a_different_or_ineligible_enclosed_process() {
+    let cases: [(ReportedServiceStatus, Fault); 4] = [
+        (REPLACED, Fault::Changed),
+        (
+            ReportedServiceStatus::new(0x20, 4, FIRST.get()),
+            Fault::Ineligible(RunningServiceRefusal::NotOwnProcess),
+        ),
+        (
+            STOPPED,
+            Fault::Ineligible(RunningServiceRefusal::NotRunning),
+        ),
+        (
+            ReportedServiceStatus::new(0x10, 4, 0),
+            Fault::Ineligible(RunningServiceRefusal::MissingProcessId),
+        ),
+    ];
+    let original: u8 = 7;
+    for (report, expected) in cases {
+        let calls: RefCell<Vec<Call>> = RefCell::new(Vec::new());
+        let peer_releases: Cell<usize> = Cell::new(0);
+        let report_releases: Cell<usize> = Cell::new(0);
+        let observed: Result<(RecordPeer<'_>, RecordReadback<'_>), Fault> = sample_record(
+            &original,
+            &original,
+            &calls,
+            (&peer_releases, &report_releases),
+            [Ok(()); 2],
+            Ok(report),
+        );
+        assert_eq!(observed.err(), Some(expected));
+        assert_eq!(calls.borrow().as_slice(), &RECORD_CALLS[..4]);
+        assert_eq!((peer_releases.get(), report_releases.get()), (1, 1));
+    }
+}
+
+/// One independent failure scenario and its expected retirement observation.
+type RecordFailureCase = (
+    [Result<(), Fault>; 2],
+    Result<ReportedServiceStatus, Fault>,
+    Fault,
+    usize,
+    usize,
+);
+
+/// Preserve the first refusal and retire any captured report on a late failure.
+/// # Panics
+/// Fail if a later operation runs after refusal or ownership survives it.
+#[test]
+fn service_record_keeps_first_failure_and_retirement_order() {
+    let cases: [RecordFailureCase; 3] = [
+        (
+            [Err(Fault::WrongPipe), Err(Fault::ChangedToken)],
+            Err(Fault::RecordQuery(6)),
+            Fault::WrongPipe,
+            2,
+            0,
+        ),
+        (
+            [Ok(()), Err(Fault::ChangedToken)],
+            Err(Fault::RecordQuery(6)),
+            Fault::RecordQuery(6),
+            3,
+            0,
+        ),
+        (
+            [Ok(()), Err(Fault::ChangedToken)],
+            Ok(RUNNING),
+            Fault::ChangedToken,
+            5,
+            1,
+        ),
+    ];
+    let original: u8 = 7;
+    for (checks, report, expected, call_count, report_count) in cases {
+        let calls: RefCell<Vec<Call>> = RefCell::new(Vec::new());
+        let peer_releases: Cell<usize> = Cell::new(0);
+        let report_releases: Cell<usize> = Cell::new(0);
+        let observed: Result<(RecordPeer<'_>, RecordReadback<'_>), Fault> = sample_record(
+            &original,
+            &original,
+            &calls,
+            (&peer_releases, &report_releases),
+            checks,
+            report,
+        );
+        assert_eq!(observed.err(), Some(expected));
+        assert_eq!(calls.borrow().as_slice(), &RECORD_CALLS[..call_count]);
+        assert_eq!(
+            (peer_releases.get(), report_releases.get()),
+            (1, report_count)
+        );
     }
 }
 

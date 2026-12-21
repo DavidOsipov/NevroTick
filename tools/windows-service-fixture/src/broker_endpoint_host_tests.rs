@@ -2373,6 +2373,8 @@ struct ReplyScript<'a> {
     stop_on_peer_check: Option<(&'a StopNotification, usize)>,
     /// A time-change notice delivered by the selected peer observation.
     change_on_peer_check: Option<(&'static BrokerClockChanges, &'a StopNotification, usize)>,
+    /// Elapsed time during each of the first three actual peer observations.
+    peer_observation_delays: Option<(&'a RefCell<Time>, [Duration; 3])>,
     /// Deliver a time-change notice during collection of the complete write count.
     change_on_write_completion: Option<(&'static BrokerClockChanges, &'a StopNotification)>,
     /// Deliver a time-change notice on the first pending write observation.
@@ -2517,6 +2519,17 @@ impl Reservation for ArmedEndpoint<'_> {
             .as_ref()
             .is_some_and(|reply: &ReplyScript<'_>| reply.peer_current.get());
         let prior_checks: usize = self.endpoint.endpoints.borrow().reply_peer_checks.len();
+        if let Some((time, delays)) = self
+            .reply
+            .as_ref()
+            .and_then(|reply: &ReplyScript<'_>| reply.peer_observation_delays.as_ref())
+            && let Some(delay) = delays.get(prior_checks)
+        {
+            let mut time: std::cell::RefMut<'_, Time> = time.borrow_mut();
+            let advanced: Option<Instant> = time.current.checked_add(*delay);
+            assert!(advanced.is_some());
+            time.current = advanced.unwrap_or(time.current);
+        }
         if let Some((stop, _)) = self.reply.as_mut().and_then(|reply: &mut ReplyScript<'_>| {
             reply
                 .stop_on_peer_check
@@ -3645,6 +3658,8 @@ enum ReplyHistory {
     PositiveQueued,
     /// A new revision arrives after the write queues, before the worker returns.
     RevisionChangedAfterQueue,
+    /// The fresh observation expires after a write was physically queued.
+    PeerObservationExpiredAfterQueue,
     /// A new revision arrives between two Running turns.
     RevisionChangedBetweenPolls,
     /// A new revision arrives during a pending write observation.
@@ -3714,6 +3729,7 @@ impl ReplyHistory {
                 self,
                 Self::LiveQueued
                     | Self::PositiveQueued
+                    | Self::PeerObservationExpiredAfterQueue
                     | Self::RevisionChangedDuringWriteCompletion
                     | Self::UnavailableDuringWriteCompletion
                     | Self::PeerWithdrawnQueued
@@ -3772,6 +3788,7 @@ impl ReplyHistory {
                 }
                 _ => None,
             },
+            peer_observation_delays: None,
             change_on_write_completion: matches!(
                 self,
                 Self::RevisionChangedDuringWriteCompletion | Self::UnavailableDuringWriteCompletion
@@ -4221,6 +4238,190 @@ fn broker_confirms_only_current_positive_reply_revisions() -> Result<(), Fixture
     Ok(())
 }
 
+/// Exercise the final submission and confirmation against independent elapsed
+/// observations on the actual host and worker.
+/// # Errors
+/// Preserve fixture startup, original deadline or terminal receipt failures.
+#[test]
+fn broker_bounds_each_reply_peer_observation_before_effect() -> Result<(), FixtureError> {
+    const BELOW: Duration = Duration::from_nanos(999_999_999);
+    const EQUAL: Duration = Duration::from_secs(1);
+    const ABOVE: Duration = Duration::from_nanos(1_000_000_001);
+    const ZERO: Duration = Duration::ZERO;
+    static CHANGES: [BrokerClockChanges; 9] = [const { BrokerClockChanges::new() }; 9];
+    // Initial offset, elapsed time at preflight/submission/confirmation,
+    // expected native submission and expected confirmation.
+    let cases: [(Duration, [Duration; 3], bool, bool); 9] = [
+        (ZERO, [ZERO, BELOW, ZERO], true, true),
+        (ZERO, [ZERO, EQUAL, ZERO], false, false),
+        (ZERO, [ZERO, ABOVE, ZERO], false, false),
+        (ZERO, [ZERO, ZERO, BELOW], true, true),
+        (ZERO, [ZERO, ZERO, EQUAL], true, false),
+        (ZERO, [ZERO, ZERO, ABOVE], true, false),
+        (ZERO, [BELOW, BELOW, BELOW], true, true),
+        (
+            Duration::from_millis(4500),
+            [ZERO, Duration::from_nanos(499_999_999), ZERO],
+            true,
+            true,
+        ),
+        (
+            Duration::from_millis(4500),
+            [ZERO, Duration::from_millis(500), ZERO],
+            false,
+            false,
+        ),
+    ];
+    for (case, changes) in cases.into_iter().zip(CHANGES.iter()) {
+        check_reply_peer_observation_age(case, changes)?;
+    }
+    Ok(())
+}
+
+/// A reply queued under a current observation stays charged after the next
+/// observation expires. Late completion cannot confirm that reply.
+/// # Errors
+/// Preserve the original worker or terminal receipt failure.
+#[test]
+fn broker_expired_queued_peer_observation_retires_original_write() -> Result<(), FixtureError> {
+    static CHANGES: BrokerClockChanges = BrokerClockChanges::new();
+    check_reply_history(ReplyHistory::PeerObservationExpiredAfterQueue, &CHANGES)
+}
+
+/// Observe the exact modeled native call and confirmation, then retire the
+/// original endpoint without a second reply.
+/// # Errors
+/// Preserve startup, timing and retirement failures.
+/// # Panics
+/// Fails on an unexpected reply decision or premature permit release.
+fn check_reply_peer_observation_age(
+    case: (Duration, [Duration; 3], bool, bool),
+    changes: &'static BrokerClockChanges,
+) -> Result<(), FixtureError> {
+    let (offset, delays, _, expects_confirmation): (Duration, [Duration; 3], bool, bool) = case;
+    let observations: Rc<RefCell<Observations>> = Rc::default();
+    let trace: RefCell<EndpointTrace> = RefCell::default();
+    let peer_current: Cell<bool> = Cell::new(true);
+    let stop: StopNotification = StopNotification::new();
+    let mut clock: TestClock = fixed_accept_clock();
+    let peer_time: Rc<RefCell<Time>> = Rc::clone(&clock.0);
+    let anchor: Instant = clock.0.borrow().current;
+    let mut factory: Factory = Factory {
+        observations: Rc::clone(&observations),
+        failure: None,
+    };
+    let mut reply: ReplyScript<'_> = ReplyHistory::LiveInline.script(&stop, &peer_current, changes);
+    reply.peer_observation_delays = Some((peer_time.as_ref(), delays));
+    let endpoint: ArmedEndpoint<'_> = ArmedEndpoint {
+        reply: Some(reply),
+        ..ArmedEndpoint::new(
+            &observations,
+            &trace,
+            FirstReadStart::Immediate,
+            Ok(()),
+            &[Ok(Poll::Ready(FirstReadCompletion::Settled))],
+        )
+    };
+    assert!(changes.arm());
+    let reader: NativeBrokerReader = scripted_reader(changes);
+    let mut invocation: ServiceInvocation<Reporter, BrokerEndpointWorker<_, ArmedEndpoint<'_>>> =
+        start_broker_worker(
+            0,
+            &mut factory,
+            &mut HealthyTokenObserver(LabRole::ClockBroker),
+            &mut clock,
+            &stop,
+            reader,
+            BrokerEndpointWorker::new(endpoint.acquisition()),
+        )
+        .map_err(startup_error)?;
+    for _ in 0..2 {
+        assert!(matches!(
+            invocation.poll(&mut clock, &stop),
+            InvocationPoll::Pending(_)
+        ));
+    }
+    let cutoff: Instant = invocation
+        .connection_cutoff
+        .ok_or(FixtureError::OutcomeUnavailable)?;
+    assert_eq!(Some(cutoff), anchor.checked_add(Duration::from_secs(5)));
+    let deadline: Instant = invocation
+        .run_deadline
+        .ok_or(FixtureError::OutcomeUnavailable)?;
+    clock.0.borrow_mut().current = anchor
+        .checked_add(offset)
+        .ok_or(FixtureError::ClockOverflow)?;
+    let positive: ReplyRevision = changes
+        .revision()
+        .ok_or(FixtureError::OutcomeUnavailable)?
+        .for_status_reply();
+    for expected in [expects_confirmation, false] {
+        let mut confirmed: bool = false;
+        let wait: ConnectionWait = invocation.drive_running_connection(
+            &mut clock,
+            &stop,
+            deadline,
+            |worker, _, connection| {
+                let result: Result<ConnectionWait, WorkerFailure> =
+                    worker.begin_reply(connection, SCRIPTED_REPLY, cutoff, Some(positive));
+                confirmed = connection.reply_written;
+                result
+            },
+        );
+        assert_eq!(wait, ConnectionWait::Service, "{case:?}");
+        assert_eq!(confirmed, expected, "{case:?}");
+        assert_eq!(invocation.connection_cutoff, Some(cutoff));
+        assert_eq!(invocation.outstanding_work(), 1);
+        assert!(invocation.take_receipt().is_none());
+    }
+    assert!(positive.is_current());
+    assert!(!stop.stop_requested());
+    assert!(peer_current.get());
+    stop_after_scripted_reply(
+        &mut invocation,
+        &mut clock,
+        &stop,
+        ReplyHistory::LiveInline,
+        cutoff,
+    )?;
+    check_reply_peer_observation_trace(&trace.borrow(), case);
+    Ok(())
+}
+
+/// Compare the physical operations separately from the host's confirmation.
+/// # Panics
+/// Fails on a missing, additional or incorrectly observed native operation.
+fn check_reply_peer_observation_trace(
+    observed: &EndpointTrace,
+    case: (Duration, [Duration; 3], bool, bool),
+) {
+    const NO_RESULTS: [Result<Poll<FirstReplyCompletion>, NativeError>; 0] = [];
+    let (_, _, expects_submit, _): (Duration, [Duration; 3], bool, bool) = case;
+    let mut calls: Vec<EndpointCall> = vec![
+        EndpointCall::Begin(Some(4)),
+        EndpointCall::Poll(Some(4)),
+        EndpointCall::BeginRead(Some(4)),
+        EndpointCall::PollRead(Some(4)),
+    ];
+    let peer_checks: &[bool] = if expects_submit {
+        calls.extend([
+            EndpointCall::BeginReply(Some(4)),
+            EndpointCall::PollReply(Some(4)),
+        ]);
+        assert_eq!(
+            observed.reply_results,
+            [Ok(Poll::Ready(FirstReplyCompletion::Written))]
+        );
+        &[true, true, true]
+    } else {
+        assert_eq!(observed.reply_results, NO_RESULTS);
+        &[true, true]
+    };
+    calls.push(EndpointCall::Close(Some(3)));
+    assert_eq!(observed.calls, calls, "{case:?}");
+    assert_eq!(observed.reply_peer_checks, peer_checks, "{case:?}");
+}
+
 /// Start one invocation and present the handoff in the read's terminal poll.
 ///
 /// # Errors
@@ -4237,13 +4438,21 @@ fn check_reply_history(
     let peer_current: Cell<bool> = Cell::new(true);
     let stop: StopNotification = StopNotification::new();
     let mut clock: TestClock = fixed_accept_clock();
+    let peer_time: Rc<RefCell<Time>> = Rc::clone(&clock.0);
     let anchor: Instant = clock.0.borrow().current;
     let mut factory: Factory = Factory {
         observations: Rc::clone(&observations),
         failure: None,
     };
+    let mut reply: ReplyScript<'_> = history.script(&stop, &peer_current, changes);
+    if history == ReplyHistory::PeerObservationExpiredAfterQueue {
+        reply.peer_observation_delays = Some((
+            peer_time.as_ref(),
+            [Duration::ZERO, Duration::ZERO, Duration::from_secs(1)],
+        ));
+    }
     let endpoint: ArmedEndpoint<'_> = ArmedEndpoint {
-        reply: Some(history.script(&stop, &peer_current, changes)),
+        reply: Some(reply),
         ..ArmedEndpoint::new(
             &observations,
             &trace,
@@ -4343,6 +4552,7 @@ fn check_reply_trace(
         ReplyHistory::LiveInline
             | ReplyHistory::ExpiredBeforeSubmit
             | ReplyHistory::PeerWithdrawnBeforeSubmit
+            | ReplyHistory::PeerObservationExpiredAfterQueue
     ) {
         assert_eq!(
             revision_before_stop.map(|revision: &ClockRevision<'_>| revision.number().get()),
@@ -4388,7 +4598,8 @@ fn submit_scripted_reply<'a, A: FnOnce() -> Result<ArmedEndpoint<'a>, NativeErro
         | ReplyHistory::StopDuringFinalPeerCheck
         | ReplyHistory::RevisionChangedDuringFinalPeerCheck
         | ReplyHistory::RevisionChangedAfterInlineWrite => ConnectionWait::Service,
-        ReplyHistory::RevisionChangedAfterQueue => ConnectionWait::Drain,
+        ReplyHistory::RevisionChangedAfterQueue
+        | ReplyHistory::PeerObservationExpiredAfterQueue => ConnectionWait::Drain,
         _ => ConnectionWait::Cutoff(cutoff),
     };
     let positive_revision: Option<ClockRevision<'static>> = match history {
@@ -4398,6 +4609,7 @@ fn submit_scripted_reply<'a, A: FnOnce() -> Result<ArmedEndpoint<'a>, NativeErro
         | ReplyHistory::RevisionChangedDuringWriteCompletion
         | ReplyHistory::RevisionChangedAfterInlineWrite
         | ReplyHistory::RevisionChangedAfterQueue
+        | ReplyHistory::PeerObservationExpiredAfterQueue
         | ReplyHistory::RevisionChangedBetweenPolls
         | ReplyHistory::RevisionChangedDuringPending => {
             Some(changes.revision().ok_or(FixtureError::OutcomeUnavailable)?)
@@ -4469,7 +4681,9 @@ fn collect_scripted_reply<P: Worker>(
     };
     let first_wait: ConnectionWait = if matches!(
         history,
-        ReplyHistory::RevisionChangedAfterQueue | ReplyHistory::RevisionChangedDuringPending
+        ReplyHistory::RevisionChangedAfterQueue
+            | ReplyHistory::RevisionChangedDuringPending
+            | ReplyHistory::PeerObservationExpiredAfterQueue
     ) {
         ConnectionWait::Drain
     } else {
@@ -4567,7 +4781,8 @@ fn check_peer_reply_observations(history: ReplyHistory, trace: &EndpointTrace) {
             );
             assert_eq!(trace.reply_results, [pending, pending, written]);
         }
-        ReplyHistory::RevisionChangedAfterQueue => {
+        ReplyHistory::RevisionChangedAfterQueue
+        | ReplyHistory::PeerObservationExpiredAfterQueue => {
             assert_eq!(trace.reply_peer_checks, [true; 3]);
             assert_eq!(trace.reply_results, [pending, written]);
         }
@@ -4755,7 +4970,8 @@ fn match_reply_calls(history: ReplyHistory, calls: &[EndpointCall]) -> bool {
                 EndpointCall::PollReply(Some(4)),
             ]
         ),
-        ReplyHistory::RevisionChangedAfterQueue => matches!(
+        ReplyHistory::RevisionChangedAfterQueue
+        | ReplyHistory::PeerObservationExpiredAfterQueue => matches!(
             reply,
             [
                 EndpointCall::BeginReply(Some(4)),

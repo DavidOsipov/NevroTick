@@ -3979,6 +3979,17 @@ feature exclusion and is no longer this row's current acceptance.
 
 - **Revision 1.1, THR-22:** A valid old session/token can preserve permissions after policy or role removal CHECK-2/3/4: revoke delegation during a live real IPC session and before queued sensitive action; test product-policy revision separately from existing Windows token group membership; prohibit effect after effective revocation and record any unresolved literal immediate-revocation gap without calling a later correction equivalent
 
+**21 December scoped owner decision:** [OD-04 §6.10](nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026)
+accepts fresh complete per-effect observations with an exclusive one-second
+development bound for the first private Engine–Broker read-only status
+operation, independent Broker-owned product-grant revocation and refusal on
+unknown state. The bound concerns the age of a local observation. OS status
+propagation and existing token/group authority can lag, and already submitted
+bytes may arrive after withdrawal. Suppression of confirmation cannot reverse
+disclosure. Literal immediate revocation, broader actor/directory policy,
+installed admission and native verification remain open. The row's
+classification and evidence status remain pending.
+
 ### v5.0.0-8.3.3
 
 | Field | Value |

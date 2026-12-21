@@ -13,8 +13,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use windows_platform_native::{
-    ObservedProcessPrimaryToken, PeerProcess, PeerProcessError, PipeServerPidError,
-    ProcessPrimaryTokenObservationError, read_connected_pipe_server_pid,
+    ObservedProcessPrimaryToken, PeerProcess, PeerProcessError, PipeClientPidError,
+    PipeServerPidError, ProcessPrimaryTokenObservationError,
+    read_connected_pipe_client_pid as read_native_client_pid, read_connected_pipe_server_pid,
 };
 use windows_sys::Win32::Foundation::{
     ERROR_INVALID_DATA, ERROR_PIPE_CONNECTED, GENERIC_READ, GetLastError, HANDLE,
@@ -30,8 +31,7 @@ use windows_sys::Win32::Storage::FileSystem::{
     SECURITY_ANONYMOUS, SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT, SYNCHRONIZE, WriteFile,
 };
 use windows_sys::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeClientProcessId, PIPE_REJECT_REMOTE_CLIENTS,
-    PeekNamedPipe,
+    ConnectNamedPipe, CreateNamedPipeW, PIPE_REJECT_REMOTE_CLIENTS, PeekNamedPipe,
 };
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 
@@ -1148,22 +1148,18 @@ fn check_peers(
 /// Read the client PID from the original connected fixture server.
 ///
 /// # Errors
-/// Preserve the native failure before using any output.
+/// Retain the native query failure or reject an unusable client PID.
 pub(super) fn read_connected_pipe_client_pid(
     server: BorrowedHandle<'_>,
 ) -> Result<u32, LabPipeError> {
-    let mut peer_client: u32 = 0;
-    #[expect(
-        unsafe_code,
-        reason = "observe the client attached to the owned server pipe"
-    )]
-    // SAFETY: The owned server handle stays open and peer_client is writable.
-    let found: i32 =
-        unsafe { GetNamedPipeClientProcessId(server.as_raw_handle(), &raw mut peer_client) };
-    if found == 0 {
-        return Err(last_error("GetNamedPipeClientProcessId"));
+    match read_native_client_pid(server) {
+        Ok(pid) => Ok(pid.get()),
+        Err(PipeClientPidError::Native(code)) => Err(LabPipeError::Native {
+            operation: "GetNamedPipeClientProcessId",
+            code,
+        }),
+        Err(PipeClientPidError::ZeroPid) => Err(LabPipeError::ForeignPeer),
     }
-    Ok(peer_client)
 }
 
 /// Query the server PID reported for a connected client handle.
@@ -1219,20 +1215,20 @@ pub(super) mod duplex_tests;
 
 #[cfg(test)]
 mod tests {
-    //! Observe the retained process and token behind a read-only client endpoint.
+    //! Observe both pipe directions and the retained process behind a read-only client endpoint.
 
     use std::ffi::OsStr;
-    use std::io::{self, Read};
+    use std::io::{self, Read, Write as _};
     use std::num::NonZeroU32;
     use std::os::windows::{ffi::OsStrExt, io::AsHandle};
     use std::path::PathBuf;
-    use std::process::{self, Child, Command, ExitStatus, Stdio};
+    use std::process::{self, Child, ChildStdin, Command, ExitStatus, Stdio};
     use std::thread;
     use std::time::{Duration, Instant};
 
     use windows_platform_native::{
-        PeerPrimaryToken, PeerProcess, PeerProcessError, PipeServerPidError,
-        ReportedProcessImageName, read_connected_pipe_server_pid,
+        PeerPrimaryToken, PeerProcess, PeerProcessError, PipeClientPidError, PipeServerPidError,
+        ReportedProcessImageName, read_connected_pipe_client_pid, read_connected_pipe_server_pid,
     };
     use windows_sys::Win32::Foundation::ERROR_FILE_NOT_FOUND;
 
@@ -1329,7 +1325,9 @@ mod tests {
     /// Bind the child process, token and literal image observation to the client end.
     ///
     /// The API reference describes a server-created input handle. Exercise the
-    /// client-opened handle directly, with no request, reply or service effects.
+    /// client-opened handle directly. The child independently checks the client
+    /// PID on its original server against the parent's PID sent via private stdin.
+    /// The fixture exchanges no product request or reply and changes no service.
     ///
     /// # Errors
     /// Fail on setup, mismatched observation, exit or unresolved child cleanup.
@@ -1354,7 +1352,18 @@ mod tests {
             .spawn()?;
         let started: Instant = Instant::now();
         let observed: Check<RetainedFixturePeer> =
-            observe_server_peer(&child, started, expected_image);
+            observe_server_peer(&child, started, expected_image).and_then(
+                |peer: RetainedFixturePeer| {
+                    // Send the independent parent identity only after the client is
+                    // connected, and retain that client while the child observes it.
+                    let stdin: &mut ChildStdin = child
+                        .stdin
+                        .as_mut()
+                        .ok_or("PID probe has no private stdin")?;
+                    stdin.write_all(&process::id().to_le_bytes())?;
+                    Ok(peer)
+                },
+            );
         drop(child.stdin.take());
         match reap_child(&mut child, started, PROBE_WAIT) {
             Ok(status) if status.success() => {
@@ -1372,6 +1381,9 @@ mod tests {
                     "peer-observation process=matched token=matched image=matched wrong-image=refused foreign-process=refused foreign-pipe=refused exited=refused cutoff=refused package=absent"
                 );
                 println!("pipe-server-observation non-pipe-handle=refused");
+                println!(
+                    "pipe-client-observation live-parent=matched distinct-direction=matched non-pipe-handle=refused"
+                );
                 Ok(())
             }
             Ok(status) => Err(format!(
@@ -1390,12 +1402,14 @@ mod tests {
         }
     }
 
-    /// Hold one local first instance until the supervising parent's stdin closes.
+    /// Hold one local first instance and check the actual connected parent client.
     ///
-    /// Ordinary libtest invocations leave the child role dormant.
+    /// Ordinary libtest invocations leave the child role dormant. The supervising
+    /// parent supplies its PID after opening the original client, then closes stdin.
+    /// The complete fixed-width expectation and EOF gate the server observation.
     ///
     /// # Errors
-    /// Retain server creation and stdin failures. Reject unexpected stdin input.
+    /// Retain server creation, stdin or PID query failures. Reject a mismatched PID.
     #[test]
     #[ignore = "selected only by the Windows peer PID supervisor"]
     fn hold_pid_probe_server() -> Check<()> {
@@ -1415,10 +1429,21 @@ mod tests {
             return Err(format!("child did not observe package absence ({observed})").into());
         }
         let name: LabPipeName = LabPipeName::for_process(process::id(), PID_PROBE_CASE);
-        let _server: OwnedHandle = create_server(&name, ServerMode::Overlapped)?;
-        let count: usize = io::stdin().lock().read(&mut [0_u8; 1])?;
+        let server: OwnedHandle = create_server(&name, ServerMode::Overlapped)?;
+        let mut stdin: io::StdinLock<'_> = io::stdin().lock();
+        let mut expected_bytes: [u8; 4] = [0; 4];
+        stdin.read_exact(&mut expected_bytes)?;
+        let expected_parent: NonZeroU32 = NonZeroU32::new(u32::from_le_bytes(expected_bytes))
+            .ok_or("PID probe parent had no PID")?;
+        if expected_parent.get() == process::id() {
+            return Err("PID probe requires distinct client and server processes".into());
+        }
+        let count: usize = stdin.read(&mut [0_u8; 1])?;
         if count != 0 {
             return Err("PID probe release must be private stdin EOF".into());
+        }
+        if super::read_connected_pipe_client_pid(server.as_handle())? != expected_parent.get() {
+            return Err("original server did not report its expected parent client".into());
         }
         Ok(())
     }
@@ -1468,6 +1493,19 @@ mod tests {
                 Err(PipeServerPidError::Native(_))
             ) {
                 return Err("pipe server query did not refuse the live process handle".into());
+            }
+            let client_error_code: u32 = match read_connected_pipe_client_pid(child.as_handle()) {
+                Err(PipeClientPidError::Native(code)) => code,
+                Ok(_) | Err(PipeClientPidError::ZeroPid) => {
+                    return Err("pipe client query did not refuse the live process handle".into());
+                }
+            };
+            if !matches!(
+                super::read_connected_pipe_client_pid(child.as_handle()),
+                Err(LabPipeError::Native { operation: "GetNamedPipeClientProcessId", code })
+                    if code == client_error_code
+            ) {
+                return Err("fixture client PID projection changed the native refusal".into());
             }
             let (_foreign_server, foreign_client): (OwnedHandle, OwnedHandle) =
                 open_pair(FOREIGN_PID_CASE, ServerMode::Overlapped)?;

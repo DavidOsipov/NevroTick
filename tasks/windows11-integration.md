@@ -29702,7 +29702,7 @@ execution or dependent protected effect.
 | **Pre-start provisioning:** production bridge open; paired deployment/image/process-span/descriptor/SID evidence retained. OPEN-3/12/14. | W11-W05/W11-W10; S0.2/S0.6, then P3/P6, following the [current provisioning order](#service-provisioning-and-direct-msix-order--23-november-2026) and [MSIX §7.5](../docs/plans/windows-msix-store.md#75-pre-start-provisioning-authority-and-admission--5-november-2026). | Use the [paired descriptor/SID receipt](#read-both-installed-service-descriptors-through-the-paired-window) as the scoped access expectation. Complete independently admitted provisioner/ordinary-user handle acquisitions and actual outcomes on the original deployment-created objects, together with authoritative SCM property continuity or effective inhibition from registration through retirement. Separately identify a supported no-UI invocation and servicing reentry for the required lifecycle rows, then fixed changes, readback and activation prerequisites before controlled management start. | Pair useful query/required narrow handle acquisition with ordinary-user mutation denial; distinguish unreadable security, absent registration, denied authority and unsupported invocation. Keep the first probe handle-only. Later permitted setters/reentry require their own admitted candidate and controls. The [traced paired install](#observe-the-paired-installed-scmfixture-from-registration-through-retirement) and descriptor receipt retain their scoped process and endpoint observations. The [SCM notification controls](#discriminate-scm-description-and-dacl-notifications-on-disabled-controls) show that property-subscription silence cannot establish DACL continuity. These results do not establish the installed access actors, continuous SCM property protection, supported production invocation or effective runtime profile. CHECK-1/2/15/16/18/23/26/27. |
 | **Creation-time and replacement isolation:** mechanism and installed qualification open; exact runtime privilege policy already selected. OPEN-3/12. | W11-W05/security/platform with W11-W10; before even the controlled management start, then each runtime creation/replacement path. | Bind the supported launch mechanism, actual creation token, initial process/thread/token owner and DACL, inheritance and minimum rights. Separately account for token-object security, eligible default-owner choices and primary/impersonating later creation. Consume the [existing privilege profiles](../docs/windows-time-architecture.md#411-service-privilege-profiles), without adding privileges to make a mechanism work. | An already-running hostile same-account actor challenges earliest injection, writable-memory, token and owner-mediated descriptor access, including handles acquired before later tightening. Intended queries and legitimate runtime creation/replacement must work. Observe actual owner/effective rights before normal exposure; late ServiceMain defaults cannot qualify the earlier interval. Missing/unknown protection blocks that admission while preserving authorized prior recovery. CHECK-1/2/15/16/27. |
 | **Peer, request and installed-component admission:** laboratory owners exist; production protected journey open. OPEN-4/11/12. | W11-W05/W11-W10, S0.3/S3.1–S3.2 and the [current service/IPC handoff](#service-and-ipc-qualification--25-november-2026); D2 before a live UI consumer. | Freeze the actual receiving path from original connection and captured OS token through installed component/release, permitted actor/verb, request identity, current policy/generation and final effect guard. Keep continuous endpoint ownership, native framing/completion and each role's permitted public/protected surface with their existing owners. | A genuine installed peer completes one protected inert operation beside fake/wrong-release/same-principal-wrong-app, acquisition/restart/PID-reuse, inherited/duplicated/proxied-handle, malformed/stale and unknown-identity controls. Observe the real result and forbidden-effect absence; identity-query success alone is insufficient. Failed reversion follows the existing fatal-process contract. Public redacted status/argument-free refresh and deliberate elevated recovery retain their own routes. CHECK-1/2/3/12/15/16/25/26/27. |
-| **Bounded OS authorization lifetime:** concrete policy/mechanism and qualification open. OPEN-4. | W11-W05/security, S0.3/P0 decision preparation before protected P3 handlers; [architecture §5.1](../docs/windows-time-architecture.md#51-transport-requirements) and THR-22. | Record the current-status authority for each supported local/domain actor, finite authorization lifetime and monotonic expiry basis, refresh/recheck point, unavailable/indeterminate-status behavior, session/approval invalidation and enforcing effect owner. Separate broker-owned product-grant revision from still-valid Windows tokens/handles; rechecking the same token does not refresh OS membership or revoke existing rights. | Revoke a product grant during a live session; change OS account/group status while an issued token survives; reuse that token and make current-status refresh unavailable. Pair each with a useful current authorized request. Product revocation blocks the next affected effect; the adopted OS lifetime/failure policy bounds acceptance or refuses it without claiming instantaneous OS revocation. Record prior-handle residuals across DACL repair. Exit requires an explicit policy and actual receiver/native evidence, not a revoked-role fixture alone. CHECK-2/3/12/27. |
+| **Bounded OS authorization lifetime:** first private fixed-role development policy accepted in [OD-04 §6.10](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026). Actual complete mechanism, broader actor/directory policy and qualification open. OPEN-4. | W11-W05/security, S0.3/P0 decision preparation before protected P3 handlers; [architecture §5.1](../docs/windows-time-architecture.md#51-transport-requirements) and THR-22. | Record the current-status authority for each supported local/domain actor, finite authorization lifetime and monotonic expiry basis, refresh/recheck point, unavailable/indeterminate-status behavior, session/approval invalidation and enforcing effect owner. Separate broker-owned product-grant revision from still-valid Windows tokens/handles; rechecking the same token does not refresh OS membership or revoke existing rights. | Revoke a product grant during a live session; change OS account/group status while an issued token survives; reuse that token and make current-status refresh unavailable. Pair each with a useful current authorized request. Product revocation blocks the next affected effect; the adopted OS lifetime/failure policy bounds acceptance or refuses it without claiming instantaneous OS revocation. Record prior-handle residuals across DACL repair. Exit requires an explicit policy and actual receiver/native evidence, not a revoked-role fixture alone. CHECK-2/3/12/27. |
 | **Installed direct/delegated network confinement:** mechanism and effective enforcement open. OPEN-8/12. | [W11-W04](#w11-w04-qualify-service-scoped-network-restrictions), W11-W05/W11-W10 and actual DNS/trust retrieval owners; before installed service-network qualification and functional exposure. | Freeze final service identities, selected restriction mechanism and traffic matrix: direction, protocol, addresses/ports, IPv4/IPv6, profile/interface and destination revision. Attribute DNS, NTS-KE/NTP and certificate/intermediate/root/revocation retrieval to their actual direct or delegated owner; include policy-object lifetime and managed conflicts. Reuse [§4.41](#441-windows-security-review-intake--26-november-2026). | Reachable permitted traffic must work beside forbidden destinations/protocols/ports and broker external-network denial, with independent process/peer observations of the reached enforcement boundary. Cover activation, restart, crash/owner exit, update and owned restoration. Unreachable endpoints, application rejection before a socket, rule dumps or engine-only observation of delegated work cannot close the claim. Unsupported enforcement has a diagnosed refusal, with no broader host policy. CHECK-1/9/16/23/27; applicable DNS-C14/17 remain. |
 | **Four recovery lifetimes:** detailed contract exists; supported independent mechanism and native evidence open. OPEN-12/14. | W11-W05/W11-W10; S0.6 and P4/P6, before takeover or live update Apply. Use [MSIX §7.6](../docs/plans/windows-msix-store.md#76-independent-removal-with-outstanding-recovery--5-november-2026), [§4.25](#425-independent-removal-with-outstanding-recovery--5-november-2026) and [release §6](../docs/release-policy.md#6-mandatory-state-compatibility-and-owned-recovery). | Identify compatible trusted code, protected mandatory data, current authority and independent invocation together. Retain the existing running-versus-stopped/crashed pending-obligation removal discriminator before expanding to update, repair/re-registration, Reset, nonfinal/last/all-user removal, deprovisioning and reboot/interruption. Bind version handoff and final retirement of any surviving registration/reference/rights. | At the stopped/crashed and retained-path boundaries, observe fresh independent activation without an old process, manual launcher or observer supplying continuity. Completed restoration additionally needs the actual dummy effect and durable outcome. Pair clean owned recovery with stale A cleanup under admitted B, B refusing admission while A still owes recovery, incompatible state and later administrator/GPO changes. Distinguish completed restoration, verified retained invocable path, authorized divergence/successor disposition and pending obligation with no usable actor. No retained-path result alone closes removal or the conditional rate-exposure bound. CHECK-1/2/5/12/13/15/16/18/23/26/27. |
 | **Mandatory-state finite lifetime:** direction/first S3.3 proof accepted; concrete schemas/caps, implementation and native qualification open. OPEN-5/11/14. | Broker/lifecycle owners at S3.3/P4; narrow maintenance owner for updater trust/installed identity/floor; ST-W03 supplies filesystem/object-custody evidence. Before new mandatory writes or their migration. | Apply [OD-04 §6.6](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026), [architecture §12.1.4](../docs/windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery) and [storage Table C](../docs/plans/server-catalogue-storage-tables.md#4-table-c--mandatory-state-diagnostics-and-other-owners). Start with the [simulated-effect broker-ledger proof](development-backlog.md#s33-broker-ledger-proof--29-november-2026) when due, then qualify actual Windows write/flush/publication/object behavior under its admitted native scope. Freeze schemas/writers/readers, per-class and aggregate peak/work bounds, lawful retirement (compaction/checkpoints only if selected), retained uncertainty/required history, migration and settlement capacity. | Pair useful compatible commit/restart/retirement with disk-full, interrupted write/flush/replace, partial migration, concurrent/stale writers, old authentic replay and unknown schemas/epochs. Reset/reinstall or rollback cannot replenish consumed authority, erase unresolved effects, reset trust progress or remove pending recovery. Observe physical bounds and recovery before teardown; headroom cannot guarantee against external exhaustion. Portable simulation supplies no Windows power-loss, actual clock-effect or surviving-invocation proof. Optional-cache eviction/log rotation supplies no mandatory-state evidence. CHECK-9/10/12/13/15/21/23/25/27. |
@@ -29735,6 +29735,14 @@ The prepared Sandbox does not resolve these issuer/policy or installed-identity
 gaps. Native/compiler, 90%/95% and all execution holds remain. Independent P5/P6
 source work continues under its own prerequisites; no production receiver change
 or new implementation/repair allowance was selected by this read-only intake.
+
+**21 December development decision:** [OD-04 §6.10](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026)
+supplies the initial scoped policy for the first private fixed-role status
+operation. [C206](#c206-private-status-observation-prerequisites--21-december-2026)
+implements its observation prerequisites. Actual installed admission,
+effective native role and protection, complete OS-status and product-grant
+suppliers, broader actor/directory semantics and continuous withdrawal
+through production effects remain the next dependent owners.
 
 **Original-read custody source child — 29 November 2026:** source preparation
 is ready independently of installed identity, positive Core mapping, provisioning
@@ -29947,7 +29955,7 @@ first-reply methods are test-gated.
 | Actor and component | The private route admits only the current intended Engine service actor **and** its independently approved installed Engine component from the approved release and protected payload. W11-W05/W11-W10 with P6 must identify the actual installation/package/publisher/release issuer and the connected-process proof. A matching SID, package family, image path, signature class or client-supplied identity alone does not pass. Unknown or changing observations refuse. |
 | Original connection and token | S0.3/P3 must retain the original server instance, connected process handle and query-only captured token from the bounded first completed read through dispatch and reply settlement. Capture follows identification-only client QoS and same-thread reversion; no next read may replace the attribution context. Recheck that token and process continuity before dispatch and at the final effect. The laboratory source now transfers the original attributed bytes/token into non-Clone reply custody, compares its private original-read marker against the retained endpoint, and reobserves that token at native submission and final confirmation. Custody survives terminal write collection until the following confirmation check and actual endpoint retirement. The native controls are compiled but unexecuted; installed-product identity and OS-status/product-grant lifetime remain open. Failed reversion follows the existing fatal-process rule. |
 | Permitted request | Admit only the versioned, bounded, argument-free private availability read with a fresh request ID on this connection. It returns redacted availability, with no raw time coordinate or retained freshness authority. A policy edit, correction, clock write, service control, diagnostic export or public UI refresh is outside this verb; the public status/refresh and elevated recovery routes keep their separate authorities. |
-| Current decision and effect | Under the Broker's serialized receiving owner, check the current service phase, original finite connection deadline, request replay state, applicable actor/route policy revision and service/status generation. P0/security still owns the OS-status lifetime, product-grant invalidation and unavailable-status rule in the preceding OPEN-4 row; the fixture's token modification generation does not settle them. The only effect in this slice is submission of one correlated reply on the original connection. Recheck the admitted peer, policy/generation, cutoff and any positive status revision under the final write guard; retain native write custody until its actual completion or retirement. No clock effect follows this read. |
+| Current decision and effect | Under the Broker's serialized receiving owner, check the current service phase, original finite connection deadline, request replay state, applicable actor/route policy revision and service/status generation. P0/security owns the actual OS-status and product-grant invalidation mechanism under the accepted private-status policy in the preceding OPEN-4 row. The fixture's token modification generation establishes only its retained observation. The only effect in this slice is submission of one correlated reply on the original connection. Recheck the admitted peer, policy/generation, cutoff and any positive status revision under the final write guard; retain native write custody until its actual completion or retirement. No clock effect follows this read. |
 
 **Discriminating exit:** a genuine installed Engine peer obtains both a useful
 current `available` reply and a truthful `unavailable` reply under the same
@@ -43816,7 +43824,7 @@ inventories. Both the actual originals and their durable archive remain.
 | Original raw coverage report | `3205bdeb34028e9c6b4743d339464a88d8b38e65423012e8e703488fa3761f9c` |
 | Original context map | `29b66ca89830ed1a79214d11ab5acfa4d6d30ac150ffc5bf0a74badad0611c15` |
 | Coordinator readback | `d09d23590086dba361ed586a00278b4d4616165500d316dc1a4eb7c1f72ff7ce` |
-| Original durable archive | `3a0eb766011fafaa9b4eda0a310ab1c88eb3f5fcc724fe5e76f5d493bb88255a` |
+| Original durable archive | `3a0eb766011fafaa9b4eda0a310ab1c88eb3f5cb7de44be00e5db0251b594bb8` |
 | Complete archive readback | `d24d021e86cd6d08b6eb4a1d3049c640569cd6671bd3c237ea250f4d1d533ba9` |
 
 **Current portable metadata line measurement accepted within this scope.**
@@ -44166,3 +44174,1484 @@ and preserve the original collector/inventory scope. No mutation
 variants may consume the failed baseline. Current 95% per-file mutation
 and all applicable physical/native Windows, production authority,
 package/signing and release gates remain open.
+
+
+### C202 Bind signed-resource test inputs in the frozen metadata qualification tree — 21 December 2026
+
+MD-P3, W11-W10, P6, CHECK-18/20/23/25/26/27. The original C200
+ordinary failure showed a missing frozen signing checker and PE reader.
+Their separate test-support role now participates in the exact coverage
+candidate and mutation snapshot. The current context consumer requires
+every frozen source, ordinary test, authored input and support digest;
+the independent coverage reader checks the same source/input/support
+inventories and actual hashes. Preserve the eight measured modules,
+five security line gates, six critical mutation files, ordinary 296
+identities and 90%/95% thresholds.
+
+The bounded 07:54–08:04 UTC source and focused execution stage used
+one isolated worker on signed 44512470 and applied plan-code-change,
+maintain-windows-metadata, security-build-deployment, failure triage,
+contract/data-flow, environment/test planning, regression, mutation and
+context/review/dispatch guidance for these test-harness boundaries.
+The worker reproduced the original 27-entry loader refusal, added
+both exact support files, and tested the actual coverage binding and
+mutation snapshot owner before its external tool. Ten focused
+methods passed. The frozen-copy mutation runner then executed all five
+actual EventResourceSigningTests including the isolated CLI (5/5;
+0.322 seconds). Independent discovery of that repaired copy yielded
+exactly the prior 296 names. The context test inputs were synthetic and
+the external mutation enumerator deliberately uncalled in those
+controls. This establishes a discriminating harness repair, no line,
+ordinary full-baseline or mutation-score result.
+
+The coordinator integrated the worker patch, additionally refuses a
+recorded retired ordinary test path so the context's test roster must
+match the current snapshot, and executed the same ten methods in
+1.997 seconds (exit zero). Omitted/mismatched support, omitted/mismatched
+frozen hashes, duplicate/malformed binding, stale test roster, and
+restored inputs have distinct checks before enumeration. Source patch
+SHA-256 before task updates is
+5df4e69046a441e0e0ed6ff50f8f103e450c47320664d0d2cf480eeb5726d963.
+The worker's returned patch and raw positive and refused logs remain
+in the private packet. No native execution, tool download or mutation
+variant was requested.
+
+C197's original full coverage measurement used a complete read-only
+Git tree, but its inner binding omitted the support paths. It cannot
+directly satisfy the stricter current consumer. Preserve the original
+raw data, binding and candidate; require an explicit exact-input
+re-admission supported by that original full tree and current relevant
+bytes, or a current configured measurement. The corrected full
+ordinary baseline and full generated inventory still need actual
+execution. The signed source was unchanged during the recent WSL
+restart; durable archive readback found a transcribed C197 archive
+digest discrepancy in the task table, corrected to the independently
+retained actual byte identity above. All native, production-authority,
+complete mutation, package, signing and release obligations remain.
+
+
+### C203 First protected private-status authorization policy intake — 21 December 2026
+
+OPEN-4 and the existing P0/P3 first protected-status handoff require
+David's finite OS-status validity/refresh and failure policy. For the
+fixed local Engine service role, the current proposed source profile
+uses a fresh complete observation at each Broker reply submission and
+confirmation, with no reuse across protected effects and an exclusive
+one-second observation-age envelope. This is a proposed qualification
+bound pending owner decision, not measured latency. Keep the original
+connected process, primary and captured request token, independently
+protected SCM/configuration and role, approved installed component,
+original request/cutoffs/power epoch and serialized product-grant
+revision. Engine authentication of the Broker remains separate.
+Unknown or expired state withholds submission, and later withdrawal
+retains native retirement and withholds confirmation/second reply.
+Previously authorized bytes may arrive after that withdrawal. No clock
+effect follows status.
+
+Microsoft Learn readback confirms that SCM status is last reported,
+configuration can describe the next launch, and token membership
+checks concern the supplied token. The latency of external OS reporting
+and revocation remains unqualified. The fresh independent source/plan
+review prompted clarification of mutual authentication, effective
+protection versus reported configuration, and late-write semantics;
+all are incorporated in the bounded owner card. See
+[status query](https://learn.microsoft.com/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex),
+[configuration query](https://learn.microsoft.com/windows/win32/api/winsvc/nf-winsvc-queryserviceconfigw)
+and [token membership](https://learn.microsoft.com/windows/win32/api/securitybaseapi/nf-securitybaseapi-checktokenmembership).
+The owner choice was requested for the fixed role. The broader
+admin/directory policy, approved installed component, actual issuer,
+OPEN-3/11/12/13 and native execution remain separate, open prerequisites.
+No production grant, native result or changed canonical policy follows
+yet.
+
+### C204 Restore original portable metadata evidence — 21 December 2026
+
+The WSL restart removed the private volatile C197 and C199 working trees.
+The original durable archives and hashes remained available. The first
+restoration reached its absolute deadline before writing. A second
+verified both complete archives before extraction, then failed when an
+8 MiB process-wide file-size limit prevented restoration of the
+12,398,592-byte coverage database. The partial tree is unadmitted.
+
+The coordinator corrected that resource-limit application within the
+same follow-up deadline using a fresh empty private destination. The
+fixed extent and 4 GiB free-space floors remained. Complete pre-write
+inventory, exact original member traversal, post-extraction type/owner/
+mode/content checks and installed-tool inventory reconciliation passed.
+The actual corrected restoration took 2.03 seconds and retained
+187,084,800 bytes of allocated volatile storage. C197 contributes 1,040
+members and 115,569,779 original bytes. C199 contributes 2,020 members
+and 66,469,473 original bytes. The retained restoration result SHA-256 is
+`b10751edf032802d7184ad3de4a5f0d6c305a2b94a33f427787d38342e100dbb`.
+Keep both failed attempts, original archives and corrected result in the
+existing private coordinator chain. No new measurement or tool execution
+claim follows from the restoration.
+
+### C205 Re-admit metadata context and complete the ordinary baseline — 21 December 2026
+
+The fresh independent context reviewer reconstructed the exact C197
+measured tree `8555f4b570b9122c1329e776258b215ec4181a6c` from its signed
+predecessor and retained C196 patch. All 2,747 indexed entries and 39
+original coverage pins matched. All 29 current C202 snapshot paths
+matched the measured tree, including the two support files omitted from
+the original inner binding. The original complete tree had been mounted
+read-only for C197's actual execution. The comparison retained the
+existing measured sources and test results, with the C202 delta confined
+to qualification support inventory/admission. All 296 names and
+240,479 context memberships matched the original raw line contexts.
+The first readback parser did not account for multiline verbose test
+descriptions. Its failure and corrected complete readback are retained.
+
+The separate derived binding, SHA-256
+`f8f9f2cdb83d8d52c4cda69e8c526b6964e46ce8c327a17945472d9c61e324da`,
+retains all 39 historical identities and independently establishes the
+two previously omitted ones. It links the original raw binding and
+context. Both original files remain intact. It admits historical context
+for the current mutation selection consumer.
+
+The configured repaired driver then used the current fixed source snapshot,
+exact restored C199 tool and derived context binding in a read-only
+source/tool namespace, one owned output and the existing serial writer.
+Candidate source tree `d6b2a56ec42e7ecb9de6a03aedeb1f07f74de33c`.
+The unit ran 08:24:57–08:27:26 UTC with four CPU slots, 3 GiB memory,
+zero swap allowance, 128 tasks and 256 MiB individual-file limit.
+Two setup refusals, including an overly conservative wall-entry
+condition, were retained and corrected before sole actual dispatch.
+Actual unit, outer wrapper, post-source/readback and archive exits were
+all zero. The original invocation and cgroup were observed retired.
+The ordinary baseline executed all 296 discovered identities in
+140.805 seconds, with every case successful, including all five
+signed-resource tests. All six runner controls and the timeout
+control passed. The full generated inventory, function and region maps
+are byte-identical to C200.
+
+| Current result | SHA-256 or exact count |
+| --- | --- |
+| Complete generated inventory | 9,341; `8311ecb489bf2281c61da77c9c261de006d64826baacf958cd7d820b827d454e` |
+| Function inventory | `164817cedefd679796a3b15c756c29c4cce66b43c4a5a0f84ded6713b84d476c` |
+| Region inventory | `0e8c7a2c540463dbc4b9b7b2040edf15e690563b0901daaf284fc0bbf39ef62e` |
+| Baseline readback | `b3e83770958b7f01215cd50448d4314984a7cb4e683256ccbdee929504745885` |
+| Durable raw archive | 87 entries, 61 files; 605,445 bytes; `8b80e0bef87f04c79a5dc94e669ba672cc084d1eea1455bd30730f41352786cc` |
+
+All 147 resource samples remained within the admitted floors and ceilings.
+The fresh final reviewer independently matched the complete archive, 36
+pin entries, all 44 qualification source pins and 29 exact archived
+candidate inputs, the unfiltered passing raw report and observed
+invocation/cgroup. Its separate roster assertion and repeated historical
+context/tool census were incomplete at the fixed deadline. The earlier
+independent context reviewer completed the historical reconstruction.
+The coordinator's separate readback of all 296 verbose log identities,
+discovery, execution and duration keys agrees exactly with the C200
+intended roster. Preserve the independent review limitations. Keep C200's
+missing-input failure and the 16 of 90 functions and 25 of 51 regions
+without generated descriptors.
+
+The next bounded metadata owner is the complete 12-descriptor
+`metadata/pipeline/fields.py` cohort. Reconcile its ungenerated registry
+regions and current baseline reuse, establish actual finite selection,
+execution and review capacity, then dispatch the full selected file scope.
+Zero variants ran at C205. All 95% per-critical-file mutation gates,
+ungenerated behavior obligations, native and package acceptance remain open.
+
+### C206 Private status observation prerequisites — 21 December 2026
+
+David accepted the [C203 recommendation](#c203-first-protected-private-status-authorization-policy-intake--21-december-2026)
+and directed continuation. [OD-04 §6.10](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026)
+records the exclusive one-second development observation-age maximum,
+per-effect fresh complete observations and the refusal/retirement policy.
+It applies to the first private locally installed Engine role. Keep BND-3,
+THR-22 and CHECK-1/2/3/12/14/25/27 with the existing S0.3/P3/W11-W05 owners.
+
+The signed base is `445124701da5da73b482749198c5c7e95791a526`.
+Current source intake identifies two separable prerequisites.
+
+| Owner and requirement | Next controlled observation |
+| --- | --- |
+| Platform-native peer identity. Observe the connected client against the fixed SCM service, hold the same process/primary token and retain direction across reobservation; preserve server API behavior. The actual fixture client query should use that shared native owner. | Match healthy public projections and reject zero/reported mismatch/query/token failures. Direction must be distinguished on real separate process handles; the existing SCM mismatch probe can reject before acquiring the wrong process/token. Windows execution stays subject to its actual admission. |
+| Broker host and existing native reply consumer. Bound each existing identity observation from its opening checked monotonic sample to the closing decision, retaining the original request/service cutoff. Include the original native fixture component and request token at submission and confirmation. | Actual worker tests use an independent configured elapsed interval just below, at and after one second at submission and collection. Observe the native-operation model and confirmation, no repeated reply and retained retirement. Stop, reversal and original cutoff keep precedence. Existing availability semantics in the laboratory remain scoped to that fixture. |
+
+The finite source child is 25 minutes following the independent next-stage
+review, including source, focused controls and integrated review, with
+one causal repair per observed source defect. The coordinator serializes
+compiler and qualification writers. Use phase and changed-guarantee skills
+for Rust/contracts, services and local IPC, contract, boundary, component,
+integration, static, regression, lifecycle, fault, independent-review
+and resource verification. No wire/parser representation changes are selected.
+Run the configured affected host and Windows-target checks if the current
+graph, tool and resource requirements are admitted. Changed security line
+coverage and mutation obligations retain the 90%/95% rules.
+
+This child prepares the actual observation owners and the existing fixture
+consumer. It supplies no installed-component issuer, complete production OS
+authorization, new product grant, clock mapping, live Windows capability
+or production status admission. Observe actual original authority and
+effective protection before expanding the receiver. Application-specific
+grant revocation and current effect serialization require the actual
+Broker issuer. Preserve all native, provisioning, signing and release holds.
+
+**Source and configured checkpoint result.** The native adapter now
+observes the original connected client in the shared Windows peer owner,
+preserves its direction across the existing SCM/process/primary-token
+sequence, and refuses a zero PID or a typed native failure. Preserve the
+existing server API. The native fixture client query uses this owner,
+and the compiled distinct-process probe checks the original server's
+reported parent client PID independently of its own PID. The original SCM
+mismatch probe checks both directions. The fixture reply consumer refreshes
+the original component and captured request evidence at submission and
+confirmation. Its owner bounds each existing observation by the new
+exclusive age using its same opening and closing checked monotonic reads.
+Nine portable histories distinguish the three age boundaries at both
+effects, successive fresh observations and the original connection cutoff.
+The queued history verifies cancellation, retained charge and late
+physical retirement without confirmation. Two additional native component
+controls target the actual pre-write and post-count edges.
+
+The first independent next-stage review required those component-only
+fault controls and an independent distinct-process direction observer.
+Both were incorporated. The separate fresh integrated source review found
+no material defect within the inspected scope and verified the affected
+real callers. It retained the missing native zero-output control,
+successful installed client/SCM observation, and incomplete linked-reference
+reads. The native worker disclosed that its initial read-only orientation
+commands lacked the assigned effective limits. The source edits, formatting
+and patch readback used the bounded worker scope.
+
+The first graph passed all six commands. Its source checkpoint stopped
+after four commands at two test-specific Clippy diagnostics. The first
+repair extracted the exact physical-trace assertions and used a typed
+empty result. A second graph passed six commands, then the source
+checkpoint stopped after four on the relocated constant's item order.
+The coordinator moved that constant to the declaration section. Preserve
+both first failures and the original finite stage. No test expectation,
+security policy, source guard or lint was relaxed.
+
+The final Rust patch SHA-256 is
+`64d994d06d859bb92f6f09bf7b27e63099e91edb3d7508c019476a3e70c95bbd`.
+The current 864-path product source map has digest
+`bfee3e37363711b834d5dac98264a0f6b5351fb276fcdc5565d7ee234bee5548`.
+The 1,015-path service candidate
+`6872242d67ec57e85ac76cebd8dbbd0c213e5cdd6c1bf18c926e30cea7116975`
+passed the configured graph and all twelve source-checkpoint commands.
+The actual isolated unit ran 08:36:17–08:40:43 UTC with four CPU slots,
+6 GiB memory, zero swap allowance, 256 tasks and 256 MiB individual-file
+limit. The original invocation and cgroup were observed retired.
+Current source/index/tool/vendor bookends and all final exits passed.
+
+| Configured observation | Actual result |
+| --- | --- |
+| GNU/MSVC graph | 6/6 |
+| Platform and fixture format, GNU Clippy, Windows-target all-target Clippy | 5/5 |
+| GNU platform ordinary and optimized | 107/107 each |
+| GNU fixture ordinary and optimized | 249/249 parent test identities each, including both new tests; one designated journal worker ignored by ordinary selection |
+| Platform doctests, fixture doctest and private rustdoc commands | 39 platform doctests, zero fixture doctests, both documentation commands successful |
+| Final graph record | `cdb3739a92d9ee9d4e7fb9e85f955c4b00445b926aad84ac7d6e1c31fb839104` |
+| Final source checkpoint record | `c2f415cb709d10e431d13579197c17ba6400a99982589cf1627b3b2be6254f49` |
+
+The separate fresh result reviewer reconciled actual graph and all
+18 command custodies, 1,015 current source paths, profile rosters, both
+new test identities, seven nested journal child launches in each fixture
+run, two zero-test service roles and the intentional child failure.
+The fixture roster digest is
+`8d1f06ab7c678b56464e00a07e91a2b812e1f15ebcc9051737a210274137db38`.
+Removing exactly the two new portable identities recovers the former
+pin. The existing cross-link consumer correctly refuses the older roster
+pin. Rebind that exact admission and the affected current analysis
+input maps before using this source for subsequent cross-link or
+candidate-specific campaign claims.
+
+The scoped development source checkpoint passes. The native controls
+compiled for Windows, with native execution still held. The 90% line
+and 95% mutation gates on affected security owners remain due.
+Installed component/role, complete actual OS observation, current
+product grant and cross-process original authority through the real
+Core consumer still govern production integration.
+
+### C207 Complete current generated field-register cohort — 21 December 2026
+
+The C205 current baseline and exact context admission prepare the first
+complete critical-file subset, all 12 generated `metadata/pipeline/fields.py`
+descriptors. Preserve the historical
+[field-register qualification](../metadata/qualification/CHECKPOINT.md)
+and current full 9,341-descriptor inventory. Select the complete current
+file by exact descriptor IDs, with the exact C205 source/test/runner and
+baseline reuse. Reconcile actual selected tests, startup probes, application
+assertions, survivors and invalid/unresolved outcomes. Independently
+address the ungenerated registry assignments through the existing
+full-register and duplicate-key controls. Any reviewed equivalence needs
+its current source and observed outcome. The five other critical files
+remain outstanding.
+
+Run only in the existing isolated portable mutation lane, with four
+workers, 180 seconds per variant, original runner controls, owned
+source/output and the shared serialized writer. Total preparation,
+dispatch and readback ends at 08:53 UTC. Preserve actual resource
+sampling, baseline/context proofs, first refusals, process retirement,
+complete raw outcomes and the restored worker files. The service
+qualification's live writer takes precedence while it owns the lock.
+No result or qualification credit follows until the actual execution and
+independent review complete. Native Windows, package and release gates
+remain separate.
+
+**Actual result.** The original current unit `45bf36d3…` retired with all
+12 selected descriptors completed in 8.56 seconds. Its exit 1 retains the
+incomplete full-inventory gate. The existing 296-case C205 baseline and
+9,341-descriptor inventory were verified, including all 29 frozen inputs
+and four restored worker copies. The raw outcomes are five assertion
+kills, six startup-review-required and one survivor. All original results
+and the restored-worker readback are preserved in the coordinator packet
+(252 files, archive SHA-256
+`73eb67fe17bd1b7cde27d54f59c9dd55ef124eef7647e173069b2c8c8ff981a3`).
+The independently reviewed six startup failures each reach the actual
+valid-source CLI assertion. The surviving change from inequality to
+less-than preserves the duplicate-key predicate because the dictionary
+cardinality cannot exceed the source tuple cardinality. The actual
+current `apply_reviews` reader accepted all seven source- and outcome-bound
+dispositions. The reviewed result is 11/12 before, and 11/11 (100%) after,
+the single equivalent exclusion. The derived readback is
+`612d61493564c860664d953e7a00a8c91927622ac51f84f763c5ebb7f76d48a4`.
+No raw record was replaced and no historical mutant result was reused.
+
+The independent reviewer also reconciled the three ungenerated registry
+assignments with exact current baseline registry shape, catalogue coverage,
+key set, immutability, duplicate import, model validation and generation
+controls. Full per-key correspondence additionally rests on the inspected
+dictionary construction. These assignments receive no generated-mutation
+credit. The `fields.py` critical-file threshold is met for this candidate;
+9,329 generated variants in the remaining five files and the full manifest
+gate remain open. Further execution uses the exact current baseline and a
+separately admitted bounded cohort. The initial independent review reader's
+overstrict failfast assumption was corrected against the original outputs;
+no variant was rerun.
+
+### C208 Current candidate and cross-link roster re-admission — 21 December 2026
+
+The completed C206 source checkpoint establishes the new 864-path product
+identity `bfee3e37363711b834d5dac98264a0f6b5351fb276fcdc5565d7ee234bee5548`
+and its exact fixture roster. The previous current analysis bindings still
+identify `e01e1c79…`. Reconcile the old and current complete product maps,
+then update only the current applicable admission pins and directly bound
+helper digests. Preserve historical metric candidates, complete selected
+inventories, 90%/95% requirements, exclusions, ungenerated obligations and
+campaign admission flags.
+
+The actual cross-link source consumer correctly refused the former
+247-parent roster. The new two portable identities independently account
+for the complete delta. Bind the exact 249-parent roster signature and
+retain omission, unrelated same-count replacement and valid role controls.
+This verifier change creates a new service source identity. The exact
+C206 result retains its original identity and coverage scope. Require
+current source/graph admission before a subsequent actual cross-link.
+
+The finite current-admission stage ends 09:05:45 UTC. Reconcile source maps,
+current affected policy controls and independent review first. Use the
+existing [ordinary compiler contract recipe](engine-transport-pilot.md#c159-current-ordinary-external-compiler-contracts--20-december-2026)
+and [configured tooling](../TOOLING.md) at the actual current admitted
+source/tool/vendor/work placement, including the applicable Core/Engine/
+Time Domain roles. Preserve the separate service/journal/Roughtime
+qualification exits and current resource/authority/native holds. No
+execution or metric result follows merely from the new source binding.
+
+**Preparation observation.** The configured product reader found all
+864 current inputs. Independently rebuilding the old map from the signed
+tree yielded exactly `e01e1c79…`. Only the three native platform source
+paths `lib.rs`, `service_peer.rs` and `windows_peer_process.rs` differ.
+Neither the portable-analysis nor the cross-link helper belongs to the
+product map. The five-minute source/focused preparation window elapsed
+during context recovery before the policy delta, focused controls and
+independent review could complete. Retain the map readback and leave this
+entry incomplete. No binding changed and no compiler lane was launched.
+The current source admission resumes on the next changed-source candidate
+with its actual role bindings, focused controls and admitted work placement;
+the C206 source checkpoint remains available within its original scope.
+
+### C209 Keep complete SCM reports on the original service object — 21 December 2026
+
+OD-04 §6.10, W11-W05/S0.3/P3, BND-3, THR-22 and
+CHECK-1/2/3/12/14/25/27. C206 retains the original service status query,
+connected process and primary token. Configuration and descriptor query
+objects currently open separately by service name. The protected-status
+observation needs all these reports on the retained original service
+object. Separate pre-start handle-acquisition experiments retain their
+existing per-right opens and controls.
+
+Microsoft's [SCM access-right contract](https://learn.microsoft.com/windows/win32/services/service-security-and-access-rights)
+permits the fixed union of status query, configuration query and
+`READ_CONTROL` for these reads. [Deletion semantics](https://learn.microsoft.com/windows/win32/api/winsvc/nf-winsvc-deleteservice)
+retain the original SCM database entry until all service handles close
+and the service stops. The combined owner prevents the caller from
+selecting another named query for these reports; this does not establish
+a demonstrated same-name replacement defect. The [configuration](https://learn.microsoft.com/windows/win32/api/winsvc/nf-winsvc-queryserviceconfigw)
+can describe the next launch and the [status](https://learn.microsoft.com/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex)
+can lag. A retained right and these sequential reports cannot establish
+continuous protection, effective runtime configuration or current grant
+authority.
+
+Plan one fixed read-only combined service query, using the existing
+bounded configuration, required-privilege, SID-type, owner/DACL and
+status readers against the same original handle. Preserve the status-only
+view for existing peer observations. At the new consuming complete-record
+operation, require the exact original query owner's identity, original
+peer checks before and after the report, and matching Running PID in the
+enclosed status. Refuse missing or changed observations and unrelated
+query owners, without publishing partial record values. Preserve original
+query/open/close failures and caller-owned time, effective policy and
+installed authority. These sequential reports are observations; the
+actual native protection, installed release and product-grant issuers
+remain required. Preserve the historical exact `0x10` Running predicate
+until an appropriate installed runtime type profile is admitted.
+
+| Stage and skill route | Required observation and exit |
+| --- | --- |
+| `plan-code-change`, `plan-architecture`, `plan-threat-model`, `plan-independent-review`, `qa-context-checkpoint` | Exact causal source/consumer and rights, frozen prior candidate, independent plan review before implementation. |
+| `implement-rust`, `implement-rust-contracts`, `implement-windows-service`, `security-local-ipc`, `security-windows-privileges` | One retained query owner, bounded read-only projections, no reopened-object admission, existing callers and raw native failures preserved. |
+| `qa-test-planning`, `qa-regression-selection`, `qa-contract-tests`, `qa-component-tests`, `qa-security-boundaries`, `qa-state-concurrency-lifecycle`, `qa-fault-recovery`, `qa-static-checks`, `qa-independent-review` | Stable/mismatched report and original-owner controls, actual fixed-reference native readback controls compiled, existing focused and configured service source checks, independently reconciled combined candidate. Native execution remains open. |
+
+The finite source stage ends at 09:27 UTC with an independent plan review,
+one causal repair allowance and serialized qualification. No Windows
+start, setter, installation or clock effect is authorized here. The
+existing native/environment/installed-admission and metric gates remain
+open. Bind the changed source epoch before dependent external qualification.
+
+Independent plan review required discrimination through the common
+implementation path for a distinct equal-valued query owner, enclosed
+Running PID/type/state mismatches even if both outer observations agree,
+report failure and closing peer failure. The selected status comparison
+covers the existing `(type, state, PID)` projection. A refusal consumes
+the peer and any partial reports; its original SCM/pipe remain under the
+caller's ownership, including explicit later release acknowledgement.
+The two-service native raw-record control cannot establish a genuine
+installed service peer. Preserve that separate native integration gap.
+
+**Actual source result and incomplete checkpoint.** The fresh independent
+review accepted the revised source plan and verified all eight predecessor
+pins and the combined Rust patch, including the test-only identity-assertion
+correction. The original graph passed all six commands. The first private
+focus entry refused its relative graph path before any compiler command.
+The corrected entry reused the exact graph. Both GNU profiles passed 109
+tests including all five new controls. GNU Clippy refused an implicit
+raw-pointer borrow in the test; the identity-assertion repair received
+fresh source review. The changed C211 source epoch then passed graph 6,
+GNU ordinary 109, GNU optimized 109 and GNU Clippy. The first actual
+Windows-target Clippy on that epoch refused an unnecessary qualification
+and a redundant `must_use` attribute. The unit retired and the focused
+report `9563951446589d8319c8eb2130355ab24671b3c196a9e3abe52abb707c6a358a`
+records exit 101. Windows rustdoc and the complete fixture checkpoint did
+not run. C209 remains incomplete. Preserve the successful scopes and
+the first MSVC refusal before the newly observed diagnostic repair.
+
+### C210 Complete current generated CLI-entrypoint cohort — 21 December 2026
+
+MD-P3/P6 CHECK-18/20/23/25/26/27. After C207, use the unchanged exact
+C205 candidate, 296-case baseline and 9,341-descriptor inventory for
+the complete 175-descriptor `metadata/pipeline/__main__.py` file. Re-admit
+the current 29 source/test/support inputs and original tool/driver,
+context, manifest and baseline evidence. Select all and only the exact
+file identities. Preserve each generated variant, actual selected test
+execution, startup/semantic outcomes, any timeout or survivor, and the
+independently reviewed ungenerated scope. No previous disposition grants
+current kill or exclusion credit.
+
+The existing portable mutation, metadata, harness, resource, independent
+review and context-checkpoint skills apply. Use one owned actual unit,
+four workers, the existing 180-second per-variant cutoff and serialized
+compiler/mutation writer. Actual execution and archive return are bounded
+by 09:10:45 UTC; independent reconciliation ends 09:17:30 UTC. Preserve
+partial results if the budget expires. No repeated actual execution or
+enlarged campaign follows missing results. Only a complete reviewed file
+result can meet its separate 95% threshold. The full inventory, remaining
+files, native and package evidence remain separate and open. C209 source
+work touches no bound metadata inputs, and no compiler writer overlaps
+this run.
+
+**Actual interrupted result.** The original unit `bd6aa776…` ran from
+09:01:35 to 09:03:28 UTC and stopped on its unchanged host-space guard.
+The observed 4,367,147,008 available bytes were 11,706,368 bytes below
+the 4,378,853,376-byte floor. Outer exit 125 records the incomplete
+execution. The original unit was stopped, waited for and independently
+observed retired with its cgroup absent. The scope was all 175 selected
+CLI descriptors on the exact current C205 candidate and baseline:
+
+| Observed raw disposition | Count |
+| --- | ---: |
+| Assertion kill | 30 |
+| Behavioral error | 37 |
+| Startup review required | 2 |
+| Syntax-unviable | 11 |
+| Interrupted with partial artifacts | 4 |
+| Unstarted | 91 |
+
+The retained archive `7c0d01958d1768e719fbc3cd65ccf6495660cc0fd44f678ad6af181c7c6a6878`
+contains all 925 original entries (674 files, 251 directories). The
+readback `dcec4a4f7b9dae2bf8d3def3cb6b4e6d8dc5a16f0e064ca6a0f7fbaf8903de24`
+and independent partial-result review reconcile all 175 selections,
+80 completed reports, 4 partials, 91 absent results, all 486 evidence
+hashes and exact 29-input source restoration in all five copies. The
+11 syntax refusals have invalid dict-unpack variants and no executed
+test credit. The two startup failures independently distinguish changes
+to the script/import guard through the actual main-role JSON assertion.
+Retain those reviews and raw records separately from a full-file score.
+The two ungenerated regions have seven current passing baseline controls,
+with annotation-test scope retained and no generated-mutation credit.
+
+No CLI-file or full-inventory mutation score is awarded. Preserve current
+terminal results and original partial artifacts. Re-enter only on a
+material changed capacity/placement prerequisite under the same gate;
+select the unfinished identities on matching current inputs and reconcile
+original outcomes rather than repeat this spent selection.
+
+### C211 Bind the changed current source and fixture roster — 21 December 2026
+
+The C209 candidate changes the current source inputs again. Re-enter the
+unfinished C208 binding work on this changed epoch. Independently derive
+the exact signed/current product maps and update only the nine current
+analysis candidate values, their directly bound helper digests, and the
+existing Roughtime line-policy cross-pin. Preserve the complete historical
+and inactive bindings, 90%/95% thresholds, descriptors, reviewed exclusions
+and all campaign holds. The C206 actual 249-parent fixture roster replaces
+the stale cross-link pin; independently check the same roster in the final
+C209 GNU checkpoint. The new native fixture control is Windows-only.
+
+Use `plan-code-change`, `qa-context-checkpoint`, `qa-regression-selection`,
+contract/static QA and independent review for exact semantic policy deltas,
+current input digests and affected policy/cross-link reader controls. The
+source-and-focused binding stage ends 09:27 UTC. The integrated service
+compiler checkpoint owns its own current source/graph identity. External
+compiler-contract groups need actual current execution with their admitted
+work placement. No metric result transfers from a changed admission pin.
+
+**Actual binding and focused results.** The full 864-path product map
+`bfa8242aad810fec28b1a06ff9a22aa5304f0246dbdb25d6edd06acb617f9458`
+differs from the exact signed map at eight native-platform source paths.
+The independent review reconstructed both complete maps, confirmed 15
+exact candidate/helper/line-policy changes across nine policies, and hashed
+all 196 current pin occurrences. The two verification helpers each changed
+its exact authorized digest. Binding record
+`a8a2483073aff7a6a4c7127b10eb5e6dba2a94c252fa90cd52d36f470e7b8b4a`.
+Seven focused reader modules passed 283 methods. The 203-method portable
+analysis selection first refused the `/mnt` work placement. A corrected
+private `/tmp` execution passed all but two sparse-output subcases of one
+method because its 64-MiB file cap prevented the deliberate one-byte-oversized
+logical length. That exact method then passed under a 65,537-KiB limit.
+These are 486 distinct method results on the C211 source, with the initial
+setup failures retained. External compiler contracts and the actual current
+249-parent source checkpoint remain open. A successor source repair requires
+current analysis bindings to its new product map.
+
+### C212 Correct the newly observed MSVC diagnostics — 21 December 2026
+
+Repair the two exact C209 Windows-target diagnostics using the existing
+imported status type and type-level `must_use` contract. Preserve reported
+values, ownership and test behavior. These changes invalidate the C211
+current candidate, so update its same current policy value/digest chain
+while preserving historical bindings and the existing fixture roster pin.
+Preserve C209's incomplete full checkpoint and C211's actual candidate
+evidence. Use the remaining existing 09:27 UTC work envelope for the focused
+new native-target repair, exact graph and native/fixture MSVC Clippy lanes
+if admitted. The full configured service checkpoint, external compiler
+contracts, native runtime, metrics and release remain under their existing
+owners.
+
+**Actual focused result.** The two source-standard repairs preserve the
+type-level `must_use` contract and use the already imported status type.
+The current 864-input identity is
+`20457d28568f04f0ad81d0de4e6c4a5ed2ce08879b70144cdf3dbaca071cf752`.
+An independent successor review matched both exact source substitutions,
+all 15 policy leaves and 196 direct pin occurrences. The cross-link helper
+is unchanged from C211. Three focused policy admission controls passed.
+The actual current six-command service graph passed with service identity
+`be53ab5de1ee33cfe65979c3effe8da7b22ce86989b6ebe528eefa3360f564ee`.
+All three focused MSVC lanes completed successfully, including the native
+adapter's all-target Clippy, the actual service fixture all-target Clippy
+and native-target private Rustdoc. Original invocation `9ea890e9…` retired;
+the focused report and source/graph/tool/vendor bookends passed
+(`aadec8f8d9dc4d5d041b1c5ff9bb08115ba4d2dd7a04273417fd626819a5ae3a`).
+This resolves the two observed target diagnostics. The current full
+configured service checkpoint and roster, external compiler contracts,
+native source/authority execution and metric qualification remain due.
+
+### C213 Current integrated service source checkpoint — 21 December 2026
+
+After the C212 focused target repair, freeze the unchanged current product
+and service maps. The exact current six-command graph, vendor/tool and
+source bookends are available. Reuse that admitted graph after verifying
+its current input and receipt identity. Execute the native adapter's
+ordinary/optimized GNU unit and GNU Clippy checks on this successor,
+then one actual configured 12-command service privilege checkpoint.
+The exact current fixture parent roles and 249-name GNU roster are
+required at the cross-link prerequisite reader. Preserve the earlier
+C206/C209/C212 source results and all actual failure records.
+
+The existing preflight, test planning, regression selection, contract,
+static/lifecycle, test-orchestrator and independent-result-review skills
+apply. The finite checkpoint with one serialized owned compiler unit
+and independent readback ends at 09:35:30 UTC. No repeated actual failed
+gate is authorized in this checkpoint without a changed cause and
+remaining original budget. Source-only checks and cross-target compiler
+results leave actual native execution, installed role/rights/authority,
+clock/Core admission, 90%/95% metrics, cross-link/package and release
+qualification with their existing owners.
+
+**Actual interrupted checkpoint.** Reused the exact C212 graph on the
+unchanged current product/service identities. The focused current adapter
+passed all 109 unique tests in each GNU profile, including the five new
+common-path cases, and GNU all-target Clippy. Its exact focus record
+`0070990fb175a156609f640d9082c39a7f45cc01e44499b74c48c8e0d897bf00`
+passed source, index, tool and vendor bookends. The aggregate privilege
+checkpoint began at 09:28 UTC. At 09:31:07 the host guard observed
+4,137,660,416 available bytes, below the unchanged 4,294,967,296-byte
+floor. Original invocation `a7c5dd71…` stopped, its client was waited for,
+and the independent reviewer confirmed the original PID/cgroup absent.
+Outer exit 125 and the missing ordinary retirement marker and aggregate
+checkpoint receipt remain part of the incomplete result. The reviewer
+reconciled all current 864 product, 1,015 service, 3,975 compiler and
+29,772 vendor inputs and both private source/configuration bookends.
+No aggregate command, 249-parent roster or cross-link credit follows
+from the partial build outputs. Re-enter only with sustainable changed
+storage headroom/placement and the original source/graph/runner gates.
+
+### C215 Recover owned historical compiler-intermediate space — 21 December 2026
+
+C210 and C213 stopped on their actual host reserve guards. The Linux
+allocated-storage inventory identifies two completed Roughtime coverage
+output trees from C191 and C194, with their independently retained raw
+verification and coverage reports. Use the WSL cleanup and custody
+workflow for their explicitly selected generated host build/compiler
+intermediates only. Retain both recorded test executables, profiles and
+profile data, raw reports, source/tool inputs and authored evidence.
+Preserve every selected file's original path, content and metadata in a
+durable, independently restored and verified archive before retiring the
+original copies. Require exact original inventory and current file/owner/
+link identity, no live consumer and the exclusive service writer lock.
+Do not change the journal target whose explicit export contract retains
+the LLVM target, other evidence trees, Git state or installed tools.
+
+Measure actual distro recovery with the same filesystem before and after.
+The finite cleanup stage ends 09:44:30 UTC, with a 300-MiB recovery
+objective and no changed qualification floor. Insufficient capacity
+or uncertain custody leaves the corresponding originals intact. No
+coverage replay or new metric result follows from cache retirement.
+
+**Actual recovery.** The two selected cache sets contained 203 files
+each (457,834,496 allocated bytes together). The exact restored bytes,
+metadata, paths and links, original inventories and protected evidence
+hashes passed actual archive readback and independent recalculation.
+The two durable archives are 35,889,303 and 35,849,771 bytes, respectively,
+SHA-256 `023f03463cbf752f58b29aec7df77ac350ae72cc3c06f3d5c4564c4e09dfb932`
+and `d6d7099a5d20acb3dd32f197a52932bbeb082e2d64f992fa6defdcea6e1bd7e4`.
+The independent review returned shortly after its read deadline, within
+the overall stage; the coordinator independently unpacked and checked
+both archives and rechecked exact source/retirement paths. Under the
+exclusive writer lock, no readable current process reference matched
+either selected root. Four process-read permission gaps were retained.
+All 406 original selected files were retired after durable copy, sync
+and hash verification. All 1,114 remaining files per coverage output,
+including 14 separately protected original evidence paths, still match
+their original hashes. The exact original archive/selection and retirement
+ledgers retain the restore route. C167, all other task outputs and Git
+state remain outside the cleanup.
+
+Observed distro availability rose from 4,419,182,592 to 4,805,103,616 bytes
+(net 385,921,024 bytes, approximately 368 MiB). The recovered capacity is a
+changed prerequisite for a fresh measured resource entry, not a completed
+compiler, service or mutation gate. Recheck sustained headroom and the
+C214 effective-unit observation before external compilation.
+
+### C216 Re-enter the integrated checkpoint after owned space recovery — 21 December 2026
+
+C215 recovered measured distro space without changing the selected source,
+tool, vendor or verification contracts. Recheck its sustained headroom and
+the exact current graph, original C213 guard retirement and C212/C213
+focused evidence. Current product remains `20457d28…` and service input
+identity remains `be53ab5d…`. No repeated focused adapter campaign is due
+for these exact current inputs. Execute one new actual configured
+12-command privilege checkpoint on the unchanged current candidate after
+the changed resource entry. Require its full receipt, actual five parent
+roles and 249 GNU test identities in both profiles, source/index/tool/vendor
+bookends, and independent configured cross-link prerequisite readback.
+The current finite aggregate ends 09:53:30 UTC, with the original group
+resource limits and stop-on-failure. Preserve C213's first guard failure.
+No native runtime, package, metrics or release credit follows from this
+source checkpoint alone.
+
+**Actual source and prerequisite readback.** The unchanged source passed
+the configured 12-command checkpoint using the successful current C212
+graph. The original owned unit `f52e1d64…` ran from 09:46:13 to 09:50:07
+UTC. Its command, client and outer supervisor returned zero, and the
+original cgroup and PID were absent at independent readback. All 30
+readiness and 232 runtime observations met their applicable resource
+floors. The minimum available host space during execution was
+4,816,261,120 bytes. Effective CPU, memory, swap, task and file limits
+matched the selected profile.
+
+The independent result owner invoked the actual read-only cross-link
+source prerequisite consumer on the retained graph and checkpoint.
+The current 1,015-input service and 864-input product maps agreed on
+every shared path. Both five-role GNU fixture rosters contained 249
+parent identities (246 library, two pre-start and one entrypoint, with
+both zero-test binary roles). Both new Broker observation-age controls
+passed. The exact roster digest is `8d1f06ab…`. Both GNU platform profiles
+passed 107 tests and the 39 platform doctests passed. The separate seven
+journal child trials per profile include the expected negative and
+retirement outcomes. All configured GNU/MSVC checks passed. The fixture
+has zero doctests. Current tool/vendor identity and source/index bookends
+agree with the producer receipt and the earlier independent inventory
+readback; this review did not repeat the former full file-by-file rehash.
+The complete new raw checkpoint digest is
+`d699ec111eee6b3dd7553a72adc625cc81debaa3bf4fac0f10059730e06a0040`, with
+the exact reused graph `9205efb8…`. The C213 guard stop remains incomplete.
+Current configured source and cross-link source prerequisites are now
+satisfied. Actual links, matched UI export, native/installed authority,
+package, metric and release gates remain open.
+
+### C221 Scope the original peer's effective process-protection query — 21 December 2026
+
+W11-W05/S0.3/P3, OPEN-3/4/12, BND-3 and CHECK-1/2/14/15/25/27.
+OD-04 §6.10 requires fresh effective protection on the retained original
+peer at each private status effect. The C209 adapter retains the process
+with `PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE`. Its existing
+package/image, primary-token and SCM observations remain read-only.
+
+A bounded primary-source and caller review applied the existing planning,
+local IPC, Windows privilege and preflight contracts. Microsoft's
+[GetProcessMitigationPolicy](https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocessmitigationpolicy)
+requires `PROCESS_QUERY_INFORMATION` on the supplied process handle.
+The [process access contract](https://learn.microsoft.com/windows/win32/procthread/process-security-and-access-rights)
+separately requires `READ_CONTROL` for owner/DACL readback. Earlier
+limited-query handles cannot be assumed to supply those additional read
+rights. A second PID-based open would require its own original-object
+proof. Peer-supplied startup flags cannot substitute for native readback.
+Current source and the creation-time isolation owner confirm that actual
+intended role-pair access, creation descriptor and approved installed
+component remain outstanding. The Windows Sandbox MCP reported no active
+guest at 10:03 UTC. No native rights, process, service or clock operation
+was attempted. Retained official-source and tool readback SHA-256 is
+`39c280433f7299ccec0b4f421a3a7db8ccec94518682c127cb49790d14d76f24`.
+
+**Scoped feasibility:** the documented query inputs are viable for an
+explicit original-process readback acquisition profile if the existing
+installed-role and creation-time protection owner establishes its exact
+rights. That prerequisite is currently blocked. Keep the generic
+limited-query route unchanged. The next discriminating native observation
+requires the admitted intended role pair, fixed creation protection and
+current approved component. The intended read-only acquisition and
+required queries must succeed on the original process and the foreign
+role and forbidden process/token rights must be denied. The original
+connection, current grant and cutoff remain effect-side conditions.
+The actual supplier, package/provisioning and native gates remain open.
+
+### C222 Build the current two guarded Windows service roles — 21 December 2026
+
+W11-W05/W11-W10, P3/P6 and CHECK-1/2/14/18/23/25/26/27. The unchanged
+C216 current source and cross-link prerequisite reader passed with service
+identity `be53ab5d…` and product `20457d28…`. Retain the guarded C164
+fixed two-role method and exact entry profile. The independent preparation
+checked the historical actual 10-file export (4,145,152 allocated bytes),
+current C216/C212 receipts and live direct stable/SDK/Clang pins. It
+identified the current full entry, tool and SDK admission as remaining;
+some referenced review guidance exceeded its original read envelope.
+Use the existing package/artifact, security-build-deployment, configured
+preflight/static, resource, regression and independent review contracts.
+
+After C219's original compiler retires, require current source/index,
+receipt, actual stable/SDK/Clang inputs, serial writer availability, fresh
+resource observations and independent current entry readback. The original
+C164 preflight method and guarded `link --baseline-entry` lane retain the
+4-GiB distro floor, 5,790,000,000-byte scratch entry minimum and
+5,520,000,000-byte runtime reserve, memory entry/runtime bounds, 6 GiB
+no-swap/96-task CPU 0–3 unit and original 290-second runtime. Use the
+previous 720-command-second ceiling across preparation, preflight,
+review, one actual link and readback, preserving the first failure and
+stopping on any unqualified prerequisite. The current aggregate ends
+10:25 UTC. The actual link performs complete tool/vendor/SDK admission;
+no separate duplicate producer is selected. Reconcile four actual
+commands, exact launcher/entry/linker/PE/PDB/map bytes and both role
+identities at the original and durable-relocated guarded consumer. Keep
+the seven C164 altered sidecar, crossed map, entry fact and mismatched
+shared-source refusals with healthy and restored neighbors. Actual links
+and readback leave matching UI export, installed process identity,
+MakePRI, native behavior, complete MSIX and release separate.
+
+**Actual before-command refusal.** The initial independent entry readback
+left the outer serial lock and C219 readback retirement open. The corrected
+owner now holds the designated private task-chain serial lock through the
+actual invocation; the configured link owns its existing inner writer.
+The final independent entry readback retained both original conditions and
+accepted the changed lock and retired readback. The current preflight
+passed in six seconds, confirming product and service maps, exact source
+and graph receipts, selected guarded roles, flags and tool/SDK/Clang facts.
+
+The actual guarded link began at 10:15:58 UTC on invocation `2fe30e93…`,
+with the expected effective CPU/memory/task/core limits. Its configured
+runner refused before the first command with `Broad system/home mounts
+and reserved namespace paths are forbidden.` The current vendor path
+under `/dev/shm` is within the runtime's reserved `/dev` namespace; its
+admitted contents and current source-checkpoint identity do not establish
+an allowed read-only mount location. The incomplete raw receipt is
+`5c4d1fbdc7c389ddf82f49a434919e9dcf42becc93d907dcad3a0a0c69a297a1`.
+It contains zero configured commands. SDK/library preparation was recorded,
+with no accepted role image, link, map or guarded payload publication.
+The client returned 1 and was waited for. The outer inactive-only retirement
+observer returned 125 and recorded an unresolved retirement. The actual
+same original systemd invocation was then observed in failed terminal state
+with no main/control PID or cgroup. Preserve the original refusal and
+supervisor result. Fresh independent failure/retirement and placement review
+remains due. No retry uses the same vendor location. The source receipt's
+exact vendor-path contract requires a newly admitted placement before the
+next link attempt. The previously proven C217 parent-bind alias supplies
+a concrete feasibility method, not a service or package qualification.
+
+**Independent failure and placement review.** A fresh independent reviewer
+matched the durable and original raw receipt, actual first pre-command
+refusal, exact current index and recipe, and same original invocation's
+failed terminal state, exit 1, zero PIDs and absent cgroup. No accepted
+compiler command or image follows. The original vendor parent occupies
+775,479,296 allocated bytes. At the later observation a copy would leave
+the `/mnt/wsl` work volume below both selected link reserves and the distro
+below its 4-GiB floor. The original parent and target work files remain
+preserved. The next narrowly scoped outer namespace must present the
+canonical vendor child through a read-only parent alias. The stable
+compiler root also needs admitted child placement, with the actual
+selected extensions, analysis and SDK inputs, unchanged Git index/context
+and owned records, cache writer and scratch. Fresh actual graph and
+source receipts using the identical alias are required before another
+link. The remaining C222 aggregate cannot fit those prerequisites and the
+link work. This actual attempt remains incomplete.
+
+### C224 Admit the unchanged vendor through a narrow Windows-build namespace — 21 December 2026
+
+W11-W05/W11-W10, P3/P6 and CHECK-18/25/26/27. C222 refused before its
+first command because the original vendor path is inside reserved `/dev`.
+The declared cross-link consumer also binds the exact path in its fresh
+graph/source receipt. The independent failure owner confirmed both
+conditions and the current copy/space infeasibility. Reuse the actual
+C217/C219 read-only parent-bind method for the existing original vendor
+object, with a new private allowed child alias. The service-specific
+admitter also checks the stable toolchain root: retain the selected
+child in a read-only toolchain parent while masking unselected siblings.
+Expose only actual selected tool extensions, stable admission records,
+SDK and public tool inputs. Keep the actual main source/Git index
+read-only, allow writes to the existing cache writer and ignored records
+through their exact ownership and the new private scratch only. The
+alias and private work roots are separate siblings.
+
+Apply the existing plan-code-change feasibility/ownership, preflight,
+security-build-deployment, lifecycle and independent review contracts.
+The next observation is one bounded inert outer namespace and two actual
+nested runner observations: the service command namespace and the ordinary
+analysis namespace used by the cross-link. They must retain real current
+source/tool identities, original vendor device/inode and read-only input
+protection, separate namespace identity, exact writer ownership and owned
+marker/record-write restoration. Reject unexpected paths/rights or a
+failed input check. No dependency package, compiler, network, Windows
+service or clock effect is selected. The 75-second actual inert unit and
+independent readback fit the finite stage ending 10:31 UTC. Preserve the
+original C222 refusal. If actual inert entry passes, re-admit the current
+six-command graph and 12-command source checkpoint with the identical
+canonical alias in a subsequent bounded stage. Then use the guarded
+link consumer and fresh artifact readback. Inert namespace evidence alone
+cannot satisfy those compiler/package gates or create installed authority.
+
+**Prepared but undispatched.** The exact scoped outer recipe, input pins,
+probe source and owned supervisor are retained. Preparation left 101
+seconds before the original C224 deadline, below the selected 105-second
+remaining-entry condition. No outer unit or nested probe was launched.
+Retain that incomplete preparation interval. The original 75-second
+inert command allowance remains unconsumed.
+
+### C226 Run the prepared narrow-parent inert entry — 21 December 2026
+
+Use the unchanged sealed C224 recipe and its still-undispatched inert
+allowance. The new entry owner retains the original C224 deadline and
+prepared inputs. Observe the original proposed unit absent, current
+source and private placement, resource guards and effective unit before
+actual execution. Allow one actual 75-second inert unit and independent
+readback within the current entry envelope ending 10:34:30 UTC. No
+compiler or underlying service source/graph repeat is selected here.
+The output is an actual read-only alias/ownership/namespace feasibility
+observation with its precise residual conditions. Preserve any first
+failure, exact source/input and terminal evidence.
+
+**Actual first namespace refusal.** The original prepared unit
+`3cf1d08e…` ran 10:29:58–10:30:03 UTC. The selected effective limits
+matched. The outer readback reached service scratch admission after its
+source/tool/vendor-child, masked-toolchain, writer/record marker and SDK
+assertions. At that point the actual `_narrow` guard refused the service
+work directory itself because its outer bind made the directory a
+mountpoint. Both nested commands remain undispatched. The client exited
+1 and the supervisor recorded outer 125 and unresolved inactive-only
+retirement; direct terminal inspection established the same failed original
+invocation, zero main/control PIDs and absent old cgroup. The original
+outer placement, log and failure remain retained. A work-child alias
+requires the same parent-mount discipline as the vendor and stable tool.
+
+### C227 Correct only the writable parent placement — 21 December 2026
+
+One causal repair within the remaining original aggregate uses an owned
+writable parent containing the three selected scratch children. It keeps
+the original readonly vendor/stable/SDK/source scopes separate. The
+previous probe mounted the scratch roots directly; the new child paths
+must satisfy the unchanged actual `_narrow` guard. Retain the preceding
+five-second actual failed unit and its still-unexecuted nested commands.
+Cap this sole correction at 60 command seconds (below the remaining
+75-second cumulative command allowance) and the existing 10:34:30 UTC
+aggregate end. Require current original unit retirement, exact recipe
+change, actual outer/nested readback and independent result disposition.
+No compiler, package acquisition, native or product effect is selected.
+
+### C229 Retire only generated C216 compiler intermediates before alias re-admission — 21 December 2026
+
+C222's placement repair requires a fresh graph/source receipt at the
+admitted alias. Current `/mnt/wsl` work availability is approximately
+6.18 GB. The earlier C216 actual source build retained 791,339,008 bytes
+of generated target files, with a separately retained raw accepted
+checkpoint and independent result. Another configured source build would
+put the subsequent guarded link's 5.79-GB entry reserve at risk. Reuse
+C164's scoped target-retirement method under the WSL cleanup, custody and
+preflight contracts. Select the same four actual GNU test invocation
+rosters from C216 (7/5/7/5), preserve all 24 original executed images and
+the raw receipt, current source and other retained evidence. Inventory the
+exact owned generated target paths/identity/content/link count and actual
+live references. Retire only nonexecuted generated target intermediates
+under the current shared compiler serial and service writer locks after
+independent approval of the exact selection. Keep all ambiguous or
+external ownership paths and record the actual before/after storage.
+No directory outside this target is selected. Use a finite stage ending
+10:40 UTC and a 400-MiB measured recovery objective. Failure or uncertain
+custody leaves the corresponding material intact. This cleanup grants no
+new source/test qualification and alters neither C216's historical vendor
+receipt nor the newly required allowed-path service admission.
+
+**Actual corrected placement accepted.** Original invocation `c517a758…`
+ran 10:31:31–10:31:37 UTC under the intended CPU 0–1, 200%, 3-GiB,
+zero-swap, 48-task and core-limit profile. Client/outer exited zero and
+the original cgroup retired. The independent review confirmed the exact
+parent-bind correction, original vendor device/inode 65/13046, same
+service/product source and index, private writer identity, readonly
+source/vendor/tool/SDK scopes, empty masked siblings, owned record
+marker restoration and both actual nested runner outputs. Each nested
+runner observed identities distinct from the outer namespace. They
+were sequential and may reuse inner namespace numbers. Both sealed
+inputs remained intact and both owned output markers matched. Runtime
+resource minima were 6,182,338,560 scratch bytes, 4,704,342,016 host bytes
+and 8,069,712 KiB available memory. Raw SHA-256 is
+`b141e68d6821479a800ccd429a2de6db04130cc53eb8ec7d9681aefb194498fa`.
+The original C226 failure and actual consumed time remain recorded.
+Combined actual inert runtime stayed below the original 75-second
+allowance. This establishes a viable scoped next placement for freshly
+admitted actual graph and source receipts using the identical alias.
+No compiler or package test ran. Actual alias lifetime, writer ownership,
+role-link, native and installed evidence remain at their dependent stages.
+
+**Actual partial capacity recovery.** The independent reviewer rejected the
+first inventory because the Cargo `Running` roster alone omitted four
+role binaries actually launched by the fixture entrypoint tests. Their
+hardlink aliases, executed build-script/proc-macro artifacts and other
+nonintermediate files were also preserved by the revised selection. The
+original selection SHA `fe4da087…` remains retained. The replacement
+inventory `bc50361dc8492cc21d725374c70f0e81340cd6173be8c23819a2f3777907a950`
+limited deletion to 410 nonexecuted ordinary compiler intermediates;
+1,435 protected paths include all 24 direct test images, the child images,
+executable/compiler code, diagnostic and documentation material and their
+aliases. The independent review reconciled all 1,845 original file hashes,
+the actual test/child roles and original terminal state. The 46 readable
+process-check gaps were attributed to the user systemd/sd-pam and zombie
+shell metadata, with no identified target consumer. They remain disclosed.
+
+Under both actual serial and service writer locks, final inventory and
+reference checks matched. Exactly 410 files were retired and all 1,435
+protected path hashes matched afterward. The original source and accepted
+raw C216 receipt, other work and Git index/worktree were preserved.
+Available scratch bytes rose from 6,182,338,560 to 6,497,927,168, an
+actual recovery of 315,588,608 bytes. The original 400-MiB objective
+remains short by 103,841,792 bytes. Do not broaden the rejected selection.
+The fresh graph/source checkpoint needs the unchanged 4-GiB scratch
+floor and can proceed on the measured current capacity; recheck the higher
+role-link reserve after that actual run. The removed compiler intermediates
+are regenerable from the retained inputs; their original transient copies
+are no longer available.
+
+### C228 Re-admit the current service graph and source through the accepted alias — 21 December 2026
+
+W11-W05/W11-W10, P3/P6 and CHECK-18/25/26/27. C227's corrected inert
+placement and independent readback are complete. The actual guarded link
+requires a source checkpoint with the same canonical permitted vendor
+alias. After the C229 scoped derived-storage retirement, recheck actual
+capacity, unchanged current source/product/index and original vendor
+object, exact C227 outer readonly inputs, masked stable siblings, private
+work-parent children and actual writer and record custody. Prepare a
+single serialized graph/source unit using exactly that placement. The
+current product/service identities remain `20457d28…`/`be53ab5d…`.
+
+Use the current configured six-command graph, then the 12-command
+privilege checkpoint with that actual graph. Preserve the previous C216
+actual results and its original-path receipt. The changed canonical
+vendor path requires fresh actual graph/source receipts; the separate
+C219/C223 external compiler result and C212/C213 focused native-adapter
+checks do not need repetition on unchanged inputs. Apply the existing
+preflight, configured tooling, contract/static, regression, lifecycle,
+resource and independent result requirements. Retain the existing
+per-command budgets, 4-GiB/1-GiB resource floors and 6-GiB no-swap/256
+-task, CPU 0–3, core and file-size limits. One 360-second owned unit
+with an independent graph/source result review fits the finite stage
+ending 10:52 UTC. Preserve all actual original failures/receipts. Stop on
+unmet resource, runtime or source identity; no alternate grant or
+source/receipt rewrite follows. Actual guarded linking and its role
+readback remain a subsequent dependent action.
+
+**C228 actual alias graph and interrupted source.** The current outer
+entry and actual six-command graph passed at the original vendor object
+through `/mnt/wsl/.../dependency/vendor`. The fresh graph digest is
+`2120627c746c85ed3561e308378bdda6fd35c5c43d1b2386eef83028dfa4bf3b`.
+The following 12-command checkpoint recorded nine commands. The first
+eight passed, while the ninth (optimized fixture suite) lost its root
+disk reserve and returned -9 with the actual `resource stop: DISK_RESERVE`
+reason. The aggregate source receipt is incomplete, with false bookends,
+SHA-256 `376a0e894e760ca2c95d5d628f22ec36059059f1ab58979ea45aa609268eff5f`.
+The original invocation `14e40779…` ran 10:40:55–10:44:49 UTC. The outer
+1-second guard's minimum observed host value was 4,301,299,712 bytes.
+The inner guard independently observed root availability below the
+4-GiB floor; its exact free-byte reading was not retained. Do not infer
+that value from the outer samples. Client exit 1 was waited for, outer
+125 retained, and the same original invocation subsequently reported
+failed terminal state with zero main/control PIDs and absent cgroup.
+No aggregate 249-parent current-path source or link qualification follows.
+The fresh graph and source raw receipts are preserved. Independently
+reconcile the actual six-command graph and partial source, then reuse
+only the current exact successful graph once sustained changed root
+capacity is established. The same unchanged valid alias method is
+available; no placement guard or resource threshold is relaxed.
+
+**Independent current graph and partial source readback.** The fresh
+reviewer independently re-admitted the current exact source and tool
+identities, retained source/configuration copies, all six actual graph
+rows through the actual `receive_graph` consumer and all 15 graph/partial
+namespace command records. The first eight source records and the actual
+three executed test rosters matched. The ninth failed resource custody
+and the actual cross-link prerequisite reader refused the incomplete
+source. The original failed unit and cgroup absence were independently
+confirmed. Conditional reuse of the exact six-command graph is accepted
+only with a new actual 12-command source receipt at the identical
+read-only alias, freshly re-admitted vendor/tool/source/configuration and
+sustainable changed host capacity. No additional graph command is due
+while those graph inputs remain current.
+
+### C233 Preserve the historical extracted WSL vendor for root-space recovery — 21 December 2026
+
+The actual C228 root floor refused despite the current source and narrow
+alias. The C229 safe scratch cleanup did not materially recover distro
+space. Inspect only the historical 3 December WSL qualification's
+`current-vendor` extracted product dependency tree and its existing
+acquisition/provenance/source records. It is distinct from the current
+actual vendor and the `ui-m0` configured dependency pointer. Retain the
+old lock/policy/source and original acquisition records. The current
+measured candidate is approximately 800.5 MB allocated, with 29,771
+regular files; exact original inventory, ownership, links and active
+consumer checks are still required. Use the WSL cleanup, evidence/worktree,
+resource and independent review contracts. The objective is at least
+500 MiB of measured distro recovery without compromising original raw
+qualification inputs.
+
+If its historic identity and no current consumers are established, create
+one durable compressed complete archive, with exact paths, file content,
+mode, owner, link and time metadata. Bound the archive output and enforce
+an actual retained distro floor during creation. Restore into a private
+owned temporary location and independently reconcile every member and the
+original byte inventory. Before retiring the extracted original require
+verified durable archive/copy, exact current identities, original source
+and acquisition custody, no current active references and exclusive
+compiler/service writer ownership. No user source, current vendor, active
+pointer, original metadata, old lock or raw acquisition records are in
+the deletion scope. Preserve any uncertain item, initial failure and
+restore procedure. Use one finite preparation/verification/retirement
+stage ending 10:57 UTC. No archive admission or actual recovery exists
+until observed. This capacity work grants no new product or dependency
+qualification, and a retry of the source checkpoint requires the actual
+measured changed headroom and exact current graph/alias re-entry.
+
+**C233 actual durable capacity recovery.** The first inventory incorrectly
+assumed the historical partial policy-source copy still contained its
+lockfile. Preserve that missing-file failure. The original acquisition
+receipt binds lock SHA `62f8c791…`; the exact same bytes are recoverable
+at retained Git revision `dc8eab7b…` and were durably reproduced. The
+independent reviewer also located all five historical acquisition-bound
+source files at their exact hashes in retained ancestors.
+
+The actual archive, member list and restore all passed. The original
+29,771 files and 6,019 directories (including all 595 historical registry
+checksum manifests and 702,545,866 file bytes) matched the restored
+content, modes, UID/GID, links and nanosecond modification times. The
+original inventory records the inode identities; access/change times
+are deliberately outside restoration. Durable compressed archive
+`33fddf77f0b6d01a52ef6fac698ef25279f8e540678e96294c402f735cd15321`
+contains all 35,790 members in 71,775,805 bytes. The full original
+inventory digest is
+`3259a14716b1da9c38fa4371f64a085a0606548febba65860ea97b8df672a032`.
+The independent reviewer verified every original, archived and restored
+member, the exact old acquisition/policy/provenance inputs, all package
+checksum bindings and absence of a readable current reference. It
+recorded 316 process observation failures, mainly restricted system and
+transient processes. Under the current two writer locks the coordinator
+rechecked exact original bytes, current sibling records/pointer, durable
+archive and references (48 current permission gaps, zero readable
+references), then retired only the verified extracted historical tree.
+All selected sibling metadata matched afterward. The verified temporary
+restore was retired after its post-removal exact readback. The current
+vendor dev65/ino13046 and all current source/index remained intact.
+
+Distro availability rose from the first archive guard's 4,589,920,256
+bytes to 5,327,716,352 (net 737,796,096 bytes). Direct extraction
+retirement recovered 800,419,840 measured bytes. The original 500-MiB
+recovery objective is met. The pre-preparation observation of
+4,666,310,656 bytes also yields 661,405,696 bytes net across the full
+stage. Exact historical pathname replay requires deliberate restoration
+from the durable archive. This supplies changed root capacity for the
+held alias source checkpoint. Its existing 4-GiB guard remains, with
+no qualification credit from archival or recovery alone.
+
+### C231 Current guarded UI and role-pair feasibility — 21 December 2026
+
+The independent current preparation rehashed the original C165 selected
+source rosters. The 882-input UI identity is
+`aa415c978812610594efcca52dccc43c4474ec3da40e11609a5ee401eb8f4496`,
+with current product `20457d28…` (864) and service `be53ab5d…` (1,015).
+Thirteen shared inputs changed since C165; its selected UI tool,
+metadata and verifier source inputs remain unchanged. The retained C112
+archive's actual default-profile reference receipt is `de7c6115…`.
+Its current difference is 24 UI inputs, including 23 shared paths.
+Restore the exact original pinned reference export from that archive
+at an independently bound private location before the later current
+pairing controls. Current LLVM-RC, SDK record, public tool and 51
+artwork direct pins match. The current full tool/vendor/SDK and UI
+producer admission remain due.
+
+The prerequisite is the actual alias source and guarded service role
+link that C228/C222 leave incomplete. The original C165 output/recovery
+entry reserve is strictly 6,308,233,216 available bytes and the
+available memory minimum exceeds 8,388,608 KiB. An observation during
+the present stage measured 5,650,706,432 scratch bytes; after C228
+retirement the recorded memory was 8,335,668 KiB. These observations
+remain below the selected UI entry. Recheck the actual next candidate
+and resources after completed source/link and exact derived recovery.
+Retain the C165 1,500-command-second envelope, original inner16-GiB work
+placement, fixed guarded role links, 40 actual commands, 235 exact
+controls, independent artifact and current/old pairing readback, nine
+fault refusals and 51 portable PRI inputs. Current native MakePRI,
+installed service/provisioning, complete MSIX, signing and release gates
+remain open. The independent feasibility pass ran no build or guest.
+
+### C234 Preserve retired partial service targets and reclaim scratch — 21 December 2026
+
+C213 and C228 have original failed terminal records and incomplete
+source receipts. Keep those, their source/configuration copies and
+the exact reusable C228 graph. The two retired partial Cargo targets
+occupy 776,691,712 and 774,561,792 measured scratch bytes. A subsequent
+complete source checkpoint needs fresh writable build space; the
+later guarded link and UI producer have distinct original reserves.
+
+Apply the scoped WSL recovery, environment, independent review and
+context-continuity routes. Preserve the complete two target trees,
+including actual executed images, compiler intermediates, hard-link
+relationships and all generated files, in durable compressed archives.
+Bound each compression and private restore, with a 4-GiB distro and
+4-GiB restoration floor. Verify every original and restored file,
+directory, mode, owner, modification time and hard-link relationship,
+with no external links or unexpected object types. An independent
+review checks both archives, original failed ownership and current
+reference scope. Recheck under exclusive current compiler and service
+writer locks before retiring only the exact two targets. Preserve the
+protected sibling receipts, source/configuration and all current
+candidate inputs. Record actual available-space deltas and exact
+restoration conditions. The finite stage ends at 11:12 UTC; uncertainty
+retains the affected target, with no consumer qualification from
+archival alone. The intended scratch recovery is at least 1 GiB.
+
+**C234 actual result (11:08 UTC).** The independent reviewer checked
+all 2,450 and 2,475 archive members and restored identities and both
+1,192-entry protected sibling inventories. Each target has three
+internal hard-link aliases and no external ones. Durable compressed
+C213 and C228 archives are respectively 117,102,212 bytes at
+`3941573683fb22d85581c4e1309c776c548c8b8f577513a7717eaab9f678f5a0`
+and 117,886,731 bytes at
+`18ebaed1e686455d150fce071a25f6b1cc52ab251540dcd85d011edf036553c5`.
+Their manifests are `876f9098…` and `f84045e2…`. The independently
+checked original terminal, receipts, separate source/configuration and
+current source/index identities match. No readable reference was
+found in the review's 99-PID scope; restricted and transient gaps
+are retained. Under both locks, the coordinator synchronized the
+archive, manifest and directory entries, verified full original
+bookends and found zero readable target or restore references (48
+permission gaps). It retired exactly 1,631 and 1,656 files plus
+819 directories each. The durable archives and protected source
+and receipt siblings matched after removal; the independently
+verified temporary restores were then removed.
+
+Scratch rose from 5,775,052,800 to 7,326,306,304 bytes
+(net 1,551,253,504). The distro consumes the archive storage, with
+5,088,067,584 bytes remaining at completion; the temporary restore
+filesystem returned to 7,565,914,112 bytes available. Current main
+HEAD, index and immediately preceding full diff remain unchanged.
+The intervening task-document edit was the authored C235 plan.
+The original two source checkpoints remain incomplete. This
+reversible recovery meets the 1-GiB scratch objective.
+
+### C235 Re-enter only the source checkpoint on the current alias — 21 December 2026
+
+C228 passed all six configured graph commands on the approved canonical
+vendor alias. Reuse that exact receipt (`2120627c…`) and its existing
+verification consumer instead of rerunning the graph. The proposed
+source-only continuation is contingent on independently reconciled
+C234 scratch recovery, sustainable observed host space and current
+product `20457d28…`/service `be53ab5d…` with unchanged tool, recipe,
+vendor and graph identities.
+
+Use the same C227/C228 readonly parent mounts, stable toolchain
+selection, actual cache writer, original vendor inode and permitted
+canonical alias. Select a fresh writable child of the proven parent
+and a fresh receipt and unit identity. Retain serial ownership,
+4-core/6-GiB/no-swap/256-task outer limit, per-command ceilings and
+4-GiB host/scratch/vendor runtime reserves. After the current entry
+review and positive resource check, allow one source-only execution
+of at most 300 seconds, with outer and independent result reconciliation
+ending by 11:23 UTC. The required exit is all twelve configured source
+commands, matching 107 platform and 249 fixture ordinary identities
+in both profiles, platform documentation roster, exact graph/source/
+tool and vendor bookends, final owned-group retirement and the actual
+cross-link prerequisite reader. Retain C213 and C228 guard failures.
+Any new refusal or exhaustion remains incomplete pending a justified
+changed prerequisite; no repeat of the current graph, compiler or
+source check to increase counts. Successful source evidence enables
+the separate guarded two-role link and artifact reader. It grants
+neither native Windows nor installed product authority.
+
+**C235 entry review.** The independent reviewer found an inherited
+shell compound-condition ambiguity for a missing approval. The
+owner split mandatory approval and prior/new receipt checks before
+dispatch and preserved the initial wrapper and pins. Corrected
+wrapper `9574092b…` and pinset `358f68e6…` passed readback.
+The reviewer directly matched the 1,015/864 source maps, current
+index, 29,772 vendor files, 3,975 compiler entries, exact original
+graph receipt plus negative/healthy prerequisite controls, twelve
+command selection, fresh unit and child path and existing limits.
+Completion of C234 and a current sustainable capacity check are
+the remaining entry conditions.
+
+**C235 actual result.** Six entry observations from 11:09:29 to
+11:09:53 UTC recorded minimum distro availability 5,088,026,624
+bytes, scratch 7,326,306,304 bytes and available memory 9,301,976 KiB.
+The original source-only invocation
+`3d2f6d12be19450aa6107276fc49dc11` ran 11:10:10–11:14:20 UTC.
+Its effective CPU 0–3, 400%, 6-GiB memory, zero swap, 256-task and
+core/file limits matched. All twelve configured source commands
+returned zero with no failure. The 252 outer resource observations
+recorded minimum host 5,057,675,264, scratch 6,489,018,368,
+vendor 7,565,914,112 bytes and 7,958,992 KiB available memory.
+The original unit and cgroup were confirmed retired. The sealed
+source checkpoint is
+`13c7ebab04e9ca3f46bc05b797431f1fb546e7a9bfd09529c03607e23a272a61`.
+It reused the exact C228 graph `2120627c…` without another graph
+execution. The coordinator ran the actual cross-link source
+prerequisite consumer and obtained acceptance of both exact records.
+
+The separate fresh independent result reviewer finished by
+11:17:03 UTC. It reconciled the current and sealed 1,015 source
+inputs and 864 shared product inputs, tool/vendor/config and index
+bookends, all six historical graph and twelve current source
+command wrappers and their exact output identities. The original
+incomplete C228 checkpoint still refuses. Both GNU profiles have
+107 platform and 249 fixture parent identities, including the two
+zero-test service binaries. The seven nested child launches per
+profile remain separately accounted for. All 39 platform doctests,
+zero fixture doctests and private fixture rustdoc passed. Exact
+current original retirement and sampled bounds match. This closes
+the source-only re-entry and its actual prerequisite; no new
+Windows-native, installed authority or phase acceptance follows.
+
+### C236 Re-enter the guarded two-role cross-link on the admitted alias — 21 December 2026
+
+C222's first actual cross-link refused the reserved vendor mount
+before any of its four configured commands. C227 and C228 establish
+the permitted readonly alias and distinct child placement. C235
+selects one complete source-only re-entry against the actual C228
+graph. The present preparation has no new actual role build.
+Dispatch remains dependent on successful current C235 source and
+its actual cross-link reader, original process retirement, exact
+current tools/SDK/vendor, the existing service writer, serial
+custody and fresh capacity observations.
+
+Reuse the C222 original guarded two-role command and expected
+four-command and artifact identities, with the causal alias and
+current source receipt changes. Use the same outer readonly scope
+as C235, a separate fresh link work child and 290-second native
+cross-link supervisor on CPU 0–3, 6-GiB memory, no swap and 96
+tasks; retain the existing individual command ceilings and output
+caps. The entry scratch floor exceeds 5,790,000,000 bytes; runtime
+scratch remains at least 5,520,000,000, host at least 4 GiB, vendor
+at least 4 GiB and original memory limits. C222 consumed its
+earlier preflight and before-command failure within the original
+720-command-second envelope. Complete one remaining actual link
+and its independent raw result/consumer checks within the remaining
+envelope and by 11:31 UTC. Current source/graph input admission,
+actual four commands and current original and independently bound
+relocated images/objects/maps/PDB/readback must pass. Keep the seven
+original C222 discriminating refusal cases (same-artifact healthy,
+altered/crossed maps, entry facts, mismatched shared source, restored
+control). Reuse exact current product map and original role/source
+bindings; no native execution, installation or release effect.
+
+**C236 independent entry.** The fresh reviewer found that the initial
+outer wrapper inherited a weaker serial-file and root-entry check.
+Restore the previous C222 regular/non-symlink, current uid:600
+serial-file admission and strict root entry above 4 GiB. Preserve
+the earlier private wrapper and its pins. Corrected wrapper
+`d3312689…` and preparation pinset `c126155a…` passed all twelve
+direct checksums. The independent reviewer compared the exact
+C222 selected link command, C235 readonly placement, current
+source/graph/vendor, the fresh private link child and seven-control
+artifact readback. The valid C235 actual result and retirement
+are now separately reconciled. Final entry includes the actual
+source and graph, original failed link, current guard, verifier
+script, independent result and current headroom. The sealed entry
+pinset digest is `9b0b0367…`.
+
+**C236 actual Linux build and consumer result before pause.** The
+guarded role link invocation `cddc3fd225144d6ca917312183b21efc`
+ran 11:19:25–11:20:32 UTC with the exact four-CPU/6-GiB/96-task
+outer limits and returned zero. All four configured commands
+passed and its original group was observed absent. There were
+68 outer resource observations. Minimum host, scratch and vendor
+availability were 5,071,429,632, 6,369,943,552 and 7,565,914,112
+bytes respectively; minimum available memory 8,680,476 KiB.
+The current static two-role link receipt is
+`5bacbe9e85a7b44963022af3beb11cf71d968b0ff47d7828bba5702662f4a921`.
+The complete ten-file receipt/artifact pinset `59eab918…` passed
+the existing original and relocated guarded service consumer.
+Both distinct role images and their original executable, PDB,
+map and object bytes matched all 864 current shared source pins.
+The coordinator executed all seven prior discrimination controls
+and healthy/restored neighbors. The readback `145b2d8d…` records
+the distinct sidecar, crossed-map, held-entry and shared-input
+refusals and final ten-file custody. The current result is Linux
+cross-compilation and static artifact verification.
+
+The resumed session at 16:56 UTC retains the main receipt,
+all nine artifact members, durable relocation and restored
+control copies, exact current source and index and original
+terminal records. Its former volatile WSL scratch and vendor
+filesystem are empty after interruption. The original before-pause
+readback remains a dated observation; independent post-resume
+review uses the durably retained evidence. Exact future replay
+of the vanished inputs and original build directory requires
+restoration or a newly admitted environment. No further compiler
+or native work was dispatched on this candidate.
+
+The fresh independent retained-evidence review completed at
+16:59:59 UTC. All 1,015 current service and 864 shared product
+hashes, the prior graph/source receipts, index and four actual
+commands agree. It directly exercised the current guarded role
+consumer on each of the three retained sets (main, relocation
+and restored controls), accepting the same two distinct images
+with all 30 pinned file hashes. It independently reconciled both
+PDB/map/entry and inspector outputs, 68 resource observations,
+the seven earlier recorded refusal outcomes and current absent
+original group. Twenty-three of 24 sealed prerequisite pins
+remain directly available; the volatile entry gate, vendor and
+original build work are unavailable after the WSL restart.
+The earlier direct original-path and negative-control executions
+retain their dated coordinator scope. The durable result review
+passes within that boundary and preserves native, installed
+and release gaps.
+
+### C237 Prepare matching UI and portable PRI work — 21 December 2026
+
+The independent preparation verified the existing C112 reference
+archive and exact 65 selected members (122,582,010 bytes, including
+63 UI export files plus baseline and expected definitions). It froze
+the current 1,033-file union, 24 historical UI/23 shared differences,
+235 required test identities and the adapted recipe under
+`9cd4d7ae…`. No actual extraction, UI build or native step ran.
+The already accepted C236 artifacts are retained. After publication,
+bind the actual current index epoch and source identities and
+restore the reviewed vendor/reference/tool placement before
+entry, preserving the original C165 work, time and capacity gates.
+The remaining current UI/Observe pairing, portable PRI, native
+MakePRI, complete MSIX, installed authority, signing trust and
+release obligations remain open.
+
+### C238 Authorized current development checkpoint publication — 21 December 2026
+
+David requested finalization, stage, commit and push, then resumed
+the interrupted closeout. Apply `qa-context-checkpoint`,
+`qa-pre-commit` with staged-candidate verification,
+`qa-static-checks`, `qa-regression-selection`,
+`qa-independent-review` and the scoped qualification/evidence-reuse
+procedure. The signed previous parent is `44512470…`.
+The current 38 intended tracked modifications include the accepted
+private-status development profile, metadata admission corrections,
+native peer/SCM source and controls, current policy input bindings
+and accompanying task records. There are no staged paths, unrelated
+untracked files or conflicts at entry. Preserve the separately
+recovered, unintegrated C220 peer patch and all original failed
+receipts. No independent package/native/release claim follows.
+
+After the current durable artifact review, stage exactly the
+authorized paths, freeze the complete index and materialize its
+bytes/modes against the same actual retained Git references.
+Use the current staged copy for workspace/format, affected Python
+qualification/regression, redacted secret scanning and documentation
+link checks. Reconcile exact admitted source maps against the
+previous compiler/behavior and artifact receipts; the physical
+index epoch changes upon publication. Verify the final staged
+candidate and independent review before signing, then compare the
+signed actual commit tree/parent and remote readback. Preserve all
+remaining qualification holds, including current native service
+authority, the first production Core sample and per-file metric
+requirements. This is a development-source publication, with its
+finite closeout through 17:12 UTC and no further source expansion.
+
+**C238 staged checks.** The complete initially staged tree contained
+2,747 indexed paths and 38 intended edits. Its two independently
+materialized copies matched all original blob identities, content
+and modes. Workspace policy and both workspace and standalone
+fixture formatting checks passed. The first documentation pass
+found zero invalid local links or requested ambiguous anchors.
+The pinned secret checker passed its controls, complete retained
+history and staged working-tree scans with redaction and no
+baseline.
+
+The selected staged Python methods completed after causal
+environment re-entry:
+
+| Scope | Distinct passed |
+| --- | ---: |
+| Phase/Step, conditioned fit/window, Roughtime analysis | 160 |
+| Engine and time-domain analysis, portable analysis | 473 |
+| Service/journal analysis, contracts and cross-link | 145 |
+| Metadata qualification controls | 10 |
+| **Total** | **788** |
+
+Preserve the first service-journal setup failures caused by the
+reserved /dev/shm fixture location, two subcase failures in the
+Engine's physical-path control, and portable analysis's
+output-admission refusals under /mnt. A fresh complete identical
+materialization at an allowed private path passed all 25 journal
+methods and the one affected Engine method. Ten portable methods
+passed in a permitted private Linux output directory; the 193
+other passing methods retain their original actual execution.
+No source, runner policy or acceptance criterion changed in these
+re-entries. The reported total counts unique selected methods,
+without repeating the original unsuccessful or successful work.
+
+Independent stage review verified the complete index and actual
+current role maps and found no material source/authority/criteria
+defect in the scoped changes. The product (864), UI (882),
+service (1,015) and frozen metadata ordinary (29) input maps match
+their prior exact checked identities. The C235/C236 source and
+artifact results retain the physical index epoch that existed
+during their actual execution. The earlier C219 external
+compiler and C205 metadata baseline remain attributable to their
+exact inputs. The final reconciliation is this documentation-only
+result update; recheck its full index materialization, changed
+document/link and secret scope before signature. This scoped
+publication leaves physical-index re-admission, native, package,
+remaining generated mutation, coverage and product release gates
+open at their existing owners.

@@ -4,7 +4,7 @@
 
 Earlier dated receipts retain their exact historical scope. This records design, not runtime/native qualification or a hold release.
 
-**Document:** NV-DEC-001, revision 1.45<br>
+**Document:** NV-DEC-001, revision 1.46<br>
 **Decision dates:** 29 October 2026; OD-07 added 30 October; OD-08 added 2 November; OD-05 delivery direction amended, OD-01 future replacement and OD-02 Roughtime/coordination directions added and bootstrap priority refined 3 November; OD-09 leap research/design integration added 4 November; OD-10 mandatory mathematical proofs, OD-11 SOCKS5 scope/deferral, OD-12 GeoIP experiment placement, OD-13 default Slint UI and OD-14 compact Windows platform scope added 5 November; OD-10 first-release deferral and proof-purpose/completion amendment, OD-13 complete GUI migration/licence clarification and OD-15 localization integration added 6 November 2026, Asia/Tbilisi<br>
 **Owner:** David Osipov  
 **Security clarification:** every JSON/CBOR input remains potentially malicious, including contributor/translator catalogs and packaged/generated/English data.
@@ -1316,6 +1316,56 @@ consumer integration and paired native qualification. These are implementation
 and qualification obligations under OPEN-8/R-05/CRYPTO-04; the Windows-native,
 chain-wide strict failure direction is settled. No runtime/native/ASVS pass,
 execution hold lift, new service or change to current Core/Engine ordering follows.
+
+### 6.10 Private Engine status authorization — 21 December 2026
+
+**Status: accepted for development and qualification of the first private
+Engine-to-Broker status operation.** David accepted the recommendation after
+the [C203 review](../tasks/windows11-integration.md#c203-first-protected-private-status-authorization-policy-intake--21-december-2026)
+and directed continuation. This resolves the scoped OPEN-4 lifetime and
+failure-policy choice under BND-3, THR-22 and CHECK-2/3/12/14/25/27.
+
+- Authenticate both endpoints. At the Broker, retain the original connected
+  process, fixed own-process SCM service record, primary token and original
+  query-only request token. Establish the effective service role and
+  protections, current component and approved installed release independently
+  of reported configuration. The Engine independently authenticates its Broker.
+- Obtain a fresh complete observation immediately before each protected reply
+  submission and again before its confirmation. Use the original checked
+  monotonic clock and power context. The final decision must occur before the
+  original request cutoff while the observation age is strictly less than
+  one second, measured from the start of acquisition. Equality expires.
+  The one-second value is an initial development and qualification bound.
+  Measure actual latency and resource behavior before freezing the shipping
+  profile. Reuse no authorization observation across effects or requests.
+- The serialized Broker owns the current product-grant revision and immediate
+  invalidation at the next protected decision. Withdraw on relevant
+  role, process, component, session, configuration or power changes. Unknown,
+  incomplete, expired or failed authority refuses the operation. Reconnection
+  requires fresh admission. No retry renews an original cutoff or work charge.
+- A refusal before native submission sends zero reply bytes. Later withdrawal
+  withholds confirmation and any second reply while retaining the native work
+  until actual retirement. Bytes already authorized at submission may arrive
+  after withdrawal. The private status operation permits only a correlated
+  read-only reply, including truthful unavailability.
+
+SCM status can lag, configured values can describe the next launch and
+issued tokens can retain earlier account/group information. The bound limits
+local observation age. External reporting and revocation latency require
+separate evidence. The broader OPEN-4 actor/directory policy, actual
+product-grant and installed-component issuers, native rights, mutual identity
+and retirement qualification remain open. Administrative delegation remains
+unavailable pending its own admission. Preserve the public redacted status
+and argument-free refresh rules, the local-RPC fallback criterion and all
+existing Windows execution and release holds.
+
+Chrony 4.9's
+[command dispatch](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/cmdmon.c#L1618-L1638)
+and [private helper](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/privops.c#L345-L407)
+support the separation of monitoring and finite privileged operations.
+Its private socket pair is established during helper creation. NevroTick
+requires continuous observation of independently activated Windows services.
+The Windows authority model and lifetime remain the accepted profile above.
 
 ## 7. OD-05 — signing and release ownership
 

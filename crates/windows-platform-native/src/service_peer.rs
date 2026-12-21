@@ -11,11 +11,14 @@ use crate::service_role_sid::TokenModifiedId;
 #[cfg(windows)]
 use crate::{
     PackageFullNameError, PeerPrimaryToken, PeerPrimaryTokenError, PeerProcess, PeerProcessError,
-    PipeServerPidError, ProcessImageNameError, ReportedPackageFullName, ReportedProcessImageName,
-    RunningServiceRefusal, ServiceQueryError, ServiceRoleSid, ServiceRoleSidObservation,
+    PipeClientPidError, PipeServerPidError, ProcessImageNameError, ReportedPackageFullName,
+    ReportedProcessImageName, ReportedServiceRecord, ServiceQueryError,
+    ServiceRecordObservationError, ServiceRecordQuery, ServiceRoleSid, ServiceRoleSidObservation,
     ServiceRoleSidObservationError, ServiceStatusQuery, TokenPrivilegeObservation,
-    TokenPrivilegeObservationError, read_connected_pipe_server_pid,
+    TokenPrivilegeObservationError, read_connected_pipe_client_pid, read_connected_pipe_server_pid,
 };
+#[cfg(any(windows, test))]
+use crate::{ReportedServiceStatus, RunningServiceRefusal};
 
 /// Refusal while binding or reobserving one reported service process.
 #[cfg(windows)]
@@ -59,7 +62,7 @@ impl std::error::Error for ServiceProcessObservationError {}
 #[cfg(windows)]
 #[must_use = "retain the original process and status query through dependent observations"]
 pub struct ObservedServiceProcess<'query> {
-    /// The original status-only query, kept open through every observation.
+    /// The original status query view, kept open through every observation.
     query: &'query ServiceStatusQuery,
     /// The exact process opened during acquisition.
     process: PeerProcess,
@@ -266,6 +269,8 @@ impl<'process> ObservedProcessPrimaryToken<'process> {
 pub enum ServicePeerObservationError {
     /// The connected pipe failed to report a candidate server PID.
     Pipe(PipeServerPidError),
+    /// The connected pipe failed to report a candidate client PID.
+    ClientPipe(PipeClientPidError),
     /// The SCM report or its retained service process could not be confirmed.
     Service(ServiceProcessObservationError),
     /// The pipe and the SCM process observation disagree.
@@ -304,6 +309,7 @@ impl core::fmt::Display for ServicePeerObservationError {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Pipe(cause) => write!(formatter, "observe connected pipe: {cause}"),
+            Self::ClientPipe(cause) => write!(formatter, "observe connected pipe: {cause}"),
             Self::Service(cause) => write!(formatter, "observe retained service: {cause}"),
             Self::PipeProcessMismatch => formatter.write_str("pipe and service process differ"),
             Self::Token(cause) => write!(formatter, "observe primary token: {cause}"),
@@ -342,6 +348,40 @@ impl core::fmt::Display for ServicePeerComponentObservationError {
 #[cfg(windows)]
 impl std::error::Error for ServicePeerComponentObservationError {}
 
+/// Refusal while reading the complete selected service record on a retained peer.
+#[cfg(windows)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ServicePeerRecordObservationError {
+    /// The combined query does not own the exact original status view.
+    ForeignQuery,
+    /// A peer continuity check refused around the report reads.
+    Peer(ServicePeerObservationError),
+    /// The combined service query did not return a consistent selected report.
+    Record(ServiceRecordObservationError),
+    /// The status enclosed within the report does not identify the original process.
+    RecordProcess(ServiceProcessObservationError),
+}
+
+#[cfg(windows)]
+impl core::fmt::Display for ServicePeerRecordObservationError {
+    /// Report the failure stage without disclosing a peer or service identifier.
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::ForeignQuery => {
+                formatter.write_str("service record query is not the retained query")
+            }
+            Self::Peer(cause) => write!(formatter, "check service peer continuity: {cause}"),
+            Self::Record(cause) => write!(formatter, "observe the service record: {cause}"),
+            Self::RecordProcess(cause) => {
+                write!(formatter, "check the reported service process: {cause}")
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+impl std::error::Error for ServicePeerRecordObservationError {}
+
 /// Raw image and package names sampled on one retained service process.
 ///
 /// These observations convey no installed component admission or effect
@@ -371,18 +411,46 @@ impl ServicePeerComponentObservation {
     }
 }
 
+/// The original connected endpoint and the peer direction to observe.
+///
+/// Each variant holds the borrowed handle on the opposite side of its peer.
+/// All subsequent reads use this handle and direction without reconnecting.
+#[cfg(windows)]
+enum ConnectedPipePeer<'pipe> {
+    /// Observe the pipe server through the original client handle.
+    Server(BorrowedHandle<'pipe>),
+    /// Observe the pipe client through the original server handle.
+    Client(BorrowedHandle<'pipe>),
+}
+
+#[cfg(windows)]
+impl ConnectedPipePeer<'_> {
+    /// Sample the original peer without opening a process or driving the pipe.
+    /// # Errors
+    /// Preserve the native failure or zero PID refusal for the selected direction.
+    fn read_pid(&self) -> Result<NonZeroU32, ServicePeerObservationError> {
+        match self {
+            Self::Server(client) => {
+                read_connected_pipe_server_pid(*client).map_err(ServicePeerObservationError::Pipe)
+            }
+            Self::Client(server) => read_connected_pipe_client_pid(*server)
+                .map_err(ServicePeerObservationError::ClientPipe),
+        }
+    }
+}
+
 /// An observation of matching pipe, SCM and retained process identifiers and token.
 ///
-/// The caller supplies the original connected client and fixed service query.
+/// The caller supplies the original connected endpoint and fixed service query.
 /// The sampled relation cannot exclude the pre-open PID race or establish
-/// installed component identity, token attributes, current pipe I/O or authority.
-/// Token continuity describes the observed samples only.
+/// installed component identity, request-token identity, token attributes, current
+/// pipe I/O or authority. Token continuity describes the observed samples only.
 /// The receiving owner enforces its absolute cutoff and effect guards separately.
 #[cfg(windows)]
 #[must_use = "retain the original pipe, service, process and token for reobservation"]
 pub struct ObservedServicePeer<'query, 'pipe> {
-    /// Exact client handle, kept borrowed without reconnecting or driving the pipe.
-    client: BorrowedHandle<'pipe>,
+    /// Original endpoint and peer direction, kept borrowed without driving the pipe.
+    pipe: ConnectedPipePeer<'pipe>,
     /// Original query and query-only process handle.
     service: ObservedServiceProcess<'query>,
     /// Original token and acquired generation, held for continuity and role observation.
@@ -399,12 +467,33 @@ impl<'query, 'pipe> ObservedServicePeer<'query, 'pipe> {
         query: &'query ServiceStatusQuery,
         client: BorrowedHandle<'pipe>,
     ) -> Result<Self, ServicePeerObservationError> {
+        Self::observe_pipe_peer(query, ConnectedPipePeer::Server(client))
+    }
+
+    /// Observe a matching client PID before opening the SCM process or its primary token.
+    ///
+    /// The caller supplies the fixed service query and original connected server,
+    /// and independently owns captured request-token checks and the current cutoff.
+    ///
+    /// # Errors
+    /// Preserve a client-pipe, service or token refusal, or reject inconsistent observations.
+    pub fn observe_client(
+        query: &'query ServiceStatusQuery,
+        server: BorrowedHandle<'pipe>,
+    ) -> Result<Self, ServicePeerObservationError> {
+        Self::observe_pipe_peer(query, ConnectedPipePeer::Client(server))
+    }
+
+    /// Observe the chosen peer direction using the common service and token sequence.
+    /// # Errors
+    /// Preserve the first observation refusal or reject a changed pipe or service.
+    fn observe_pipe_peer(
+        query: &'query ServiceStatusQuery,
+        pipe: ConnectedPipePeer<'pipe>,
+    ) -> Result<Self, ServicePeerObservationError> {
         let (service, primary): (ObservedServiceProcess<'query>, RetainedPrimaryToken) =
             observe_service_peer(
-                || {
-                    read_connected_pipe_server_pid(client)
-                        .map_err(ServicePeerObservationError::Pipe)
-                },
+                || pipe.read_pid(),
                 |pid: NonZeroU32| {
                     ObservedServiceProcess::observe_from_query(
                         query,
@@ -423,7 +512,7 @@ impl<'query, 'pipe> ObservedServicePeer<'query, 'pipe> {
                 ServicePeerObservationError::PipeProcessMismatch,
             )?;
         Ok(Self {
-            client,
+            pipe,
             service,
             primary,
         })
@@ -478,6 +567,59 @@ impl<'query, 'pipe> ObservedServicePeer<'query, 'pipe> {
         ))
     }
 
+    /// Obtain the selected SCM report from the same original service object.
+    ///
+    /// The combined query must have supplied the status view at acquisition.
+    /// A reopened query, even for the same service name, cannot substitute for
+    /// that view. The original peer is checked before and after the sampled
+    /// report, and its enclosed status must identify the same Running process.
+    /// The caller still checks its original cutoff, actual effective role,
+    /// approved installed component and current effect authority.
+    ///
+    /// # Errors
+    /// Refuse a foreign query, native failure, inconsistent report or changed
+    /// peer. A refusal consumes the peer and returns no report. The borrowed
+    /// service and pipe remain with their respective owners.
+    pub fn observe_service_record(
+        self,
+        query: &'query ServiceRecordQuery,
+    ) -> Result<(Self, ReportedServiceRecord), ServicePeerRecordObservationError> {
+        observe_record_between_peer_checks(
+            self,
+            query,
+            |peer: &Self, query: &ServiceRecordQuery| {
+                require_same_service_query(
+                    peer.service.query,
+                    query.status_query(),
+                    ServicePeerRecordObservationError::ForeignQuery,
+                )
+            },
+            |peer: Self| {
+                peer.reobserve()
+                    .map_err(ServicePeerRecordObservationError::Peer)
+            },
+            |query: &ServiceRecordQuery| {
+                query
+                    .query()
+                    .map_err(ServicePeerRecordObservationError::Record)
+            },
+            |peer: &Self, report: &ReportedServiceRecord| {
+                require_recorded_process(
+                    report.status(),
+                    peer.process().pid(),
+                    |cause: RunningServiceRefusal| {
+                        ServicePeerRecordObservationError::RecordProcess(
+                            ServiceProcessObservationError::IneligibleStatus(cause),
+                        )
+                    },
+                    ServicePeerRecordObservationError::RecordProcess(
+                        ServiceProcessObservationError::ChangedProcess,
+                    ),
+                )
+            },
+        )
+    }
+
     /// Read the expected role SID on the original primary token at its acquired generation.
     ///
     /// The receiving owner still reobserves the peer at its admission cutoffs
@@ -518,10 +660,7 @@ impl<'query, 'pipe> ObservedServicePeer<'query, 'pipe> {
     pub fn reobserve(self) -> Result<Self, ServicePeerObservationError> {
         observe_between_pipe_samples(
             self.process().pid(),
-            || {
-                read_connected_pipe_server_pid(self.client)
-                    .map_err(ServicePeerObservationError::Pipe)
-            },
+            || self.pipe.read_pid(),
             || {
                 self.primary
                     .check(self.process())
@@ -553,6 +692,55 @@ fn observe_component_between_peer_checks<P, I, N, E>(
     let package: Option<N> = read_package(&peer)?;
     let current: P = reobserve(peer)?;
     Ok((current, image, package))
+}
+
+/// Publish one complete report only across the original query and current peer.
+/// # Errors
+/// Preserve the first refusal and consume the peer and any completed report.
+#[cfg(any(windows, test))]
+fn observe_record_between_peer_checks<P, Q, R, E>(
+    peer: P,
+    query: &Q,
+    check_query: impl FnOnce(&P, &Q) -> Result<(), E>,
+    mut reobserve: impl FnMut(P) -> Result<P, E>,
+    read_record: impl FnOnce(&Q) -> Result<R, E>,
+    check_record: impl FnOnce(&P, &R) -> Result<(), E>,
+) -> Result<(P, R), E> {
+    check_query(&peer, query)?;
+    let peer: P = reobserve(peer)?;
+    let report: R = read_record(query)?;
+    check_record(&peer, &report)?;
+    let current: P = reobserve(peer)?;
+    Ok((current, report))
+}
+
+/// Compare the exact borrowed status owner, independent of any equal query data.
+/// # Errors
+/// Refuse any other query object, including a reopen of the same service key.
+#[cfg(any(windows, test))]
+fn require_same_service_query<Q, E>(original: &Q, requested: &Q, foreign: E) -> Result<(), E> {
+    if core::ptr::eq(original, requested) {
+        Ok(())
+    } else {
+        Err(foreign)
+    }
+}
+
+/// Check the reported Running PID enclosed by the new service record.
+/// # Errors
+/// Refuse an ineligible report or a PID different from the retained pipe peer.
+#[cfg(any(windows, test))]
+fn require_recorded_process<E>(
+    status: ReportedServiceStatus,
+    original: NonZeroU32,
+    ineligible: impl FnOnce(RunningServiceRefusal) -> E,
+    changed: E,
+) -> Result<(), E> {
+    require_same_pipe_process(
+        status.reported_running_process().map_err(ineligible)?,
+        original,
+        changed,
+    )
 }
 
 /// Require a fresh reference to the same object, then sample the original token's generation.
@@ -592,7 +780,7 @@ fn check_service_process_live(process: &PeerProcess) -> Result<(), ServiceProces
         .map_err(ServiceProcessObservationError::Process)
 }
 
-/// Require agreement with the originally observed server PID.
+/// Require agreement with the originally observed peer PID.
 /// # Errors
 /// Return the caller's typed mismatch when the identifiers differ.
 #[cfg(any(windows, test))]
@@ -656,7 +844,7 @@ fn observe_between_pipe_samples<T, E: Copy>(
 fn read_running_pid(
     query: &ServiceStatusQuery,
 ) -> Result<NonZeroU32, ServiceProcessObservationError> {
-    let status: crate::ReportedServiceStatus = query
+    let status: ReportedServiceStatus = query
         .query()
         .map_err(ServiceProcessObservationError::Status)?;
     status

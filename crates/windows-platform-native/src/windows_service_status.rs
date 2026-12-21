@@ -4,8 +4,12 @@
 use core::{ffi::c_void, mem::ManuallyDrop, ptr::NonNull};
 
 use crate::service_configuration::ConfigurationStringError;
-use crate::service_security::ServiceSecurityError;
-use crate::service_status::{ReportedServiceStatus, ServiceKey};
+use crate::service_security::{ReportedServiceSecurity, ServiceSecurityError};
+use crate::service_status::{ReportedServiceStatus, ServiceKey, report_between_status_samples};
+use crate::windows_service_configuration::{
+    ReportedServiceConfiguration, ServiceConfigurationQuery,
+};
+use crate::windows_service_security::ServiceSecurityQuery;
 
 /// Manager right required to open a service by key.
 const SC_MANAGER_CONNECT: u32 = 0x0001;
@@ -85,7 +89,7 @@ unsafe extern "system" {
 pub enum ServiceQueryError {
     /// Opening the local active database with connect access failed.
     OpenManager(u32),
-    /// Opening the named service with the observer's single query right failed.
+    /// Opening the named service with the observer's fixed query rights failed.
     OpenService(u32),
     /// The service refused the open, and the manager did not acknowledge closure.
     OpenServiceAndCloseManager {
@@ -203,7 +207,7 @@ impl OwnedScHandle {
     /// Preserve an open or manager close failure.
     #[expect(
         unsafe_code,
-        reason = "open local SCM objects with fixed separate query rights"
+        reason = "open local SCM objects using only fixed query rights"
     )]
     fn open_local(key: ServiceKey<'_>, access: u32) -> Result<Self, ServiceQueryError> {
         // SAFETY: Both null pointers select the local machine and active database.
@@ -349,13 +353,15 @@ pub(super) fn last_error() -> u32 {
     unsafe { GetLastError() }
 }
 
-/// Retain a status-only handle to one service in the local active database.
+/// Status query operations on one service object in the local active database.
 ///
 /// This synchronous adapter returns SCM reports. Process and token identity,
 /// connected endpoint ownership and current authority are separate checks.
+/// `open_local` requests status-only access. A view borrowed from a
+/// [`ServiceRecordQuery`] uses that owner's original read-only handle.
 #[must_use = "keep the query handle for follow-up observations and close it to verify release"]
 pub struct ServiceStatusQuery {
-    /// The retained service object opened with status-only access.
+    /// The retained service object, with at least status query access.
     service: OwnedScHandle,
 }
 
@@ -409,5 +415,151 @@ impl ServiceStatusQuery {
         self.service
             .close()
             .map_err(ServiceQueryError::CloseService)
+    }
+}
+
+/// A refusal while reading the selected records from one retained SCM object.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ServiceRecordObservationError {
+    /// The original native query or its returned data was refused.
+    Query(ServiceQueryError),
+    /// The selected status fields differ between the two status samples.
+    ChangedStatus,
+}
+
+impl From<ServiceQueryError> for ServiceRecordObservationError {
+    fn from(error: ServiceQueryError) -> Self {
+        Self::Query(error)
+    }
+}
+
+impl core::fmt::Display for ServiceRecordObservationError {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Query(error) => write!(formatter, "read retained service record: {error}"),
+            Self::ChangedStatus => formatter.write_str("retained service status changed"),
+        }
+    }
+}
+
+impl std::error::Error for ServiceRecordObservationError {}
+
+/// Selected reports obtained from the same retained service object.
+///
+/// The status projection describes the matching opening and closing samples.
+/// Configuration and descriptor reads are separate synchronous observations.
+/// Stored configuration can concern a later launch, and matching status
+/// samples cannot establish continuous or effective native protection.
+#[must_use = "check the actual service reports at the receiving boundary"]
+pub struct ReportedServiceRecord {
+    /// The matching reported service type, state and process ID.
+    status: ReportedServiceStatus,
+    /// Stored startup and identity fields from this service object.
+    configuration: ReportedServiceConfiguration,
+    /// The stored required-privilege multistring, including its absence.
+    required_privileges: Option<Box<[u16]>>,
+    /// The exact reported service-SID type DWORD.
+    service_sid_type: u32,
+    /// The observed owner/DACL envelope from the retained service object.
+    security: ReportedServiceSecurity,
+}
+
+impl ReportedServiceRecord {
+    /// Return the matched opening and closing status projection.
+    pub const fn status(&self) -> ReportedServiceStatus {
+        self.status
+    }
+
+    /// Borrow the stored startup and identity report.
+    #[must_use]
+    pub const fn configuration(&self) -> &ReportedServiceConfiguration {
+        &self.configuration
+    }
+
+    /// Borrow the literal stored required-privilege multistring, if present.
+    #[must_use]
+    pub fn required_privileges(&self) -> Option<&[u16]> {
+        self.required_privileges.as_deref()
+    }
+
+    /// Return the exact configured service-SID type.
+    #[must_use]
+    pub const fn service_sid_type(&self) -> u32 {
+        self.service_sid_type
+    }
+
+    /// Borrow the observed owner and discretionary ACL envelope.
+    #[must_use]
+    pub const fn security(&self) -> &ReportedServiceSecurity {
+        &self.security
+    }
+}
+
+/// Own one local SCM service object for status, configuration and owner/DACL reads.
+///
+/// The fixed access mask allows only these read operations. The status view
+/// and every record read borrow this original handle. The caller independently
+/// chooses the service and enforces current authorization and the operation budget.
+#[must_use = "retain the original service object and verify its explicit close"]
+pub struct ServiceRecordQuery {
+    /// Status view over the single handle bearing all required query rights.
+    status: ServiceStatusQuery,
+}
+
+impl ServiceRecordQuery {
+    /// Open the exact checked service key for the combined read-only observation.
+    /// # Errors
+    /// Preserve the original open or manager close failure without falling back
+    /// to a different service or narrower report.
+    pub fn open_local(key: ServiceKey<'_>) -> Result<Self, ServiceQueryError> {
+        let service: OwnedScHandle = OwnedScHandle::open_local(
+            key,
+            SERVICE_QUERY_STATUS | SERVICE_QUERY_CONFIG | READ_CONTROL,
+        )?;
+        Ok(Self {
+            status: ServiceStatusQuery { service },
+        })
+    }
+
+    /// Borrow the original status view to bind a connected peer to this object.
+    #[must_use]
+    pub const fn status_query(&self) -> &ServiceStatusQuery {
+        &self.status
+    }
+
+    /// Read the complete selected report between matching status projections.
+    /// # Errors
+    /// Preserve the first query failure or discard the report when its status
+    /// samples differ. No partial report is returned.
+    pub fn query(&self) -> Result<ReportedServiceRecord, ServiceRecordObservationError> {
+        let service: &OwnedScHandle = &self.status.service;
+        report_between_status_samples(
+            || {
+                self.status
+                    .query()
+                    .map_err(ServiceRecordObservationError::from)
+            },
+            |status: ReportedServiceStatus| {
+                Ok(ReportedServiceRecord {
+                    status,
+                    configuration: ServiceConfigurationQuery::query_on(service)?,
+                    required_privileges: ServiceConfigurationQuery::query_required_privileges_on(
+                        service,
+                    )?,
+                    service_sid_type: ServiceConfigurationQuery::query_service_sid_type_on(
+                        service,
+                    )?,
+                    security: ServiceSecurityQuery::query_on(service)?,
+                })
+            },
+            ServiceRecordObservationError::ChangedStatus,
+        )
+    }
+
+    /// Consume the original service handle and observe its retirement.
+    /// # Errors
+    /// Preserve the original `CloseServiceHandle` failure without retrying.
+    pub fn close(self) -> Result<(), ServiceQueryError> {
+        self.status.close()
     }
 }

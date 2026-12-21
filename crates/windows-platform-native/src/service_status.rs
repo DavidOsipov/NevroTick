@@ -113,11 +113,37 @@ pub enum RunningServiceRefusal {
     MissingProcessId,
 }
 
+/// Collect a report between matching samples of the selected SCM status fields.
+///
+/// The caller chooses the retained query and report reads. The two samples
+/// compare the reported service type, state and PID; configuration and other
+/// native state can change independently between the observations.
+/// # Errors
+/// Preserve the first query refusal, or discard the report on differing status.
+pub(super) fn report_between_status_samples<R, E>(
+    mut read_status: impl FnMut() -> Result<ReportedServiceStatus, E>,
+    read_report: impl FnOnce(ReportedServiceStatus) -> Result<R, E>,
+    changed: E,
+) -> Result<R, E> {
+    let initial: ReportedServiceStatus = read_status()?;
+    let report: R = read_report(initial)?;
+    if read_status()? != initial {
+        return Err(changed);
+    }
+    Ok(report)
+}
+
 #[cfg(test)]
 mod tests {
-    use std::num::NonZeroU32;
+    use std::{
+        cell::{Cell, RefCell},
+        num::NonZeroU32,
+    };
 
-    use super::{InvalidServiceKey, ReportedServiceStatus, RunningServiceRefusal, ServiceKey};
+    use super::{
+        InvalidServiceKey, ReportedServiceStatus, RunningServiceRefusal, ServiceKey,
+        report_between_status_samples,
+    };
 
     /// Check exact key boundaries and preserve a surrogate pair without normalization.
     /// # Panics
@@ -197,5 +223,118 @@ mod tests {
             ReportedServiceStatus::new(0x10, 4, 0).reported_running_process(),
             Err(RunningServiceRefusal::MissingProcessId)
         );
+    }
+
+    /// Distinct refusals from the independent status and report collaborators.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum ReportFault {
+        /// The opening sample was unavailable.
+        Initial,
+        /// An intervening report read failed.
+        Report,
+        /// The closing sample was unavailable.
+        Closing,
+        /// The selected opening and closing status fields differ.
+        Changed,
+    }
+
+    /// Observe each selected status field independently, preserving call order.
+    /// # Panics
+    /// Refuse each changed field even when the other fields match the original.
+    #[test]
+    fn record_requires_matching_selected_status_samples() {
+        let initial: ReportedServiceStatus = ReportedServiceStatus::new(0x10, 4, 42);
+        let cases: [(ReportedServiceStatus, Result<u8, ReportFault>); 4] = [
+            (initial, Ok(7)),
+            (
+                ReportedServiceStatus::new(0x20, 4, 42),
+                Err(ReportFault::Changed),
+            ),
+            (
+                ReportedServiceStatus::new(0x10, 1, 42),
+                Err(ReportFault::Changed),
+            ),
+            (
+                ReportedServiceStatus::new(0x10, 4, 43),
+                Err(ReportFault::Changed),
+            ),
+        ];
+        for (closing, expected) in cases {
+            let calls: RefCell<Vec<u8>> = RefCell::new(Vec::new());
+            let next: Cell<ReportedServiceStatus> = Cell::new(initial);
+            let result: Result<u8, ReportFault> = report_between_status_samples(
+                || {
+                    calls.borrow_mut().push(1);
+                    Ok(next.replace(closing))
+                },
+                |opening: ReportedServiceStatus| {
+                    calls.borrow_mut().push(2);
+                    assert_eq!(opening, initial);
+                    Ok(7)
+                },
+                ReportFault::Changed,
+            );
+            assert_eq!(result, expected);
+            assert_eq!(*calls.borrow(), [1, 2, 1]);
+        }
+    }
+
+    /// The report is retained only on success and dropped once on late refusal.
+    struct ReportDrop<'a>(
+        /// Independent count of actual report drops.
+        &'a Cell<u8>,
+    );
+
+    impl Drop for ReportDrop<'_> {
+        fn drop(&mut self) {
+            self.0.set(self.0.get() + 1);
+        }
+    }
+
+    /// Check opening, report and closing failures through the common collector.
+    /// # Panics
+    /// A failure must preserve its cause, suppress later reads and retire any report.
+    #[test]
+    fn record_preserves_first_failure_and_partial_report_custody() {
+        let initial: ReportedServiceStatus = ReportedServiceStatus::new(0x10, 4, 42);
+        for failure in [
+            ReportFault::Initial,
+            ReportFault::Report,
+            ReportFault::Closing,
+            ReportFault::Changed,
+        ] {
+            let calls: RefCell<Vec<u8>> = RefCell::new(Vec::new());
+            let dropped: Cell<u8> = Cell::new(0);
+            let status_count: Cell<u8> = Cell::new(0);
+            let result: Result<ReportDrop<'_>, ReportFault> = report_between_status_samples(
+                || {
+                    calls.borrow_mut().push(1);
+                    let count: u8 = status_count.replace(status_count.get() + 1);
+                    match (count, failure) {
+                        (0, ReportFault::Initial) => Err(ReportFault::Initial),
+                        (1, ReportFault::Closing) => Err(ReportFault::Closing),
+                        (1, ReportFault::Changed) => Ok(ReportedServiceStatus::new(0x10, 4, 43)),
+                        _ => Ok(initial),
+                    }
+                },
+                |opening: ReportedServiceStatus| {
+                    calls.borrow_mut().push(2);
+                    assert_eq!(opening, initial);
+                    if failure == ReportFault::Report {
+                        return Err(ReportFault::Report);
+                    }
+                    Ok(ReportDrop(&dropped))
+                },
+                ReportFault::Changed,
+            );
+            assert_eq!(result.err(), Some(failure));
+            let (expected_calls, expected_drops): (&[u8], u8) = match failure {
+                ReportFault::Initial => (&[1], 0),
+                ReportFault::Report => (&[1, 2], 0),
+                ReportFault::Closing | ReportFault::Changed => (&[1, 2, 1], 1),
+            };
+            assert_eq!(calls.borrow().as_slice(), expected_calls);
+            assert_eq!(dropped.get(), expected_drops);
+        }
     }
 }

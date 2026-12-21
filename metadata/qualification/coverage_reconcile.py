@@ -22,9 +22,10 @@ import subprocess
 import sys
 import time
 import zipfile
+from typing import TYPE_CHECKING
 
-import coverage
-from coverage import Coverage, CoverageData
+if TYPE_CHECKING:
+    from coverage import Coverage, CoverageData
 
 
 MAX_JSON_BYTES = 128 * 1024 * 1024
@@ -121,6 +122,8 @@ def module_rows(raw: dict, root: Path, manifest: dict, hashes: dict[str, str]) -
 
 def compact_report(measured: Coverage, data: CoverageData, root: Path, manifest: dict) -> dict:
     """Use documented APIs without format-3 per-function context duplication."""
+    import coverage
+
     files = {}
     for name in manifest["source_modules"]:
         filename, statements, excluded, missing, _formatted = measured.analysis2(str(root / name))
@@ -170,10 +173,18 @@ def main() -> int:
     manifest = read_json(root / "metadata/qualification/manifest.json")
     policy.admit_manifest(manifest)
     require(set(binding["source_hashes"]) == set(manifest["source_modules"]), "binding-source-inventory-mismatch")
-    require(set(manifest["input_files"]) <= set(binding["candidate_hashes"]), "binding-input-inventory-mismatch")
-    require({name for name in snapshot_files if name.startswith("metadata/tests/test_") and name.endswith(".py")}
-            <= set(binding["candidate_hashes"]), "binding-test-inventory-mismatch")
+    candidate_names = set(binding["candidate_hashes"])
+    require(set(manifest["source_modules"]) <= candidate_names, "binding-candidate-source-inventory-mismatch")
+    require(set(manifest["input_files"]) <= candidate_names, "binding-input-inventory-mismatch")
+    require(set(manifest["test_support_files"]) <= candidate_names, "binding-test-support-inventory-mismatch")
+    require({name for name in snapshot_files if Path(name).parent == Path("metadata/tests") and Path(name).suffix == ".py"}
+            <= candidate_names, "binding-test-inventory-mismatch")
+    require("docs/supporting-reviews/windows-service-metadata-catalogue.md" in candidate_names,
+            "binding-catalogue-inventory-mismatch")
     tool = read_json(measurement / "tool-identity.json")
+    import coverage
+    from coverage import Coverage, CoverageData
+
     require(tool["version"] == "7.17.2" and tool["python_implementation"] == "CPython"
             and tool["python_version"].startswith("3.12."), "selected-tool-runtime-mismatch")
     require(coverage.__version__ == tool["version"] and sys.version == tool["python_version"]

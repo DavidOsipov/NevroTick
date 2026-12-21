@@ -658,7 +658,56 @@ incorrect artifact-location premise leaves the full rehearsal incomplete.
 The raw results and derived-only retirement are recorded at the same
 owner. The [P3 dependency recheck](windows11-integration.md#c190-p3-current-secured-status-source-dependency-recheck--21-december-2026)
 retains the actual outstanding authority and installed-component owners.
-The journal campaign, native and production gates remain closed.
+[C203](windows11-integration.md#c203-first-protected-private-status-authorization-policy-intake--21-december-2026)
+prepared the concrete private fixed-role authorization-age choice.
+David accepted the [development policy](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026).
+[C206](windows11-integration.md#c206-private-status-observation-prerequisites--21-december-2026)
+routes its observation prerequisites through the existing adapter and
+fixture effect owner. Its final source checkpoint passed all 12 commands.
+[C208](windows11-integration.md#c208-current-candidate-and-cross-link-roster-re-admission--21-december-2026)
+reconciles the old/new 864-path maps and retains the incomplete preparation
+entry. [C209](windows11-integration.md#c209-keep-complete-scm-reports-on-the-original-service-object--21-december-2026)
+adds the combined read-only report owner and exact peer binding. Both GNU
+profiles passed 109 cases; its Windows Clippy refusal leaves the full
+source checkpoint incomplete. [C211](windows11-integration.md#c211-bind-the-changed-current-source-and-fixture-roster--21-december-2026)
+rebinds current analysis inputs and the historical actual 249-parent
+roster. [C212](windows11-integration.md#c212-correct-the-newly-observed-msvc-diagnostics--21-december-2026)
+addresses the new target diagnostics and successor bindings; focused
+MSVC checks passed. [C213](windows11-integration.md#c213-current-integrated-service-source-checkpoint--21-december-2026)
+passes the current GNU adapter checks and retains the aggregate service
+checkpoint's actual storage refusal. [C214](engine-transport-pilot.md#c214-current-external-compiler-contracts-and-nested-work-admission--21-december-2026)
+retains the current external source and its refused effective-unit
+preflight. [C215](windows11-integration.md#c215-recover-owned-historical-compiler-intermediate-space--21-december-2026)
+addresses the scoped owned derived storage prerequisites.
+[C216](windows11-integration.md#c216-re-enter-the-integrated-checkpoint-after-owned-space-recovery--21-december-2026)
+passed the current service source checkpoint and the actual cross-link
+prerequisite reader. [C217](engine-transport-pilot.md#c217-corrected-external-contract-environment-entry--21-december-2026)
+passed the corrected inert environment entry. [C219](engine-transport-pilot.md#c219-execute-the-previously-undispatched-current-external-compiler-contracts--21-december-2026)
+and [C223](engine-transport-pilot.md#c223-correct-the-independent-external-compiler-result-readback--21-december-2026)
+completed all 111 current host external compiler command observations.
+[C218](engine-transport-pilot.md#c218-recheck-the-standalone-peer-after-the-ordinary-dependency-cutoff--21-december-2026)
+and [C220/C225](engine-transport-pilot.md#c225-independent-review-of-the-isolated-c220-peer-source-correction--21-december-2026)
+record the ordinary peer age eligibility and verified isolated selector
+correction; actual acquisition and integrated admission remain due.
+[C230](engine-transport-pilot.md#c230-preserve-the-isolated-peer-correction-for-later-integration--21-december-2026)
+preserves the independently verified private source correction and
+retires its recoverable isolated worktree.
+[C221](windows11-integration.md#c221-scope-the-original-peers-effective-process-protection-query--21-december-2026)
+retains the current installed rights prerequisite. [C222](windows11-integration.md#c222-build-the-current-two-guarded-windows-service-roles--21-december-2026)
+refused the reserved vendor input placement. [C227](windows11-integration.md#c227-correct-only-the-writable-parent-placement--21-december-2026)
+passed the corrected inert alias and writable-child entry. [C229](windows11-integration.md#c229-retire-only-generated-c216-compiler-intermediates-before-alias-re-admission--21-december-2026)
+records partial safe scratch recovery. [C228](windows11-integration.md#c228-re-admit-the-current-service-graph-and-source-through-the-accepted-alias--21-december-2026)
+passed the actual graph at the allowed alias, with source interrupted
+on storage. [C233](windows11-integration.md#c233-preserve-the-historical-extracted-wsl-vendor-for-root-space-recovery--21-december-2026)
+and [C234](windows11-integration.md#c234-preserve-retired-partial-service-targets-and-reclaim-scratch--21-december-2026)
+record durable recovery and changed space. [C235](windows11-integration.md#c235-re-enter-only-the-source-checkpoint-on-the-current-alias--21-december-2026)
+passed the current source-only checkpoint and [C236](windows11-integration.md#c236-re-enter-the-guarded-two-role-cross-link-on-the-admitted-alias--21-december-2026)
+passed the dependent two-role link and consumer readback.
+[C237](windows11-integration.md#c237-prepare-matching-ui-and-portable-pri-work--21-december-2026)
+prepares the current pairing scope and entry conditions.
+[C238](windows11-integration.md#c238-authorized-current-development-checkpoint-publication--21-december-2026)
+owns the authorized publication closeout. The journal
+campaign, native and production gates remain open.
 [C191](time-assurance-integration.md#c191-current-twelve-owner-roughtime-evidence-admission--21-december-2026)
 records the actual current 765-descriptor Roughtime inventory and separate
 108-case GNU run with all twelve 90% per-file line gates passed. Full
@@ -690,6 +739,20 @@ generates 9,341 unfiltered descriptors. Actual ordinary discovery and
 execution stop on omitted signing-test support dependencies. Preserve
 the failed baseline and repair the frozen input and context binding
 before another ordinary run or any mutation variants.
+[C202](windows11-integration.md#c202-bind-signed-resource-test-inputs-in-the-frozen-metadata-qualification-tree--21-december-2026)
+repairs the test-support closure; the frozen signing tests pass and all
+296 intended names are discovered.
+[C204](windows11-integration.md#c204-restore-original-portable-metadata-evidence--21-december-2026)
+restores the exact original evidence after the recorded setup failures.
+[C205](windows11-integration.md#c205-re-admit-metadata-context-and-complete-the-ordinary-baseline--21-december-2026)
+re-admits historical context and completes the 296-case ordinary baseline
+and unchanged full inventory. [C207](windows11-integration.md#c207-complete-current-generated-field-register-cohort--21-december-2026)
+completes all 12 `fields.py` descriptors and passes that adjusted file
+threshold at 11/11. The remaining 9,329 variants across five critical
+files and the complete mutation gate remain due. [C210](windows11-integration.md#c210-complete-current-generated-cli-entrypoint-cohort--21-december-2026)
+preserves 80 completed CLI outcomes, four partial and 91 unstarted
+after the actual host-space guard stopped that selection. Re-enter on
+changed capacity with the original results and unfinished identities.
 [C193](time-assurance-integration.md#c193-current-roughtime-requirement-to-mutation-reconciliation--21-december-2026)
 adds the current twelve-owner generated/ungenerated requirement
 reconciliation and identifies two precise ready controlled follow-ups.

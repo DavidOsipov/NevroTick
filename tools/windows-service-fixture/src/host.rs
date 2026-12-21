@@ -260,6 +260,9 @@ const LAB_PENDING_MS: u32 = 10_000;
 const LAB_RUNNING: Duration = Duration::from_millis(60_000);
 /// One-shot laboratory connection establishment and exchange window.
 const LAB_CONNECTION: Duration = Duration::from_secs(5);
+/// Exclusive development limit for each private reply peer observation.
+#[cfg(test)]
+const REPLY_PEER_OBSERVATION_LIMIT: Duration = Duration::from_secs(1);
 /// Fixture-only maximum relative wait request for cleanup without a reliable wake.
 /// Early/spurious returns remain possible; this is no wake-rate guarantee.
 const CLEANUP_RECHECK_WAIT: Duration = Duration::from_millis(20);
@@ -302,12 +305,12 @@ pub(super) trait Clock {
     fn now(&mut self) -> Instant;
 }
 
-/// Current admission at an accept submission or observation edge.
-#[must_use = "recheck connection admission before deciding the accept result"]
+/// Current admission at a connection submission or observation edge.
+#[must_use = "respect the connection admission at the current decision"]
 pub(super) enum ConnectionEdge {
     /// The serialized owner still admits the original connection.
     Open(Instant),
-    /// The connection's cutoff elapsed while the service is still Running.
+    /// Connection or reply eligibility expired while the service is still Running.
     Expired,
     /// The service is fenced by Stop or its own clock or deadline.
     Closed,
@@ -410,7 +413,11 @@ impl<C: Clock> RunningConnection<'_, C> {
         }
     }
 
-    /// Check that the original reply is current on both sides of a peer observation.
+    /// Bound one fresh peer observation by its own age and the original reply cutoff.
+    ///
+    /// The original checked owner clock supplies both samples. Closing service
+    /// or connection refusal takes precedence, with no new deadline or approval.
+    /// Success describes the interval at the local decision.
     #[cfg(test)]
     pub(super) fn reply_edge_with_peer(
         &mut self,
@@ -421,9 +428,19 @@ impl<C: Clock> RunningConnection<'_, C> {
         if !matches!(edge, ConnectionEdge::Open(_)) {
             return edge;
         }
+        let observation_started: Instant = self.observed.last_trusted;
         let peer_current: bool = observe_peer();
         match self.reply_edge(cutoff) {
-            ConnectionEdge::Open(_) if !peer_current => ConnectionEdge::Expired,
+            ConnectionEdge::Open(_)
+                if !peer_current
+                    || self
+                        .observed
+                        .last_trusted
+                        .checked_duration_since(observation_started)
+                        .is_none_or(|age: Duration| age >= REPLY_PEER_OBSERVATION_LIMIT) =>
+            {
+                ConnectionEdge::Expired
+            }
             edge => edge,
         }
     }
