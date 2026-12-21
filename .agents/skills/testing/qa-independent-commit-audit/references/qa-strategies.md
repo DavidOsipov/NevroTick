@@ -1,24 +1,64 @@
-# Reconcile the full QA strategy surface
+# Repository skill alignment and QA
 
-Read the live [testing index](../../README.md) and enumerate current testing
-`SKILL.md` descriptions. The groups below route existing owners; they are not a
-closed inventory. Classify every current strategy/workflow for this audit, adding
-newly discovered owners. Read full instructions only for applicable leaves and
-triggered references. Audit completeness requires applicability accounting,
-not execution of every technique, framework or installed tool.
+Reviewer 3 owns this comparison. Use one table in the existing audit record.
+Reuse the source and evidence already collected. A second campaign or report
+is unnecessary.
 
-Use a compact table in the existing coordinator record:
+## Select the rules
 
-| Changed guarantee / consumer | Strategy and skill owner | Independent healthy/refused expectation | Source/test/raw evidence | Disposition and next action |
-| --- | --- | --- | --- | --- |
+For each commit and the combined head, compare the changed guarantees and
+actual callers with [AGENTS.md](../../../../../AGENTS.md), the
+[phase and stage map](../../../../../docs/plans/development-plan.md#5-required-skill-reading-and-use-by-phase)
+and the [live skill index](../../../README.md). Enumerate the actual
+`SKILL.md` descriptions across all groups, including new or unlisted skills.
+Account for every skill by trigger, grouping common exclusions with reasons.
+Read the full applicable instructions, shared contracts and triggered references.
+Distinguish requirements in force at the commit from later guidance and check
+authority for any changed rule. A recommendation alone cannot justify a violation.
 
-Use the existing disposition vocabulary: planned; executed with result; qualified
-evidence reused; blocked/incomplete; N/A with applicability evidence; deferred by
-cited accepted decision. Separately state whether a needed test exists and is
-adequate. Missing tools, uninspected artifacts or a held applicable run are not
-N/A. For source review, read the actual inputs, calls and assertions before
-crediting coverage; test names, counts and framework imports only locate evidence.
-Grouped owners may have different dispositions; preserve those differences.
+- **Code standards.** For Rust, apply the [implementation contract](../../../implementation/CONTRACT.md)
+  and [Rust standards](../../../implementation/implement-rust/SKILL.md).
+  Check source-visible types and permitted exceptions, units, ownership,
+  checked arithmetic, error handling, resource bounds and lint justifications.
+- **Contracts.** Trace changed functions, modules and helpers through their
+  consumers. Check input requirements, postconditions, failure, effects and
+  lifecycle against the enforcing type, construction, checked operation or
+  current guard. Pair each obligation with a detecting check. Apply
+  [Rust contracts](../../../implementation/implement-rust-contracts/SKILL.md),
+  [contract enforcement](../../../implementation/implement-rust-contracts/references/contract-enforcement.md)
+  and [contract QA](../../qa-contract-tests/SKILL.md). Verify release behavior,
+  use of checked results and preservation of prior state on refusal where required.
+  For compatibility changes, check [data evolution](../../../implementation/evolve-data-contracts/SKILL.md).
+- **Other skills.** Follow the actual trigger into planning, environment,
+  dependencies, platform, UI, compatibility, security and upstream guidance.
+  Check docs, tooling and workflow changes against their own obligations.
+- **QA groups.** Reconcile every group below with the [testing index](../../README.md)
+  and current testing skills. Include newly discovered owners. Inspect the
+  real cases, oracles, harnesses, runner selection, thresholds, exclusions and
+  evidence consumers. Check documentation and completion claims against results.
+  Count this audit once as a workflow. Never start a recursive audit.
+
+## Record alignment
+
+| SHA and consumer | Skill or group, rule location and trigger | Expected behavior and controls | Actual source, test or receipt | Alignment | Check status and next action |
+| --- | --- | --- | --- | --- | --- |
+
+Use **met** for demonstrated compliance, **deviation** for a concrete
+contradiction, and **unverified** for insufficient evidence. Mark a later
+stage **not due** with its trigger, **deferred** with the accepted decision
+or **N/A** with the reason. Group only identical dispositions and rationale.
+Keep deviations and unverified requirements visible together. Avoid averages
+that hide a missed mandatory rule. A standards deviation stands even when
+the program currently produces the right result.
+
+Separate rule alignment from check status. Retain planned, executed with
+result, qualified reuse, blocked/incomplete, justified N/A or accepted deferral.
+Inspect actual entry points, independent healthy and refusal cases, assertions
+and observed effects.
+A missing required test can violate a test obligation while the behavior
+remains unverified. A missing receipt alone proves neither a defect nor
+a pass. Distinguish attributed results from inspected artifacts and reruns.
+Classifying every group does not require running every technique.
 
 ## Strategy owners and questions
 

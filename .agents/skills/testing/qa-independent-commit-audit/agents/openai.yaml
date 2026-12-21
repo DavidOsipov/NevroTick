@@ -1,4 +1,4 @@
 interface:
   display_name: "Independent commit audit"
-  short_description: "Audit commits with four specialists and a fresh judge"
-  default_prompt: "Use $qa-independent-commit-audit to audit the requested commits with four distinct fresh reviewers. Assign one each to logic, security, QA and architecture. The architecture reviewer also assesses delivery. Use a separate fresh judge. Include overengineering, plan alignment, all applicable testing strategies and repository-skill compliance."
+  short_description: "Audit commits for skill alignment, contracts and QA"
+  default_prompt: "Use $qa-independent-commit-audit to audit the requested commits with four distinct fresh reviewers. Assign logic and security separately. Reviewer 3 reports alignment with code standards, contracts, other applicable skills and every QA group for each commit and the combined result. Reviewer 4 assesses overengineering and delivery alignment. Use a separate fresh judge."

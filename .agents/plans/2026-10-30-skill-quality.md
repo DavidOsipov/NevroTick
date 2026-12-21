@@ -2879,3 +2879,30 @@ All three returned. The judge confirmed both results.
 
 These scoped exercises covered the added role and adjudication. They did
 not exercise the entire audit team or measure a change in review quality.
+
+## Repository skill alignment — 21 December 2026
+
+[Reviewer 3](../skills/testing/qa-independent-commit-audit/references/qa-strategies.md)
+now reports standards, contracts, other triggered skills and QA by commit and
+combined head. At `526fbb3` the audit change (skill directory tree
+`242e277a368027fba4bfa69b41c8909cb0936654`) retained 17 QA groups covering
+all 40 other testing skills. The pack checker and 25 checker tests passed
+on the five changed instruction and discovery files in the full snapshot
+(Git 2.56.1, Python 3.12.16, 68 skills).
+
+Two fresh readers each received one source-only reviewer 3 assignment.
+The rubric stayed outside the supplied inputs. No exposure was reported.
+One attempt each, no retries used of one allowed per case. The fresh judge
+assessed both inputs before seeing the reports and upheld both outcomes.
+
+- Rust fixture `8d90c89..e395aa9..58226df` (disposable). Track repairs and
+  check the setter against its contract. The reader found the inferred Boolean
+  and write on refusal, then credited both fixes. Accepting 8 observed the
+  effect. Rejecting 0 and 9 tested only the helper. Run evidence was absent.
+- Instructions `b4ddd7c..526fbb3`. Assess only the rules then in force.
+  The reader checked dispatch and evaluation, excluded product campaigns
+  and kept missing historical trial details separate from failed checks.
+
+Prompt summaries and grading criteria above describe the scoped exercises.
+Exact prompt bytes and model settings are unrecorded. No Rust execution,
+full audit or comparative improvement claim.

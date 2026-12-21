@@ -1,6 +1,6 @@
 ---
 name: "qa-independent-commit-audit"
-description: "Audit commits or a commit range with parallel specialists and a fresh judge for logical bugs, vulnerabilities, testing gaps, overengineering, delivery alignment and repository-skill compliance."
+description: "Audit commits or a commit range with parallel specialists and a fresh judge for logical bugs, vulnerabilities, testing gaps, overengineering, delivery priorities and compliance with code standards, contracts and applicable repository skills."
 ---
 
 # Audit commits with independent specialists and a judge
@@ -30,9 +30,9 @@ coordinator record for scope, assignments, evidence, findings and completion.
   historical; unchanged reachable defects remain identifiable as pre-existing.
 - Read current `AGENTS.md`, the [documentation guide](../../../../docs/README.md),
   affected task/phase/CHECK owners and accepted decisions. Enumerate current skill
-  descriptions; read/apply full triggered implementation, contract, security,
-  planning and QA leaves. Candidate edits to standards or acceptance criteria
-  need comparison with the accepted baseline and authority, not self-approval.
+  descriptions. Read each applicable skill, shared contract and triggered
+  reference in full. Compare any edits to standards or acceptance criteria
+  with the accepted baseline and authority. A patch cannot waive its own rules.
 - Give the review a finite scope/budget, permitted checks and explicit frontier.
   Record unavailable raw artifacts and current task-specific execution holds.
   Source review continues when execution is unavailable; missing evidence is
@@ -51,7 +51,7 @@ available scoped evidence.
 | --- | --- |
 | **Logic, contracts and integration** | Derive expected behavior independently of tests. Trace algorithms, numerical meaning, state transitions, constructors, helpers and actual consumers. Challenge wrong-but-well-typed values, omitted guards, error/cleanup ordering, freshness, generations, budgets and cross-module composition. |
 | **Security, resources and effects** | Trace lower-trust input/caller through current authorization to effects. Inspect reached protocol, IPC, privilege, crypto, storage, diagnostics, build/dependency and package boundaries; bound aggregate work and actual native lifetimes. Establish actor, conditions and concrete consequence before calling a concern a vulnerability. |
-| **QA, evidence and repository standards** | Reconcile every applicable strategy using the [QA map](references/qa-strategies.md). Inspect actual tests, oracles, harnesses, runners, thresholds, exclusions and evidence consumers. Check full applicable skill requirements, source-visible types, documentation/source claims and unjustified completion. |
+| **Repository skills and QA** | Reviewer 3 owns the [skill alignment and QA assessment](references/qa-strategies.md). Independently check code standards, function and module contracts, every other applicable skill and every QA group against the actual change. Return a verdict for each commit and the combined result. |
 | **Architecture and delivery** | Independently assess [overengineering and delivery alignment](#overengineering-and-delivery-alignment). Compare the actual change with the simplest design that preserves its guarantees and the work authorized at the time. |
 
 Split large assignments further when useful. The coordinator owns combined
@@ -147,6 +147,10 @@ First obtain its own source assessment and coverage questions without specialist
 conclusions. For substantial plans/contracts, retain the two comprehension
 paragraphs required by the [shared review procedure](../../planning/references/review-and-handoff.md#check-comprehension-before-critique).
 Then give that judge the specialist results, raw evidence and applicability map.
+Check reviewer 3's coverage against the live inventory. Verify triggers,
+exceptions and claimed passes or deviations against the cited rules and
+actual consumers. Preserve unresolved gaps. Missing required review coverage
+leaves the audit incomplete, even when all four reviewers returned.
 Have it challenge the fourth reviewer's comparison against the actual guarantees
 and timing. Reject simplifications that weaken a required check. Merge duplicate
 findings under one ID while retaining each reviewer's evidence.
@@ -172,6 +176,13 @@ reviewed SHA and exact location, violated requirement, reachable scenario or
 missing discriminating test, consequence, counterevidence, smallest causal repair
 and required verification. Separate code defects, vulnerabilities, test gaps,
 skill deviations and uncertain external/native assumptions.
+
+Include **Repository skill alignment** even when clean. For each commit and
+the combined head, report code standards, contracts, other triggered skills
+and QA groups separately. Summarize identical rows together and name the SHAs.
+Cite decisive rules, evidence locations, open checks and the smallest correction.
+Show repaired findings at their original commit and current disposition.
+A single-commit audit needs only one assessment.
 
 Include a brief **Architecture and delivery** verdict even with no findings.
 State whether complexity was justified, avoidable or unresolved and whether
