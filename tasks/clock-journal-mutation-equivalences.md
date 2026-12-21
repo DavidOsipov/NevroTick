@@ -127,3 +127,54 @@ its mismatched-operation witness remains non-equivalent. The historical 1081:41
 rejection is not revoked. The exact source/descriptors/diffs were independently approved by
 `journal_known_persistence_plan_review`. No current campaign result, metric
 score or native qualification is claimed by this catalog review.
+
+
+## JOURNAL-E-SCHEMA-ONE-C168
+
+**Current source-only review — 21 December 2026, C174/C186.** The preceding
+8,019 bytes retain the exact historical review (`ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da`).
+Neither historical catalog entry applies to the current source. This section
+records independent reviewer `c186_catalog_plan`'s current, schema-only
+review and fixes the exact descriptor eligible for a future recorded miss.
+The active policy remains empty and the campaign has not been admitted.
+
+- Source: `crates/windows-platform/src/clock_journal.rs`, SHA-256
+  `4a0c8d75a81af774e62663b5bb2f91cbb741ec09071b6b4d27ae474c838ca773`.
+- Actual C168 enumeration: 127 unique descriptors, canonical descriptor-map
+  SHA-256 `7736ed7795bdec777322a067375e0019cfaaeace14cf2c2661cdc2eabe3d8a37`.
+- Exact mutation: `crates/windows-platform/src/clock_journal.rs:471:9: replace JournalHeader::schema_version -> u32 with 1`.
+- Descriptor SHA-256 `30849e6129040366af8efec3cdae301d25452378ae7f1688ccf911f8608868ab`;
+  rendered diff SHA-256 `67b943b08d051ffb1ab581eba6100bca806984cb851fd49fe8a4ec3ecdfc22a0`.
+- The existing journal metric policy binds the current workspace, target/feature,
+  dependency and tool configuration. The current reviewed lockfile SHA-256 is
+  `37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9`.
+  The code-owned catalogue pins the matching original semantic inputs.
+
+**Boundary, domain and argument.** The public checked header constructor does
+not accept a schema value. The `const fn schema_version(self) -> u32` consumes
+its value and returns the immutable `SCHEMA_VERSION: u32 = 1`; it reads no
+header property. Every admitted header, and every legitimate caller of the
+getter, obtains the same typed integer under the literal replacement. Both
+expressions are total and have no allocation, failure, state transition,
+external effect or authority change. Literal zero (the distinct generated
+neighbor) changes the result. No caller-domain restriction is needed for the
+literal-one argument. A different schema constant, getter, representation,
+reviewed semantic dependency or generated fault invalidates this admission.
+
+**Non-equivalent neighbors.** The old post-write settlement conjunction does
+not apply to the current `acknowledge_outcome` boundary. A matching operation
+with a resolved outcome and an unresolved different checked operation both
+must fail under the existing disjunction. The current conjunction changes
+that behavior. C178 exercised the actual private settlement control and C180
+observed its directed failure with the current acknowledgment substitution.
+The separate reservation-count replacement and literal-zero schema descriptor
+receive no equivalence admission. All required ordinary, uncovered-function,
+critical-file and native gates remain assigned to their original owners.
+
+The independent source review examined the current original method, constructor
+and uses, complete actual C168 descriptors, and their original/context diffs.
+This is a source-bound equivalence argument, with no generated mutant execution
+or score. Only a subsequent actual, exactly matched `MissedMutant` under the
+complete admitted campaign can receive the equivalent disposition. A caught,
+unviable, timed-out, missing or different result cannot receive it. The 95%
+per-file, zero-unresolved and independent ungenerated-behavior obligations remain.

@@ -2257,10 +2257,21 @@ same actual execution accepted by both fit and window readers. Original
 full tool, source, command and resource custody are reconciled. [C173](../../tasks/development-backlog.md#emergency-handling-follow-through--3-december-2026)
 retains the current workspace journal mutation gate: changed storage still
 does not establish its complete four-worker/export envelope, and current
-descriptor dispositions remain open. C174 has independently reviewed the
-current schema and the separate reservation/acknowledgment contracts. Its
-next focused private-boundary control and exact current catalog admission
-remain due under the same S3.3 record.
+descriptor dispositions remain open. C174 reviewed the current schema
+and separate reservation/acknowledgment contracts. C178/C180 exercised
+the current private settlement case and its directed local control.
+[C181–C184](../../tasks/development-backlog.md#emergency-handling-follow-through--3-december-2026)
+record the private successor's source binding, actual 26-command GNU
+compiler result and 503/510 journal executable-line coverage, exact
+output custody and scoped external-role controls. C186 at the same owner
+refreshes the current schema-only reviewed catalog and exercises the
+actual complete retained 127-descriptor inventory, including wrong
+rendered diffs and the three distinct non-equivalent neighbors. All
+166 selected current Python reader cases pass. The original product and
+UI fingerprints remain identical and the active mutation policy is closed.
+Actual generated mutation scoring remains due, subject to current resource
+and descriptor admission. The historical physical results keep their
+original role bindings.
 [C175](../../tasks/s1.2-regression-readiness.md#c175-remaining-historical-source-and-generated-output-custody-feasibility--21-december-2026)
 identifies a further conditionally reconstructible source subset and
 holds the generated outputs pending exact vendor and ownership evidence.
@@ -2274,10 +2285,95 @@ qualification retains the applicable role-specific admission gates.
 [C177](../../tasks/s1.2-regression-readiness.md#c177-remaining-index-exact-historical-source-recovery--21-december-2026)
 records the verified retirement of 5,972 index-exact source copies,
 complete dependency reconstruction and net recovered distro capacity.
-The current separate service and journal mutation resource requirements
-remain open. The C174 private contract control is the next focused
-journal source task, alongside the existing P2 and Windows prerequisite
-owners.
+C183 retired two exact newly owned producer copies with complete raw
+custody. At its observation both thresholds remained unmet. C185 at the
+same journal task retires only the verified duplicate source and excluded
+derived-cache children of four completed outputs, preserving their complete
+raw exports and original remaining results. Actual recovery leaves
+5,569,892,352 distro bytes available, above the direct 5-GiB floor and
+below the separate 6-GiB fixture floor. The full four-worker/export
+journal campaign envelope is still unestablished. C182's journal line
+scope passes on its recorded private source/role identity. C186's
+current reader and prospective equivalence catalog retain the closed
+live policy. C187 recovers a further 78,983,168 net distro bytes with
+exact historical C36 intermediate custody. C188 identifies a scheduling
+discrepancy at the journal mutation owner. C189 enforces zero additional
+jobserver tokens with four outer workers, re-admits the changed role
+sources, passes 106 focused source checks and obtains the actual current
+127-descriptor listing. The descriptor and rendered diff identities
+match C168. The campaign remains closed pending physical aggregate
+worker and retained log/export resource admission. C190's ordinary
+resource rehearsal observes four successful cold builds and seven
+uncapped simultaneous four-compiler samples. The original artifact-reader
+path premise refused the actual outputs before testing and warm builds;
+retain the incomplete attempt and exact readback. The complete resource
+envelope remains unestablished. The same journal owner records the
+prospective artifact-path reader repair and exact derived scratch
+retirement. Later actual entry needs materially changed capacity or
+method evidence. The [independent P3 recheck](../../tasks/windows11-integration.md#c190-p3-current-secured-status-source-dependency-recheck--21-december-2026)
+finds the existing approved-component and current actor/product-grant
+issuer dependencies still govern source admission. The P2/Windows
+authority and native holds remain. The C179 staged candidate awaits
+interactive signing.
+[C191](../../tasks/time-assurance-integration.md#c191-current-twelve-owner-roughtime-evidence-admission--21-december-2026)
+re-admits the current twelve Roughtime owners. The exact inventory lists
+765 descriptors in complete reservations of 376 and 389. The separate
+actual GNU 40-library/68-integration line run confirms 317 filtered library
+cases and passes all twelve 90% per-file line gates, including the changed
+TCP owner. Fresh independent reviews reconcile the original inputs, actual
+executions and retained results in their separate scopes. The 95% per-file
+generated mutation qualification and admission, native verifier, physical
+reference and production recovery remain open.
+[C192](../../tasks/windows11-integration.md#c192-current-metadata-coverage-tool-and-control-entry--21-december-2026)
+recovers and binds the exact previously absent portable metadata coverage
+wheel. Two independent setup entries held actual control dispatch on
+startup and original named-unit ownership. The latter remains open after
+the spent C192 bound. A changed ownership method and current source,
+resource and durable-output admission must precede the healthy and
+missing-subprocess controls. Current portable line and mutation, native
+and release results remain open.
+[C196](../../tasks/windows11-integration.md#c196-actual-portable-metadata-collector-controls--21-december-2026)
+resolves the C192 owner-entry hold with the observed original invocation
+and both independently reconciled real collector controls. Current full
+portable line and mutation roles require separate fresh entry and execution.
+[C197](../../tasks/windows11-integration.md#c197-current-portable-metadata-executable-line-qualification--21-december-2026)
+passes the actual current 296-case metadata line role, all five 90%
+file gates, raw identity and independent context reconciliation. The
+current source-bound context is available. Full generated mutation and
+its exact tool and resource admission remain separate and open.
+[C198](../../tasks/windows11-integration.md#c198-current-pinned-metadata-mutation-tool-artifact-acquisition--21-december-2026)
+acquires and reconciles all 30 exact pinned distribution archives.
+The separate offline tool/build and current mutation baseline,
+inventory and critical-file gates remain due.
+[C199](../../tasks/windows11-integration.md#c199-current-offline-metadata-mutation-tool-and-runner-controls--21-december-2026)
+passes the exact current offline tool graph, source-built wheel
+and independent runner controls. The current full generated
+inventory and ordinary baseline precede mutation campaigns.
+[C200](../../tasks/windows11-integration.md#c200-current-full-metadata-mutation-inventory-and-incomplete-baseline--21-december-2026)
+generates 9,341 unfiltered descriptors. Actual ordinary discovery and
+execution stop on omitted signing-test support dependencies. Preserve
+the failed baseline and repair the frozen input and context binding
+before another ordinary run or any mutation variants.
+[C193](../../tasks/time-assurance-integration.md#c193-current-roughtime-requirement-to-mutation-reconciliation--21-december-2026)
+reconciles the twelve current Roughtime requirement-bearing owners and
+actual current test rosters against the generated inventory. The earlier
+silent UDP-only peer gap is covered. The next separate controlled cases
+are the final accepted-receipt closing cutoff and fixed fallback-plan
+public admission, including invalid waits and no advertised route.
+The current 95% generated mutation and native/authority gates stay open.
+[C194](../../tasks/time-assurance-integration.md#c194-final-verified-receipt-cutoff-and-fixed-fallback-admission--21-december-2026)
+adds the final late verified-receipt and fixed fallback public admission
+controls and completes the current 766-descriptor inventory.
+The new actual line role reports all 110 selected GNU cases and twelve 90% per-file gates passed. Current generated mutation, applicable compiler/lint,
+production authority and native/package gates remain open.
+[C195](../../tasks/time-assurance-integration.md#c195-current-roughtime-static-check-entry--21-december-2026)
+retains the reviewed direct GNU/MSVC static-entry method and the spent
+preparation/entry bound. That entry launched no Clippy command.
+[C201](../../tasks/time-assurance-integration.md#c201-current-roughtime-and-windows-platform-static-checks--21-december-2026)
+completes all four current controlled Roughtime and Windows Platform
+GNU/MSVC-target Clippy rows with original retirement and matching
+source/tool/vendor bookends. Production/native and mutation gates
+retain their existing owners.
 Other current critical-file mutation, service, production and native
 requirements retain their existing owners.
 [C80](../../tasks/windows11-integration.md#c80-signed-source-readback-for-the-windows-handoff--15-december-2026)

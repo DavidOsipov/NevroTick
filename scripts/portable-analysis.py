@@ -97,7 +97,7 @@ ENGINE_CONTRACT_SUBJECTS = (("library", "crates/nevrotick-engine/src/lib.rs"),)
 # Historical coverage/mutation/fuzz candidates and their closed gates stay fixed.
 CONTRACT_PRODUCT_BINDING = {
     "source_file_count": 864,
-    "candidate_sha256": "02427f1ae6b559e09a41e37edc2ef1d12746de4490892f70a9f16538a89363af",
+    "candidate_sha256": "e01e1c79dbfe64ebd5b39fcf5f6d1736c3651e9b2b65518740cb24bd6993c051",
 }
 SERVICE_LIFECYCLE_SUBJECTS = (("lifecycle", "crates/windows-platform/src/service.rs"),)
 SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-platform/src/scm.rs"))
@@ -109,25 +109,28 @@ SERVICE_JOURNAL_SUBJECTS: tuple[tuple[str, str], ...] = (
     ("journal", "crates/windows-platform/src/clock_journal.rs"),
 )
 JOURNAL_EQUIVALENCE_SOURCE: str = "crates/windows-platform/src/clock_journal.rs"
-JOURNAL_EQUIVALENCE_SOURCE_SHA256: str = "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94"
+JOURNAL_EQUIVALENCE_SOURCE_SHA256: str = "4a0c8d75a81af774e62663b5bb2f91cbb741ec09071b6b4d27ae474c838ca773"
 JOURNAL_EQUIVALENCE_PROOF: str = "tasks/clock-journal-mutation-equivalences.md"
-JOURNAL_EQUIVALENCE_PROOF_SHA256: str = "ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da"
+JOURNAL_EQUIVALENCE_PROOF_SHA256: str = "13693e6d3dc36d6d48c3f3b3593f6c6e98ea2f2321850c77098dc98093041157"
 JOURNAL_EQUIVALENCE_REQUIREMENT: str = "S3.3 / CHECK-25"
-JOURNAL_EQUIVALENCE_REVIEWER: str = "journal_known_persistence_plan_review"
+JOURNAL_EQUIVALENCE_REVIEWER: str = "c186_catalog_plan"
 JOURNAL_EQUIVALENCE_INVENTORY: dict[str, object] = {
-    "count": 114,
-    "sha256": "51300a007c8b3f5b13c8dd099391d11bc0320faf8af2dbd59fd8bdee71583ac3"
+    "count": 127,
+    "sha256": "7736ed7795bdec777322a067375e0019cfaaeace14cf2c2661cdc2eabe3d8a37",
 }
 JOURNAL_EQUIVALENCE_DEPENDENCIES: dict[str, str] = {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-    "Cargo.lock": "62f8c79167c0902fc00962be9e7de097f8b9d8296723cd85078e958fd50be085",
+    "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
     "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
     ".cargo/config.toml": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
     ".cargo/mutants.toml": "af0e3b1d7774464fb6d3b8566b61472a853ce2e6b0ba26a1c4fbe82f676b5f5b",
     "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
     "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
+    "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
+    "policy/tool-manifest.json": "ea2e0c8661c988481270f0fcd04b5e618b5630f340b2346ba3c15c24a1544d6f",
+    "policy/verification-manifest.toml": "37bdfe958c666ccffe908bbd094b37058e4b2ca628fbb0585603019a0679f369",
+    "policy/rust-workspace.toml": "c24281adc9de8b53b9b0d88e0942a53a029375e2d8a422ddb48f7734d095f8df",
 }
-
 
 class JournalEquivalenceReview(TypedDict):
     """Code-owned identities and argument for one actual reviewed journal fault."""
@@ -139,20 +142,25 @@ class JournalEquivalenceReview(TypedDict):
 
 
 JOURNAL_EQUIVALENCE_REVIEWS: dict[str, JournalEquivalenceReview] = {
-    "JOURNAL-E-SCHEMA-ONE": {
-        "source_sha256": "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
-        "descriptor_sha256": "1d9f897da806956f0a73772fb6394b696a89e3b7786d6ba7ddf0e49318e216ec",
-        "diff_sha256": "cb3c041be8d3217ec38d4a93dde35e7528b2f97622a0bc9a16f508f7ce775389",
-        "rationale": "The getter directly returns the immutable u32 constant SCHEMA_VERSION, currently 1, and reads no header field. Literal 1 returns the same value for every admitted call without allocation, failure, state or external effect. This exact-source review approves no other schema or replacement and gives zero additional kills."
+    "JOURNAL-E-SCHEMA-ONE-C168": {
+        "source_sha256": JOURNAL_EQUIVALENCE_SOURCE_SHA256,
+        "descriptor_sha256": "30849e6129040366af8efec3cdae301d25452378ae7f1688ccf911f8608868ab",
+        "diff_sha256": "67b943b08d051ffb1ab581eba6100bca806984cb851fd49fe8a4ec3ecdfc22a0",
+        "rationale": "The getter directly returns the immutable u32 constant SCHEMA_VERSION, currently 1, and reads no header field. Literal 1 returns the same value for every admitted call without allocation, failure, state or external effect. This exact-source review approves no other schema or replacement and gives zero additional kills.",
     },
-    "JOURNAL-E-POSTWRITE-SETTLE": {
-        "source_sha256": "20541e49e53d636c37afb7f75601882b24fbf72b5fc9fe533541a9008e834a94",
-        "descriptor_sha256": "a115ada0eb55fc276b9444027013ec75b8db00ceac04f9900d43579ec5c5bc3f",
-        "diff_sha256": "6df7cfcad73f321398925d8fce8bcd4ee80cd40ef11df0d27cd06099a3628942",
-        "rationale": "The exact post-write predicate is reached only after settlement_record_count enforced the matching unresolved trailing operation and one reserved slot, and append_and_sync returned Ok. Exclusive owner borrowing and the private entries representation prevent admitted storage callbacks from changing that entry. Both pure operands are false, so OR and AND return the same result with identical state, errors and effects. Failed admission, NoWrite, uncertainty and unwind do not reach this predicate. This covers no pre-write guard, historical settle predicate or other replacement and gives zero additional kills."
-    }
 }
 JOURNAL_EQUIVALENCE_IDS: frozenset[str] = frozenset(JOURNAL_EQUIVALENCE_REVIEWS)
+# Both generations identify the journal owner. Historical identifiers can only
+# trigger current role admission, where their stale catalogue is refused.
+JOURNAL_EQUIVALENCE_REFERENCE_IDS: frozenset[str] = JOURNAL_EQUIVALENCE_IDS | {
+    "JOURNAL-E-SCHEMA-ONE", "JOURNAL-E-POSTWRITE-SETTLE",
+}
+JOURNAL_EQUIVALENCE_REFERENCE_REVIEWERS: frozenset[str] = frozenset({
+    JOURNAL_EQUIVALENCE_REVIEWER, "journal_known_persistence_plan_review",
+})
+JOURNAL_EQUIVALENCE_REFERENCE_PROOF_DIGESTS: frozenset[str] = frozenset({
+    JOURNAL_EQUIVALENCE_PROOF_SHA256, "ac5b9fdd070d76cfd0911375534388d7f32736f719c39f7742958f93401384da",
+})
 JOURNAL_METRIC_POLICY_FACTS: dict[str, object] = {
     "schema_version": 8, "package": "windows-platform", "subjects": dict(SERVICE_JOURNAL_SUBJECTS),
     "critical_files": [JOURNAL_EQUIVALENCE_SOURCE], "tool_admission_profile": "stable-core",
@@ -160,6 +168,7 @@ JOURNAL_METRIC_POLICY_FACTS: dict[str, object] = {
     "coverage_wall_seconds": 300, "enumeration_wall_seconds": 120,
     "mutation_wall_seconds": 1200, "mutation_build_seconds": 90, "mutation_test_seconds": 60,
     "jobs": 6, "test_threads": 1, "coverage_test_threads": 1, "mutation_jobs": 4,
+    "mutation_jobserver_tasks": 0,
     "mutation_process_limit": 512, "mutation_message_format": "json", "maximum_mutants": 512,
 }
 
@@ -456,6 +465,27 @@ def journal_metric_equivalences_valid(policy: dict) -> bool:
     return seen == JOURNAL_EQUIVALENCE_IDS
 
 
+def _references_journal_equivalence(entry: object) -> bool:
+    """Reserve exact journal review markers even in a relabeled record."""
+    if type(entry) is not dict:
+        return False
+    identifier: object = entry.get("id")
+    mutant: object = entry.get("mutant")
+    proof: object = entry.get("proof")
+    if ((type(identifier) is str and identifier in JOURNAL_EQUIVALENCE_REFERENCE_IDS)
+            or (type(mutant) is dict and mutant.get("file") == JOURNAL_EQUIVALENCE_SOURCE)):
+        return True
+    if type(proof) is not dict:
+        return False
+    section: object = proof.get("section")
+    reviewer: object = proof.get("reviewer")
+    digest: object = proof.get("sha256")
+    return (proof.get("path") == JOURNAL_EQUIVALENCE_PROOF
+            or (type(section) is str and section in JOURNAL_EQUIVALENCE_REFERENCE_IDS)
+            or (type(reviewer) is str and reviewer in JOURNAL_EQUIVALENCE_REFERENCE_REVIEWERS)
+            or (type(digest) is str and digest in JOURNAL_EQUIVALENCE_REFERENCE_PROOF_DIGESTS))
+
+
 def _journal_metric_equivalence_role(scope: Scope, policy: dict) -> bool:
     """Recognize journal references before aliases can evade their receiver."""
     scope_policy: object = getattr(scope, "policy", None)
@@ -468,11 +498,7 @@ def _journal_metric_equivalence_role(scope: Scope, policy: dict) -> bool:
     policy_owner: bool = (type(policy_subjects) is dict
                           and JOURNAL_EQUIVALENCE_SOURCE in policy_subjects.values())
     referenced_review: bool = (type(entries) is list and any(
-        type(entry) is dict and (
-            (type(entry.get("id")) is str and entry["id"] in JOURNAL_EQUIVALENCE_IDS)
-            or (type(entry.get("mutant")) is dict
-                and entry["mutant"].get("file") == JOURNAL_EQUIVALENCE_SOURCE))
-        for entry in entries))
+        _references_journal_equivalence(entry) for entry in entries))
     if (scope_policy not in (SERVICE_JOURNAL_POLICY, "policy/service-journal-contracts.json")
             and not selected_owner and not policy_owner and not referenced_review):
         return False
@@ -1692,6 +1718,11 @@ def mutation_jobserver_tasks(scope: Scope, policy: dict, *, workers: int) -> int
     This is not a Windows jobserver profile or an observed concurrency result.
     """
     mutation_jobs({"mutation_jobs": workers})
+    if _journal_metric_equivalence_role(scope, policy):
+        require_journal_metric_role(scope, policy)
+        if workers != mutation_jobs(policy):
+            raise Incomplete("Journal mutation workers differ from the exact admitted role.")
+        return policy["mutation_jobserver_tasks"]
     if _conditioned_group(scope, policy):
         require_conditioned_schedule(scope, policy)
         if workers != mutation_jobs(policy):
@@ -1990,6 +2021,13 @@ def mutation_campaign_command(scope: Scope, tools: Path, subject: str, command: 
         if not callable(_CORE_H02_CAMPAIGN_ADMISSION):
             raise Incomplete("H02 requires its code-owned current evidence reader at the campaign effect.")
         _CORE_H02_CAMPAIGN_ADMISSION(ROOT, policy)
+    if _journal_metric_equivalence_role(scope, {} if policy is None else policy):
+        if policy is None:
+            raise Incomplete("Journal mutation requires its exact current role policy.")
+        require_journal_metric_role(scope, policy)
+        if jobs != mutation_jobs(policy) or message_format != mutation_message_format(policy):
+            raise Incomplete("Journal campaign parameters differ from its exact admitted role.")
+        conditioned_inventory_bindings(scope, policy, label="Journal metrics", required=True)
     filename = scope.select(subject)[subject]
     if scope.policy == "policy/phase-step-analysis.json" or scope.subjects == PHASE_STEP_SUBJECTS:
         if policy is None:
@@ -2546,6 +2584,8 @@ def mutation_listing_prefix(scope: Scope, filename: str, policy: dict, tools: Pa
     tokens: int = mutation_jobserver_tasks(scope, policy, workers=workers)
     if _conditioned_group(scope, policy) and filename not in scope.select("all").values():
         raise Incomplete("Grouped Core listing needs an exact selected owner.")
+    if _journal_metric_equivalence_role(scope, policy) and filename not in scope.select("all").values():
+        raise Incomplete("Mutation listing needs the exact selected journal owner.")
     prefix: list[str] = [str(tools / "cargo-mutants"), "mutants", "--package", scope.package,
                          "--file", filename, "--test-workspace", "false", "--cap-lints", "false",
                          "--jobs", str(workers), "--jobserver", "true", "--jobserver-tasks", str(tokens)]

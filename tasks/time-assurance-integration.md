@@ -6423,3 +6423,625 @@ The test clock lives in the fixture. Production samples both instants
 at their respective owners. Keep the historical line and descriptor
 results with their original sources. Fresh coverage and mutation
 admission, installed behavior and the recovery authority remain open.
+
+### C191 Current twelve-owner Roughtime evidence admission — 21 December 2026
+
+TA-W03/04/06 and CHECK-9/24/25/27. The fresh independent readiness
+review reconciles the current twelve critical/security owners and the
+40 unit/68 integration identities with their actual Roughtime line and
+inventory consumers. Current product 864 `033424c0…` retains C189 and
+the C190 document-only successor. The older configured cover and listing
+policies still bind `4f67e398…`. Re-admit the exact current policy pair;
+retain their twelve-owner scope, 90%/95% thresholds, 240-second coverage
+limit, one shared 120-second inventory deadline, 512 descriptors per
+file and 2,048 in total with 512 per reserved whole-file campaign. The
+campaign remains closed. The actual scheduled TCP dispatch controls with
+the two original Stop scenarios remain priority coverage within the
+complete 108 selected cases. No changed product or protocol behavior is
+introduced here.
+
+C53 records 356 Roughtime library cases and 68 integration cases. The
+first source prediction of 316 filtered library cases missed the ordinary
+library test added by `179a5dd4`,
+`managed_serial_retry_transfers_latest_control_across_two_releases`.
+The fresh independent entry reviewer identified its actual test-module
+enrollment and C54's increment of the executed ordinary suite. The
+current selected Roughtime declarations remain unchanged. The new
+source-supported expectation is 357 total and 317 filtered library
+cases. Actual coverage must confirm it. The first focused run observed
+the old reader rejecting 316 and accepting 311, and all 19 methods
+passed with the provisional correction. The independent discrepancy
+held listing dispatch before any actual role execution. The follow-up
+healthy 317 transcript refused under the provisional reader and the
+preliminary 316 record was incorrectly accepted. Correcting the actual
+consumer to 317 and retaining both obsolete counts and the adjacent
+318 fault restores the same complete 19-method selection. Both
+rejected source candidates and their original observations are retained;
+no expensive attempt was repeated.
+
+Current line policy SHA-256 is
+`c7899f937fb4602bff48c6a35f3f38596c8a45e4cc9010756eb37d865e075180`;
+inventory policy is
+`47dcacd5d299f7037ad1e127d080a80979b7f46bfd873c545e94f74b05424585`.
+The unchanged reviewed roster is
+`ccd02fa2353502082879afeb1653110233c6909ba7cb07b98fea0551ccc95fee`.
+The actual current product/role admission and source-map readback retains
+all five C189 product/UI/service/journal maps. The 873 inventory inputs
+`2c1bcb2be6c55ac7e994eeafe787344ca9117b7aa5114df4600d17243f9061f8` and
+872 coverage inputs
+`e44600b7f9d9ca24cf34101373b1628aa3e23d8b839cd89467ecc3153abef4bf`
+bind the actual role-specific helpers. The other historical Engine
+analysis policy bindings already differ from current helper/product
+inputs and retain their original scopes. The old 761-descriptor listing
+and 108-case line reports have their attributed recorded outcomes; the
+raw artifacts were unavailable at the documented original paths during
+this check. Preserve that evidence boundary.
+
+At the refrozen source entry, the next action was one actual inventory
+of all twelve owners under current stable-core and full current vendor admission, original serial ownership,
+private external Linux placement and bounded preflight/retirement. The
+independent readiness review supports that route and current expected
+roster, subject to entry capacity and actual current source. Use the
+existing role and exact result consumers. Current GNU line coverage required actual listing acceptance and available
+resource admission. Its historical result did not transfer. Per-file
+mutation execution, native/physical clock re-entry and production
+recovery retain their existing gates. No actual listing or line qualification had run at that source-entry
+checkpoint.
+
+#### Actual current inventory and GNU per-file line result
+
+The independent refrozen entry review accepted the exact source, selected
+40 library and 68 integration identities, current role pins, and the
+source-supported 317 filtered library count. Only then did the actual
+inventory execute. The separate inventory and line runs used the normal
+`verify-engine-analysis.py --profile roughtime` entry, `--lane enumerate`
+and `--lane coverage` respectively, both with
+`--tool-admission-profile stable-core`, the exact admitted vendor and fresh
+private external Linux output. Both use pre-list tree
+`63a9a9400e335e04cea0b256345620ccaa120145`, current product 864
+`033424c0766fc670415e9b66e3b0e13c200fee720b0c6c8d3248d56445f4e755`,
+Rust 1.100 GNU, vendor 29,772 files
+`7cdfac7c0a0b0bb7944394c918086bd24d03690c69e8fd97fee1a2510e9a28dc`.
+The actual tool/source bookends accepted both scopes.
+
+| Critical owner | Enumerated descriptors | GNU executed / executable lines | Line coverage |
+| --- | ---: | ---: | ---: |
+| verifier | 36 | 99 / 101 | 98.02% |
+| exchange | 99 | 312 / 339 | 92.04% |
+| request | 8 | 8 / 8 | 100% |
+| tcp | 74 | 316 / 342 | 92.40% |
+| retry | 51 | 170 / 173 | 98.27% |
+| round | 108 | 552 / 577 | 95.67% |
+| selection | 58 | 81 / 85 | 95.29% |
+| recovery | 78 | 374 / 387 | 96.64% |
+| clock_observation | 11 | 42 / 44 | 95.45% |
+| disclosure | 89 | 202 / 207 | 97.58% |
+| proof | 26 | 63 / 65 | 96.92% |
+| interval | 127 | 328 / 345 | 95.07% |
+
+Twelve listing commands finished with exit zero in 53 seconds under the
+original shared 120-second inventory limit. The 765 listed descriptors
+exceed the single 512-descriptor campaign reference. The current complete
+acquisition reservation is 376 descriptors,
+`abb395e1729b3ecb9f369a9a42dcae71bbc4b6069f5fd39ebcac3b43fbd024a9`. The
+assessment is 389,
+`b91fd92628f1337b4540d0e176d5a2ffe5317ec61a464dac59c4982d9c4a8d91`.
+The recorded historical TCP count was 70, so its current count accounts
+for the difference from the recorded 761. The historical raw does not
+support descriptor-by-descriptor equality. The coordinator separately
+checked all 765 current descriptors and their original hunk contexts
+against the source and retained every rendered diff. The first private
+observer expected a Boolean for native qualification where the producer
+reports the literal `not performed`. Corrected only that observer and retain
+its first failure. The fresh independent result reviewer reconciled all
+765 raw identities, twelve per-owner bindings, both group digests and
+complete archive bytes. Its extra whole-product AST observer did not
+complete. The independent entry review and actual role admission cover
+that separate source identity check. The campaign remains closed.
+
+The subsequent single current GNU coverage run completed in 110 seconds
+(01:44:12–01:46:02 UTC), within its 240-second configured child limit.
+The instrumented ordinary library binary ran all 40 selected tests,
+filtered exactly 317 (357 total), and the distinct integration binary ran
+all 68 with zero filtered. Both returned successful named execution with
+zero ignored, measured or failed cases, and matched the independently
+admitted roster. Both instrumented executables remain held. The actual
+line-only result is successful for every one of the twelve files in the
+table. The covered total is descriptive, while acceptance was evaluated
+file by file using each positive executable denominator. The original
+LLVM export reports zero instrumented branches in these rows. The exact
+zero-count regions and uncovered source scope remain as review inputs.
+GNU coverage establishes neither full behavioral adequacy nor the effect
+semantics of native Windows paths.
+
+Both named runs used CPU affinity 0–5, a 600% quota, 6 GiB RAM, no swap and
+128 tasks, with effective values read back. The direct listing and line
+runs retained the original host, work, source and vendor space floor,
+serial locks and original stop rules. During coverage the least sampled
+host/work available was 5,051,224,064 bytes, source 7,508,594,688 bytes,
+vendor 6,044,430,336 bytes and MemAvailable 8,091,736 KiB. The line run
+used two build jobs. Both command reports exited zero and units/cgroups
+were confirmed absent after retirement. No second physical listing or line
+run took place.
+
+| C191 retained record | SHA-256 |
+| --- | --- |
+| `listing.verification.json` | `c7a87ba8fbf1f1e25b7749c302a1d020fd75b767116e72efe38495fd29c3ef79` |
+| `listing-readback.json` | `6d09467cd6d2d8fa55cab77987ffbaca1819d4e0371845f6e3834b4b6e4843c5` |
+| `listing-original-record.tar.gz` | `658d7fca51b8840eb6c1d1dc4429864ce28c1e581d573498890b6602041d42cb` |
+| `listing-record-inventory.json` | `439da7d57bf979492f412ec8e1e88fcfea22410dea5940543f0470e313bbc2f5` |
+| `coverage.verification.json` | `7d7bb15feba89b22815ecb02bebb389b064aa45c50cf5537b49b04b9a5112ff1` |
+| `coverage.raw-coverage.json` | `fbbde9c63b6f3d25336d93e480ed074d65f31cb86d745f6aa010e1fbfb824611` |
+| `coverage-readback.json` | `3d8071770d324c2b87355096a5d45590f4d0fa79883ada7f9c912a41b22d2b01` |
+| `coverage-original-inventory.json` | `d83cfd9430b11c72602ea92f4a83e9be78517d70ebacc95cac7728c81ceabc67` |
+| `coverage.samples` | `b0b66de39eb99a9a9861ec9a8f95ea7c531575cbe55a4b9151086cc37822646e` |
+
+The listing archive contains all 877 original record files and 167 record
+directories, 47,224,647 source/evidence bytes. Its empty target directory
+is outside the archive. The original output remains available. For the
+line result, the complete original private durable output remains at its
+registered locator. Coordinator custody recorded 1,317 files, 391
+directories, 1,707 unique inodes and 385,196,032 allocated bytes, including
+original captured source, LLVM profiles, both instrumented test images,
+command, tool and result records, with no symlink. The packet also retains
+both original readbacks, exact command vectors, source/tool pins,
+entry/retirement and complete unmodified current result copies. No active
+original result or production source was retired to achieve this result.
+
+Fresh `qa-independent-review` separately examined the original Cargo
+transcript, the distinct executable hashes, selected owner source identities,
+raw LLVM export and both verification receipt copies. It reproduced the
+12 per-file gates from the original LLVM line summaries and checked all
+54 retained resource samples. Its attempted independent reconstruction
+from merged coverage segments did not reproduce LLVM's line-count algorithm.
+The denominator assessment uses the original exporter summaries. Uncovered
+regions include transport failure, expiry and capture-order handling, retry
+and round admission, recovery and disclosure refusal, and checked arithmetic.
+Windows-native capture is outside this GNU instrumentation. The independent
+review agrees with the observed line result and retains these limits.
+
+| Lifecycle stage and skill application | Actual action and status | Remaining owner and next condition |
+| --- | --- | --- |
+| `plan-code-change`, `qa-context-checkpoint`, `qa-test-planning`, `qa-regression-selection`, `qa-contract-tests`, `qa-environment-preflight` | Fixed the exact current count and role binding at the actual existing consumer. Retained both source-candidate refusals, 19 focused passing methods and the fresh independent entry review before dispatch. | The current role is bound. Preserve older role identities and re-admit a changed bound input. |
+| `qa-mutation-testing`, `qa-performance-resources`, `qa-coverage-gap-analysis`, `qa-independent-review`, `qa-subagent-dispatch` | One admitted actual inventory and one admitted line run. Separate fresh entry and result reviewers, original named commands, 765 descriptor identities and rendered diffs, 108 exact executed test names, line totals and raw custody. Incomplete extra reviewer inspections remain recorded. | Per-file generated mutation execution is open. Review whole inventories, requirement-bearing gaps, exact current execution and result recipes, and admitted physical resource envelope before any campaign. |
+| `qa-final-qualification`, `qa-context-checkpoint` | Current GNU line-only scope and current generated inventory accepted. Twelve 90% line gates pass. Mutation remains unexecuted and full qualification remains false. | P2/P7, native verifier, provider, physical reference, calibrated mapping and production recovery remain under their existing owners. No effect, campaign or release permission is granted. |
+
+This current result is a scoped development checkpoint. The two previous
+historical scores retain their original candidates. The 95% per-critical-file
+generated mutation gate remains open on the current candidate. The current
+private successor and evidence packet remain separate from the frozen C179
+staged main candidate pending interactive signing. No additional phase exit
+is accepted.
+
+
+### C193 Current Roughtime requirement-to-mutation reconciliation — 21 December 2026
+
+TA-W03/04/06 and CHECK-6/7/9/24/25/27. The C191 original listing and
+separate current GNU line receipts establish the exact twelve-owner
+inventory and 108 named executions. This source and evidence review
+uses those results on the unchanged current product
+`033424c0766fc670415e9b66e3b0e13c200fee720b0c6c8d3248d56445f4e755`.
+It extends the existing 11 December live-listing review. It assigns no
+new generated kill, equivalence, exclusion or score. Two fresh reviewers
+inspected the acquisition and assessment owner groups independently,
+including actual source, callers, named current control bodies and raw
+listing/coverage records. The coordinator retains the exact combined
+765-member inventory and partitions. No actual tests, mutation or
+native operations were repeated.
+
+| Owner and current count | Generated scope and observed GNU controls | Remaining ungenerated or target-specific evidence |
+| --- | --- | --- |
+| Keyed verifier, 36 | `PendingRequest::verify`, key and signature checks, request-root calculation. The commitment-byte sweep, signed-context, small-order/noncanonical and depth-two/depth-32 cases ran. | `PendingRequest::new` has no descriptor. The exact provider call and individual hash/copy operations remain independently controlled only in their recorded scope. Production root/provider admission is open. |
+| UDP exchange, 99 | Send, `try_receive`, staging, signature checking and `publish_with` comparisons and body replacements. Actual peer receive cap, replay, foreign reply, staged withdrawal and original retry binding cases ran. | Send debit, socket retirement, original capture transfer and lease handoff lack individual mutations. Native Winsock oversize and retirement remain open. |
+| Request encoder, 8 | Six size/offset operators and two function bodies. UDP and TCP peer readback independently check original request bytes, including the UDP padding-fault neighbor. | Individual prefix, copy and padding operations have no descriptor. Keep the historical encoder score on its own candidate. |
+| TCP exchange, 74 | `PendingConnect::start`, `connect_checked`, `Connection::advance`, chronology and frame/idle comparisons. Actual fragmented/coalesced frames, deadline, incomplete/oversize, partial writes and both Stop controls ran. | Exact worker-witness attachment, remaining offered slice and lease handoff lack individual mutations. Native connect and worker retirement remain open. |
+| Retry, 51 | Route, floor, adoption and checked backoff/rounding expressions. Legacy duplicate alias, exact floor, transport qualification and complete-date reset controls ran. | Legacy constructor has no descriptor. Lease/floor assignments have only body-level generation elsewhere. Persisted/native retirement continuity remain open. |
+| Ordered round, 108 | `poll`, `accept`, start and cutoff families. Actual complete traversals, nonadjacent conflict, withdrawals, delay and date cutoff cases ran. | Original guard reacquisition, dual witness, receipt insertion and retry transfer lack individual mutations. The final accepted-receipt closing expiry remains unobserved. |
+| Selection, 58 | Roster, independence, route compatibility, rejection sampling and rank arithmetic. Six permutations, maximum roster, adjacent invalid cardinalities, redraw exhaustion and actual ready-trio cases ran. | Individual readiness, selected-binding transfer and permutation table remain untargeted. Actual entropy provider remains open. |
+| Recovery, 78 | Start, scheduled wait, deadline/slot/floor and first-conflict conditions. Actual wait, Stop, dropped waiter, late wake, malformed and healthy advertised routes, prefix and conflict controls ran. | The current fixed fallback-plan constructor has no descriptor and its entirely UDP-only refusal is unobserved through the fixed public admission. Exact notification and receipt transfers remain untargeted. |
+| Clock observation, 11 | Eight whole-function descriptors are Windows-gated, two more target shared helpers and one targets the opening cutoff. Signed scripted state/coordinate order, query refusal, whole-window and both withdrawal controls ran. | Native getters/result transfer are individually untargeted and not executed by GNU. Qualified scale, authority and continuity remain open. |
+| Disclosure, 89 | Confirmation, submission, current authority, generation, limits and encoding arithmetic. Signed recovery transfer, replacement during encoding, reservation retirement, recipient contention, allocation refusal and authenticated report cap/byte readback ran. | Reservation release, lock order, keyed proof/encoding calls and assignment are individually untargeted. DATA-18 production custody and authority remain open. |
+| Conflict proof, 26 | Four whole bodies and 22 binary changes in `verify_prefix`. Actual two- and nine-receipt prefix, changed first witness, corrupt frame and correctly signed repeated-link refusal ran. | Root/request reconstruction, exact keyed verification/link insertion and duplicate lookup lack individual mutation. Constructor refusal propagation at lines 140–142 remains unobserved and production importer stays open. |
+| Interval, 127 | Fresh age, intersection, projection, rounding and reference error families. Actual constructor limits, cutoff, original age and signed one-fault/calendar/reference-error cases ran. | `IntervalPolicy::new` has no descriptor. Exact checked margin, calendar and inner hull calls are untargeted. The nonzero-margin healthy unit does not reach signed receiver integration, and physical scale/actuation remain open. |
+
+The TCP source addition at `b18f1af6` accounts for the recorded count
+increase from 70 to 74. The current raw list includes one
+`BeforeConnectDispatch::retry_checked_at` body replacement and three
+comparison replacements for the new chronology check in
+`PendingConnect::start`. The two actual selected Stop cases exercise
+reversed worker time, the exact cutoff, healthy equal/forward chronology,
+and scheduled eligibility immediately before and at the original floor.
+They observe connector dispatch and join and retain debt. This is
+current source/descriptor correspondence. The unavailable old raw
+listing cannot establish exact descriptor identity reuse.
+
+The former unanswered UDP-only peer fallback gap is now covered through
+the actual public recovery follow-ups in
+`unanswered_udp_only_peer_cannot_use_another_peers_tcp_route`. The
+current named execution preserves two original signed prefix frames,
+refuses the scheduled and direct follow-up for that silent peer,
+observes the other advertised listener quiet and retains original debt.
+This closes that controlled GNU behavior gap under its existing scope.
+
+Two separate current requirements now have specific discriminating next
+cases through the existing controlled receiving owners.
+
+1. **Final round closing observation.** The actual `OrderedRound::poll`
+   first receives and verifies a staged signed response under the
+   original guards. `StagedReceipt::publish_with` can refuse at the
+   exclusive cutoff before receipt transfer. After a timely tentative
+   transfer, `OrderedRound::accept` preserves the original signed
+   witness, checks first conflict and excessive delay, and refuses
+   closing expiry before reporting progress. The current zero-count
+   region at the final expiry branch and the actual named withdrawal,
+   delay and later date/successor-cutoff controls establish that this
+   exact final condition has not been exercised. A narrowly
+   invocation-local test-only closing observation after successful
+   tentative transfer allows before/equal/after controls at the real
+   `poll` consumer. Require the original historical frames, absorbing
+   unavailable/expired effect, no successor/date/reset and original
+   debt. Retain the signed conflict precedence and the healthy
+   timely publication. The existing withdrawal callback alone does not
+   target the final expiry. No current implementation defect was
+   demonstrated.
+2. **Fixed fallback plan admission.** The public
+   `ControlledRecovery::new_with_fallback` calls `require_response_wait`
+   and `FallbackPlan::new` before claiming the original invocation.
+   The current fixed-roster callers all have at least one advertised
+   TCP route. The existing all-UDP-only control exercises the randomized
+   selector, while the current listing/coverage shows the fixed
+   constructor has no descriptor and its no-route branch is unobserved.
+   Check zero and equal waits and a valid independent but entirely
+   UDP-only fixed roster through this public entry. Require unchanged
+   authority and retry state, quiet peers and a healthy admitted
+   original owner with an advertised route. No current functional
+   defect was demonstrated.
+
+The acquisition and assessment owners returned completed disjoint fresh
+source reviews within their assigned scope. The retained controls are
+actual named executions on C191. These source reviews do not infer that
+individual untargeted operations executed on every branch, or that a
+listed fault was killed. The current GNU role excludes native Windows
+clock execution, and it does not supply production recovery scheduling,
+root/catalogue admission, disclosure authority or original Core effect
+continuity. The public campaign remains closed. Current per-file 95%
+mutation, reviewed exact execution/resource admission and actual
+native evidence remain required. Any new source/control candidate has
+its own affected roster and qualification identities.
+
+
+### C194 Final verified-receipt cutoff and fixed fallback admission — 21 December 2026
+
+TA-W03/04/06 and CHECK-6/7/9/24/25/27. Implement the two ready controlled
+cases identified by C193 on one integrated private candidate. The
+selected Roughtime handlers are unchanged in their production decisions.
+The original `OrderedRound::accept` samples the actual `Instant::now`
+under the existing guards after tentative verification transfer and
+conflict/delay handling. Its existing private publication checkpoint now
+passes that observation through in production. The test-only counterpart
+can consume one invocation-local later scripted observation. It may not
+reverse the actual sample. The withdrawal checkpoint retains its
+original behavior and no public clock supplier or authority is added.
+
+The two independent source owners contributed exactly four Rust files.
+The new library case
+`roughtime::round::recovery::publication_tests::round_final_acceptance_rechecks_original_cutoff`
+uses separate signed two-leg loopback trials at one nanosecond before,
+exactly at and one nanosecond after the original cutoff. It requires the
+actual tentative transfer to finish before the real cutoff, observes
+consumption of the selected final sample, retains both original frame
+pairs and tests timely progress or absorbing unavailable/expired state.
+It observes date refusal, no successor reply or send after expiry, and
+ready versus charged original retry state after round release. The
+existing signed conflict tests remain. The combined conflict and late
+closing case remains open because the fixture's original signer uses a
+fixed date and its state is private to its existing owner.
+
+The new integration case
+`ordered_round::fixed_fallback_admission_preserves_authority_and_retry_debt`
+checks zero and exact-budget waits with a valid advertised route and
+an otherwise valid all-UDP-only fixed selection at a valid wait. All
+three require the typed `Configuration` refusal, quiet UDP/TCP peers
+and the same already charged original retry floor. The same original
+authority and bindings then admit the valid fixed fallback plan and
+receive two genuine signed UDP replies. Subsequent actual failures
+check the original first, second and first retry intervals. The
+healthy case does not claim a TCP transfer. Existing scheduled
+fallback cases retain that observation. The fixture uses the real
+one-second floor and bounded loopback timing, so a host stall remains
+a possible incomplete test observation.
+
+The independent source workers returned their exact named changes in
+their separate assigned files and no other caller or package changed.
+Their no-build/no-runtime scopes provide source evidence. The coordinator
+formatted the exact integrated workspace with Rustfmt 1.11.0-stable and
+verified all four changed Rust paths, workspace format check and whitespace.
+The old selected result reader accepts the obsolete 40/68 transcript
+and refuses both independently expanded 41/68 and 40/69 or combined
+41/69 transcript. No actual Rust execution took place in this reader
+control. The C194 policy binds the two added exact identities, a total
+of 110 selected names. The expected library filtered count remains 317
+with a current predicted total of 358. Integration has 69 selected and
+zero filtered. Both original and new policy receiver controls require
+all names, exact binary and outcome, including missing, wrong-binary
+and same-count substituted forms of each added case.
+
+A first source analysis readback correctly refused the changed external
+contract candidate because the shared exact current-product binding still
+named C191. Rebind that literal and the five affected current helper
+pins without changing their gates or historical active-role scopes.
+The final exact source and current role readback passes. All current
+Roughtime line/inventory thresholds, resource limits and the closed
+campaign remain. The previous source/metadata control failures remain
+in their original scopes. The initial selected Python launch also
+refused at loader setup because the clean namespace omitted a private
+home directory. No test bodies ran. The isolated retry supplies a
+private owned home. Final selected Roughtime, current external contract,
+journal and two current policy-reader tests pass 52/52, zero skipped,
+expected or unexpected failures, with successful strict workspace policy.
+
+| Current source role | Paths | Map SHA-256 |
+| --- | ---: | --- |
+| product | 864 | `e01e1c79dbfe64ebd5b39fcf5f6d1736c3651e9b2b65518740cb24bd6993c051` |
+| ui | 882 | `66bc423ca09a5b383402f26229259260d7ffb54ca52249bde2b5b031fd2b3cd6` |
+| service | 1015 | `b09c8f48ff17cd4a05fcf6adeb8412a4bc874c490470a7a4677fe5c42d1bd4e2` |
+| journal-metrics | 877 | `14011aa356b32e312e67cebc89aee60d881888644726b5d1d9476b4abfcfbcee` |
+| journal-contracts | 877 | `cc36d5194abf47f98975a867c7216cec4d9baaf3d8e43df16d3a5e7aee4b1f98` |
+| roughtime-inventory | 873 | `a6f70b0f9b6059e0bbba41a76a7d9dc36699bb5925da2bc22d62871a1d991f00` |
+| roughtime-coverage | 872 | `2065c1733df8059496f34668f1651015c4e88e0c36ce8c182b5bac7f88477f17` |
+
+The exact roster SHA-256 is `42a499aeabc9f0aa3e9c50ca0beab16b3441d34110287681d0d1a523da54d044`.
+The line policy SHA-256 is `15cab41d5dbabcbe0e9a3acb472bb2b5880d4dfe7b0a146b0d7a0c3fa16559a8`
+and the inventory policy SHA-256 is `04c2ec0cfdbab2be9239110cc1f11a24506b6454a8c96264e39bed506b72e108`.
+The separate metadata coverage role's 39 source pins remain unchanged.
+Earlier current product-dependent compiler, service, Core and journal
+physical evidence retains its original identity. Source readmission
+is performed here without attributing a new physical result to it.
+
+| Lifecycle stage and skill action | Current status and next condition |
+| --- | --- |
+| `plan-code-change`, implementation contracts, Rust and integration/boundary/positive/negative QA, `qa-subagent-dispatch` | Coherent private source cases implemented, explicit actual consumers and original custody preserved. Exact combined source freeze required before actual verification. |
+| `qa-regression-selection`, `qa-static-checks`, `qa-contract-tests`, `qa-environment-preflight` | Format, 52 selected Python controls, strict policy and actual current source map admission pass. Current Rust compilation/execution and current exact generated inventory remain due. |
+| `qa-mutation-testing`, `qa-coverage-gap-analysis`, `qa-performance-resources`, `qa-independent-review` | Preserve C191 actual evidence and C193 requirement review, require one admitted fresh current inventory and separate actual current line role on exact candidate, with original resource/retirement bookends. Independent entry and result review remain due. |
+| `qa-final-qualification`, `qa-context-checkpoint` | Current source-only checkpoint. No score, native result, phase or release acceptance. Other invalidated physical roles and original production-authority holds retain their existing owners. |
+
+No actual inventory, current GNU line or new mutation execution had run
+at the source freeze. No signer, package or protected clock action is
+admitted by this source work.
+
+
+#### Actual bounded C194 inventory and line verification
+
+The source checkpoint above preceded actual execution. Fresh independent
+source and entry reviewers matched all four Rust files, the exact
+candidate and current source maps, both intended handler cases and the
+mandatory 41/69 test identities. The isolated closing-time fixture
+establishes the final comparison. Its later healthy real-clock successor
+checks the active state and route separately. It supplies no continuous
+modeled last-nanosecond send trajectory. Combined conflict and late
+closing stays open. Fresh entry accepted only one actual listing under
+the original limits and exact current role. The source, role and raw
+records remain at their separate evidence identities.
+
+On pre-role tree `680b0d970ea4b43f6a88e1d8f21d958cba9ad9a0`, current `--profile roughtime --lane enumerate
+--subject all --tool-admission-profile stable-core` used the exact admitted
+vendor and normal source/tool bookends. All twelve actual listing commands
+completed with exit zero, no warning or failure, in 54 seconds
+(02:39:05–02:39:59 UTC). The current raw inventory contains 766 descriptors.
+The acquisition reservation contains 377,
+`cb904f36a338a30c88a3d6aa46dbfd9885471ccafcf5e5913536f18fcfbb50bf`, and
+assessment 389,
+`b91fd92628f1337b4540d0e176d5a2ffe5317ec61a464dac59c4982d9c4a8d91`.
+Both are complete separate groups within the original 512 cap. The eleven
+non-round owner raw identities, including rendered diffs, exactly match
+C191. Round increased from 108 to 109. The only additional semantic
+label is the listed `BeforePublish::closing_observation` body replacement.
+No compiler viability, catch or equivalence is inferred from listing it.
+
+The coordinator independently reconstructed all 766 raw descriptors and
+source hunk contexts, per-owner normalized/full identities and both
+reservations. The fresh independent result reviewer confirmed all twelve
+actual commands, raw maps, group counts and retirement. It independently
+read every archive member and matched the archive digest. Its additional
+member/original/source comparison stopped on the archive's `record/`
+path prefix, and it did not complete its comparison with the coordinator
+readback. The coordinator's actual complete archive verification covers
+877 files, 167 directories and 873 source paths, with all original
+47,245,763 selected bytes retained and zero file exclusions. The original
+output remains in its private location. No repeat or new score follows.
+
+| Retained current inventory evidence | SHA-256 |
+| --- | --- |
+| `listing.verification.json` | `413541fcf0366ae694ee8cac6b92211ee748d8715c43c3f50665236399dd421f` |
+| `listing-readback.json` | `e7e77a2f6f1aecc531fc89fe9efe26fa3505a9a8205d63592dc1d72eb7a311a0` |
+| `listing-original-record.tar.gz` | `9f7f47554bdd3624f9625aab342cea1d6e68f97ddf7b313aab4248cc60262647` |
+| `listing-record-inventory.json` | `fb92ffc2abcf7e4d471954f0fdca7794c3a0ea01f349ad2db22297f2e1e380c7` |
+
+The subsequent current GNU `--lane coverage` role ran once between
+`2026-12-21T02:42:59Z` and `2026-12-21T02:44:51Z`
+with actual named-unit, lane and outer exit zero. Actual source/tool/vendor
+bookends passed. Separate library and integration instrumented binaries
+ran all 41 and 69 exact required test identities, with 317 and zero
+filtered respectively. Both new test bodies completed successfully.
+There were zero failed, skipped, ignored or measured selected cases.
+The current observed library total is 358. No unrelated test count
+creates current coverage credit.
+
+| Registered owner | Executed / executable lines | Current coverage |
+| --- | ---: | ---: |
+| verifier | 99 / 101 | 98.02% |
+| exchange | 312 / 339 | 92.04% |
+| request | 8 / 8 | 100.00% |
+| tcp | 316 / 342 | 92.40% |
+| retry | 170 / 173 | 98.27% |
+| round | 557 / 582 | 95.70% |
+| selection | 81 / 85 | 95.29% |
+| recovery | 376 / 387 | 97.16% |
+| clock_observation | 42 / 44 | 95.45% |
+| disclosure | 202 / 207 | 97.58% |
+| proof | 63 / 65 | 96.92% |
+| interval | 328 / 345 | 95.07% |
+
+All twelve current 90% per-file line gates pass. The selected LLVM line
+role retains its separate branch observations. The independent raw readback scope
+and limitations remain separate from general behavioral adequacy.
+The actual 55 resource samples had least host/work
+4,557,836,288 / 4,557,836,288 bytes, source 7,279,247,360 bytes,
+vendor 6,044,430,336 bytes and available memory 7,902,400 KiB.
+Effective limits remain 0–5 CPU affinity, 600% quota, 6 GiB, zero swap
+and 128 tasks. The original monitored unit and group retired. The complete
+original durable output remains, including current captured source,
+raw LLVM data, profiles and instrumented binaries. Coordinator custody
+recorded 1,317 files,
+391 directories and
+384,516,096 allocated
+bytes. No original result was retired for this measurement.
+
+| Retained current line evidence | SHA-256 |
+| --- | --- |
+| `coverage.verification.json` | `e879863699b926970e1311d1db4b3c3b20efb3979bfb49863d1d5b5c19d24dde` |
+| `coverage.raw-coverage.json` | `af9e01a97383a1061e543fd4766cf05979f9b1190763f583cd180db32e08c93b` |
+| `coverage-readback.json` | `c5efe0eb0eb1c7dbe1fe036bc54e8b482e118c205e0e96f01687a5e8dd40c786` |
+| `coverage-original-inventory.json` | `ee48887474f44353592ba5bec0faf03da25cb7a97d3ec6f18cc6dfc1894550c4` |
+
+The independent coverage result review has the following scoped disposition.
+
+Fresh independent scoped GNU line result PASS. Original terminal
+transcript independently confirms all 41 library and 69 integration
+names, both new named cases, exact 317/0 filtered and zero failed,
+ignored or measured outcomes in distinct binaries. The actual LLVM
+export matches the retained copy and contains all twelve registered
+owners, each above 90%, with descriptive total 2,554/2,678. Round
+557/582 and recovery 376/387. Final expiry refusal and invalid-wait
+refusal regions each have two recorded executions across the actual
+instrumented binaries. Branch denominators are zero. Original report
+and LLVM hashes match the coordinator. All 55 resource samples
+were independently checked, least host/work 4,557,836,288 bytes,
+source 7,279,247,360, vendor 6,044,430,336 and MemAvailable
+7,902,400 KiB. Effective limits and original retirement match.
+The reviewer did not independently recheck the entire persisted
+coordinator inventory, persisted readback or the fixed no-route
+refusal's individual region before the wall. Coordinator complete
+original custody remains separately recorded. No further application
+execution, writes, mutation, native or wider qualification.
+
+Current GNU inventory and line scopes pass on the exact frozen candidate within the completed independent result scope. The C194 planned independent/source and scoped current
+qualification exit has no current directed mutation, full per-file
+95% score, GNU Clippy or Windows-target compiler/lint result. Those
+remain required at their applicable source/current candidate checkpoint.
+No actual native, production time authority, installed service, package
+or release result follows. Current product/source readmission alone
+cannot transfer earlier compiler, Core, journal or service physical
+qualification. All prior result identities and the original C194
+finite aggregate budget remain recorded. The private successor remains
+separate from the signed-main candidate pending interactive signing.
+
+
+### C195 Current Roughtime static-check entry — 21 December 2026
+
+C194's 110-test GNU line result and 766-descriptor listing remain at
+that checkpoint. Current static verification for the same controlled
+feature requires actual all-target GNU and Windows MSVC-target Clippy
+with warnings denied. The existing direct static route applies. Public
+mutation admission remains closed. The bounded C195 entry considered
+one 600-second aggregate attempt (02:49:30–02:59:30 UTC). It prepared
+one owned canonical Linux tmpfs work location with a separately sealed
+source capture and the existing immutable vendor/tool inputs. The
+current product has 864 paths, SHA-256
+`e01e1c79dbfe64ebd5b39fcf5f6d1736c3651e9b2b65518740cb24bd6993c051`.
+
+Actual preparation completed without invoking Cargo. The fresh entry
+review independently matched all 864 selected source hashes in both
+checkout and copy, configuration, five executable hashes, admitted
+stable target paths, the exact selected feature and command vectors,
+private work and vendor identities, original named-unit absence and
+shared index/locks. The generic analysis runtime's existing canonical
+private work rule accommodates this nested Linux tmpfs directory. The
+public analysis Session's output rule is unchanged. Actual full current
+tool/vendor admission, command results, effective resource limits and
+retirement were prerequisites of an execution that did not start.
+
+The review identified a missing shared time bound and repeated admission
+on initial failure in the proposed private driver. The preserved revision
+uses the same finite aggregate deadline, reserves 30 seconds for final
+bookends inside the monitored unit, dynamically caps the unit and client,
+and withholds a final admission when the initial prerequisites failed.
+The independent recheck accepted that entry subject to a minimum
+140-second unit and 40-second retirement/readback reserve. Its return
+exceeded the scheduled 02:56:00 observation, and the attempted tool
+submission was interrupted before dispatch by the review handoff. The
+02:56:42 readback found no unit or process and insufficient remaining
+wall time for the admitted minimum. No actual command was launched. The
+review's requested aggregate shell confinement was recorded, but its
+actual effective aggregate was not independently confirmed. Preserve
+that scope limitation and the first entry revisions.
+
+| Private retained entry record | SHA-256 |
+| --- | --- |
+| Prepared source, tool and command identities | `86b9d5da14ee2d9d7e6381a536cb882bba13dd749e842b5710c559bc92669920` |
+| Revised execution driver | `011ffdf8ae71fdb9b2f29d5a1676155c6098f328c4cdf89fa0deda6b75c1df27` |
+| Revised unit driver | `a1526722c6627f88535024a90d0f89d2aaa861a10db62605d5d4f91f6472f89c` |
+| Scoped independent entry record | `a7eb589a394a154d6297d1210e13f8a8ebde7584045a3e6b7c0bacb3f8c829c0` |
+| Unit absence | `a3edfab8398cb9c7d2b2a81a680886dc0c15c5a1353d2ae2487747bdbbfceb42` |
+
+**Incomplete, zero static commands.** A reviewed method is feasibility
+evidence only. Retain the spent entry budget and the source capture.
+Re-entry requires a materially changed scheduling/placement condition
+with a sufficient bounded window for actual current admission, both
+commands, original unit retirement and retained results. The current
+independent line and inventory results are unaffected. GNU/MSVC Clippy,
+applicable broader external compiler checks, full 95% per-file mutation,
+physical clock, production authority and native/package acceptance remain
+open in their respective owners. The private successor remains unsigned.
+
+### C201 Current Roughtime and Windows Platform static checks — 21 December 2026
+
+At the owner's signed development-publication request, reuse C195's
+exact prepared 864-input source, vendor, tool and controlled feature
+command vectors on C200 tree `2c3a0f30`. Current product SHA-256
+`e01e1c79dbfe64ebd5b39fcf5f6d1736c3651e9b2b65518740cb24bd6993c051`.
+C195's original no-dispatch decision remains preserved. Include the
+affected current Windows Platform journal test targets. Use four
+warnings-denied Clippy commands with actual GNU/MSVC target compiler
+checks, no dependency or production feature change. The fixed C201
+aggregate stops at 04:50 UTC. The initial full-window wrapper entry
+expired without dispatch, after a private wrapper preparation syntax
+failure. The targeted fresh entry initially reported held. The revised
+shared-budget cap admits a shorter actual attempt based on prior observed
+build times, preserving the original deadline, all four lane criteria,
+per-command upper, retirement reserve and actual resource limits. Fresh
+entry recheck reported ready. No actual static command had previously run.
+
+The actual unit ran 04:43:40–04:44:48 UTC, unit/outer/post exit zero,
+original invocation `9547190c789c41a39f255f3747c09a5d` retired.
+Actual effective CPU0–5/600%, 6 GiB/no swap, 128 tasks and 1 GiB per
+file matched, as did the current complete source/tool/vendor bookends.
+All 66 resource samples passed, including minimum host storage
+4,400,758,784 bytes, source 7,074,840,576 bytes, vendor/work
+5,825,789,952 bytes and MemAvailable 7,190,280 KiB. Full stable
+tool admission, 29,772 vendor files and current product all matched.
+
+| Actual all-target Clippy lane, warnings denied | Exit | Seconds | Record SHA-256 |
+| --- | ---: | ---: | --- |
+| Controlled Roughtime GNU | 0 | 19.118 | `e45dda3ee4277e4a6d7b6eef43df1e23e5471a5fa6f16425574b70942dc2a4ac` |
+| Controlled Roughtime MSVC | 0 | 10.077 | `454a0268f31a3d2bd2635419749276181ca211b5f020c61181959cfee16a9d72` |
+| Windows Platform GNU | 0 | 1.031 | `e8c8b117c0d89d197772ef83cd7b246556a3340b93876bceaf42f37adf7c3ea8` |
+| Windows Platform MSVC | 0 | 1.072 | `c241d2da7c862f1fdf37fe7569d66f2f76cd645f3fc792b5767702da1182a3df` |
+
+Combined retained actual result
+`448d7972f3c1f99846e8eb9bf53ff307c86671f8fda6c5deb712306870197745`.
+This closes the selected source lint/target compiler requirement for the
+current controlled roles. Preserve the C194 independent GNU line and
+inventory and C182 journal actual evidence with their respective
+identities. Current broader compiler and 95% per-critical-file mutation,
+physical authority, production/native Windows, package/signing and
+release obligations retain their existing scope and holds. The owner's
+verified C179 audit checkpoint is signed and pushed separately as
+`c96c4b4b`; the dependent current source/qualification follow-up is
+prepared for exact staged verification.
+
+The fresh independent result review matched each actual lane file and
+combined report, source/config/tool handoffs, original unit and absent
+cgroup, observed resource limits and full bookend identities. The review
+reused the admitted prior detailed inventories. No native execution,
+ordinary execution or generated mutation follows from these lint rows.

@@ -10428,12 +10428,12 @@ ROUGHTIME_LINE_FACTS: dict[str, object] = {
 }
 ROUGHTIME_RESULT_FILES: dict[str, tuple[str, int, int]] = {
     # Stem, selected cases and unselected cases in the fixed GNU feature build.
-    "unittests src/lib.rs": ("nevrotick_engine", 40, 311),
-    "tests/roughtime_verification.rs": ("roughtime_verification", 68, 0),
+    "unittests src/lib.rs": ("nevrotick_engine", 41, 317),
+    "tests/roughtime_verification.rs": ("roughtime_verification", 69, 0),
 }
 # This binds the planned exact identities, not an assertion that discovery or
 # coverage has executed. The live result reader must still observe every case.
-ROUGHTIME_TEST_INVENTORY_SHA256: str = "ccd02fa2353502082879afeb1653110233c6909ba7cb07b98fea0551ccc95fee"
+ROUGHTIME_TEST_INVENTORY_SHA256: str = "42a499aeabc9f0aa3e9c50ca0beab16b3441d34110287681d0d1a523da54d044"
 
 
 def read_roughtime_line_policy(root: Path) -> tuple[dict[str, object], dict[str, list[str]]]:

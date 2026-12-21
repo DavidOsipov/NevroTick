@@ -1745,9 +1745,13 @@ The frontend's control tests establish no executed product metric gate.
 The stable-only service role
 retains full admitted stable-tool/vendor/source custody, 90% executable lines,
 95% per-file viable mutation and finite six-build/four-mutation-worker limits.
-The current parallel profile permits 512 tasks with worker-owned targets and
-one inner Cargo job/test thread per worker. Historical diagnostic profiles keep
-their original limits. Compiler-unviable
+The current schema-8 GNU/Linux journal profile selects four outer workers,
+zero additional shared jobserver tokens and one inner Cargo job/test thread
+per worker, retaining the 512-task limit and worker-owned targets. The current
+command receivers enforce this token count and exact role. Separate physical
+compiler-concurrency and aggregate resource observations remain required before
+campaign admission. Historical service and diagnostic profiles retain their
+original token settings and limits. Compiler-unviable
 variants receive no kill credit. Raw metrics never establish independent source
 qualification: required Garde/guard omission controls, generation reconciliation
 and independent review remain explicit in the task. These portable commands do

@@ -8,7 +8,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -819,6 +819,8 @@ class JournalMetricAnalysisControls(unittest.TestCase):
                           policy["mutation_minimum_viable_killed_percent"]), (90, 95))
         self.assertEqual(policy["mutation_inventories"], {})
         self.assertEqual(policy["mutation_equivalences"], [])
+        self.assertIs(type(policy["mutation_jobserver_tasks"]), int)
+        self.assertEqual(policy["mutation_jobserver_tasks"], 0)
         historical_reviewed_inventory: dict[str, dict[str, int | str]] = {"journal": {
             "count": 114, "sha256": "51300a007c8b3f5b13c8dd099391d11bc0320faf8af2dbd59fd8bdee71583ac3"}}
         self.assertEqual(MODULE.policy_path("journal-metrics"), "policy/service-journal-analysis.json")
@@ -856,6 +858,9 @@ class JournalMetricAnalysisControls(unittest.TestCase):
                 ("coverage_minimum_line_percent", 89), ("mutation_minimum_viable_killed_percent", 94),
                 ("tool_admission_profile", "full"), ("jobs", True), ("test_threads", True),
                 ("coverage_test_threads", True), ("mutation_jobs", True), ("mutation_jobs", 1),
+                ("mutation_jobserver_tasks", False), ("mutation_jobserver_tasks", 0.0),
+                ("mutation_jobserver_tasks", 1), ("mutation_jobserver_tasks", 4),
+                ("mutation_jobserver_tasks", "0"), ("mutation_jobserver_tasks", -1),
                 ("mutation_process_limit", 128), ("coverage_wall_seconds", 301),
                 ("enumeration_wall_seconds", 121), ("mutation_wall_seconds", 1201),
                 ("mutation_build_seconds", 91), ("mutation_test_seconds", 61), ("maximum_mutants", 513),
@@ -867,6 +872,94 @@ class JournalMetricAnalysisControls(unittest.TestCase):
             with self.subTest(missing=key), self.assertRaises(MODULE.Incomplete):
                 MODULE.validate_policy({name: value for name, value in healthy.items() if name != key},
                                        role="journal-metrics")
+
+    def test_journal_scheduler_and_listing_require_exact_zero_shared_tokens(self) -> None:
+        common: ModuleType = MODULE.COMMON
+        file: str = "crates/windows-platform/src/clock_journal.rs"
+        scope: common.Scope = common.Scope("windows-platform", (("journal", file),),
+                                           "policy/service-journal-analysis.json")
+        tools: Path = Path("/owned/tools")
+        policy: dict[str, object] = {**journal_metric_policy_fixture(), "mutation_jobserver_tasks": 0}
+        expected: list[str] = ["/owned/tools/cargo-mutants", "mutants", "--package", "windows-platform",
+                               "--file", file, "--test-workspace", "false", "--cap-lints", "false",
+                               "--jobs", "4", "--jobserver", "true", "--jobserver-tasks", "0",
+                               "--cargo-arg=--message-format=json"]
+        self.assertIs(MODULE.validate_policy(policy, role="journal-metrics"), policy)
+        self.assertEqual(common.mutation_jobserver_tasks(scope, policy, workers=4), 0)
+        self.assertEqual(common.mutation_listing_prefix(scope, file, policy, tools), expected)
+        old: dict[str, object] = dict(policy)
+        old.pop("mutation_jobserver_tasks")
+        value: object
+        variants: list[dict[str, object]] = [old]
+        for value in (False, 0.0, 1, 4, "0", -1):
+            variants.append({**policy, "mutation_jobserver_tasks": value})
+        changed: dict[str, object]
+        for changed in variants:
+            with self.subTest(changed=changed.get("mutation_jobserver_tasks")):
+                with self.assertRaises(common.Incomplete):
+                    common.mutation_listing_prefix(scope, file, changed, tools)
+        with self.assertRaises(common.Incomplete):
+            common.mutation_jobserver_tasks(scope, policy, workers=3)
+        with self.assertRaisesRegex(common.Incomplete, "exact selected journal"):
+            common.mutation_listing_prefix(scope, "crates/windows-platform/src/service.rs", policy, tools)
+        foreign: common.Scope
+        for foreign in (common.Scope("foreign-package", scope.subjects, scope.policy),
+                        common.Scope("windows-platform", (("renamed", file),), scope.policy),
+                        common.Scope("windows-platform", scope.subjects, "policy/foreign.json")):
+            with self.subTest(foreign=foreign), self.assertRaisesRegex(common.Incomplete, "exact scope"):
+                common.mutation_jobserver_tasks(foreign, policy, workers=4)
+        legacy: dict[str, object] = policy_fixture()
+        self.assertEqual(common.mutation_jobserver_tasks(MODULE.SCOPE, legacy, workers=4), 4)
+        with self.assertRaisesRegex(common.Incomplete, "exact admitted GNU roles"):
+            common.mutation_jobserver_tasks(MODULE.SCOPE, {**legacy, "mutation_jobserver_tasks": 0}, workers=4)
+
+    def test_journal_campaign_receiver_rejects_closed_and_stale_schedule(self) -> None:
+        common: ModuleType = MODULE.COMMON
+        file: str = "crates/windows-platform/src/clock_journal.rs"
+        scope: common.Scope = common.Scope("windows-platform", (("journal", file),),
+                                           "policy/service-journal-analysis.json")
+        tools: Path = Path("/owned/tools")
+        policy: dict[str, object] = {**journal_metric_policy_fixture(), "mutation_jobserver_tasks": 0}
+        prospective: dict[str, object] = {**policy, "mutation_inventories": {"journal": {
+            "count": 127, "sha256": "7736ed7795bdec777322a067375e0019cfaaeace14cf2c2661cdc2eabe3d8a37"}}}
+        expected: list[str] = ["/owned/tools/cargo-mutants", "mutants", "--package", "windows-platform",
+                               "--file", file, "--test-workspace", "false", "--cap-lints", "false",
+                               "--jobs", "4", "--jobserver", "true", "--jobserver-tasks", "0",
+                               "--cargo-arg=--message-format=json", "--baseline", "run",
+                               "--build-timeout", "90", "--timeout", "60", "--output", "/work/mutation/journal"]
+        common.mutation_campaign_command(scope, tools, "journal", expected, expected_jobs=4,
+                                         expected_message_format="json", policy=prospective)
+        old_command: list[str] = expected.copy()
+        old_command[old_command.index("--jobserver-tasks") + 1] = "4"
+        with self.assertRaisesRegex(common.Incomplete, "exact admitted campaign invocation"):
+            common.mutation_campaign_command(scope, tools, "journal", old_command, expected_jobs=4,
+                                             expected_message_format="json", policy=prospective)
+        with self.assertRaisesRegex(common.Incomplete, "reviewed owner inventories"):
+            common.mutation_campaign_command(scope, tools, "journal", expected, expected_jobs=4,
+                                             expected_message_format="json", policy=policy)
+        with self.assertRaisesRegex(common.Incomplete, "campaign parameters"):
+            common.mutation_campaign_command(scope, tools, "journal", expected, expected_jobs=4,
+                                             expected_message_format="human", policy=prospective)
+        malformed: dict[str, object] = {**policy, "mutation_inventories": {"journal": {"count": True, "sha256": "a" * 64}}}
+        with self.assertRaisesRegex(common.Incomplete, "inventory needs positive counts"):
+            common.mutation_campaign_command(scope, tools, "journal", expected, expected_jobs=4,
+                                             expected_message_format="json", policy=malformed)
+
+    def test_old_journal_recipe_without_schedule_cannot_authorize_direct_campaign(self) -> None:
+        common: ModuleType = MODULE.COMMON
+        file: str = "crates/windows-platform/src/clock_journal.rs"
+        scope: common.Scope = common.Scope("windows-platform", (("journal", file),),
+                                           "policy/service-journal-analysis.json")
+        policy: dict[str, object] = journal_metric_policy_fixture()
+        policy.pop("mutation_jobserver_tasks", None)
+        command: list[str] = ["/owned/tools/cargo-mutants", "mutants", "--package", "windows-platform",
+                              "--file", file, "--test-workspace", "false", "--cap-lints", "false",
+                              "--jobs", "4", "--jobserver", "true", "--jobserver-tasks", "4",
+                              "--cargo-arg=--message-format=json", "--baseline", "run", "--build-timeout", "90",
+                              "--timeout", "60", "--output", "/work/mutation/journal"]
+        with self.assertRaises(common.Incomplete):
+            common.mutation_campaign_command(scope, Path("/owned/tools"), "journal", command,
+                                             expected_jobs=4, expected_message_format="json", policy=policy)
 
     def test_journal_freeze_requires_source_helpers_rosters_and_reviewed_inventory(self) -> None:
         healthy: dict = journal_metric_policy_fixture()

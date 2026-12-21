@@ -1,13 +1,24 @@
 # Portable metadata qualification
 
-The full campaign remains incomplete. Start with the
-[24 November re-admission and continuation](CHECKPOINT.md#re-admit-current-portable-metadata-inputs--24-november-2026),
-which records the later source/typing/CLI readback, candidate-bound line and
-mutation results, and the final 265-test ordinary roster. The line and mutation
-receipts retain their preceding roster; use the integrated roster at the next
-qualification exit. The 22 November activation results remain historical and
-do not qualify changed inputs. Read the [assignment and historical restart checkpoint](CHECKPOINT.md)
-and [W11-W10 task](../../tasks/windows11-integration.md#w11-w10-re-enter-conditional-mechanisms-only-for-a-concrete-need)
+The full mutation campaign remains incomplete. The current
+[C196 collector controls](../../tasks/windows11-integration.md#c196-actual-portable-metadata-collector-controls--21-december-2026)
+and [C197 full line measurement](../../tasks/windows11-integration.md#c197-current-portable-metadata-executable-line-qualification--21-december-2026)
+qualify the declared current metadata line role with all 296 selected
+cases and the five required per-file line gates. Use the source-bound
+current C197 context and exact current tool/baseline admission for the
+next mutation work. [C198 archive acquisition](../../tasks/windows11-integration.md#c198-current-pinned-metadata-mutation-tool-artifact-acquisition--21-december-2026)
+retains all 30 exact locked distribution inputs. The [C199 offline tool and runner controls](../../tasks/windows11-integration.md#c199-current-offline-metadata-mutation-tool-and-runner-controls--21-december-2026)
+qualify their current installed tool graph and runner.
+[C200 inventory and incomplete baseline](../../tasks/windows11-integration.md#c200-current-full-metadata-mutation-inventory-and-incomplete-baseline--21-december-2026)
+records 9,341 current generated descriptors and the first ordinary
+failure on omitted signed-resource test dependencies. Repair and admit
+the complete frozen test-support/context roster before the next
+ordinary baseline or mutation campaign. The [24 November re-admission and continuation](CHECKPOINT.md#re-admit-current-portable-metadata-inputs--24-november-2026)
+retains its historical source, typing, CLI, 265-test ordinary roster and
+preceding candidate's mutation results. The 22 November activation
+results retain their own source identity. Read the
+[assignment and historical restart checkpoint](CHECKPOINT.md) and
+[W11-W10 task](../../tasks/windows11-integration.md#w11-w10-re-enter-conditional-mechanisms-only-for-a-concrete-need)
 before another campaign. The old `/tmp` evidence directory is now absent;
 its recorded partial outcomes are historical and cannot be re-admitted without
 the original artifacts. The current repair has fresh evidence in the task's

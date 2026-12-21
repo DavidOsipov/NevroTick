@@ -116,7 +116,7 @@ JOURNAL_METRIC_BOUND_INPUTS: tuple[str, ...] = (
 )
 JOURNAL_METRIC_FIXED_POLICY: dict = {
     **FIXED_POLICY, "schema_version": 8, "subjects": JOURNAL_METRIC_SUBJECTS,
-    "critical_files": [JOURNAL_METRIC_SOURCE],
+    "critical_files": [JOURNAL_METRIC_SOURCE], "mutation_jobserver_tasks": 0,
 }
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 REMAINING_QUALIFICATION = [

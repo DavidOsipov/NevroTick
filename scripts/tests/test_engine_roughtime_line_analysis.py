@@ -27,8 +27,8 @@ SPEC.loader.exec_module(MODULE)
 LIBRARY: str = "src/lib.rs"
 INTEGRATION: str = "tests/roughtime_verification.rs"
 ROSTER: dict[str, list[str]] = {
-    LIBRARY: [f"roughtime::fixture::unit_{index:02}" for index in range(40)],
-    INTEGRATION: [f"fixture::integration_{index:02}" for index in range(68)],
+    LIBRARY: [f"roughtime::fixture::unit_{index:02}" for index in range(41)],
+    INTEGRATION: [f"fixture::integration_{index:02}" for index in range(69)],
 }
 LIB_HEADER: str = (
     "     Running unittests src/lib.rs "
@@ -104,10 +104,16 @@ class RoughtimeLineExecutionTests(unittest.TestCase):
             "wrong executable in correct header": text.replace(
                 "/out/nevrotick_engine-", "/out/roughtime_verification-", 1),
             "ignored case": text.replace(f"test {unit} ... ok", f"test {unit} ... ignored", 1)
-            .replace("40 passed; 0 failed; 0 ignored", "39 passed; 0 failed; 1 ignored", 1),
+            .replace("41 passed; 0 failed; 0 ignored", "40 passed; 0 failed; 1 ignored", 1),
             "undeclared ignored case": text.replace(
                 f"test {unit} ... ok", f"test {unit} ... ok\ntest extra ... ignored", 1),
-            "misstated filtered count": text.replace("311 filtered out", "310 filtered out", 1),
+            "adjacent filtered count": text.replace("317 filtered out", "318 filtered out", 1),
+            "preliminary filtered count": text.replace("317 filtered out", "316 filtered out", 1),
+            "historical filtered count": text.replace("317 filtered out", "311 filtered out", 1),
+            "previous library count": (libtest_block(LIB_HEADER, ROSTER[LIBRARY][:-1], 317)
+                                       + "\n" + libtest_block(INTEGRATION_HEADER, ROSTER[INTEGRATION], 0)),
+            "previous integration count": (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 317)
+                                           + "\n" + libtest_block(INTEGRATION_HEADER, ROSTER[INTEGRATION][:-1], 0)),
         }
         for label, damaged in cases.items():
             with self.subTest(label=label), self.assertRaises(MODULE.Incomplete):
@@ -115,7 +121,7 @@ class RoughtimeLineExecutionTests(unittest.TestCase):
 
     @staticmethod
     def healthy() -> str:
-        return (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 311) + "\n"
+        return (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 317) + "\n"
                 + libtest_block(INTEGRATION_HEADER, ROSTER[INTEGRATION], 0))
 
 
@@ -135,7 +141,7 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
             INTEGRATION: declared_tests(engine / INTEGRATION),
         }
         self.assertEqual({binary: len(names) for binary, names in declared.items()},
-                         {LIBRARY: 40, INTEGRATION: 68})
+                         {LIBRARY: 41, INTEGRATION: 69})
         self.assertEqual(roster, declared)
 
     def test_registered_sources_separate_fixture_implementations(self) -> None:
@@ -181,7 +187,7 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
             roster: dict[str, list[str]]
             policy, roster = MODULE.read_roughtime_line_policy(root)
             self.assertEqual({name: len(cases) for name, cases in roster.items()},
-                             {LIBRARY: 40, INTEGRATION: 68})
+                             {LIBRARY: 41, INTEGRATION: 69})
             self.assertEqual(policy["line_minimum_percent"], 90)
             self.assertEqual(len(policy["critical_files"]), 12)
 
@@ -245,25 +251,34 @@ class RoughtimeLineAdmissionTests(unittest.TestCase):
                 "roughtime::round::recovery::publication_tests::"
                 "local_clock_readback_refuses_original_round_withdrawal_during_capture"
             )
-            self.assertIn(clock, roster[LIBRARY])
-            for label in ("missing", "wrong binary", "same count substitution"):
-                inventory: dict[str, list[str]] = {binary: names.copy() for binary, names in roster.items()}
-                inventory[LIBRARY].remove(clock)
-                if label == "wrong binary":
-                    integration_case: str = inventory[INTEGRATION].pop(0)
-                    inventory[LIBRARY].append(integration_case)
-                    inventory[LIBRARY].sort()
-                    inventory[INTEGRATION].append(clock)
-                    inventory[INTEGRATION].sort()
-                elif label == "same count substitution":
-                    inventory[LIBRARY].append("roughtime::fixture::alien")
-                    inventory[LIBRARY].sort()
-                with self.subTest(label=label):
-                    (root / scope_path).write_text(json.dumps({**policy, "test_inventory": inventory}))
-                    expected: str = ("malformed or assigned to the wrong binary" if label == "wrong binary"
-                                     else "test roster")
-                    with self.assertRaisesRegex(MODULE.Incomplete, expected):
-                        MODULE.read_roughtime_line_policy(root)
+            required: tuple[tuple[str, str], ...] = (
+                (LIBRARY, clock),
+                (LIBRARY, "roughtime::round::recovery::publication_tests::round_final_acceptance_rechecks_original_cutoff"),
+                (INTEGRATION, "ordered_round::fixed_fallback_admission_preserves_authority_and_retry_debt"),
+            )
+            binary: str
+            case: str
+            for binary, case in required:
+                self.assertIn(case, roster[binary])
+                other: str = INTEGRATION if binary == LIBRARY else LIBRARY
+                for label in ("missing", "wrong binary", "same count substitution"):
+                    inventory: dict[str, list[str]] = {key: names.copy() for key, names in roster.items()}
+                    inventory[binary].remove(case)
+                    if label == "wrong binary":
+                        other_case: str = inventory[other].pop(0)
+                        inventory[binary].append(other_case)
+                        inventory[other].append(case)
+                    elif label == "same count substitution":
+                        alien: str = "roughtime::fixture::alien" if binary == LIBRARY else "fixture::alien"
+                        inventory[binary].append(alien)
+                    inventory[binary].sort()
+                    inventory[other].sort()
+                    with self.subTest(case=case, label=label):
+                        (root / scope_path).write_text(json.dumps({**policy, "test_inventory": inventory}))
+                        expected: str = ("malformed or assigned to the wrong binary" if label == "wrong binary"
+                                         else "test roster")
+                        with self.assertRaisesRegex(MODULE.Incomplete, expected):
+                            MODULE.read_roughtime_line_policy(root)
 
     def test_stable_session_role_rejects_wider_or_borrowed_scope(self) -> None:
         args: argparse.Namespace = argparse.Namespace(

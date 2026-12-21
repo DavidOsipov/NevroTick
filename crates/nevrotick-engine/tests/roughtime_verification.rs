@@ -3996,6 +3996,123 @@ mod ordered_round {
         Err("worker TCP connection did not reach the selected listener".into())
     }
 
+    /// Refuse invalid fixed fallback plans without claiming the invocation or charging retry state.
+    ///
+    /// # Errors
+    /// Returns a fixture, socket, signing, timing or unexpected recovery or retry failure.
+    ///
+    /// # Panics
+    /// Panics if an invalid plan admits work, consumes the original authority, changes the
+    /// seeded retry floor or debt, or prevents a valid neighboring plan from receiving replies.
+    #[test]
+    fn fixed_fallback_admission_preserves_authority_and_retry_debt() -> TestResult<()> {
+        let (servers, listener): ([Server; 3], TcpListener) = same_address_fallback_peers()?;
+        let tcp: SocketAddr = listener.local_addr()?;
+        let mut bindings: [RetryBinding<'_>; 3] = transport_bound_fallback(&servers, tcp)?;
+        let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
+        let policy: RecoveryDatePolicy<'_> = recovery_date_policy(&calendar)?;
+        let authority: RecoveryControl = RecoveryControl::new();
+        let budget: Duration = ROUND_BUDGET
+            .checked_add(ROUND_BUDGET)
+            .ok_or("unrepresentable invocation budget")?;
+        let seeded: &Server = &servers[1];
+        let before_failure: Instant = Instant::now();
+        malformed_retry(&mut bindings[1], &seeded.socket, seeded.address)?;
+        let terminal: (Instant, Instant) = (before_failure, Instant::now());
+        let floor: Instant = refused_retry_floor(
+            &mut bindings[1],
+            &seeded.socket,
+            seeded.address,
+            terminal,
+            FIRST_RETRY_WAIT,
+        )?;
+
+        // Both invalid waits retain a healthy route selection. The third case
+        // supplies a valid wait but selects no TCP route from the original bindings.
+        let cases: [(Duration, Option<SocketAddr>); 3] = [
+            (Duration::ZERO, Some(tcp)),
+            (budget, Some(tcp)),
+            (UDP_WAIT, None),
+        ];
+        for (wait, advertised_tcp) in cases {
+            let peers: [RetryRoundPeer<'_>; 3] =
+                bound_retry_roster(&mut bindings, &servers, advertised_tcp)?;
+            assert!(matches!(
+                ControlledRecovery::new_with_fallback(&authority, budget, policy, peers, wait),
+                Err(RoundError::Configuration)
+            ));
+            assert_quiet_operators(&servers);
+            assert!(
+                matches!(listener.accept(), Err(error) if error.kind() == ErrorKind::WouldBlock)
+            );
+            assert_eq!(
+                refused_retry_floor(
+                    &mut bindings[1],
+                    &seeded.socket,
+                    seeded.address,
+                    terminal,
+                    FIRST_RETRY_WAIT,
+                )?,
+                floor
+            );
+        }
+
+        let peers: [RetryRoundPeer<'_>; 3] =
+            bound_retry_roster(&mut bindings, &servers, Some(tcp))?;
+        let mut recovery: ControlledRecovery<'_> = checked(ControlledRecovery::new_with_fallback(
+            &authority, budget, policy, peers, UDP_WAIT,
+        ))?;
+        assert_quiet_operators(&servers);
+        thread::sleep(floor.saturating_duration_since(Instant::now()));
+        let round_control: RoundControl = RoundControl::new();
+        {
+            let mut round: RecoveryRound<'_> =
+                checked(recovery.begin_bound(&round_control, ROUND_BUDGET, PROBE_BUDGET))?;
+            assert_eq!(round.status(), RoundStatus::Active);
+            for server in &servers[..2] {
+                let (_frames, progress): (SignedFrames, Result<ProbeProgress, RoundError>) =
+                    recovery_leg(&mut round, server, DATE_UNIX_SECONDS)?;
+                assert_eq!(checked(progress)?, ProbeProgress::Accepted);
+            }
+            assert_eq!(round.status(), RoundStatus::Active);
+        }
+        assert!(recovery.fallback_prefix().is_none());
+        assert!(recovery.first_conflict().is_none());
+        drop(recovery);
+        assert_quiet_operators(&servers);
+        assert!(matches!(listener.accept(), Err(error) if error.kind() == ErrorKind::WouldBlock));
+
+        // A tentative signed leg preserves existing debt until complete date admission.
+        // One further actual failure must advance only the previously seeded binding
+        // to the second retry interval; both other bindings still have the first interval.
+        let expected_waits: [Duration; 3] = [
+            FIRST_RETRY_WAIT,
+            Duration::from_millis(1_500),
+            FIRST_RETRY_WAIT,
+        ];
+        for ((binding, server), expected_wait) in
+            bindings.iter_mut().zip(&servers).zip(expected_waits)
+        {
+            let started: Instant = Instant::now();
+            malformed_retry(binding, &server.socket, server.address)?;
+            let terminal: (Instant, Instant) = (started, Instant::now());
+            // A wider observation bracket could overlap the neighboring retry interval.
+            assert!(
+                terminal.1.saturating_duration_since(terminal.0) < Duration::from_millis(500),
+                "retry observation bracket overlaps adjacent failure intervals"
+            );
+            let _floor: Instant = refused_retry_floor(
+                binding,
+                &server.socket,
+                server.address,
+                terminal,
+                expected_wait,
+            )?;
+        }
+        assert_quiet_operators(&servers);
+        Ok(())
+    }
+
     /// Verify the exact frames and causal sequence admitted after abandoning an old UDP prefix.
     ///
     /// # Errors

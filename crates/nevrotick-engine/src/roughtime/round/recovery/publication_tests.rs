@@ -22,6 +22,7 @@ use crate::roughtime::{
 };
 use std::{
     cell::{Cell, RefCell},
+    cmp::Ordering,
     io::{self, ErrorKind},
     net::SocketAddr,
     num::NonZeroU32,
@@ -188,21 +189,21 @@ fn check_publication(
 /// Returns a socket failure or a refused healthy send.
 ///
 /// # Panics
-/// Panics if a withdrawn round can send or a healthy send transmits the wrong request size.
+/// Panics if a finished round can send or a healthy send transmits the wrong request size.
 fn check_successor(
     peers: &[Operator; PEERS],
     started: Result<SocketAddr, RoundError>,
-    withdrawn: bool,
+    finished: bool,
 ) -> TestResult<()> {
     let mut request: [u8; 1_037] = [0; 1_037];
-    if withdrawn {
+    if finished {
         assert!(matches!(started, Err(RoundError::Finished)), "{started:?}");
         for peer in peers {
             peer.socket.set_nonblocking(true)?;
             let observed: io::Result<(usize, SocketAddr)> = peer.socket.recv_from(&mut request);
             assert!(
                 matches!(&observed, Err(error) if error.kind() == ErrorKind::WouldBlock),
-                "withdrawn round sent to a selected peer: {observed:?}"
+                "finished round sent to a selected peer: {observed:?}"
             );
         }
     } else {
@@ -225,19 +226,25 @@ fn check_retry(
     binding: &mut RetryBinding<'_>,
     peer: &Operator,
     probe: &ObservedProbe,
-    withdrawn: bool,
+    failed: bool,
 ) -> TestResult<()> {
     let (_, retry): (&RootKey, &mut RetryState) =
         checked(binding.selection(peer.endpoint, ExchangeTransport::Udp))?;
     let observed: Result<(), ExchangeError> = retry.check(probe.before_poll);
-    if withdrawn {
+    if failed {
         let Err(ExchangeError::RetryDeferred { until }) = observed else {
             return Err(
-                format!("discarded signed reply lost its charged retry: {observed:?}").into(),
+                format!("refused signed reply lost its charged retry: {observed:?}").into(),
             );
         };
-        let earliest: Instant = probe.before_poll + FIRST_RETRY_DELAY;
-        let latest: Instant = probe.after_poll + FIRST_RETRY_DELAY;
+        let earliest: Instant = probe
+            .before_poll
+            .checked_add(FIRST_RETRY_DELAY)
+            .ok_or("fixture retry predecessor is unrepresentable")?;
+        let latest: Instant = probe
+            .after_poll
+            .checked_add(FIRST_RETRY_DELAY)
+            .ok_or("fixture retry successor is unrepresentable")?;
         assert!((earliest..=latest).contains(&until));
         checked(retry.check(until))?;
     } else {
@@ -336,6 +343,93 @@ fn round_withdrawal_between_read_and_publication() -> TestResult<()> {
         check_successor(&peers, round.start_next(), withdrawn)?;
         drop(round);
         check_retry(&mut bindings[1], &peers[1], &second, withdrawn)?;
+    }
+    Ok(())
+}
+
+/// Refuse a verified receipt at or after the exclusive final acceptance cutoff.
+///
+/// The peer's real frame is transferred before the controlled closing sample.
+/// Expiry preserves historical bytes but cannot advance the round or reset debt.
+///
+/// # Errors
+/// Returns fixture setup, an unrepresentable closing sample, or an unexpected outcome.
+///
+/// # Panics
+/// Panics if the final sample is omitted, receipt custody differs, or a late
+/// receipt grants progress, a successor, a date or a retry reset.
+#[test]
+fn round_final_acceptance_rechecks_original_cutoff() -> TestResult<()> {
+    let calendar: LeapKnowledge<'static> = bundled_leap_knowledge()?;
+    let policy: RecoveryDatePolicy<'_> = date_policy(&calendar)?;
+    let cases: [(Ordering, bool); 3] = [
+        (Ordering::Less, false),
+        (Ordering::Equal, true),
+        (Ordering::Greater, true),
+    ];
+    for (relative, expired) in cases {
+        let peers: [Operator; PEERS] = fixture_peers()?;
+        let mut bindings: [RetryBinding<'_>; PEERS] = [
+            peers[0].binding()?,
+            peers[1].binding()?,
+            peers[2].binding()?,
+        ];
+        let selected: [RetryRoundPeer<'_>; PEERS] = select_peers(&mut bindings, &peers)?;
+        let control: RoundControl = RoundControl::new();
+        let mut round: OrderedRound<'_> = checked(OrderedRound::new_with_retry(
+            &control, selected, BUDGET, BUDGET,
+        ))?;
+        let first: ObservedProbe = observe_probe(&peers[0], round.start_next(), || round.poll())?;
+        assert!(matches!(first.progress, Ok(ProbeProgress::Accepted)));
+        check_receipt(&round, 0, &first.frames)?;
+
+        let cutoff: Instant = round.cutoff;
+        let increment: Duration = Duration::from_nanos(1);
+        let closing: Instant = match relative {
+            Ordering::Less => cutoff
+                .checked_sub(increment)
+                .ok_or("no cutoff predecessor")?,
+            Ordering::Equal => cutoff,
+            Ordering::Greater => cutoff.checked_add(increment).ok_or("no cutoff successor")?,
+        };
+        round.before_publish.arm_closing(closing);
+        let second: ObservedProbe = observe_probe(&peers[1], round.start_next(), || round.poll())?;
+        assert!(
+            second.after_poll < cutoff,
+            "the actual transport did not settle before cutoff"
+        );
+        assert_eq!(round.before_publish.pending_closing(), None);
+        assert_eq!(round.cutoff, cutoff);
+        check_receipt(&round, 0, &first.frames)?;
+        check_receipt(&round, 1, &second.frames)?;
+        assert!(round.receipt(2).is_none());
+        assert!(round.pending.is_none());
+        assert!(round.pending_tcp.is_none());
+        assert!(round.pending_connect.is_none());
+        if expired {
+            assert!(
+                matches!(&second.progress, Err(RoundError::Expired)),
+                "unexpected final acceptance: {:?}",
+                second.progress
+            );
+            assert_eq!(round.status(), RoundStatus::Unavailable);
+        } else {
+            assert!(
+                matches!(&second.progress, Ok(ProbeProgress::Accepted)),
+                "unexpected final acceptance: {:?}",
+                second.progress
+            );
+            assert_eq!(round.status(), RoundStatus::Active);
+        }
+        assert_eq!(
+            round
+                .admit_date(&policy.interval, policy.scope, policy.calendar)
+                .err(),
+            Some(IntervalError::NotComplete)
+        );
+        check_successor(&peers, round.start_next(), expired)?;
+        drop(round);
+        check_retry(&mut bindings[1], &peers[1], &second, expired)?;
     }
     Ok(())
 }

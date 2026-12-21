@@ -23,7 +23,7 @@
     "crates/nevrotick-engine/src/roughtime/round/recovery/proof.rs",
     "crates/nevrotick-engine/src/roughtime/interval.rs"
   ],
-  "candidate_sha256": "4f67e3984cd4ec56d1da032c7f92882c42850d65b72844c10d21ade034cb1901",
+  "candidate_sha256": "e01e1c79dbfe64ebd5b39fcf5f6d1736c3651e9b2b65518740cb24bd6993c051",
   "test_inventory": {
     "src/lib.rs": [
       "roughtime::exchange::retry::tests::floor_refuses_early_active_and_reversed_observations",
@@ -59,6 +59,7 @@
       "roughtime::round::recovery::publication_tests::local_clock_readback_refuses_original_round_withdrawal_during_capture",
       "roughtime::round::recovery::publication_tests::local_observation_encloses_the_whole_original_capture",
       "roughtime::round::recovery::publication_tests::recovery_withdrawal_between_read_and_publication",
+      "roughtime::round::recovery::publication_tests::round_final_acceptance_rechecks_original_cutoff",
       "roughtime::round::recovery::publication_tests::round_withdrawal_between_read_and_publication",
       "roughtime::round::selection::tests::rank_sampling_rejects_tail_and_stays_bounded",
       "roughtime::round::selection::tests::ranks_reach_each_order_of_the_feasible_trio",
@@ -91,6 +92,7 @@
       "ordered_round::dropping_scheduled_fallback_wait_preserves_floor_and_round_slot",
       "ordered_round::encloses_split_support_from_nine_original_receipts",
       "ordered_round::enforces_per_probe_delay_and_original_cutoff",
+      "ordered_round::fixed_fallback_admission_preserves_authority_and_retry_debt",
       "ordered_round::malformed_udp_does_not_authorize_tcp_fallback",
       "ordered_round::one_fault_enclosure_outlasts_narrow_all_group_overlap",
       "ordered_round::only_an_admitted_complete_date_resets_retry_debt",

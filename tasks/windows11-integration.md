@@ -43464,3 +43464,705 @@ match C165's current previous source maps. The exact original C162,
 C164 and C165 physical receipts remain available. Re-admit the changed
 service input identity before dependent current service/package credit.
 Native LIFE-1, MakePRI and full service/package/installed gates remain open.
+
+
+### C190-P3 current secured-status source dependency recheck — 21 December 2026
+
+The fresh source-only P3 readiness reviewer rechecked the existing
+[original authority intake](#first-protected-p3-status-receiver--bounded-handoff-29-november-2026)
+on the current private product `033424c0…` and unchanged relevant service,
+Engine and UI implementation. The existing original-read, correlated
+submission and final confirmation controls own the completed private
+status preparation. The default native Broker still acquires its deny-all
+laboratory reservation. Status exchange and Engine composition remain
+controlled test paths, and the observed fixture image remains unpackaged.
+The platform-native adapter owns retained process/token/component
+observations; approved installed component status and current per-actor
+authorization still require the independent owners in the original intake.
+The ordinary Slint UI continues through its fixture status port and D2
+re-entry. W11-W08 remains a deferred interface handoff; DATA-21 needs
+its stable source/zone identity issuer and finite commit/recovery/capacity
+contract. No further causal source repair or eligible product status
+consumer was identified at this intake.
+
+Keep OPEN-4/11/12 with the existing W11-W05/security and S0.3/S3.1 owners.
+Re-entry needs the actual OS-status authority and finite validity/refresh/
+unavailable-status policy, Broker-owned product-grant issuer/revision/
+revocation, approved installed component/release issuer and creation-time
+protection. Bind these actual suppliers to the existing guarded submission
+and final confirmation. The healthy case is one correlated current
+availability reply, including truthful unavailability. A withdrawn grant
+or unadmitted component must withhold submission. After submission,
+withdrawal must retain native retirement custody and withhold confirmation.
+CHECK-1/2/3/12/14/25/27. A truthful unavailable-status response needs no
+positive Core mapping. No source, native or runtime check ran in this
+read-only review. The bounded command observations were reported as
+under 0.01 seconds with under eight seconds of outer tool-call time;
+wall review 00:53:18–00:58:21 UTC. Original owner decisions, native and
+metric holds and independent source/resource work remain on their
+existing routes.
+
+
+### C192 Current metadata coverage tool and control entry — 21 December 2026
+
+W11-W10, MD-P3 and P6 CHECK-18/20/23/25/26/27. The current 296-case
+ordinary and typing receipts retain their recorded source identities.
+The next portable executable-line checkpoint needs the exact admitted
+Coverage.py tool and isolated real CLI subprocess observations. Keep the
+[registered manifest](../metadata/qualification/manifest.json)'s five
+90% executable-line thresholds, six 95% per-critical-file mutation
+thresholds, eight source identities and separate branch and data checks.
+The [configured qualification](../metadata/qualification/README.md)
+requires a healthy controls-only run, altered-source exclusion and a
+refused missing-subprocess run before the actual complete line run.
+No change was made to metadata source, the campaign, or the existing
+native or delivery holds here.
+
+The fresh independent readiness review following C191 found no admitted
+current positive mapping, secured production actor or native package
+route. It selected this exact unresolved portable tool prerequisite.
+An owned-store search and the actual system CPython 3.12.3 found no
+available named pinned wheel or system Coverage.py. One bounded fetch
+of the original pinned release returned HTTPS 200 and 263,687 bytes.
+The acquired and durable copied wheel matches SHA-256
+`36314997533266bde3d07765289674304d61bfe49165bb1b4fa9be12cb4ba0d1`.
+The exact archive has 66 entries and 62 regular file payloads, 861,561
+uncompressed bytes, and no additional distribution dependency. No
+version, tool lock or product input changed. Existing old installed
+virtual environments and the previously observed live-checkout startup
+hook were excluded. The original full output footprint and current
+complete aggregate/export envelope still need admission.
+
+The coordinator prepared two new, separate test-owned virtual
+environments from the verified wheel and validated complete archive
+RECORD rows against the installed bytes. Each had 62 matched payload
+files and an 82-entry interpreter/tool inventory. The first restoration
+record `0eb452fb8536551920864d4127c978a7cdd49b749cc59e65de23a9b93f9fcc13`
+retains the original identity. The fresh independent entry review held
+both actual controls. The stdlib parent and child's `-I -B` invocation
+still allowed installed system `.pth` startup. This is a setup admission
+failure. The actual Coverage.py package and current metadata CLI had
+not been executed. The same review found that the proposed outer wall
+limit had no separate enforcement and that effective limits were only
+reported. The earlier tool copies, original preparation scripts and
+all first observations remain held.
+
+The one corrective setup used CPython `-I -S -B` for both stdlib
+constructor levels and the proposed stdlib driver, retaining the
+selected separate venv's exact wheel startup hook. The original
+pipeline source remains on C191 tree
+`a8056d60545b15d7589e832ca3bdf1ec5aaef226`. The 39 bound source,
+configuration, test and reader paths have map digest
+`a7b4f5a92da185ab192ffe37d644fec7ee08ff2cba4de093dc5dbe5ca5b0dcf3`.
+The current isolated restoration record is
+`606cd369d8f04903a52e553f1ecd9ab4754fe5f0f226678b9514c39c0c1d89fb`.
+Actual interpreter bytes match
+`665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a`.
+The proposed run retained the 90-second actual named-unit limit, the
+105-second client bound and 120-second nominal outer limit. The
+35-second outer retirement tail is exclusively failure recovery.
+The named monitor checks the observed CPU affinity/quota, memory, swap,
+tasks and 1 GiB file-size limit, and bounds journal collection. No actual
+coverage control used either proposed runner.
+
+The fresh independent corrected-input reviewer matched the current
+source/index, both wheel copies, exact installed payloads, separate
+interpreter identities, empty tool-owned outputs, current capacity and
+both absent named units. It held dispatch again. The outer fallback
+could act on a named unit from the pre-dispatch `start` marker and a
+partial absence observation after the shared locks were released. Those
+observations do not establish that this attempt owns a live unit.
+The actual stdlib parent constructor argv is coordinator-attributed;
+its independent observation and some triggered reference reading
+remained incomplete. Both entry reviews returned after their specified
+reporting stops. Keep these bounds and first findings visible.
+
+No actual control was dispatched. The planned preparation suballocation
+was exceeded and the original control-stage aggregate 540-second budget
+ended 02:09:37 UTC. No capacity or actual-run budget was reset. The
+02:09:55 readback confirmed both proposed units absent, inactive, with
+zero main/control PIDs, empty control group and no launch record. The
+host had 5,043,064,832 bytes available and the private tmpfs 7,407,091,712
+bytes available. The new tool remains unexecuted. The old and corrected
+private setup records, exact wheel, source pin map, first refusals and
+actual tool inventories are retained in the discoverable C192 packet.
+
+| Lifecycle stage and skill application | Observation and disposition | Next owner condition |
+| --- | --- | --- |
+| `plan-code-change`, `qa-environment-preflight`, `maintain-windows-metadata`, dependency/tool custody, `qa-context-checkpoint` | Exact pinned wheel retrieved and admitted at archive/installed-payload identity level. Current portable tool/controls feasibility improved. Actual coverage code not run. | Require fresh effective tool and controlled actual-role admission. |
+| `qa-independent-review`, `qa-subagent-dispatch`, `qa-contract-tests`, `qa-performance-resources`, `qa-regression-selection` | Two fresh source/setup reviews identified startup, bounded supervision and original ownership issues. The latter remains open. Preparation and reviewer limits were exceeded and held before actual dispatch. | Use an ownership-safe existing supervisor with the complete absence check, original observed live unit identity, retained exclusive custody and bounded retirement. Withhold automatic action and dependent dispatch for unconfirmed ownership. Verify both healthy and missing-subprocess outcomes through the actual current collector. |
+| `qa-final-qualification`, `qa-coverage-gap-analysis`, `qa-context-checkpoint` | Tool recovery may support future work. Zero actual control, full line or mutation outcomes. Current line and score requirements remain open. | Admit complete current resource, subprocess, output and durable custody scope before any full run. Effective Windows, installed package, signing and release remain separate. |
+
+The next entry requires the specifically changed ownership method and
+fresh current prerequisites. Merely repeating the same wrapper would
+repeat an unconfirmed retirement premise. The portable task does not
+change the original clock-revision or physical-reference dependencies.
+
+
+### C196 Actual portable metadata collector controls — 21 December 2026
+
+MD-P3/W11-W10 and P6 CHECK-18/20/23/25/26/27. The previous C192
+setup bound and both hold decisions are retained. The materially changed
+ownership method reuses the exact restored, previously unexecuted tool
+and separates unique transient unit names under both original shared
+locks. The original complete pre-launch absence, observed live systemd
+InvocationID and cgroup, effective limits and same-owner stop guard are
+retained inside the owner. Withhold any stop on absent, unreadable or
+changed ownership. No external stop by unit name after releasing the
+locks. An unconfirmed retirement prevents a dependent dispatch. The
+bounded 660-second C196 control/closeout scope was 03:01–03:12 UTC.
+The per-lane limit remained 90 seconds inside the unit, 105 for the
+client and 120 nominal plus the finite 35-second retirement-only tail.
+
+The current exact 39-path source/reader binding remains
+`a7b4f5a92da185ab192ffe37d644fec7ee08ff2cba4de093dc5dbe5ca5b0dcf3`.
+The two separate controlled venvs and complete 62 wheel payloads match
+C192's archive and 82-entry baseline receipts. Fresh source/tool entry
+and the separate ownership entry passed within their described scope.
+The supervisor's focused model passed original stop, withheld stop before
+observation, changed invocation, changed group, absence, failed read and
+missing group, plus restored healthy and complete/partial terminal cases.
+The first model's negative shell assertions lacked the required explicit
+refusal check. The corrected model and both originals remain retained.
+The four fresh independent reviews (tool, owner and both actual results)
+have separate receipts. The tool review returned eleven seconds late.
+Full independent skill re-reading and separately measured aggregate
+reviewer confinement remain incomplete. Coordinator applies the unchanged
+planning, metadata, custody, QA lifecycle, contract and harness guidance.
+
+| Actual owned lane | Parent and real CLI subprocesses | Collector/outer result | Original retirement |
+| --- | --- | --- | --- |
+| Healthy, 03:05:19–25 UTC | Parent 8 exit0, three successful CLI children 9/10/11 | 0 | Invocation `630a89d64e0143e9b5501de9cef49bc2`, original group absent |
+| Missing-subprocess, 03:07:17–20 UTC | Parent 8 exit0, same three successful CLI children | Expected 1 | Invocation `0e5d73a13b254aaab0d2cc60e431c153`, original group absent |
+
+Both real commands ran as isolated `--controls-only` lanes. The negative
+adds `--missing-subprocess-control`. Both actual controls use the same
+pinned Coverage.py environment, isolated CLI invocation, unmodified
+current 39 inputs and original successful report controls (five tests
+in each lane). Healthy evidence includes exact order and argv for the
+original, identical copied and deliberately changed generator-copy CLI
+operations, all three valid-source outputs. Independent immutable SQLite
+readback joins each original child's 1,073 raw arcs through its actual
+source audit to the normalized union of 1,073 arcs. The changed
+`generate.py` adds only the authored control comment. Its third-child
+94 raw arcs are excluded, while its healthy original and identical-copy
+observations remain. Six active modules have positive line observations,
+two markers zero. The parent has zero source arcs and reports the
+expected no-data warning. One later empty audit has no corresponding raw
+file and contributes no source or process credit. The healthy controls
+leave exactly five expected line-threshold deficits.
+
+The negative input removes only subprocess startup patching. It has
+the same three actual successful validations, one empty parent raw DB,
+empty child source observations and normalized data. The real report
+consumer records all three missing PIDs and both `missing-subprocess`
+errors alongside the five expected line deficits. It reports no test or
+tool failure. Both complete final reports are retained. The healthy and
+negative reviewers independently checked actual child logs, original
+SQLite, source/audit/normalization and scope; they did not repeat the
+entire candidate or wheel RECORD inventory or contemporaneous kernel
+observation. Earlier separate tool-entry reconstruction covers the
+complete selected wheel and declared source role. Coordinator first
+readback assumptions that every audit had a raw file and that the
+collector's package-only wheel count was 62 refused the healthy output;
+both corrected on the exact retained output (one empty reporter audit,
+54 coverage package payloads, 62 full distribution files). No application
+run was repeated. Both baseline tool trees retain all 82 entries, only
+the configured `.pth` hook was added. All 57 actual tool file pins match.
+
+Resource observations and effective readback apply to the actual owned
+units. Both used CPU affinity 0–5, 600% quota, 6 GiB, zero swap,
+128 tasks and 1 GiB maximum file size. The lowest sampled distro free
+space was 4,544,593,920 bytes, source 7,275,012,096, work 7,275,012,096
+and available memory 7,974,692 KiB. Both original groups retired before
+raw result collection. Both complete original working directories remain
+retained, with their durable verified archive of 355 entries, including
+307 files, 46 directories, two symlinks and 52,813,567 original bytes.
+No original was deleted. The coordinator compared every archive member,
+mode, owner and content/link identity to two exact original inventories.
+
+| Current private raw/control record | SHA-256 |
+| --- | --- |
+| Healthy report | `2f39a4df7009be056ae74502fc2bf6f927d9b93c6b01bde41a9aa851ea7963c1` |
+| Healthy independent coordinator readback | `710bacd2ac59bb6e0eb0dcda04b9235d38213103dcacdc1eccddd7bd819df467` |
+| Negative report | `509b72ea119c5860221f6b9db4b0e361c70ac2a611512d51e8e0a1404bde60b2` |
+| Negative independent coordinator readback | `37dba21524d0fc2b9206dda82abcbdf06bbdcc7ce118f29ca5a3562119cdb94d` |
+| Durable original archive | `4d8834b0c4a65a8ad9c094e67cfd5615bfa6f3fcc724fe5e76f5d493bb88255a` |
+| Archive readback | `9c2099b4ecb15b90c9db7ee745a44aa1aa326eca127341d1a46db2144aa5d1b7` |
+
+**Both collector controls accepted within their specified scope.** The
+actual current full portable line role, six per-critical-file mutation
+campaigns, native MakePRI/installation and release remain open. The
+next portable entry must admit a separate full-suite tool/output owner,
+exact test roster, sufficient full-run/report/retained-export envelope
+and current resource capacity before one actual measurement. Earlier
+partial/historical campaign results cannot close that gate. Production
+authority, physical timing, native and package holds are unaffected.
+
+### C197 Current portable metadata executable-line qualification — 21 December 2026
+
+MD-P3/W11-W10 and P6 CHECK-18/20/23/25/26/27. C196's successful
+collector controls remain separate from the actual full line role. The
+current 39-path source/reader binding remains
+`a7b4f5a92da185ab192ffe37d644fec7ee08ff2cba4de093dc5dbe5ca5b0dcf3`.
+A distinct private tool and output owner was prepared from the exact
+C192/C196 wheel and baseline. The actual isolated dry loader and
+a fresh independent AST selection independently identified 296 names
+across 14 test files, sorted UTF-8 newline identity
+`578e77e4da71d9a687c856c244e2fee2cae54c078ca862bd9e3f522d966e74c4`.
+The actual pre-entry independently matched the complete 39 selected
+files, new 82-entry venv and 62 wheel payloads, exact source and tool
+identity, existing ownership supervisor and complete original unit
+absence. The earlier 263-instrumented-test result, 344 children and
+773-second producer, together with the compact report implementation,
+made the separately bounded current attempt feasible without assuming
+its actual duration or archive size. Preserve the spent earlier C192
+setup and C196 controls.
+
+One full ordinary instrumented suite (`coverage.py` without controls-only
+flags) ran in the original isolated unit from 03:19:10 to 03:35:52 UTC.
+The producer, lane, outer and subsequent source/tool readback each
+returned zero. All **296** exact cases passed, with the same original
+transcript, discovered and executed duration identities in the required
+order and zero failures, errors, skips, expected failures or unexpected
+successes. The test runner reported 969.644 seconds. The full producer
+accounted for 465 real CLI children and 466 raw process databases, all
+465 children have admitted observations, with zero missing PIDs. It
+excluded 44 altered-source observations and retained the original raw
+and audit evidence. An additional empty audit PID has no raw or source
+credit. The final reported error list was empty.
+
+| Module | Executed / executable | Line coverage | Covered / measured branches |
+| --- | ---: | ---: | ---: |
+| `__main__.py` | 74 / 75 | 98.67% | 19 / 20 |
+| `contract.py` | 635 / 687 | 92.43% | 326 / 378 |
+| `delivery.py` | 295 / 315 | 93.65% | 160 / 180 |
+| `fields.py` | 19 / 20 | 95.00% | 1 / 2 |
+| `generate.py` | 348 / 365 | 95.34% | 105 / 120 |
+| `text_policy.py` | 39 / 39 | 100% | 20 / 20 |
+
+The two package marker modules contribute 0/0 lines and 0/0 branches.
+All five required 90% executable-line gates report passed. No source
+line exclusions entered the result. `fields.py` maintains its separate
+critical mutation requirement. Branch values are descriptive. The
+uncovered lines remain identified by source and owner. These include one
+CLI write-error refusal, 52 contract lines for typed model/authority,
+resource, source/path and input refusal conditions, 20 delivery parser
+and receipt-refusal lines, one duplicate registry refusal, and 17
+output-custody, filesystem and output-budget lines. The text-policy
+scope has no missing line. This is the measured denominator and reviewed
+uncovered scope; it establishes no blanket outcome for the unexecuted
+branches or a generated mutation catch.
+
+Coordinator readback independently opened the immutable raw process
+SQLite files, reconciled all PIDs, actual test contexts, original and
+altered file identities, and per-process normalization. The admitted
+union of 332,776 context/path/arc observations exactly matches the
+original normalized SQLite database. Its positive line endpoints yield
+240,479 context/module/line memberships; these match both the original
+raw coverage report and the inverse test context map. The exact test
+identities, transcript, eight module rows, separate branch counts and
+all reported line gates are independently reconciled. The 82-entry
+original tool baseline is unchanged, with only the configured metadata
+coverage hook added. All 57 emitted tool payload and interpreter hashes
+match the actual owned venv. The result retains all 39 source pins.
+
+Fresh independent result checks were assigned to separate source/roster
+and raw scopes. The first actual reviewer matched all 296 original test
+identities and transcript, 39 source pins, 57 recorded tool payloads and
+legal varied child argument forms. Its initial raw reader assumed uniform
+prefixes and its remaining scope did not return before the review wall.
+A second fresh reviewer independently confirmed the 466 raw and
+normalization records, 465 children, 467 audit records (one extra empty),
+3,724 observations and 44 exclusions, and the reported line and branch
+values. It observed the effective limits and retirement. Its initial
+empty-audit reading failed and was corrected, but the full raw union and
+context comparison did not complete before its separate wall. Both
+incomplete returns remain recorded. A narrowly assigned final review of
+only that remaining raw obligation corrected the observations without
+repeating source/roster or producer work. It independently verified the
+465 child and parent raw PID identities, recorded SHA decisions and
+actual dispatch contexts, 715,501 raw arcs, 3,680 admitted file-source
+observations and 44 excluded raw observations across 44 children
+(8,098 raw excluded arcs). It reproduced all 332,776 admitted union arcs
+and 240,479 context/module/line memberships across 287 contexts, with
+exact normalized SQL and both context reports. That final bounded
+read-only comparison returned zero in 3.781 seconds. Original process
+SHA audit and frozen source pins establish the temporary source
+admission; later rehash of already-cleaned temporary copies remains
+outside the observation. Complete independent skill/reference rereads
+and all reviewer aggregate resource accounting were outside the bounded
+review scope. The coordinator independently reconciles the combined
+actual gates and original archive.
+
+The actual original InvocationID `fe87430524764ec7b0cc3773b83b6bd3`
+and its cgroup were observed and retired. Effective limits were CPU
+0–5 affinity, 600% quota, 6 GiB, zero swap, 128 tasks and 1 GiB maximum
+file size. The 962 recorded samples have minimum distro free
+4,510,302,208 bytes, source/work 7,183,122,432 bytes and MemAvailable
+8,398,788 KiB. Maximum recorded owned allocation was 90,062,848 bytes;
+final complete allocation 116,527,104 bytes, within the original sampled
+2 GiB envelope. No monitoring enumeration failure occurred. The
+bounded 128 MiB archive owner retained the whole original workspace
+(1,040 entries, including 1,022 files, 17 directories, one symlink and
+115,569,779 original bytes). The complete durable archive is 25,857,759
+bytes. Coordinator verified every original and archive member's byte,
+type, mode, owner and link identity against the before/after original
+inventories. Both the actual originals and their durable archive remain.
+
+| Current private raw record | SHA-256 |
+| --- | --- |
+| Full collector result | `827f267f47afb918d81d6b62bc3b2570177ac52931ffd9188a9ce400c5b6b0ba` |
+| Original raw coverage report | `3205bdeb34028e9c6b4743d339464a88d8b38e65423012e8e703488fa3761f9c` |
+| Original context map | `29b66ca89830ed1a79214d11ab5acfa4d6d30ac150ffc5bf0a74badad0611c15` |
+| Coordinator readback | `d09d23590086dba361ed586a00278b4d4616165500d316dc1a4eb7c1f72ff7ce` |
+| Original durable archive | `3a0eb766011fafaa9b4eda0a310ab1c88eb3f5fcc724fe5e76f5d493bb88255a` |
+| Complete archive readback | `d24d021e86cd6d08b6eb4a1d3049c640569cd6671bd3c237ea250f4d1d533ba9` |
+
+**Current portable metadata line measurement accepted within this scope.**
+The five registered per-file line gates pass, the two package markers
+have zero denominator and the actual 296-case source-bound coverage
+context is available for subsequent mutation selection. The six 95%
+per-critical-file mutation requirements and current complete generated
+inventory/baseline/campaign still need the exact pinned tool, current
+source and sufficient bounded resources. No mutation, native,
+installation, physical time or release qualification ran in C197.
+Current qualification records do not extend an older mutant score or
+accept a product phase exit.
+
+### C198 Current pinned metadata mutation-tool artifact acquisition — 21 December 2026
+
+MD-P3/W11-W10, P6 CHECK-18/20/25/27. The current C197 accepted
+source-bound complete context changes the missing-context prerequisite of
+the earlier networked fetch and offline build hold. The existing exact
+30-distribution [mutation tool lock](../metadata/qualification/mutation_requirements.lock)
+remains unchanged, SHA-256
+`338ac88a50e5058aecab91d3255be8870b162be2ed3f6e30ede0bf602b97e2f5`.
+No currently retained admitted Cosmic Ray store was found in the scoped
+owned-location observation. C198 acquires immutable distribution bytes
+only, under one bounded 03:49–04:04 UTC current attempt. Existing
+[`bounded_download.py`](../scripts/bounded_download.py) SHA-256
+`efe7955ea9b93b0832c1997c42f8624d465b993e27df675a66d9d945334bc228`
+performs the bounded HTTPS transfer, same-origin redirect admission and
+expected locked SHA-256 before final file publication. Each raw release
+metadata object is independently retained for exact project, version,
+unique pinned digest, selected official path, filename, length and type
+readback. This uses the exact previously selected tool lock rather than
+resolving another dependency graph or adding a product dependency.
+
+The focused selection model passed the healthy and restored selection
+and 17 independent refusal controls, including duplicate/mismatched
+release identity, SHA ambiguity, unsafe file name/origin/path,
+nonfinite/duplicate metadata and size/type boundary. The first dry
+namespace assertion refused its own omitted bwrap `PWD` variable. The
+no-request observation established only five environment names and the
+corrected dry probe passed the exact set and values, readonly lock,
+helper, acquisition source and DNS/TLS inputs, absent ambient source,
+home and tool storage, empty owned writable result, actual hard limits
+and TLS verification configuration. Preserve the original checker
+failure and correction. The dry probe contacted no endpoint. The network
+namespace is explicitly shared for the two approved HTTPS origins;
+destination validation is at the admitted acquisition consumer.
+
+The same established original unit/lock supervisor admitted a new
+single acquisition. The actual unit ran 03:54:33–54 UTC, with original
+InvocationID `59699c7df19a4c7789047f5793455756`, producer, unit, post and
+outer exits zero and confirmed original group absent. Effective limits:
+CPU0–1, 200% rate, 1 GiB, no swap, 32 tasks and 16 MiB per file.
+The Python acquisition had a hard 60 CPU-second limit and the actual
+aggregate sample guard. Across 22 samples the minimum free distro
+space was 4,460,838,912 bytes, MemAvailable 8,521,724 KiB, peak allocated
+output 12,779,520 bytes and sampled CPU 1,233,401 microseconds. The
+original journal recorded CPU 1.255 seconds, effective retirement and no
+swap. The separate byte/time reservations remain at their original
+scope. Actual acquisition driver elapsed 20.365 seconds.
+
+All 30 declared distribution identities were acquired and retained:
+29 wheels and the locked `yattag` source distribution. Actual immutable
+artifact bytes total 11,444,268, raw release metadata 1,087,644. No
+selected release file is marked yanked in the acquired metadata. All
+individual files, complete inventory and release metadata are
+reconciled against the exact lock. Completeness is scoped to acquired
+archives. No package code was executed, installed or built during
+C198. The coordinator also inspected the 29 wheel member/RECORD sets,
+internal metadata and tags and the one source archive without
+extraction. The first static reader treated setuptools' embedded
+vendored `.dist-info` files as competing root metadata. The corrected
+root/contained distinction accepted the same pinned wheel, found 12
+nested metadata records and the included startup hook, and verified all
+actual records. Wheel contents total 1,719 regular files, and the static
+expanded inventory including the source archive is 42,123,751 bytes.
+The six platform-specific wheels declare CPython 3.12, Linux x86_64
+tags. The actual host is CPython 3.12.3 with glibc 2.39. These are
+static feasibility observations. An installed distribution/marker graph,
+executed build tool and source-build output identity still require
+separate isolated admission.
+
+The fresh independent result reviewer matched the first 21 individual
+artifact and release identities, pinned lock/helper/source, original
+invocation, effective limits, complete sample extrema, journal CPU
+and retirement. Its initial static observer counted the nested
+setuptools metadata and the remaining nine/complete-roster comparison
+was incomplete at its bounded wall. The original partial result remains
+recorded. A separate narrow fresh readback of only the remaining nine
+and whole-roster/cardinality conditions returned zero before its wall.
+It independently rehashed the remaining 5,929,600 artifact bytes and
+352,961 metadata bytes and reconciled the complete 30 lock rows and
+three distinct 30-file rosters with no extra entries and matching
+summed lengths. No network or artifact execution was repeated. This
+completes the required acquisition readback. The independent reviewers'
+full triggered reference rereads were bounded and incomplete in the
+first scope; the coordinator reconciles their actual covered obligations.
+
+| Current private acquisition record | SHA-256 |
+| --- | --- |
+| Actual complete receipt | `69dcf2dc0747d2ba6ea61bde16ef9eb9d500d8d9fa72d3c8a25387cd5a60d768` |
+| Complete artifact readback | `51849bc920afe3bb34f77e87873e51a9ec0c4dfc2a11c0d50efcdc4eb0e12fa6` |
+| Static archive inspection | `afb8fc827a34a501092d23155f57ec0934cb3a39a80b3e75bc833e604f399224` |
+| Original resource samples | `c06d57107cd6b5c85843a907a795e588b034b81e1ea9132f7af99097fa1773eb` |
+
+**Current exact archive acquisition accepted.** The exact immutable
+30-distribution inputs, C197 context and retained lock are available for
+a separate offline tool owner. Re-entry requires safe installation of
+the admitted wheel payloads, complete marker/ABI/installed graph and
+isolated build of the locked source distribution using exact admitted
+build tools. Confirm the original tool consumer and runner controls,
+current baseline and complete mutation inventory before any scoring.
+The prior source/build and mutation holds remain for those unresolved
+operations; six 95% per-critical-file scores are still due. No change
+to the product, native Windows, installation or release authority.
+
+### C199 Current offline metadata mutation tool and runner controls — 21 December 2026
+
+MD-P3/W11-W10 and P6 CHECK-18/20/25/27. C198 supplies the exact locked
+30-distribution immutable artifact closure; C197 supplies the exact
+current source-bound contextual selection. The actual separate tool
+owner used CPython 3.12.3, its exact admitted copied interpreter, a
+new venv created without pip via isolated stdlib parent and child,
+no system site and no package code during static assembly. It verified
+all 29 wheel RECORD rosters and individual hashes before writing
+1,719 unique regular site files and captured the locked yattag source
+archive's 20 regular files. Whole-system/user/global file replacement,
+wheel install scheme remapping and cross-distribution file collision
+remain outside this route. The actual selected wheels have none of the
+unsupported scheme members. The independent static feasibility/entry
+checks matched the prepared source and tool bytes, including the only
+expected setuptools startup hook and its distinct vendored metadata.
+The assembly model passed three healthy/restored observations and
+eight ownership, path or RECORD refusals. Preparation, actual build,
+final static installation and actual runtime controls retained separate
+prerequisites and original unit owners within the 04:03–04:23 UTC
+bounded C199 aggregate.
+
+The actual offline `yattag` build ran once from 04:09:58 to 04:10:00
+UTC with original InvocationID `3f5cb30052314277aa485446706c0833`.
+The pinned setuptools legacy wheel build consumed the copied locked
+source under a read-only original tool and isolated writable source and
+output. Unit, outer and post exits zero and the original group retired.
+The actual root and runtime lookup versions match setuptools 84.2.1,
+wheel 0.48.0 and packaging 26.3. The initial actual module receipts use
+those root paths and the admitted `setuptools/_distutils` implementation.
+All 118 actual loaded tool module bytes reconcile to the prepared
+inventory. The original archive remains separate from the 15,931-byte
+derived wheel. Its five package files exactly match the corresponding
+locked source payloads. The original build warnings for the legacy
+license classifier and deliberately disabled byte-compilation remain
+retained. No network or system environment change occurred. The original
+build was short enough that all its aggregate CPU sample fields are
+unobserved; retain its actual effective rate, original wall and hard
+process limit, without claiming a sampled CPU total.
+
+The identical bounded stdlib owner admitted the generated wheel's
+metadata/RECORD and added exactly nine site files. The final tool
+contains 30 root distributions, 1,728 regular site files and an
+independently checked 1,939-entry venv inventory, with the same sole
+owned `lib64` link and reviewed setuptools startup hook. Its 12 nested
+vendored metadata records remain independently distinguished from root
+distributions. The original offline graph/controls entry was separately
+reviewed on this exact assembled tool and actual original retired build.
+
+The actual offline graph probe and original `mutation.py --controls-only`
+command ran 04:13:51–54 UTC in original InvocationID
+`fa50c0846ede48009324db7f7cbe31a8`. Actual graph, runner, outer and
+post exits zero and the original unit/group retired. All 30 installed
+root identities, current compatible wheel tags, interpreter constraints,
+34 active resolved dependency clauses and 143 inactive environment/extra
+clauses reconcile to the exact lock and installed records. The actual
+provider result exposes 213 core names and 211 default instances. Its
+two argument-requiring variable operators have no default instance;
+`NoOp` remains outside the normal enumeration. All 232 actual loaded
+tool module paths and hashes match the admitted installed bytes.
+
+| Actual runner control | Observed original outcome |
+| --- | --- |
+| Healthy | `survived` |
+| Assertion | `killed-assertion` |
+| Skipped | `incomplete-skipped-tests` |
+| Expected failure | `incomplete-expected-failure-or-unexpected-success` |
+| Unexpected success | `incomplete-expected-failure-or-unexpected-success` |
+| Test import | `unviable-test-import` |
+| Owned timeout | Actual timeout with exit −9 after 0.101505 seconds |
+
+The original control reports, selections, logs and exact isolated test
+outcomes agree. These are runner controls and actual operator registration,
+with zero source mutation variants, baseline or inventory executed.
+
+The fresh independent actual controls reviewer confirmed all 30 root
+identities and platform tags, actual provider/default roster, original
+raw classification and timeout evidence, unchanged source and original
+unit/limits/retirement. Its full marker, loaded-tool and post-run
+filesystem readback did not complete within its original review wall.
+That partial result remains recorded. A separate fresh comparison of
+only those remaining observations returned zero in 0.234 seconds.
+It independently matched all actual root metadata requirement headers,
+34 active and 143 inactive clauses and 25 numeric specifier clauses,
+including the two active Python-version conditions. All 232 recorded
+loaded module paths and hashes match the actual installed files and
+receipts. The complete post-run 1,939-entry venv inventory (202
+directories, 1,736 regular files and one link) and 1,728 site files
+exactly match the prior admitted store. No further tool invocation or
+prior completed reviewer scope was repeated. Coordinator reconciles
+the complete tool/runner scope and custody; independent archive member
+comparison was not separately repeated.
+
+Both actual units retained effective CPU0–1/200%, 1.5 GiB, no swap, 64
+tasks and 64 MiB per-file limits. The actual graph/control samples reached
+minimum free MemoryAvailable 7,902,172 KiB, max allocated 70,344,704
+bytes and sampled CPU 1,087,208 microseconds. The final whole owned tool
+and output remains intact. The separately capped durable archive
+contains 2,020 entries (1,787 files, 232 directories and the one symlink),
+66,469,473 original bytes and 19,374,582 compressed bytes. Coordinator
+readback matched every archive member and both original inventories.
+The original tool can be rechecked without any historical tool
+reconstruction or further acquisition.
+
+| Current private record | SHA-256 |
+| --- | --- |
+| Derived wheel | `abf2344152194a3a48b3f780abfe8f7600fbd79a26b0a5a62a040048e9dddb49` |
+| Actual build readback | `72afda5b90d1e34db985529d73961f688047338d38b6ee122b294f4d2a294f19` |
+| Installed tool manifest | `4288dcf509033b055f2b802068473789958381d494dfb7dc2e3603d2e11def87` |
+| Actual installed graph | `796cff3c06164a6ddb7bdcf0f0bbfc8b04d8afbe377588dfa8cd9647a0f4c31c` |
+| Actual runner controls | `99302a2fa01ac7ae4cc179b24ecdfbceaa6bb4f7b0195f39b2abc79b7260b699` |
+| Coordinator combined readback | `181c5959fda6ae3cbdb9b26a0e2259bed00f3e1d8ffbd50de7f38b19cb008214` |
+| Durable original tool archive | `94a6dbff88487075e6a2425807b8868b3a97aad6f329857ab0470e6ba2cdccc5` |
+| Archive readback | `ae3c0b6e937279d08841719213275c3a365b972a96f6db5bbecf7cc19eab67a3` |
+
+**Current offline mutation tool and runner controls accepted within
+this exact scope.** The current installed graph and C197 contextual
+inputs support the next actual complete generated descriptor enumeration
+and ordinary baseline in the original configured mutation driver. Admit
+current source, tool, output and resource budget for that separate role
+before execution. The eventual per-file 95% adjusted viable mutation
+requirements remain unchanged and open. No mutation variants, native,
+product admission, installed Windows behavior or release qualification
+are inferred from the tool controls.
+
+### C200 Current full metadata mutation inventory and incomplete baseline — 21 December 2026
+
+MD-P3 / W11-W10 / P6, CHECK-18/20/23/26/27. Use the original
+configured mutation driver in baseline-only mode with C199 exact
+offline tool and C197 line context. The finite aggregate was
+04:22–04:42 UTC, one dispatch, 300 seconds for the ordinary test
+command, 480 seconds for the unit and 510 seconds plus 35 seconds
+retirement for the wrapper. Require the full six-file inventory,
+296 ordinary identities, exact source/context/tool, retirement and
+bounded archive. Apply the testing contract, planning, metadata,
+mutation, regression-selection, contract, data-flow, coverage,
+resources, environment, independent review and dispatch, fault recovery,
+final qualification and context-checkpoint routes.
+
+Private tree `02e1869cc615bebf9dbc09e8e2fd19d9ce32c9f3` retains all
+39 original C197 source pins and context, the C199 tool and exact
+296-name roster. The first precheck passed; caching invariant source
+line bounds returned the same bytes. Fresh independent entry reported
+ready, with selective configured-tooling reference inspection. The
+actual locked precheck, original ownership, effective limits and
+postchecks matched. The 27 driver-selected frozen paths subsequently
+proved incomplete.
+
+The actual invocation ran 04:28:47–04:29:36 UTC with unit and outer
+exit 1, source postcheck zero and original invocation
+`7e11218d11c7484691af53ace82b9cfc` retired. CPU0–3/400%, 3 GiB/no
+swap, 128 tasks and 256 MiB per file matched. All 48 samples passed
+the guards: minimum host free 4,414,185,472 bytes, source/work free
+7,075,053,568 bytes, available memory 8,281,704 KiB, peak scratch
+5,971,968 bytes and sampled CPU 47,670,080 microseconds. The original
+1,939-entry tool (1,728 site files) remained identical. Six actual
+runner classifications and the separate timeout control passed.
+
+| Critical file | Generated |
+| --- | ---: |
+| `__main__.py` | 175 |
+| `contract.py` | 2,388 |
+| `delivery.py` | 2,008 |
+| `fields.py` | 12 |
+| `generate.py` | 1,145 |
+| `text_policy.py` | 3,613 |
+| Total | 9,341 |
+
+The 6.15-second enumeration and independent readback reconcile all 211
+ordered default operators, two dormant parameterized variable operators,
+171 emitting operators, 9,341 unique stable IDs, all source positions,
+537 occurrence chains and 198 annotation-only descriptors. All 90
+explicit function and 51 data/class region memberships match. Sixteen
+functions and 25 regions have no generated IDs, including the three
+registry assignments. The private record retains the exact owner list
+for alternative checks. No viable mutation denominator has been measured.
+
+**First ordinary failure.** Expected 296, discovered 292 (291 intended
+identities and one failed-loader placeholder). Fail-fast executed 68
+records (67 intended successes and one loader error); 229 intended
+methods remained unrun. All five EventResourceSigningTests identities
+were missing. Zero assertion failures, skips, expected failures and
+unexpected successes. The raw terminal reports 68 tests in 40.309s and
+FAILED (errors=1). The actual error is the import of
+`metadata.check_signed_event_resource` by `test_event_resource_signing.py`.
+The 27-path driver snapshot omitted this script and its dependency
+`metadata/event_resource_pe.py`. Both exist in current source and
+the complete C197 read-only tree `8555f4b5` with identical Git blobs.
+The former also serves the real isolated ordinary signing test caller.
+C197 passed its original full-tree pre/post checks; its 39-path inner
+binding omitted both support identities. Preserve its original raw
+observations. Its 287 context keys include 286 named tests, one of which
+is missing from the failed discovery. The driver stopped before mutation
+selection or execution. No score follows.
+
+The fresh inventory reviewer independently reconciled emitted descriptors
+against source and operator definitions. It corrected an initial parsing
+error in its own readback and completed the bounded replacement check in
+1.48 seconds. The separate fresh baseline reviewer independently matched
+the actual roster, first failure, 27 frozen and 39 coverage identities,
+all 24 relevant local-import sources, raw controls, resource evidence
+and retirement. That report returned slightly after its requested wall.
+Both reviews were read-only. No repeated actual generation or baseline.
+The coordinator's first readback compared name strings to C199 operator
+records. Its corrected comparison projects the recorded names and
+checks empty arguments and ordered identities on the same actual result.
+
+| Original record | SHA-256 |
+| --- | --- |
+| Frozen 27-input candidate | `f39a8d654b660edf23cbf6e4605f13b9d5b61b5cd47701a49ee35d3d13901767` |
+| Complete actual inventory | `8311ecb489bf2281c61da77c9c261de006d64826baacf958cd7d820b827d454e` |
+| Generation | `7ae4c7c357083e6757b0459992199e7c1999a873da3f1c9535a4ca8a4d5daeba` |
+| Functions | `164817cedefd679796a3b15c756c29c4cce66b43c4a5a0f84ded6713b84d476c` |
+| Regions | `0e8c7a2c540463dbc4b9b7b2040edf15e690563b0901daaf284fc0bbf39ef62e` |
+| Incomplete baseline | `1bea47c21ec7b1f28b2daedf2e4f7ec8363eca0f7b6b3adf89acd46bd82c9a21` |
+| Raw tests report | `3dab004f5c2451ad53ec02cb6cb5a25234b2a4ad0461de04211618cdb52acbc2` |
+| Runner controls | `1d1130f913c6a5896299efa56c6db2f778f7b8835898887118b67b7f33d36b0b` |
+| Coordinator readback | `a12983206968e273815d1f6ecc0388c6ed1e51adc6767151b8515c70c0815003` |
+| Durable original output archive | `976fa4ee866cd97d381ba13f65e68f5ab08b71d9c8c560abb0e2b26ba11d71f6` |
+| Archive readback | `eea067045883ccf42e4c9d9e6c3d04f091b771b79e2072987431ff56108aabe2` |
+
+The 85-entry private archive (59 regular files, 26 directories,
+4,346,200 original bytes and 581,630 compressed bytes) matches every
+owned original member. Original output retained.
+
+**Incomplete ordinary baseline and mutation admission.** Next repair
+the explicit frozen test-support role, copy and source-bound context
+admission. Exercise the actual frozen signing test caller and independent
+missing/mismatched input controls, preserving all 296 intended
+identities and six critical-file roles. Re-admit changed bound inputs
+and preserve the original collector/inventory scope. No mutation
+variants may consume the failed baseline. Current 95% per-file mutation
+and all applicable physical/native Windows, production authority,
+package/signing and release gates remain open.

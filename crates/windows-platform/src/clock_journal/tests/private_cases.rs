@@ -298,11 +298,98 @@ fn unattempted_reservation_rejects_the_wrong_pending_slot_before_readback()
     Ok(())
 }
 
-/// Mismatched settlement stays charged and unknown; matching settlement remains useful.
+/// Observe the fixture's single charged pending reservation and expected fence.
+///
+/// Uses a shared borrow of the normally reserved owner and the distinct checked
+/// operations. The original records, replay results and effect counters are observed
+/// before and after the tested transition.
 ///
 /// # Panics
-/// Fails for terminal success under another operation, refunded authority,
-/// altered pending content, an absent durable record or any backend invocation.
+/// Fails if the pending reservation, charge, counts, fence or forbidden-effect
+/// observations differ from the original pending reservation.
+fn assert_pending_settlement_state(
+    owner: &Owner,
+    reserved: ClockOperation,
+    other: ClockOperation,
+    fence: FenceReason,
+) {
+    assert_eq!(owner.status().gross_charge_100ns(), 15);
+    assert_eq!(owner.status().operation_count(), 1);
+    assert_eq!(owner.status().record_count(), 1);
+    assert_eq!(owner.status().fence(), Some(fence));
+    assert_eq!(owner.entries.len(), 1);
+    assert_eq!(
+        owner
+            .entries
+            .first()
+            .map(|entry: &JournalEntry| (entry.operation, entry.outcome)),
+        Some((reserved, None))
+    );
+    assert_eq!(
+        owner.storage.records,
+        [Some(JournalRecord::Reserved(reserved)), None]
+    );
+    assert_eq!(owner.replay(reserved), Err(OperationError::UnknownOutcome));
+    assert_eq!(owner.replay(other), Ok(None));
+    assert_eq!(owner.storage.append_attempts, 1);
+    assert_eq!(owner.storage.reservation_readbacks, 0);
+    assert_eq!(owner.backend.guard_reads, 0);
+    assert_eq!(owner.backend.effect_attempts, 0);
+}
+
+/// Observe the fixture's exact durable terminal outcome through a shared borrow.
+///
+/// The original checked reservation and expected terminal outcome define the
+/// retained history, unchanged charge and two occupied record slots.
+///
+/// # Panics
+/// Fails if the original outcome, accounting, fence, storage or replay changes,
+/// or if the journal consults current authority or attempts an effect.
+fn assert_terminal_settlement_state(
+    owner: &Owner,
+    reserved: ClockOperation,
+    other: ClockOperation,
+    outcome: KnownOutcome,
+) {
+    assert_eq!(owner.status().gross_charge_100ns(), 15);
+    assert_eq!(owner.status().operation_count(), 1);
+    assert_eq!(owner.status().record_count(), 2);
+    assert_eq!(owner.status().fence(), None);
+    assert_eq!(owner.entries.len(), 1);
+    assert_eq!(
+        owner
+            .entries
+            .first()
+            .map(|entry: &JournalEntry| (entry.operation, entry.outcome)),
+        Some((reserved, Some(outcome)))
+    );
+    assert_eq!(
+        owner.storage.records,
+        [
+            Some(JournalRecord::Reserved(reserved)),
+            Some(JournalRecord::Outcome {
+                operation: reserved,
+                outcome,
+            }),
+        ]
+    );
+    assert_eq!(
+        owner.replay(reserved),
+        Ok(Some(Execution::Replayed(outcome)))
+    );
+    assert_eq!(owner.replay(other), Ok(None));
+    assert_eq!(owner.storage.append_attempts, 2);
+    assert_eq!(owner.storage.reservation_readbacks, 0);
+    assert_eq!(owner.backend.guard_reads, 0);
+    assert_eq!(owner.backend.effect_attempts, 0);
+}
+
+/// Settlement requires the original unresolved operation and retains its exact outcome.
+///
+/// # Panics
+/// Fails for incorrect reserved counts, terminal success under another operation,
+/// refunded authority, replaced terminal history, altered pending content, an absent
+/// durable record or any backend invocation.
 ///
 /// # Errors
 /// Propagates unexpected checked construction or normal pending-state admission refusal.
@@ -313,53 +400,8 @@ fn settlement_requires_the_pending_operation_and_preserves_charged_uncertainty()
         settlement_inputs();
     assert!(setup.is_ok());
     let (header, reserved, other): (JournalHeader, ClockOperation, ClockOperation) = setup?;
+    assert_ne!(reserved, other);
     let no_effect: KnownOutcome = KnownOutcome::NoEffect(NoEffectReason::BackendRejected);
-    let mismatched_setup: std::thread::Result<Result<Owner, Box<dyn Error>>> =
-        std::panic::catch_unwind(move || pending_owner(header, reserved));
-    assert!(mismatched_setup.is_ok());
-    let mismatched_setup: Result<Owner, Box<dyn Error>> =
-        mismatched_setup.map_err(|_| "pending-owner setup unwound")?;
-    assert!(mismatched_setup.is_ok());
-    let mut mismatched: Owner = mismatched_setup?;
-    assert_eq!(mismatched.status().gross_charge_100ns(), 15);
-    assert_eq!(mismatched.status().operation_count(), 1);
-    assert_eq!(mismatched.status().record_count(), 1);
-    assert_eq!(
-        mismatched.status().fence(),
-        Some(FenceReason::UnresolvedReservation)
-    );
-    assert_eq!(
-        mismatched.settle(other, no_effect),
-        Err(OperationError::OutcomeUncertain)
-    );
-    assert_eq!(mismatched.status().gross_charge_100ns(), 15);
-    assert_eq!(mismatched.status().operation_count(), 1);
-    assert_eq!(mismatched.status().record_count(), 1);
-    assert_eq!(
-        mismatched.status().fence(),
-        Some(FenceReason::OutcomeUncertain)
-    );
-    assert_eq!(mismatched.entries.len(), 1);
-    assert_eq!(
-        mismatched
-            .entries
-            .first()
-            .map(|entry: &JournalEntry| (entry.operation, entry.outcome)),
-        Some((reserved, None))
-    );
-    assert_eq!(
-        mismatched.storage.records,
-        [Some(JournalRecord::Reserved(reserved)), None,]
-    );
-    assert_eq!(
-        mismatched.replay(reserved),
-        Err(OperationError::UnknownOutcome)
-    );
-    assert_eq!(mismatched.replay(other), Ok(None));
-    assert_eq!(mismatched.backend.guard_reads, 0);
-    assert_eq!(mismatched.backend.effect_attempts, 0);
-    assert_eq!(mismatched.storage.append_attempts, 1);
-
     let matching_setup: std::thread::Result<Result<Owner, Box<dyn Error>>> =
         std::panic::catch_unwind(move || pending_owner(header, reserved));
     assert!(matching_setup.is_ok());
@@ -367,31 +409,55 @@ fn settlement_requires_the_pending_operation_and_preserves_charged_uncertainty()
         matching_setup.map_err(|_| "pending-owner setup unwound")?;
     assert!(matching_setup.is_ok());
     let mut matching: Owner = matching_setup?;
+    assert_pending_settlement_state(
+        &matching,
+        reserved,
+        other,
+        FenceReason::UnresolvedReservation,
+    );
+    assert_eq!(matching.reserved_outcome_record_count(reserved), Some(2));
+    assert_eq!(matching.reserved_outcome_record_count(other), None);
+    assert_eq!(
+        matching.acknowledge_outcome(other, no_effect),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_pending_settlement_state(
+        &matching,
+        reserved,
+        other,
+        FenceReason::UnresolvedReservation,
+    );
     assert_eq!(
         matching.settle(reserved, no_effect),
         Ok(Execution::Committed(no_effect))
     );
-    assert_eq!(matching.status().gross_charge_100ns(), 15);
-    assert_eq!(matching.status().operation_count(), 1);
-    assert_eq!(matching.status().record_count(), 2);
-    assert_eq!(matching.status().fence(), None);
+    assert_terminal_settlement_state(&matching, reserved, other, no_effect);
+    assert_eq!(matching.reserved_outcome_record_count(reserved), None);
+    let different_outcome: KnownOutcome = KnownOutcome::NoEffect(NoEffectReason::GuardChanged);
     assert_eq!(
-        matching.storage.records,
-        [
-            Some(JournalRecord::Reserved(reserved)),
-            Some(JournalRecord::Outcome {
-                operation: reserved,
-                outcome: no_effect,
-            }),
-        ]
+        matching.acknowledge_outcome(reserved, different_outcome),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_terminal_settlement_state(&matching, reserved, other, no_effect);
+
+    let mismatched_setup: std::thread::Result<Result<Owner, Box<dyn Error>>> =
+        std::panic::catch_unwind(move || pending_owner(header, reserved));
+    assert!(mismatched_setup.is_ok());
+    let mismatched_setup: Result<Owner, Box<dyn Error>> =
+        mismatched_setup.map_err(|_| "pending-owner setup unwound")?;
+    assert!(mismatched_setup.is_ok());
+    let mut mismatched: Owner = mismatched_setup?;
+    assert_pending_settlement_state(
+        &mismatched,
+        reserved,
+        other,
+        FenceReason::UnresolvedReservation,
     );
     assert_eq!(
-        matching.replay(reserved),
-        Ok(Some(Execution::Replayed(no_effect)))
+        mismatched.settle(other, no_effect),
+        Err(OperationError::OutcomeUncertain)
     );
-    assert_eq!(matching.backend.guard_reads, 0);
-    assert_eq!(matching.backend.effect_attempts, 0);
-    assert_eq!(matching.storage.append_attempts, 2);
+    assert_pending_settlement_state(&mismatched, reserved, other, FenceReason::OutcomeUncertain);
     Ok(())
 }
 

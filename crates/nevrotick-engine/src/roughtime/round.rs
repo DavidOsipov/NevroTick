@@ -370,6 +370,12 @@ impl BeforePublish {
     ) {
         let Self = self;
     }
+
+    /// Preserve the current owner clock observation at final acceptance.
+    fn closing_observation(&mut self, observed: Instant) -> Instant {
+        let Self = self;
+        observed
+    }
 }
 
 /// Fixed-roster owner of exactly one live probe and up to nine original receipts.
@@ -406,7 +412,7 @@ pub struct OrderedRound<'a> {
     receipts: Vec<Receipt>,
     /// Current progress or absorbing terminal disposition.
     status: RoundStatus,
-    /// Publication checkpoint after verification releases the read guards.
+    /// Publication checkpoints after verification and at final acceptance.
     before_publish: BeforePublish,
 }
 
@@ -1036,7 +1042,8 @@ impl<'a> OrderedRound<'a> {
         if delay.is_none_or(|actual| actual > self.max_delay) {
             return self.unavailable(RoundError::Delay);
         }
-        if Instant::now() >= self.cutoff {
+        let closing: Instant = self.before_publish.closing_observation(Instant::now());
+        if closing >= self.cutoff {
             return self.unavailable(RoundError::Expired);
         }
         if self.receipts.len() == EXCHANGES {

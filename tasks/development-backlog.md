@@ -793,6 +793,577 @@ actual compiler and coverage executions with these explicit deltas.
 Current metric campaign admission, current descriptor review, capacity
 and required 95% per-file mutation remain open.
 
+**C178/C180 private journal settlement control — 21 December 2026.**
+S3.3/ER-W02, CHECK-25/26. The revised existing private case exercises
+acknowledgment of another pending operation, settlement of the original
+reservation, and acknowledgment after resolution. It independently checks
+replay, records, charged state, fence and backend attempts. The journal
+runtime is unchanged (`4a0c8d75…`). In the isolated healthy candidate
+(`033424c0…`), the configured six-command graph, formatting, all 107
+ordinary platform identities and Clippy passed. The healthy test receipt
+is `2f9925ff9aac0d01a795af5a8378514b9ef32f355d5e46cfbbdbec59b08295ed`.
+The fresh C178 reviewer inspected all seven original reached executables,
+source, roster, bookends and durable archive; exact derived work roots
+were then retired.
+
+A single separately owned C180 directed control on the specified current
+C168 acknowledgment descriptor passed graph admission and failed the
+existing private assertion as intended. Sixteen other reached library
+cases passed; 90 later cases were not reached. Original raw test receipt
+`a9430046f4c9c315e83343fe02034a495fced2196ef72ba2bdc222f286f262d3`.
+The fresh reviewer matched the original descriptor, diff and raw result
+and independently reconciled 2,251 original work files and ten archive
+members including the reached executable. The final report delivery
+bookend was observed after the requested time, so a timely final report
+is unconfirmed. The coordinator reconciled the adapted custody helper,
+held both existing locks and retired only the two confirmed work roots
+and empty graph parent. All original raw receipts, healthy and directed
+variant patches and reached executable artifacts remain in durable
+custody; the C180 manifest digest is
+`32bc09a9fc85e7dde00087322bf8d6dbeab62f36c0a9ecbb65e5ab8bc9bc4569`.
+The directed variant is excluded from the successor source. No generated
+mutation score, actual clock effect, native or production admission
+follows. The current catalog, full generated campaign and its resource
+prerequisites remain open.
+
+**C181 current source re-admission after the private settlement control.**
+The private successor starts from the independently reviewed C179 staged
+tree, with the C178 exact healthy-only test patch. Apply plan-code-change,
+context continuity, regression selection, static/contract, positive/
+negative controls, environment preflight and independent review. Bind
+the changed product test, current external compiler candidate and affected
+current analysis helper pins. Keep the journal coverage-only role's
+actual ordinary/doctest identities, both closed mutation fields, all
+thresholds and budgets and the historical policy/receipt scopes unchanged.
+The journal producer must accept the new exact source and refuse a stale
+private-test or protected-helper pin and the closed campaign. The prior
+healthy actual tests stay on their original source map. Source-only exit:
+all seven current role declarations and five current helper pins reconcile,
+actual current role readers and focused controls pass with independently
+inspected semantic deltas. One edit, 90 aggregate command seconds for
+source admission/controls and 60 for independent review. Current physical
+compiler and coverage qualification follows only with admitted role
+resources; generated mutation/native/production gates retain their
+existing owners. C179 remains staged separately for interactive signing.
+
+**C181 scoped source admission and incomplete broader selection.** Current
+private product map `033424c0766fc670415e9b66e3b0e13c200fee720b0c6c8d3248d56445f4e755`
+contains 864 inputs. The only product delta from C179 is the reviewed
+private journal test, SHA-256
+`11ce5f06a00a3de38c234f8fab12db6441653d2af81a6cba6f2a9bd5dec02164`.
+The seven current declarations have exactly 13 scalar changes: seven
+candidate digests, five helper pins for the current external-compiler
+candidate constant, and the one journal private-test pin. The journal
+metric-role map is
+`9f0c8baa38b7a9dbe2b1a2c85ab5c44dae32a1026a7fea5ccef5c7c292a01a17`;
+the compiler-role map is
+`3e3ec4e1cdc7f5b0ba38cf303dadb8561217c0a7da04ac1779da868bd3b7b454`.
+Both contain 877 inputs. All seven actual role readers admitted the
+current bindings. Two distinct stale metric input pins and the stale
+compiler helper pin refused through their actual readers; healthy reads
+were restored. The empty active inventory and exclusions still refuse
+a campaign.
+
+The broad ten-module Python command returned timeout exit 124. At its
+captured cutoff, 418 methods had terminal successful outputs, including
+all 95 declared journal controls and 151 grouped Core policy controls.
+The wrapper did not retire the transient unit immediately; the
+coordinator found the exact owned unit by its working directory, stopped
+it and observed its absent cgroup and process. At retirement, 475 of 476
+started methods had terminal success and the remaining method had no
+terminal result. Only outputs within the original cutoff receive credit.
+The full selected invocation and source-checkpoint time conformance
+remain incomplete. The fresh reviewer independently reconciled the
+journal source-only admission and gave scoped readiness for separately
+resourced compiler and coverage roles. Its final delivery was late.
+The complete private receipt manifest is
+`9625922d73e9bf1b6c2ac5229e16c497bb125b54acb28d882728d6acbb2c6290`.
+
+**C182 current journal compiler and executable-line result.** The
+configured stable-core GNU compiler role passed all 26 commands, with
+the actual legal caller compiled and run once, 20 intended primary
+error-code diagnostics and three intended `unused_must_use` diagnostics.
+The complete original 877-path source, tool and input bookends,
+compiler artifacts and raw diagnostic contexts reconcile. The actual
+frontend ran 23:01:10–23:02:21 UTC, returned zero, and its original unit
+and cgroup retired. The reviewer completed the substantive source,
+diagnostic, archive and terminal readback; the final report was late.
+Current compiler receipt
+`d22f45030f3f1ebd01bef5646aea1b173fb6e90810bf50e1adf83910130ffabc`.
+
+The separately admitted, unchanged coverage recipe ran 23:08:34–23:09:01
+UTC and passed all 107 named ordinary cases in seven original
+executables with zero ignored, failed or filtered. The current raw LLVM
+result is **503/510 executable lines (98.627%)**, 61/61 functions,
+400/418 regions and 99/143 instantiations. The same unchanged journal
+runtime previously reached 502/510 in C167. The actual seven original
+ELF images and merged profile establish two executions at the previously
+unexecuted acknowledgment guard return, line 1376. Six explicit zero
+rows remain (925, 929, 955, 1115, 1225 and 1307); the raw aggregate has
+seven misses, so retain the one unassigned aggregate miss without
+changing the denominator. No branch or MC/DC coverage is established.
+The original 39 documentation identities remain outside this coverage
+execution. Coverage raw producer
+`2e373639ddf3ed65738cbc4b440a285e5ba6bf52eefff23ae22fded0e6c4f7ac`,
+LLVM input
+`1c3d46ca81c6325404f346e379edc8fc3db63fbd16e8e547e48006b5eb748a15`.
+Independent actual readback reconciled all 1,110 raw files, original seven
+images, ten raw profiles and merged profile, named test roster, denominator
+and the new line witness. Final reporting was at or after the assigned
+wall boundary, and no later reads occurred. Both actual roles retained
+the 4-GiB filesystem and memory reserves and exact stable tool admission.
+Previous exact independent vendor and dependency-graph evidence was
+reconciled with current producer admission; no new independent graph or
+all-vendor inventory execution is claimed. The current physical compiler
+and journal line-coverage scopes pass. The durable 55-file coordinator
+manifest is
+`454656567deed97fb66ff1f4d96717705c119410946de3ccff90a9a2a19fd34d`.
+
+**C183 exact owned-output custody.** A fresh reviewer checked the two
+current producer roots against their original complete export plans and
+the durable records. It found the original cleanup helper could miss
+descriptors obtained through the accessible WSLg root mirror. The
+corrected private helper checks the same-inode mirror and readable
+descriptor/mapping inode identities. A held mirror-only descriptor
+refused census and retired normally. The reviewer accepted the revised
+helper and observed the final read-only census under both owner locks at
+23:18:56 UTC; the report delivery exceeded its assigned boundary.
+The coordinator then rechecked both locks, original absent cgroups,
+current staged/source identities, complete output inventories, exact
+archives and immediate liveness. It retired 1,101 compiler and 1,110
+coverage regular entries from the two exact owned output roots. All 937
+selected compiler files, all 1,110 selected coverage files, actual
+compiler artifacts and seven coverage binaries/profiles are retained
+in the complete archives. The 164 compiler-only ordinary target
+entries are configured regenerable caches. Canonical replay at the
+retired paths requires restoration and re-admission. The observed
+retirement recovered 299,950,080 bytes, from 5,048,549,376 to
+5,348,499,456 available distro bytes. The direct 5-GiB and separate
+fixture 6-GiB entry capacities remained unmet. No full four-worker
+journal mutation/export envelope follows. Retained manifest
+`18fa378904b324dfeb39253d2fe2b4402ce27fb46d595d6dd9ba86564570b8a6`.
+
+**C184 focused external-role source admission.** At the separate
+post-physical-role checkpoint, the remaining relevant source-control
+selection ran in the read-only-source namespace with a named
+runtime-bounded unit. All 27 selected external-role methods passed
+(eight portable admission/copy, nine Engine and ten Time Domain
+controls; the exact method list is retained in the private receipt). The actual unit exited
+zero and retired. These controls exercise the current external
+candidate binding and its legitimate/stale/faulty cases; the original
+C181 broader timeout remains incomplete and overlapping test identities
+receive no additional unique credit. This source-and-evidence successor
+remains private and separate from C179 pending the authorized
+interactive signing/integration. The final five product/UI/service/journal source maps and all nine
+non-document paths match C181, and the four updated task documents are
+outside those role bindings. The documentation check observed 7,441 local
+links with no unresolved or ambiguous targets. The workspace policy
+check passed its eight members after correcting an initial PATH setup
+refusal for the existing rustup entrypoint. No application build follows
+from that workspace check. The current journal campaign remains closed.
+The next mutation re-entry requires a defensible current
+four-worker and complete export envelope, exact current descriptor
+admission and catalog/survivor disposition. The 95% per-critical-file
+and 90% line gates remain unchanged. The production original authority,
+native durability, installed behavior and MSIX release prerequisites
+continue under their existing owners.
+
+**C185 additional owned duplicate-source and cache recovery.** The
+fresh independent reviewer matched four completed producer outputs (C166
+and C167 contracts, C167 coverage and C168 enumeration), all 4,193
+original files and 955 directories, original export maps and raw hashes,
+complete restored 877-file source populations and their modes, and the
+current vendor/tool and candidate bindings. Within the original
+70-command-second preparation and 70-command-second review boundaries,
+the independent reviewer returned in time (approximately 12 bounded
+command seconds). Under both original owner locks and immediate
+source/index/resource/alias-inode liveness checks, a single bounded
+retirement removed only the four `work/source` copies and the two
+compiler-only ordinary `work/target` caches explicitly excluded from
+retained export. All four original output roots, 357 other original
+files, and the four complete raw exports (including the original
+compiler artifacts, coverage images and profiles and generated listing)
+remain. The actual storage recovery was 239,104,000 distro bytes, from
+5,330,788,352 to 5,569,892,352 available. All preserved original files
+and raw records were rechecked. The census recorded 47 restricted
+process views. Private six-file receipt manifest
+`d5d8eb6cbc46408e914b5083bdd215d78d0e51a934a2daa468975d3188802692`.
+Direct canonical replay at retired subtrees requires reconstruction and
+re-admission. The current C179 staged and C184 private candidates remained
+unchanged. This is source/derived-cache custody evidence only.
+
+The direct five-GiB entry threshold is now observed. The separate six-GiB
+service threshold remains 872,558,592 bytes short at that observation.
+The journal has 1,274,925,056 bytes above its four-GiB host reserve.
+The pinned [cargo-mutants 27.1.0 worker code](https://github.com/sourcefrog/cargo-mutants/blob/v27.1.0/src/lab.rs#L90-L109)
+uses the original baseline directory for one worker and copies for the
+other workers (four total for this role). The configured target-copy and
+incremental settings keep worker targets separate. Its per-scenario logs
+and rendered diffs remain with the produced report. The historical
+endpoint/one-GiB estimate and current individual target sizes still do
+not establish the full current four-worker, retained-log and export peak.
+C173 remains blocked pending that defensible envelope and exact current
+admission. No campaign dispatched.
+
+**C186 current schema-only catalogue admission — 21 December 2026.**
+This is the next source-only child of C174 under S3.3/ER-W02, CHECK-25/26.
+Use the exact C184 prospective source and original C168 generated descriptors.
+The consumer is the current closed journal equivalence and inventory reader.
+A separately prepared candidate with the exact current, pure schema-getter
+literal-one replacement is the healthy catalogue control. Changed source,
+configuration, record, independent review, descriptor or rendered diff and
+the current acknowledgment/settlement replacement must refuse. The live
+policy retains empty inventory and exclusions. Historical reviews remain
+bound to their original input and score. No new generated campaign, score,
+clock, storage, native or publication action is in this child. Apply the
+mutation-domain, contract, static Python verification, scoped regression,
+independent review, source admission and context procedures. Bound initial
+review to 90 command seconds, focused refusal to 40 seconds, final controls
+to 150 seconds with one causal repair inside the same budget, source and
+link readback to 60 seconds and final review to 90 command seconds. The
+full campaign remains held on the complete current worker/export envelope
+and exact admission.
+
+**Executed C186 source-reader result.** The fresh source reviewer matched
+all 18 selected live files to the C184 prospective tree and independently
+reconstructed the actual C168 127-descriptor map from its raw output. All
+original/context diff hunks matched the current journal source. The current
+schema getter returns the immutable `SCHEMA_VERSION = 1` and has no field
+read or effect. The independently reviewed descriptor and literal-zero,
+reserved-count and acknowledgment neighbors are recorded under the new
+[exact review section](clock-journal-mutation-equivalences.md#journal-e-schema-one-c168).
+The prior 8,019 bytes of review retain their historical digest. The actual
+current source-only catalog admits exactly the current literal-one record,
+with exact descriptor, diff, source, dependency, tool/configuration, review
+and candidate bindings. The current and former review identities remain
+reserved at both receiving routes so relabeling the scope or one retained
+marker cannot divert the closed journal owner into generic admission.
+The original historical two-entry synthetic accounting still passes on
+its own original records. Current accounting admits one actual-miss
+exclusion in the controlled fixture and retains unresolved neighbors.
+No generated mutation result or exclusion credit follows.
+
+The fresh plan reviewer supplied the material independent result before
+the reporting deadline and its final message arrived late. It reported
+18 named bounded units; the journal-based cumulative command timing
+query failed and successful collected units retained only their start
+records. Aggregate runtime cannot be independently established. The
+coordinator checked the actual raw C168 inputs and source pins and
+used the recommended exact marker routing. This timing/accounting gap
+remains visible. No source/formal/native execution occurred in that review.
+
+The focused old-reader run executed five methods. It preserved the
+historical accounting control, exposed the current admission refusal and
+old-catalog acceptance, and detected the changed role marker gaps (ten
+failed assertions/subtests and one intended closed-catalogue receiver
+error). After implementing the narrowed current catalog and routing
+correction, all 14 first focused methods passed. The completed final
+Python 3.12.3 development-mode/warnings-as-errors selections passed
+130 journal/shared/generic/Phase/Step/Engine/KE reader cases and 36
+current fit/window/Phase/Step policy cases, 166 distinct methods in
+35.343 reported seconds, no skips or duplicate identities. The current
+wrapper checks its real bound inputs with the prospective policy supplied
+in memory only, accepts the exact current record through both entry points,
+and refuses the old record. Current ordinary/doctest roster 107/39,
+worker and resource budgets, 90% line, 95% per-file mutation, zero
+unresolved and actual-miss accounting rules remain. The live policy's
+inventory and exclusions stay empty and its campaign admission refuses.
+
+The actual complete retained C168 inventory was accepted by the current
+wrapper, source review and inventory consumers without running enumeration.
+Independent substitutions changing only its rendered schema diff, one
+descriptor, omitting another descriptor and attempting the literal-zero,
+reserved-count or acknowledgment exclusion each refused for the intended
+rule. Healthy and restored complete inputs passed. The check also admitted
+all seven current role source policies and independently read every file
+from five current source maps. The C184 product and UI maps remain
+unchanged. Exactly seven input-hash fields were refreshed across the
+three current Core and two journal policies. Service, metric and compiler
+maps changed only by the named verification input(s) and each applicable
+policy's own bytes. The final reader evidence identifies the maps as:
+
+| Role | Files | Canonical SHA-256 |
+| --- | ---: | --- |
+| Product | 864 | `033424c0766fc670415e9b66e3b0e13c200fee720b0c6c8d3248d56445f4e755` |
+| UI | 882 | `4bab00d60e6394f86e1ffbdf6766d3b5af376035c7de236bec827dbe24b8d3e2` |
+| Service | 1,015 | `61bbf23c3b57513045a5f99fbce70579cd9d0fb2beed6350beac008a2b5989ff` |
+| Journal metrics | 877 | `d4481d3f757e51b6f2b1eec0db42af4b8b07f27e7618ef0230082178d0c65ae0` |
+| Journal compiler | 877 | `1ad7e6980fd1ca06c05c7edcfa08ccccdb75fffded3dd54c77dac52438a15fb9` |
+
+The earlier C182 physical 26-command compiler and 503/510 line result,
+C160/C172 Core physical results and C168 actual enumeration keep their
+original observed candidate/role bindings. They are not newly executed
+or automatically qualified on changed checker bytes. Their applicable
+current physical re-admission and fresh checkpoint requirements remain.
+C186 provides source-reader and current prospective catalog evidence.
+Actual generated mutation, scored disposition of any later miss,
+remaining uncovered behavior and all native/production gates stay open.
+C173 still requires the complete defensible current worker/export
+resource envelope. C179 stays staged, C184 and this follow-up remain
+separate private candidates while interactive signing is unavailable.
+The fresh final independent reviewer completed within its reporting
+allowance (30 bounded read-only commands, 5.0155 measured command seconds).
+It matched all 2,747 tracked bytes/modes of the reviewed prospective
+candidate `d6641222…`, all five source maps, the original 127 descriptors
+and source spans, exact current and historical review markers, the six
+actual readback faults and all 166 selected final test identities. It
+confirmed the historical two-record synthetic accounting, current
+one-record accounting, closed live policy and unchanged gates. The
+7,443-link check and all six C185 receipt-manifest files matched. It
+corrected an initial working-directory error and restricted ancillary
+output within its original budget. No further source/native/metric
+execution was performed, and the C185 raw archives were outside that
+review's rehash scope. Final verdict is ready for this private source
+catalogue preparation only. This note records the independent result
+without changing any reviewed source, role or verification input.
+
+**C187 additional exact C36 generated-intermediate custody.** The C175
+proposal now has verified identical pinned vendor contents (29,772 files)
+and matching stable compiler inventory. The historical linker and Python
+helper bytes differ from the current ones; the recovery procedure preserves
+the original binary intermediates directly. The new private archive preserves
+all 58 originally selected `.rlib`/`.rmeta` files, 115,863,552 allocated
+bytes. Exact original source, all 12 original raw receipts, the failed
+Cargo exit 101 and original test executable, and the remaining files are
+outside removal. Coordinator restored all 58 exact archived contents/modes
+and original modification nanoseconds in its owned temporary control.
+The fresh independent reviewer matched all 1,459 original files and 393
+directories, 58 archive members and original receipt/source/failed image,
+both locks and alias/inode liveness (approximately 1.77 bounded command
+seconds, final delivered at/just beyond its wall boundary). The archive
+timestamp header rounds at most 221 ns; the exact original timestamp is
+retained in the inventory and verified restoration. The coordinator
+rechecked the approved helper under both locks, then retired only the 58
+exact names by checked same-inode rename, durable ledger and unlink. All
+116 ledger events, 1,401 retained original files and 393 directories
+reconcile; all original failure/raw/source evidence and the exact failed
+image remain. Actual retirement recovered 115,740,672 distro bytes; net
+from preparation entry was 78,983,168 bytes including the durable archive.
+Available at final observation 5,633,089,536; the separate six-GiB floor
+remained 809,361,408 bytes short. Private 18-file receipt manifest
+`7766403dd3b96527177af6307fc34c4b1672568ec445f43a75ef973de0a9baca`.
+Exact direct restoration of retired files requires the archive, with no
+claim of byte-identical recompilation under changed historical tools.
+No new mutation, product or native qualification.
+
+**C188 independent current resource re-entry and scheduling finding.**
+The retained C168 listing, exact C186 source maps, original C178 target
+and C182 measurement envelopes, pinned cargo-mutants 27.1.0 source and
+actual post-C187 free space were independently inspected. The 877-file
+current source has 29,856,840 logical bytes and 31,870,976 data bytes
+rounded to blocks, before directories. C178 one ordinary platform test
+work reached a sampled 161,378,304-byte distro decrease; C182 compiler
+and coverage sampled decreases were 134,602,752 and 165,580,800 bytes.
+C168 retained 40,686,556 logical exported bytes, its 127 rendered diffs
+123,870 bytes. At the review observation 5,630,218,240 distro bytes were
+available, 1,335,250,944 above the four-GiB reserve. These independent
+observations do not establish the complete four-worker/transient and
+cumulative log/export envelope. In particular, the current reader admits
+up to 16 MiB per log, so 128 scenarios can represent roughly two GiB of
+logs alone before targets and export. C173 remains held.
+
+The current journal schedule falls back to four extra shared jobserver
+tokens for four outer workers. The existing [GNU concurrency evidence](../TOOLING.md#starting-implementation)
+records why those inherited tokens supplement each child's implicit slot
+and the environment setting of one job does not enforce the intended one.
+The current journal configuration can allow eight effective compiler jobs.
+Four standalone one-job builds would under-represent this recipe. The
+independent reviewer found no accepted owner decision requiring four
+additional journal tokens; the existing role intends four outer workers
+and one inner build/test job each. The review (21 bounded read units,
+approximately 1.42 measured command seconds; initial working directory
+corrected; final delivered at/after reporting deadline) is BLOCKED for the
+current actual campaign/envelope and ready for a separately reviewed
+current schema-8-only resource scheduling correction. No build or
+mutation ran. A corrected four-worker ordinary non-mutating resource
+rehearsal may be considered with exact admitted worker copies and actual
+original Cargo build/test phases; direct physical compiler concurrency,
+transient targets, cumulative retained logs and export allowances remain
+due. The current actual campaign and full resource admission stay closed.
+
+**C189 planned current one-inner scheduler correction.** Apply the exact
+schema-8 journal GNU role, retaining four outer workers, existing phase and
+total limits, one intended inner job, per-file gates and the closed active
+inventory. The actual scheduler, listing and campaign command receivers
+are the source guarantee owners. Require literal integer zero additional
+shared tokens and exact current role/subject; retain prior historical/foreign
+recipes. Pair accepted current listing/command shape with invalid token,
+role, worker, old command and closed inventory controls before any effect.
+Correct source and helper bindings, and require one fresh actual current
+listing under the new exact command (the original C168 command stays with
+its original report). This neither admits a generated campaign nor gives
+actual compiler-concurrency or complete worker/export envelope credit.
+
+**C189 source checkpoint, before actual listing.** The first focused
+selection observed the absent scheduling field, refusal of an explicit
+zero-token recipe and acceptance of a closed direct campaign command.
+No campaign was dispatched. The corrected five controls and the final
+106-method Python selection pass with the live inventory and exclusions
+empty. The final selection took 11.714 seconds. Current source and
+seven role admissions, all five source maps and the original complete
+C168 descriptor/diff inventory reconcile. The source reader's first
+observation accidentally renamed the earlier independent reviewer label;
+that receipt was refused. Correcting the private observation script
+alone restored the original catalog identity and all readbacks.
+Product 864 `033424c0…` and UI 882 `4bab00d6…` are unchanged.
+Service 1,015 `7da3398e…`, journal metric 877 `e69a3a37…` and journal
+compiler 877 `dcdc9736…` have new source-input bindings. The current
+command receiver requires four workers, zero additional tokens, JSON
+child messages and current reviewed inventory before a campaign; the
+historical foreign role keeps its earlier scheduling recipe. The independent entry reviewer matched the five current maps and their
+1,044-path union, the 877-role input pins, actual 29,772-file vendor
+and 3,975-entry stable-core admission and exact prepared command.
+Its two timed admissions and map read took 9.412 seconds; other
+bounded reads took approximately three seconds with no exact total.
+Earlier physical role receipts keep their recorded bindings.
+
+**C189 actual current zero-token enumeration.** The configured journal
+frontend and producer passed one actual enumeration from 00:47:26 to
+00:47:48 UTC, with successful exit, intact original source/index bookends
+and a retired original named unit. The actual child command selected
+four outer jobs, zero additional jobserver tokens, one configured inner
+job/thread and the fixed JSON child messages in the 128-task listing
+namespace. The named unit's effective 6-GiB memory, zero swap, 600%
+processor quota and CPU 0–5 allowance were observed. The 127 descriptors
+and all rendered diffs are identical to C168's original listing, digest
+`7736ed7795bdec777322a067375e0019cfaaeace14cf2c2661cdc2eabe3d8a37`.
+Current source role 877 `e69a3a37907fc0a0684e54daeced769fb8cb5d8c6c772a5bbd6eb8a7df92c022`.
+
+| Retained current observation | SHA-256 |
+| --- | --- |
+| Frontend receipt | `84d9149f4d8dede616e34957bdd58dcabde31891b5644ec9b45463943738708e` |
+| Producer receipt | `ebae2d4ad599ccebe99decc96f50b4606eb05eb95dbbaea183d158505638abe8` |
+| Export map | `a15b801b22ba5d2f84f84dc45136ac5374e9b7cbe244a26280adbc9ca4950be8` |
+| Complete durable original-record archive | `75cc71b66d5ec14b49a54156fce4e91f15d2f1b66b562a5ede91a9c2b8b9becf` |
+| Archive inventory | `718a1245cd2675253d6bbf39051296178056d5b1bf5c85eb1a16b13cee059fff` |
+
+The retained archive reconciles 889 record files and 167 directories,
+including 881 selected original raw files (40,718,425 bytes) and all 877
+captured role source files. The original producer and exported files
+remain present. The fresh result reviewer independently reconciled the
+whole candidate, all 127 original hunks/diffs and actual output bytes,
+role/source/map and complete archive, original command/exit and 12
+resource samples with the terminal inactive/dead unit and absent cgroup.
+Timed Python readback was approximately 0.60 seconds; other read command
+time was not measured in aggregate. The reviewer completed before its
+reporting deadline and accepted this enumeration and custody scope.
+Both active policy inventory and exclusions remain empty; no generated
+mutant, metric pass or physical compiler-concurrency result follows.
+The next journal-specific prerequisite is a bounded ordinary
+four-worker resource rehearsal on these source/tool identities, then
+reconciliation of the full 127-scenario retained output and export
+allowance. All campaign and production/native holds retain the original
+owners and limits.
+
+**C190 bounded ordinary journal resource rehearsal — 21 December 2026.**
+S3.3/ER-W02, CHECK-25/26. The reviewed current C189 listing and the actual
+full-input/source/tool/vendor admissions permit a separate resource-only
+rehearsal. Four independent private ordinary workers consume the original
+Cargo build/test vectors with one inner job/thread each, sealed equal
+source/configuration, their own target and the ordinary 128-task namespace.
+The original 90/60-second child limits and one 300-second absolute
+rehearsal allowance include admission, build/test observations and
+retirement. The original 4-GiB host reserve and separate 64-MiB observation
+reserve are retained. The active journal inventory/exclusions remain
+empty. The planned cold build, cold test, same-byte rebuild and warm test
+are four distinct phases. No generated variant or score is admitted.
+
+The private helper author returned the source after its reporting stop.
+The coordinator corrected launch/custody and exact role/observation
+accounting before the fresh method review. Controlled artifact/role,
+resource-guard and retirement readbacks passed. The method reviewer
+required the actual main PID affinity and independent uncapped,
+attributable resource observations. The original helper SHA-256 is
+`479fb0541694dd6e692467bd00a7203d2301a053067c7b06ac97c90938772bda`
+and launcher `34ea270cabcd1d736398dee98e832b133842dd3bd00b4263e238a3628c093881`.
+
+**Actual result: incomplete full rehearsal.** The original attempt ran
+from 01:08:09 to 01:08:42 UTC, 31.890 seconds, and exited 125. All four
+actual cold `cargo test --no-run` commands exited zero in 9.508,
+9.679, 9.592 and 9.410 seconds. Each completed its actual eight required
+platform artifact roles, all non-fresh, with its seven test executable
+roles. The observation consumer had assumed a `target/debug/deps/`
+executable path. Actual Cargo reports these executables under the
+owned `target/debug/build/windows-platform/<hash>/out/` paths. This
+false refusal stopped the original attempt before any test or warmed
+build. Preserve the original first readback failure and exit. The
+separate retained-byte readback independently checked all 36 emitted
+role file identities, sizes, modes, hashes and actual owned paths, the
+complete genuine role output and the four matching 877-file source
+copies. No Cargo command was repeated. No test execution, generated
+mutation, score or product build qualification follows.
+
+| Cold resource observation | Observed |
+| --- | ---: |
+| Samples, uncapped and scan-readable | 37/37 |
+| Complete samples during the actual four-worker overlap | 8 |
+| Four independently attributed simultaneous rustc observations | 7 |
+| Maximum sampled unique allocation | 673,775,616 bytes |
+| Maximum sampled scratch allocation | 629,760,000 bytes |
+| Minimum distro/packet availability | 4,917,592,064 bytes |
+| Minimum remaining margin above the configured reserve | 555,515,904 bytes |
+| Minimum source/vendor availability | 7,636,000,768 / 6,044,430,336 bytes |
+| Minimum MemAvailable | 7,765,256 KiB |
+| Cgroup memory/task peaks | 1,313,214,464 bytes / 71 tasks |
+
+The original named unit's main PID independently reported CPU affinity
+0–5. Actual quota was 600%, memory ceiling 6 GiB, no swap, aggregate
+512 tasks. No observed OOM, task-limit or throttling event. One
+open-deleted-FD observation was uncertain after the cold builds; the
+other observations do not establish an absolute upper bound. The actual
+terminal unit was failed with exit 125, both PIDs zero and the original
+cgroup absent. Source, tool and vendor bookends matched.
+
+| Retained evidence | SHA-256 |
+| --- | --- |
+| Genuine sample time series | `49d9545b9a4b9aa97b4a674b81e13adb46e8fbaac97d7dc0e75352a4acfdfe6a` |
+| Actual emitted artifact readback | `44048edc4ae1b3402bf273b388a2baa562d6055520f1a0877af3162d40cf0bc3` |
+| Resource readback | `ea3343fc0a7ed53cc7088fd45f3af77b74b8314949276d2b116c9c6ad07b0232` |
+| Complete derived scratch inventory | `0c9351067d5804875f037992eae76367018775e6928b20483e48bb836b99bd76` |
+| Original child result | `ff703f99c3f178c6478cfe674b2a6f8c8d3919e3778cd301f2d8e98cc9740f81` |
+
+The fresh result reviewer independently confirmed the false refusal,
+all genuine Cargo logs and artifact/role files, all four exact current
+source copies and vendor inventory, observed cold concurrency and
+resource scope, actual terminal state and derived-only scratch custody.
+Its measured read processing took approximately 3.3 seconds; the full
+review completed within the original bound. The current C189 role and
+original output remain, as does all C190 raw and result evidence.
+
+The originally registered resource-only scratch was then retired under
+the original two exclusive project locks, exact full file/inode/hash,
+WSL alias, process and terminal checks. Its 4,372 files and 1,101 dirs
+had 629,760,000 allocated bytes and no external inode aliases. The
+same-parent rename and exact whole-tree removal recovered 629,751,808
+actual bytes, from 4,911,603,712 to 5,541,355,520 available distro bytes.
+Both immediate process observations retain 47 restricted views. The
+retirement record is
+`023ab5b28a2e0f646cc9f4f54d405453d826215f919a0a9e230acec9f08d6349`.
+The original C189 listing sources/tool/output and all raw C190 receipts
+are preserved. No original active or user source work was retired.
+
+The retained genuine logs also exercise a prospective artifact-reader
+patch using canonical paths beneath the individual owned target,
+confirmed executable membership/role and file-owner/type checks.
+Each of the four logs yields all eight roles, nine independent path/role
+faults are refused, and the local owned-file controls distinguish a
+healthy file, non-executable file and a replaced link while preserving
+its target. This is a private source-only proposal against the historical
+helper, patch SHA-256
+`efcd001d4226498323f1bb37f00bed46bd3d678df33e2f1329b44bc8516c9a0d`.
+It neither replaces the original evidence nor repeats the actual run.
+
+The cold measurements establish a sampled lower bound, with incomplete
+warm/test and aggregate retained-output/export scope. The maximum
+128-scenario log allowance by itself is 2,147,483,648 bytes. It exceeds
+the available margin above the original 4-GiB reserve after the exact
+retirement, even before worker transients and complete export. Keep the
+campaign closed. A next actual entry requires a reviewed corrected
+artifact reader and materially changed method or capacity evidence for
+the missing phases and complete baseline-plus-127-scenario envelope.
+No new attempt, 95% credit, native effect or phase exit is authorized
+by this result.
+
 **Selected journal tool admission — 4 December 2026.** The existing
 `check-analysis.py::admit(profile="stable-core")` verified all 3,975 entries in
 the selected stable inventory. The standalone `admit_service_tools()` and
@@ -810,6 +1381,8 @@ This closes selected tool admission only. Namespace operation, complete current
 source/vendor/graph and roster bindings, descriptor/omission review and metric
 campaigns remain open. No compiler build/test, campaign, formal or Windows
 execution occurred. This later prose retains the original admitted snapshot.
+
+**C201 current Windows Platform static checks.** The [C201 receipt](time-assurance-integration.md#c201-current-roughtime-and-windows-platform-static-checks--21-december-2026) records both actual GNU/MSVC-target all-target Clippy passes for the current Windows Platform test source, original retirement and unchanged source/tool/vendor bookends. Mutation capacity and current 95% gate remain open. The C179 audit checkpoint was signed and pushed as `c96c4b4b`.
 
 ### Current journal source and roster intake — 4 December 2026
 
