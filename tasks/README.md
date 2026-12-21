@@ -16,29 +16,27 @@ its own evidence. Publication of a later tree does not transfer qualification.
 | Owner and capability | Demonstrated | Next action and limit |
 | --- | --- | --- |
 | **P2 first · Engine → Core** | [C132](engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026) kept the original guards through a controlled third history write and preserved both earlier rows on withdrawal. | Carry the original revision and withdrawal to the [production consumer](engine-transport-pilot.md#original-channel-loss-at-core-publication). Prove refusal without renewing freshness. Qualified mapping and native continuity remain open. |
-| P3 · Private status | [C206](windows11-integration.md#c206-private-status-observation-prerequisites--21-december-2026) bounds each fixture observation. [C209](windows11-integration.md#c209-keep-complete-scm-reports-on-the-original-service-object--21-december-2026) retains one SCM object. | Exercise the combined peer and record reader with distinguishable client and server identities. Check the exact component refusal at submission and confirmation. [Installed authority and rights](windows11-integration.md#c221-scope-the-original-peers-effective-process-protection-query--21-december-2026) remain open under [OD-04 §6.10](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026). |
-| P5/P6 · Matching UI and services | [C235](windows11-integration.md#c235-re-enter-only-the-source-checkpoint-on-the-current-alias--21-december-2026) checked the source. [C236](windows11-integration.md#c236-re-enter-the-guarded-two-role-cross-link-on-the-admitted-alias--21-december-2026) cross-linked two roles. | [C237](windows11-integration.md#c237-prepare-matching-ui-and-portable-pri-work--21-december-2026) can advance independently. Rebind the current index, sources, vendor, tools, references and capacity before the matching build. Installed MSIX and release qualification remain open. |
+| P3 · Private status | [C206](windows11-integration.md#c206-private-status-observation-prerequisites--21-december-2026) bounds each fixture observation. [C209](windows11-integration.md#c209-keep-complete-scm-reports-on-the-original-service-object--21-december-2026) retains one SCM object. | [C242](windows11-integration.md#c242-prepare-the-selected-native-fixture-consumer-controls--21-december-2026) prepared the exact component-refusal and combined peer/record controls in a separate patch. Re-admit the compiler inputs and execute the legal and refused consumers before integration. [Installed authority and rights](windows11-integration.md#c221-scope-the-original-peers-effective-process-protection-query--21-december-2026) remain open under [OD-04 §6.10](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026). |
+| P5/P6 · Matching UI and services | [C235](windows11-integration.md#c235-re-enter-only-the-source-checkpoint-on-the-current-alias--21-december-2026) checked the source. [C236](windows11-integration.md#c236-re-enter-the-guarded-two-role-cross-link-on-the-admitted-alias--21-december-2026) cross-linked two roles on their original input map. | [C237](windows11-integration.md#c237-prepare-matching-ui-and-portable-pri-work--21-december-2026) can advance independently. C241 changed the service fixture input map. Rebind the current index, sources, vendor, tools, references and capacity before the matching build. Installed MSIX and release qualification remain open. |
 | P2 · Roughtime and peer dependencies | [C194](time-assurance-integration.md#c194-final-verified-receipt-cutoff-and-fixed-fallback-admission--21-december-2026) records the 766-variant inventory. [C201](time-assurance-integration.md#c201-current-roughtime-and-windows-platform-static-checks--21-december-2026) records scoped static checks. | Reconcile exact inputs before reusing evidence. The [C230 peer change](engine-transport-pilot.md#c230-preserve-the-isolated-peer-correction-for-later-integration--21-december-2026) remains unintegrated pending capacity and dependency graph admission. |
-| P6 · Metadata qualification | [C205](windows11-integration.md#c205-re-admit-metadata-context-and-complete-the-ordinary-baseline--21-december-2026) restored the 296-case baseline. [C207](windows11-integration.md#c207-complete-current-generated-field-register-cohort--21-december-2026) covers one critical file. | [C210](windows11-integration.md#c210-complete-current-generated-cli-entrypoint-cohort--21-december-2026) stopped with 80 complete, four partial and 91 unstarted. Preserve those outcomes. Recheck capacity and selection evidence before resuming only the 95 unfinished identities. Five per-file gates remain open. |
+| P6 · Metadata qualification | [C205](windows11-integration.md#c205-re-admit-metadata-context-and-complete-the-ordinary-baseline--21-december-2026) restored the 296-case baseline. [C207](windows11-integration.md#c207-complete-current-generated-field-register-cohort--21-december-2026) covers one critical file on that candidate. | [C210](windows11-integration.md#c210-complete-current-generated-cli-entrypoint-cohort--21-december-2026) stopped with 80 complete, four partial and 91 unstarted. Use the reconciled completed context from C239, recheck capacity and admit the unfinished 95 identities within their existing scope. Five per-file gates remain open. |
 
 ### Verification follow-up
 
-These independent review findings on `0e272a1` belong to their named
-consumers. Reproduce them there before closing. They do not establish a
-failure of the historical cohorts or block unrelated product work.
+The independent review findings on `0e272a1` have the following scoped
+development results. Their owning records retain the controls and exact
+historical evidence.
 
-- **META-3 · Before relying on the aggregate score.** In the [metadata scorer](../metadata/qualification/mutation.py),
-  a successful test report followed by a failed runner exit must leave the
-  gate incomplete. Compare a normal survivor and a detected change. An
-  unresolved process failure must never improve the score.
-- **META-1 and META-2 · Before reusing a coverage map.** Verify the measured
-  map against the recorded input and output identities. Reject a swapped
-  map containing familiar test names. Match [discovery](../metadata/qualification/coverage_tests.py)
-  to the frozen roster, including nested packages, or reject unsupported layouts.
-- **C151-RETIRE · Correctness runner.** [Command cleanup](../tools/codeql-correctness/check.py)
-  must retain or transfer responsibility for an owned child if interrupted
-  before retirement. Observe the actual child and any late writes. Preserving
-  scratch alone does not prove completion.
+- **META-1/2/3.** [C239](windows11-integration.md#c239-post-c238-audit-fail-closed-at-metadata-qualification-admission--21-december-2026)
+  repairs outcome scoring, completed context binding and recursive test
+  admission. The original C205 context is prepared for re-entry; generated
+  mutation work remains open.
+- **C151-RETIRE / C176.** [C240](codeql-cloud-handoff.md#c240-preserve-the-first-command-failure-through-retirement-and-capture-release--21-december-2026)
+  repairs retirement and diagnostic preservation in the host runner.
+- **C131-HARNESS-G3 / C186-QA.** [C241](windows11-integration.md#c241-host-descriptor-fixtures-and-journal-equivalence-controls--21-december-2026)
+  repairs the descriptor fixture and journal refusal controls. The current
+  service input map requires fresh combined admission; the journal campaign
+  remains open.
 
 ### Maintaining this map
 

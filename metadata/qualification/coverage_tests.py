@@ -16,6 +16,7 @@ from coverage_processes import install_process_ledger
 
 
 TEST_DURATIONS: dict[str, float] = {}
+EXECUTED_IDS: list[str] = []
 
 
 def complete_result(result: unittest.TestResult, discovered: int) -> bool:
@@ -48,7 +49,8 @@ def controls() -> int:
 
 class ContextResult(unittest.TextTestResult):
     def startTest(self, test: unittest.TestCase) -> None:
-        name = test.id()
+        name: str = test.id()
+        EXECUTED_IDS.append(name)
         os.environ["NEVROTICK_COVERAGE_CONTEXT"] = name
         current = coverage.Coverage.current()
         if current is None:
@@ -62,22 +64,38 @@ class ContextResult(unittest.TextTestResult):
         super().stopTest(test)
 
 
+def discovered_ids(suite: unittest.TestSuite) -> list[str]:
+    identities: list[str] = []
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            identities.extend(discovered_ids(item))
+        else:
+            identities.append(item.id())
+    return identities
+
+
 def main() -> int:
-    root = Path(sys.argv[1])
+    root: Path = Path(sys.argv[1])
     install_process_ledger()
-    suite = unittest.defaultTestLoader.discover(str(root / "metadata/tests"))
-    discovered = suite.countTestCases()
+    suite: unittest.TestSuite = unittest.defaultTestLoader.discover(str(root / "metadata/tests"))
+    discovered: int = suite.countTestCases()
+    identities: list[str] = discovered_ids(suite)
+    EXECUTED_IDS.clear()
+    TEST_DURATIONS.clear()
     started = time.monotonic()
     result = unittest.TextTestRunner(verbosity=2, resultclass=ContextResult).run(suite)
+    complete: bool = (complete_result(result, discovered) and len(set(identities)) == discovered
+                      and identities == EXECUTED_IDS and set(identities) == set(TEST_DURATIONS))
     report = {"discovered": discovered, "tests_run": result.testsRun,
               "failures": len(result.failures), "errors": len(result.errors),
               "skipped": len(result.skipped), "expected_failures": len(result.expectedFailures),
               "unexpected_successes": len(result.unexpectedSuccesses),
-              "successful": complete_result(result, discovered), "unittest_successful": result.wasSuccessful(),
+              "successful": complete, "unittest_successful": result.wasSuccessful(),
+              "discovered_ids": identities, "executed_ids": EXECUTED_IDS,
               "elapsed_seconds": time.monotonic() - started,
               "test_durations": TEST_DURATIONS}
     Path(sys.argv[2]).write_text(json.dumps(report, indent=2) + "\n")
-    return 0 if complete_result(result, discovered) else 1
+    return 0 if complete else 1
 
 
 if __name__ == "__main__":

@@ -1591,6 +1591,13 @@ Preserve the Windows, fuzz and optional-storage holds, the UI-M0 boundary,
 post-V1 formal deferral and [imported hardening assignments](#imported-hardening-work-queue).
 A preparation task cannot grant execution permission.
 
+For the independent metadata and service qualification steps, use the
+[task map's verification follow-up](../../tasks/README.md#verification-follow-up).
+Metadata mutation admission now requires a completed measured-context
+binding. Re-admit the changed service fixture inputs before its next
+combined checkpoint. The separate private-status consumer patch also
+requires compiler admission before integration.
+
 ### Planning effort and reporting progress
 
 For a typical development iteration, start with this **illustrative effort

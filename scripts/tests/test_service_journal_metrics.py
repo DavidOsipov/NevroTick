@@ -748,8 +748,10 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
                 failed: bool = summary == "Unviable" or (summary == "CaughtMutant" and phase == "Test")
                 argv: list[str] = ["cargo", "test", *(["--no-run"] if phase == "Build" else []),
                                    "--verbose", "--package=windows-platform@0.0.0", "--message-format=json", "--frozen"]
-                phases.append({"phase": phase, "argv": argv, "duration": 0.01,
-                               "process_status": {"Failure": 101} if failed else "Success"})
+                status: str | dict[str, int] = {"Failure": 101} if failed else "Success"
+                if summary == "Timeout" and phase == "Test":
+                    status = "Timeout"
+                phases.append({"phase": phase, "argv": argv, "duration": 0.01, "process_status": status})
             scenario: str | dict[str, JournalMutant] = "Baseline" if index == 0 else {"Mutant": mutants[index - 1]}
             outcomes.append({"scenario": scenario, "summary": summary, "phase_results": phases})
         return {"cargo_mutants_version": "27.1.0", "total_mutants": len(mutants), "outcomes": outcomes,
@@ -775,18 +777,36 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         self.assertEqual(result["adjusted_viable_killed_percent"], 100)
         self.assertTrue(result["gate_passed"])
         for reviewed_index in (1, 2):
-            for summary in ("CaughtMutant", "Unviable", "Timeout"):
-                summaries: list[str] = ["CaughtMutant", "MissedMutant", "MissedMutant", "CaughtMutant"]
-                summaries[reviewed_index] = summary
-                changed: dict[str, object] = self.synthetic_mutation_report(mutants, tuple(summaries))
-                with self.subTest(reviewed_index=reviewed_index, summary=summary), self.assertRaises(COMMON.Incomplete):
-                    COMMON.mutation_counts(self.scope, changed, expected, JOURNAL_SOURCE,
-                                           native_exit_code=2, equivalences=self.historical_entries)
+            for summary, killed, unviable in (("CaughtMutant", 3, 0), ("Unviable", 2, 1)):
+                with self.subTest(reviewed_index=reviewed_index, summary=summary):
+                    summaries: list[str] = ["CaughtMutant", "MissedMutant", "MissedMutant", "CaughtMutant"]
+                    summaries[reviewed_index] = summary
+                    changed: dict[str, object] = self.synthetic_mutation_report(mutants, tuple(summaries))
+                    # One actual miss remains. Native exit 2 and the other
+                    # reviewed record admit the same complete outcome report.
+                    admitted: dict[str, object] = COMMON.mutation_counts(
+                        self.scope, changed, expected, JOURNAL_SOURCE,
+                        native_exit_code=2, equivalences=[self.historical_entries[2 - reviewed_index]])
+                    self.assertEqual((admitted["killed"], admitted["survived"], admitted["unviable"],
+                                      admitted["excluded"], admitted["gate_passed"]), (killed, 1, unviable, 1, True))
+                    with self.assertRaisesRegex(
+                            COMMON.Incomplete, r"^Equivalence is duplicated, stale, changed or not an actual missed mutant\.$"):
+                        COMMON.mutation_counts(self.scope, changed, expected, JOURNAL_SOURCE,
+                                               native_exit_code=2, equivalences=self.historical_entries)
+            # An unresolved timeout refuses independently of equivalence accounting.
+            summaries = ["CaughtMutant", "MissedMutant", "MissedMutant", "CaughtMutant"]
+            summaries[reviewed_index] = "Timeout"
+            timed_out: dict[str, object] = self.synthetic_mutation_report(mutants, tuple(summaries))
+            with self.subTest(reviewed_index=reviewed_index, summary="Timeout"), self.assertRaisesRegex(
+                    COMMON.Incomplete, r"^Mutation qualification has unresolved native timeouts\.$"):
+                COMMON.mutation_counts(self.scope, timed_out, expected, JOURNAL_SOURCE,
+                                       native_exit_code=2, equivalences=self.historical_entries)
         for entries in (self.historical_entries + self.historical_entries, [{**self.historical_entries[0], "mutant": neighbor}]):
-            with self.subTest(entries=entries), self.assertRaises(COMMON.Incomplete):
+            with self.subTest(entries=entries), self.assertRaisesRegex(
+                    COMMON.Incomplete, r"^Equivalence is duplicated, stale, changed or not an actual missed mutant\.$"):
                 COMMON.mutation_counts(self.scope, report, expected, JOURNAL_SOURCE,
                                        native_exit_code=2, equivalences=entries)
-        with self.assertRaises(COMMON.Incomplete):
+        with self.assertRaisesRegex(COMMON.Incomplete, r"^Mutation native exit disagrees with its complete missed-mutant report\.$"):
             COMMON.mutation_counts(self.scope, report, expected, JOURNAL_SOURCE,
                                    native_exit_code=0, equivalences=self.historical_entries)
         unresolved: dict[str, object] = self.synthetic_mutation_report(mutants, ("CaughtMutant", "MissedMutant", "MissedMutant", "MissedMutant"))
@@ -795,7 +815,7 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         self.assertEqual((remaining["survived"], remaining["excluded"], remaining["adjusted_denominator"]), (3, 2, 2))
         self.assertEqual(remaining["unresolved_survivors"], [self.historical_settlement["name"]])
         self.assertFalse(remaining["gate_passed"])
-        with self.assertRaises(COMMON.Incomplete):
+        with self.assertRaisesRegex(COMMON.Incomplete, r"^Mutation has unresolved survivors or an adjusted kill score below 95 percent\.$"):
             COMMON.mutation_counts(self.scope, unresolved, expected, JOURNAL_SOURCE,
                                    native_exit_code=2, equivalences=self.historical_entries)
 
@@ -817,18 +837,31 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         self.assertEqual(result["raw_viable_killed_percent"], 75)
         self.assertEqual(result["adjusted_viable_killed_percent"], 100)
         self.assertTrue(result["gate_passed"])
-        summary: str
-        for summary in ("CaughtMutant", "Unviable", "Timeout"):
-            changed: dict[str, object] = self.synthetic_mutation_report(
-                mutants, ("CaughtMutant", summary, "CaughtMutant", "CaughtMutant"))
-            with self.subTest(summary=summary), self.assertRaises(COMMON.Incomplete):
-                COMMON.mutation_counts(self.scope, changed, expected, JOURNAL_SOURCE,
-                                       native_exit_code=2, equivalences=self.entries)
+        for summary, killed, unviable in (("CaughtMutant", 4, 0), ("Unviable", 3, 1)):
+            with self.subTest(summary=summary):
+                changed: dict[str, object] = self.synthetic_mutation_report(
+                    mutants, ("CaughtMutant", summary, "CaughtMutant", "CaughtMutant"))
+                # No actual miss remains. Native exit 0 admits the report
+                # without an exclusion, so the disputed entry reaches its gate.
+                admitted: dict[str, object] = COMMON.mutation_counts(
+                    self.scope, changed, expected, JOURNAL_SOURCE, native_exit_code=0)
+                self.assertEqual((admitted["killed"], admitted["survived"], admitted["unviable"],
+                                  admitted["excluded"], admitted["gate_passed"]), (killed, 0, unviable, 0, True))
+                with self.assertRaisesRegex(
+                        COMMON.Incomplete, r"^Equivalence is duplicated, stale, changed or not an actual missed mutant\.$"):
+                    COMMON.mutation_counts(self.scope, changed, expected, JOURNAL_SOURCE,
+                                           native_exit_code=0, equivalences=self.entries)
+        timed_out: dict[str, object] = self.synthetic_mutation_report(
+            mutants, ("CaughtMutant", "Timeout", "CaughtMutant", "CaughtMutant"))
+        with self.assertRaisesRegex(COMMON.Incomplete, r"^Mutation qualification has unresolved native timeouts\.$"):
+            COMMON.mutation_counts(self.scope, timed_out, expected, JOURNAL_SOURCE,
+                                   native_exit_code=0, equivalences=self.entries)
         for entries in (self.entries + self.entries, [{**self.entries[0], "mutant": neighbor}]):
-            with self.subTest(entries=entries), self.assertRaises(COMMON.Incomplete):
+            with self.subTest(entries=entries), self.assertRaisesRegex(
+                    COMMON.Incomplete, r"^Equivalence is duplicated, stale, changed or not an actual missed mutant\.$"):
                 COMMON.mutation_counts(self.scope, report, expected, JOURNAL_SOURCE,
                                        native_exit_code=2, equivalences=entries)
-        with self.assertRaises(COMMON.Incomplete):
+        with self.assertRaisesRegex(COMMON.Incomplete, r"^Mutation native exit disagrees with its complete missed-mutant report\.$"):
             COMMON.mutation_counts(self.scope, report, expected, JOURNAL_SOURCE,
                                    native_exit_code=0, equivalences=self.entries)
         unresolved: dict[str, object] = self.synthetic_mutation_report(mutants, ("CaughtMutant", "MissedMutant", "CaughtMutant", "MissedMutant"))
@@ -837,7 +870,7 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         self.assertEqual((remaining["survived"], remaining["excluded"], remaining["adjusted_denominator"]), (2, 1, 3))
         self.assertEqual(remaining["unresolved_survivors"], [self.acknowledgment["name"]])
         self.assertFalse(remaining["gate_passed"])
-        with self.assertRaises(COMMON.Incomplete):
+        with self.assertRaisesRegex(COMMON.Incomplete, r"^Mutation has unresolved survivors or an adjusted kill score below 95 percent\.$"):
             COMMON.mutation_counts(self.scope, unresolved, expected, JOURNAL_SOURCE,
                                    native_exit_code=2, equivalences=self.entries)
 

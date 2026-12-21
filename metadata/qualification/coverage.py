@@ -54,6 +54,40 @@ def write_json(path: Path, data: object) -> None:
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
 
 
+def ordinary_test_paths(root: Path) -> set[str]:
+    """Include every Python test, package initializer and helper in the tree."""
+    test_root: Path = root / "metadata/tests"
+    if test_root.resolve(strict=True) != test_root or not test_root.is_dir():
+        raise ValueError("ordinary-test-directory-not-canonical")
+    paths: set[str] = set()
+
+    def unreadable(error: OSError) -> None:
+        raise error
+
+    for folder, directories, files in os.walk(test_root, followlinks=False, onerror=unreadable):
+        for name in directories + files:
+            path: Path = Path(folder) / name
+            if path.is_symlink() or not (path.is_file() or path.is_dir()):
+                raise ValueError("ordinary-test-path-not-regular:" + path.relative_to(root).as_posix())
+            if path.is_file() and path.suffix == ".py":
+                paths.add(path.relative_to(root).as_posix())
+    if not paths:
+        raise ValueError("empty-ordinary-test-inventory")
+    return paths
+
+
+def write_context_binding(destination: Path, binding: dict[str, object],
+                          input_binding_sha256: str, contexts: Path, test_result: Path) -> None:
+    """Retain the original input binding with the exact completed observations."""
+    write_json(destination, {
+        **binding,
+        "context_binding_schema_version": 1,
+        "input_binding_sha256": input_binding_sha256,
+        "contexts_sha256": digest(contexts),
+        "test_result_sha256": digest(test_result),
+    })
+
+
 def enforce(report: dict, manifest: dict, hashes: dict[str, str]) -> list[str]:
     """Reject missing identity, empty critical observations or a per-file drop."""
     admit_manifest(manifest)
@@ -134,17 +168,18 @@ def main() -> int:
     manifest = json.loads((ROOT / "metadata/qualification/manifest.json").read_text())
     admit_manifest(manifest)
     source_hashes = {name: digest(ROOT / name) for name in manifest["source_modules"]}
-    candidate_files = (set(manifest["source_modules"]) | set(manifest["input_files"])
+    candidate_files: set[str] = (set(manifest["source_modules"]) | set(manifest["input_files"])
                        | set(manifest["test_support_files"])
-                       | {path.relative_to(ROOT).as_posix() for path in (ROOT / "metadata/tests").glob("*.py")}
+                       | ordinary_test_paths(ROOT)
                        | {path.relative_to(ROOT).as_posix() for path in (ROOT / "metadata/qualification").glob("coverage*") if path.is_file()}
                        | {"metadata/qualification/manifest.json", "docs/supporting-reviews/windows-service-metadata-catalogue.md"})
-    candidate_hashes = {name: digest(ROOT / name) for name in sorted(candidate_files)}
-    binding = {"root": str(ROOT), "source_hashes": source_hashes,
+    candidate_hashes: dict[str, str] = {name: digest(ROOT / name) for name in sorted(candidate_files)}
+    binding: dict[str, object] = {"root": str(ROOT), "source_hashes": source_hashes,
                "candidate_hashes": candidate_hashes,
                "audit": str(output / "audit")}
     (output / "audit").mkdir()
     write_json(output / "binding.json", binding)
+    input_binding_sha256: str = digest(output / "binding.json")
     write_json(output / "enforcement-controls.json", enforcement_controls(manifest, source_hashes))
     # Import and hash every installed coverage package/data file, not only a
     # version string. Source re-admission is checked again after execution.
@@ -246,6 +281,11 @@ def main() -> int:
         report["errors"].append("candidate-changed-during-execution")
     if candidate_hashes != {name: digest(ROOT / name) for name in candidate_hashes}:
         report["errors"].append("configuration-or-tests-changed-during-execution")
+    if ordinary_test_paths(ROOT) != {name for name in candidate_hashes
+                                    if Path(name).is_relative_to(Path("metadata/tests")) and Path(name).suffix == ".py"}:
+        report["errors"].append("ordinary-test-inventory-changed-during-execution")
+    if digest(output / "binding.json") != input_binding_sha256:
+        report["errors"].append("input-binding-changed-during-execution")
     if returncode:
         report["errors"].append("test-run-failed")
     if not args.controls_only:
@@ -257,6 +297,9 @@ def main() -> int:
         report["errors"].append("tool-changed-during-execution")
     write_json(output / "coverage-result.json", report)
     write_json(output / "test-line-contexts.json", contexts)
+    if not args.controls_only and all(error.startswith("line-coverage-below-minimum:") for error in report["errors"]):
+        write_context_binding(output / "context-binding.json", binding, input_binding_sha256,
+                              output / "test-line-contexts.json", output / "test-result.json")
     print(json.dumps({"output": str(output), "errors": report["errors"], "subprocess_count": report["subprocess_count"], "altered_source_frames_excluded": report["altered_source_frames_excluded"]}))
     controls_passed = (args.controls_only and report["subprocess_count"] > 0 and not report["missing_subprocess_pids"]
                        and report["altered_source_frames_excluded"] > 0 and not returncode

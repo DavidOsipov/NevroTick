@@ -16,7 +16,9 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import difflib
 import hashlib
+import importlib.machinery
 import importlib.metadata
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -26,6 +28,7 @@ import signal
 import subprocess
 import sys
 import time
+from types import ModuleType
 from typing import Any
 
 
@@ -44,6 +47,7 @@ INPUT_FILES = {"metadata/product.toml", "Cargo.toml", "crates/nevrotick-ui/Cargo
                "crates/nevrotick-engine/Cargo.toml"}
 TEST_SUPPORT_FILES = {"metadata/check_signed_event_resource.py", "metadata/event_resource_pe.py"}
 MAX_CONTEXT_BINDING_BYTES = 1024 * 1024
+MAX_CONTEXT_REPORT_BYTES = 128 * 1024 * 1024
 MODEL_TESTS = ["test_field_coverage.ExpandedModelTests." + name for name in (
     "test_all_seven_record_types_reject_ordinary_assignment_and_deletion",
     "test_all_seven_record_types_have_fixed_attribute_layout",
@@ -73,9 +77,9 @@ def write_json(path: Path, value: Any) -> None:
 
 def snapshot(root: Path, names: list[str]) -> dict[str, bytes]:
     """Freeze exact named bytes, refusing links and files outside this checkout."""
-    result = {}
+    result: dict[str, bytes] = {}
     for name in names:
-        path = root / name
+        path: Path = root / name
         if path.is_symlink() or not path.is_file() or path.resolve().is_relative_to(root) is False:
             raise ValueError("Nonregular or outside source: " + name)
         result[name] = path.read_bytes()
@@ -95,14 +99,22 @@ def qualification_snapshot(root: Path, manifest: object) -> dict[str, bytes]:
     """Freeze every input required by the ordinary tests and mutation copies."""
     if type(manifest) is not dict:
         raise ValueError("Invalid qualification manifest")
-    measured = manifest_paths(manifest, "source_modules", SOURCE_MODULES)
+    measured: list[str] = manifest_paths(manifest, "source_modules", SOURCE_MODULES)
     manifest_paths(manifest, "critical_files", CRITICAL_FILES)
-    inputs = manifest_paths(manifest, "input_files", INPUT_FILES)
-    support = manifest_paths(manifest, "test_support_files", TEST_SUPPORT_FILES)
-    minimum = manifest.get("minimum_adjusted_mutation_percent")
+    inputs: list[str] = manifest_paths(manifest, "input_files", INPUT_FILES)
+    support: list[str] = manifest_paths(manifest, "test_support_files", TEST_SUPPORT_FILES)
+    minimum: object = manifest.get("minimum_adjusted_mutation_percent")
     if type(minimum) is not int or not 95 <= minimum <= 100:
         raise ValueError("The per-critical-file 95 percent minimum cannot be reduced")
-    tests = [path.relative_to(root).as_posix() for path in sorted((root / "metadata/tests").glob("*.py"))]
+    # The collector and frozen copy use the same ordinary-source inventory.
+    helper: Path = Path(__file__).with_name("coverage.py")
+    spec: importlib.machinery.ModuleSpec | None = importlib.util.spec_from_file_location(
+        "nevrotick_metadata_coverage_scope", helper)
+    if spec is None or spec.loader is None:
+        raise ValueError("Coverage test-scope owner is unavailable")
+    policy: ModuleType = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(policy)
+    tests: list[str] = sorted(policy.ordinary_test_paths(root))
     return snapshot(root, measured + inputs + support + tests + [CATALOGUE])
 
 
@@ -266,21 +278,30 @@ def invalid_coverage_constant(value: str) -> object:
     raise ValueError("Non-finite number in coverage context binding")
 
 
-def admit_context_binding(raw: bytes, sources: dict[str, bytes]) -> dict[str, str]:
-    """Return the exact frozen input hashes admitted by the supplied binding."""
+def read_context_bytes(path: Path) -> bytes:
+    with path.open("rb") as stream:
+        data: bytes = stream.read(MAX_CONTEXT_REPORT_BYTES + 1)
+    if len(data) > MAX_CONTEXT_REPORT_BYTES:
+        raise ValueError("Coverage context report byte budget")
+    return data
+
+
+def admit_context_binding(raw: bytes, sources: dict[str, bytes], contexts: bytes,
+                          test_result: bytes) -> tuple[dict[str, str], set[str]]:
+    """Admit the frozen inputs and the paired completed measurement bytes."""
     if len(raw) > MAX_CONTEXT_BINDING_BYTES:
         raise ValueError("Coverage context binding byte budget")
     binding: object = json.loads(raw, object_pairs_hook=unique_coverage_object,
                                  parse_constant=invalid_coverage_constant)
     if type(binding) is not dict:
         raise ValueError("Invalid coverage context binding")
-    expected = {name: digest(data) for name, data in sources.items()}
-    required = SOURCE_MODULES | INPUT_FILES | TEST_SUPPORT_FILES | {CATALOGUE}
+    expected: dict[str, str] = {name: digest(data) for name, data in sources.items()}
+    required: set[str] = SOURCE_MODULES | INPUT_FILES | TEST_SUPPORT_FILES | {CATALOGUE}
     if not required <= set(expected):
         raise ValueError("Incomplete frozen qualification inputs")
     if binding.get("source_hashes") != {name: expected[name] for name in SOURCE_MODULES}:
         raise ValueError("Coverage contexts do not match this frozen production source")
-    candidates = binding.get("candidate_hashes")
+    candidates: object = binding.get("candidate_hashes")
     if (type(candidates) is not dict or any(type(value) is not str or len(value) != 64
             or any(character not in "0123456789abcdef" for character in value)
             for value in candidates.values())):
@@ -288,13 +309,45 @@ def admit_context_binding(raw: bytes, sources: dict[str, bytes]) -> dict[str, st
     for name, value in expected.items():
         if candidates.get(name) != value:
             raise ValueError("Coverage contexts do not match this frozen input: " + name)
-    expected_tests: set[str] = {name for name in expected if Path(name).parent == Path("metadata/tests")
+    expected_tests: set[str] = {name for name in expected if Path(name).is_relative_to(Path("metadata/tests"))
                                 and Path(name).suffix == ".py"}
-    recorded_tests: set[str] = {name for name in candidates if Path(name).parent == Path("metadata/tests")
+    recorded_tests: set[str] = {name for name in candidates if Path(name).is_relative_to(Path("metadata/tests"))
                                 and Path(name).suffix == ".py"}
     if recorded_tests != expected_tests:
         raise ValueError("Coverage context binding has a different ordinary test inventory")
-    return expected
+    if type(binding.get("context_binding_schema_version")) is not int or binding["context_binding_schema_version"] != 1:
+        raise ValueError("Completed coverage context binding is required")
+    input_pin: object = binding.get("input_binding_sha256")
+    if (type(input_pin) is not str or len(input_pin) != 64
+            or any(character not in "0123456789abcdef" for character in input_pin)):
+        raise ValueError("Invalid original coverage input binding identity")
+    if binding.get("contexts_sha256") != digest(contexts):
+        raise ValueError("Coverage context map differs from its completed measurement binding")
+    if binding.get("test_result_sha256") != digest(test_result):
+        raise ValueError("Coverage test result differs from its completed measurement binding")
+    result: object = json.loads(test_result, object_pairs_hook=unique_coverage_object,
+                                parse_constant=invalid_coverage_constant)
+    if type(result) is not dict or result.get("successful") is not True:
+        raise ValueError("Incomplete coverage test result")
+    count: object = result.get("discovered")
+    durations: object = result.get("test_durations")
+    if (type(count) is not int or count <= 0 or type(result.get("tests_run")) is not int
+            or result["tests_run"] != count or type(durations) is not dict or len(durations) != count
+            or any(type(name) is not str or not name for name in durations)
+            or any(type(value) not in (int, float) or not 0 <= value < float("inf") for value in durations.values())
+            or any(type(result.get(key)) is not int or result[key] != 0 for key in
+                   ("failures", "errors", "skipped", "expected_failures", "unexpected_successes"))):
+        raise ValueError("Incomplete coverage test identity inventory")
+    identities: set[str] = set(durations)
+    # Older complete measurements require independently re-admitted evidence.
+    # New collector reports also record discovery and execution in exact order.
+    if "discovered_ids" in result or "executed_ids" in result:
+        discovered: object = result.get("discovered_ids")
+        if (type(discovered) is not list or len(discovered) != count
+                or any(type(name) is not str for name in discovered)
+                or set(discovered) != identities or result.get("executed_ids") != discovered):
+            raise ValueError("Coverage discovery and execution identities differ")
+    return expected, identities
 
 
 def coverage_files(report: dict[str, Any], sources: dict[str, bytes]) -> dict[str, dict[str, list[str]]]:
@@ -342,18 +395,22 @@ def coverage_files(report: dict[str, Any], sources: dict[str, bytes]) -> dict[st
     return files
 
 
-def load_contexts(path: Path | None, sources: dict[str, bytes], *, report_bytes: bytes | None = None) -> dict[str, Any]:
+def load_contexts(path: Path | None, sources: dict[str, bytes], *, report_bytes: bytes | None = None,
+                  test_result_bytes: bytes | None = None) -> dict[str, Any]:
     """Admit the coverage snapshot and derive the unchanged fallback scope facts."""
     result: dict[str, Any] = {"files": {}, "durations": {}}
     if path is not None:
         data = path.read_bytes() if report_bytes is None else report_bytes
-        report = json.loads(data, object_pairs_hook=unique_coverage_object)
+        report = json.loads(data, object_pairs_hook=unique_coverage_object,
+                            parse_constant=invalid_coverage_constant)
         if not isinstance(report, dict):
             raise ValueError("Invalid coverage context report")
         result["files"] = coverage_files(report, sources)
         test_result = path.with_name("test-result.json")
-        if test_result.exists():
-            test_report = json.loads(test_result.read_bytes(), object_pairs_hook=unique_coverage_object)
+        if test_result_bytes is not None or test_result.exists():
+            data = test_result.read_bytes() if test_result_bytes is None else test_result_bytes
+            test_report = json.loads(data, object_pairs_hook=unique_coverage_object,
+                                     parse_constant=invalid_coverage_constant)
             if not isinstance(test_report, dict):
                 raise ValueError("Invalid test result in coverage context report")
             durations = test_report.get("test_durations", {})
@@ -381,11 +438,36 @@ def load_contexts(path: Path | None, sources: dict[str, bytes], *, report_bytes:
 
 
 def classify(result: dict[str, Any]) -> str:
-    if result["timeout"]:
+    if result.get("timeout") is True:
         return "timed-out"
-    report = result["report"]
-    if not report or report["run"] == 0 or report["discovered"] == 0:
+    exit_code: object = result.get("exit")
+    if result.get("timeout") is not False or type(exit_code) is not int or exit_code not in (0, 1):
+        return "incomplete-runner-exit"
+    report: object = result.get("report")
+    if type(report) is not dict:
+        return "unviable-test-setup" if exit_code == 1 else "incomplete-runner-report"
+    successful: object = report.get("successful")
+    if type(successful) is not bool or successful != (exit_code == 0):
+        return "incomplete-runner-exit"
+    discovered: object = report.get("discovered")
+    run: object = report.get("run")
+    if (type(discovered) is not int or type(run) is not int or not 0 <= run <= discovered
+            or any(type(report.get(key)) is not list for key in
+                   ("failures", "errors", "skipped", "expected_failures", "unexpected_successes"))):
+        return "incomplete-runner-report"
+    if not run or not discovered:
+        if successful:
+            return "incomplete-runner-report"
         return "unviable-test-setup"
+    if successful:
+        discovered_ids: object = report.get("discovered_ids")
+        if (run != discovered or type(discovered_ids) is not list or len(discovered_ids) != discovered
+                or any(type(name) is not str or not name for name in discovered_ids)
+                or len(set(discovered_ids)) != discovered or report.get("executed_ids") != discovered_ids
+                or any(report[key] for key in ("failures", "errors", "skipped",
+                                               "expected_failures", "unexpected_successes"))):
+            return "incomplete-runner-report"
+        return "survived"
     if any("_FailedTest" in item["test"] for item in report["errors"]):
         return "unviable-test-import"
     if report["skipped"]:
@@ -397,13 +479,11 @@ def classify(result: dict[str, Any]) -> str:
         return "timed-out-test-child"
     if "ModuleNotFoundError:" in traces or "ImportError:" in traces:
         return "startup-review-required"
-    if result["exit"] == 0 and report["successful"]:
-        return "survived"
     if report["failures"]:
         return "killed-assertion"
     if report["errors"]:
         return "killed-behavior-error"
-    return "unviable-runner"
+    return "incomplete-runner-report"
 
 
 def fixture_anchor_failure(result: dict[str, Any]) -> bool:
@@ -412,6 +492,8 @@ def fixture_anchor_failure(result: dict[str, Any]) -> bool:
     A mutator changing the exact source text used by a different fault-injection
     fixture is not evidence that the tested product rejected the mutant.
     """
+    if classify(result) != "killed-assertion":
+        return False
     report = result.get("report")
     if not report or report["errors"] or len(report["failures"]) != 1:
         return False
@@ -552,13 +634,58 @@ def self_controls(python: Path, output: Path) -> dict[str, Any]:
     return cases
 
 
+def campaign_scores(rows: list[dict[str, Any]], results: list[dict[str, Any]],
+                    critical_files: list[str], minimum: int) -> dict[str, Any]:
+    """Count only known terminal outcomes and require the full, exact inventory."""
+    kills: set[str] = {"killed-assertion", "killed-behavior-error", "killed-application-startup"}
+    nonviable: set[str] = {"unviable-syntax", "unviable-no-change"}
+    resolved: set[str] = kills | nonviable | {"survived", "equivalent-reviewed"}
+    planned_ids: dict[str, str] = {row["id"]: row["file"] for row in rows}
+    completed_ids: dict[str, str] = {item["id"]: item["file"] for item in results}
+    complete: bool = (len(planned_ids) == len(rows) == len(results) == len(completed_ids)
+                      and planned_ids == completed_ids and set(planned_ids.values()) <= set(critical_files))
+    per_file: dict[str, Any] = {}
+    for name in critical_files:
+        counts: Counter[str] = Counter(item["outcome"] for item in results if item["file"] == name)
+        reviewed_counts: Counter[str] = Counter()
+        for item in results:
+            if item["file"] != name:
+                continue
+            raw: str = item["outcome"]
+            outcome: str = item.get("reviewed_outcome", raw)
+            if ("reviewed_outcome" in item and (raw, outcome) not in
+                    (("startup-review-required", "killed-application-startup"), ("survived", "equivalent-reviewed"))):
+                outcome = "incomplete-invalid-reviewed-outcome"
+            elif raw == outcome and raw in {"killed-application-startup", "equivalent-reviewed"}:
+                outcome = "incomplete-missing-reviewed-disposition"
+            reviewed_counts[outcome] += 1
+        killed: int = sum(reviewed_counts[key] for key in kills)
+        unresolved: int = sum(value for key, value in reviewed_counts.items() if key not in resolved)
+        excluded: int = reviewed_counts["equivalent-reviewed"]
+        viable: int = killed + reviewed_counts["survived"] + excluded + unresolved
+        adjusted_viable: int = viable - excluded
+        per_file[name] = {"generated": sum(row["file"] == name for row in rows),
+                          "outcomes": dict(counts), "reviewed_outcomes": dict(reviewed_counts),
+                          "viable": viable, "killed": killed, "unresolved": unresolved,
+                          "raw_percent": 100 * killed / viable if viable else None,
+                          "adjusted_percent": 100 * killed / adjusted_viable if adjusted_viable else None,
+                          "excluded_equivalent": excluded}
+    minimum = max(95, minimum)
+    return {"complete_inventory_executed": complete, "per_file": per_file,
+            "minimum_per_file_percent": minimum,
+            "gate_satisfied": complete and all(item["unresolved"] == 0
+                                               and item["adjusted_percent"] is not None
+                                               and item["adjusted_percent"] >= minimum
+                                               for item in per_file.values())}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", type=Path, default=Path(sys.executable))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--contexts", type=Path)
     parser.add_argument("--context-binding", type=Path,
-                        help="Coverage binding.json proving exact frozen source, test, support and input hashes")
+                        help="Completed context-binding.json proving frozen inputs and exact measured context/result bytes")
     parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--timeout", type=float, default=180)
     parser.add_argument("--limit", type=int)
@@ -585,25 +712,34 @@ def main() -> int:
     manifest = json.loads((ROOT / "metadata/qualification/manifest.json").read_bytes(),
                           object_pairs_hook=unique_coverage_object, parse_constant=invalid_coverage_constant)
     sources = qualification_snapshot(ROOT, manifest)
-    report_bytes = None
+    report_bytes: bytes | None = None
+    test_result_bytes: bytes | None = None
+    measured_ids: set[str] | None = None
     if args.contexts:
         if not args.context_binding:
             parser.error("A source-hash context binding is required with --contexts")
         with args.context_binding.open("rb") as stream:
             binding_bytes = stream.read(MAX_CONTEXT_BINDING_BYTES + 1)
-        snapshot_hashes = admit_context_binding(binding_bytes, sources)
-        report_bytes = args.contexts.read_bytes()
+        report_bytes = read_context_bytes(args.contexts)
+        test_result_path: Path = args.contexts.with_name("test-result.json")
+        if not test_result_path.is_file():
+            raise ValueError("Completed coverage test result is required")
+        test_result_bytes = read_context_bytes(test_result_path)
+        snapshot_hashes: dict[str, str]
+        snapshot_hashes, measured_ids = admit_context_binding(binding_bytes, sources, report_bytes, test_result_bytes)
         write_json(args.output / "selection-source.json", {
             "contexts": str(args.contexts), "contexts_sha256": digest(report_bytes),
             "binding": str(args.context_binding), "binding_sha256": digest(binding_bytes),
+            "test_result_sha256": digest(test_result_bytes),
             "source_hashes": {name: snapshot_hashes[name] for name in manifest["source_modules"]},
             "snapshot_hashes": snapshot_hashes,
         })
-    contexts = load_contexts(args.contexts, sources, report_bytes=report_bytes)
+    contexts = load_contexts(args.contexts, sources, report_bytes=report_bytes, test_result_bytes=test_result_bytes)
     write_json(args.output / "candidate.json", {
         "sources": {name: digest(raw) for name, raw in sources.items()},
         "manifest_sha256": digest((ROOT / "metadata/qualification/manifest.json").read_bytes()),
         "driver_sha256": digest(Path(__file__).read_bytes()),
+        "coverage_scope_sha256": digest(Path(__file__).with_name("coverage.py").read_bytes()),
         "runner_sha256": digest(RUNNER.read_bytes()),
         "cosmic_ray": TOOL_VERSION, "python": sys.version,
     })
@@ -663,6 +799,8 @@ def main() -> int:
     if classify(healthy) != "survived":
         raise SystemExit("Unmodified complete suite did not pass; no mutants executed")
     healthy_ids = set(healthy["report"]["discovered_ids"])
+    if measured_ids is not None and measured_ids != healthy_ids:
+        raise ValueError("Coverage measurement and passing baseline discover different tests")
     if args.baseline_only:
         print(json.dumps({"baseline": {key: healthy["report"][key]
                                       for key in ("discovered", "run", "successful", "elapsed")},
@@ -812,35 +950,10 @@ def main() -> int:
                                   "outcomes": dict(Counter(item["outcome"] for item in results))}), flush=True)
     reviews = apply_reviews(results, sources, args.reviewed_dispositions)
     write_json(args.output / "reviewed-dispositions.json", reviews)
-    per_file = {}
-    for name in manifest["critical_files"]:
-        counts = Counter(item["outcome"] for item in results if item["file"] == name)
-        reviewed_counts = Counter(item.get("reviewed_outcome", item["outcome"])
-                                  for item in results if item["file"] == name)
-        killed = sum(value for key, value in reviewed_counts.items() if key.startswith("killed-"))
-        unresolved = sum(value for key, value in reviewed_counts.items()
-                         if key.endswith("review-required") or key.startswith(("timed-out", "incomplete-")))
-        excluded = reviewed_counts["equivalent-reviewed"]
-        viable = killed + reviewed_counts["survived"] + excluded + unresolved
-        adjusted_viable = viable - excluded
-        per_file[name] = {"generated": sum(row["file"] == name for row in rows),
-                          "outcomes": dict(counts), "reviewed_outcomes": dict(reviewed_counts),
-                          "viable": viable, "killed": killed,
-                          "raw_percent": 100 * killed / viable if viable else None,
-                          "adjusted_percent": 100 * killed / adjusted_viable if adjusted_viable else None,
-                          "excluded_equivalent": excluded}
-    minimum = max(95, manifest["minimum_adjusted_mutation_percent"])
     summary = {"selected": len(selected), "completed": len(results), "generated": len(rows),
-               "minimum_per_file_percent": minimum,
-               "complete_inventory_executed": len(results) == len(rows),
-               "per_file": per_file, "elapsed": time.monotonic() - started,
-               "equivalence_dispositions": reviews,
-               "gate_satisfied": len(results) == len(rows) and all(
-                   item["adjusted_percent"] is not None and item["adjusted_percent"] >= minimum
-                   for item in per_file.values()) and not any(
-                       (item.get("reviewed_outcome", item["outcome"]).startswith(("timed-out", "incomplete-", "unviable-driver"))
-                        or item.get("reviewed_outcome", item["outcome"]).endswith("review-required"))
-                       for item in results)}
+               "elapsed": time.monotonic() - started, "equivalence_dispositions": reviews,
+               **campaign_scores(rows, results, manifest["critical_files"],
+                                 manifest["minimum_adjusted_mutation_percent"])}
     write_json(args.output / "summary.json", summary)
     print(json.dumps(summary, sort_keys=True))
     return 0 if summary["gate_satisfied"] else 1

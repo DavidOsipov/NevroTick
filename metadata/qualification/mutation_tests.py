@@ -8,6 +8,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 from itertools import product
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -46,6 +47,73 @@ SCRIPT_ROLE = "isolated metadata script"
 IMPORT_ROLE = "metadata package import"
 RAW_OUTCOME = "startup-review-required"
 STARTUP_KILL = "killed-application-startup"
+
+
+class MutationCampaignAccountingTests(unittest.TestCase):
+    def test_actual_report_exit_consistency_controls_complete_gate(self) -> None:
+        directory: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="metadata-runner-exit-")))
+        source: Path = directory / "source"
+        tests: Path = source / "metadata/tests"
+        tests.mkdir(parents=True)
+        (tests / "test_runner_fixture.py").write_text(
+            "import unittest\nclass RunnerFixture(unittest.TestCase):\n"
+            " def test_healthy(self): self.assertTrue(True)\n"
+            " def test_fault(self): self.assertTrue(False)\n")
+        wrapper: Path = directory / "post-report-python"
+        wrapper.write_text(
+            f"#!{sys.executable}\nimport subprocess,sys\n"
+            "code=subprocess.run([sys.executable,*sys.argv[1:]],check=False).returncode\n"
+            "raise SystemExit(7 if code==0 else code)\n")
+        wrapper.chmod(0o700)
+        files: list[str] = sorted(mutation.CRITICAL_FILES)
+        rows: list[dict[str, Any]] = [{"id": str(index), "file": name}
+                                      for index, name in enumerate(files)]
+        detected: list[dict[str, Any]] = [row | {"outcome": "killed-assertion"} for row in rows]
+        extra: dict[str, str] = {"id": "extra", "file": files[0]}
+        for label, python, method, exit_code, outcome, gate, adjusted in (
+            ("assertion", Path(sys.executable), "test_fault", 1, "killed-assertion", True, 100.0),
+            ("survivor", Path(sys.executable), "test_healthy", 0, "survived", False, 50.0),
+            ("failed-runner", wrapper, "test_healthy", 7, "incomplete-runner-exit", False, 50.0),
+            ("restored", Path(sys.executable), "test_fault", 1, "killed-assertion", True, 100.0),
+        ):
+            with self.subTest(label=label):
+                execution: dict[str, Any] = mutation.execute_tests(
+                    python, source, ["test_runner_fixture.RunnerFixture." + method], directory / label, 10)
+                self.assertEqual(execution["exit"], exit_code)
+                self.assertEqual(mutation.classify(execution), outcome)
+                if label == "failed-runner":
+                    self.assertIs(execution["report"]["successful"], True)
+                summary: dict[str, Any] = mutation.campaign_scores(
+                    rows + [extra], detected + [extra | {"outcome": outcome}], files, 95)
+                self.assertIs(summary["gate_satisfied"], gate)
+                self.assertEqual(summary["per_file"][files[0]]["adjusted_percent"], adjusted)
+
+    def test_only_known_resolved_outcomes_can_close_complete_inventory(self) -> None:
+        files: list[str] = sorted(mutation.CRITICAL_FILES)
+        rows: list[dict[str, Any]] = [{"id": str(index), "file": name}
+                                      for index, name in enumerate(files)]
+        detected: list[dict[str, Any]] = [row | {"outcome": "killed-assertion"} for row in rows]
+        extra: dict[str, str] = {"id": "extra", "file": files[0]}
+        for status, gate in (
+            ("unviable-runner", False), ("killed-future-status", False), ("unviable-driver-exception", False),
+            ("setup-review-required", False), ("timed-out", False), ("incomplete-runner-report", False),
+            ("unviable-syntax", True), ("unviable-no-change", True),
+        ):
+            with self.subTest(status=status):
+                summary: dict[str, Any] = mutation.campaign_scores(
+                    rows + [extra], detected + [extra | {"outcome": status}], files, 95)
+                self.assertIs(summary["gate_satisfied"], gate)
+        reviewed: dict[str, Any] = mutation.campaign_scores(
+            rows + [extra], detected + [extra | {"outcome": "survived", "reviewed_outcome": "equivalent-reviewed"}],
+            files, 95)
+        self.assertIs(reviewed["gate_satisfied"], True)
+        self.assertEqual(reviewed["per_file"][files[0]]["excluded_equivalent"], 1)
+        mismatched: dict[str, Any] = mutation.campaign_scores(
+            rows + [extra], detected + [extra | {"outcome": "unviable-runner", "reviewed_outcome": "equivalent-reviewed"}],
+            files, 95)
+        self.assertIs(mismatched["gate_satisfied"], False)
+        self.assertIs(mutation.campaign_scores(rows, detected[:-1] + [detected[0]], files, 95)
+                      ["gate_satisfied"], False)
 
 
 def startup_record(file: str = ENTRYPOINT, test: str = CLI_TEST,
@@ -213,25 +281,34 @@ class FrozenInputTests(unittest.TestCase):
         self.repository = QUALIFICATION.parents[1]
         self.manifest = json.loads((QUALIFICATION / "manifest.json").read_text())
         self.root = self.directory / "source"
-        expected_names = (
+        expected_names: set[str] = (
             set(self.manifest["source_modules"])
             | set(self.manifest["input_files"])
             | set(SIGNING_SUPPORT)
             | {path.relative_to(self.repository).as_posix()
-               for path in (self.repository / "metadata/tests").glob("*.py")}
+               for path in (self.repository / "metadata/tests").rglob("*.py")}
             | {"docs/supporting-reviews/windows-service-metadata-catalogue.md"}
         )
-        self.expected = {name: (self.repository / name).read_bytes() for name in expected_names}
-        self.expected_hashes = {name: sha256(raw).hexdigest() for name, raw in self.expected.items()}
+        self.expected: dict[str, bytes] = {name: (self.repository / name).read_bytes() for name in expected_names}
+        self.expected_hashes: dict[str, str] = {name: sha256(raw).hexdigest() for name, raw in self.expected.items()}
         mutation.copy_source(self.root, self.expected)
         self.root.chmod(0o700)
         self.manifest_path = self.root / "metadata/qualification/manifest.json"
         self.manifest_path.parent.mkdir()
         self.manifest_path.write_text(json.dumps(self.manifest))
         self.measurement = self.directory / "coverage"
-        self.binding_path = self.measurement / "binding.json"
+        self.input_binding_path = self.measurement / "binding.json"
+        self.binding_path = self.measurement / "context-binding.json"
         self.contexts_path = self.directory / "contexts.json"
         self.contexts_path.write_text(json.dumps({SIGNING_METHODS[0]: {ENTRYPOINT: [1]}}))
+        self.test_result_path = self.directory / "test-result.json"
+        names: list[str] = [SIGNING_METHODS[0], CLI_TEST]
+        self.test_result_path.write_text(json.dumps({
+            "successful": True, "discovered": len(names), "tests_run": len(names),
+            "failures": 0, "errors": 0, "skipped": 0, "expected_failures": 0, "unexpected_successes": 0,
+            "test_durations": {name: 0.1 for name in names},
+            "discovered_ids": names, "executed_ids": names,
+        }))
 
     def capture_binding(self) -> dict[str, Any]:
         # The real collector writes its binding before invoking the wheel tool.
@@ -241,6 +318,10 @@ class FrozenInputTests(unittest.TestCase):
         ]), patch.object(coverage_policy.subprocess, "check_output", side_effect=ToolBoundaryReached):
             with self.assertRaises(ToolBoundaryReached):
                 coverage_policy.main()
+        original: dict[str, object] = json.loads(self.input_binding_path.read_bytes())
+        coverage_policy.write_context_binding(self.binding_path, original,
+                                              sha256(self.input_binding_path.read_bytes()).hexdigest(),
+                                              self.contexts_path, self.test_result_path)
         return json.loads(self.binding_path.read_text())
 
     def mutation_entry(self, output: Path, refused: str | None = None) -> None:
@@ -348,8 +429,86 @@ class FrozenInputTests(unittest.TestCase):
         self.binding_path.write_text(json.dumps(original))
         self.mutation_entry(self.directory / "restored")
 
+    def test_context_pair_refuses_swapped_known_test_and_incomplete_binding(self) -> None:
+        original: dict[str, Any] = self.capture_binding()
+        map_bytes: bytes = self.contexts_path.read_bytes()
+        result_bytes: bytes = self.test_result_path.read_bytes()
+        self.mutation_entry(self.directory / "healthy")
+        self.contexts_path.write_text(json.dumps({CLI_TEST: {ENTRYPOINT: [1]}}))
+        self.mutation_entry(self.directory / "swapped-context", "context map differs")
+        self.contexts_path.write_bytes(map_bytes)
+        result: dict[str, Any] = json.loads(result_bytes)
+        result["test_durations"][CLI_TEST] = 0.2
+        self.test_result_path.write_text(json.dumps(result))
+        self.mutation_entry(self.directory / "swapped-result", "test result differs")
+        self.test_result_path.write_bytes(result_bytes)
+        self.binding_path.write_bytes(self.input_binding_path.read_bytes())
+        self.mutation_entry(self.directory / "input-only", "Completed coverage context binding")
+        self.binding_path.write_text(json.dumps(original))
+        self.mutation_entry(self.directory / "restored")
+
+    def test_nested_test_package_is_frozen_and_discovered_identically(self) -> None:
+        package: str = "metadata/tests/nested_cases"
+        additions: dict[str, bytes] = {
+            package + "/__init__.py": b"",
+            package + "/helper.py": b"VALUE = 9\n",
+            package + "/test_nested.py": (
+                b"import unittest\nfrom .helper import VALUE\n"
+                b"class NestedTest(unittest.TestCase):\n"
+                b"    def test_package_helper(self): self.assertEqual(VALUE, 9)\n"
+            ),
+        }
+        (self.root / package).mkdir()
+        for name, raw in additions.items():
+            (self.root / name).write_bytes(raw)
+        binding: dict[str, Any] = self.capture_binding()
+        self.assertTrue(additions.keys() <= binding["candidate_hashes"].keys())
+        self.assertEqual(mutation.qualification_snapshot(self.root, self.manifest), self.expected | additions)
+        output: Path = self.directory / "nested"
+        self.mutation_entry(output)
+        frozen: Path = output / "frozen"
+        command: str = (
+            "import json,sys,unittest,runpy; from pathlib import Path; "
+            "root=Path(sys.argv[1]); sys.path[:0]=[str(root),str(root/'metadata/tests')]; "
+            "suite=unittest.defaultTestLoader.discover(str(root/'metadata/tests')); "
+            "print(json.dumps(runpy.run_path(sys.argv[2])['test_ids'](suite)))"
+        )
+        original_ids: list[str]
+        copied_ids: list[str]
+        original_ids, copied_ids = [
+            json.loads(subprocess.check_output([sys.executable, "-I", "-B", "-c", command,
+                                                str(root), str(mutation.RUNNER)]))
+            for root in (self.root, frozen)]
+        nested_id: str = "nested_cases.test_nested.NestedTest.test_package_helper"
+        self.assertEqual(original_ids, copied_ids)
+        self.assertIn(nested_id, copied_ids)
+        observed: dict[str, Any] = mutation.execute_tests(Path(sys.executable), frozen, [nested_id],
+                                                          self.directory / "nested-execution", 15)
+        self.assertEqual(mutation.classify(observed), "survived", observed)
+        self.assertEqual(observed["report"]["executed_ids"], [nested_id])
+        del binding["candidate_hashes"][package + "/helper.py"]
+        self.binding_path.write_text(json.dumps(binding))
+        self.mutation_entry(self.directory / "missing-package-helper", "helper.py")
+        input_binding: dict[str, Any] = json.loads(self.input_binding_path.read_bytes())
+        del input_binding["candidate_hashes"][package + "/helper.py"]
+        self.input_binding_path.write_text(json.dumps(input_binding))
+        snapshot_manifest: Path = self.directory / "nested-snapshot.json"
+        snapshot_manifest.write_text(json.dumps({
+            "root": str(self.root),
+            "files": {path.relative_to(self.root).as_posix(): sha256(path.read_bytes()).hexdigest()
+                      for path in self.root.rglob("*") if path.is_file()},
+        }))
+        with patch.object(sys, "argv", [
+            "coverage_reconcile.py", "--measurement", str(self.measurement),
+            "--snapshot-manifest", str(snapshot_manifest),
+            "--output", str(self.directory / "missing-reconciled-helper"),
+        ]):
+            with self.assertRaisesRegex(ValueError, "binding-test-inventory-mismatch"):
+                coverage_reconcile.main()
+
     def test_coverage_reconcile_requires_each_support_identity(self) -> None:
-        original = self.capture_binding()
+        self.capture_binding()
+        original: dict[str, Any] = json.loads(self.input_binding_path.read_bytes())
         snapshot = self.directory / "snapshot.json"
         snapshot.write_text(json.dumps({
             "root": str(self.root),
@@ -364,7 +523,7 @@ class FrozenInputTests(unittest.TestCase):
                         del binding["candidate_hashes"][name]
                     else:
                         binding["candidate_hashes"][name] = "0" * 64
-                    self.binding_path.write_text(json.dumps(binding))
+                    self.input_binding_path.write_text(json.dumps(binding))
                     with patch.object(sys, "argv", [
                         "coverage_reconcile.py", "--measurement", str(self.measurement),
                         "--snapshot-manifest", str(snapshot), "--output", str(self.directory / f"read-{index}-{fault}"),
@@ -373,7 +532,7 @@ class FrozenInputTests(unittest.TestCase):
                         reason = "binding-test-support-inventory-mismatch" if fault == "missing" else "identity-file-changed:" + name
                         with self.assertRaisesRegex(ValueError, reason):
                             coverage_reconcile.main()
-        self.binding_path.write_text(json.dumps(original))
+        self.input_binding_path.write_text(json.dumps(original))
         with patch.object(sys, "argv", [
             "coverage_reconcile.py", "--measurement", str(self.measurement),
             "--snapshot-manifest", str(snapshot), "--output", str(self.directory / "restored-read"),

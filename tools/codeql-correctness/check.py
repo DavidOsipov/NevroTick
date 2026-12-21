@@ -389,7 +389,8 @@ def run_command(command: list[str | Path], *, custody: CommandCustody, timeout: 
             raise
         finally:
             if process is not None:
-                primary: BaseException | None = sys.exception()
+                # The command failure is already recorded. Retire the owned
+                # group before doing any exception observation or annotation.
                 try:
                     retire(process)
                 except BaseException as cleanup_error:
@@ -399,6 +400,7 @@ def run_command(command: list[str | Path], *, custody: CommandCustody, timeout: 
                         error = cleanup_error
                     else:
                         error = RetirementUnconfirmed("command retirement was interrupted")
+                    primary: BaseException | None = custody.command_failure
                     if primary is not None:
                         secondary: BaseException = cleanup_error.__cause__ or cleanup_error
                         error.add_note(f"Retirement failure: {type(secondary).__name__}")
@@ -410,19 +412,18 @@ def run_command(command: list[str | Path], *, custody: CommandCustody, timeout: 
                     custody.pending = False
         output.seek(0)
         return output.read() if capture else b""
+    except BaseException as failure:
+        capture_failure = failure
+        raise
     finally:
+        # The propagating failure was recorded before capture release.
+        # A secondary close failure is attached to that original outcome.
         try:
-            capture_failure = sys.exception()
-        finally:
-            # Even interrupted failure observation leaves the capture owned here.
-            try:
-                output.close()
-            except BaseException as error:
-                primary: BaseException | None = (
-                    capture_failure if capture_failure is not None else error.__context__)
-                if primary is None:
-                    raise
-                primary.add_note(f"Command capture close failed: {type(error).__name__}")
+            output.close()
+        except BaseException as error:
+            if capture_failure is None:
+                raise
+            capture_failure.add_note(f"Command capture close failed: {type(error).__name__}")
 
 
 def read_rows(database: Path, custody: CommandCustody) -> list[Row]:
@@ -561,11 +562,13 @@ def main() -> None:
     """Keep scratch under explicit custody until command retirement is confirmed."""
     custody: CommandCustody = CommandCustody()
     scratch: Path = Path(tempfile.mkdtemp(prefix="nevrotick-correctness-"))
+    primary: BaseException | None = None
     try:
         run(scratch, custody)
         if custody.pending:
             raise RetirementUnconfirmed("command retirement remained unconfirmed")
     except BaseException as error:
+        primary = error
         if isinstance(error, RetirementUnconfirmed):
             custody.pending = True
             error.add_note(f"Scratch retained at {scratch}")
@@ -587,7 +590,6 @@ def main() -> None:
         # Exception formatting or later cleanup can itself be interrupted.
         # Only the retained command-custody state can authorize scratch removal.
         if not custody.pending:
-            primary: BaseException | None = sys.exception()
             try:
                 shutil.rmtree(scratch)
             except OSError:

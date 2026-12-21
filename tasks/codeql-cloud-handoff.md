@@ -1372,3 +1372,19 @@ patches remain in the 96-file durable coordinator manifest SHA-256
 `39fe158d90b6a6f7ef66891a5032dafc224e2941adcb1c4fbdae122ddbaa76c6`.
 The C176 local checkpoint is ready for the separately authorized
 staged-candidate review and available signer.
+
+### C240 Preserve the first command failure through retirement and capture release — 21 December 2026
+
+The audit's C151-RETIRE, C176-DIAG and C176-FIXTURE controls
+reproduced a live owned child after interruption before retirement,
+a later capture observation replacing the original failure, and
+a fallback returning without a valid PID/liveness observation.
+The independent isolated repair retires the original group before
+diagnostic observation, retains the original command failure
+through capture close, and requires the fallback's actual identity
+and positive liveness observation. An unresolved original group
+still retains scratch. The final worker and integrated host suites
+each passed 34 methods, zero skips; preserve the original failures
+and actual controlled child retirement. Fresh independent integrated
+review accepted the exact changed sources and scope. No CodeQL
+evaluator, Windows, native or product qualification ran.

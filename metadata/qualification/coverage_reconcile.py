@@ -177,8 +177,10 @@ def main() -> int:
     require(set(manifest["source_modules"]) <= candidate_names, "binding-candidate-source-inventory-mismatch")
     require(set(manifest["input_files"]) <= candidate_names, "binding-input-inventory-mismatch")
     require(set(manifest["test_support_files"]) <= candidate_names, "binding-test-support-inventory-mismatch")
-    require({name for name in snapshot_files if Path(name).parent == Path("metadata/tests") and Path(name).suffix == ".py"}
-            <= candidate_names, "binding-test-inventory-mismatch")
+    observed_tests: set[str] = policy.ordinary_test_paths(root)
+    bound_tests: set[str] = {name for name in candidate_names
+                             if Path(name).is_relative_to(Path("metadata/tests")) and Path(name).suffix == ".py"}
+    require(observed_tests == bound_tests, "binding-test-inventory-mismatch")
     require("docs/supporting-reviews/windows-service-metadata-catalogue.md" in candidate_names,
             "binding-catalogue-inventory-mismatch")
     tool = read_json(measurement / "tool-identity.json")
@@ -325,6 +327,12 @@ def main() -> int:
                "analysis_sources": analysis_sources, "tool_identity_sha256": sha(measurement / "tool-identity.json"),
                "claim": "Fresh read-only analysis; original failed reader result and raw collection preserved unchanged."})
     write_json(output / "coverage-result.json", result)
+    if all(error.startswith("line-coverage-below-minimum:") for error in result["errors"]):
+        test_result: Path = output / "test-result.json"
+        test_result.write_bytes((measurement / "test-result.json").read_bytes())
+        require(sha(test_result) == original_hashes["test-result.json"], "test-result-changed-before-context-binding")
+        policy.write_context_binding(output / "context-binding.json", binding,
+                                     original_hashes["binding.json"], output / "coverage-raw.json", test_result)
     print(json.dumps({"output": str(output), "errors": result["errors"], "test_count": args.expected_tests,
                       "subprocess_count": len(child_pids)}))
     return 0 if not result["errors"] else 1

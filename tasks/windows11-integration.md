@@ -45655,3 +45655,149 @@ document/link and secret scope before signature. This scoped
 publication leaves physical-index re-admission, native, package,
 remaining generated mutation, coverage and product release gates
 open at their existing owners.
+
+### C239 Post-C238 audit: fail closed at metadata qualification admission — 21 December 2026
+
+The 0e272a10 independent audit identifies three metadata reader/scorer
+issues and the separate Windows receipt/control gaps. Reconcile current
+source and the historical C205/C207/C210 receipts before crediting new
+scores. The signed baseline is 0e272a10, with a clean index and worktree.
+
+For META-3, the actual mutation runner's report and process exit must
+agree before a kill or survivor is counted. A successful report with
+an abnormal process exit and any unknown or unresolved outcome must
+block the complete per-file gate. Preserve ordinary assertion kills,
+survivors, demonstrated syntax exclusions and independently reviewed
+equivalences. For META-1, bind the exact completed measured test-line
+map to the original frozen input identity before selecting tests.
+Require a paired healthy map and refuse a substituted map even when
+its tests exist in the passing baseline. For META-2, use the same
+explicit ordinary-test file/layout admission at collection,
+reconciliation and frozen mutation copy, with full discovery and
+helper/package controls. Preserve explicit typed input boundaries
+(TYPE-1). Historical input-only coverage binding remains historical
+until the exact original measured map is independently reconciled.
+
+Apply plan-code-change, evolve-data-contracts, maintain-windows-metadata,
+qa-test-planning, qa-contract-tests, qa-mutation-testing,
+qa-regression-selection, qa-static-checks, qa-independent-review and
+qa-context-checkpoint. The independent host-runner and test-harness
+slices are C240/C241 in isolated worktrees. C242 assesses and prepares
+the two Windows test-only consumer gaps while retaining the original
+native/installed authority holds. The coordinator alone integrates
+the independently reviewed patches and shared policy/task changes.
+This bounded development iteration ends at 17:45 UTC; focused checks
+only, no new generated mutation campaign or Windows execution. Any
+unavailable qualification remains open.
+
+**Actual C239 result.** A disposable invocation of the original real
+runner returned a successful report and exit 7; its old classifier
+returned unviable-runner. The repaired classifier requires coherent
+exit/report completion. The actual campaign consumer counts only
+known terminal statuses, checks unique generated/result identities
+and blocks unresolved or invalid reviewed outcomes. The healthy
+assertion, ordinary survivor, exit-7 and restored controls now
+discriminate the full gate. The exact C207 and C210 original
+archives contain 12 and 80 completed outcomes; every retained
+test execution and supplemental probe was read back through the
+new classifier, with zero abnormal runner-exit/report outcomes.
+The previous field score and partial CLI result retain their
+historical scope.
+
+Collection now leaves the original input binding intact and writes
+the exact measured map and adjacent test-result digest in a
+completed context receipt. The mutation owner rejects a known-test
+substitution or input-only binding before enumeration, and requires
+the passing ordinary baseline roster to match the measured roster.
+The receipt's provenance remains independently retained evidence.
+Collection, reconciliation and mutation copying share the recursive
+test inventory, including nested packages and helper files.
+A real nested package is copied and discovered identically; omitting
+its helper refuses both consumers. The distinct focused metadata
+and context-selection groups passed 19 and seven methods. The
+first 14-method run also passed and is overlapping evidence.
+
+The coordinator restored just the exact C197 binding, map and test
+result from their verified original archive and independently
+recorded C205 digests. The prepared completed historical binding
+`8dc8f303…` admits all 29 unchanged ordinary inputs and 296
+measured identities. The original C205 independent reconstruction
+and historical collector failure remain intact; this is a prepared
+receipt re-entry, with no new measurement or mutation execution.
+Fresh independent C239 source and result review passed within its
+host-only scope. It inspected the historical readback record;
+individual historical records retain the coordinator's actual
+readback.
+
+### C241 Host descriptor fixtures and journal equivalence controls — 21 December 2026
+
+The isolated worker reproduced the six repeated descriptor
+observation failures and the journal negatives' premature
+exit-code refusal. Preserve its before-repair controls. Known raw
+endpoints now retire independently before transfer, with
+identity-aware rescue after possible reassignment. Both closure
+attempts preserve the earlier observation failure even when
+acknowledgment is lost. The repeated failures, reassigned
+sentinels and healthy cases pass. The corrected journal controls
+first admit the actual healthy outcome/exit combination, then
+distinguish stale exclusion, unresolved timeout and exit mismatch.
+
+The integrated 40 mapped and 22 journal methods passed, zero
+skips. Rebind only the exact changed journal test hash
+`451772a0…` in its current policy; the generated inventory and
+metric thresholds stay unchanged. Fresh independent review
+accepted the host-only patch and exact policy/consumer scope.
+The product's 864 paths remain byte-identical. The 1,015 service
+input map changes solely at the mapped test fixture, to
+`9924d24178b0b2a6ae20c18ff5d50afe59233ae5671e074979ef1f5585c39682`.
+Prior C235/C236 results remain evidence for their original exact
+service map. Current combined service admission remains due.
+
+### C242 Prepare the selected native fixture consumer controls — 21 December 2026
+
+A separate private source patch `db03cae4…` prepares exact
+WrongImage stage/injection observation and the legal original
+query-to-combined public consumer plus three compiler-refusal
+examples. Formatting and four source-oracle controls passed.
+The actual Rust compilation, compiler diagnostics and native
+separate-process scenarios remain unexecuted following loss of
+the prior exact volatile vendor. Preserve this patch outside
+the integrated candidate until its compiler/behavior admission.
+The clock-age contract selects the original checked local
+decision instant; the post-closing-sample scheduler interval
+remains a separate qualification control. Keep the installed-role,
+current product/SCM authority, original withdrawal, and native
+execution holds.
+
+The earlier ninth-receipt/retry-debt and unscripted-clock Roughtime
+controls and independent journal operation/correction variations
+remain separate Rust test obligations. LIFE-1 retains its native
+relay admission condition.
+
+### C243 Reconcile the authorized publication with the updated development guide — 21 December 2026
+
+The upstream `3cee5fd8` fast-forward changes guidance and dated archives
+only. Preserve the exact C239–C242 source and owner records; adapt the two
+live navigation files to the compact upstream handoff. The other thirteen
+local paths matched their saved bytes before integration. The first
+production Core outcome, imported hardening order and existing holds remain
+in force.
+
+Apply plan-code-change, qa-context-checkpoint, qa-pre-commit,
+qa-independent-review and qa-subagent-dispatch for this publication.
+The complete staged snapshot matched all 2,750 paths,
+bytes and executable modes. All 122 distinct focused host controls
+(metadata 19, context selection seven, process runner 34, mapped
+deployment 40, journal 22) passed on that snapshot with Python 3.12.3.
+Workspace policy, 68 skill packages, 25 skill-checker regression methods,
+7,177 local links and the pinned redacted history and tree secret
+checks passed. The source identity readback initially omitted the two
+separate PE inputs from its UI projection; correction to match the
+configured Windows lane restored the complete original 882-path map.
+The 864-path product and 29-path ordinary metadata maps also matched
+exactly. The service map changed only as recorded in C241. The fresh
+independent integration review confirmed the incoming guidance,
+local source custody and preserved holds within this scope.
+C242's compiler and native prerequisites remain open, with its private
+patch preserved. Full campaign and native qualification are outside
+this publication.

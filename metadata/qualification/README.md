@@ -96,15 +96,26 @@ alone is not tool admission.
      metadata/qualification/mutation.py \
      --python /absolute/admitted-cosmic-ray-venv/bin/python \
      --contexts /absolute/coverage-evidence/test-line-contexts.json \
-     --context-binding /absolute/coverage-evidence/binding.json \
+     --context-binding /absolute/coverage-evidence/context-binding.json \
      --output /absolute/fresh-mutation-evidence \
      --workers 4 --timeout 180
    ```
 
+   The collector preserves its original input-only binding and emits a separate
+   completed context binding for a complete ordinary observation. Keep the
+   exact context map, adjacent test-result report and completed binding together.
+   A relocated or independently reconciled historical receipt must retain the
+   exact original measurement identities. Input-only historical bindings require
+   independent map and outcome re-admission before further context-selected work.
+   Nested Python test packages and helpers belong to the ordinary frozen source
+   inventory. The measurement and complete mutation baseline must discover the
+   same tests.
+
    `--enumerate-only`, `--baseline-only`, `--limit` and `--ids` produce narrower
    evidence. None establishes the full per-file gate. Syntax/import failures,
    setup errors, skips and timeouts remain distinct from behavioral kills.
-   Review every survivor; an equivalent exclusion needs a source-bound domain,
+   Inconsistent runner reports and exits, missing or unknown outcome statuses
+   and unresolved work block the full gate. Review every survivor; an equivalent exclusion needs a source-bound domain,
    output/error/effect argument and independent review. A favorable average or
    unexamined survivor cannot close a critical file.
 

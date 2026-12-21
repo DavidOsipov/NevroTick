@@ -54,7 +54,7 @@
       "scripts/dependency_cooldown.py": "27069981f671507f58f1fe45b4f9cb2217a0ff5f25bdf65f96bce8a3667d8b20",
       "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
       "scripts/advisory_snapshot.py": "ecfe75811cb40a1d9c12b842e5bfb3f5b8bf8ffdbfe1a196531ce08c474a9ccd",
-      "scripts/tests/test_service_journal_metrics.py": "23be759dfbfe1286d8d2f6ee0c92d75123a7e9bf988d091515e47426aa26da24",
+      "scripts/tests/test_service_journal_metrics.py": "451772a08bd9238d669e3fbcafc1c6c462308824a6d326f5388492c834615f07",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
       "scripts/verify.py": "2ac17def9b33ba3ec216c70f90c9e90e29828e1c1febdc3d160149c0dcda718c",
       "scripts/slint_dependency_profile.py": "386165994d919cacb3be715d687cdfe9b5664e3ba0828d9464cca82c9a75b137",
