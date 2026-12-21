@@ -8,36 +8,55 @@ confidence only with an explicit method.
 
 ## Start each task
 
-1. Resolve `git rev-parse --show-toplevel`. Inspect worktree, index, nested
-   `AGENTS.md`, actual [manifests](Cargo.toml) and callers. Preserve concurrent work.
-2. Read the [docs guide](docs/README.md#plans-acceptance-and-execution-evidence)
-   and affected [workstream routes](docs/README.md#agent-workstream-routing).
-   Use the [current continuation](docs/plans/development-plan.md#current-v1-continuation)
-   and [task map](tasks/README.md). After a pull or doc change, reconcile §7
-   and the [imported queue](docs/plans/development-plan.md#imported-hardening-work-queue).
-   Record applicable owner, ready/held/deferred disposition and next action in
-   the existing task before dependent work.
-3. Select the [lifecycle and phase skills](docs/plans/development-plan.md#development-lifecycle-and-skill-ownership).
-   Apply the [conditional triggers](docs/plans/development-plan.md#conditional-skills-and-references).
-   Prefer repository skills. Read each applicable `SKILL.md` and triggered
-   reference. Apply the [testing contract](.agents/skills/testing/CONTRACT.md)
-   before choosing checks.
-4. Before changing behavior or verification, name the requirement, real
-   consumer, healthy and independently chosen refused outcomes, and target
-   that can observe both. Set a finite slice and observable exit. Use the
-   [skill checkpoint](docs/plans/development-plan.md#checkpoint-skill-application)
-   in the existing task. Small edits can use concise chat.
-5. At handoff, stage change or resume, use
-   [qa-context-checkpoint](.agents/skills/testing/qa-context-checkpoint/SKILL.md).
-   Keep candidate, evidence, open gates, current owners, spent budget and
-   next action together. Reload the entry after compaction. Reconcile live
-   files, index, workers, jobs and outstanding cleanup before continuing.
+1. Run `git rev-parse --show-toplevel`. Inspect HEAD, the index, dirty and
+   untracked inputs, nested `AGENTS.md`, [manifests](Cargo.toml) and callers. Preserve concurrent work.
+2. Start with [current work](tasks/README.md#current-work) and the
+   [next product outcome](docs/plans/development-plan.md#current-v1-continuation).
+   Use the [documentation guide](docs/README.md#plans-acceptance-and-execution-evidence)
+   to find the affected workstream, owner and acceptance IDs. Search long records
+   by heading or ID and check later corrections. After a pull or doc change,
+   reconcile the affected §7 and [imported queue](docs/plans/development-plan.md#imported-hardening-work-queue)
+   entries. Archived summaries are for resolving specific questions.
+3. Apply [§5](docs/plans/development-plan.md#5-required-skill-reading-and-use-by-phase)
+   for the stage, phase and changed guarantee. Read each required `SKILL.md`
+   and triggered reference in full. Reuse unchanged guidance in the same task.
+   Apply the [testing contract](.agents/skills/testing/CONTRACT.md) before checks.
+4. Choose one observable outcome. Before changing behavior or verification,
+   identify the real consumer, a healthy case, an independent refusal and
+   where both are observed. Set a finite budget. Record readiness, owner
+   and next action in [one checkpoint](docs/plans/development-plan.md#checkpoint-skill-application).
+   A small edit may use a short chat entry.
+5. At stage change, handoff or resume, follow [checkpoint guidance](.agents/skills/testing/qa-context-checkpoint/SKILL.md).
+   After compaction, reload that entry. Recheck the candidate, remaining budget,
+   live work, cleanup and open gates.
+   If blocked, name the missing prerequisite and what would change it. Continue
+   a ready product step without reopening an unchanged failed preflight.
 
-Proactively delegate independent [testable slices](.agents/skills/planning/references/testable-slices.md#development-delegation).
-The coordinator owns shared contracts and verifies the combined candidate.
-Use [bounded feasibility](.agents/skills/planning/plan-code-change/SKILL.md)
-for uncertain external prerequisites. Block dependent work and continue ready
-authorized work.
+Delegate [independent work](.agents/skills/planning/references/testable-slices.md#development-delegation)
+when useful. Keep tightly coupled edits with one owner. Give each worker
+the shared candidate, applicable contracts, disjoint assignment and evidence
+locations. The coordinator reconciles
+interfaces and checks the integrated result. Apply [bounded feasibility](.agents/skills/planning/plan-code-change/SKILL.md)
+to uncertain prerequisites.
+
+## Review commits
+
+- For a routine “analyze new commits” request, compare the verified previous
+  review head to a freshly resolved branch tip. If the base is unknown or
+  diverged, establish and disclose the range before drawing conclusions.
+  Trace changed guarantees through real callers. Check applicable repository
+  requirements, impacted earlier findings, targeted controls and exact-head CI.
+  Report the range, capability change, new or resolved findings, limits and
+  next checkpoint. If nothing changed, report relevant CI or evidence changes.
+- Use the [full independent audit](.agents/skills/testing/qa-independent-commit-audit/SKILL.md)
+  when explicitly requested or required by the work. Preserve its independent
+  specialists and judge. Escalate a material unresolved cross-component issue
+  to the appropriate independent review. A routine comparison cannot satisfy
+  a required independent, phase, final or release review.
+- Keep prior findings open unless evidence closes them. Revisit unchanged
+  issues when new evidence, affected callers or the due checkpoint warrant
+  it, or when asked. Avoid repeating a full report or unrelated campaigns.
+  Commit reviews are read-only unless changes are authorized.
 
 ## Read the right authority
 

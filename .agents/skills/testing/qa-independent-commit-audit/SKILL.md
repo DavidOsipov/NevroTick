@@ -5,10 +5,13 @@ description: "Audit commits or a commit range with parallel specialists and a fr
 
 # Audit commits with independent specialists and a judge
 
-Use for a requested independent commit, range or PR audit. Routine editing,
-pre-commit checks and questions about one suspected defect keep their narrower
-owners. Audit defaults to read-only; repairs, commits and external publication
-need their own existing authorization. This skill adds no product acceptance gate.
+Use for an explicitly requested or required independent audit of commits,
+a range or a PR. A routine request such as “analyze new commits” starts with
+[an incremental comparison](../../../../AGENTS.md#review-commits) unless the
+request or applicable gate calls for this audit. Report the actual review
+scope. Pre-commit checks and targeted diagnosis keep their own procedures.
+Audits default to read-only. Repairs, commits and publication require their
+own authorization. This procedure adds no product acceptance gate.
 
 Apply the [testing contract](../CONTRACT.md),
 [independent review](../qa-independent-review/SKILL.md) and

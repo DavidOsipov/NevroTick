@@ -12,9 +12,10 @@ pull requests. Accessibility reports are covered by [ACCESSIBILITY.md](ACCESSIBI
 
 1. Read the [README](README.md) and [documentation guide](docs/README.md).
 2. Check existing [issues](https://github.com/DavidOsipov/NevroTick/issues),
-   [tasks](tasks/README.md) and the
-   [development plan](docs/plans/development-plan.md). Reuse the existing task
-   and evidence chain rather than creating a competing plan.
+   [current work](tasks/README.md#current-work) and the
+   [next milestone](docs/plans/development-plan.md#current-v1-continuation).
+   Pick one observable outcome. Keep results in the owning task and link
+   to that record from any affected index. See [where to put an update](docs/README.md#where-to-put-an-update).
 3. Read [AGENTS.md](AGENTS.md), applicable nested agent guides and the smallest
    relevant set of [repository skills](.agents/skills/README.md). These describe
    project engineering constraints and also apply to AI-assisted contributions.

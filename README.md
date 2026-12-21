@@ -100,80 +100,22 @@ Start with the [skills index](.agents/skills/README.md) for ideas to adapt.
 
 **Early development — the current software does not synchronize your clock.**
 
-[Slint is the owner-selected default](docs/nevrotick-owner-decisions.md#17-od-13--slint-as-the-default-ui-toolkit).
-The checked-in sample-data GUI uses Slint and the [current v0.4 design](docs/nevrotick-design-v0.4/README.md).
-Its [handoff](tasks/slint-gui-handoff.md) records the implemented fixture workflows,
-original GUI GPL-3.0-only grant, branch checks and remaining backend, native and
-critical-text approval gaps. Combined-tree qualification remains separate.
+| Area | What works today | What remains |
+| --- | --- | --- |
+| Engine and Core | The [controlled integration](tasks/engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026) preserves the original checks through a history update. A late withdrawal leaves prior rows intact. | Admit the first authenticated production observation exactly once. The [receiver](crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs) reports `MappingUnavailable` without a qualified clock mapping. |
+| Windows services | Both roles [cross-linked](tasks/windows11-integration.md#c236-re-enter-the-guarded-two-role-cross-link-on-the-admitted-alias--21-december-2026) and the laboratory fixture checks [private status replies](tasks/windows11-integration.md#c206-private-status-observation-prerequisites--21-december-2026). | Establish installed identity, effective protections, native behavior and recovery before real clock control. |
+| Desktop and delivery | The [Slint interface](tasks/slint-gui-handoff.md) uses sample data and the [v0.4 design](docs/nevrotick-design-v0.4/README.md). | Connect the live backend and qualify the complete signed package, updater and installed product. |
 
-The eight-member Rust workspace contains portable protocol/numerical fixtures,
-bounded loopback acquisition and address rounds, portable service contracts,
-narrow native Windows adapters and the sample-data UI. Core work includes finite phase plans and
-achieved-baseline feedback. These are development components, not an integrated
-time synchronization service.
+The default-off NTS prototype uses a one-shot probe. By default it prepares
+a preview without sending it. Explicit `--protected-datagram` selects one
+bounded UDP operation. Experimental observations remain ineligible for clock
+control. No production-supported stable release is declared.
 
-The Engine's default-off NTS prototype now owns the strict Windows KE path,
-private associations, protected-request custody and authenticated-response
-admission. Its existing probe remains one-shot: the default constructs a
-never-sent preview, while explicit `--protected-datagram` selects one bounded
-UDP operation. The [13 November Engine checkpoint](tasks/engine-transport-pilot.md#complete-current-inventory-and-data-only-adoption--13-november-2026)
-records bounded recovery, whole-invocation worker custody and genuine historical
-results through actual join in signed checkpoint `5dd75df`. All 607 mutation
-variants on historical candidate `964a9573` have scoped accounting;
-37 Windows-only gaps and native/generation gates remain. Recurring native
-operation is not enabled by the probe.
-
-The [12 December Core and Engine checkpoint](tasks/engine-transport-pilot.md#signed-core-and-engine-source-checkpoint--12-december-2026)
-keeps overlapping clock constraints until the first measured interval.
-The Engine checks time order across protected exchanges and detects a
-power event between jobs. The [local follow-up](tasks/engine-transport-pilot.md#p2-r1-receiving-time-before-second-job-submission--13-december-2026)
-also checks that a second job starts no earlier than the latest
-processing time observed for the first. Without a qualified mapping
-to the local clock, the Engine still reports `MappingUnavailable`
-and leaves production Core history unchanged.
-
-[Development §7](docs/plans/development-plan.md#current-v1-continuation)
-tracks the remaining work on clock observations and withdrawal.
-Independent physical-reference qualification remains blocked under its
-[recorded disposition](tasks/windows11-integration.md#reference-feasibility-disposition--26-november-2026);
-unchanged equipment questions do not restart it. Source preparation and independent
-service, UI and package work continue under their own prerequisites.
-The [rebuilt authenticated timing pair](tasks/engine-transport-pilot.md#replay-the-rebuilt-authenticated-timing-pair)
-completed its exact offline Windows laboratory scope and retained original
-application captures, with measurement unavailable and zero sample eligibility.
-Production date/scale/quality authority, positive Core history admission, native
-issuers and full Core qualification remain open. Earlier adaptive-phase fixture
-results retain their exact candidates and qualification scope.
-
-The earlier 13 November [conditional numerical receiver](tasks/engine-transport-pilot.md#conditional-numerical-receiver--source-development-13-november-2026)
-checkpoint implemented the private receiver with its caller supplying `None`,
-retaining numerical unavailability and the original history. Its [Rust 1.100 receiver continuation](tasks/engine-transport-pilot.md#receiver-qualification-continuation--13-november-2026)
-on candidate `82a19ffa` passes 410 ordinary/410 optimized tests, 34 ownership/privacy
-compiler controls, 69 doctests, format and GNU/MSVC Clippy. Synthetic forwarding
-faults are detected without generated-mutation or native qualification credit.
-Rust 1.100.0 is selected and admitted in WSL; the
-[upgrade task](tasks/build-optimization.md#rust-1100-implementation--13-november-2026)
-records actual compatibility results and remaining gates. Engine analysis campaigns
-stay closed until complete fresh source/helper/roster and reviewed inventory
-admission, followed by required 90% coverage/95% mutation qualification. Old
-607/E9 results on `964a9573` supply no current metric credit.
-
-Experimental results remain ineligible for clock control. Production
-KE/TLS/CNG/UDP qualification, NTP/NTS acquisition and Core admission,
-installed product services, clock changes, Android, DoQ, pinning and the complete
-installer remain future work. Scoped native laboratory observations do not
-complete these product gates.
-
-See the [implementation summary](docs/windows-time-architecture.md#1-current-state-capsule)
-and [task index](tasks/README.md) for component evidence and qualification gaps.
-The [development plan](docs/plans/development-plan.md#7-next-executable-task-for-a-development-agent)
-owns the current integration checkpoint and next bounded task. Test, coverage
-and mutation results apply to their recorded candidate and scope; they do not
-establish end-to-end security, Windows-native behavior or release readiness.
-
-No production-supported stable release is declared. The
-[release policy](docs/release-policy.md) records current support status, the
-proposed first-stable baseline and the preparation required for bad-release recovery.
+See [current work](tasks/README.md#current-work) for blockers and results,
+[development §7](docs/plans/development-plan.md#current-v1-continuation) for the
+next milestone, and the [release policy](docs/release-policy.md) for support
+and promotion criteria. The [earlier project status](https://github.com/DavidOsipov/NevroTick/blob/0e272a10e5be507737c3e0a3d0b577a663f201cc/README.md#project-status)
+retains the historical test counts and candidate identities.
 
 ## Repository overview
 

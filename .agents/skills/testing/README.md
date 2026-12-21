@@ -2,6 +2,10 @@
 
 Read [CONTRACT.md](CONTRACT.md): shared scope/evidence/closeout rules. Choose only claim-proving leaves. Understood local work needs no orchestrator/full-system campaign. [SOURCES.md](SOURCES.md) retains all 36 donor mappings/current primary-source research; [LOCAL.json](../LOCAL.json) separately registers original workflows, including the data-flow skill. These are maintenance provenance, not mandatory runtime reading.
 
+For a routine request to analyze new commits, follow the [incremental review](../../../AGENTS.md#review-commits).
+An explicit independent audit or a mandatory independent review keeps its
+own procedures and evidence requirements.
+
 ## Plan, coordinate and close
 
 | Skill | Use |
