@@ -2856,3 +2856,26 @@ by path, mode and blob before the final bounded checker; publication binds that
 tree and preserves concurrent main changes through an expected-head update.
 No product, sanitizer, native, fuzz or formal campaign, installation, execution
 profile, compiler/dependency change or execution-hold waiver is supplied here.
+
+## Architecture and delivery reviewer — 21 December 2026
+
+The [independent audit](../skills/testing/qa-independent-commit-audit/SKILL.md)
+now requires a fourth specialist and retains the separate judge. Routine
+comparisons remain incremental. The November exercise describes its own version.
+
+Two fresh reviewers exercised the new role separately on `b4ddd7c9` with
+the revised instructions (SKILL.md SHA-256
+`d3bea55d5339f9cb742fddf287eab28ffad2f7157b77cb05c3cdc3c32b7034c9`).
+A separate fresh judge read both cases before seeing their reports.
+All three returned. The judge confirmed both results.
+
+- On `f9ab142..b4ddd7c`, the reviewer distinguished authorized parallel
+  packaging from displaced P2 work. The expired C210 deadline needed
+  reconciliation before C247 dispatch. Private receipts remained unavailable.
+- In a disposable Python example the helper test passed while the session
+  lost prior values across jobs. Independent replay through the real caller
+  returned `[2, None, 3]` against expected `[2, None, 5]`. The reviewer kept
+  both limit checks because a callback could change the limit.
+
+These scoped exercises covered the added role and adjudication. They did
+not exercise the entire audit team or measure a change in review quality.

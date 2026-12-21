@@ -47,7 +47,7 @@ and evidence, with shared decisions and integration reconciled centrally.
 | Investigate native heap/handle faults or retained resources | [Windows memory diagnostics](testing/references/windows-memory.md), then [resource QA](testing/qa-performance-resources/SKILL.md) for retention |
 | Audit logical data/state chains or trace Rust inputs and secrets to effects | [qa-data-flow-analysis](testing/qa-data-flow-analysis/SKILL.md) |
 | Compare new commits or check a specific fix | [Routine review](../../AGENTS.md#review-commits) with targeted checks and an explicit scope |
-| Independently audit commits/ranges with parallel logic, security and QA specialists plus a fresh judge | [qa-independent-commit-audit](testing/qa-independent-commit-audit/SKILL.md) |
+| Independently audit commits for logic, security, QA, overengineering and delivery alignment with four specialists and a fresh judge | [qa-independent-commit-audit](testing/qa-independent-commit-audit/SKILL.md) |
 | Assess or change Cargo dependencies | [dependency-updates](environment/dependency-updates/SKILL.md) |
 | Find WSL and mounted C:/D: leftovers; clean authorized evidence, caches and Git worktrees | [wsl-cleanup](environment/wsl-cleanup/SKILL.md) |
 | Configure or manage an owned Windows Sandbox from Windows/WSL and collect disposable-lab evidence | [manage-windows-sandbox](environment/manage-windows-sandbox/SKILL.md), with selective operations, configuration, resource, winapp, evidence and troubleshooting references |

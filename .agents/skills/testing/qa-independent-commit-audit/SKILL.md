@@ -1,6 +1,6 @@
 ---
 name: "qa-independent-commit-audit"
-description: "Audit commits or a commit range with parallel specialists and a fresh judge for logical bugs, vulnerabilities, testing gaps and repository-skill compliance."
+description: "Audit commits or a commit range with parallel specialists and a fresh judge for logical bugs, vulnerabilities, testing gaps, overengineering, delivery alignment and repository-skill compliance."
 ---
 
 # Audit commits with independent specialists and a judge
@@ -40,23 +40,24 @@ coordinator record for scope, assignments, evidence, findings and completion.
 
 ## 2. Run parallel specialist reviews
 
-Spawn **at least three distinct specialist reviewers**, with complementary
-assignments below, then **one separate judge**. Run specialists concurrently within
-available capacity. If capacity is smaller, use bounded waves or sequential fresh
-reviewers; retain all roles and disclose actual parallelism. If delegation or a
-required role cannot run, report the audit incomplete and provide the available
-scoped review; do not silently replace the team or judge with self-review.
+Spawn **at least four distinct fresh reviewers**, one per row below, then
+**one separate fresh judge**. Keep the coordinator and author outside these
+roles. Run specialists concurrently within capacity or in bounded waves,
+including sequential fresh calls when necessary. Disclose actual parallelism.
+A missing or combined role leaves the full audit incomplete. Return the
+available scoped evidence.
 
 | Specialist | Required investigation |
 | --- | --- |
 | **Logic, contracts and integration** | Derive expected behavior independently of tests. Trace algorithms, numerical meaning, state transitions, constructors, helpers and actual consumers. Challenge wrong-but-well-typed values, omitted guards, error/cleanup ordering, freshness, generations, budgets and cross-module composition. |
 | **Security, resources and effects** | Trace lower-trust input/caller through current authorization to effects. Inspect reached protocol, IPC, privilege, crypto, storage, diagnostics, build/dependency and package boundaries; bound aggregate work and actual native lifetimes. Establish actor, conditions and concrete consequence before calling a concern a vulnerability. |
 | **QA, evidence and repository standards** | Reconcile every applicable strategy using the [QA map](references/qa-strategies.md). Inspect actual tests, oracles, harnesses, runners, thresholds, exclusions and evidence consumers. Check full applicable skill requirements, source-visible types, documentation/source claims and unjustified completion. |
+| **Architecture and delivery** | Independently assess [overengineering and delivery alignment](#overengineering-and-delivery-alignment). Compare the actual change with the simplest design that preserves its guarantees and the work authorized at the time. |
 
-Split large subsystem assignments further when useful; keep the coordinator
-responsible for cross-worker seams and combined-candidate coverage. For docs-only
-changes, the same lanes assess semantic/dependency correctness, protection
-requirements and evidence claims; they do not invent runtime tests.
+Split large assignments further when useful. The coordinator owns combined
+coverage and cross-component decisions. All four roles apply to docs-only
+commits. Check instructions, dependencies, evidence and the next executable
+step. Do not invent runtime tests.
 
 Every reviewer receives the neutral request, frozen candidate, requirements,
 assigned boundaries, evidence locations, operation/resource limits and return
@@ -70,6 +71,42 @@ Require actual results: inspected source/skill identities, scope, findings and
 counterevidence, concrete test gaps, executed checks versus attributed receipts,
 unresolved inputs, consumed budget and cleanup. A timeout, empty response or
 launched task is not a completed review or a clean result.
+
+### Overengineering and delivery alignment
+
+The fourth reviewer follows [the simplification rules](../../../../AGENTS.md#simplify-as-you-deliver)
+and [ownership guidance](../../planning/references/architecture-decisions.md).
+Inspect the changed path and its direct dependencies. Use the same evidence
+as the other reviewers without repeating their campaigns.
+
+1. **Who owns the transition?** Trace the writer, lifetime and real consumer.
+   Look for competing mutable state, per-job state replacing history that
+   must survive across jobs, duplicate policy decisions and abstractions
+   with no current use.
+   Identify the requirement each layer protects. Keep distinct trust boundaries,
+   typed units and fresh checks at each effect.
+2. **What did the test actually exercise?** Compare ordinary and controlled
+   paths through publication. Distinguish injected inputs and independent
+   oracles from rewritten source or fixtures that implement the decision
+   themselves. A numerical append alone cannot establish freshness.
+3. **What forced the extra work?** Trace repeated pins, invalidation and
+   reruns to actual dependencies. Check [reuse rules](../CONTRACT.md#execution-efficiency)
+   and [campaign accounting](../references/campaign-budget.md). Reconcile
+   completed, partial and unstarted work against consumed resources, remaining
+   allowance and absolute deadlines. A changed prerequisite cannot reset a
+   budget. Preserve mandatory fresh checks and exact provenance.
+4. **What moved forward?** Compare the request, [development §7](../../../../docs/plans/development-plan.md#current-v1-continuation)
+   and [task handoff](../../../../tasks/README.md#current-work) at base and head.
+   Distinguish product behavior, prerequisite work, verification and documentation.
+   Check whether a blocker actually holds the next source step. Allow authorized
+   parallel work and account for guidance arriving during execution. Flag drift
+   only with evidence of displaced work or a conflicting instruction. File
+   counts, test totals and silence about other work cannot establish drift.
+
+For each concern cite the decision, concrete cost or failure mode and
+strongest justification. Before recommending simplification, name the
+smallest alternative and a discriminating check that preserves the guarantee.
+Keep optional cleanup separate from violations. Avoid speculative rewrites.
 
 ## 3. Challenge behavior, not just syntax or test totals
 
@@ -110,6 +147,9 @@ First obtain its own source assessment and coverage questions without specialist
 conclusions. For substantial plans/contracts, retain the two comprehension
 paragraphs required by the [shared review procedure](../../planning/references/review-and-handoff.md#check-comprehension-before-critique).
 Then give that judge the specialist results, raw evidence and applicability map.
+Have it challenge the fourth reviewer's comparison against the actual guarantees
+and timing. Reject simplifications that weaken a required check. Merge duplicate
+findings under one ID while retaining each reviewer's evidence.
 
 Require it to inspect supporting source, seek counterexamples to the findings,
 resolve contradictions, detect omitted logical/integration/QA obligations and
@@ -132,6 +172,13 @@ reviewed SHA and exact location, violated requirement, reachable scenario or
 missing discriminating test, consequence, counterevidence, smallest causal repair
 and required verification. Separate code defects, vulnerabilities, test gaps,
 skill deviations and uncertain external/native assumptions.
+
+Include a brief **Architecture and delivery** verdict even with no findings.
+State whether complexity was justified, avoidable or unresolved and whether
+the change advanced the priority, supported allowed parallel work, conflicted
+with the plan or lacks enough evidence to tell. Name the observable result
+and next ready step. Support each judgment with evidence. Report a missing
+reviewer as incomplete.
 
 Report the frozen commits, scope/frontier, specialist and judge completion/context
 modes, severity-ranked actionable findings, QA applicability/evidence gaps,
