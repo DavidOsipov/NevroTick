@@ -254,8 +254,9 @@ conditional. Advance other work when its product slice is ready.
   retirement duties. Observe the legal reply and the intended component
   refusal at the precise stage. Keep the [installed-role requirements](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026).
 - **Service build, P5/P6.** [C241](#c241-host-descriptor-fixtures-and-journal-equivalence-controls--21-december-2026)
-  changed the service map through a host test alone. The combined check
-  remains due. At the next affected recipe change, trace the full
+  changed the service map through a host test alone. [C245](#c245-current-guarded-service-inputs-for-the-matching-msix-export--21-december-2026)
+  and [C246](#c246-matching-ui-and-portable-pri-continuation--21-december-2026)
+  completed the affected combined static check. At the next affected recipe change, trace the full
   [source map](../tools/windows-service-fixture/qualification.py) through the
   [cross-link reader](../scripts/cross-link-service-fixture.py). Separate
   Rust build inputs from host-test inputs only where both owners can prove
@@ -45821,3 +45822,190 @@ local source custody and preserved holds within this scope.
 C242's compiler and native prerequisites remain open, with its private
 patch preserved. Full campaign and native qualification are outside
 this publication.
+
+### C244 Restore the exact compiler inputs for ready source work — 21 December 2026
+
+Starting from `fb9a3865`, C242 and the next product source step need the
+same admitted locked vendor. Apply plan-code-change, qa-context-checkpoint,
+dependency-updates and qa-environment-preflight. The C233 archive inventory
+matches 29,581 of the required 29,772 file digests. The other 191 files
+belong to the four previously admitted Serde packages; their locked archives,
+source files and reconstructed Cargo checksum records were checked against C149's
+original map. Restore only this cohort into an owned volatile directory and
+run the existing complete vendor and product admission. Allocate one bounded
+110-second restoration and readback attempt, two CPUs, a 2 GiB address-space
+limit, and a 4 GiB free-space reserve on the distro and vendor filesystem.
+Continue product source selection independently. No dependency update, native
+dispatch, metric campaign or installed authority is granted by restoration.
+
+**Result.** The original archive, inventory and C149 admission hashes matched.
+The restore and existing `admit_product`/`admit_vendor` readers passed in
+14.59 seconds for 595 packages, 29,772 exact files (`7cdfac7c…`), and the same
+864 product files (`20457d28…`). The retained private C244 receipt records
+the restoration script, actual capacities, exit and timestamps. Distro free
+space was 5,072,736,256 bytes at the result; vendor filesystem free space
+was 7,915,282,432 bytes. Current candidate-specific compiler and native
+admission still apply. The volatile copy must be restored again if lost.
+
+### C245 Current guarded service inputs for the matching MSIX export — 21 December 2026
+
+W11-W05/W11-W10, P3/P6, CHECK-1/2/14/18/23/25/26/27. The independent
+source review confirmed that production mapping and cross-process withdrawal
+still block the first Core sample. A focused follow-up traced the ordinary
+joined take and found that its receiving context is per job; promoting the
+C132 test-only Core slot there would create a disposable numerical history.
+The original authenticated continuity supplier and serialized synchronization
+state owner remain the next prerequisites. Continue C237's existing package path.
+The C241-only service test change requires a current combined source receipt.
+The product and UI maps are unchanged. Preserve the C242 private patch.
+
+Apply the existing dependency, static, environment, Windows metadata,
+package-artifact, build/deployment, regression, resource and independent-review
+contracts. Reuse C235/C236's exact graph/source/link recipe, limits and artifact
+oracles on the current source and restored vendor. Both healthy service roles
+must link and pass the existing guarded-resource/PE checks; altered role/map
+or source records must refuse at their actual reader. Keep graph and source
+dispatch serial, with a 120-second graph unit, 300-second source unit and
+the existing 290-second link bound. Independent entry and result readback
+remain scoped to the reached artifacts. Current native, package, release and
+metric gates remain open.
+
+The fresh entry reviewer independently matched the full current service,
+product, restored vendor and 3,975-entry compiler identities and current
+limits. The first graph invocation reached the effective entry control but
+refused before any Cargo command. The directly bound scratch root and selected
+toolchain were mountpoints, which the existing admission rejects. The failed unit's
+client was reaped and its original cgroup and processes were absent; no graph
+receipt or derived candidate exists. Preserve that failure. The bounded
+mount-layout controls confirmed the C235 read-only parent and masked-sibling
+layout, vendor alias and separate private writable work children satisfy the
+existing canonical non-mount checks. Re-enter once under those changed inputs,
+with the original command and resource limits.
+
+The corrected actual graph passed all six configured commands on service
+map `9924d241…`, restored vendor `7cdfac7c…` and the current index. The
+original process group retired. The graph receipt `ddf899cc…` passed the
+current graph consumer's metadata/tree and binding readback. The twelve-lane
+source checkpoint passed in 259.56 seconds under the same readonly inputs,
+receipt `e021ba90…`. The configured cross-link prerequisite reader accepted
+all actual commands and exact rosters of 107 platform and 249 fixture tests in
+each GNU profile, 39 platform doctests, zero fixture doctests, plus formatting,
+Clippy (including MSVC) and fixture rustdoc. The fixture's separate nested
+child launches, including the intentional fault and the ignored direct child
+entry, retain their original accounting. Both units retired. In parallel,
+the independent C246 preparation reconciled all 1,033 shared/role inputs and
+restored the 65 exact C237 reference members (122,582,010 bytes); all 143
+archive entries verified. UI build, paired staging and portable PRI remain
+dependent on the actual current role receipts and preflight.
+
+The current guarded link passed all four configured commands in 65.01 seconds
+(`2a78b84b…`); the original unit retired. Both distinct role images, PDBs,
+maps, entry object and inspector outputs matched the actual link and durable
+copy. The current `role_images` consumer accepted the original and relocated
+artifacts; seven modified-sidecar, crossed-map, entry-fact and shared-source
+controls refused with healthy/restored neighbors. All ten original/relocated
+pins remained intact. Preserve the private first attempt, graph/source/link
+raw receipts and controls. Independent artifact readback is underway; no
+installed role or new phase exit follows from the static links.
+
+The fresh C245 artifact reviewer matched the exact graph, source and link
+receipts, all 1,033 live inputs and all 30 file hashes across original,
+durable and restored role sets. The ten-file list `6df27175…` is independently
+accepted for C246 binding. Its report returned after the allocated time and
+leaves direct original work, independent PE/PDB decoding and live retirement
+readback incomplete. A complementary reviewer owns only those missing
+observations; it completed the original linker-vector, seven original artifact,
+raw AMD64 PE/COFF/PDB identity, entry-map and live original-group checks.
+Both fresh complementary scopes are reconciled. C245's static result is
+accepted for current pairing, with the earlier reporting limit retained.
+
+### C246 Matching UI and portable PRI continuation — 21 December 2026
+
+P5/P6, W11-W10 and CHECK-18/20/23/26/27. The prepared C237 recipe now binds
+the current 864/882/1,015 input maps and the independently accepted C245
+receipt/pin set. The original 235 selected checks, archive and artwork pins,
+Windows flags, source/role refusal controls and capacity/command limits stay
+in force. Apply the metadata, security-build-deployment, package-artifact,
+static, regression, resource, integration and independent review contracts.
+The actual 65 selected historic reference files were restored. Charge the
+bounded preparation and restore to C165's existing 1,500-command-second
+envelope and retain the effective unit entry checks before any execution.
+The next exit is current guarded UI/Observe artifacts paired with both
+current disabled service roles, followed by the portable 51-artwork PRI input
+consumer and its refusals. Native MakePRI remains held by the original
+aggregate descendant/watchdog/writable-backing prerequisite.
+
+Actual receipt binding passed. The first outer shell call selected the
+nonexecutable preparation script directly and stopped before dispatch; the
+documented Bash invocation recovered without changing source or pins. The
+21-second preflight independently exercised the sandbox boundary and matched
+the 882 UI inputs, exact tool/vendor/SDK and artwork records, 529 library
+identities and guarded entry. It retired with positive capacities and the
+configured 6-CPU/8-GiB effective entry and inner command limits. The private
+preflight receipt (`807bb381…`) and its manifest (`e87bd424…`) are retained.
+The fresh independent preflight review matched the current UI map, receipts,
+command selection, fixed pins, effective limits, retirement and available
+capacity. The UI build is dispatched under the existing remaining envelope.
+
+The actual guarded default-profile UI/Observe build passed all 40 configured
+lanes in 468.30 seconds and its original unit retired. The 63 exported files
+matched the complete output pin set `968d34de…`; `build.json` and the exported
+receipt are byte-identical (`988c8f8a…`). The private interim archive contains
+87 verified members (124,881,204 bytes), archive `a892f2db…`, manifest
+`bda4c010…`. Independent artifact/selection readback precedes the pair and
+portable PRI operations. This is static Windows-target evidence.
+
+The fresh UI reader matched all 63 files, 40 lane identities, role
+VERSIONINFO, guarded entry/PDB hashes and the full 87-member archive. Its
+single-line test parser recognized 232 of 235 executed identities; the
+actual pair reader's multiline parser matched all 235. The pair accepted
+the four matching role images and restored relocation, refused the real
+stale source pair and nine additional directed changes, and restored all
+63+10 pins. The portable PRI consumer then accepted the 51 artwork inputs,
+53 members and 55 actual input files (1,665,476 bytes); altered guest-script
+and both service-start authoring controls refused. The disabled-role
+manifest was restored at `60526ce6…`. Both units retired. The final private
+archive has 234 verified members (127,526,950 bytes), archive `8597c95a…`,
+manifest `718de2a9…`; duplicate relocated export and original reference
+files are bound to the retained exact archives (`9039ae22…`). Independent
+final result readback completed, independently matching all 235 names, four
+image hashes, directed outcomes, actual 51/53/55 counts and all 234 archive
+members plus both replica sets. The final receipt is `96322a8e…`; both
+original groups remain absent. This qualifies the current static/portable
+pair and PRI-input scope. Native PRI, complete MSIX, installed authority,
+signing and release remain open.
+
+### C247 Re-admit the unfinished metadata CLI mutation scope — 21 December 2026
+
+MD-P3/P6, CHECK-18/20/23/25/26/27. The current package-input step has reached
+its portable exit; native and production authority prerequisites remain
+held. C210 stopped at 80 complete and 95 unfinished CLI variants. Current
+distro capacity exceeds its original 4,378,853,376-byte floor. Reuse the
+exact 29 ordinary inputs, independently restored C239 measured context,
+passing 296-test baseline and reviewed original Cosmic Ray tool archive.
+Apply the metadata, dependency/preflight, mutation, regression, contract,
+coverage-gap, resource and independent-review skills. Prepare the four
+partial and 91 unstarted IDs only. Preserve the original 80 outcomes and
+the reviewed startup and ungenerated obligations. No completed variant
+re-execution or full-inventory score follows. Actual mutation dispatch is
+conditional on exact custody, unchanged selection, the original four-worker
+and per-variant limits, and the remaining finite C210 work budget.
+
+The independent inert preparation restored the original Cosmic Ray 8.7.0
+environment and C205 baseline subset. All 29 ordinary input bytes, 296
+measured identities, 240,479 line memberships and 9,341 original descriptors
+matched the retained records. The first preparation stopped before restoration
+because it incorrectly required every measured test to have observed lines.
+The corrected reader reconciled the legitimate 286-test line-observation subset
+and passed in 1.88 seconds. The exact ordered 95 unfinished IDs (`6254cf28…`)
+are disjoint from the 80 complete ones. The private recovery receipt
+`32e346b5…` retains the tool, baseline, context and archive pins. No mutant
+was executed and no score was assigned. Future execution still needs the
+original remaining budget and effective entry admission.
+
+At publication, the incoming `f9ab1422` changes the P2 source assignment to
+[shared Engine-to-Core publication](engine-transport-pilot.md#shared-engine-to-core-publication).
+Follow that assignment first. The live byte readback of all 1,033 distinct
+C245/C246 inputs matched the original 1,015 service and 882 UI maps, including
+864 shared paths; their recorded execution and index identities remain the
+original ones. Retain C247 for the independent due gate under its own limits.

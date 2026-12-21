@@ -1602,9 +1602,15 @@ of the disposable experiment.
 For the independent metadata and service qualification steps, use the
 [task map's verification follow-up](../../tasks/README.md#verification-follow-up).
 Metadata mutation admission now requires a completed measured-context
-binding. Re-admit the changed service fixture inputs before its next
-combined checkpoint. The separate private-status consumer patch also
-requires compiler admission before integration.
+binding. [C245](../../tasks/windows11-integration.md#c245-current-guarded-service-inputs-for-the-matching-msix-export--21-december-2026)
+re-admitted the changed service fixture inputs and produced both static roles.
+[C246](../../tasks/windows11-integration.md#c246-matching-ui-and-portable-pri-continuation--21-december-2026)
+completed the matching UI and portable PRI scope. Native MakePRI remains held.
+The [C247 metadata mutation re-entry](../../tasks/windows11-integration.md#c247-re-admit-the-unfinished-metadata-cli-mutation-scope--21-december-2026)
+has its inputs prepared; dispatch remains conditional on the original remaining
+budget. The separate private-status
+consumer patch requires its own candidate and compiler admission before
+integration; the locked vendor has been restored for this session.
 
 ### Planning effort and reporting progress
 
