@@ -5,6 +5,7 @@ Read for actual abstraction/concurrency/platform/dependency decision. Start from
 | Pressure | Small starting point | Evidence needed before adding machinery |
 | --- | --- | --- |
 | Multiple observation/effect implementations | Narrow trait or concrete adapter at the effect boundary | Actual second implementation or independently testable effect seam; preserve error/ownership semantics. |
+| A fixture needs a product transition | Call the existing [transition owner](../../../../docs/windows-time-architecture.md#32-suggested-project-boundaries) with controlled inputs and an independent observer. | Identify the missing input or effect. Keep test suppliers private and show which real decision and consumer the check reaches. |
 | Closed protocol/state alternatives | Enums with exhaustive transitions and checked payloads | Required extension/version strategy; avoid stringly typed dispatch or an open plugin registry. |
 | Invalid partial construction | Private fields plus `TryFrom`/fallible constructor | Cross-field invariants and checked integer/unit conversion; a builder is justified only by real staged construction. |
 | Shared mutable model | One event owner and bounded message queue | Ordering, backpressure, deadlines, cancellation, shutdown and stale-generation behavior. `Arc<Mutex<_>>` does not establish those contracts. |

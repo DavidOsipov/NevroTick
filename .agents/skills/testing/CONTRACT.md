@@ -70,6 +70,11 @@ Use for testing, verification, fixtures, qualification reports. User request/rep
   leaves the checkpoint incomplete. Once the declared exit is met, continue the
   next ready slice; do not create a perpetual repair/refreeze loop or reset the
   budget by renaming the slice.
+- Exercise the checked-in transition with controlled inputs. A source rewrite
+  used to join components proves only that variant. Keep independent models,
+  fault injection and mutation controls separate from the healthy path.
+  Before replacing a harness, show its distinguishing controls still reach
+  the real consumer. Retain historical evidence under its original identity.
 - Before a large campaign, exercise representative healthy/faulty harness controls
   with the admitted compiler. A negative consumer must fail for its intended rule;
   match the required diagnostic meaning/context rather than incidental rendering

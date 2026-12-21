@@ -396,6 +396,20 @@ Proposed workspace members are `time-domain`, `time-core`, `ntp-wire`, `nts-clie
 
 The core takes typed events and returns decisions plus deadlines. OS shells obtain observations and perform effects. There is one event owner for each source/clock model and one writer for each persistent state class. No global service locator, event bus framework, reflection-based command router or speculative extension system is needed.
 
+Each state transition has one implementation at its owner. Share the rule
+between callers in the same trust boundary. Reacquire observations and
+recheck current authority at every required decision. A caller cannot
+transfer its authority by passing a previous success to another role.
+
+For sample admission the Engine serializes the decision against the original
+Broker revision and withdrawal. Core alone applies the checked history change.
+Keep numerical preparation separate from publication. The Engine must keep
+the original guards effective through the history and freshness update.
+Tests can supply controlled observations to this path and independently
+inspect the result. Test inputs must remain unavailable to live callers.
+See the [Engine handoff](../tasks/engine-transport-pilot.md#shared-engine-to-core-publication)
+for implementation status and prerequisites.
+
 ### 3.3 Trust boundaries
 
 | ID | Crossing | Admission and authority | Failure result |

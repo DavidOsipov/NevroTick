@@ -9,13 +9,13 @@ Read the linked section of a long record and check for later corrections to
 that requirement or candidate. A dated instruction applies to its original
 work until superseded.
 
-**Engineering baseline · [0e272a1](https://github.com/DavidOsipov/NevroTick/commit/0e272a10e5be507737c3e0a3d0b577a663f201cc) · 21 December 2026.**
+**Engineering baseline · [fb9a386](https://github.com/DavidOsipov/NevroTick/commit/fb9a386593ed70912348c281c101ac3ef98b92d9) · 21 December 2026.**
 Recheck the working tree and current prerequisites on entry. Each row identifies
 its own evidence. Publication of a later tree does not transfer qualification.
 
 | Owner and capability | Demonstrated | Next action and limit |
 | --- | --- | --- |
-| **P2 first · Engine → Core** | [C132](engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026) kept the original guards through a controlled third history write and preserved both earlier rows on withdrawal. | Carry the original revision and withdrawal to the [production consumer](engine-transport-pilot.md#original-channel-loss-at-core-publication). Prove refusal without renewing freshness. Qualified mapping and native continuity remain open. |
+| **P2 first · Engine → Core** | [C132](engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026) committed a third row in a disposable build. Withdrawal preserved both earlier rows. | [Share the Rust publication path](engine-transport-pilot.md#shared-engine-to-core-publication). Observe history and freshness without rewriting source. Qualified mapping and native continuity remain open. |
 | P3 · Private status | [C206](windows11-integration.md#c206-private-status-observation-prerequisites--21-december-2026) bounds each fixture observation. [C209](windows11-integration.md#c209-keep-complete-scm-reports-on-the-original-service-object--21-december-2026) retains one SCM object. | [C242](windows11-integration.md#c242-prepare-the-selected-native-fixture-consumer-controls--21-december-2026) prepared the exact component-refusal and combined peer/record controls in a separate patch. Re-admit the compiler inputs and execute the legal and refused consumers before integration. [Installed authority and rights](windows11-integration.md#c221-scope-the-original-peers-effective-process-protection-query--21-december-2026) remain open under [OD-04 §6.10](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026). |
 | P5/P6 · Matching UI and services | [C235](windows11-integration.md#c235-re-enter-only-the-source-checkpoint-on-the-current-alias--21-december-2026) checked the source. [C236](windows11-integration.md#c236-re-enter-the-guarded-two-role-cross-link-on-the-admitted-alias--21-december-2026) cross-linked two roles on their original input map. | [C237](windows11-integration.md#c237-prepare-matching-ui-and-portable-pri-work--21-december-2026) can advance independently. C241 changed the service fixture input map. Rebind the current index, sources, vendor, tools, references and capacity before the matching build. Installed MSIX and release qualification remain open. |
 | P2 · Roughtime and peer dependencies | [C194](time-assurance-integration.md#c194-final-verified-receipt-cutoff-and-fixed-fallback-admission--21-december-2026) records the 766-variant inventory. [C201](time-assurance-integration.md#c201-current-roughtime-and-windows-platform-static-checks--21-december-2026) records scoped static checks. | Reconcile exact inputs before reusing evidence. The [C230 peer change](engine-transport-pilot.md#c230-preserve-the-isolated-peer-correction-for-later-integration--21-december-2026) remains unintegrated pending capacity and dependency graph admission. |
@@ -38,6 +38,11 @@ historical evidence.
   service input map requires fresh combined admission; the journal campaign
   remains open.
 
+During the next affected work, follow the [service checkpoint](windows11-integration.md#service-changes-at-the-next-affected-checkpoint)
+for private status and build inputs, and the [policy update rules](../TOOLING.md#updating-repeated-candidate-hashes)
+for repeated hashes. Keep these changes with their existing owners and
+outside the P2 critical path unless a required gate depends on them.
+
 ### Maintaining this map
 
 Update a row in place only when the capability, blocker or next action changes.
@@ -53,7 +58,7 @@ continue to resolve. Search by checkpoint or requirement ID, including
 references after the original result. From the repository root, these searches locate two examples.
 
 ```sh
-rg -ni 'C132|original channel loss' tasks/engine-transport-pilot.md
+rg -ni 'shared engine-to-core publication|C132|original channel loss' tasks/engine-transport-pilot.md
 rg -n 'C210|C215' tasks/windows11-integration.md
 ```
 

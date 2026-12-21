@@ -200,13 +200,14 @@ and admitted profiles remain the execution authority.
 
 ## 2. Next source-only assignment
 
-Use the [current Engine-to-Core handoff](engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026)
-and its [consume-once receiving child](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
-for S2.1/W11-W01. Implement the bounded handoff through the existing joined
-receipt and report owners, preserving absent/withdrawn mapping outcomes and
-using controlled useful/refused/duplicate/reissue cases at that actual boundary.
-This advances receipt custody and final admission preparation without selecting
-an affirmative mapping supplier or an unadmitted Engine-to-Core dependency.
+For S2.1/W11-W01, the [joined receipt checkpoint](engine-transport-pilot.md#consume-once-admission-handoff-for-original-joined-protected-receipts--27-november-2026)
+already exercised receipt custody. Continue at the
+[shared Engine-to-Core publication](engine-transport-pilot.md#shared-engine-to-core-publication).
+Keep the original Broker revision and withdrawal effective at the final
+decision. A status reply alone cannot supply continuity or calibration.
+Preserve the [native observation](engine-transport-pilot.md#original-channel-loss-at-core-publication)
+for its admitted environment.
+
 The application capture now has scoped implementation and
 relative Windows timing evidence on the exact laboratory artifacts. The
 [rebuilt authenticated pair](engine-transport-pilot.md#replay-the-rebuilt-authenticated-timing-pair)
@@ -238,12 +239,31 @@ and control-buffer admission, and actual completion ownership if a direct
 overlapped adapter is proposed. Record the documented signature/layout conflicts
 as unresolved selected-SDK/binding questions; an MCP result is not an ABI test.
 
-**Source-child exit:** the actual joined receiving path preserves the original
-receipt and consumes its admission handoff once, with controlled useful/refused/
-reissue evidence and the source child's applicable checks. Missing production
-reference, mapping, uncertainty and authority inputs remain unavailable; this
-does not close positive history admission. Hardware timing stays conditional.
-The remaining work items enter when their corresponding product slice is ready.
+**Source exit.** Observe the [controlled §7 cases](../docs/plans/development-plan.md#current-v1-continuation)
+at the actual history and freshness consumer. Hardware timing remains
+conditional. Advance other work when its product slice is ready.
+
+### Service changes at the next affected checkpoint
+
+- **Private status, W11-W05.** Keep [C242](#c242-prepare-the-selected-native-fixture-consumer-controls--21-december-2026)
+  separate until compiler and behavior admission. When touching the
+  [fixture reply path](../tools/windows-service-fixture/src/native_broker_endpoint.rs),
+  share the component and reply-origin rule where identical. Acquire fresh
+  observations at each required check. Retain distinct submission and
+  confirmation decisions, byte matching, deadline, revision, power and
+  retirement duties. Observe the legal reply and the intended component
+  refusal at the precise stage. Keep the [installed-role requirements](../docs/nevrotick-owner-decisions.md#610-private-engine-status-authorization--21-december-2026).
+- **Service build, P5/P6.** [C241](#c241-host-descriptor-fixtures-and-journal-equivalence-controls--21-december-2026)
+  changed the service map through a host test alone. The combined check
+  remains due. At the next affected recipe change, trace the full
+  [source map](../tools/windows-service-fixture/qualification.py) through the
+  [cross-link reader](../scripts/cross-link-service-fixture.py). Separate
+  Rust build inputs from host-test inputs only where both owners can prove
+  independence. A host-only edit must invalidate the affected test evidence.
+  Shared input drift must invalidate every dependent result. Check mismatched
+  index, missing inputs and restored healthy cases at the readers. Keep full
+  candidate provenance, required index checks and fresh combined qualification.
+  If independence is uncertain, keep the complete binding.
 
 ## 3. Bounded work assignments
 

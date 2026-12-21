@@ -1757,8 +1757,9 @@ qualification: required Garde/guard omission controls, generation reconciliation
 and independent review remain explicit in the task. These portable commands do
 not execute Windows, register/start services, qualify provisioning or lift holds.
 
-For the fixed service roles or a held Windows fixture test selector, reuse the
-current `qualification.py` graph and `privilege-checkpoint` receipts with
+Keep the complete [service binding](tasks/windows11-integration.md#service-changes-at-the-next-affected-checkpoint)
+and Git index checks in force. For the fixed service roles or a held Windows
+fixture test selector, reuse the current `qualification.py` graph and `privilege-checkpoint` receipts with
 `scripts/cross-link-service-fixture.py`. When a fixture test changes, derive
 the expected roster from the reviewed identity changes before execution.
 Check both profiles with the actual source prerequisite reader, including
@@ -2105,6 +2106,20 @@ reconciliation, measured capacity, independent review and one shared
 original inputs. The [C83 rebuild measurements](tasks/s1.2-regression-readiness.md#c83-fit-rebuild-feasibility--15-december-2026)
 record the observed cost on eight GNU workers. Reassess capacity
 only for a changed method or resources.
+
+### Updating repeated candidate hashes
+
+At the next required rebind like [C211](tasks/windows11-integration.md#c211-bind-the-changed-current-source-and-fixture-roster--21-december-2026),
+derive repeated current values from the same reviewed input set. Restrict
+mechanical edits to the selected fields and their declared dependents.
+Check the exact diff and require a repeat to produce no further changes.
+Preserve independent expectations, historical bindings, role-specific
+inputs, thresholds, exclusions and campaign permissions.
+
+Use the existing readers to recompute identities from the actual bytes.
+Check matching inputs and refusal of a missing, stale or mixed binding.
+A generated value cannot approve itself or transfer a result. Keep the
+existing procedure where independence or complete scope is uncertain.
 
 ### Engine analysis profiles and historical receipts
 
@@ -4080,9 +4095,13 @@ for that profile. Keep the earlier observations and their original
    original receiver's conditional results. It supplies no live
    mapping, continuous withdrawal or production history authority.
 
-For [C132](tasks/engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026),
-a direct controlled history commit uses a separate disposable EP1
-source tree. Admit the original product, tools, vendor, target and
+**C132 and C139 reproduction.** Keep this recipe for the recorded
+experiments and required comparison controls. For new integration use the
+[shared Rust path](tasks/engine-transport-pilot.md#shared-engine-to-core-publication).
+Do not extend source rewriting to connect the ordinary receiver to Core.
+
+The [C132 experiment](tasks/engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026)
+uses a separate disposable EP1 source tree. Admit the original product, tools, vendor, target and
 actual dependency metadata/tree first. Bind the full original
 inventory. Use the functions in
 [guarded_core.py](tools/chrony-comparison/guarded_core.py) exactly once

@@ -97,6 +97,22 @@ DEC, THR, CHECK and acceptance IDs. Route unresolved material choices through
   and [signing custody](docs/windows-time-signing-guide.md). Require supported
   installed behavior and actual current admission before release.
 
+## Simplify as you deliver
+
+- Give each state one authoritative writer and each transition one
+  implementation within its trust boundary. Prefer existing owners, concrete
+  types and direct calls. Add an abstraction only for a current requirement
+  or a specific error it prevents. Follow [architecture §3.2](docs/windows-time-architecture.md#32-suggested-project-boundaries).
+- Exercise the same decision and effect in tests. Control inputs at the edge
+  and check results independently. Avoid parallel fixture logic and source
+  rewriting to connect components. Keep deliberate fault injection isolated.
+- Consolidate duplication in the path being changed. Preserve privilege
+  separation, fresh checks at each effect, explicit contracts and all gates.
+  Skip speculative frameworks, unrelated rewrites and separate cleanup campaigns.
+- Scope verification by actual dependencies under the [reuse rules](.agents/skills/testing/CONTRACT.md#execution-efficiency).
+  Keep exact provenance and required fresh checks. Change a binding only
+  through its reviewed recipe. Unknown impact blocks reuse.
+
 ## Architectural constraints
 
 - Keep the unelevated Slint UI, nonprivileged network Engine, narrow clock

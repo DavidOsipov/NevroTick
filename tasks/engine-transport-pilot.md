@@ -1,5 +1,8 @@
 # Engine transport/runtime pilot
 
+For the next P2 change start with [shared publication](#shared-engine-to-core-publication)
+and [development §7](../docs/plans/development-plan.md#current-v1-continuation).
+
 **2 December 2026 owner amendment — operative V1 scope.** Selective protected restoration belongs to existing S2.3, not a new S2.2 storage subsystem. Retain scoped controlled S2.2 memory-only behavior and original 48h lifetime, 23–24h renewal, 60s grant and 30s reassessment. Restore only inactive exact committed encrypted/authenticated purpose-specific candidates with proven original age, current strict trust, source/algorithm/destination/cookie/custody checks and fresh requests/measurements. Unknown age requires fresh strict KE; RTC not age proof. Never restore old grants or pending requests/work; preserve mandatory restrictions, consumed authority and uncertain effects. Freeze checkpoint/cookie policies and budgets with ST/CRYPTO/OPEN-8 owners. No fallback trust downgrade, no native hold release. Ordinary NTS uses W>=2 and A>=max(q,floor(W/2)+1), full frozen working population; default unanimous 3/3 may qualify. Finite authorized reserves must support lost-quorum acquisition independently of convenient agreement. Roughtime assessment permission precedes proof of material clock error; effect requires complete independent evidence and current broker authority. See [owner decisions](../docs/nevrotick-owner-decisions.md), [architecture](../docs/windows-time-architecture.md) and [bounded V1 campaign](server-catalogue-and-statistics.md#v1-source-selection-storage-and-lifecycle-qualification--2-december-2026). Preserve historical controlled/native receipts and existing next task.
 
 **Current coarse-recovery intake — 29 November 2026:**
@@ -32173,9 +32176,58 @@ inputs with exact scope checks. Independent physical error, calibrated
 mapping/validity, authoritative invalidation and production admission
 retain their existing exits.
 
+###### Shared Engine-to-Core publication
+
+**S2.1/S2.2 · next source change, 21 December 2026.** Keep the
+[existing admission requirements](#current-engine-to-core-admission-handoff--23-november-2026).
+Advance the receiver while physical calibration and native continuity are held.
+The [C132](#c132-keep-original-gates-through-core-history-commit--20-december-2026)
+and [C139](#c139-independent-december-20-audit-follow-up--20-december-2026)
+experiments reached a real Core append by modifying a disposable build.
+The [guarded operation](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs)
+is test-only. The [Engine manifest](../crates/nevrotick-engine/Cargo.toml)
+has no Core dependency. No production admission is claimed.
+
+1. **Start at the [joined receiver](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs).**
+   First characterize `MappingUnavailable` on the ordinary path. Keep that
+   refusal as a regression case. Separate the common decision from controlled
+   mapping, timing and observation hooks. Reuse the guard logic from
+   `with_current_publication`. Keep test suppliers and constructors private.
+2. **Connect the actual Core append.** Review the smallest required dependency
+   change under the [existing graph rules](../.agents/skills/environment/dependency-updates/SKILL.md).
+   Check the manifest, lock, targets, features, policy and affected readers.
+   The disposable development edge cannot serve an ordinary caller. If graph
+   admission is blocked, exercise the shared refusal path on the admitted
+   graph and record the missing input. The integrated exit stays open.
+3. **Commit once.** Prepare the numerical result before the bounded synchronous
+   effect. Engine must retain the original power, Stop, source policy, mapping
+   and withdrawal guards through Core commit and freshness publication. Keep
+   blocking work and I/O outside this operation. C132 used
+   `PreparedFixtureConditionedAppend`. The [Core numerical append](../crates/time-core/src/conditioned_fit/history.rs)
+   alone grants no freshness. Preserve contributor identities, precision,
+   absolute cutoffs, original age, charges and retirement.
+4. **Observe the consumer.** On unchanged checked-in Rust and Cargo inputs,
+   run the [§7 cases](../docs/plans/development-plan.md#current-v1-continuation)
+   with controlled suppliers. Observe two prior rows, one eligible third
+   append and its freshness. Each refusal preserves the prior state. An
+   independently admitted reissue succeeds once. Retain early and late Resume,
+   the outside-guard fault control, C139 quality and projection checks and
+   independent expectations. Keep deliberate faults separate from the healthy
+   build. The observer must never perform the transition.
+
+Use the existing bounded Engine checkpoint and applicable combined gates.
+Replace the [disposable join](../tools/chrony-comparison/guarded_core.py)
+in routine integration only after these controls discriminate on the shared
+path. Preserve historical reproduction and graph checks. The
+[native channel-loss case](#original-channel-loss-at-core-publication)
+and qualified production suppliers remain separate exits.
+
 ###### Current Engine-to-Core admission handoff — 23 November 2026
 
 S2.1/S2.2, W11-W01, S1.2/S1.4 and CHECK-6/7/8/9/11/14/21/24/25/27.
+Use the [shared publication task](#shared-engine-to-core-publication) for
+current source order. The dated steps below retain their prerequisites.
+
 Main `c3f6eef` retains the checked Engine observation and the separate
 `ntp-exchange` test-to-Core composition. The actual protected receiver
 still gets no production measurement declaration. Core history in the test
@@ -32552,6 +32604,10 @@ W11-W05/W11-W10 re-entry needs that actual supplier, while W11-W01 remains held.
 | `native-observation.json` | `9d2b5b123dfa4fe9afde7f2b66203b1a29801e22cd9c0242569d7f1527d5817d` |
 
 ###### Original channel loss at Core publication
+
+[Shared publication](#shared-engine-to-core-publication) carries forward
+the guarded disposable append. The earlier separate replay described below
+remains the comparison case. The native ordering question is still open.
 
 **S2.1/S2.2 and W11-W05 / OPEN-4 — 16 December 2026.** Compare the
 [pipe lifecycle cases](../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#pipe-lifecycle-comparisons)

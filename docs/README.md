@@ -57,7 +57,7 @@ distinguishes shipped candidates, fixtures and planned components. Use the
 affected routes below at stage entry.
 
 - **Core, Engine and time.** Follow [S1.3](../tasks/s1.3-source-selection-readiness.md),
-  [Engine receiving](../tasks/engine-transport-pilot.md#current-engine-to-core-admission-handoff--23-november-2026),
+  [Engine receiving and shared publication](../tasks/engine-transport-pilot.md#shared-engine-to-core-publication),
   and [S1.4 leap policy](../tasks/s1.4-leap-policy.md). Qualify actual clock
   mapping, withdrawal, trust, scale and once-only Core admission. Scope the
   engine-only current-thread runtime and TLS provider graph through
