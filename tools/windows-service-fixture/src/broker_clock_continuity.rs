@@ -10,13 +10,14 @@ use super::SampledClockTransition;
 
 #[cfg(windows)]
 use windows_platform_native::{
-    ClockAdjustment, ClockCoordinates, ClockReadError, LeapPresentation, LeapPresentationError,
-    read_clock_adjustment, read_clock_coordinates, read_leap_presentation,
+    ActiveAwakeTicks100ns, ClockAdjustment, ClockCoordinates, ClockReadError, LeapPresentation,
+    LeapPresentationError, read_active_awake_ticks, read_clock_adjustment, read_clock_coordinates,
+    read_leap_presentation,
 };
 
 /// One completed broker sample with separately observed Windows clock state.
 #[cfg(windows)]
-#[must_use = "retain the checked coordinates, adjustment, and leap presentation observation"]
+#[must_use = "retain the checked coordinates, adjustment, presentation and active-awake observation"]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct BrokerClockSample {
     /// Original QPC bracket around the precise wall-clock read.
@@ -25,11 +26,13 @@ pub struct BrokerClockSample {
     adjustment: ClockAdjustment,
     /// This broker process's separately queried presentation after adjustment.
     leap_presentation: Result<LeapPresentation, LeapPresentationError>,
+    /// Original unbiased interrupt-time reading after the presentation query.
+    active_awake: ActiveAwakeTicks100ns,
 }
 
 #[cfg(windows)]
 impl BrokerClockSample {
-    /// Read coordinates and adjustment, then observe this process's leap presentation.
+    /// Read coordinates, adjustment, process leap presentation and active-awake time in order.
     ///
     /// The separate reads confer no mapping, continuity or clock authority.
     ///
@@ -41,26 +44,32 @@ impl BrokerClockSample {
             read_clock_coordinates,
             read_clock_adjustment,
             read_leap_presentation,
+            read_active_awake_ticks,
         )
     }
 
-    /// Complete the original sample, then retain the subsequent presentation result.
+    /// Complete the original clock reads, retaining presentation and active-awake observations.
     ///
     /// # Errors
-    /// Stop at the first coordinate or adjustment failure before querying presentation.
+    /// Stop at the first coordinate or adjustment failure before either later read.
     fn read_with(
         coordinates: impl FnOnce() -> Result<ClockCoordinates, ClockReadError>,
         adjustment: impl FnOnce() -> Result<ClockAdjustment, u32>,
         leap_presentation: impl FnOnce() -> Result<LeapPresentation, LeapPresentationError>,
+        active_awake: impl FnOnce() -> ActiveAwakeTicks100ns,
     ) -> Result<Self, BrokerClockSampleError> {
         let coordinates: ClockCoordinates =
             coordinates().map_err(BrokerClockSampleError::Coordinates)?;
         let adjustment: ClockAdjustment =
             adjustment().map_err(BrokerClockSampleError::Adjustment)?;
+        let leap_presentation: Result<LeapPresentation, LeapPresentationError> =
+            leap_presentation();
+        let active_awake: ActiveAwakeTicks100ns = active_awake();
         Ok(Self {
             coordinates,
             adjustment,
-            leap_presentation: leap_presentation(),
+            leap_presentation,
+            active_awake,
         })
     }
 
@@ -72,7 +81,12 @@ impl BrokerClockSample {
     pub(crate) fn read_with_adjustment(
         adjustment: impl FnOnce() -> Result<ClockAdjustment, u32>,
     ) -> Result<Self, BrokerClockSampleError> {
-        Self::read_with(read_clock_coordinates, adjustment, read_leap_presentation)
+        Self::read_with(
+            read_clock_coordinates,
+            adjustment,
+            read_leap_presentation,
+            read_active_awake_ticks,
+        )
     }
 
     /// Use actual clock coordinates and adjustment with a controlled presentation refusal.
@@ -83,9 +97,12 @@ impl BrokerClockSample {
     pub(crate) fn read_with_presentation_failure(
         failure: LeapPresentationError,
     ) -> Result<Self, BrokerClockSampleError> {
-        Self::read_with(read_clock_coordinates, read_clock_adjustment, || {
-            Err(failure)
-        })
+        Self::read_with(
+            read_clock_coordinates,
+            read_clock_adjustment,
+            || Err(failure),
+            read_active_awake_ticks,
+        )
     }
 
     /// Return the original checked bracket without further clock reads.
@@ -107,6 +124,11 @@ impl BrokerClockSample {
     /// Returns the original presentation query refusal, when recorded.
     pub const fn leap_presentation(&self) -> Result<LeapPresentation, LeapPresentationError> {
         self.leap_presentation
+    }
+
+    /// Return the retained active-awake coordinate without another native read.
+    pub const fn active_awake(&self) -> ActiveAwakeTicks100ns {
+        self.active_awake
     }
 }
 
@@ -133,6 +155,8 @@ pub enum SampledClockDiscontinuity {
     AdjustmentChanged,
     /// The two successful process presentation observations report different modes.
     LeapPresentationChanged,
+    /// The later unbiased interrupt-time reading is strictly smaller.
+    ActiveAwakeReversed,
 }
 
 /// The raw components needed to compare two completed observations.
@@ -150,11 +174,13 @@ struct ClockSample<Adjustment, Presentation> {
     adjustment: Adjustment,
     /// Known process mode for comparison; the original query result stays in the raw sample.
     presentation: Option<Presentation>,
+    /// Raw unbiased interrupt-time coordinate in 100-nanosecond units.
+    active_awake_100ns: u64,
 }
 
 #[cfg(windows)]
 impl ClockSample<ClockAdjustment, LeapPresentation> {
-    /// Project the checked coordinates, adjustment and any known presentation mode.
+    /// Project the checked coordinates, adjustment, presentation and active-awake counter.
     /// The immutable native sample retains the original presentation query error.
     fn from_native(sample: &BrokerClockSample) -> Self {
         let coordinates: &ClockCoordinates = sample.coordinates();
@@ -165,6 +191,7 @@ impl ClockSample<ClockAdjustment, LeapPresentation> {
             filetime_100ns: coordinates.filetime_100ns(),
             adjustment: *sample.adjustment(),
             presentation: sample.leap_presentation().ok(),
+            active_awake_100ns: sample.active_awake().ticks_100ns(),
         }
     }
 }
@@ -196,9 +223,10 @@ fn compare_for_sampling<Adjustment: Eq, Presentation: Eq>(
         .then_some(SampledClockTransition::PresentationGap)
 }
 
-/// Return the first conflict in frequency, counter order, wall order, adjustment
-/// and observed leap presentation. Equal endpoints and wall readings satisfy their
-/// ordering checks. Raw adjustment comparison uses exact equality. Presentation
+/// Return the first conflict in frequency, counter order, wall order, adjustment,
+/// observed leap presentation and active-awake order. Equal endpoints, wall and
+/// active-awake readings satisfy their ordering checks. Raw adjustment comparison
+/// uses exact equality. Presentation
 /// comparison requires two successful observations, leaving a refused query's
 /// original error in the raw sample. No result establishes a UTC mapping.
 fn compare<Adjustment: Eq, Presentation: Eq>(
@@ -224,6 +252,9 @@ fn compare<Adjustment: Eq, Presentation: Eq>(
         .is_some_and(|(before, after): (&Presentation, &Presentation)| before != after)
     {
         return Some(SampledClockDiscontinuity::LeapPresentationChanged);
+    }
+    if candidate.active_awake_100ns < previous.active_awake_100ns {
+        return Some(SampledClockDiscontinuity::ActiveAwakeReversed);
     }
     None
 }

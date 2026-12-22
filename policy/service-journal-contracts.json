@@ -21,8 +21,8 @@
   "compiler_seconds": 15,
   "legal_build_seconds": 30,
   "legal_seconds": 15,
-  "negative_count": 23,
-  "e_code_count": 20,
+  "negative_count": 25,
+  "e_code_count": 22,
   "must_use_count": 3,
   "legal_count": 1,
   "library_build_count": 1,
@@ -39,6 +39,31 @@
         "private"
       ],
       "call": "Correction100ns { ticks: 0 }",
+      "legal_neighbor": "legal_values"
+    },
+    "journal_partial_correction_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "PartialCorrection100ns",
+        "requested",
+        "achieved",
+        "private"
+      ],
+      "call": "PartialCorrection100ns { requested, achieved }",
+      "legal_neighbor": "legal_values"
+    },
+    "journal_partial_correction_mutation": {
+      "kind": "rust-error",
+      "code": "E0616",
+      "line": 3,
+      "tokens": [
+        "PartialCorrection100ns",
+        "achieved",
+        "private"
+      ],
+      "call": "partial.achieved = achieved;",
       "legal_neighbor": "legal_values"
     },
     "journal_operation_id_literal": {
@@ -294,11 +319,11 @@
   "native_execution": false,
   "formal_execution": false,
   "binding": {
-    "source_file_count": 864,
-    "candidate_sha256": "20457d28568f04f0ad81d0de4e6c4a5ed2ce08879b70144cdf3dbaca071cf752",
+    "source_file_count": 869,
+    "candidate_sha256": "89c4bdaba89ae834d9f7a913d9e4c42314093247bac0619f4c4ac995246344d3",
     "inputs_sha256": {
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-      "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
+      "Cargo.lock": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
       "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
       "rustfmt.toml": "e98945f7a321644d11671515c1eff79ed12eccd8db2a517aa9c0e9106cac508a",
       "clippy.toml": "6e6800cb3d293f1ec076d5f3efa33cfecd93850e497a952cc058d7fc6503af50",
@@ -307,25 +332,25 @@
       "policy/rust-workspace.toml": "c24281adc9de8b53b9b0d88e0942a53a029375e2d8a422ddb48f7734d095f8df",
       "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
       "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
-      "crates/windows-platform/src/clock_journal.rs": "4a0c8d75a81af774e62663b5bb2f91cbb741ec09071b6b4d27ae474c838ca773",
-      "crates/windows-platform/tests/clock_journal.rs": "947460df3d3f419038404ec216620af5bc582b13d6367f8d653d9729edc798ce",
-      "scripts/service_journal_contracts.py": "b054eb1a4b04fbb6b65518978e9767a93195b77033a65a6e7288ccfe422bfab1",
-      "scripts/tests/test_service_journal_contracts.py": "20d25cdbe0fd2196d1481e56a686e7de7b81abd2bd0dc378249a8a17140faf22",
+      "crates/windows-platform/src/clock_journal.rs": "a2658d51e087051fd707f1c58d49ece0a85a76facd2a666ea2d789cbde0c0f1f",
+      "crates/windows-platform/tests/clock_journal.rs": "916c8f49ed5a069871f854163ae0c519d0b5f8d8bc44c3f0e2b7f0829889e19c",
+      "scripts/service_journal_contracts.py": "840e419c86e4f1469b6d3762a5a78d693f4fc1849de242cd5778a715377dd1be",
+      "scripts/tests/test_service_journal_contracts.py": "361dc41da7b9badd48f03d18b9e9caa828045f59ced6be07d56a8795e8871ef7",
       "scripts/tests/test_journal_archive.py": "37ade9d09efd6128a36a8ce0d53ee9dc5ded025250b138c68bdf44b5c2f5dac1",
       "scripts/verify-service-analysis.py": "58bfc2f9535f653e4d87d71706435d5ba61bc84a961177a86ea6a48e52d41db4",
       "scripts/tests/test_verify_service_analysis.py": "abc980dbe88a4988d55dc2299e2f8c83bf100d8503d04da8861a659fd3f23ab7",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
-      "scripts/portable-analysis.py": "c8a29336494ba045bbc8e6ead3be6bcfc88a9136186d37039261586f00c2934b",
+      "scripts/portable-analysis.py": "03cfb14f4a8a2bb1286b8025044fa809938db947d390950e2d1bf3a53fee1bd2",
       "scripts/tests/test_portable_analysis.py": "faeac63b4d557484ca0b4037673d20739a8d80c916936131ea6ea0f525cbf927",
       "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-      "scripts/verify.py": "2ac17def9b33ba3ec216c70f90c9e90e29828e1c1febdc3d160149c0dcda718c",
-      "scripts/slint_dependency_profile.py": "386165994d919cacb3be715d687cdfe9b5664e3ba0828d9464cca82c9a75b137",
+      "scripts/verify.py": "2f408c65dc598d85a9a77bf52d73d5b5608b8c0d3b24efac55d709c18bba319a",
+      "scripts/slint_dependency_profile.py": "8144d71dcef6915a2aa2e746b7912f4e4f750a26ea3f3d0dbb6ead9689e4abe1",
       "policy/verification-manifest.toml": "37bdfe958c666ccffe908bbd094b37058e4b2ca628fbb0585603019a0679f369",
       "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
       "policy/tool-manifest.json": "ea2e0c8661c988481270f0fcd04b5e618b5630f340b2346ba3c15c24a1544d6f",
-      "policy/ui-m0-dependencies.json": "ef711c6b5ed1f1389bfa5353d166eb913e909c1885104ddea9ae4764aa91acd2"
+      "policy/ui-m0-dependencies.json": "daa4c78e99fe01022a8f91ae59dcc4e9d2ec70dad367994582beb6e652111d7b"
     }
   }
 }

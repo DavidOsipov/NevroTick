@@ -33,6 +33,10 @@ JOURNAL.bind(COMMON, ROOT)
 # Independent accepted inventory: code, owned line, guarantee owner, causal call.
 EXPECTED: dict[str, tuple[str, int, str, str]] = {
     "journal_correction_literal": ("E0451", 3, "Correction100ns", "Correction100ns { ticks: 0 }"),
+    "journal_partial_correction_literal": (
+        "E0451", 3, "PartialCorrection100ns", "PartialCorrection100ns { requested, achieved }"),
+    "journal_partial_correction_mutation": (
+        "E0616", 3, "PartialCorrection100ns", "partial.achieved = achieved;"),
     "journal_operation_id_literal": ("E0451", 3, "OperationId", "OperationId { value: 0 }"),
     "journal_current_guard_literal": ("E0451", 3, "CurrentGuard", "CurrentGuard {"),
     "journal_operation_literal": ("E0451", 3, "ClockOperation", "ClockOperation {"),
@@ -92,6 +96,10 @@ def diagnostic(name: str) -> dict[str, object]:
     message: str
     if code == "unused_must_use":
         message = f"unused `{owner}` that must be used"
+    elif name == "journal_partial_correction_literal":
+        message = "fields `requested` and `achieved` of struct `PartialCorrection100ns` are private"
+    elif name == "journal_partial_correction_mutation":
+        message = "field `achieved` of struct `PartialCorrection100ns` is private"
     elif code == "E0451":
         field: str = "ticks" if owner == "Correction100ns" else "value" if owner == "OperationId" else "operation"
         message = (f"fields `operation` and `outcome` of struct `{owner}` are private"
@@ -132,9 +140,9 @@ class JournalRegistryControls(unittest.TestCase):
     def test_exact_owned_causes_and_primary_lines(self) -> None:
         cases: dict[str, dict[str, object]] = JOURNAL.contract_examples()
         self.assertEqual(set(cases), set(EXPECTED))
-        self.assertEqual(len(cases), 23)
-        self.assertEqual(len({case["source"] for case in cases.values()}), 23)
-        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 20)
+        self.assertEqual(len(cases), 25)
+        self.assertEqual(len({case["source"] for case in cases.values()}), 25)
+        self.assertEqual(sum(case["kind"] == "rust-error" for case in cases.values()), 22)
         self.assertEqual(sum(case["kind"] == "must-use" for case in cases.values()), 3)
         for name, (code, line, owner, call) in EXPECTED.items():
             with self.subTest(name=name):
@@ -241,7 +249,7 @@ class JournalPolicyControls(unittest.TestCase):
             "target": "ordinary-host", "host": "x86_64-unknown-linux-gnu", "profile": "debug",
             "features": [], "jobs": 6, "test_threads": 1, "contracts_wall_seconds": 300,
             "library_seconds": 120, "compiler_seconds": 15, "legal_build_seconds": 30,
-            "legal_seconds": 15, "negative_count": 23, "e_code_count": 20, "must_use_count": 3,
+            "legal_seconds": 15, "negative_count": 25, "e_code_count": 22, "must_use_count": 3,
             "legal_count": 1, "library_build_count": 1, "campaigns_admitted": False,
             "native_execution": False, "formal_execution": False,
         }
@@ -566,9 +574,9 @@ class JournalDispatchControls(unittest.TestCase):
             self.assertEqual(session.events[:3], ["journal-contract-library",
                 "journal-contract-legal-build", "journal-contract-legal-execution"])
             self.assertEqual(set(session.events[3:]), {f"journal-contract-{name}" for name in EXPECTED})
-            self.assertEqual(len(session.events[3:]), 23)
+            self.assertEqual(len(session.events[3:]), 25)
             summary: dict[str, object] = report["journal_contracts"]
-            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (23, 20, 3))
+            self.assertEqual((summary["negative_count"], summary["e_code_count"], summary["must_use_count"]), (25, 22, 3))
             self.assertEqual(set(summary["negative"]), set(EXPECTED))
             self.assertTrue(summary["legal_first"])
             self.assertTrue(summary["legal_executed"])

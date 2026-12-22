@@ -2837,6 +2837,7 @@ dependencies = [
  "rustls-pki-types",
  "rustls-platform-verifier",
  "sha2",
+ "time-core 0.0.0",
  "time-domain",
  "tokio",
  "windows-platform-native",

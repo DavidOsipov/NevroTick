@@ -727,7 +727,7 @@ impl ManagedProtectedReceipt {
     }
 
     /// Project original packet facts without reevaluating the receiving decision.
-    fn project(
+    pub(super) fn project(
         managed: Arc<ManagedProtectedHistory>,
         admission: ProtectedReceiptAdmission,
         acceptance_to_join: Option<Duration>,
@@ -765,7 +765,10 @@ impl ManagedProtectedReceipt {
     /// Calculate conditional numerics solely from this original committed receipt.
     /// No clock reading, current authority, retry or packet effect follows.
     /// Keep a checked refusal bound to the same receipt as a successful result.
-    fn conditional_measurement(&self, profile: Option<ExperimentalProfile>) -> MeasuredReceipt<'_> {
+    pub(super) fn conditional_measurement(
+        &self,
+        profile: Option<ExperimentalProfile>,
+    ) -> MeasuredReceipt<'_> {
         let history: &super::datagram::ProtectedHistory = self.history.history();
         let [send_before, send_return, receive_return]: [SoftwareClock; 3] = history.captures();
         let receipt: Receipt = history.receipt();
@@ -1865,6 +1868,7 @@ fn run_pair_member(
         || submit(reservation),
         &receiving,
         &active,
+        None,
         #[cfg(windows)]
         read_clock,
     );
@@ -2257,8 +2261,24 @@ impl crate::SourcePolicyAuthority {
         let config: super::Config = self.protected_config(expected)?;
         match plan {
             ManagedProtectedPlan::OneAuthenticatedSuccessor => {
+                use crate::nts_ke_experiment::{SourceAttempt, SourceHistory};
+                use std::sync::MutexGuard;
+
+                let map_source_failure = |error: SourcePolicyError| {
+                    SourceProtectedProbeFailure::from_run_failure(RunFailed::Preparation(
+                        Failed::from(Failure::SourcePolicy(error)),
+                    ))
+                };
+                let mut history: MutexGuard<'_, SourceHistory> =
+                    self.history_slot(expected).map_err(map_source_failure)?;
+                let mut attempt: SourceAttempt<'_> =
+                    history.begin(expected).map_err(map_source_failure)?;
                 ManagedProtectedReport::from_observed(
-                    super::run_managed_successor_with_power_observer(config, owner_cutoff),
+                    super::run_managed_successor_with_power_observer(
+                        config,
+                        owner_cutoff,
+                        &mut attempt,
+                    ),
                 )
             }
         }

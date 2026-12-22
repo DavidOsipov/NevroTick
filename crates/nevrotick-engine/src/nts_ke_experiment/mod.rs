@@ -37,6 +37,8 @@ mod profile;
 #[cfg(any(windows, test))]
 mod receiving;
 #[cfg(any(windows, test))]
+pub(crate) use receiving::{SourceAttempt, SourceHistory};
+#[cfg(any(windows, test))]
 mod recovery;
 
 #[cfg(windows)]
@@ -1577,6 +1579,7 @@ fn receive_managed_submission(
     submit: impl FnOnce() -> Result<job::SubmittedJob, job::SubmitError>,
     receiving: &receiving::ManagedReceivingContext,
     power: &power_target::ActivePower<'_>,
+    history: Option<&mut SourceAttempt<'_>>,
     #[cfg(windows)] read_clock: &mut Option<&mut ManagedClockReader<'_>>,
 ) -> Result<datagram::ReceivedInvocation, RunFailed> {
     #[cfg(windows)]
@@ -1593,7 +1596,33 @@ fn receive_managed_submission(
         .map_err(RunFailed::Submission)?
         .receive()
         .map_err(RunFailed::Collection)?;
-    datagram::receive_joined(
+    receive_managed_joined(
+        joined,
+        declaration,
+        receiving,
+        power,
+        history,
+        #[cfg(windows)]
+        || finish_clock_read.map(|mut finish| finish()),
+    )
+}
+
+/// Consume a normally retired acquisition, retaining the same original power
+/// owner until the optional persistent source history decision has finished.
+/// # Errors
+/// Preserve the original abnormal join or operation refusal.
+#[cfg(any(windows, test))]
+fn receive_managed_joined(
+    joined: job::ReceivingOutcome,
+    declaration: Option<crate::ExperimentalProfile>,
+    receiving: &receiving::ManagedReceivingContext,
+    power: &power_target::ActivePower<'_>,
+    history: Option<&mut SourceAttempt<'_>>,
+    #[cfg(windows)] closing_reads: impl FnOnce() -> Option<[ManagedClockRead; 2]>,
+) -> Result<datagram::ReceivedInvocation, RunFailed> {
+    let declaration: Option<crate::ExperimentalProfile> =
+        receiving.history_measurement().or(declaration);
+    let mut received: datagram::ReceivedInvocation = datagram::receive_joined(
         joined,
         declaration,
         Some(receiving::ManagedReceiving::Observed {
@@ -1601,8 +1630,14 @@ fn receive_managed_submission(
             power,
         }),
         #[cfg(windows)]
-        || finish_clock_read.map(|mut finish| finish()),
-    )
+        closing_reads,
+    )?;
+    if let (Some(attempt), datagram::ReceivedInvocation::ManagedSuccessor(original)) =
+        (history, &mut received)
+    {
+        original.finish_source_history(receiving, power, attempt);
+    }
+    Ok(received)
 }
 
 /// Select the explicit bounded successor before any Native invocation effects.
@@ -1612,6 +1647,7 @@ fn receive_managed_submission(
 fn run_managed_successor_with_power_observer(
     config: Config,
     owner_cutoff: Option<Instant>,
+    history: &mut SourceAttempt<'_>,
 ) -> Result<ObservedInvocation, ObserverStartError> {
     let worker: job::ManagedWorker = job::ManagedWorker::new(&PROCESS_WORKER);
     let target: Arc<power_target::PowerTarget> = Arc::new(power_target::PowerTarget::new());
@@ -1621,6 +1657,10 @@ fn run_managed_successor_with_power_observer(
         stop,
         receiving,
     } = prepare_managed_observed(config, owner_cutoff, &worker, &target, None)?;
+    let receiving: receiving::ManagedReceivingContext =
+        receiving.bind_history(history).map_err(|_| {
+            ObserverStartError::Preparation(RunFailed::Preparation(Failure::Control.into()))
+        })?;
     let close = subscribe_managed_power(Arc::clone(&target))
         .map_err(|()| ObserverStartError::Registration)?;
     let result: Result<datagram::ReceivedInvocation, RunFailed> = receive_managed_submission(
@@ -1633,6 +1673,7 @@ fn run_managed_successor_with_power_observer(
         },
         &receiving,
         &active,
+        Some(history),
         &mut Some(&mut read_managed_clock),
     );
     Ok(finish_observing(result, &stop, Some(active), close))

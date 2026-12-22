@@ -32184,9 +32184,11 @@ Advance the receiver while physical calibration and native continuity are held.
 The [C132](#c132-keep-original-gates-through-core-history-commit--20-december-2026)
 and [C139](#c139-independent-december-20-audit-follow-up--20-december-2026)
 experiments reached a real Core append by modifying a disposable build.
-The [guarded operation](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs)
-is test-only. The [Engine manifest](../crates/nevrotick-engine/Cargo.toml)
-has no Core dependency. No production admission is claimed.
+At entry the [guarded operation](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs)
+was test-only and the [Engine manifest](../crates/nevrotick-engine/Cargo.toml)
+had no Core dependency. C249 admitted the optional KE edge and C250 exercised
+the persistent owner on the ordinary joined path. Follow the [C250 result](#c250-persistent-source-admission-at-the-ordinary-joined-boundary--22-december-2026)
+for the current scope and remaining prerequisites.
 
 1. **Start at the [joined receiver](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs).**
    First characterize `MappingUnavailable` on the ordinary path. Keep that
@@ -67650,3 +67652,583 @@ and worktree hashes matched before/after. Measured scratch availability
 rose from 5,650,706,432 to 5,775,052,800 bytes, net 124,346,368. The
 isolated unintegrated source remains recoverable from the durable patch
 and exact changed files. No new source or dependency admission follows.
+
+### C248 Share the original receiving guards — 21 December 2026
+
+S2.1/S2.2, CHECK-6/7/8/9/14/21/24/25/27. Start the
+[shared publication path](#shared-engine-to-core-publication) on `b4ddd7c9`.
+The ordinary joined receiver refuses absent mapping at both original receipts.
+The controlled closing decision separately repeats the power outcome and
+original Stop/policy acquisition. Give both consumers the same checked receiving
+operation, retaining current guards through their synchronous decisions. Preserve
+receipt custody and the existing refusal order. The controlled preparation
+remains private; the source child grants no mapping or Core publication.
+
+Apply plan-code-change, implement-rust, implement-rust-contracts, dependency,
+integration, contract, regression, static, environment, resource and
+independent-review guidance. Use the existing ordinary unmapped, contention,
+cutoff, Stop/power controls and guarded healthy and prepared-publication refusal
+cases. Observe the actual receipts, original charges and destination. Allocate
+one focused source candidate and a 300-second, four-job GNU development test
+attempt with the admitted compiler and readonly vendor; verify effective limits
+and capacity before dispatch. Independently, the normal Core edge is limited to
+the explicit KE feature. Its unprivileged private mount probe admitted the kernel
+quota through the existing reader and nested sandbox, restored an empty mount,
+and retired the namespace. The actual isolated workspace resolution, lock and
+graph admission remain due. The actual Core commit and freshness, native
+continuity and metric gates still need their own evidence.
+
+The ordinary joined receiver and the controlled closing operation now use
+the same power classification and `lock_for_originals` acquisition. The
+nonempty original argument keeps single- and multi-receipt admission under
+the same retained Stop/policy guard. The first inert boundary check refused
+before Cargo because its outer address-space limit was lower than the
+existing inner limit. With the matching 4 GiB outer allowance, the actual
+boundary control passed against the same 864-input frozen candidate
+`395b91ba…` and the restored complete vendor. Formatting passed.
+
+The actual selected GNU KE discovery and run completed in 29 seconds under
+the admitted 4-CPU/6-GiB, no-swap, 256-task outer unit. All 36 original
+receiving/history test identities ran and passed. The other 729 discovered
+identities were filtered out. An initial readback treated those unselected
+JUnit entries as failures; the corrected reader reconciled both disjoint
+sets against the unchanged discovery and JUnit files (`25874d34…` and
+`09cc2a95…`). No rerun occurred. The original group retired. The private
+readback `a6553725…` preserves the exact results. Independent source/result
+review remains due.
+
+The independent reviewer confirmed the two changed source identities and
+the actual power, Stop, policy, receipt and guard lifetimes in both callers.
+It reconciled all 36 executed and 729 excluded identities, effective limits,
+the original unit disappearance and the retained boundary failure. The
+canonical aggregate source map was separately calculated by the original
+admission; that serialization was outside the independent review. C248's
+focused GNU source result is accepted. The later combined ordinary and
+optimized product/target and critical-file gates remain open.
+
+The GNU Clippy check passed; the normal MSVC-target compiler then refused
+the original `guards` local as unused because the fixture consumer is test-only.
+The original failed unit had no group or live PIDs and its waited exit was 101;
+retirement was reconciled before resetting that exact failed transient unit.
+Complete the ordinary received decision and explicitly release its guard only
+afterward. The corrected frozen candidate `ed0128d4…` passed GNU Clippy,
+MSVC-target compiler and the same 36 selected GNU tests in 35 seconds, with
+all 729 unselected identities retained separately. The original group retired.
+The private readback `210bbd5c…` and JUnit `ba4d584a…` bind the changed byte;
+the first failure remains in custody. The later `526fbb3f` incoming skill-only
+update left the local source diff byte-identical.
+The independent correction review verified both complete 864-file source
+inventories, the sole edited receipt-owner byte, all actual selected results,
+the exact original compiler refusal and both execution retirements. C248's
+corrected focused source result is accepted.
+
+### C249 Connect the existing Core append on checked-in Engine source — 21 December 2026
+
+S2.1/S2.2, CHECK-6/7/8/9/14/21/24/25/27. Continue the shared publication
+path after C248. An independently owned workspace resolution proposes the
+normal optional local Core edge in the existing KE feature only. Preserve
+default and Roughtime graph choices, standalone CNG and service roles, existing
+graph policy, exact lock and all dependent bindings. No new external package
+is intended. Actual resolved output and graph controls are required before
+integration.
+
+The checked-in controlled consumer shall prepare the third original append
+on its actual Core history, perform the consuming commit and admitted marker
+only under the original closing guards, and independently inspect committed
+rows, contributor cutoffs, freshness marker and projection. Keep the prior
+two rows on refusal; use the existing underlying healthy, withdrawal, foreign
+revision, Stop/power, precision, expiry and numeric discrimination cases. A
+narrow read-only Core timing accessor supplies the independent observation
+when numerical projection itself refuses. It cannot update or grant authority.
+Keep prior disposable comparison evidence at its original identity; exercise
+the canonical source without rewriting Rust or Cargo inputs at test execution.
+Apply implementation/contract, dependency, integration, regression, static,
+environment and independent-review guidance. Run one 120-second Core-only
+developer check of the passive accessor under the unchanged admitted graph;
+reconcile that scope separately from the integrated Engine tests. The controlled
+result alone will leave the qualified production mapping, persistent actor and
+native supplier exits open.
+
+The passive `committed_timing` accessor and existing pruning test now check
+empty state, unchanged admission/terms/cutoffs after refusal and the new
+committed values. The first direct invocation selected the test module instead
+of the manifest's `integration` target; no compiler/test result followed and
+the original failed transient unit was reconciled and retired. With the exact
+target and test identity, the candidate `a792f1d0…` passed GNU Clippy and
+`conditioned_fit::conditioned_receipts_survive_pruning` (1 passed, 442 filtered)
+in 18 seconds; the original group retired. The private output `acb83948…`
+retains both checks under the unchanged graph.
+
+The isolated root workspace resolver produced the exact proposed lock
+`b367cabc…` under the actual bounded acquisition filesystem, with zero registry
+additions/removals. Forty distinct frozen metadata/tree commands covered all
+eight profile/target rows. The separate 79 graph controls passed; a historical
+Serde fixture still needs its original frozen Engine manifest rather than the
+new live one. The CNG standalone lock requires a fixed local-only workspace
+resolution route; no nested result or combined graph acceptance yet.
+
+The independent source reviewer accepted the privately prepared canonical
+controlled consumer within its stated per-trial scope (`5176ea9f…`). It retains
+the three original receipt identities, actual two-row warmup and third consuming
+append, final marker, early and late Resume and cutoff/quality/projection
+observations under the shared guards. The three new outer identities select
+51 controlled worker trials; original fixture-only identities remain. The occupied
+case preserves the prior Engine publication slot, and same-owner persistent
+history and reissue admission remain separate. The patch still needs the actual
+admitted dependency and combined source execution.
+
+The fixed CNG nested workspace resolver then produced lock `ae30b898…`
+with the sole new local Core record and Engine edge. Both actual root/CNG
+resolutions have zero registry changes. The combined 13-path dependency
+proposal passed 183 affected Python methods, including the historical
+pre-edge fixture and fixed CNG selector. The standalone frozen CNG target
+checks remain held by the missing six existing locked package inputs, fresh
+metadata and durable capacity; no native or frozen peer result is credited.
+After independent graph review, exercise the integrated checked-in source
+with one 300-second four-job ordinary GNU/target-static development unit.
+Select all 39 receiving/history identities, including the three new Core
+controls now required by ordinary and optimized KE execution accounting.
+Retain the original source and graph receipts and use a separate bounded
+directed outside-guard control before granting that discrimination credit.
+
+The root and CNG independent reviews reconciled the actual resolved locks,
+unchanged registry records, fixed scopes, root KE/combined feature rows and
+the historical fixture correction. The integrated graph passed the 33 Engine
+profile and 57 dependency-admission methods, including the new execution
+identities; the first invocation used isolated Python with a module path it
+could not import, so no real methods ran until using the configured discovery.
+The 865-input integrated source passed actual admission. Its first Clippy
+attempt refused the enlarged controlled test closure at 109/100 lines.
+Extract its private destination preparation without changing the order of
+the late action and effect. The original failed unit was reconciled and
+retired. Corrected source `def3dba6…` passed GNU Clippy, MSVC-target
+compilation with tests, and all 39 selected GNU tests in 50 seconds. The
+three new outer tests exercised the controlled worker set. The other 729
+identities were filtered; no selected failures or skips occurred. Actual
+discovery `9fe36770…`, JUnit `28b2add7…` and readback `aed5f478…` are retained;
+the original group retired. The controlled third Core append now executes
+from checked-in source. Optimized, directed fault, combined policy binding
+and independent final runtime readback remain due.
+
+The directed variant moved only the consuming Core effect outside its retained
+guard. The selected Core test failed at the actual power-gate assertion and
+the fixture-only neighbor passed. Restoring the original source initially reused
+the changed executable from the writable Cargo target: the command performed
+no compilation and repeated the same failure despite exact restored source
+bytes. The fresh-target restoration rebuilt the healthy source and
+both tests passed. Retain the failed cache restoration and use separate target
+stores for this reproduced directed variant. No generated mutation score follows.
+
+The exact 865-input product map `def3dba6…` now binds the nine current
+analysis policies under the existing repeated-hash recipe. Forty-one semantic
+fields changed, including current source counts, affected direct input pins,
+the existing Roughtime line-policy cross-pin and current compiler-contract
+binding. A second application changed no bytes. All 91 selected binding readers
+passed; historical KE analysis/peer receipts, existing metric thresholds,
+inventories, equivalences and campaign holds remain unchanged. The next KE
+analysis admission must include the new canonical test source and current
+ordinary/doctest/graph evidence. The historical native peer target remains
+held. Run the exact existing EP1 archive, discovery and optimized Engine reuse
+commands with their original shared 300-second budget, six jobs, 240 CPU-second
+build limit and 8-GiB archive-wrapper allowance. Preserve all actual identities
+and the three new mandatory tests.
+
+The exact optimized archive, discovery and reuse rows passed with 124.33
+seconds remaining in their original shared budget. All 804 discovered Engine
+test identities executed successfully, including the three new Core controls.
+The 32,315,555-byte archive (`2622f008…`) is retained in durable private
+custody against its actual digest. JUnit `631bf62b…`, result `17e98cd7…`,
+effective limits and the absent original group are recorded. Complete the
+ordinary affected Engine/Core product test rows on the same source before
+final combined source acceptance. Retain the metric and native gates.
+
+The exact configured ordinary Engine/Core rows and doctests then passed on
+the same product source, with 274 seconds remaining in the 300-second unit
+budget. Engine ran all 804 ordinary identities, exactly the same qualified
+case pairs as its optimized result, and 103 doctests. Core ran all 729
+ordinary and 154 doctest identities, matching the full current 883-name
+baseline and 729-name coverage roster. No failures or skipped tests were
+recorded. The actual result `512a2322…`, both JUnit reports and the original
+retired group remain in custody. The independent selected source, directed
+fault, corrected restoration and current binding review independently
+matched all 865 live inputs and 41 semantic fields and accepted those
+scopes. The separate full-execution reviewer matched both frozen input
+maps to all 865 live inputs, the literal configured commands, discovery,
+JUnit and raw execution identities, all 66 mandatory KE cases, the durable
+archive, effective limits and both retired groups. Ten focused Engine
+product-admission and execution-accounting methods passed. The broader
+product-reader selections timed out, including unrelated UI checks; no
+complete result is attributed to them. C249's controlled source checkpoint
+is accepted on `def3dba6…`. No line coverage or generated mutation score
+transfers from the baseline. Continue the persistent source owner before
+claiming ordinary history admission.
+
+### C250 Persistent source admission at the ordinary joined boundary — 22 December 2026
+
+S2.1/S2.2, CHECK-6/7/8/9/14/21/24/25/27. Scope and architecture
+(plan-code-change, plan-architecture, implement-rust-contracts): the source
+policy root is the existing unique catalogue owner. Retain one bounded
+exclusive numerical owner per catalogue position independently of its policy
+mutex. The original ordinary invocation retains that position's custody
+through actual worker retirement and the final receipt decision. Reserve
+checked, non-reused invocation identities before acquisition; keep the
+source's original monotonic chart and greatest processing read through later
+refusals. A new protected job establishes a new association, so it may stage
+an empty context and first row, and replace the old history only on a
+successful consuming commit. Do not relabel previous observations.
+
+Implementation and integration (implement-rust, implement-rust-contracts,
+qa-contract-tests, qa-integration-tests, qa-state-concurrency-lifecycle,
+qa-regression-selection): a checked-in normal joined receipt is the only
+sample producer. On a controlled current mapping, prepare the first Core
+append outside the closing gates and commit the new context while retaining
+the original power, Stop, policy and mapping custody. A refusal must preserve
+the original committed population and its admission time. Observe one original
+commit, a withdrawal after preparation, a foreign equal-number authority,
+duplicate delivery and genuine fresh reissue on the same owner. Include an
+unmapped ordinary neighbor and timing/cutoff refusals. Fixture mapping issuance
+remains private and test-only; physical calibration, native continuity and
+production authority remain held. The controlled result will award no clock
+effect, quorum or release credit. Independently review the integrated result;
+use focused GNU execution and actual Windows-target compilation before the
+next frozen checkpoint. No new dependency is expected.
+
+**Implementation and consumer result.** The catalogue allocates the exclusive
+history slot before submission. Each checked ordinary joined invocation binds
+its original association, policy/configuration and Stop to that slot. The owner
+keeps its first monotonic origin, greatest processing observation and committed
+Core timing. It stages a new association independently and replaces the old
+population only after a successful actual Core append inside the four original
+guards. The two mandatory controls execute 11 joined workers, including a
+first committed row, a late withdrawal with unchanged history and admission
+time, a genuine fresh reissue, foreign equal revision, mapping unavailability,
+prior withdrawal, excessive error, leap crossing and closing-deadline equality.
+They inspect actual retained state, original phase/half-tick midpoint, peer
+and root terms, contributor cutoffs, duplicate consumption and retirement.
+The mapping issuer is controlled and test-gated. This is a process-lifetime
+source owner, with one first row per new association in the current route.
+
+**Focused admission and sensitivity.** The first 869-input freeze failed its
+outer address-space preflight. After matching the configured bound, Clippy
+identified test diagnostics and a source argument contract. The next native
+target compile identified the retained Core field as unread in production;
+the prior committed admission now participates in the actual replacement
+chronology decision. The subsequent two new tests failed on the harness's
+expired retirement observation, which was corrected to a bounded future
+observation. Both compiler checks and all 58 selected cases then passed.
+The final guarded source `e2f32c75d14afae5d624798b1cc4ca7d93350912cf555a56c48c47e9f1c905c3`
+passed GNU Clippy, MSVC compilation including tests, and all 58 selected GNU
+cases again. Discovery `eb532a1a…` and JUnit `dad23eb7…` retain the observed
+identities. The separate directed source moved mapping-guard release before
+the persistent publication; the new test failed at that publication's guard
+assertion and the selected fixture neighbor passed (JUnit `34b3510f…`).
+The current healthy target remained separate. This earns sensitivity evidence
+for the named assertion. Generated mutation qualification remains open.
+
+**Frozen execution and scope.** The exact current 869 inputs passed the nine
+existing policy rebindings (28 semantic fields), 91 affected analysis-reader
+methods and 33 Engine profile/accounting controls, including the two new
+mandatory identities. The ordinary unit completed the 353 default cases and
+102 doctests, then stopped before the KE result at the configured capacity
+guard. Only superseded disposable caches were retired, with earlier raw
+evidence preserved. Under the remaining original budget, KE ran all 806
+ordinary cases and 103 doctests, Core all 729 ordinary and 154 doctests, leaving
+246.64 seconds of the conservative 270-second remainder. The optimized Engine
+archive, discovery and reuse executed the same 806 case identities and all 68
+mandatory KE controls, leaving 143.23 seconds of its 300-second budget. The
+32,401,177-byte archive `3c62acd03f9f8b4416dda0d966b17b7c3af48cd125aea4f509150dde62a4d3f0`
+is in durable private custody. Ordinary receipts `08ae9535…`, `de1eec18…`,
+optimized `e553cdb8…`, optimized JUnit `3f44de2b…` and the first failures remain
+indexed together; original command groups retired. There were no selected
+test failures or skips in these passing runs. The two earlier source candidates
+and partial runs retain their own dispositions. Independent final source
+review found no material issues in the original guard and source ownership
+or the distinguishing controls. A separate independent execution readback
+matched the 869 inputs and declared effective nextest configuration, all
+selected and full ordinary/optimized identities and doctest results, required
+rosters, directed failure, resource stop/re-entry and retired groups. It also
+matched the exact nine resulting policies and direct hashes, 91 reader methods
+and retained archive. Its scope used retained admission and actual execution
+records with independent input rehashing, without repeating Cargo or vendor
+admission. No material discrepancy remained. C250's controlled persistent
+source checkpoint is accepted on `e2f32c75…`.
+
+The existing per-file line and mutation gates, native resource/authority
+qualification and physical timing remain due on their prescribed candidates.
+This change adds typed numerical admission and controlled transitions to the
+existing decoded receipt; it changes neither framing nor persisted format.
+Retain the existing P2 structured-fuzzing/conversion and sanitizer obligations
+at the configured module checkpoints. Complete production mapping and original
+native channel-loss observation before enabling the actual supplier. Continue
+ready P3 compiler and behavior admission under C242 while those conditions
+remain held.
+
+### C262 Recover source scratch for dependency re-entry — 22 December 2026
+
+Apply wsl-cleanup and the existing resource/ownership/review contracts to
+the concrete peer build-capacity prerequisite. Ten exact superseded
+controlled source projections (14,806 entries and 12,443 files) were
+preserved in private recovery trees, with 2,731 independently verified
+distinct blobs. All ten physical one-at-a-time restore checks passed.
+The two C252 projections matched the exact accepted source and eight
+candidate changes. The older C249 linked control checkout retained its
+reachable original base, full index, separate patch and exact two changed
+or untracked source files; independent reconstruction matched both.
+Final checks under the original writer locks preserved the main staged and
+working identities, current C250 sources, vendor and raw evidence.
+
+Retiring the exact ten projections and the one additionally reviewed old
+linked checkout reclaimed 496,320,512 and 124,665,856 bytes respectively
+on the scratch volume. Availability rose to 5,652,238,336 bytes. Readable
+process references were clear; 46 process visibility gaps remain recorded.
+No unique source, retained raw evidence or other worktree was retired.
+The root filesystem still needs separate capacity for the standalone
+peer's 5-GiB durable metadata start condition.
+
+### C263 Re-admit the ordinary peer dependency successor — 22 December 2026
+
+Resume PEER-01 and the [C230 retained correction](#c230-preserve-the-isolated-peer-correction-for-later-integration--21-december-2026)
+on the accepted local Core-edge graph. The existing fixed CNG workspace
+operation and its historical receipt remain intact. The separate ordinary
+precise peer operation now binds the exact local Core-edge predecessor and
+the actual nested manifest, lock and producer; it requires the expected
+complete graph, ordinary policy, exact registry delta and source and
+metadata bookends. The historical receipt baseline stays independent of a
+subsequent live owner-pin change. Apply the dependency, implementation,
+security, contract, negative-path and independent-review skills.
+
+The independently reconstructed proposal retained 122 of 123 package
+records and both the local Engine-to-Core and Tokio edges. The private
+combined source passed 109 dependency/refresh controls; the actual
+metadata-only acquisition from 01:29:17 to 01:29:23 UTC reproduced the
+exact proposed nested lock
+`c3b5c02e058a38b348502731f6e2bb60b7426e2e6bd9e1c6740adb8c45d5614a`
+with a single registry replacement, `pin-project-lite 0.2.17` to `0.2.19`.
+Its actual sparse record explicitly showed the successor unyanked and
+published 2 December 16:29:14 UTC, before the 8 December 01:29:19 UTC
+ordinary cutoff. No exception applied. The exact quota, original invocation,
+exits, input bookends, receipt and reproduced lock were independently
+verified; canonical resolution receipt `5c6b0935…`. No package code ran.
+
+The independently reviewed successor source retains the produced lock and
+updates the standalone owner pin. Historical receipt reconstruction and
+refusal of reissuing the old operation under the successor owner passed
+the combined 110 controls. Source rebinding produced the exact 869-input
+map `e87a925b3430276554ec3493d954bab21b6698b586d350faeea047fdd0f7e976`
+and 1,021-input service map `44fc6bf9…`, with 16 digest-only changes in
+nine policies. The initial rebound reader found one missing line-policy
+binding and refused reserved temporary work. Correcting the exact
+Roughtime policy link and using the admitted ordinary Linux temporary
+location restored all 172 selected reader controls. The intermediate
+work-location refusal remains recorded. Independent policy readback
+matched the final digest-only changes, preserved thresholds and original
+44 metadata input pins.
+
+The standalone vendor was rebuilt from 109 current policy-pinned package
+trees and the five retained checksum-verified archives. Independent
+readback confirmed exactly 114 packages and 5,836 files, canonical map
+`b51b7826f2b8b3a5a29fac022edf728e8be36a0546be312cb6549696dd4cc09d`.
+No new crate download or package build followed. The current owner/source
+candidate and exact vendor are prepared for the subsequent standalone
+qualification. A brief durable-storage feasibility check found that the
+available Windows-backed volume allowed a benign export/readback but did
+not supply the required private storage ownership; a private metadata mount
+was refused. Do not use those destinations or lower the 5-GiB durable start
+requirement. Fresh 24-hour advisory metadata, frozen GNU/MSVC policy and
+compiler checks, native trust and production admission remain open.
+
+### C265 Restore the standalone peer durable capacity — 22 December 2026
+
+Apply wsl-cleanup, evidence-and-worktree custody, qa-environment-preflight
+and independent review to C263's precise 5-GiB metadata start condition.
+Thirty-seven historical agent-owned ordinary source projections were
+reconstructible from existing Git objects. Private recovery trees retained
+all 40,050 paths (33,946 regular files and 6,104 directories), their original
+bytes and metadata. All 37 physical restores passed. Independent readback
+matched all 1,118 distinct Git blobs, original path identities and recovery
+refs; no new source blob was needed. Recheck under both writer locks and
+retire only those exact source-only projections. No raw receipts, linked or
+independent clones, vendor trees, compiled work or current source owners were
+retired. A fresh census found no readable process or mount reference; 46
+process visibility gaps remain recorded. Main staging and index stayed intact.
+
+Root availability increased from 4,363,804,672 to 5,617,713,152 bytes, a
+net 1,253,908,480 bytes. The peer's 5-GiB start condition now passes. The
+existing 4-GiB continuous stop, other worker/storage limits and all product
+gates remain unchanged. Re-enter the exact C263 metadata-only producer and
+frozen target rows, with the original reviewed vendor and source. A capacity
+pass grants no dependency or product qualification.
+
+### C266 Acquire fresh standalone peer advisory metadata — 22 December 2026
+
+PEER-01, CHECK-11/25/27, dependency-updates, qa-environment-preflight,
+security-build-deployment and independent review. C265 clears the durable
+start prerequisite. On the C263 exact read-only 2,760-file source projection,
+the fixed producer ran `cargo update --workspace --locked` and
+`cargo-deny --locked fetch db` from the original nested workspace, with
+fresh anonymous Cargo state, the reviewed 512-MiB/16,384-inode quota and
+original resource ownership. Both actual commands exited zero. Cargo
+reported locking zero packages. The original task ran 02:04:50–02:04:55 UTC;
+all reserve samples passed and its owned group and quota retired.
+
+The new receipt SHA-256 is
+`3ad39b181992cbc3333bf9b8b18945bbf3350d6736c61a440ad391ff6ce04df8`.
+Independent readback matched 1,835 exported private regular files and
+10,389,848 content bytes, all 114 current registry identities and exact
+checksums/record digests, with no yanked record, package source or archive
+payload. The current lock and owner pins, source and tool bookends, original
+invocation and zero postcheck remained intact. Advisory acquisition and record
+freshness have passed their scoped gate. Execute the two exact frozen
+GNU/MSVC dependency-policy rows using this receipt and the C263 vendor.
+Compiler, native and production admission remain separate.
+
+**Frozen policy result.** Both standalone target rows ran with exact
+`--frozen --offline`, no default features, the selected GNU/MSVC deny
+policies, and two successful real sandbox-boundary controls. All four
+commands returned zero. Advisories, bans, licenses and sources passed on
+both targets. The original 02:07:50–02:07:56 UTC unit and its two owned
+work directories retired; postchecks and all resource samples passed.
+Independent raw command, result, ownership and source/vendor/advisory
+bookend review matched receipt
+`539737d9fc4975c39196cae9c476f989682cc5e9cce2f53248f35efa92c526ef`.
+The existing policy rows now pass on the C263 corrected graph, using the
+fresh C266 advisory snapshot. Continue actual frozen standalone compiler
+and peer tests on those exact inputs. No native PE, trust, installed-service,
+clock or final release qualification is conferred.
+
+### C267 Compile the current standalone peer and execute its portable tests — 22 December 2026
+
+PEER-01, S2.1/S2.2, CHECK-11/25/27. C266 admitted the corrected graph's
+current dependency policies. Apply dependency-updates, qa-environment-preflight,
+qa-static-checks, qa-regression-selection, qa-integration-tests and
+independent review. Reuse the actual C263 locked vendor, C266 exact current
+advisory and target receipts, pinned Rust 1.100.0 and existing read-only,
+network-isolated sandbox. Run the two no-default-feature all-target Clippy
+rows and the actual GNU peer test binary in ordinary and verify-release
+profiles, with independently enumerated 31 identities per profile. Preserve
+target flags, four-job cap, original resource ownership and evidence custody.
+The optional initialization probe, MSVC release link/static PE/PDB,
+native guest/domain trust and the product timing/authority path remain
+separate. The current graph's Rust source was unchanged in this checkpoint.
+
+**Execution result.** The boundary control and both GNU/MSVC Clippy rows
+returned zero. Both GNU profiles executed precisely the 31 original peer
+methods, each 31 passed, zero failed/ignored/filtered. Original unit ran
+02:15:09–02:15:50 UTC; child, parent and postcheck each returned zero.
+Independent readback matched all five raw commands and results, both exact
+31-case populations, resource samples and original unit retirement. Complete
+compiler receipt SHA-256 is
+`1016635c442b4d85ac0da0494f0f357e387d387be81f50773551f8cabcfd0f21`.
+Actual cgroup used 93.4 CPU seconds, peak memory 1,278,107,648 bytes and
+42 tasks. All 43 resource samples passed with minimum work space
+6,784,933,888 bytes and durable availability 5,581,946,880 bytes.
+The original group and fresh compiler output retired. Exact source, policy,
+vendor and advisory readback stayed current. No Windows binary was linked
+or executed, and no protected time correction was applied. One adjacent
+wall-clock sample moved backward by one second; its original order is
+retained and elapsed time is established separately by the bounded unit.
+The independent reviewer returned after the requested review window; the
+completed readback and initial corrected artifact-path assumption remain
+recorded.
+
+### C276 Link and inspect the current standalone Windows peer — 22 December 2026
+
+PEER-01, S2.1/S2.2 and CHECK-11/25/27. Apply plan-code-change,
+qa-environment-preflight, qa-static-checks, security-build-deployment,
+qa-package-artifacts, qa-performance-resources and independent review.
+C263 supplies the exact locked source/vendor; C266 supplies the fresh
+advisory and both frozen policy checks; C267 supplies the compiler and GNU
+test evidence. The current staged source differs from C267 only in five
+documentation files and two metadata test files. The peer role, selected
+source, configuration, tool and dependency inputs remain identical.
+
+**Execution.** The owned offline unit ran 04:33:39–04:34:41 UTC. Isolation
+and the fresh standalone default-off Windows x64 release link returned
+zero; inner, outer and postcheck returned zero. The Cargo build took
+25.49 s. Its emitted record identifies `nevrotick-nts-ke-peer`, the exact
+standalone manifest and non-test release source. The admitted x86-64-v3
+configuration and all 529 Microsoft library hashes matched at the
+execution bookends. The original process group retired. All 66 guard observations passed, with minimum
+5,387,124,736 bytes durable, 6,231,216,128 bytes scratch and
+5,068,420 KiB available memory. Direct cgroup observations were
+72.456 CPU seconds, peak 1,393,618,944 bytes and 38 tasks. Retain the
+separate terminal journal peak of 5.1M and the two backward one-second
+wall samples; these do not replace the direct resource observations.
+
+The static reader admitted the AMD64 console PE and unique matching
+PDB. The PE contains the reviewed ASLR/NX/CFG and strict CET declarations
+and application/System32 dependent-load profile. The PDB's filename,
+CodeView GUID and age match. A displaced PDB failed its filename check;
+the original pair passed again. Source, tool, SDK and vendor bookends
+matched. Independent readback also rehashed the full frozen source and
+all 529 library files (289,341,979 bytes), checked raw command results and
+retirement, and reread the retained original artifact pair. The independent
+review inspected the recorded relocated-symbol refusal without recreating it.
+
+| Retained evidence | SHA-256 |
+| --- | --- |
+| Static link receipt | `9bcc04194b9d6e9466861d890871eab8d38e7421517e71fff1171749b1fba0c9` |
+| Peer executable (984,064 bytes) | `c8814d27fc3e7b38319587cd02bd29204db07e1973e1e05d17fbc9ab45cba570` |
+| Peer PDB (3,850,240 bytes) | `879709865814449b2b3862ba4c476aaf153bd7cd96b7315c50e121cf64e0c209` |
+
+This advances the artifact input for the paired loader and held-file
+parser. Recheck the matching facade against its own receipt. Native
+execution also requires the original guest watchdog, descendant
+retirement and controlled writable-storage prerequisites; the idle
+Sandbox's current exposed controls leave these open. Temporary trust,
+live authentication, installed authority, qualified clock mapping
+and production Core history admission remain open.
+
+### C278 Link the current Engine facade and match its standalone peer — 22 December 2026
+
+PEER-01, S2.1/S2.2 and CHECK-11/25/27. Apply plan-code-change,
+qa-environment-preflight, qa-static-checks, qa-regression-selection,
+qa-performance-resources, security-build-deployment,
+qa-package-artifacts and independent review. The retained C81 facade
+receipt passes its own 20 lanes on 864 product inputs. This candidate
+adds five product paths and changes 41 existing inputs and three
+facade extras. A fresh link is required. The selected facade source
+itself is unchanged from that receipt.
+
+The current configured offline facade lane completed all 20 commands
+at 05:01:08–05:02:26 UTC with two Cargo jobs, including all 107 runner
+controls and actual Engine and Tokio 1.54.1 checked debug library
+attribution. All 869 shared product paths match the C276 peer's source
+map. The 17 facade extras and the 529 Microsoft SDK/CRT libraries match
+their current admitted identities. The actual four emitted and exported
+PE/PDB pairs pass independent static readback. The facade's 4,665,344-byte
+image and its 58,744,832-byte PDB use the selected 8,192-byte page layout
+with matching CodeView GUID and age. All four images declare AMD64
+console, CFG, ASLR/NX, strict CET and the application/System32 dependent
+load profile. The retained peer pair was independently reread.
+
+The original build, outer and postcheck exits were zero. All 84 resource
+observations passed and the original invocation retired. Minimum durable
+space was 5,388,443,648 bytes; scratch was 5,872,783,360 bytes and
+available memory 5,126,584 KiB. The direct cgroup used 77.581 CPU seconds,
+peak 1,139,855,360 bytes and 26 tasks. Preserve the separate terminal
+journal peak of 5.8M and three backward one-second wall samples.
+The independent review reconciled all raw commands, 149 attributed
+library artifacts, all frozen source identities, actual selected tools,
+SDK file bytes and the five actual PE/PDB pairs. The owned build retains
+its complete stable-payload and vendor bookends; the independent review
+checked their receipt bindings without a third complete payload rehash.
+
+| Retained evidence | SHA-256 |
+| --- | --- |
+| Facade build receipt | `10d15191a41e9bdcfc5765328d3f04132415816ec2cdd8edb4adb6e48fc987cd` |
+| Facade executable | `b6c8b45ca68ab29e455b10af67c4a41320db37f55771ecd5b077425d38d0fc61` |
+| Facade PDB | `c8030abb5f04f1f9f43856eba6973adaef5e7e66ac047ca091aaceda456bf28c` |
+| Current paired static readback | `b5c48cdf6457aea02ae875f53f05f864f58200e127e1ac28d35ef04605d68ea4` |
+| Complete 32-member selected-artifact and raw-evidence archive | `1fb8486dfae9ef20bca250b91fa81354649e913bc39d0aed8491a5ba33873eb7` |
+
+The archive preserves the two selected normal libraries, all four pairs,
+all 20 raw commands, the build receipt and paired readback. All names,
+bytes and hashes were reread. The current linked facade and C276 peer
+are ready as static inputs for the existing certificate-free loader
+and held-file parser. Native qualification still requires one admitted
+offline guest with the original aggregate watchdog, descendant retirement
+and bounded writable backing. The current Sandbox capability has not
+changed. Temporary trust and actual authenticated exchanges follow those
+checks. Production mapping, current authority through Core consumption,
+installed behavior, further metrics and release acceptance remain open.

@@ -65,7 +65,7 @@ _COOLDOWN_SPEC.loader.exec_module(COOLDOWN)
 
 # Exact private build/test cohort. Source, role and primary-grant evidence is
 # recorded in S0.5; supplemental conveyance obligations remain explicitly open.
-REVIEWED_POLICY_SHA256: str | None = "ea6c73e1f319b0a233d366a48a25f845d9d8c32fbc6e6772aaeaf669addc7178"
+REVIEWED_POLICY_SHA256: str | None = "b26e9c1e3bd1fa2f456d114947f75367392064a62e03f9ff957bed5fdaf9222b"
 HOST_TARGET = "x86_64-unknown-linux-gnu"
 WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 TARGETS = (HOST_TARGET, WINDOWS_TARGET)
@@ -447,6 +447,7 @@ def profile_locals(profile: str, *, scope: str = "workspace", target: str = HOST
         if profile in (EP1_PROFILE, COMBINED_PROFILE):
             engine_features.append(EP1_FEATURE)
             result[EP1_AES_ID] = {"target": [[]]}
+            result["time-core@0.0.0"] = {"target": [[]]}
         if profile in RGT_PROFILES:
             engine_features.append(RGT_FEATURE)
         result["nevrotick-engine@0.0.0"] = {"target": [engine_features]}
@@ -897,6 +898,18 @@ def validate_metadata(target: str, output: str, policy: dict, *, profile: str = 
                 or any(type(item) is not dict or type(item.get("pkg")) is not str
                        or item["pkg"] not in ids for item in node["deps"])):
             raise Incomplete("Cargo metadata contains a dangling or malformed dependency edge.")
+    # The local Core is a workspace member even when its Engine edge is absent.
+    # Match the actual selected normal edge rather than membership or features alone.
+    core_id: str = next(package["id"] for package in data["packages"]
+                       if package["source"] is None and identity(package) == "time-core@0.0.0")
+    engine_id: str = next(package["id"] for package in data["packages"]
+                         if package["source"] is None and identity(package) == "nevrotick-engine@0.0.0")
+    active_core: bool = profile in (EP1_PROFILE, COMBINED_PROFILE)
+    core_edges: list[dict] = [edge for edge in nodes[engine_id]["deps"] if edge["pkg"] == core_id]
+    expected_core: list[dict] = ([{"name": "time_core", "pkg": core_id,
+                                  "dep_kinds": [{"kind": None, "target": None}]}] if active_core else [])
+    if core_edges != expected_core or nodes[engine_id]["dependencies"].count(core_id) != int(active_core):
+        raise Incomplete("The selected Engine local Core metadata edge must be one normal KE dependency.")
     return {"target": target, "metadata_packages": sorted(registry),
             "selected_packages": sorted(row["features"]),
             "inert_metadata_extras": sorted(set(registry) - set(row["features"]))}
@@ -1014,6 +1027,14 @@ def validate_tree(target: str, output: str, policy: dict, *, scope: str = "works
     actual = {key: {role: sorted(values) for role, values in roles.items()} for key, roles in actual.items()}
     if reached != occurrences or actual != expected:
         raise Incomplete("Selected Cargo tree target/host features differ from the reviewed execution graph.")
+    core_roles: set[tuple[str, str, str]] = {
+        (parent[2], child[2], kind) for parent, child, kind in edges
+        if parent[0] == "nevrotick-engine@0.0.0" and child[0] == "time-core@0.0.0"
+    }
+    selected_core: bool = scope in ("workspace", "nevrotick-engine") and profile in (EP1_PROFILE, COMBINED_PROFILE)
+    expected_core_roles: set[tuple[str, str, str]] = {("target", "target", "normal")} if selected_core else set()
+    if core_roles != expected_core_roles:
+        raise Incomplete("The selected Engine local Core tree edge must be one normal KE dependency.")
     result = {"target": target, "scope": scope, "selected_packages": sorted(row["features"]),
               "role_feature_contexts": len(reached), "inert_metadata_extras_selected": 0}
     if include_edges:

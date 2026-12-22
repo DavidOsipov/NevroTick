@@ -317,6 +317,7 @@ def prototype_policy():
         engine["features"] = copy.deepcopy(crypto)
         engine["local_features"]["nevrotick-engine@0.0.0"] = {"target": [["ke-association-prototype"]]}
         engine["local_features"]["nevrotick-s115-aes-siv-fixture@0.0.0"] = {"target": [[]]}
+        engine["local_features"]["time-core@0.0.0"] = {"target": [[]]}
     policy["engine_ke_association"] = {"rows": rows, "first_party_dependency": {
         "name": "nevrotick-s115-aes-siv-fixture", "version": "0.0.0", "path": "tools/crypto-aes-siv-witness",
         "license": "GPL-2.0-only", "selected_license": "GPL-2.0-only", "build_script": False,
@@ -338,7 +339,7 @@ def prototype_metadata(policy, target):
     node = next(n for n in value["resolve"]["nodes"] if n["id"] == engine["id"])
     node["features"] = ["ke-association-prototype"]
     engine["features"] = {"ke-association-prototype": []}
-    children = set(selected["rows"][target]["package_scopes"]["nevrotick-engine"]["features"]) | {"nevrotick-s115-aes-siv-fixture@0.0.0"}
+    children = set(selected["rows"][target]["package_scopes"]["nevrotick-engine"]["features"]) | {"nevrotick-s115-aes-siv-fixture@0.0.0", "time-core@0.0.0"}
     for child in value["packages"]:
         if PROFILE.identity(child) not in children:
             continue
@@ -357,12 +358,18 @@ def prototype_trees(policy, target):
     for name in ("ntp-wire", "time-domain"):
         engine += "|-- " + name + " v0.0.0 (/work/fixture/crates/" + name + ")|\n"
     engine += "|-- nevrotick-s115-aes-siv-fixture v0.0.0 (/work/fixture/tools/crypto-aes-siv-witness)|\n"
+    engine += "|-- time-core v0.0.0 (/work/fixture/crates/time-core)|\n"
+    engine += "|   `-- time-domain v0.0.0 (/work/fixture/crates/time-domain)|\n"
     for key, roles in sorted(row["package_scopes"]["nevrotick-engine"]["features"].items()):
         name, version = key.split("@")
         annotation = " (/work/fixture/" + PROFILE.EP1_PATCH_UPSTREAM[name]["path"] + ")" if name in PROFILE.EP1_PATCH_NAMES else ""
         engine += "|-- " + name + " v" + version + annotation + "|" + ",".join(roles["target"][0]) + "\n"
     workspace = FIXTURE.patch_tree(FIXTURE.fixture_tree(target)).replace(
         "nevrotick-engine v0.0.0 (/work/fixture/crates/nevrotick-engine)|\n", engine)
+    workspace = workspace.replace(
+        "\ntime-core v0.0.0 (/work/fixture/crates/time-core)|\n",
+        "\ntime-core v0.0.0 (/work/fixture/crates/time-core)|\n"
+        "`-- time-domain v0.0.0 (/work/fixture/crates/time-domain)|\n", 1)
     scopes = FIXTURE.fixture_package_trees(target)
     scopes["nevrotick-ui"] = FIXTURE.patch_tree(scopes["nevrotick-ui"])
     scopes["spin_on"] = "spin_on v0.1.1 (/work/fixture/third-party/spin_on)|\n"
@@ -414,6 +421,44 @@ class EngineKeAdmissionControls(unittest.TestCase):
                 self.assertEqual(len(projection["workspace_members"]), 7)
                 self.assertTrue(any(p["name"] == "nevrotick-s115-aes-siv-fixture" for p in projection["packages"]))
                 PROFILE.validate_tree(target, FIXTURE.patch_tree(FIXTURE.fixture_tree(target)), self.policy)
+
+    def test_local_core_edge_requires_ke_and_a_direct_normal_role(self) -> None:
+        """A local workspace member alone cannot establish its selected Engine edge."""
+        import json
+        for target in (FIXTURE.HOST, FIXTURE.WINDOWS):
+            healthy: dict = prototype_metadata(self.policy, target)
+            engine_id: str = next(package["id"] for package in healthy["packages"]
+                                  if package["name"] == "nevrotick-engine")
+            core_id: str = next(package["id"] for package in healthy["packages"]
+                                if package["name"] == "time-core" and package["source"] is None)
+            PROFILE.validate_metadata(target, json.dumps(healthy), self.policy, profile="engine-ke-association")
+            for change in ("omitted", "wrong-kind"):
+                with self.subTest(target=target, change=change):
+                    faulty: dict = copy.deepcopy(healthy)
+                    node: dict = next(row for row in faulty["resolve"]["nodes"] if row["id"] == engine_id)
+                    edge: dict = next(edge for edge in node["deps"] if edge["pkg"] == core_id)
+                    if change == "omitted":
+                        node["deps"].remove(edge)
+                        node["dependencies"].remove(core_id)
+                    else:
+                        edge["dep_kinds"] = [{"kind": "dev", "target": None}]
+                    with self.assertRaisesRegex(PROFILE.Incomplete, "local Core metadata edge"):
+                        PROFILE.validate_metadata(target, json.dumps(faulty), self.policy, profile="engine-ke-association")
+            default: dict = FIXTURE.fixture_metadata(self.policy, target)
+            node = next(row for row in default["resolve"]["nodes"] if row["id"] == engine_id)
+            node["dependencies"].append(core_id)
+            node["deps"].append({"name": "time_core", "pkg": core_id, "dep_kinds": [{"kind": None, "target": None}]})
+            with self.assertRaisesRegex(PROFILE.Incomplete, "local Core metadata edge"):
+                PROFILE.validate_metadata(target, json.dumps(default), self.policy)
+            _, scopes = prototype_trees(self.policy, target)
+            engine_tree: str = scopes["nevrotick-engine"]
+            branch: str = ("|-- time-core v0.0.0 (/work/fixture/crates/time-core)|\n"
+                           "|   `-- time-domain v0.0.0 (/work/fixture/crates/time-domain)|\n")
+            self.assertIn(branch, engine_tree)
+            faulty_tree: str = engine_tree.replace(branch, "") + "[dev-dependencies]\n" + branch
+            with self.assertRaisesRegex(PROFILE.Incomplete, "local Core tree edge"):
+                PROFILE.validate_tree(target, faulty_tree, self.policy, scope="nevrotick-engine",
+                                      profile="engine-ke-association")
 
     def test_shape_rejects_default_leak_foreign_path_feature_and_workspace_promotion(self):
         for change in ("default-leak", "foreign-path", "foreign-feature", "provider-host", "gnu-tls", "foreign-profile"):
@@ -621,7 +666,14 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                                      "history_worker_retains_partial_results",
                                      "history_worker_refuses_abnormal_retirement",
                                      "history_worker_never_projects_a_pair",
+                                     "history_worker_commits_guarded_core_history",
+                                     "history_worker_guarded_core_rechecks_receipt_ages",
+                                     "history_worker_guarded_core_rechecks_authority",
                                      "whole_job_protected_history_retains_nonzero_and_zero_timestamps"],
+        "recovery/worker_tests/persistent_source.rs": [
+            "persistent_source_history_refuses_withdrawal_and_reissues",
+            "persistent_source_history_refuses_foreign_and_invalid_mapping",
+        ],
         "recovery/receiving_cases.rs": [
             "managed_joined_read_order_equal", "managed_joined_read_order_forward",
             "managed_joined_read_order_backward", "managed_joined_read_order_after_expiry",
@@ -641,6 +693,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                    "power_target.rs": "power_target::tests",
                    "recovery/receiving_tests.rs": "recovery::receiving_tests",
                    "recovery/worker_tests.rs": "datagram::tests::recovery_tests::worker_tests",
+                   "recovery/worker_tests/persistent_source.rs": "datagram::tests::recovery_tests::worker_tests::persistent_source",
                    "recovery/receiving_cases.rs": "datagram::tests::recovery_tests::worker_tests::receiving_cases"}
         return {"nts_ke_experiment::" + modules[path] + "::" + name
                 for path, names in cls.REQUIRED_BY_SOURCE.items() for name in names}

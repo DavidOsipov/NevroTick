@@ -4095,6 +4095,15 @@ for that profile. Keep the earlier observations and their original
    original receiver's conditional results. It supplies no live
    mapping, continuous withdrawal or production history authority.
 
+The [canonical controlled C249 consumer](crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs)
+uses the normal optional Core dependency under the existing KE feature. The
+configured ordinary and optimized KE rows require the three new
+`history_worker_commits_guarded_core_history`,
+`history_worker_guarded_core_rechecks_receipt_ages` and
+`history_worker_guarded_core_rechecks_authority` identities. Exercise the
+checked-in source directly. In the C249 outside-guard trial, separate owned
+Cargo targets distinguish the fault and restored healthy executable identities.
+
 **C132 and C139 reproduction.** Keep this recipe for the recorded
 experiments and required comparison controls. For new integration use the
 [shared Rust path](tasks/engine-transport-pilot.md#shared-engine-to-core-publication).
@@ -4355,6 +4364,32 @@ change uses `--operation workspace`; a separately owned first resolution uses
 `--scope standalone --operation initial` with no existing/baseline lock. Standalone
 results cannot supply root-product approval. Git/custom-registry transitions need
 their existing separate source/age admission; they receive no silent exemption.
+The fixed `--scope cng-lifecycle` selects the nested
+`tools/crypto-cng-lifecycle/Cargo.toml` and lock from the complete containing
+candidate. The local Core-edge transition uses `--operation workspace`, its
+exact predecessor `--baseline-lock` and reviewed `--proposed-lock`, without
+`--package`, `--version` or `--exception`. The resolver requires the resolved
+root manifest context, exact standalone inputs and zero registry delta. Review
+actual nested lock bytes, retain the original scope's source and metadata
+receipts, and update the standalone input owner. Fresh target/feature checks
+remain due on the exact successor; this route grants no native qualification.
+
+The fixed `--scope nts-ke-peer` selects `tools/crypto-cng-lifecycle/Cargo.toml`
+and its nested lock from the **entire repository candidate**. Retain the exact
+accepted peer lock with the local Core edge, manifest and deny policy in that
+snapshot. The reviewed C220 resolution, re-admitted on this baseline, requires `--operation precise --package pin-project-lite@0.2.17 --version 0.2.19`,
+its accepted nested `--baseline-lock` and exact `--proposed-lock`, with ordinary
+14-day policy. The resolver verifies the actual generated lock bytes, complete
+graph, singleton registry delta and explicitly unyanked selected sparse record.
+Peer receipt validation requires the fixed baseline identity, delivered lock
+and actual Cargo configuration bytes. The actual C263 metadata-only resolution
+reproduced the approved singleton delta; the standalone input owner now pins the
+successor. The earlier precise operation remains fixed to its historical
+Core-edge predecessor for receipt reconstruction. The exact successor vendor
+was restored in C263, the two advisory/dependency rows passed in C266, and
+C267 passed both Clippy targets and both 31-case GNU profiles. Static artifact
+and native qualification remain due. This fixed scope accepts no exception
+and supplies no approval for either product or service fixture graphs.
 The resolver exports a new generated lock and small resolution decision, never
 writes the accepted checkout/policy/vendor and executes no package code.
 Review the full delta and retained publication records. The accepted policy/code

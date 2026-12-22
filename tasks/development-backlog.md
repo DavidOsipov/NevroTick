@@ -4473,6 +4473,368 @@ the step blindly or refill the budget.
 | S4.4 ownership/recovery / platform/security/lifecycle | Final W32Time/controller ownership, takeover/restore and outcome-journal contracts; select one current-owner recovery plus successor/ambiguous-owner control. | Owned cleanup/restoration succeeds; GPO/competing controller/unknown successor blocks blind resets, crash loops retain consumed budgets. CHECK-5/10/12/13/15, AC-08/13/14. |
 | S4.5 reference soak/faults / QA/performance/platform | Integrated bounded controller, declared convergence/recovery envelope and supported native fixture; run the next prescribed reference/soak child once admitted. | Independent trajectories and cleanup/resource observations meet the declared profile; outages/crashes cannot preserve false freshness or hide surviving native work. CHECK-10/11/12/21/27, AC-19/20. |
 
+### C252 Join simulated durable correction and Core settlement — 22 December 2026
+
+S4.1/S4.2, DEC-11, CHECK-10/15/25/27 and AC-19. The [C250](engine-transport-pilot.md#c250-persistent-source-admission-at-the-ordinary-joined-boundary--22-december-2026)
+controlled receiving exit and [C251](windows11-integration.md#c251-re-admit-the-private-status-consumer-patch--22-december-2026)
+private compiler result leave native timing and installed private authority
+held. The permitted simulated-accounting child joins two existing owners.
+The Core's `FixturePhasePlanOwner::issue_step` and `settle_step` own the real
+proposal and model consumption. `JournalOwner::execute` owns durable
+reservation, current simulated authority, actual effect and historical
+settlement. The existing file-backed journal fixture supplies the simulated
+effect recorder and independent readback. It remains an inert laboratory
+consumer. Neither owner acquires the other's live authority.
+
+**Next source stage.** Apply plan-code-change, plan-architecture,
+implement-rust, implement-rust-contracts, dependency-updates, the applicable
+Windows authority/local IPC security contracts, qa-test-planning,
+qa-environment-preflight, qa-integration-tests, qa-contract-tests,
+qa-state-concurrency-lifecycle, qa-fault-recovery, qa-boundary-edge-cases,
+qa-static-checks, qa-regression-selection and independent plan/source review.
+Select the exact current standalone fixture graph. Admit two direct local
+development edges to `time-core` and `time-domain`, preserving the normal
+and build graph, registry records, licences and root dependency choices. The
+only new lock member should be the existing local Core. No shipped dependency,
+IPC or persistent format change follows.
+
+The independent plan review is ready for the bounded source stage. It identified
+the existing 100-tick laboratory profile's inability to represent a nonzero
+exact dyadic 100 ns step. Use a case-local checked header within the unchanged
+storage slot capacity. It also identified the exact nested manifest/lock
+binding in the root cooldown receipt. Reproduce the standalone successor and
+the unchanged root lock and registry using the established guarded workspace
+resolver, rebind the canonical root context and preserve the predecessor
+receipts. Require both exact direct development edges even when a transitive
+dependency could supply the same package. No registry-age exception is needed.
+
+- Use one genuine Core step from three distinct controlled fitted histories,
+  an explicit synthetic clock/context and zero delivered aggregate rate.
+  Compare the actual requested point with an independently chosen exactly
+  representable signed 100 ns amount through `RoundedRationalSeconds` before
+  constructing the operation. The original Core ordinal is its journal ID.
+  The explicit test limits permit this case; production units, quantization,
+  movement limits and epoch choices remain with OPEN-5/7/13.
+- On durable effect and the existing uncertain-outcome return, retain the pending
+  Core owner. Reopen the original journal and replay the exact operation. Derive
+  the simulated actual correction from the original operation and its durable
+  `Replayed(Applied)` result. Independently require one exact effect trace before
+  and after the replay. A mismatched observation in the fixture control must
+  preserve pending Core ownership. The trace never supplies recovery or live
+  authorization and cannot resolve an Unknown outcome.
+- On reached uncertain effect, keep the original durable charge, reopen and
+  refuse any repeat. The trace serves only as an independent observation;
+  absence of a conclusive durable outcome consumes the original Core operation
+  as Unknown, blocks the cursor, and creates no known correction. A proven
+  no-effect operation retains the Core debt and advances only the original
+  ordinal. Observe exact retry and duplicate behavior and resource retirement
+  before fixture cleanup. Include actual late Known history versus current
+  continuation as a neighboring case where the current controlled path allows it.
+
+Use the smallest checked-in test composition in the existing
+`clock_journal_fixture`, with current real product constructors and no new
+production effect route. Keep fixture and dependency writer paths separate.
+First validate the actual frozen resolver delta and graph consumers, then
+compile and exercise the selected ordinary and optimized host behaviors,
+and compile the Windows target. Complete the affected configured fixture
+checkpoint and independent reconciliation. Use one bounded 15-minute source
+slice, up to 180 seconds for focused compiler/behavior checks and the existing
+120-second graph and 300-second complete fixture units on the frozen source.
+Retain first failures and the remaining allowances if a causal repair is
+needed. Preserve current source/index and existing
+90%/95% requirements. The existing fuzz and sanitizer checkpoints retain their
+separate triggers. No physical clock, service installation or live peer action
+is authorized, and a controlled pass leaves P4 production integration open.
+
+**Resolved graph and focused consumer result.** The guarded standalone
+resolution produced lock `706e8712…` with the two direct local dev edges,
+one added local Core record and the same 32 registry records. The guarded root
+resolution reproduced `b367cabc…` byte-for-byte, including all 595 registry
+records. Only the standalone fixture manifest differs in the 22-manifest
+root receipt. Both actual normal trees match the earlier trees exactly.
+The independently selected new dev roles pass the six actual GNU/MSVC graph
+commands and 22 direct-edge/order controls. The prepared graph patch passed
+225 affected Python cases and preserves exact predecessor admission. The
+coordinator verified the parsed lock delta, raw receipt and eight patch
+input hashes before integration. Product `dfcfc1e8…` has the same 869 inputs;
+the three changed product paths are the root dependency policy and its two
+graph readers. Nine existing analysis policies were rebound through 21 exact
+fields, with a repeat producing identical bytes. All 124 selected current
+reader/accounting methods passed.
+
+The three checked-in tests now exercise the actual Core proposal, `LabFile`,
+`JournalOwner`, exact replay and actual Core consumption. Four Known journeys
+cover both signs of 1,250,000 ticks and current versus expired settlement.
+The uncertain-effect and durable no-effect journeys retain original charges
+and prove the corresponding Core behavior. Each terminal case semantically
+reopens the journal twice and independently checks actual effect identity and
+count, then reacquires and releases the stored file before cleanup. The Known
+duplicate check observes the returned owner's unchanged context and cursor.
+The exact-applied contract here intentionally has equal requested and achieved
+movements. Earlier Core-only cases retain differing delivered quantities;
+partial native effects and production quantization remain open.
+
+Independent source review found no material issue in the initial controlled
+composition. Its two specific observation improvements were applied. The first
+GNU Clippy run rejected three empty-list assertions; typed expected values
+preserve the exact no-effect condition. The corrected candidate `40aa1093…`
+passed GNU and MSVC all-target Clippy and all three selected ordinary cases.
+The failed unit was reconciled and raw diagnostics retained; both compiler
+groups retired. The exact new identities plus the prior actual 249 fixture
+identities give the expected 252-name roster `0548ba22…`. The final
+source-visible type correction in two service helpers and one graph test
+passed all 98 affected methods. Independent entry readback confirmed no
+behavior or acceptance change. Final service candidate `a971ff9b…` contains
+1,021 inputs, with product `dfcfc1e8…` and the original index unchanged.
+
+**Controlled qualification accepted.** All six graph commands and 12
+configured format, Clippy, ordinary/optimized test and documentation commands
+passed in 29 and 257 outer seconds respectively. Both GNU profiles executed
+the identical 252 fixture and 107 platform identities, with 39 platform
+doctests and zero fixture doctests. The three new accounting identities
+executed in both profiles. The original internal journal child worker and its
+intentional failed-child observation remained outside the ordinary roster.
+Graph `be81eab6…` and source `bf0948c0…` retain the exact raw results. The
+actual receiver refused all four in-memory omitted and same-count renamed
+roster controls, and accepted the pristine receipt again. The first readback
+mistook the outer roster object for its names list and was corrected without
+re-execution. Independent result review confirmed the full map, literal
+commands, rosters, native-free scope, original receipts, both retired groups
+and monitored resource floors. Its initial observer flag and focus-receipt
+directory assumptions were corrected; completion within the reviewer time
+target was not established. No metric score transfers. Future journal direct
+mutation attribution must reconcile the new test source paths.
+
+The real Core and file-backed journal now settle original simulated step
+outcomes together, including loss of acknowledgement, unknown and no-effect
+paths. Production quantization, native corrective effects, calibrated
+mapping and actual installed authority remain held. Continue the independent
+[read-only awake observation](windows11-integration.md#c253-retain-the-active-awake-counter-in-the-read-only-broker-sample--22-december-2026).
+
+### C255 Retain a known partial correction through durable Core settlement — 22 December 2026
+
+S3.3/S4.1/S4.2, DEC-11 and CHECK-10/15/25/27. The independent next-product
+review traced `KnownOutcome::Applied` and `EffectResult::Applied` to the
+exact reserved simulated correction. C252 deliberately preserves this
+meaning. Architecture §10.2.1 requires the actual achieved result to become
+durable before acknowledgement; Core already accepts an independent achieved
+quantity. Add the bounded simulated case of a strictly smaller, nonzero
+same-direction achieved correction. Production quantization, overshoot,
+opposite-direction delivery, clock observation and OPEN-5/7/13 remain with
+their owners. No new production authority, storage profile or dependencies.
+
+**Plan.** Apply plan-code-change, plan-architecture, plan-threat-model,
+plan-independent-review, implement-rust, implement-rust-contracts,
+evolve-data-contracts, security-protocol-inputs, qa-test-planning,
+qa-contract-tests, qa-integration-tests, qa-adversarial-inputs,
+qa-boundary-edge-cases, qa-fault-recovery, qa-state-concurrency-lifecycle,
+qa-regression-selection, qa-static-checks, qa-structured-fuzzing and the
+existing environment and independent-review contracts. The new record field
+changes the strict simulated journal's consumed data, so malformed or
+individually valid wrong-amount records require actual reader and owner
+controls. Existing storage ownership, bounded file/slot size and replay
+identity are unchanged. Generated structured fuzz remains gated on the
+existing admitted journal decoder target and authorized execution profile.
+
+Keep the exact v1 and v2 record meanings and emitted bytes. A new explicit
+version/code combination carries one signed achieved 100 ns value; only
+that combination admits the additional field. Current readers agree with
+the prior v1/v2 literals and strictly refuse missing, duplicate or wrong
+new fields; old readers refuse the new record and cannot initialize new
+mandatory state. The header/slot limits and complete original reservation
+remain unchanged. No production mixed-version migration is admitted.
+Use one checked private partial correction representation retaining its
+original requested and independently achieved values, with same-direction
+and strict-smaller validation, and recheck the retained requested value
+against the matched operation at record encode/recovery and consumption.
+The live owner validates the backend's reported quantity before settlement;
+an inadmissible report remains uncertain and retains the entire reservation.
+Before changing code, independently review the bounded compatibility and
+invalid-effect dispositions in the current simulated scope.
+
+Exercise the external typed owner with an accepted pair and opposite,
+equal and greater reported quantities, a foreign checked partial result,
+valid old records, and protected rejection of a bad recovered outcome. The
+new raw literal and both signed variants must pass the strict codec, with
+new field shape, version and exact-integer refusals before effect. Extend
+the actual file-backed Core journey to request ±1/8 s and independently
+achieve ±1/16 s. Across the original lost acknowledgement and two semantic
+reopens, observe a single ±625,000-tick effect, full 1,250,000-tick consumed
+charge, exact durable partial value and Core residual/chart movement of
+±1/16 s, with no duplicate application or restored authority. Preserve the
+existing C252 exact, uncertain and no-effect journeys. A trace mismatch must
+leave the Core operation pending. This is a useful first partial-effect
+composition, with no native effect claim.
+
+Prepare the source in a separate owned patch while C254 owns the compiler
+and metadata measurement. Integrate only after source/hash review and C254
+retirement; subsequent focused GNU/MSVC compiler and behavior checks, current
+configured service checkpoint and policy admission retain the existing
+resource and evidence gates. Select at most one bounded 15-minute source
+slice before the ordinary 180-second focused compiler and 120/300-second
+graph/source units. Retain original failure, candidate identities and actual
+independent readback. Updated journal/source metrics, sanitizer and native
+qualification remain due under their existing owners.
+
+Independent plan challenge adds exact checks for live retry after proven
+NoWrite and same-held-store readback after an uncertain append. Replace only
+the valid partial achieved amount in one terminal readback control; preserve
+the request, full charge, single effect, fence and absence of a second append
+or authority callback. Recheck the outcome's matched correction before any
+outcome append or fence release, including alternate typed recovery. Use the
+existing external compiler-contract registry for constructor and field
+mutation refusals and a legal checked consumer; preserve prior specimens and
+`must_use` obligations. Check request-sized but wrong trace as well as wrong
+ID/sign, and late Known Core settlement at original expiry. A new-field
+record may be corrupt to an old strict reader before it observes the new
+discriminator; require refusal and no reset, without assuming its error code.
+Include mixed old-prefix recovery, exact extreme integer framing, missing,
+null, duplicate escaped and version-inconsistent field controls. Preserve
+the former unsupported-version control using a genuinely unrecognized value
+and require wrong v3/code 5 to refuse. These corrections apply before drafting.
+
+**Implemented and observed.** The checked `PartialCorrection100ns` retains
+the request and smaller same-direction movement. Exact `Applied` keeps its
+original meaning. The simulated journal records the new outcome only under
+version 3/code 6, preserving v1/v2 bytes and the full request charge. Invalid
+live or recovered reports retain uncertainty/refuse recovery before append
+or fence release. Both signed file-backed Core journeys retain the actual
+625,000-tick displacement, 1,250,000-tick charge and original settlement
+identity, including late acknowledgement and reopens. The frozen C253 reader
+refused the new record after an established prefix without reset or another
+effect. Current mixed-prefix, wrong-amount, shape and uncertain/no-write
+controls passed.
+
+The first GNU lint attempt exposed two codec documentation/pattern issues.
+Corrected focused GNU checks passed both ordinary 34-case journal selections
+and two Clippy commands. A first observer misattributed nested fixture output;
+readback of the original bytes reconciled the 34 parents. Three Windows-target
+Clippy/rustdoc checks passed on the same source. The inherited historical
+journal-metrics controls used live changed inputs; their repair uses exact
+C168 Git bytes and retains current-candidate refusal. All 151 focused and 75
+remaining selected Python controls passed. Independent source/entry reviews
+verified source identities, unchanged thresholds and new test identities.
+
+The frozen 869-input product is `3461abcb…`, with 1,021 service inputs
+`f3e1175a…`. Initial graph setup refused a missing private scratch directory
+before any compiler command and the unit retired. Corrected entry retained
+the recipe limits. Six graph and twelve source commands passed (raw
+`e97cad8d…` and `57ac17b6…`, 30 and 242 outer seconds). GNU ordinary and
+optimized profiles each executed 110 platform and 258 fixture cases, plus
+39 platform and zero fixture doctests. The internal journal workers and
+intentional child failure are accounted separately. Actual source admission
+refused all eight modeled omitted/same-count-replaced roster controls across
+both profiles and owners; restored bytes and original index matched. Both
+units and cgroups retired. Independent current result review verified both
+raw records, exact role rosters, source and index bookends, original setup
+failure and corrected resource/retirement evidence; it also refused malformed
+platform accounting and attempted ordinary credit for the ignored child.
+
+**Journal qualification entry.** Apply qa-static-checks, qa-contract-tests,
+qa-regression-selection, qa-environment-preflight, qa-coverage-gap-analysis,
+qa-performance-resources, qa-test-orchestrator, qa-final-qualification and
+qa-independent-review under the testing contract. Reuse the C167 compiler
+and coverage method with current stable-core admission, 882 exact inputs
+per selected closure, 25 intended external refusals (22 E-code/3 must-use)
+and the 110/39 roster. The current reader refused the old registry binding
+and the empty live campaign and accepted the exact restored source. The
+independent entry review reconciled both closures, policies, roster, tools
+and physical resource envelope. Preserve the 300-second compiler deadline,
+300-second coverage budget, original observer bounds and resource floor;
+coverage follows current compiler evidence. Mutation remains closed until
+fresh inventory and campaign admission. Native correction, installed authority,
+sanitizer/fuzz and production-reference gates remain open.
+
+**Compiler disposition.** The first actual entry refused the restored vendor
+under the runtime's reserved `/dev` tree before executing any compiler lane.
+The same 29,772 vendor files were restored under an admitted private location
+with identical content and package checksum maps. The corrected 73-second
+run passed all 28 lanes, including the legal checked consumer, E0451 at
+both private fields, and E0616 on mutation of `achieved`. The current raw
+compiler result `6b56f639…` and completed frontend `87914a1c…` retain 25
+negative and three successful lanes. Independent review reconciled the
+944 original/archived files, exact 882-source closure, current stable-core
+identity, effective limits and both invocation retirements. Only the failed
+entry's generated source copy was retired after its exact archive check.
+
+**Coverage disposition.** The current producer completed all 110 bound
+ordinary cases across seven executable roles and recorded 559/567 executable
+journal lines (98.589%, above the 90% threshold). Its actual report is
+`2e93775a…`. The outer 4 GiB storage guard stopped the frontend during export
+at 4,215,218,176 available bytes. Its original unit and cgroup retired, but
+it emitted neither a completed export map nor a final frontend verdict.
+Independent raw reconciliation and the current analysis consumer verified
+the measured result and all 1,115 original/archived selected files
+(162,170,602 bytes), including all current source inputs and the original
+coverage profile/binaries. The export plan `bf93cd86…` and progress
+`02a46198…` remain the actual original evidence. Preserve the measured line
+result with separately recovered physical custody and explicitly incomplete
+frontend qualification. Re-entry requires a fresh resource-admitted
+frontend checkpoint; do not repeat the unchanged capacity failure or grant
+mutation credit. After independent archive verification and actual path,
+byte, mode and timestamp restoration, only the 1,106 archived duplicate
+source/LLVM files and 29 archived dependency-cache aliases from this owned
+attempt were retired, recovering 159,178,752 and 39,669,760 distro bytes.
+Original reports, complete raw archives, all other original files and runtime
+directories remain. Direct replay of these original paths requires verified
+restoration of the retired entries; no original inode identity is inferred.
+The independent next-product review found the remaining
+positive production paths still depend on the accepted held prerequisites.
+Continue the ready [metadata baseline](windows11-integration.md#c256-re-admit-the-current-metadata-mutation-baseline--22-december-2026)
+when its original reserve is available.
+
+### C259 Re-admit the current journal coverage frontend — 22 December 2026
+
+The C255 controlled source and compiler contracts remain admitted on
+`3461abcb…`. Its actual line measurement passed 559/567 and every selected
+ordinary case; its original frontend is incomplete. C256–C258 advanced the
+independent current metadata gates. Before further campaigns, address the
+actual C255 storage refusal under the existing environment and verification
+contracts. The observed unsuccessful frontend consumed approximately 334 MB
+of distro capacity across producer and export; do not repeat that placement
+without enough changed capacity to cover the observed envelope above the
+unchanged 4 GiB floor.
+
+Apply wsl-cleanup and its evidence-custody reference, plan-code-change,
+qa-environment-preflight, qa-performance-resources, qa-regression-selection,
+qa-coverage-gap-analysis, qa-independent-review and qa-final-qualification.
+First assess only already archived duplicate generated compiler dependencies
+from the C166/C167/C255 owned attempts, the archived C255 generated source
+copy and the archived older legal executables. Independent readback and an
+actual path/mode/hash restoration exercise must precede any retirement.
+Preserve all primary archives, raw reports, all other original paths and the
+current legal executable. No historical or user source discard. Retired paths
+require verified restoration for direct replay. A changed capacity permits
+one current coverage-only frontend attempt with a fresh label, the same
+current source/policy/vendor and original per-stage resource/deadline guards.
+Require the actual producer, full frontend export, final record and independent
+readback. Retain the first storage refusal and all original raw bytes; no mutation,
+native correction or release claim follows.
+
+**Actual re-entry.** Independent custody checked the three complete primary
+archives and exact selected identities. A first private cleanup setup failed
+before restoration or retirement; after correction, verified path/byte/mode/
+timestamp restoration preceded removal of only the 968 selected original
+duplicates. The measured distro recovery was 164,081,664 bytes. All primary
+archives, original reports, unselected files and the current legal executable
+remain. The fresh coverage attempt started above the previously observed
+producer/export envelope with the original continuous floor intact.
+The actual current C259 frontend exited zero and produced the complete
+1,115-file export, raw producer `0dc92b58…`, export `fe8b161c…` and final
+frontend `e7f2a6fc…`. The current reader confirms all 110 bound ordinary
+identities and 559/567 executable lines (98.589%) on the same 882-input
+closure and current product. The original invocation retired. Independent
+current review verified every archive/original member, exact source/tool and
+index bookends, seven role rosters, actual LLVM values, the complete frontend
+and resource samples. It independently confirms the current 90% executable
+line gate; this is a fresh completed coverage frontend, with native/branch
+and mutation scope remaining separate. After that readback the 30 archived
+large generated build copies alone were restored, verified and retired,
+recovering 126,046,208 distro bytes. Preserve original profiles, reports,
+source copies, remaining paths and primary archives. Direct replay of those
+30 names requires restoring their recorded bytes and metadata. Preserve
+C255's earlier incomplete frontend and recovered physical result separately.
+
 ## P5 production UI
 
 **Owner:** UI/accessibility with service/security/lifecycle owners.
@@ -5278,3 +5640,152 @@ can create new output directories, but regenerated work is a new candidate/run.
 The [owning current cleanup record](s1.3-source-selection-readiness.md#current-mutation-generation-review-and-storage-admission--5-december-2026)
 and private `historical-linux-retirement.json` identify all four exact boundaries,
 replay losses, preserved inputs and the measured3,184,332,800-byte recovery.
+
+### C279 Re-admit the current journal compiler and line-coverage gates — 22 December 2026
+
+Use the exact C263 product map `e87a925b…` and original S3.3/S4.1
+journal owners. The C255/C259 archived policy comparisons preserve all
+acceptance criteria. Both current 882-input closures differ only in their
+respective policy and the two verification-helper inputs; the journal Rust
+source, its 110 ordinary and 39 documentation test identities, and the
+25 negative and one legal external compiler specimens are unchanged.
+The current compiler and metric consumers require the new exact bound
+candidate. The 90% executable-line and 95% per-critical-file mutation
+requirements, empty campaign inventory and empty equivalence list remain.
+
+Apply contract/static, environment, coverage, resource, independent-review
+and final-qualification skills. The original C255/C259 producer/export
+storage envelope remains above the continuous 4 GiB floor; the current
+coverage entry requirement of 4,628,508,672 bytes was rechecked after the
+compiler. All 102 focused reader controls passed.
+
+**Compiler.** Original unit 05:12:28–05:13:41 UTC, exit zero. All 28
+actual lanes completed, including the legal executable's exact marker and
+25 intended refused external callers (22 compiler errors and three
+must-use diagnostics). The partial correction E0451/E0616 controls are
+present. Independent review checked actual diagnostic spans and tokens,
+all 26 specimen sources and 28 immutable dependencies, all 944 original
+and exported files (77,216,808 bytes), current source and index bookends
+and original group retirement. All 77 guard samples passed. Frontend
+`cc87d6cc97beab075e2654f6952abd24ed3160f77a7667788b9918bd95f9c918`,
+raw producer `c2d5f3a143e22819baead343139dbe071624505f920a53befb8667eb41e9a48a`,
+export `95fec663921ec2f80acffc012080264fc5cab1fbd5d066d871eb0f7612ac89f3`.
+
+**Coverage.** The current admission and original compiler acceptance
+permitted the coverage-only frontend. Unit 05:16:25–05:16:52 UTC, exit
+zero and original retirement confirmed. The actual seven ordinary test
+binaries executed the exact 110 distinct cases, with no skip or filter.
+The retained LLVM export records 559/567 executable lines (98.589%),
+passing 90%. Independent raw review reconciled all 1,115 original and
+exported files (162,178,043 bytes), current source/index bookends and
+the actual ordinary roster and LLVM summary. The reviewer retained a
+one-line discrepancy in a naive segment-union interpretation; the
+authoritative reported LLVM summary is used without claiming a fresh
+independent segment-derived numerator. Branch records remain absent.
+All 30 guard samples passed. Frontend
+`0fb7857b5853af5ea96658a33cff358db825cffe9e85f255c4e0d0645d5260da`,
+raw producer `5f90b908a78b86cadc61d1ca8ba6bdfbff30f6cf5ccdb5b82d0d6815d9f792d1`,
+export `5493beee4c424beefe52c9b83f753c16038b44effebf7fa3fa025c28194fe240`.
+Retain the observed two backward one-second compiler samples and one
+coverage sample with their original order.
+
+The current compiler and executable-line gates are admitted. Original
+C255/C259 evidence retains its own candidate identity. The separately
+reviewed generated inventory and actual 95% per-file mutation result
+remain due. Native journal ownership, real clock effects and production
+qualification remain open.
+
+### C280 Enumerate the current journal critical-file descriptors — 22 December 2026
+
+Following the current C279 compiler and coverage receipts, use the
+original journal-metrics enumeration owner with the exact current 882
+source inputs and stable-core admission. Retain the 120-second listing
+limit, combined 512-descriptor ceiling, original 299.5-second parent
+allowance and continuous 4 GiB host reserve. The current durable entry
+was above the accepted C168 listing envelope. Apply the mutation,
+coverage-gap, contract, environment, resource, independent-review and
+final-qualification skills.
+
+The actual single journal listing command ran 05:20:35–05:20:57 UTC,
+exited zero and retained 886 exported files (41,009,895 bytes). Its raw
+output and exact normalized descriptor map contain 138 unique variants
+with digest
+`89881c751dd3acc0ff181f9935978d7bb76963febba943063b743ed55e71f108`.
+There are 76 function-value, 59 binary-operator, two match-arm-guard and
+one unary-operator descriptors. No mutation baseline or mutant executed.
+All 26 resource samples passed and the original group retired.
+Independent raw review matched the actual listing command with explicit
+disabled lint capping, all normalized descriptors, exact original and
+archived files and current source/index bookends. An initial coordinator
+readback wrongly expected the lint-capping option to be absent.
+Checking its actual false value resolved the readback against the
+unchanged raw output; there was no second listing.
+
+| Current evidence | SHA-256 |
+| --- | --- |
+| Frontend | `ffc60f946e34f9e8d7b8744b764d6222b07bb77825fcb8dab9c5daf84d91c43d` |
+| Raw producer | `6c97f2c18316466272ab18ce42fc54b16c42b7894a5a0e1ff2dbbcde7081c7b6` |
+| Export | `e25b8e8101dabf55be2a8f5805e7f9ea89c9a21f989f74a7b78d4fc30ee14caa` |
+
+Independent function reconciliation matched all 138 descriptors to
+52 of the current 60 function bodies, with seven bodyless trait
+declarations. The eight omitted public checked constructors are
+`InstallationId::new`, `OperationId::new`, `Correction100ns::new`,
+`PartialCorrection100ns::new`, `CurrentGuard::new`, `ClockOperation::new`,
+`JournalLimits::new` and `JournalHeader::new`. All invoke mandatory
+validation. Current C279 LLVM entry data, healthy/refused constructor
+and partial-effect/recovery tests and compiler privacy evidence establish
+reached existing controls. The new partial correction's individual nested
+`dive` guards still need a discriminating private constructor case; record
+that obligation alongside the independent derived-validation scope before
+complete journal mutation acceptance.
+
+The current descriptor inventory is verified for this candidate. Keep
+the active campaign inventory and equivalences empty until a separately
+reviewed feasible complete current campaign can use them. Final durable
+space was about 4.71 billion bytes; no full campaign capacity is established.
+The 95% per-file mutation requirement, omitted-behavior gap and native
+journal qualification remain open.
+
+### C281 Exercise both nested partial-correction guards — 22 December 2026
+
+Close C280's omitted-behavior control in the existing private journal test.
+The valid `(-i64::MAX, -1)` pair preserves its requested and achieved
+quantities. An invalid `i64::MIN` request with achieved `-1` passes the
+relative bound, so its constructor refusal independently exercises the
+requested nested rule. A zero achieved quantity also fails the relative
+bound. At the private validation boundary, separately require the
+`achieved.ticks` representation error in its actual Garde report.
+No production code, public result or test roster changes.
+
+Apply the Rust implementation and contract skills, unit, boundary,
+contract, mutation and regression QA, resource preflight, independent
+review and staged-candidate custody. The independent plan check confirmed
+why each control distinguishes its own rule. Actual ordinary, restored
+ordinary and optimized runs each passed the five private cases. In two
+separate compiling omission variants, the intended case failed on its
+respective assertion and all four neighboring cases passed. Both GNU and
+MSVC-target all-targets Clippy commands passed. The original production
+bytes were restored and the immutable source and vendor readbacks matched.
+Independent result review reconciled the eight commands, selected names,
+failure causes, all 33 resource samples and original group retirement.
+The bounded unit completed in 32.406 seconds. The command receipt is
+`44e2ee3f1edce471ca1998a6dc8f108f790addb2562f4e0b145c2282d7bbc07a`.
+The two directed variants confer no generated mutation-score credit.
+
+Only the private test changed among the 869 product inputs. The current
+product map is
+`89c4bdaba89ae834d9f7a913d9e4c42314093247bac0619f4c4ac995246344d3`.
+The compiler binding mirror and all nine current analysis bindings were
+updated, including the journal's private-test pin and five helper pins.
+The initial staged review and actual readers exposed stale Roughtime
+line-policy and compiler-mirror bindings. Both were corrected. The current
+readers accept the reconciled bindings and refuse the stale journal
+compiler, metric and Roughtime inventory bindings. The focused Roughtime
+reader controls passed. The combined affected Python selection passed all
+740 cases. The 110 ordinary and 39 doctest identities, 90% line and 95%
+mutation gates, empty campaign inventory and
+equivalences remain intact. C279 and C280 retain their original exact
+candidate. Re-admit the compiler, line and actual inventory evidence on
+the new candidate before complete campaign acceptance on adequate
+resources. Native and production clock authority remain held.

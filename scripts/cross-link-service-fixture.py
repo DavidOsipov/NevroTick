@@ -50,7 +50,8 @@ BASELINE_CLANG_INPUTS = {
         "5c3a63957e28c15cdf1503892074f032d29b72e36a9824a77dfa87e48a0dafb0",
 }
 SERVICE_ENTRY_SOURCE = Q.TOOL + "/msix/service_entry.c"
-# Direct imports shared by the two observed CRT profiles of the guarded roles.
+# Direct imports required by the current guarded role composition and both CRT
+# profiles, including the precise active-awake getter's mincore API-set import.
 _COMMON_SERVICE_PREENTRY_IMPORTS = (
     "advapi32.dll", "api-ms-win-core-console-l1-1-0.dll",
     "api-ms-win-core-errorhandling-l1-1-0.dll", "api-ms-win-core-errorhandling-l1-1-1.dll",
@@ -58,7 +59,8 @@ _COMMON_SERVICE_PREENTRY_IMPORTS = (
     "api-ms-win-core-libraryloader-l1-2-0.dll", "api-ms-win-core-libraryloader-l1-2-1.dll",
     "api-ms-win-core-localization-l1-2-0.dll",
     "api-ms-win-core-processenvironment-l1-1-0.dll", "api-ms-win-core-profile-l1-1-0.dll",
-    "api-ms-win-core-rtlsupport-l1-1-0.dll", "api-ms-win-core-string-l1-1-0.dll",
+    "api-ms-win-core-realtime-l1-1-1.dll", "api-ms-win-core-rtlsupport-l1-1-0.dll",
+    "api-ms-win-core-string-l1-1-0.dll",
     "api-ms-win-core-synch-l1-2-0.dll", "api-ms-win-core-sysinfo-l1-1-0.dll",
     "api-ms-win-core-sysinfo-l1-2-0.dll", "api-ms-win-core-sysinfo-l1-2-4.dll",
     "kernel32.dll", "ntdll.dll",
@@ -92,8 +94,8 @@ METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
 # readback, clock revision, direct correlated-expiry, completed split reply,
 # the running accept's original wake source and both pre-close failure cases.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "8d1f06ab7c678b56464e00a07e91a2b812e1f15ebcc9051737a210274137db38",
-    "platform-test": "59effe24d574c1969994f4eedc966638468203f29a40b25594d6703827a10969",
+    "fixture-test": "855ce1b6e209d71f102e01281d1af5b9c5832f3aca933b685718b5c7c243865b",
+    "platform-test": "1ca5b6af801786c1a29b412867f82f013e1cc34e8870ebfd6d194fac6f9acd9f",
     "platform-doc": "bdfc7a1395a1518479d5c02ecd61e096b3d4c4673edc94f9b2a7088c3fac4678",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
 }

@@ -1421,6 +1421,17 @@ pub(crate) mod agreement {
             &self.history
         }
 
+        /// Borrow the last committed timing and anchor terms, even when raw projection refuses.
+        /// These historical observations establish neither current eligibility nor authority.
+        #[must_use]
+        pub fn committed_timing(
+            &self,
+        ) -> Option<(MonotonicNs, &[FixtureContributor], FixtureProjectionTerms)> {
+            self.times
+                .as_ref()
+                .map(|times: &InputTimes| (times.admitted, &times.stamps[..times.len], times.terms))
+        }
+
         /// Retire this path immediately and require fresh warmup under the same minimum.
         /// The caller declares the change at its observation time on this chart.
         /// No delay measurement infers a change or resets a transport budget.

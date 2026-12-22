@@ -29,7 +29,7 @@ REGISTRY_READER = ROOT / "scripts/dependency_cooldown.py"
 NTS_KE_PEER_WORKSPACE = Path("tools/crypto-cng-lifecycle")
 # Exact standalone inputs recorded by the Engine peer qualification owner.
 NTS_KE_PEER_INPUTS = {
-    "Cargo.lock": "9969ca7781fb872cfcf824435ebf349a084186267ca4ae8de96896ae066a97a3",
+    "Cargo.lock": "c3b5c02e058a38b348502731f6e2bb60b7426e2e6bd9e1c6740adb8c45d5614a",
     "Cargo.toml": "e2eb4dfa6a2417dbf06d626a3dd9ec69a52e3e92154b0cc200b35d46d51a8f15",
     "deny.toml": "ec80998d7d8ec4a9c572a2b4511317a036371cc1d604c1bd59660de187a87db6",
 }

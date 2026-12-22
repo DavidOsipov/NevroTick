@@ -84,6 +84,33 @@ pub(super) struct ActivePower<'target> {
     preceding_idle: ManagedPowerObservation,
 }
 
+/// The actual observation gate kept through a synchronous receiving effect.
+#[must_use = "retain the observed binding through the receiving decision"]
+pub(super) struct PowerObservationGuard<'a> {
+    state: MutexGuard<'a, TargetState>,
+    epoch: Option<u64>,
+    scope: &'a Arc<StopScope>,
+    poisoned: bool,
+}
+
+impl PowerObservationGuard<'_> {
+    /// Reconcile the original binding while the target remains locked.
+    pub(super) fn observation(&self) -> Option<ManagedPowerObservation> {
+        match self
+            .state
+            .binding
+            .as_ref()
+            .filter(|binding: &&Binding| Some(binding.epoch) == self.epoch)
+        {
+            Some(binding) if Arc::ptr_eq(&binding.stop.scope, self.scope) => {
+                Some(self.state.observation(binding, self.poisoned))
+            }
+            Some(_) => None,
+            None => Some(ManagedPowerObservation::Unavailable),
+        }
+    }
+}
+
 impl PowerTarget {
     /// Start one idle target with no current acquisition or Stop route.
     pub(super) const fn new() -> Self {
@@ -232,6 +259,28 @@ impl ActivePower<'_> {
         self.preceding_idle
     }
 
+    /// Independent nonblocking observation of the actual original target gate.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn receiving_gate_is_held(&self) -> bool {
+        self.target.receiving_gate_is_held()
+    }
+
+    /// Retain the original target gate across a consuming receiving transition.
+    pub(super) fn lock_observed<'a>(
+        &'a self,
+        scope: &'a Arc<StopScope>,
+    ) -> PowerObservationGuard<'a> {
+        let locked: LockResult<MutexGuard<'_, TargetState>> = self.target.state.lock();
+        let poisoned: bool = locked.is_err();
+        let state: MutexGuard<'_, TargetState> = locked.unwrap_or_else(PoisonError::into_inner);
+        PowerObservationGuard {
+            state,
+            epoch: self.epoch,
+            scope,
+            poisoned,
+        }
+    }
+
     /// Serialize the receiving decision with delivery to the exact original Stop owner.
     /// A foreign Stop owner supplies no observation. Only the synchronous receipt
     /// decision runs under this gate, in target, Stop, then source-policy order.
@@ -242,28 +291,17 @@ impl ActivePower<'_> {
         scope: &Arc<StopScope>,
         decide: impl FnOnce(Option<ManagedPowerObservation>) -> T,
     ) -> T {
-        let locked: LockResult<MutexGuard<'_, TargetState>> = self.target.state.lock();
-        let poisoned: bool = locked.is_err();
-        let state: MutexGuard<'_, TargetState> = locked.unwrap_or_else(PoisonError::into_inner);
-        let observation: Option<ManagedPowerObservation> = match state
-            .binding
-            .as_ref()
-            .filter(|binding: &&Binding| Some(binding.epoch) == self.epoch)
-        {
-            Some(binding) if Arc::ptr_eq(&binding.stop.scope, scope) => {
-                Some(state.observation(binding, poisoned))
-            }
-            Some(_) => None,
-            None => Some(ManagedPowerObservation::Unavailable),
-        };
+        let guard: PowerObservationGuard<'_> = self.lock_observed(scope);
+        let observation: Option<ManagedPowerObservation> = guard.observation();
         let result: T = decide(observation);
         #[cfg(all(test, any(windows, target_os = "linux")))]
         let resume: bool = observation == Some(ManagedPowerObservation::NoEventObserved)
-            && state
+            && guard
+                .state
                 .binding
                 .as_ref()
                 .is_some_and(|binding: &Binding| binding.resume_after_receiving);
-        drop(state);
+        drop(guard);
         // Exercise the real event path outside the decision lock and before detach.
         #[cfg(all(test, any(windows, target_os = "linux")))]
         if resume {

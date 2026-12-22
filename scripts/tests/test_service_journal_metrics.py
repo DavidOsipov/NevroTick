@@ -111,7 +111,12 @@ HISTORICAL_REVIEWED_INPUTS: dict[str, str] = {
 }
 
 
-# Independently captured C168 semantic paths, plus the current reviewed proof.
+# Independently captured C168 semantic paths and reviewed proof. The later root
+# dependency and journal changes do not make these historical bytes current.
+C168_REVIEWED_FIXTURES: dict[str, str] = {
+    "Cargo.lock": "service-journal-c168-root.lock",
+    JOURNAL_SOURCE: "service-journal-c168-owner.rs.txt",
+}
 REVIEWED_INPUTS: dict[str, str] = {
     **HISTORICAL_REVIEWED_INPUTS,
     "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
@@ -302,7 +307,9 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         """Stage the exact reviewed file bytes for the receiver's real reads."""
         root: Path = Path(self.enterContext(TemporaryDirectory())).resolve(strict=True)
         for name, expected in REVIEWED_INPUTS.items():
-            data: bytes = COMMON.read_analysis_bytes(ROOT / name, maximum=COMMON.ANALYSIS_JSON_MAX_BYTES)
+            fixture: str | None = C168_REVIEWED_FIXTURES.get(name)
+            source: Path = ROOT / name if fixture is None else ROOT / "scripts/tests/fixtures" / fixture
+            data: bytes = COMMON.read_analysis_bytes(source, maximum=COMMON.ANALYSIS_JSON_MAX_BYTES)
             self.assertEqual(hashlib.sha256(data).hexdigest(), expected, name)
             destination: Path = root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -431,7 +438,7 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
                     self.assertEqual(COMMON.admit_mutation_equivalences(root, self.scope, policy), entries)
                     self.assertEqual(product.call_count, 1 if entries else 0)
 
-    def test_actual_current_policy_stays_closed_and_prospective_schema_record_reaches_wrapper(self) -> None:
+    def test_actual_current_policy_stays_closed_and_historical_reviews_cannot_reopen(self) -> None:
         wrapper: ModuleType = COMMON.load_module("journal_current_wrapper_control", ROOT / "scripts/verify-service-analysis.py")
         live: dict[str, object] = wrapper.read_policy(ROOT, campaign=False, role="journal-metrics")
         self.assertEqual(live["mutation_inventories"], {})
@@ -446,11 +453,13 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
         entry: JournalEquivalence = {**self.entries[0], "candidate_sha256": candidate}
         prospective: dict[str, object] = {**live, "mutation_inventories": {"journal": dict(CURRENT_INVENTORY)},
                                           "mutation_equivalences": [entry]}
-        # The prospective policy is supplied to the normal reader only in memory.
-        # The current complete source map and proof bytes receive their actual checks.
+        # Even a prospective policy with the current candidate label cannot
+        # re-admit a review whose exact source or dependency bytes have changed.
         with patch.object(wrapper.COMMON, "read_analysis_json", return_value=prospective):
-            self.assertEqual(wrapper.read_policy(ROOT, campaign=True, role="journal-metrics"), prospective)
-        self.assertEqual(COMMON.admit_mutation_equivalences(ROOT, self.scope, prospective), [entry])
+            with self.assertRaisesRegex(wrapper.Incomplete, "closed current-source equivalence"):
+                wrapper.read_policy(ROOT, campaign=True, role="journal-metrics")
+        with self.assertRaises(COMMON.Incomplete):
+            COMMON.admit_mutation_equivalences(ROOT, self.scope, prospective)
         stale: dict[str, object] = {**prospective, "mutation_equivalences": self.historical_entries}
         with patch.object(wrapper.COMMON, "read_analysis_json", return_value=stale):
             with self.assertRaisesRegex(wrapper.Incomplete, "closed current-source equivalence"):

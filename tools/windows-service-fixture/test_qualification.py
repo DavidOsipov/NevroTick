@@ -11,7 +11,7 @@ from contextlib import ExitStack
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
-from typing import TypedDict
+from typing import Any, TypedDict
 import unittest
 from unittest.mock import MagicMock, call, mock_open, patch
 
@@ -44,6 +44,17 @@ class LocalPackageTargets(TypedDict):
 
     name: str
     targets: list[LocalTargetMetadata]
+
+
+class GraphObservation(TypedDict):
+    """The admitted graph row compared by component controls."""
+
+    target: str
+    contexts: dict[str, dict[str, list[list[str]]]]
+    development_contexts: dict[str, dict[str, list[list[str]]]]
+    external_packages: list[str]
+    engine_in_production: bool
+    engine_in_tests: bool
 
 
 class HostAdmissionTests(unittest.TestCase):
@@ -498,6 +509,22 @@ class ManifestTypeAdmissionTests(unittest.TestCase):
                     "missing-cryptography": original.replace(', "Win32_Security_Cryptography"', "", 1),
                     "missing-job-objects": original.replace(', "Win32_System_JobObjects"', "", 1),
                 }
+                core_lines: list[str] = [
+                    'time-core = { version = "=0.0.0", path = "../../crates/time-core", default-features = false }\n',
+                    'time-domain = { version = "=0.0.0", path = "../../crates/time-domain", default-features = false }\n',
+                ]
+                line: str
+                for line in core_lines:
+                    name: str = line.split(" ", 1)[0]
+                    defects[f"missing-{name}"] = original.replace(line, "", 1)
+                    defects[f"promoted-{name}"] = original.replace(line, "", 1).replace(
+                        "[dependencies]\n", "[dependencies]\n" + line, 1,
+                    )
+                    defects[f"default-{name}"] = original.replace(line, line.replace("false", "true"), 1)
+                reordered: str = original.replace("".join(core_lines), "".join(reversed(core_lines)), 1)
+                self.assertNotEqual(reordered, original)
+                manifest.write_text(reordered)
+                self.assertEqual(Q.manifest_admission(policy), admitted)
                 for defect, altered in defects.items():
                     with self.subTest(defect=defect):
                         self.assertNotEqual(altered, original)
@@ -565,13 +592,17 @@ class LocalTargetAdmissionTests(unittest.TestCase):
 class EngineCompositionGraphTests(unittest.TestCase):
     """Synthetic declared graph roles exercise the real reader without live product admission."""
 
-    def fixture(self):
+    def fixture(self) -> tuple[dict[str, Any], dict[str, Any], str, str]:
         """Declare independent local targets and separate normal/development trees."""
         policy = {"packages": [], "rows": {Q.TARGETS[0]: {"package_scopes": {
             "windows-platform": {"features": {}, "local_features": {
                 "windows-platform@0.0.0": {"target": [[]]}}},
             "nevrotick-engine": {"features": {}, "local_features": {
-                "nevrotick-engine@0.0.0": {"target": [[]]}}},
+                "nevrotick-engine@0.0.0": {"target": [[]]},
+                "time-domain@0.0.0": {"target": [[]]}}},
+            "time-core": {"features": {}, "local_features": {
+                "time-core@0.0.0": {"target": [[]]},
+                "time-domain@0.0.0": {"target": [[]]}}},
         }}}}
         target_paths = {
             "nevrotick-windows-service-fixture": [
@@ -589,6 +620,16 @@ class EngineCompositionGraphTests(unittest.TestCase):
                 *[(name, "test", "bin", "tests/" + name + ".rs") for name in (
                     "execute_entered", "prepare_entered", "prepare_release", "quality",
                     "roughtime_verification", "runtime_boundary", "series", "session")]],
+            "time-core": [
+                ("time_core", "lib", "lib", "src/lib.rs"),
+                ("integration", "test", "bin", "tests/integration.rs"),
+            ],
+            "time-domain": [
+                ("time_domain", "lib", "lib", "src/lib.rs"),
+                *[(name, "test", "bin", "tests/" + name + ".rs") for name in (
+                    "clock", "coordinate", "era", "exchange", "leap", "leap_bundle",
+                    "rational_seconds", "rounding")],
+            ],
         }
         packages, nodes = [], []
         for name, targets in target_paths.items():
@@ -598,9 +639,14 @@ class EngineCompositionGraphTests(unittest.TestCase):
                              "license": "GPL-2.0-only", "manifest_path": prefix + "/Cargo.toml",
                              "targets": [{"name": n, "kind": [k], "crate_types": [c], "src_path": prefix + "/" + path}
                                          for n, k, c, path in targets]})
-            deps = [{"pkg": "windows-platform", "dep_kinds": [{"kind": None, "target": None}]},
-                    {"pkg": "nevrotick-engine", "dep_kinds": [{"kind": "dev", "target": None}]}]
-            nodes.append({"id": name, "features": [], "deps": deps if name == "nevrotick-windows-service-fixture" else []})
+            deps: list[dict[str, str | list[dict[str, str | None]]]] = []
+            if name == "nevrotick-windows-service-fixture":
+                deps = [{"pkg": "windows-platform", "dep_kinds": [{"kind": None, "target": None}]}]
+                deps.extend({"pkg": item, "dep_kinds": [{"kind": "dev", "target": None}]}
+                            for item in ("nevrotick-engine", "time-core", "time-domain"))
+            elif name in ("nevrotick-engine", "time-core"):
+                deps = [{"pkg": "time-domain", "dep_kinds": [{"kind": None, "target": None}]}]
+            nodes.append({"id": name, "features": [], "deps": deps})
         private_status = (
             ("garde", "0.23.0", ["derive"]),
             ("memchr", "2.8.3", ["alloc", "std"]),
@@ -633,6 +679,10 @@ class EngineCompositionGraphTests(unittest.TestCase):
                   "    `-- garde v0.23.0|derive\n")
         development = normal + ("[dev-dependencies]\n"
                                "|-- nevrotick-engine v0.0.0 (/work/source/crates/nevrotick-engine)|\n"
+                               "|   `-- time-domain v0.0.0 (/work/source/crates/time-domain)|\n"
+                               "|-- time-core v0.0.0 (/work/source/crates/time-core)|\n"
+                               "|   `-- time-domain v0.0.0 (/work/source/crates/time-domain)|\n"
+                               "|-- time-domain v0.0.0 (/work/source/crates/time-domain)|\n"
                                "|-- garde v0.23.0|derive\n"
                                "|-- serde v1.0.228|std\n"
                                "|   `-- serde_core v1.0.228|result,std\n"
@@ -641,18 +691,20 @@ class EngineCompositionGraphTests(unittest.TestCase):
                                "    `-- zmij v1.0.23|\n")
         return policy, data, normal, development
 
-    def receive(self, fixture, target=Q.TARGETS[0]):
+    def receive(self, fixture: tuple[dict[str, Any], dict[str, Any], str, str],
+                target: str = Q.TARGETS[0]) -> GraphObservation:
         """Use actual metadata, target and both tree-role checks, with no mocked reader."""
         policy, data, normal, development = fixture
         return Q.graph_row(policy, target, json.dumps(data), normal, development)
 
-    def windows_fixture(self):
+    def windows_fixture(self) -> tuple[dict[str, Any], dict[str, Any], str, str]:
         """Supply independently specified MSVC edges and separate feature sets."""
         policy, data, normal, development = self.fixture()
         policy["rows"][Q.TARGETS[1]] = {"package_scopes": {
             **policy["rows"][Q.TARGETS[0]]["package_scopes"],
             "nevrotick-engine": {"features": {}, "local_features": {
                 "nevrotick-engine@0.0.0": {"target": [[]]},
+                "time-domain@0.0.0": {"target": [[]]},
                 "windows-platform-native@0.0.0": {"target": [[]]},
             }},
         }}
@@ -695,7 +747,7 @@ class EngineCompositionGraphTests(unittest.TestCase):
         normal = normal.replace("`-- windows-platform", windows_tree.format(",".join(normal_features)))
         development = development.replace("`-- windows-platform", windows_tree.format(",".join(test_features)))
         engine_edge = "|-- nevrotick-engine v0.0.0 (/work/source/crates/nevrotick-engine)|\n"
-        development = development.replace(engine_edge, engine_edge + f"|   `-- {leaf} v0.0.0 ({leaf_path})|\n")
+        development = development.replace(engine_edge, engine_edge + f"|   |-- {leaf} v0.0.0 ({leaf_path})|\n")
         development = development.replace(
             "`-- serde_json v1.0.157|std\n    |-- memchr v2.8.3|alloc,std\n    `-- zmij v1.0.23|",
             "|-- serde_json v1.0.157|std\n|   |-- memchr v2.8.3|alloc,std\n|   `-- zmij v1.0.23|",
@@ -801,7 +853,7 @@ class EngineCompositionGraphTests(unittest.TestCase):
         self.receive((policy, data, normal, development), Q.TARGETS[1])
         direct = "|-- windows-platform-native v0.0.0 (/work/source/crates/windows-platform-native)|\n"
         normal_without_direct = normal.replace(direct, "")
-        development_without_direct = development.replace(direct, "")
+        development_without_direct = development.replace(direct, "", 1)
         final_child = direct.replace("|-- ", "`-- ", 1)
         cases = (
             ("indirect normal", normal_without_direct + "    " + final_child, development),
@@ -812,7 +864,7 @@ class EngineCompositionGraphTests(unittest.TestCase):
             ("development dev edge", normal, development_without_direct.replace(
                 "[dev-dependencies]\n", "[dev-dependencies]\n" + direct)),
             ("duplicate normal", normal.replace(direct, direct + direct), development),
-            ("duplicate development", normal, development.replace(direct, direct + direct)),
+            ("duplicate development", normal, development.replace(direct, direct + direct, 1)),
         )
         for defect, normal_tree, development_tree in cases:
             with self.subTest(defect=defect):
@@ -831,7 +883,8 @@ class EngineCompositionGraphTests(unittest.TestCase):
         with self.assertRaisesRegex(Q.Incomplete, "exact direct test-only edges"):
             self.receive((policy, data, normal, normal))
         without_engine = development.replace(
-            "|-- nevrotick-engine v0.0.0 (/work/source/crates/nevrotick-engine)|\n", "",
+            "|-- nevrotick-engine v0.0.0 (/work/source/crates/nevrotick-engine)|\n"
+            "|   `-- time-domain v0.0.0 (/work/source/crates/time-domain)|\n", "",
         )
         with self.assertRaisesRegex(Q.Incomplete, "feature contexts"):
             self.receive((policy, data, normal, without_engine))
@@ -911,6 +964,77 @@ class EngineCompositionGraphTests(unittest.TestCase):
         serde["dep_kinds"][0]["kind"] = None
         with self.assertRaisesRegex(Q.Incomplete, "development-only edges"):
             self.receive((policy, data, normal, development))
+
+    def test_core_settlement_requires_exact_direct_development_edges(self) -> None:
+        """Transitive availability cannot mask a missing or promoted root edge."""
+        # These are the mutable synthetic Cargo records, before the real reader's admission.
+        target: str
+        make_fixture: Callable[[], tuple[dict[str, Any], dict[str, Any], str, str]]
+        policy: dict[str, Any]
+        data: dict[str, Any]
+        normal: str
+        development: str
+        name: str
+        for target, make_fixture in ((Q.TARGETS[0], self.fixture), (Q.TARGETS[1], self.windows_fixture)):
+            policy, data, normal, development = make_fixture()
+            healthy: GraphObservation = self.receive((policy, data, normal, development), target)
+            for name in ("time-core", "time-domain"):
+                self.assertNotIn(name + "@0.0.0", healthy["contexts"])
+                self.assertEqual(healthy["development_contexts"][name + "@0.0.0"], {"target": [[]]})
+            deps: list[dict[str, Any]] = data["resolve"]["nodes"][0]["deps"]
+            deps.reverse()
+            self.assertEqual(self.receive((policy, data, normal, development), target), healthy)
+            for name in ("time-core", "time-domain"):
+                index: int = next(i for i, dep in enumerate(deps) if dep["pkg"] == name)
+                selected: dict[str, Any] = deps.pop(index)
+                # Package and transitive contexts remain present in both observations.
+                with self.subTest(target=target, missing=name), self.assertRaisesRegex(Q.Incomplete, "development-only edges"):
+                    self.receive((policy, data, normal, development), target)
+                deps.insert(index, selected)
+                wrong_kind: str | None
+                for wrong_kind in (None, "build"):
+                    selected["dep_kinds"][0]["kind"] = wrong_kind
+                    with self.subTest(target=target, name=name, kind=wrong_kind), self.assertRaisesRegex(Q.Incomplete, "development-only edges"):
+                        self.receive((policy, data, normal, development), target)
+                selected["dep_kinds"][0]["kind"] = "dev"
+
+            core: str = ("|-- time-core v0.0.0 (/work/source/crates/time-core)|\n"
+                    "|   `-- time-domain v0.0.0 (/work/source/crates/time-domain)|\n")
+            domain: str = "|-- time-domain v0.0.0 (/work/source/crates/time-domain)|\n"
+            engine: str = "|-- nevrotick-engine v0.0.0 (/work/source/crates/nevrotick-engine)|\n"
+            self.assertIn(core + domain, development)
+            reordered: str = development.replace(core + domain, domain + core, 1)
+            self.assertEqual(self.receive((policy, data, normal, reordered), target), healthy)
+            hidden_core: str = development.replace(core, "", 1).replace(
+                engine, engine + "|   |-- time-core v0.0.0 (/work/source/crates/time-core)|\n"
+                "|   |   `-- time-domain v0.0.0 (/work/source/crates/time-domain)|\n", 1,
+            )
+            altered: str
+            for name, altered in (("time-core", hidden_core),
+                                  ("time-domain", development.replace(domain, "", 1))):
+                with self.subTest(target=target, indirect=name), self.assertRaisesRegex(Q.Incomplete, "exact direct test-only edges"):
+                    self.receive((policy, data, normal, altered), target)
+            branch: str
+            for name, branch in (("time-core", core), ("time-domain", domain)):
+                promoted: str = development.replace(branch, "", 1).replace(
+                    "[dev-dependencies]\n", branch + "[dev-dependencies]\n", 1,
+                )
+                with self.subTest(target=target, promoted=name), self.assertRaisesRegex(Q.Incomplete, "exact direct test-only edges"):
+                    self.receive((policy, data, normal, promoted), target)
+
+    def test_core_metadata_requires_the_exact_grouped_integration_target(self) -> None:
+        """Core contributes its library and the real grouped integration target."""
+        replacement: str | None
+        for replacement in (None, "/work/source/crates/time-core/tests/conditioned_fit.rs"):
+            fixture: tuple[dict[str, Any], dict[str, Any], str, str] = self.fixture()
+            core: dict[str, Any] = next(package for package in fixture[1]["packages"] if package["name"] == "time-core")
+            integration: dict[str, Any] = next(item for item in core["targets"] if item["name"] == "integration")
+            if replacement is None:
+                core["targets"].remove(integration)
+            else:
+                integration["src_path"] = replacement
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(Q.Incomplete, "Local metadata target set differs"):
+                self.receive(fixture)
 
     def test_optional_ke_feature_is_not_admitted_by_a_dev_edge(self):
         fixture = self.fixture()

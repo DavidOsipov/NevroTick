@@ -1,7 +1,7 @@
 {
   "baseline_wall_seconds": 300,
   "campaigns_admitted": false,
-  "candidate_sha256": "20457d28568f04f0ad81d0de4e6c4a5ed2ce08879b70144cdf3dbaca071cf752",
+  "candidate_sha256": "89c4bdaba89ae834d9f7a913d9e4c42314093247bac0619f4c4ac995246344d3",
   "contracts_admitted": true,
   "contracts_wall_seconds": 300,
   "coverage_minimum_line_percent": 90,
@@ -26,7 +26,7 @@
   },
   "general_jobs": 12,
   "inputs_sha256": {
-    "Cargo.lock": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
+    "Cargo.lock": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "crates/time-core/Cargo.toml": "afd9e28e6e05aa040d23d30756595af7be249f48a65214e97f6d1003ef8a6940",
     "crates/time-core/PROVENANCE.md": "c14b9245485950617b59194d86c3d135585268894831b1fe62638536c96ac973",
@@ -85,9 +85,9 @@
     "scripts/core-selection-accounting.py": "b98e6c40b70cdf0c4965d1b7f9cd10b32606c4a965765429f8784ce3e5b6712c",
     "scripts/core-selection-contracts.py": "9ad09971c5fe86cfbc0e89b0a3cb9222768ebad8828da17bdeafe0e855663882",
     "scripts/core-test-layout.py": "9ea00668f912d64cb7985f39e12d44e566271e23b4970c1775835da48d2bb4f5",
-    "scripts/portable-analysis.py": "c8a29336494ba045bbc8e6ead3be6bcfc88a9136186d37039261586f00c2934b",
+    "scripts/portable-analysis.py": "03cfb14f4a8a2bb1286b8025044fa809938db947d390950e2d1bf3a53fee1bd2",
     "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-    "scripts/slint_dependency_profile.py": "386165994d919cacb3be715d687cdfe9b5664e3ba0828d9464cca82c9a75b137",
+    "scripts/slint_dependency_profile.py": "8144d71dcef6915a2aa2e746b7912f4e4f750a26ea3f3d0dbb6ead9689e4abe1",
     "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",
     "scripts/tests/test_core_test_layout.py": "c66ebab044fe5ef5cfba94e776422e4efbd053813aa2a68d88bfd07fb66467ba",
     "scripts/tests/test_phase_plan_analysis.py": "aa9dcc83ea1df472ad135e208ffe80ee4e0994008ecdf6281a0b09b4ea700d48",
@@ -96,7 +96,7 @@
     "scripts/tests/test_portable_analysis.py": "faeac63b4d557484ca0b4037673d20739a8d80c916936131ea6ea0f525cbf927",
     "scripts/verify-core-analysis.py": "908db2f215ce58c0a409b9b84b34bcaecee7c277cbb9cc2e6f98a36f3cd6c7a6",
     "scripts/verify-time-domain-analysis.py": "59ab36d913611f76fa8549021261e6b7cc4e26353e7c1bbed9b92dc2959d9ad7",
-    "scripts/verify.py": "2ac17def9b33ba3ec216c70f90c9e90e29828e1c1febdc3d160149c0dcda718c",
+    "scripts/verify.py": "2f408c65dc598d85a9a77bf52d73d5b5608b8c0d3b24efac55d709c18bba319a",
     "tasks/s0.1-chrony-ledger.json": "90e94869552a571be3a0601828b5902c884126a6622c4f562196e1805d351e27",
     "tasks/s1.3-source-selection-readiness.md": "c7717c6c8d9cd20fe076c8e04ab356140ce4c754b61c242dcd54cf2eadeaebe2"
   },
@@ -118,8 +118,8 @@
   "mutation_wall_seconds": 1200,
   "package": "time-core",
   "schema_version": 1,
-  "scope": "CLOSED. Core clock consistency and diagnostics. 864 product and 73 protected inputs across ten complete source owners. See test_inventories for the exact ordinary cases and the baseline including doctests. The prior nine-owner listing and the 567/512 stop predate the clock map extraction. No new listing has campaign authority. The 22 reviews in 1b52ee4 cover prior source. No equivalence exclusions are admitted for this candidate. The fourth full-owner phase_plan attempt timed out at 473/509 raw outcomes before the post-campaign reader, with no accepted leaf or union. Private process-observer source review stopped incomplete after a zombie-root false-complete case. No instrumented campaign ran. The historical proof test remains unresolved under the post-V1 deferral. Separate method and campaign admission required. Campaigns remain closed. Unchanged 90/95, 1200/90/60 and resource, custody, native, module, sanitizer, product, package and release gates.",
-  "source_file_count": 864,
+  "scope": "CLOSED. Core clock consistency and diagnostics. 869 product and 73 protected inputs across ten complete source owners. See test_inventories for the exact ordinary cases and the baseline including doctests. The prior nine-owner listing and the 567/512 stop predate the clock map extraction. No new listing has campaign authority. The 22 reviews in 1b52ee4 cover prior source. No equivalence exclusions are admitted for this candidate. The fourth full-owner phase_plan attempt timed out at 473/509 raw outcomes before the post-campaign reader, with no accepted leaf or union. Private process-observer source review stopped incomplete after a zombie-root false-complete case. No instrumented campaign ran. The historical proof test remains unresolved under the post-V1 deferral. Separate method and campaign admission required. Campaigns remain closed. Unchanged 90/95, 1200/90/60 and resource, custody, native, module, sanitizer, product, package and release gates.",
+  "source_file_count": 869,
   "test_inventories": {
     "coverage": [
       "adaptive_history::adaptive_minimum_fallback_commits_full_checked_window",

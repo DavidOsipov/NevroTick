@@ -10,7 +10,7 @@ use std::fmt::{self, Write as _};
 use serde::de::{Deserialize, Deserializer, Error as _, MapAccess, Visitor};
 use windows_platform::clock_journal::{
     ClockOperation, Correction100ns, CurrentGuard, InstallationId, JournalHeader, JournalLimits,
-    JournalRecord, KnownOutcome, NoEffectReason, OperationId, ReadFailure,
+    JournalRecord, KnownOutcome, NoEffectReason, OperationId, PartialCorrection100ns, ReadFailure,
 };
 
 /// Exact physical width of one header or record slot.
@@ -20,7 +20,7 @@ const LENGTH_BYTES: usize = 2;
 /// Maximum JSON document admitted before any deserialization allocation.
 const MAX_JSON_BYTES: usize = SLOT_BYTES - LENGTH_BYTES;
 /// Number of distinct allowlisted fields across both flat object schemas.
-const FIELD_COUNT: usize = 13;
+const FIELD_COUNT: usize = 14;
 
 /// One immutable length-delimited document with zeroed spare storage.
 #[must_use]
@@ -96,21 +96,29 @@ pub(super) fn encode_header(header: JournalHeader) -> Result<Slot, ReadFailure> 
 /// Encode the operation's complete content in both reservation and outcome.
 ///
 /// # Errors
-/// Returns `ReadFailure::Corrupt` if the complete operation/outcome JSON exceeds
-/// the fixed slot capacity or its length cannot be encoded in the prefix.
+/// Returns `ReadFailure::Corrupt` if a partial result belongs to another
+/// requested quantity, formatting exceeds the fixed slot capacity or its length
+/// cannot be encoded in the prefix.
 pub(super) fn encode_record(record: JournalRecord) -> Result<Slot, ReadFailure> {
-    let (version, kind, operation, outcome): (u32, u32, ClockOperation, u32) = match record {
-        JournalRecord::Reserved(operation) => (1, 1, operation, 0),
+    let (version, kind, operation, outcome, achieved): (
+        u32,
+        u32,
+        ClockOperation,
+        u32,
+        Option<Correction100ns>,
+    ) = match record {
+        JournalRecord::Reserved(operation) => (1, 1, operation, 0, None),
         JournalRecord::Outcome { operation, outcome } => {
-            let (version, code): (u32, u32) = outcome_schema(outcome);
-            (version, 2, operation, code)
+            let (version, code, achieved): (u32, u32, Option<Correction100ns>) =
+                outcome_schema(operation, outcome)?;
+            (version, 2, operation, code, achieved)
         }
     };
     let guard: CurrentGuard = operation.expected_guard();
     let mut slot: Slot = Slot::empty();
     write!(
         slot,
-        "{{\"schema_version\":{version},\"kind\":{kind},\"operation_id\":{},\"installation_id\":{},\"ownership_epoch\":{},\"policy_epoch\":{},\"clock_epoch\":{},\"correction_100ns\":{},\"outcome\":{outcome}}}",
+        "{{\"schema_version\":{version},\"kind\":{kind},\"operation_id\":{},\"installation_id\":{},\"ownership_epoch\":{},\"policy_epoch\":{},\"clock_epoch\":{},\"correction_100ns\":{},\"outcome\":{outcome}",
         operation.id().value(),
         guard.installation().value(),
         guard.ownership_epoch(),
@@ -119,18 +127,34 @@ pub(super) fn encode_record(record: JournalRecord) -> Result<Slot, ReadFailure> 
         operation.correction().value(),
     )
     .map_err(|_| ReadFailure::Corrupt)?;
+    if let Some(actual) = achieved {
+        write!(slot, ",\"achieved_correction_100ns\":{}", actual.value())
+            .map_err(|_| ReadFailure::Corrupt)?;
+    }
+    slot.write_char('}').map_err(|_| ReadFailure::Corrupt)?;
     slot.finish()
 }
 
-/// Preserve version one for old outcomes. Version two identifies only the
-/// no-effect outcome whose durable reservation acknowledgement was withheld.
-const fn outcome_schema(outcome: KnownOutcome) -> (u32, u32) {
+/// Preserve versions one and two. Only version three carries a known partial
+/// displacement.
+/// # Errors
+/// Returns `ReadFailure::Corrupt` for a partial result bound to another request.
+fn outcome_schema(
+    operation: ClockOperation,
+    outcome: KnownOutcome,
+) -> Result<(u32, u32, Option<Correction100ns>), ReadFailure> {
     match outcome {
-        KnownOutcome::Applied => (1, 1),
-        KnownOutcome::NoEffect(NoEffectReason::GuardChanged) => (1, 2),
-        KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable) => (1, 3),
-        KnownOutcome::NoEffect(NoEffectReason::BackendRejected) => (1, 4),
-        KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged) => (2, 5),
+        KnownOutcome::Applied => Ok((1, 1, None)),
+        KnownOutcome::NoEffect(NoEffectReason::GuardChanged) => Ok((1, 2, None)),
+        KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable) => Ok((1, 3, None)),
+        KnownOutcome::NoEffect(NoEffectReason::BackendRejected) => Ok((1, 4, None)),
+        KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged) => Ok((2, 5, None)),
+        KnownOutcome::PartiallyApplied(partial) => {
+            let achieved: Correction100ns = partial
+                .achieved_for(operation.correction())
+                .map_err(|_| ReadFailure::Corrupt)?;
+            Ok((3, 6, Some(achieved)))
+        }
     }
 }
 
@@ -190,9 +214,12 @@ pub(super) fn decode_header(slot: &[u8; SLOT_BYTES]) -> Result<JournalHeader, Re
 pub(super) fn decode_record(slot: &[u8; SLOT_BYTES]) -> Result<JournalRecord, ReadFailure> {
     let document: &[u8] = body(slot)?.ok_or(ReadFailure::Corrupt)?;
     let raw: RawObject = decode(document)?;
-    raw.require_fields(&[0, 1, 6, 7, 8, 9, 10, 11, 12])?;
     let version: u64 = raw.unsigned(0)?;
-    if !matches!(version, 1 | 2) {
+    match version {
+        3 => raw.require_fields(&[0, 1, 6, 7, 8, 9, 10, 11, 12, 13])?,
+        _ => raw.require_fields(&[0, 1, 6, 7, 8, 9, 10, 11, 12])?,
+    }
+    if !matches!(version, 1..=3) {
         return Err(ReadFailure::Unsupported);
     }
     let installation: InstallationId =
@@ -216,6 +243,13 @@ pub(super) fn decode_record(slot: &[u8; SLOT_BYTES]) -> Result<JournalRecord, Re
         (1, 2, 3) => KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
         (1, 2, 4) => KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
         (2, 2, 5) => KnownOutcome::NoEffect(NoEffectReason::ReservationNotAcknowledged),
+        (3, 2, 6) => {
+            let achieved: Correction100ns =
+                Correction100ns::new(raw.signed(13)?).map_err(|_| ReadFailure::Corrupt)?;
+            let partial: PartialCorrection100ns = PartialCorrection100ns::new(correction, achieved)
+                .map_err(|_| ReadFailure::Corrupt)?;
+            KnownOutcome::PartiallyApplied(partial)
+        }
         _ => return Err(ReadFailure::Corrupt),
     };
     Ok(JournalRecord::Outcome { operation, outcome })
@@ -336,6 +370,7 @@ impl<'de> Visitor<'de> for ObjectVisitor {
                 "clock_epoch" => 10,
                 "correction_100ns" => 11,
                 "outcome" => 12,
+                "achieved_correction_100ns" => 13,
                 _ => return Err(A::Error::custom("unknown journal field")),
             };
             let destination: &mut Option<Integer> = fields

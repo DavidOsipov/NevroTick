@@ -12,8 +12,8 @@ use windows_platform::clock_journal::{
     EffectAttempt, EffectResult, Execution, FenceReason, InstallationId, JournalHeader,
     JournalLimits, JournalOwner, JournalRecord, JournalStatus, JournalStorage, KnownOutcome,
     MAX_OPERATIONS, NoEffectReason, OperationError, OperationId, OutcomeReadbackStorage,
-    ReadFailure, RecoveryError, ReservationReadbackStorage, UnattemptedReservation,
-    UnconfirmedOutcome, ValidationError, WriteFailure,
+    PartialCorrection100ns, ReadFailure, RecoveryError, ReservationReadbackStorage,
+    UnattemptedReservation, UnconfirmedOutcome, ValidationError, WriteFailure,
 };
 
 /// Independent observed boundary sequence, including explicit durability barriers.
@@ -59,6 +59,8 @@ enum WriteMode {
 enum EffectMode {
     /// Apply exactly once and conclusively report it.
     Applied,
+    /// Apply an independently specified movement and report it as partial.
+    PartiallyApplied(Correction100ns),
     /// Conclusively refuse without applying.
     NoEffect,
     /// Apply once but return an unknown result to the owner.
@@ -293,10 +295,15 @@ impl CurrentAuthority for Backend {
                 state.applied += 1;
                 state.clock_100ns += i128::from(attempt.correction().value());
             }
+            EffectMode::PartiallyApplied(achieved) => {
+                state.applied += 1;
+                state.clock_100ns += i128::from(achieved.value());
+            }
             EffectMode::NoEffect | EffectMode::UncertainAbsent => {}
         }
         match mode {
             EffectMode::Applied => EffectResult::Applied,
+            EffectMode::PartiallyApplied(achieved) => EffectResult::PartiallyApplied(achieved),
             EffectMode::NoEffect => EffectResult::NoEffect,
             EffectMode::UncertainApplied | EffectMode::UncertainAbsent => EffectResult::Uncertain,
             EffectMode::PanicApplied => inject_unwind(),
@@ -2056,6 +2063,13 @@ fn known_outcome_retry_lab(
     ]);
     match outcome {
         KnownOutcome::Applied => {}
+        KnownOutcome::PartiallyApplied(partial) => {
+            let achieved: Correction100ns = partial.achieved_for(Correction100ns::new(10)?)?;
+            lab.simulated
+                .borrow_mut()
+                .effects
+                .push_back(EffectMode::PartiallyApplied(achieved));
+        }
         KnownOutcome::NoEffect(NoEffectReason::GuardChanged) => {
             lab.simulated.borrow_mut().guards = VecDeque::from([Ok(expected), Ok(changed)]);
         }
@@ -2087,11 +2101,17 @@ fn known_outcome_retry_is_one_append_without_authority_or_effect_callbacks()
 -> Result<(), Box<dyn Error>> {
     let expected: CurrentGuard = guard(1, 1, 1, 1)?;
     let changed: CurrentGuard = guard(1, 1, 2, 1)?;
-    for outcome in [
-        KnownOutcome::Applied,
-        KnownOutcome::NoEffect(NoEffectReason::GuardChanged),
-        KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
-        KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
+    let partial: PartialCorrection100ns =
+        PartialCorrection100ns::new(Correction100ns::new(10)?, Correction100ns::new(4)?)?;
+    for (outcome, expected_movement) in [
+        (KnownOutcome::Applied, 10_i128),
+        (KnownOutcome::PartiallyApplied(partial), 4),
+        (KnownOutcome::NoEffect(NoEffectReason::GuardChanged), 0),
+        (
+            KnownOutcome::NoEffect(NoEffectReason::AuthorityUnavailable),
+            0,
+        ),
+        (KnownOutcome::NoEffect(NoEffectReason::BackendRejected), 0),
     ] {
         let lab: Lab = known_outcome_retry_lab(outcome, expected, changed)?;
         let operation: ClockOperation = request(1, 10, expected)?;
@@ -2103,6 +2123,7 @@ fn known_outcome_retry_is_one_append_without_authority_or_effect_callbacks()
         let guard_reads: u32 = lab.simulated.borrow().guard_reads;
         let attempts: Vec<ClockOperation> = lab.simulated.borrow().attempts.clone();
         let applied: u32 = lab.simulated.borrow().applied;
+        assert_eq!(lab.simulated.borrow().clock_100ns, expected_movement);
         lab.simulated.borrow_mut().current = Err(AuthorityUnavailable);
         lab.trace.borrow_mut().clear();
         assert_eq!(
@@ -2137,6 +2158,7 @@ fn known_outcome_retry_is_one_append_without_authority_or_effect_callbacks()
         assert_eq!(lab.simulated.borrow().guard_reads, guard_reads);
         assert_eq!(lab.simulated.borrow().attempts, attempts);
         assert_eq!(lab.simulated.borrow().applied, applied);
+        assert_eq!(lab.simulated.borrow().clock_100ns, expected_movement);
         assert_eq!(
             *lab.trace.borrow(),
             vec![
@@ -2477,6 +2499,245 @@ fn known_outcome_retry_is_unavailable_without_live_proven_no_write() -> Result<(
         assert_eq!(*lab.trace.borrow(), trace);
         assert_eq!(recovered.status().gross_charge_100ns(), 10);
         assert_eq!(recovered.status().operation_count(), 1);
+        assert_eq!(lab.simulated.borrow().applied, 1);
+    }
+    Ok(())
+}
+
+/// A smaller signed result is durable, while an inadmissible effect report
+/// retains the original charged unknown attempt without attempting it again.
+/// # Errors
+/// Propagates valid checked fixture setup and recovery failures.
+/// # Panics
+/// Fails if partial bounds, historical quantity, fence or actual effects differ.
+#[test]
+fn partial_effect_admission_retains_charge_and_refuses_invalid_reports()
+-> Result<(), Box<dyn Error>> {
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    for sign in [-1_i64, 1] {
+        let requested: Correction100ns = Correction100ns::new(sign * 10)?;
+        let actual: Correction100ns = Correction100ns::new(sign * 4)?;
+        let admitted: PartialCorrection100ns = PartialCorrection100ns::new(requested, actual)?;
+        assert_eq!(admitted.achieved_for(requested), Ok(actual));
+        assert_eq!(
+            admitted.achieved_for(Correction100ns::new(sign * 11)?),
+            Err(ValidationError)
+        );
+        let expected_outcome: KnownOutcome = KnownOutcome::PartiallyApplied(admitted);
+        let operation: ClockOperation = request(1, requested.value(), expected)?;
+        let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+        lab.simulated
+            .borrow_mut()
+            .effects
+            .push_back(EffectMode::PartiallyApplied(actual));
+        let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            owner.execute(operation),
+            Ok(Execution::Committed(expected_outcome))
+        );
+        assert_eq!(owner.status().gross_charge_100ns(), 10);
+        assert_eq!(owner.status().record_count(), 2);
+        assert_eq!(owner.status().fence(), None);
+        assert_eq!(lab.simulated.borrow().clock_100ns, i128::from(sign * 4));
+        assert_eq!(lab.simulated.borrow().applied, 1);
+        assert_eq!(
+            lab.stored.borrow().records,
+            [
+                JournalRecord::Reserved(operation),
+                JournalRecord::Outcome {
+                    operation,
+                    outcome: expected_outcome
+                }
+            ]
+        );
+        drop(owner);
+        let mut reopened: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            reopened.execute(operation),
+            Ok(Execution::Replayed(expected_outcome))
+        );
+        assert_eq!(reopened.status().gross_charge_100ns(), 10);
+        assert_eq!(lab.simulated.borrow().clock_100ns, i128::from(sign * 4));
+        assert_eq!(lab.simulated.borrow().applied, 1);
+        for ticks in [sign * 10, sign * 11, -sign * 4] {
+            let wrong: Correction100ns = Correction100ns::new(ticks)?;
+            assert_eq!(
+                PartialCorrection100ns::new(requested, wrong),
+                Err(ValidationError)
+            );
+            let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+            lab.simulated
+                .borrow_mut()
+                .effects
+                .push_back(EffectMode::PartiallyApplied(wrong));
+            let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+            assert_eq!(
+                owner.execute(operation),
+                Err(OperationError::EffectUncertain)
+            );
+            assert_eq!(owner.status().gross_charge_100ns(), 10);
+            assert_eq!(owner.status().record_count(), 1);
+            assert_eq!(owner.status().fence(), Some(FenceReason::EffectUncertain));
+            assert_eq!(
+                owner.execute(operation),
+                Err(OperationError::UnknownOutcome)
+            );
+            assert_eq!(
+                owner.execute(request(2, 1, expected)?),
+                Err(OperationError::Fenced(FenceReason::EffectUncertain))
+            );
+            assert_eq!(
+                lab.stored.borrow().records,
+                [JournalRecord::Reserved(operation)]
+            );
+            assert_eq!(lab.simulated.borrow().clock_100ns, i128::from(ticks));
+            assert_eq!(lab.simulated.borrow().applied, 1);
+            drop(owner);
+            let mut reopened: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+            assert_eq!(
+                reopened.status().fence(),
+                Some(FenceReason::UnresolvedReservation)
+            );
+            assert_eq!(reopened.status().gross_charge_100ns(), 10);
+            assert_eq!(
+                reopened.execute(operation),
+                Err(OperationError::UnknownOutcome)
+            );
+            assert_eq!(lab.simulated.borrow().applied, 1);
+        }
+    }
+    Ok(())
+}
+
+/// External typed storage cannot bind a valid partial record to another request.
+/// # Errors
+/// Propagates checked construction or unexpected recovery failure.
+/// # Panics
+/// Fails if a mismatched typed outcome can settle or renew an operation.
+#[test]
+fn recovered_partial_requires_original_requested_quantity() -> Result<(), Box<dyn Error>> {
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let operation: ClockOperation = request(1, 10, expected)?;
+    let actual: Correction100ns = Correction100ns::new(4)?;
+    let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+    let foreign: PartialCorrection100ns =
+        PartialCorrection100ns::new(Correction100ns::new(8)?, actual)?;
+    let wrong: JournalRecord = JournalRecord::Outcome {
+        operation,
+        outcome: KnownOutcome::PartiallyApplied(foreign),
+    };
+    lab.stored.borrow_mut().records = vec![JournalRecord::Reserved(operation), wrong];
+    assert!(matches!(lab.open(), Err(RecoveryError::InvalidSequence)));
+    assert_eq!(
+        lab.stored.borrow().records,
+        [JournalRecord::Reserved(operation), wrong]
+    );
+    assert_eq!(lab.simulated.borrow().guard_reads, 0);
+    assert_eq!(lab.simulated.borrow().applied, 0);
+    let partial: PartialCorrection100ns =
+        PartialCorrection100ns::new(operation.correction(), actual)?;
+    let healthy: KnownOutcome = KnownOutcome::PartiallyApplied(partial);
+    lab.stored.borrow_mut().records = vec![
+        JournalRecord::Reserved(operation),
+        JournalRecord::Outcome {
+            operation,
+            outcome: healthy,
+        },
+    ];
+    let mut recovered: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+    assert_eq!(recovered.status().gross_charge_100ns(), 10);
+    assert_eq!(
+        recovered.execute(operation),
+        Ok(Execution::Replayed(healthy))
+    );
+    assert_eq!(lab.simulated.borrow().guard_reads, 0);
+    assert_eq!(lab.simulated.borrow().applied, 0);
+    Ok(())
+}
+
+/// Same-owner readback checks the original partial outcome without new callbacks.
+/// # Errors
+/// Propagates checked setup and owner recovery failures.
+/// # Panics
+/// Fails if another valid partial amount can acknowledge the original observation.
+#[test]
+fn partial_outcome_readback_rejects_changed_actual_without_backend_or_append()
+-> Result<(), Box<dyn Error>> {
+    let expected: CurrentGuard = guard(1, 1, 1, 1)?;
+    let operation: ClockOperation = request(1, 10, expected)?;
+    let achieved: Correction100ns = Correction100ns::new(4)?;
+    let original: KnownOutcome = KnownOutcome::PartiallyApplied(PartialCorrection100ns::new(
+        operation.correction(),
+        achieved,
+    )?);
+    let changed: KnownOutcome = KnownOutcome::PartiallyApplied(PartialCorrection100ns::new(
+        operation.correction(),
+        Correction100ns::new(5)?,
+    )?);
+    for (stored_outcome, outcome, fence) in [
+        (original, Ok(Execution::Replayed(original)), None),
+        (
+            changed,
+            Err(OperationError::OutcomeReadback(ReadFailure::Corrupt)),
+            Some(FenceReason::OutcomeUncertain),
+        ),
+    ] {
+        let lab: Lab = Lab::new(JournalLimits::new(20, 50, 3)?)?;
+        lab.stored.borrow_mut().writes =
+            VecDeque::from([WriteMode::Durable, WriteMode::UncertainPresent]);
+        lab.simulated
+            .borrow_mut()
+            .effects
+            .push_back(EffectMode::PartiallyApplied(achieved));
+        let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            owner.execute(operation),
+            Err(OperationError::OutcomeUncertain)
+        );
+        assert_eq!(
+            lab.stored.borrow().records,
+            [
+                JournalRecord::Reserved(operation),
+                JournalRecord::Outcome {
+                    operation,
+                    outcome: original
+                }
+            ]
+        );
+        lab.stored.borrow_mut().records[1] = JournalRecord::Outcome {
+            operation,
+            outcome: stored_outcome,
+        };
+        let guards: u32 = lab.simulated.borrow().guard_reads;
+        let records: Vec<JournalRecord> = lab.stored.borrow().records.clone();
+        lab.simulated.borrow_mut().current = Err(AuthorityUnavailable);
+        lab.trace.borrow_mut().clear();
+        assert_eq!(owner.reconcile_uncertain_outcome(), outcome);
+        assert_eq!(owner.status().gross_charge_100ns(), 10);
+        assert_eq!(owner.status().operation_count(), 1);
+        assert_eq!(owner.status().record_count(), 2);
+        assert_eq!(owner.status().fence(), fence);
+        assert_eq!(
+            owner.reconcile_uncertain_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::SettlementUnavailable)
+        );
+        if fence.is_some() {
+            assert_eq!(
+                owner.execute(operation),
+                Err(OperationError::UnknownOutcome)
+            );
+        } else {
+            assert_eq!(owner.execute(operation), Ok(Execution::Replayed(original)));
+        }
+        assert_eq!(*lab.trace.borrow(), [Event::OutcomeReadback]);
+        assert_eq!(lab.stored.borrow().records, records);
+        assert_eq!(lab.simulated.borrow().guard_reads, guards);
+        assert_eq!(lab.simulated.borrow().attempts, [operation]);
+        assert_eq!(lab.simulated.borrow().clock_100ns, 4);
         assert_eq!(lab.simulated.borrow().applied, 1);
     }
     Ok(())

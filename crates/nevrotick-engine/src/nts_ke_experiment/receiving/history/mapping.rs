@@ -1,0 +1,461 @@
+// SPDX-License-Identifier: GPL-2.0-only
+//! Original read-side mapping custody for the bounded history handoff.
+//!
+//! Issuance here is confined to the controlled fixture until a qualified
+//! mapping supplier exists. Numerical admission cannot construct that supplier.
+
+use std::num::NonZeroU64;
+use std::ops::Range;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use ntp_wire::{NtpTimestamp, RawHeader};
+use time_domain::{
+    DomainError, EraWindow, LeapAtDayEnd, LeapInterpretation, UtcCoordinateQ32, unfold_ntp,
+};
+#[cfg(test)]
+use time_domain::{LeapDateScope, LeapError, LeapKnowledge};
+
+use super::super::{
+    JoinedRead, ProtectedReceiptAdmission, peer_timestamp_refusal, source_scale_refusal,
+};
+use crate::{
+    DeclaredQualityAssumptions, ExperimentalProfile, SoftwareClock, SourceConfigurationSnapshot,
+};
+
+/// Original definition, half-open capture window and independent error/age limits.
+pub(in crate::nts_ke_experiment) struct MappingBounds {
+    source: SourceConfigurationSnapshot,
+    validity: Range<Instant>,
+    uncertainty: Duration,
+    uncertainty_limit: Duration,
+    age_limit: Duration,
+}
+
+impl MappingBounds {
+    /// Preserve the controlled declaration without issuing current authority.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) const fn new(
+        source: SourceConfigurationSnapshot,
+        validity: Range<Instant>,
+        uncertainty: Duration,
+        uncertainty_limit: Duration,
+        age_limit: Duration,
+    ) -> Self {
+        Self {
+            source,
+            validity,
+            uncertainty,
+            uncertainty_limit,
+            age_limit,
+        }
+    }
+
+    /// Require the exact original source and every capture edge, then apply
+    /// the error limit and the original authenticated-acceptance age.
+    /// # Errors
+    /// Refuse a foreign source, uncovered capture, excessive error or age.
+    pub(in crate::nts_ke_experiment::receiving) fn check(
+        &self,
+        read: &JoinedRead,
+    ) -> Result<(), ProtectedReceiptAdmission> {
+        use ProtectedReceiptAdmission::{
+            ForeignMapping, MappingUncertainty, MappingValidity, ReceiptAge,
+        };
+        if !read
+            .history
+            .configuration()
+            .same_configuration(&self.source)
+        {
+            return Err(ForeignMapping);
+        }
+        if !covers_captures(&self.validity, &read.history.history().captures())
+            || !self.validity.contains(&read.observed_at)
+        {
+            return Err(MappingValidity);
+        }
+        if self.uncertainty > self.uncertainty_limit {
+            return Err(MappingUncertainty);
+        }
+        if read.since_acceptance > self.age_limit {
+            return Err(ReceiptAge);
+        }
+        Ok(())
+    }
+
+    /// Intersect the two inclusive age limits and the two exclusive deadlines.
+    /// Call after checking the original at this same observation.
+    /// # Errors
+    /// Refuse reversed time, exhausted age or an exclusive end already reached.
+    pub(in crate::nts_ke_experiment::receiving) fn remaining(
+        &self,
+        read: &JoinedRead,
+        deadline: Instant,
+        receive_limit: Duration,
+    ) -> Result<Duration, ProtectedReceiptAdmission> {
+        use ProtectedReceiptAdmission::{Deadline, ReceiptAge};
+        let capture: SoftwareClock = read.history.history().captures()[2];
+        if read.observed_at < capture.monotonic_after() {
+            return Err(Deadline);
+        }
+        let age: Duration = read
+            .observed_at
+            .checked_duration_since(capture.monotonic_after())
+            .ok_or(Deadline)?;
+        let receive: Duration = receive_limit.checked_sub(age).ok_or(ReceiptAge)?;
+        let acceptance: Duration = self
+            .age_limit
+            .checked_sub(read.since_acceptance)
+            .ok_or(ReceiptAge)?;
+        let exclusive: Instant = deadline.min(self.validity.end);
+        let last: Duration = exclusive
+            .checked_duration_since(read.observed_at)
+            .and_then(|span: Duration| span.checked_sub(Duration::from_nanos(1)))
+            .ok_or(Deadline)?;
+        Ok(receive.min(acceptance).min(last))
+    }
+}
+
+/// Require both edges of every original bracket inside the half-open mapping.
+pub(in crate::nts_ke_experiment::receiving) fn covers_captures(
+    validity: &Range<Instant>,
+    captures: &[SoftwareClock; 3],
+) -> bool {
+    captures.iter().all(|capture: &SoftwareClock| {
+        validity.contains(&capture.monotonic()) && validity.contains(&capture.monotonic_after())
+    })
+}
+
+/// Independent calendar and full possible exchange supplied by the original mapping.
+pub(in crate::nts_ke_experiment) struct ReceiptCalendar {
+    claim_time: EraWindow,
+    day_end: LeapAtDayEnd,
+    exchange: LeapInterpretation,
+    guard_overlap: bool,
+}
+
+/// Result of reconciling the original authenticated leap indication.
+pub(in crate::nts_ke_experiment::receiving) enum CalendarWarning {
+    Silent,
+    Corroborated,
+    Uncovered,
+}
+
+/// An independent date, claim or full-span check failed.
+pub(in crate::nts_ke_experiment::receiving) enum CalendarRefusal {
+    PeerTime,
+    AmbiguousDay,
+    Claim,
+    Crossing,
+    Guard,
+}
+
+impl ReceiptCalendar {
+    /// Interpret the controlled independent claim time, exchange and guard.
+    /// # Errors
+    /// Refuse unsupported dates or a claim window outside the whole exchange.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn new(
+        calendar: &LeapKnowledge<'_>,
+        scope: LeapDateScope,
+        claim_time: EraWindow,
+        exchange: EraWindow,
+        guard: Option<EraWindow>,
+    ) -> Result<Self, LeapError> {
+        if claim_time.earliest() < exchange.earliest() || claim_time.latest() > exchange.latest() {
+            return Err(LeapError::UnsupportedDates);
+        }
+        Ok(Self {
+            claim_time,
+            day_end: calendar.event_at_day_end(claim_time, scope)?,
+            exchange: calendar.interpret(exchange, scope)?,
+            guard_overlap: guard.is_some_and(|guard: EraWindow| {
+                exchange.earliest() <= guard.latest() && guard.earliest() <= exchange.latest()
+            }),
+        })
+    }
+
+    /// Require both original peer stamps in the independent support and the
+    /// transmit stamp in its narrower claim-time hypothesis.
+    fn covers_peer(&self, header: RawHeader) -> bool {
+        let [receive, transmit]: [NtpTimestamp; 2] =
+            [header.receive_timestamp(), header.transmit_timestamp()];
+        let exchange: EraWindow = self.exchange.dates();
+        let Ok(received): Result<UtcCoordinateQ32, DomainError> =
+            unfold_ntp(receive.seconds(), receive.fraction(), &exchange)
+        else {
+            return false;
+        };
+        let Ok(transmitted): Result<UtcCoordinateQ32, DomainError> =
+            unfold_ntp(transmit.seconds(), transmit.fraction(), &exchange)
+        else {
+            return false;
+        };
+        received <= transmitted
+            && self.claim_time.earliest() <= transmitted
+            && transmitted <= self.claim_time.latest()
+    }
+
+    /// Apply the independent calendar to the authenticated peer's original fields.
+    /// # Errors
+    /// Refuse incompatible claims, possible crossings and inclusive guard overlap.
+    pub(in crate::nts_ke_experiment::receiving) fn check(
+        &self,
+        header: RawHeader,
+    ) -> Result<CalendarWarning, CalendarRefusal> {
+        if !self.covers_peer(header) {
+            return Err(CalendarRefusal::PeerTime);
+        }
+        if self.exchange.crosses_leap_boundary() {
+            return Err(CalendarRefusal::Crossing);
+        }
+        if self.guard_overlap {
+            return Err(CalendarRefusal::Guard);
+        }
+        match (header.leap_indicator(), self.day_end) {
+            (0, _) => Ok(CalendarWarning::Silent),
+            (1, LeapAtDayEnd::Positive) | (2, LeapAtDayEnd::Negative) => {
+                Ok(CalendarWarning::Corroborated)
+            }
+            (1 | 2, LeapAtDayEnd::Unknown) => Ok(CalendarWarning::Uncovered),
+            (1 | 2, LeapAtDayEnd::AmbiguousDay) => Err(CalendarRefusal::AmbiguousDay),
+            _ => Err(CalendarRefusal::Claim),
+        }
+    }
+
+    /// Preserve the independent calendar's original span knowledge in fixture reports.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment::receiving) const fn events(
+        &self,
+    ) -> time_domain::LeapEventKnowledge {
+        self.exchange.events()
+    }
+}
+
+/// Original independently declared history inputs, fixed by the mapping issuer.
+#[derive(Clone, Copy)]
+pub(in crate::nts_ke_experiment) struct HistoryDeclaration {
+    pub(in crate::nts_ke_experiment) profile: ExperimentalProfile,
+    pub(in crate::nts_ke_experiment) quality: DeclaredQualityAssumptions,
+    pub(in crate::nts_ke_experiment) precision: f64,
+    pub(in crate::nts_ke_experiment) skew: f64,
+    pub(in crate::nts_ke_experiment) receive_limit: Duration,
+    pub(in crate::nts_ke_experiment) clock_generation: NonZeroU64,
+    pub(in crate::nts_ke_experiment) path_generation: NonZeroU64,
+}
+
+/// The original evidence and declarations for a single source context.
+pub(in crate::nts_ke_experiment) struct HistoryMapping {
+    bounds: MappingBounds,
+    calendar: ReceiptCalendar,
+    declaration: HistoryDeclaration,
+}
+
+impl HistoryMapping {
+    /// Assemble a controlled supplier only; no native path can issue it yet.
+    /// # Errors
+    /// Refuse invalid numerical declarations before issuance.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn controlled(
+        bounds: MappingBounds,
+        calendar: ReceiptCalendar,
+        declaration: HistoryDeclaration,
+    ) -> Result<Self, ProtectedReceiptAdmission> {
+        if calendar.exchange.dates() != declaration.profile.dates() {
+            return Err(ProtectedReceiptAdmission::HistoryCalendar);
+        }
+        if !declaration.precision.is_finite()
+            || declaration.precision <= 0.0
+            || !declaration.skew.is_finite()
+            || declaration.skew < 0.0
+        {
+            return Err(ProtectedReceiptAdmission::HistoryNumerics);
+        }
+        Ok(Self {
+            bounds,
+            calendar,
+            declaration,
+        })
+    }
+
+    /// Recheck full original evidence at this read and obtain the absolute
+    /// inclusive eligibility end. The mapping guard remains with the caller.
+    /// # Errors
+    /// Refuse a changed/invalid mapping, calendar, source scale or age.
+    pub(super) fn valid_through(
+        &self,
+        read: &JoinedRead,
+        deadline: Instant,
+    ) -> Result<Instant, ProtectedReceiptAdmission> {
+        self.bounds.check(read)?;
+        let header: RawHeader = read.history.history().receipt().fields().header();
+        if let Some(refusal) = source_scale_refusal(read.history.configuration().declared_scale())
+            .or_else(|| peer_timestamp_refusal(header))
+        {
+            return Err(refusal);
+        }
+        self.calendar
+            .check(header)
+            .map_err(|_: CalendarRefusal| ProtectedReceiptAdmission::HistoryCalendar)?;
+        let remaining: Duration =
+            self.bounds
+                .remaining(read, deadline, self.declaration.receive_limit)?;
+        read.observed_at
+            .checked_add(remaining)
+            .ok_or(ProtectedReceiptAdmission::Deadline)
+    }
+
+    pub(super) const fn declaration(&self) -> &HistoryDeclaration {
+        &self.declaration
+    }
+}
+
+/// One original issuer; replacing evidence never resets or reuses its revision.
+pub(in crate::nts_ke_experiment) struct HistoryMappingOwner {
+    state: Mutex<MappingState>,
+    #[cfg(test)]
+    before_publish: Option<BeforePublish>,
+}
+
+struct MappingState {
+    revision: Option<NonZeroU64>,
+    evidence: Option<HistoryMapping>,
+}
+
+#[cfg(test)]
+type BeforePublish = Box<dyn Fn(&HistoryMappingOwner) + Send + Sync>;
+
+impl HistoryMappingOwner {
+    /// Create the controlled original supplier, with no production issuance path.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn new(revision: NonZeroU64, mapping: HistoryMapping) -> Self {
+        Self {
+            state: Mutex::new(MappingState {
+                revision: Some(revision),
+                evidence: Some(mapping),
+            }),
+            before_publish: None,
+        }
+    }
+
+    /// Bind a controlled change between actual Core preparation and closing custody.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn with_before_publish(
+        mut self,
+        action: impl Fn(&Self) + Send + Sync + 'static,
+    ) -> Self {
+        self.before_publish = Some(Box::new(action));
+        self
+    }
+
+    /// Bind the exact current original evidence before the acquisition starts.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn lease(self: &Arc<Self>) -> Option<HistoryMappingLease> {
+        let state: MutexGuard<'_, MappingState> = self.state.try_lock().ok()?;
+        let profile: ExperimentalProfile = state.evidence.as_ref()?.declaration.profile;
+        Some(HistoryMappingLease {
+            owner: Arc::clone(self),
+            revision: state.revision?,
+            profile,
+        })
+    }
+
+    /// Withdraw or reissue the controlled mapping, preserving sticky exhaustion.
+    /// # Errors
+    /// Refuse contested custody or exhausted revision.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn replace(
+        &self,
+        mapping: Option<HistoryMapping>,
+    ) -> Result<(), ProtectedReceiptAdmission> {
+        let mut state: MutexGuard<'_, MappingState> = self
+            .state
+            .try_lock()
+            .map_err(|_| ProtectedReceiptAdmission::MappingWithdrawn)?;
+        let next: Option<NonZeroU64> = state
+            .revision
+            .and_then(|revision: NonZeroU64| revision.checked_add(1));
+        *state = MappingState {
+            revision: next,
+            evidence: None,
+        };
+        state
+            .revision
+            .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)?;
+        state.evidence = mapping;
+        Ok(())
+    }
+}
+
+/// The exact issuer and revision captured before submitting the original job.
+pub(in crate::nts_ke_experiment) struct HistoryMappingLease {
+    owner: Arc<HistoryMappingOwner>,
+    revision: NonZeroU64,
+    /// Original immutable date/measurement declaration for historical reporting.
+    profile: ExperimentalProfile,
+}
+
+/// Mapping custody held through the original synchronous history effect.
+#[must_use = "retain the original revision through the history decision"]
+pub(super) struct HistoryMappingGuard<'a> {
+    state: MutexGuard<'a, MappingState>,
+}
+
+impl HistoryMappingGuard<'_> {
+    /// Borrow the evidence retained by this actual locked issuer.
+    /// # Errors
+    /// Refuse a missing withdrawn value.
+    pub(super) fn evidence(&self) -> Result<&HistoryMapping, ProtectedReceiptAdmission> {
+        self.state
+            .evidence
+            .as_ref()
+            .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)
+    }
+}
+
+impl HistoryMappingLease {
+    pub(super) const fn revision(&self) -> NonZeroU64 {
+        self.revision
+    }
+
+    pub(in crate::nts_ke_experiment::receiving) const fn profile(&self) -> ExperimentalProfile {
+        self.profile
+    }
+
+    /// Equal numeric revisions alone cannot identify an original issuer.
+    pub(super) fn same_issuer(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.owner, &other.owner)
+    }
+
+    /// Observe actual mapping contention at the controlled consumer.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn gate_is_held(&self) -> bool {
+        matches!(
+            self.owner.state.try_lock(),
+            Err(std::sync::TryLockError::WouldBlock)
+        )
+    }
+
+    /// Retain the exact current mapping revision for a bounded decision.
+    /// # Errors
+    /// Reject unavailable or withdrawn evidence before invoking any operation.
+    pub(super) fn lock(&self) -> Result<HistoryMappingGuard<'_>, ProtectedReceiptAdmission> {
+        let state: MutexGuard<'_, MappingState> = self
+            .owner
+            .state
+            .try_lock()
+            .map_err(|_| ProtectedReceiptAdmission::MappingWithdrawn)?;
+        if state.revision != Some(self.revision) || state.evidence.is_none() {
+            return Err(ProtectedReceiptAdmission::MappingWithdrawn);
+        }
+        Ok(HistoryMappingGuard { state })
+    }
+
+    /// Deliver only the selected controlled interruption after actual preparation.
+    #[cfg(test)]
+    pub(super) fn before_publish(&self) {
+        if let Some(action) = &self.owner.before_publish {
+            action(&self.owner);
+        }
+    }
+}

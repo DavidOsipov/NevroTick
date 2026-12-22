@@ -67,9 +67,11 @@ mod reached {
         StagedProtectedSuccessor, Ticket,
     };
     use crate::nts_ke_experiment::job::{NormalOperation, ReceivingOutcome};
+    use crate::nts_ke_experiment::power_target::ActivePower;
     use crate::nts_ke_experiment::profile::{CertificateTimeProvenance, FullAuthenticationBracket};
     use crate::nts_ke_experiment::receiving::{
-        GuardedReceiving, ManagedReceiving, ReceivedOrdinaryReceipt,
+        GuardedReceiving, ManagedReceiving, ManagedReceivingContext, ProtectedReceiptAdmission,
+        ReceivedOrdinaryReceipt, SourceAttempt, history::finish_terminal,
     };
     use crate::nts_ke_experiment::recovery::BoundProtectedReceiver;
     use crate::nts_ke_experiment::{
@@ -1133,6 +1135,37 @@ mod reached {
         /// Return only the original joined observation, without a fresh clock read.
         pub(in super::super) const fn greatest_receiving_read(&self) -> Option<Instant> {
             self.greatest_receiving_read
+        }
+
+        /// Finish one source-owned sample from the normal two-request plan's
+        /// original terminal ordinary reply before creating its historical report.
+        /// Preserve spent original work and each previously refused receipt.
+        pub(in super::super) fn finish_source_history(
+            &mut self,
+            context: &ManagedReceivingContext,
+            power: &ActivePower<'_>,
+            history: &mut SourceAttempt<'_>,
+        ) {
+            use super::super::ManagedSuccessorEffect;
+
+            if self.work.is_history() {
+                return;
+            }
+            let chronology: Result<(), ProtectedReceiptAdmission> = self
+                .greatest_receiving_read
+                .map_or(Ok(()), |read: Instant| history.observe(read));
+            if let Ok(ManagedSuccessorEffect::Ordinary(original)) = &mut self.terminal.result {
+                match chronology {
+                    Ok(()) => finish_terminal(original, context, power, history),
+                    Err(refusal)
+                        if original.admission()
+                            == ProtectedReceiptAdmission::MappingUnavailable =>
+                    {
+                        original.set_history_admission(refusal);
+                    }
+                    Err(_) => {}
+                }
+            }
         }
 
         /// Retain the exact checked outer endpoints or their original refusal.

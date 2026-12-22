@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 import errno
+import fcntl
 import importlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -144,6 +147,145 @@ _qa_generator._read_regular = _qa_read_then_change
 
 
 class PublicationFaultTests(LifecycleFixture):
+    def test_staging_acquisition_retains_the_actual_directory(self) -> None:
+        """Observe the original directory acquisition and retirement before fixture cleanup."""
+        real_open: Callable[..., int] = os.open
+        real_close: Callable[[int], None] = os.close
+        expected_flags: int = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+        staging_fd: int | None = None
+        staging_identity: os.stat_result | None = None
+        close_attempted: bool = False
+        closed: bool = False
+
+        def release_unretired() -> None:
+            if staging_fd is None or staging_identity is None or close_attempted:
+                return
+            try:
+                current: os.stat_result = os.fstat(staging_fd)
+            except OSError as error:
+                if error.errno != errno.EBADF:
+                    raise
+                return
+            if os.path.samestat(current, staging_identity):
+                real_close(staging_fd)
+
+        self.addCleanup(release_unretired)
+
+        def observe_open(path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+                         flags: int, mode: int = 0o777, *, dir_fd: int | None = None) -> int:
+            nonlocal staging_fd, staging_identity
+            descriptor: int = real_open(path, flags, mode, dir_fd=dir_fd)
+            if not isinstance(path, str) or not path.startswith(".nevrotick-metadata-"):
+                return descriptor
+            try:
+                self.assertIsNone(staging_fd, "One original staging directory must be acquired")
+                # Record the requested acquisition contract separately from the
+                # actual descriptor state. Python also enforces noninheritance.
+                self.assertEqual(flags, expected_flags)
+                if dir_fd is None:
+                    raise AssertionError("Missing parent directory descriptor")
+                self.assertTrue(os.path.samestat(os.fstat(dir_fd), self.base.stat()))
+                opened: os.stat_result = os.fstat(descriptor)
+                self.assertTrue(stat.S_ISDIR(opened.st_mode))
+                self.assertEqual(opened.st_mode & 0o077, 0)
+                self.assertTrue(os.path.samestat(opened, (self.base / path).lstat()))
+                self.assertEqual(fcntl.fcntl(descriptor, fcntl.F_GETFL) & os.O_ACCMODE,
+                                 os.O_RDONLY)
+                self.assertFalse(os.get_inheritable(descriptor))
+                staging_fd = descriptor
+                staging_identity = opened
+            except BaseException:
+                real_close(descriptor)
+                raise
+            return descriptor
+
+        def observe_close(descriptor: int) -> None:
+            nonlocal close_attempted, closed
+            if descriptor == staging_fd and not close_attempted:
+                close_attempted = True
+                real_close(descriptor)
+                closed = True
+            else:
+                real_close(descriptor)
+
+        with (mock.patch.object(os, "open", side_effect=observe_open) as tracked_open,
+              mock.patch.object(os, "close", side_effect=observe_close),
+              mock.patch.object(os, "supports_dir_fd", os.supports_dir_fd | {tracked_open})):
+            result: Mapping[str, object] = self.generator.generate(self.root, self.output)
+
+        self.assertEqual(result["status"], "generated-source")
+        self.assertTrue(closed, "The producer must retire the original descriptor")
+        if staging_fd is None or staging_identity is None:
+            raise AssertionError("Staging acquisition was not observed")
+        with self.assertRaises(OSError) as retired:
+            os.fstat(staging_fd)
+        self.assertEqual(retired.exception.errno, errno.EBADF)
+        self.assertTrue(os.path.samestat(staging_identity, self.output.stat()))
+        self.assert_no_staging()
+        self.require_success(self.cli("check", output=self.output))
+
+    def test_existing_output_refuses_before_staging(self) -> None:
+        self.generate()
+        before: dict[str, bytes] = snapshot(self.output)
+        signature: inspect.Signature = inspect.signature(self.generator.generate)
+        name: str
+        for name in ("root", "output", "source"):
+            self.assertIs(signature.parameters[name].kind,
+                          inspect.Parameter.POSITIONAL_OR_KEYWORD)
+        with (mock.patch.object(os, "stat", wraps=os.stat) as observe_destination,
+              mock.patch.object(self.generator, "_new_staging_directory",
+                                wraps=self.generator._new_staging_directory) as create,
+              self.assertRaisesRegex(self.contract.MetadataError, "^output-already-exists$")):
+            self.generator.generate(root=self.root, output=self.output, source=None,
+                                    stage="source")
+        entry_checks: list[object] = [
+            call.kwargs.get("follow_symlinks")
+            for call in observe_destination.call_args_list
+            if call.args == (self.output.name,) and call.kwargs.get("dir_fd") is not None
+        ]
+        self.assertEqual(len(entry_checks), 1)
+        self.assertIs(entry_checks[0], False)
+        create.assert_not_called()
+        self.assertEqual(snapshot(self.output), before)
+        self.assert_no_staging()
+        fresh: Path = self.base / "fresh"
+        self.generator.generate(root=self.root, output=fresh, source=None, stage="source")
+        self.require_success(self.cli("check", output=fresh))
+
+    def test_destination_present_at_publication_refuses_before_rename(self) -> None:
+        write: Callable[[int, str, bytes], None] = self.generator._write_payload
+        introduced: bool = False
+        sentinel: bytes = b"owned independent destination"
+
+        def introduce_after_write(directory: int, relative: str, data: bytes) -> None:
+            nonlocal introduced
+            write(directory, relative, data)
+            if not introduced:
+                self.output.mkdir()
+                (self.output / "original.txt").write_bytes(sentinel)
+                introduced = True
+
+        with (mock.patch.object(os, "stat", wraps=os.stat) as observe_destination,
+              mock.patch.object(self.generator, "_write_payload", side_effect=introduce_after_write),
+              mock.patch.object(os, "rename", wraps=os.rename) as rename,
+              self.assertRaisesRegex(self.contract.MetadataError, "^output-already-exists$")):
+            self.generator.generate(self.root, self.output)
+        self.assertTrue(introduced, "The destination must become present after preparation starts")
+        entry_checks: list[object] = [
+            call.kwargs.get("follow_symlinks")
+            for call in observe_destination.call_args_list
+            if call.args == (self.output.name,) and call.kwargs.get("dir_fd") is not None
+        ]
+        self.assertEqual(len(entry_checks), 2)
+        self.assertIs(entry_checks[0], False)
+        self.assertIs(entry_checks[1], False)
+        rename.assert_not_called()
+        self.assertEqual(snapshot(self.output), {"original.txt": sentinel})
+        self.assert_no_staging()
+        fresh: Path = self.base / "fresh"
+        self.generator.generate(self.root, fresh)
+        self.require_success(self.cli("check", output=fresh))
+
     def test_file_flush_failure_is_precommit_and_cleans_staging(self) -> None:
         fsync = self.generator.os.fsync
         reached = False

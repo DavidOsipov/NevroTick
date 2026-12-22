@@ -21,6 +21,7 @@ import re
 import shutil
 import tempfile
 import tomllib
+from types import ModuleType
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,38 @@ REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 BASELINE_LOCK = "2ccabde33a800b745c42b4fe96dc4a6c300b1961ac87e149d313cae41fde5f2e"
 BASELINE_REGISTRY = "622bd793fc19f6edea04a104463028739ec80a842da17a04981ff5b7d15e68b7"
 POLICY = {"minimum_age": "14 days", "incompatible_publish_age": "deny"}
+# One fixed, local-only CNG successor on the resolved root KE/Core graph.
+CNG_WORKSPACE: Path = Path("tools/crypto-cng-lifecycle")
+CNG_LOCK: str = (CNG_WORKSPACE / "Cargo.lock").as_posix()
+CNG_MANIFEST: str = (CNG_WORKSPACE / "Cargo.toml").as_posix()
+CNG_INPUT_OWNER: str = "scripts/refresh-product-advisories.py"
+# Historical standalone predecessor, retained separately from its current owner.
+CNG_BASELINE_INPUTS: dict[str, str] = {
+    "Cargo.lock": "9969ca7781fb872cfcf824435ebf349a084186267ca4ae8de96896ae066a97a3",
+    "Cargo.toml": "e2eb4dfa6a2417dbf06d626a3dd9ec69a52e3e92154b0cc200b35d46d51a8f15",
+    "deny.toml": "ec80998d7d8ec4a9c572a2b4511317a036371cc1d604c1bd59660de187a87db6",
+}
+CNG_BASELINE_REGISTRY: str = "8d8eddaa26bfb2800399527310019571d468744fa97cd610b2541727c48a522f"
+CNG_PROPOSED_LOCK: str = "ae30b8989e6b8bf1746029d63aff5e443cad5bad107f915e4d36fb19150fab5b"
+CNG_PROPOSED_GRAPH: str = "a132a1cdc34b5b46e89b3493cc85b4554efeafc6e034f157edd69ffb2fa47515"
+CNG_ROOT_MANIFESTS: str = "26d28028f2fd96eeab578505df403671bba31213fbe43b28559d8df89fda8582"
+CNG_ROOT_CONFIGURATION: str = "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5"
+CNG_ROOT_LOCK: str = "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c"
+# Ordinary peer successor on the accepted local Core-edge baseline.
+NTS_KE_PEER_BASELINE_INPUTS: dict[str, str] = {**CNG_BASELINE_INPUTS, "Cargo.lock": CNG_PROPOSED_LOCK}
+# C218/C220 reviewed only this ordinary standalone dependency change.
+# The accepted input triple remains owned by refresh-product-advisories.py.
+NTS_KE_PEER_PROPOSAL: str = "c3b5c02e058a38b348502731f6e2bb60b7426e2e6bd9e1c6740adb8c45d5614a"
+NTS_KE_PEER_GRAPH: str = "d4a0ee4fc41a58bd16ad685b25fda7ca656bcd5731f4dd943afb2afa15511cd0"
+NTS_KE_PEER_REGISTRY: str = "8afa9e11d37d39b6cf52fcc1ca3046c710a7e6825887de5077f44d4b2c479fb4"
+NTS_KE_PEER_REMOVED: tuple[str, str, str, str] = (
+    "pin-project-lite", "0.2.17", REGISTRY,
+    "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd",
+)
+NTS_KE_PEER_ADDED: tuple[str, str, str, str] = (
+    "pin-project-lite", "0.2.19", REGISTRY,
+    "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
+)
 SERVICE_FIXTURE_MANIFEST: str = "tools/windows-service-fixture/Cargo.toml"
 SERVICE_FIXTURE_LOCK: str = "tools/windows-service-fixture/Cargo.lock"
 SERVICE_FIXTURE_BASELINE_LOCK: str = "7946166bf913eabec7b2534d82253a919154c895af9e01e32d8b78a2f70d92fd"
@@ -43,10 +76,16 @@ SERVICE_FIXTURE_SERDE_JSON_MANIFEST: str = "f95e500b3943daf6cd38fb52956e17611384
 SERVICE_FIXTURE_SERDE_JSON_LOCK: str = "b7f6676826bcf0e0460012b0b218faf9644e8926a1a69502bbd1621266ff4181"
 SERVICE_FIXTURE_SERDE_JSON_REGISTRY: str = "027eb74b93ba1f4d9314589cd4f1604c16a4aff0c461b11360d2aefc8e9cfcc2"
 SERVICE_FIXTURE_SERDE_JSON_RESOLUTION: str = "5bb73f2ad91e8834d44a14f3a1bdb062038008c36be5359038da23cbd9942e7f"
-SERVICE_FIXTURE_CURRENT_MANIFEST: str = "af58fa07f0fb7f0de4d43924746909bf2ee1151a5375c0c6979f35eacdda974b"
-SERVICE_FIXTURE_CURRENT_LOCK: str = "40fec329d088eca7443fd6b261c64c63e5978b2dd1a3ab106057dbe88ee7478b"
-SERVICE_FIXTURE_CURRENT_REGISTRY: str = "192cdb9893528e3fda7b75ead566632a8ed5a1f86be06dce016fa94a43345ead"
-SERVICE_FIXTURE_CURRENT_RESOLUTION: str = "73ae412f19deb9a28cc54dcabf2000e00c86c1b6cf18acf101484f50a9f45c9c"
+SERVICE_FIXTURE_ENGINE_MANIFEST: str = "af58fa07f0fb7f0de4d43924746909bf2ee1151a5375c0c6979f35eacdda974b"
+SERVICE_FIXTURE_ENGINE_LOCK: str = "40fec329d088eca7443fd6b261c64c63e5978b2dd1a3ab106057dbe88ee7478b"
+SERVICE_FIXTURE_ENGINE_REGISTRY: str = "192cdb9893528e3fda7b75ead566632a8ed5a1f86be06dce016fa94a43345ead"
+SERVICE_FIXTURE_ENGINE_RESOLUTION: str = "73ae412f19deb9a28cc54dcabf2000e00c86c1b6cf18acf101484f50a9f45c9c"
+# Ordinary local-only Core settlement successor, with the Engine baseline retained.
+SERVICE_FIXTURE_CURRENT_MANIFEST: str = "c69e78d5558da67894c15b8a0f0848e72c4d008e37a0158b47c96987d3934fea"
+SERVICE_FIXTURE_CURRENT_LOCK: str = "706e8712869e0c49dd03dacd2e3b6647625e0e2d113423e9fb7d32265ac973ac"
+SERVICE_FIXTURE_CURRENT_REGISTRY: str = SERVICE_FIXTURE_ENGINE_REGISTRY
+SERVICE_FIXTURE_CORE_RESOLUTION: str = "ede9757b066959b370af4d7d3257a460af2a824074a4c71b113e207c7eaff86f"
+SERVICE_FIXTURE_CURRENT_RESOLUTION: str = SERVICE_FIXTURE_CORE_RESOLUTION
 ROOT_RESOLUTION_BEFORE_FIXTURE_SERDE_JSON: str = "759d9481646b5384804c5ac3c241852b88144f5297a9f9c818b8efa5b5942e10"
 SERDE_JSON_EXCEPTION: str = "OD-04-SERDE-JSON-20261207"
 SERDE_JSON_MANIFEST: str = "crates/nevrotick-ui/Cargo.toml"
@@ -64,6 +103,18 @@ APPROVED_EXCEPTIONS: dict[str, str] = {
 # same code review as the existing policy pin. This stores no duplicate graph.
 # Prior concrete exception IDs stay attached to that exact accepted checkpoint.
 APPROVED_BASELINES: dict[str, dict] = {
+    # Reproduce the same root lock with the standalone Core settlement test manifest.
+    "0389083f5dce0d0bc418cec229329d6d6de2c1625895e28f57f807e3907df589": {
+        "lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+        "registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
+        "exception_decisions": ["OD-04-CURVE25519-DALEK-20261202", "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-SERDE-JSON-20261207", "OD-04-URL-20261124"]
+    },
+    # Preserve the exact registry cohort after the local KE Core edge.
+    "705b3b1b1365ad950ca499f6272f3e786cfc3e55c2cb698d3fbfc4993651a540": {
+        "lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+        "registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
+        "exception_decisions": ["OD-04-CURVE25519-DALEK-20261202", "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-SERDE-JSON-20261207", "OD-04-URL-20261124"]
+    },
     # Preserve the ordinary Serde replacement and all earlier exceptions.
     "3038a945259e4a533bfc61b4bceac2cbb3a2299aaa394df3dfc7577db783864a": {
         "lockfile_sha256": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
@@ -342,6 +393,8 @@ def resolution_lockfile(scope: str) -> str:
     """Select a fixed owned lock; arbitrary paths never select Cargo inputs."""
     if scope == "service-fixture":
         return SERVICE_FIXTURE_LOCK
+    if scope in {"cng-lifecycle", "nts-ke-peer"}:
+        return CNG_LOCK
     if scope not in {"product", "standalone"}:
         raise Incomplete("Unknown dependency resolution scope.")
     return "Cargo.lock"
@@ -351,6 +404,10 @@ def resolution_command(cargo: str | Path, operation: str, package: str | None = 
                        version: str | None = None, *, scope: str = "product") -> list[str]:
     """Construct one fixed metadata-only operation; no free-form Cargo argv."""
     resolution_lockfile(scope)
+    if scope == "cng-lifecycle" and (operation, package, version) != ("workspace", None, None):
+        raise Incomplete("CNG lifecycle resolution requires its fixed ordinary workspace operation.")
+    if scope == "nts-ke-peer" and (operation, package, version) != ("precise", "pin-project-lite@0.2.17", "0.2.19"):
+        raise Incomplete("NTS-KE peer resolution requires its exact ordinary precise update.")
     command: list[str]
     if operation == "precise":
         parts: list[str] = package.split("@") if type(package) is str else []
@@ -367,11 +424,17 @@ def resolution_command(cargo: str | Path, operation: str, package: str | None = 
         if operation == "initial":
             raise Incomplete("Service fixture resolution requires its retained baseline lock.")
         command += ["--manifest-path", "/work/project/" + SERVICE_FIXTURE_MANIFEST]
+    elif scope in {"cng-lifecycle", "nts-ke-peer"}:
+        command += ["--manifest-path", "/work/project/" + CNG_MANIFEST]
     return command
 
 
 def validate_exception(value: object, *, scope: str | None = None) -> dict:
     """Require one already approved complete decision, never a supplied name."""
+    if scope == "cng-lifecycle":
+        raise Incomplete("CNG lifecycle resolution cannot use a registry exception.")
+    if scope == "nts-ke-peer":
+        raise Incomplete("NTS-KE peer resolution requires ordinary policy without an exception.")
     if (type(value) is not dict or set(value) != {"decision_id", "decision_ref", "decision_sha256",
             "requested_package", "requested_version", "reason", "primary_fix_evidence", "targets",
             "features", "delta_sha256"}
@@ -448,6 +511,11 @@ def service_fixture_checkpoint(
                 SERVICE_FIXTURE_SERDE_JSON_LOCK, SERVICE_FIXTURE_SERDE_JSON_REGISTRY,
                 SERVICE_FIXTURE_SERDE_JSON_RESOLUTION, retained_decisions,
             )
+        if baseline_admission_sha256 == SERVICE_FIXTURE_ENGINE_RESOLUTION:
+            return ServiceFixtureCheckpoint(
+                SERVICE_FIXTURE_ENGINE_LOCK, SERVICE_FIXTURE_ENGINE_REGISTRY,
+                SERVICE_FIXTURE_ENGINE_RESOLUTION, retained_decisions,
+            )
         return ServiceFixtureCheckpoint(
             SERVICE_FIXTURE_CURRENT_LOCK, SERVICE_FIXTURE_CURRENT_REGISTRY,
             SERVICE_FIXTURE_CURRENT_RESOLUTION, retained_decisions,
@@ -460,9 +528,36 @@ def service_fixture_checkpoint(
     return ServiceFixtureCheckpoint(SERVICE_FIXTURE_BASELINE_LOCK, SERVICE_FIXTURE_BASELINE_REGISTRY, None, ())
 
 
+def require_cng_local_lock(data: bytes | None) -> None:
+    """Require exact proposed successor bytes, complete local graph and unchanged registry."""
+    if (type(data) is not bytes or len(data) > MAX_LOCK_BYTES
+            or hashlib.sha256(data).hexdigest() != CNG_PROPOSED_LOCK
+            or canonical(lock_document(data)) != CNG_PROPOSED_GRAPH
+            or canonical(registry_records(data)) != CNG_BASELINE_REGISTRY):
+        raise Incomplete("CNG lifecycle requires its exact reviewed local-only proposal and full graph.")
+
+
+def _nts_ke_peer_owner() -> ModuleType:
+    """Load the fixed accepted peer-input owner from the producer checkout."""
+    owner: ModuleType = _load("cooldown_peer_input_owner", ROOT / CNG_INPUT_OWNER)
+    if owner.NTS_KE_PEER_WORKSPACE != CNG_WORKSPACE:
+        raise Incomplete("NTS-KE peer input owner differs from the fixed resolution scope.")
+    return owner
+
+
+def _require_nts_ke_peer_lock(data: bytes | None) -> None:
+    """Admit only the reviewed successor bytes, full parsed graph and registry."""
+    if (type(data) is not bytes or len(data) > MAX_LOCK_BYTES
+            or hashlib.sha256(data).hexdigest() != NTS_KE_PEER_PROPOSAL
+            or canonical(lock_document(data)) != NTS_KE_PEER_GRAPH
+            or canonical(registry_records(data)) != NTS_KE_PEER_REGISTRY):
+        raise Incomplete("NTS-KE peer resolution requires the exact reviewed proposal and full graph.")
+
+
 def validate_resolution(record, candidate, *, scope="product", baseline_lock=None,
-                        baseline_registry=None) -> None:
-    """Verify complete delta reconstruction and every newly selected age."""
+                        baseline_registry=None, candidate_lock_bytes: bytes | None = None,
+                        candidate_configuration_bytes: bytes | None = None) -> None:
+    """Verify complete delta reconstruction, fixed nested receipts and every newly selected age."""
     fields = {"scope", "baseline_lockfile_sha256", "baseline_registry_sha256", "candidate_lockfile_sha256",
               "candidate_graph_sha256", "candidate_registry_sha256", "operation", "package", "version",
               "started_utc", "finished_utc", "cutoff_utc", "cargo_sha256", "configuration_sha256",
@@ -488,6 +583,49 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
                 or record["retained_exception_decisions"] != list(fixture.retained_decisions)
                 or type(record["manifests_sha256"]) is not dict or SERVICE_FIXTURE_MANIFEST not in record["manifests_sha256"]):
             raise Incomplete("Service fixture resolution substitutes its retained baseline/manifest or exception history.")
+    elif scope == "cng-lifecycle":
+        if (baseline_lock is not None and baseline_lock != CNG_BASELINE_INPUTS["Cargo.lock"]
+                or baseline_registry is not None and baseline_registry != CNG_BASELINE_REGISTRY
+                or record["baseline_admission_sha256"] is not None or record["retained_exception_decisions"] != []
+                or record["exception"] is not None or canonical(record["manifests_sha256"]) != CNG_ROOT_MANIFESTS):
+            raise Incomplete("CNG lifecycle substitutes its fixed baseline, manifest context or ordinary policy.")
+        baseline_lock, baseline_registry = CNG_BASELINE_INPUTS["Cargo.lock"], CNG_BASELINE_REGISTRY
+        if (type(candidate_configuration_bytes) is not bytes or len(candidate_configuration_bytes) > MAX_CONFIGURATION_BYTES
+                or hashlib.sha256(candidate_configuration_bytes).hexdigest() != CNG_ROOT_CONFIGURATION
+                or record["configuration_sha256"] != CNG_ROOT_CONFIGURATION):
+            raise Incomplete("CNG lifecycle requires its actual ordinary Cargo configuration bytes.")
+        require_cng_local_lock(candidate_lock_bytes)
+        if (record["candidate_lockfile_sha256"] != CNG_PROPOSED_LOCK
+                or record["generated_lockfile_sha256"] != CNG_PROPOSED_LOCK
+                or record["proposed_lockfile_sha256"] != CNG_PROPOSED_LOCK
+                or record["candidate_graph_sha256"] != CNG_PROPOSED_GRAPH
+                or record["candidate_registry_sha256"] != CNG_BASELINE_REGISTRY):
+            raise Incomplete("CNG lifecycle receipt differs from the exact reproduced local graph.")
+    elif scope == "nts-ke-peer":
+        peer_owner: ModuleType = _nts_ke_peer_owner()
+        inputs: dict[str, str] = NTS_KE_PEER_BASELINE_INPUTS
+        if (baseline_lock is not None and baseline_lock != inputs["Cargo.lock"]
+                or baseline_registry is not None and baseline_registry != CNG_BASELINE_REGISTRY
+                or record["baseline_admission_sha256"] is not None or record["retained_exception_decisions"] != []
+                or record["exception"] is not None or type(record["manifests_sha256"]) is not dict
+                or "Cargo.toml" not in record["manifests_sha256"]
+                or record["manifests_sha256"].get(CNG_MANIFEST) != inputs["Cargo.toml"]):
+            raise Incomplete("NTS-KE peer resolution substitutes its accepted baseline, manifest or ordinary policy.")
+        baseline_lock, baseline_registry = inputs["Cargo.lock"], CNG_BASELINE_REGISTRY
+        if (type(candidate_configuration_bytes) is not bytes or len(candidate_configuration_bytes) > MAX_CONFIGURATION_BYTES
+                or hashlib.sha256(candidate_configuration_bytes).hexdigest() != record["configuration_sha256"]):
+            raise Incomplete("NTS-KE peer receipt lacks its actual Cargo configuration bytes.")
+        try:
+            peer_owner.ENV.require_cargo_configuration(tomllib.loads(candidate_configuration_bytes.decode("utf-8")))
+        except (ValueError, RuntimeError) as error:
+            raise Incomplete("NTS-KE peer receipt requires the ordinary Cargo configuration.") from error
+        _require_nts_ke_peer_lock(candidate_lock_bytes)
+        if (record["candidate_lockfile_sha256"] != NTS_KE_PEER_PROPOSAL
+                or record["proposed_lockfile_sha256"] != NTS_KE_PEER_PROPOSAL
+                or record["generated_lockfile_sha256"] != NTS_KE_PEER_PROPOSAL
+                or record["candidate_graph_sha256"] != NTS_KE_PEER_GRAPH
+                or record["candidate_registry_sha256"] != NTS_KE_PEER_REGISTRY):
+            raise Incomplete("NTS-KE peer receipt differs from the exact reproduced lock and full graph.")
     elif scope != "standalone" or record["baseline_admission_sha256"] is not None or record["retained_exception_decisions"]:
         raise Incomplete("Standalone selection cannot claim product baseline authority.")
     if (record["scope"] != scope or record["baseline_lockfile_sha256"] != baseline_lock
@@ -518,6 +656,10 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
             or canonical(_ordered((current - added) | removed)) != baseline_registry
             or record["candidate_registry_sha256"] != canonical(candidate)):
         raise Incomplete("Changed graph omits, substitutes or invents a baseline/transitive delta.")
+    if scope == "cng-lifecycle" and (added or removed):
+        raise Incomplete("CNG lifecycle cannot change any registry identity.")
+    if scope == "nts-ke-peer" and (added != {NTS_KE_PEER_ADDED} or removed != {NTS_KE_PEER_REMOVED}):
+        raise Incomplete("NTS-KE peer resolution changes more than its selected registry identity.")
     exception = record["exception"]
     if exception is not None:
         validate_exception(exception, scope=scope)
@@ -543,6 +685,8 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
                 or (raw.get("name"), raw.get("vers"), raw.get("cksum"), raw.get("pubtime"))
                    != (key[0], key[1], key[3], published)):
             raise Incomplete("Selected raw index record/publication fields do not match age evidence.")
+        if scope == "nts-ke-peer" and raw.get("yanked") is not False:
+            raise Incomplete("NTS-KE peer requires an explicitly unyanked selected sparse record.")
         if exception is None and (published is None or _utc(published) > cutoff):
             raise Incomplete("New registry version has unverified or insufficient publication age.")
         if published is not None:
@@ -559,7 +703,10 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
                                     record["manifests_sha256"].get(selected_manifest), scope=scope)
         if record["candidate_lockfile_sha256"] != record["proposed_lockfile_sha256"]:
             raise Incomplete("Serde JSON exception requires exact generated lock bytes.")
-    canonical(record)
+    record_digest: str = canonical(record)
+    if (scope == "service-fixture" and record["baseline_admission_sha256"] == SERVICE_FIXTURE_ENGINE_RESOLUTION
+            and record_digest != SERVICE_FIXTURE_CORE_RESOLUTION):
+        raise Incomplete("Historical Core settlement resolution differs from its exact reproduced successor.")
 
 
 def validate_policy_admission(policy):
@@ -613,10 +760,15 @@ def validate_root_admission(root, policy):
         for name, digest in record["manifests_sha256"].items():
             observed: str = hashlib.sha256(read_input(root / name, MAX_MANIFEST_BYTES)).hexdigest()
             if observed == digest:
-                if (name == SERVICE_FIXTURE_MANIFEST and digest == SERVICE_FIXTURE_CURRENT_MANIFEST
-                        and hashlib.sha256(read_input(root / SERVICE_FIXTURE_LOCK, MAX_LOCK_BYTES)).hexdigest()
-                        != SERVICE_FIXTURE_CURRENT_LOCK):
-                    raise Incomplete("Actual complete resolution manifest context differs from the fixture lock.")
+                if name == SERVICE_FIXTURE_MANIFEST:
+                    fixture_lock: str | None = {
+                        SERVICE_FIXTURE_ENGINE_MANIFEST: SERVICE_FIXTURE_ENGINE_LOCK,
+                        SERVICE_FIXTURE_CURRENT_MANIFEST: SERVICE_FIXTURE_CURRENT_LOCK,
+                    }.get(digest)
+                    if (fixture_lock is not None
+                            and hashlib.sha256(read_input(root / SERVICE_FIXTURE_LOCK, MAX_LOCK_BYTES)).hexdigest()
+                            != fixture_lock):
+                        raise Incomplete("Actual complete resolution manifest context differs from the fixture lock.")
                 continue
             # The root resolver retained the independent fixture's predecessor
             # manifest. Admit only this separately reproduced dev-only successor.
@@ -825,6 +977,14 @@ def resolve(args):
     are compared with the complete parsed reproduced graph before publication.
     """
     import fcntl
+    if args.scope == "cng-lifecycle":
+        resolution_command("/toolchain/bin/cargo", args.operation, args.package, args.version, scope=args.scope)
+        if args.exception is not None:
+            raise Incomplete("CNG lifecycle resolution cannot use a registry exception.")
+    if args.scope == "nts-ke-peer":
+        resolution_command("/toolchain/bin/cargo", args.operation, args.package, args.version, scope=args.scope)
+        if args.exception is not None:
+            raise Incomplete("NTS-KE peer resolution requires ordinary policy without an exception.")
     environment = _load("cooldown_environment", ROOT / "scripts/check-environment.py")
     snapshot = _load("cooldown_snapshot", ROOT / "scripts/advisory_snapshot.py")
     candidate = args.candidate_root.expanduser().absolute()
@@ -845,6 +1005,8 @@ def resolve(args):
     producer_inputs = {name: digest_input(ROOT / name, MAX_RECORD_BYTES) for name in (
         "scripts/dependency_cooldown.py", "scripts/check-environment.py", "scripts/advisory_snapshot.py",
         "tools/crypto-aes-siv-witness/fuzz/input_custody.py")}
+    if args.scope in {"cng-lifecycle", "nts-ke-peer"}:
+        producer_inputs[CNG_INPUT_OWNER] = digest_input(ROOT / CNG_INPUT_OWNER, MAX_RECORD_BYTES)
     version = policy["rust"]["channel"]
     if tuple(map(int, version.split("."))) < (1, 100, 0):
         raise Incomplete("Publication-age enforcement requires the admitted Cargo 1.100+ cohort.")
@@ -860,7 +1022,12 @@ def resolve(args):
     if (".cargo/config.toml" not in original
             or any(name.endswith((".cargo/config", ".cargo/config.toml")) and name != ".cargo/config.toml" for name in original)):
         raise Incomplete("Resolution has an unreviewed legacy/nested Cargo configuration.")
-    environment.require_cargo_configuration(tomllib.loads(read_input(candidate / ".cargo/config.toml", MAX_CONFIGURATION_BYTES).decode("utf-8")))
+    configuration_bytes: bytes = read_input(candidate / ".cargo/config.toml", MAX_CONFIGURATION_BYTES)
+    environment.require_cargo_configuration(tomllib.loads(configuration_bytes.decode("utf-8")))
+    if args.scope == "cng-lifecycle" and hashlib.sha256(configuration_bytes).hexdigest() != cargo_context["config_sha256"]:
+        raise Incomplete("CNG lifecycle configuration changed before acquisition.")
+    if (args.scope == "nts-ke-peer" and hashlib.sha256(configuration_bytes).hexdigest() != cargo_context["config_sha256"]):
+        raise Incomplete("NTS-KE peer Cargo configuration changed before acquisition.")
     manifests = _manifest_context(candidate, original)
     baseline = None
     if args.operation == "initial":
@@ -877,6 +1044,9 @@ def resolve(args):
     accepted_policy_bytes: bytes | None = None
     accepted_fixture_bytes: bytes | None = None
     accepted_fixture_manifest: bytes | None = None
+    cng_owner: ModuleType | None = None
+    peer_owner: ModuleType | None = None
+    accepted_peer_inputs: dict[str, str] | None = None
     exception: object = (_strict_json(snapshot.CUSTODY.read_file(args.exception, maximum=MAX_RECORD_BYTES))
                          if args.exception is not None else None)
     if args.scope == "service-fixture":
@@ -901,6 +1071,32 @@ def resolve(args):
                 raise Incomplete("Service fixture resolution requires its exact accepted baseline manifest.")
         baseline_admission_sha256 = fixture.prior_resolution_sha256
         retained_exceptions = list(fixture.retained_decisions)
+    if args.scope == "cng-lifecycle":
+        cng_owner = _load("cooldown_cng_input_owner", ROOT / CNG_INPUT_OWNER)
+        if (cng_owner.NTS_KE_PEER_WORKSPACE != CNG_WORKSPACE
+                or digest_input(ROOT / CNG_INPUT_OWNER, MAX_RECORD_BYTES) != producer_inputs[CNG_INPUT_OWNER]
+                or cng_owner.peer_inputs(ROOT / CNG_WORKSPACE) != CNG_BASELINE_INPUTS):
+            raise Incomplete("CNG lifecycle requires its exact accepted standalone owner inputs.")
+        if ({name: original.get((CNG_WORKSPACE / name).as_posix()) for name in CNG_BASELINE_INPUTS} != CNG_BASELINE_INPUTS
+                or hashlib.sha256(baseline).hexdigest() != CNG_BASELINE_INPUTS["Cargo.lock"]
+                or canonical(baseline_registry) != CNG_BASELINE_REGISTRY
+                or canonical(manifests) != CNG_ROOT_MANIFESTS
+                or original.get("Cargo.lock") != CNG_ROOT_LOCK
+                or original.get(".cargo/config.toml") != CNG_ROOT_CONFIGURATION):
+            raise Incomplete("CNG lifecycle requires its exact retained nested inputs and resolved root manifest context.")
+    if args.scope == "nts-ke-peer":
+        peer_owner = _nts_ke_peer_owner()
+        if digest_input(ROOT / CNG_INPUT_OWNER, MAX_RECORD_BYTES) != producer_inputs[CNG_INPUT_OWNER]:
+            raise Incomplete("NTS-KE peer input owner changed before acquisition.")
+        accepted_peer_inputs = peer_owner.peer_inputs(ROOT / CNG_WORKSPACE)
+        candidate_peer_inputs: dict[str, str] = peer_owner.peer_inputs(candidate / CNG_WORKSPACE)
+        if (accepted_peer_inputs != NTS_KE_PEER_BASELINE_INPUTS
+                or candidate_peer_inputs != accepted_peer_inputs
+                or any(original.get((CNG_WORKSPACE / name).as_posix()) != digest
+                       for name, digest in accepted_peer_inputs.items())
+                or hashlib.sha256(baseline).hexdigest() != accepted_peer_inputs["Cargo.lock"]
+                or canonical(baseline_registry) != CNG_BASELINE_REGISTRY):
+            raise Incomplete("NTS-KE peer requires its exact retained nested lock, manifest and advisory policy.")
     if args.scope == "product":
         owner = _load("cooldown_current_policy_owner", ROOT / "scripts/slint_dependency_profile.py")
         accepted_policy_bytes = read_input(ROOT / "policy/ui-m0-dependencies.json", MAX_RECORD_BYTES)
@@ -918,6 +1114,10 @@ def resolve(args):
                 if args.proposed_lock is not None else None)
     if proposed is not None:
         lock_document(proposed)
+    if args.scope == "cng-lifecycle":
+        require_cng_local_lock(proposed)
+    if args.scope == "nts-ke-peer":
+        _require_nts_ke_peer_lock(proposed)
     command: list[str] = resolution_command("/toolchain/bin/cargo", args.operation, args.package, args.version, scope=args.scope)
     if exception is not None:
         exception = validate_exception(exception, scope=args.scope)
@@ -958,6 +1158,8 @@ def resolve(args):
             actual = snapshot.inventory(project)
             if {name: digest for name, digest in actual.items() if name != lock_name} != {name: digest for name, digest in original.items() if name != lock_name}:
                 raise Incomplete("Resolution changed inputs outside its owned lockfile.")
+            if args.scope == "nts-ke-peer" and actual.get(lock_name) != NTS_KE_PEER_PROPOSAL:
+                raise Incomplete("NTS-KE peer did not reproduce the exact reviewed lock bytes.")
             metadata = snapshot.inventory(work / "cargo-home")
             if any(name.startswith(("registry/cache/", "registry/src/", "git/")) for name in metadata):
                 raise Incomplete("Resolution acquired source/archive payloads instead of metadata only.")
@@ -982,8 +1184,17 @@ def resolve(args):
                 "exception": exception, "metadata_inventory_sha256": canonical(metadata), "result_sha256": canonical(raw),
                 "generated_lockfile_sha256": hashlib.sha256(generated).hexdigest(),
                 "proposed_lockfile_sha256": None if proposed is None else hashlib.sha256(proposed).hexdigest()}
+            # Peer receipt readback independently loads the source owner; bind its
+            # producer bytes before that read and again before publication.
+            if (peer_owner is not None and digest_input(ROOT / CNG_INPUT_OWNER, MAX_RECORD_BYTES)
+                    != producer_inputs[CNG_INPUT_OWNER]):
+                raise Incomplete("NTS-KE peer input owner changed during acquisition.")
+            readback: dict[str, bytes] = {}
+            if args.scope in {"cng-lifecycle", "nts-ke-peer"}:
+                readback = {"candidate_lock_bytes": candidate_lock, "candidate_configuration_bytes": configuration_bytes}
             validate_resolution(record, records, scope=args.scope,
-                baseline_lock=hashlib.sha256(baseline).hexdigest(), baseline_registry=canonical(baseline_registry))
+                baseline_lock=hashlib.sha256(baseline).hexdigest(), baseline_registry=canonical(baseline_registry),
+                **readback)
             if snapshot.inventory(candidate) != original or (args.baseline_lock is not None
                     and snapshot.CUSTODY.read_file(args.baseline_lock, maximum=MAX_LOCK_BYTES) != baseline):
                 raise Incomplete("Resolution input baseline/source changed during acquisition.")
@@ -998,6 +1209,16 @@ def resolve(args):
                     or accepted_fixture_manifest is not None
                     and read_input(ROOT / SERVICE_FIXTURE_MANIFEST, MAX_MANIFEST_BYTES) != accepted_fixture_manifest):
                 raise Incomplete("Resolution producer/tool/accepted-policy inputs changed during acquisition.")
+            if cng_owner is not None:
+                if cng_owner.peer_inputs(ROOT / CNG_WORKSPACE) != CNG_BASELINE_INPUTS:
+                    raise Incomplete("CNG lifecycle accepted standalone inputs changed during acquisition.")
+                if snapshot.inventory(project) != actual or snapshot.inventory(work / "cargo-home") != metadata:
+                    raise Incomplete("CNG lifecycle reproduced lock/source/metadata changed before publication.")
+            if peer_owner is not None:
+                if peer_owner.peer_inputs(ROOT / CNG_WORKSPACE) != accepted_peer_inputs:
+                    raise Incomplete("NTS-KE peer accepted inputs changed during acquisition.")
+                if snapshot.inventory(project) != actual or snapshot.inventory(work / "cargo-home") != metadata:
+                    raise Incomplete("NTS-KE peer reproduced lock/source/metadata changed before publication.")
             for name in ("cargo", "rustc"):
                 _tool_digest(toolchain / "bin" / name, policy["rust"]["linux_binary_sha256"][name])
             _publish(output, {"resolver-result.json": (json.dumps(raw, indent=2) + "\n").encode(),
@@ -1017,7 +1238,7 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--toolchain-dir", type=Path, required=True)
     parser.add_argument("--operation", choices=("precise", "workspace", "initial"), required=True)
-    parser.add_argument("--scope", choices=("product", "standalone", "service-fixture"), default="product")
+    parser.add_argument("--scope", choices=("product", "standalone", "service-fixture", "cng-lifecycle", "nts-ke-peer"), default="product")
     parser.add_argument("--package")
     parser.add_argument("--version")
     parser.add_argument("--exception", type=Path)

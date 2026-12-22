@@ -133,6 +133,28 @@ class BaselineServiceEntryReadback(unittest.TestCase):
         with self.assertRaisesRegex(CROSS.Incomplete, "loader import inventory changed"):
             self.check(self.MAP, (*self.MODULES, "additional.dll"))
 
+    def test_current_import_inventory_requires_precise_awake_api_set(self) -> None:
+        """Keep the current loader inventory exact after the native read-only addition."""
+        awake: str = "api-ms-win-core-realtime-l1-1-1.dll"
+        expected: tuple[str, ...]
+        for expected in (CROSS.SERVICE_PREENTRY_IMPORTS, CROSS.STATIC_SERVICE_COMPARISON_IMPORTS):
+            self.assertEqual(expected.count(awake), 1)
+        modules: tuple[str, ...] = (awake, "kernel32.dll", "vcruntime140.dll")
+        image: bytearray = _ui_resource_image(b"inert version", b"inert manifest")
+        struct.pack_into("<I", image, _OPTIONAL + 16, 0x1010)
+        struct.pack_into("<H", image, _OPTIONAL + 68, 3)
+        with patch.object(CROSS, "SERVICE_PREENTRY_IMPORTS", modules):
+            healthy: bytearray = with_import_modules(image, direct=modules)
+            self.assertEqual(
+                CROSS.read_guarded_service_entry(bytes(healthy), self.MAP)["direct_import_modules"],
+                list(modules),
+            )
+            wrong: tuple[str, ...]
+            for wrong in (modules[1:], ("api-ms-win-core-realtime-l1-1-0.dll", *modules[1:])):
+                with self.subTest(imports=wrong), self.assertRaisesRegex(CROSS.Incomplete, "import inventory changed"):
+                    refusal: bytearray = with_import_modules(image, direct=wrong)
+                    CROSS.read_guarded_service_entry(bytes(refusal), self.MAP)
+
     def test_static_comparison_binds_both_crt_members_and_requires_the_tls_directory(self) -> None:
         image: bytearray = _with_tls(_image(3))
         map_text: str = self.MAP.replace("msvcrt:exe_main.obj", "libcmt:exe_main.obj").replace(

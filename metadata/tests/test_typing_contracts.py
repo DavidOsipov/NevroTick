@@ -66,6 +66,14 @@ class AnnotationContractTests(unittest.TestCase):
         self.assertEqual(observed[("metadata.pipeline.generate", "generate")],
                          {"root": Path, "output": Path, "source": Path | None, "stage": str,
                           "return": generator.CommandReport})
+        signature: inspect.Signature = inspect.signature(generator.generate)
+        stage: inspect.Parameter = signature.parameters["stage"]
+        self.assertIs(stage.kind, inspect.Parameter.KEYWORD_ONLY)
+        self.assertEqual(stage.default, "source")
+        self.assertEqual(signature.bind(Path("source"), Path("output"), stage="source").arguments["stage"],
+                         "source")
+        with self.assertRaises(TypeError):
+            signature.bind(Path("source"), Path("output"), None, "source")
 
 
 if __name__ == "__main__":

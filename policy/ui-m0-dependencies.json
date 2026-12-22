@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
-  "scope": "Merged Slint 1.18.1 fixture GUI and controlled-loopback experimental engine measurement cohort; Windows Winit/software/accessibility and Linux public custom-platform tests. Exact local spin_on, accesskit_windows and accesskit_consumer source derivatives remain separately pinned. Adds only the main engine normal local time-domain dependency; all other registry identities, primary grants, archive-file exceptions and non-engine scopes retain their reviewed boundaries. No production sample eligibility, clock authority, Windows/native execution or distribution clearance is established by this policy. Existing pinned Garde0.23.0 derive/defaults-off is now also a direct engine validation edge; registry packages, features, patches and grants remain fixed. Execution qualification is separate. Owner-requested 6 November refresh changes seven transitive patch releases; engine Tokio macros now use the separately reviewed Syn3 host closure while Garde retains Syn2. Existing feature/backend, grant, patch and native holds remain. The local consumer substitution retains its upstream MIT/Apache grants and adds original GPL3 regression tests; no feature or target-role expansion follows. The 7 November shared windows-platform owner adds only a local Garde-backed portable service lifecycle; existing registry packages, external target/host features, patches, grants and all native holds remain unchanged. The 9 November subclass lifetime repair adds only the existing windows dependency owner-thread feature, process-owned callback registration and a std-only inert facade control; it grants no Linux AccessKit backend, native execution or broader accessibility qualification. EP1 adds an explicit default-off Engine KE-association prototype; source/graph admission does not establish native TLS/provider or production acquisition qualification. The Windows observe CLI links the dependency-free native platform resume adapter. The Engine edge is Windows-only. Native callback delivery and timing qualification remain open. Optional Roughtime verification adds only the reviewed Engine verifier graph. Roughtime-only and combined KE/Roughtime selections retain separate target, host and package scopes.",
-  "lockfile_sha256": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
+  "scope": "Merged Slint 1.18.1 fixture GUI and controlled-loopback experimental engine measurement cohort; Windows Winit/software/accessibility and Linux public custom-platform tests. Exact local spin_on, accesskit_windows and accesskit_consumer source derivatives remain separately pinned. Adds only the main engine normal local time-domain dependency; all other registry identities, primary grants, archive-file exceptions and non-engine scopes retain their reviewed boundaries. No production sample eligibility, clock authority, Windows/native execution or distribution clearance is established by this policy. Existing pinned Garde0.23.0 derive/defaults-off is now also a direct engine validation edge; registry packages, features, patches and grants remain fixed. Execution qualification is separate. Owner-requested 6 November refresh changes seven transitive patch releases; engine Tokio macros now use the separately reviewed Syn3 host closure while Garde retains Syn2. Existing feature/backend, grant, patch and native holds remain. The local consumer substitution retains its upstream MIT/Apache grants and adds original GPL3 regression tests; no feature or target-role expansion follows. The 7 November shared windows-platform owner adds only a local Garde-backed portable service lifecycle; existing registry packages, external target/host features, patches, grants and all native holds remain unchanged. The 9 November subclass lifetime repair adds only the existing windows dependency owner-thread feature, process-owned callback registration and a std-only inert facade control; it grants no Linux AccessKit backend, native execution or broader accessibility qualification. EP1 adds an explicit default-off Engine KE-association prototype; source/graph admission does not establish native TLS/provider or production acquisition qualification. The Windows observe CLI links the dependency-free native platform resume adapter. The Engine edge is Windows-only. Native callback delivery and timing qualification remain open. Optional Roughtime verification adds only the reviewed Engine verifier graph. Roughtime-only and combined KE/Roughtime selections retain separate target, host and package scopes. The explicit KE and combined Engine profiles add one normal optional local time-core dependency; default and Roughtime-only selections and all registry identities remain unchanged.",
+  "lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
   "manifests_sha256": {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "crates/nevrotick-ui/Cargo.toml": "7bf8929fe53de7fbc2622809a3017c932f08c6193fe474177a78481a9700a8e6",
@@ -9,7 +9,7 @@
     "crates/time-domain/Cargo.toml": "e0cb947e288754b7a85d3ca059f048d931bfca6d1264b7dd472fdb62569163ac",
     "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
     "crates/time-core/Cargo.toml": "afd9e28e6e05aa040d23d30756595af7be249f48a65214e97f6d1003ef8a6940",
-    "crates/nevrotick-engine/Cargo.toml": "ede79e1161d475b61658e55bec6119c0b0c5642b44bf309695ec97b796e97fca",
+    "crates/nevrotick-engine/Cargo.toml": "21c8704670201a6355b2400c144cf38dd15cfbcf84b9b624e4ffe0ab20ddd1c2",
     "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
     "crates/windows-platform-native/Cargo.toml": "64195ca97a7389b0317447799c0cc65ed4b75c51126728d3870abdbb1964c6a2"
   },
@@ -25542,6 +25542,11 @@
                   []
                 ]
               },
+              "time-core@0.0.0": {
+                "target": [
+                  []
+                ]
+              },
               "time-domain@0.0.0": {
                 "target": [
                   []
@@ -32997,6 +33002,11 @@
                   []
                 ]
               },
+              "time-core@0.0.0": {
+                "target": [
+                  []
+                ]
+              },
               "time-domain@0.0.0": {
                 "target": [
                   []
@@ -33151,12 +33161,12 @@
       "incompatible_publish_age": "deny"
     },
     "status": "resolved",
-    "baseline_lockfile_sha256": "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7",
-    "baseline_registry_sha256": "3f4e119f0c073c2023f190a4ab779a08acbf438592269bce454b0d565cba9a9d",
+    "baseline_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+    "baseline_registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
     "resolution": {
       "scope": "product",
-      "baseline_lockfile_sha256": "2c4acdd4a6a956aa9e8ae6452b2ca4cf61afda0cf32ad3ee92c0cab553f4cdb7",
-      "baseline_admission_sha256": "759d9481646b5384804c5ac3c241852b88144f5297a9f9c818b8efa5b5942e10",
+      "baseline_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+      "baseline_admission_sha256": "705b3b1b1365ad950ca499f6272f3e786cfc3e55c2cb698d3fbfc4993651a540",
       "retained_exception_decisions": [
         "OD-04-CURVE25519-DALEK-20261202",
         "OD-04-PIN-PROJECT-LITE-20261202",
@@ -33166,23 +33176,23 @@
       "acquisition_filesystem": {
         "bytes": 536870912,
         "inodes": 16384,
-        "device": 113
+        "device": 119
       },
-      "baseline_registry_sha256": "3f4e119f0c073c2023f190a4ab779a08acbf438592269bce454b0d565cba9a9d",
-      "candidate_lockfile_sha256": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
-      "candidate_graph_sha256": "f4653170c197bd79bcc82f2b34997f64d718c18741845560b4acea0fd2c5b731",
+      "baseline_registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
+      "candidate_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+      "candidate_graph_sha256": "abe5aa6e484d7660a2b4c6fb4498a334887741526b01880b1bc107a165eb01ed",
       "candidate_registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
       "operation": "workspace",
       "package": null,
       "version": null,
-      "started_utc": "2026-12-10T12:18:31Z",
-      "finished_utc": "2026-12-10T12:18:41Z",
-      "cutoff_utc": "2026-11-26T12:18:31Z",
+      "started_utc": "2026-12-21T21:43:52Z",
+      "finished_utc": "2026-12-21T21:43:59Z",
+      "cutoff_utc": "2026-12-07T21:43:52Z",
       "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
       "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
       "manifests_sha256": {
         "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-        "crates/nevrotick-engine/Cargo.toml": "ede79e1161d475b61658e55bec6119c0b0c5642b44bf309695ec97b796e97fca",
+        "crates/nevrotick-engine/Cargo.toml": "21c8704670201a6355b2400c144cf38dd15cfbcf84b9b624e4ffe0ab20ddd1c2",
         "crates/nevrotick-ui/Cargo.toml": "7bf8929fe53de7fbc2622809a3017c932f08c6193fe474177a78481a9700a8e6",
         "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
         "crates/ntp-wire/Cargo.toml": "dc75f8a638a956217d3ecfa666a840b2ecef99c0a06dac7443ab5cf775032579",
@@ -33202,7 +33212,7 @@
         "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/upstream/Cargo.toml": "e3cc8a4ba76111e7c153d31ff28988117442c8f6b522b3f3b1efde9fba4509f2",
         "tools/state-guidance/engine/Cargo.toml": "24977c21e8278af8296af5600446f0272640f442c8a8729df3c7593facf5f077",
         "tools/state-guidance/harness/Cargo.toml": "9f53c09ee2f7730ead9694b28e67293f790edb723c31217bdcff6a561a942ea5",
-        "tools/windows-service-fixture/Cargo.toml": "af58fa07f0fb7f0de4d43924746909bf2ee1151a5375c0c6979f35eacdda974b"
+        "tools/windows-service-fixture/Cargo.toml": "c69e78d5558da67894c15b8a0f0848e72c4d008e37a0158b47c96987d3934fea"
       },
       "command": [
         "/toolchain/bin/cargo",
@@ -33211,244 +33221,14 @@
       ],
       "exit_code": 0,
       "failure": null,
-      "added": [
-        {
-          "name": "serde",
-          "version": "1.0.228",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e"
-        },
-        {
-          "name": "serde_core",
-          "version": "1.0.228",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad"
-        },
-        {
-          "name": "serde_derive",
-          "version": "1.0.228",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
-        }
-      ],
-      "removed": [
-        {
-          "name": "serde",
-          "version": "1.0.229",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
-        },
-        {
-          "name": "serde_core",
-          "version": "1.0.229",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
-        },
-        {
-          "name": "serde_derive",
-          "version": "1.0.229",
-          "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
-        }
-      ],
-      "publication": [
-        {
-          "package": {
-            "name": "serde",
-            "version": "1.0.228",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e"
-          },
-          "published_utc": "2025-09-27T16:51:35Z",
-          "source_url": "https://index.crates.io/se/rd/serde",
-          "index_record_sha256": "40c3fb2c0bf547583dc3c1b1689bcd3e05da222258457d4126485c336ef1ab2f",
-          "index_record": {
-            "name": "serde",
-            "vers": "1.0.228",
-            "deps": [
-              {
-                "name": "serde_core",
-                "req": "=1.0.228",
-                "features": [
-                  "result"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "serde_derive",
-                "req": "^1",
-                "features": [],
-                "optional": true,
-                "default_features": true,
-                "target": null,
-                "kind": "normal"
-              }
-            ],
-            "cksum": "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e",
-            "features": {
-              "alloc": [
-                "serde_core/alloc"
-              ],
-              "default": [
-                "std"
-              ],
-              "derive": [
-                "serde_derive"
-              ],
-              "rc": [
-                "serde_core/rc"
-              ],
-              "std": [
-                "serde_core/std"
-              ],
-              "unstable": [
-                "serde_core/unstable"
-              ]
-            },
-            "yanked": false,
-            "rust_version": "1.56",
-            "pubtime": "2025-09-27T16:51:35Z"
-          }
-        },
-        {
-          "package": {
-            "name": "serde_core",
-            "version": "1.0.228",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad"
-          },
-          "published_utc": "2025-09-27T16:51:25Z",
-          "source_url": "https://index.crates.io/se/rd/serde_core",
-          "index_record_sha256": "454b4250c05ea04fc372be7e96e8ba7b4552c97bbe702b55a745f3f46648876a",
-          "index_record": {
-            "name": "serde_core",
-            "vers": "1.0.228",
-            "deps": [
-              {
-                "name": "serde",
-                "req": "^1",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "serde_derive",
-                "req": "=1.0.228",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": "cfg(any())",
-                "kind": "normal"
-              },
-              {
-                "name": "serde_derive",
-                "req": "^1",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              }
-            ],
-            "cksum": "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad",
-            "features": {
-              "alloc": [],
-              "default": [
-                "std",
-                "result"
-              ],
-              "rc": [],
-              "result": [],
-              "std": [],
-              "unstable": []
-            },
-            "yanked": false,
-            "rust_version": "1.56",
-            "pubtime": "2025-09-27T16:51:25Z"
-          }
-        },
-        {
-          "package": {
-            "name": "serde_derive",
-            "version": "1.0.228",
-            "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
-          },
-          "published_utc": "2025-09-27T16:51:16Z",
-          "source_url": "https://index.crates.io/se/rd/serde_derive",
-          "index_record_sha256": "8cfc644dee2fe4cb70c000d8359fc6060feef03426e55a70373b544cac3088c1",
-          "index_record": {
-            "name": "serde_derive",
-            "vers": "1.0.228",
-            "deps": [
-              {
-                "name": "proc-macro2",
-                "req": "^1.0.74",
-                "features": [
-                  "proc-macro"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "quote",
-                "req": "^1.0.35",
-                "features": [
-                  "proc-macro"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              },
-              {
-                "name": "serde",
-                "req": "^1",
-                "features": [],
-                "optional": false,
-                "default_features": true,
-                "target": null,
-                "kind": "dev"
-              },
-              {
-                "name": "syn",
-                "req": "^2.0.81",
-                "features": [
-                  "clone-impls",
-                  "derive",
-                  "parsing",
-                  "printing",
-                  "proc-macro"
-                ],
-                "optional": false,
-                "default_features": false,
-                "target": null,
-                "kind": "normal"
-              }
-            ],
-            "cksum": "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79",
-            "features": {
-              "default": [],
-              "deserialize_in_place": []
-            },
-            "yanked": false,
-            "rust_version": "1.61",
-            "pubtime": "2025-09-27T16:51:16Z"
-          }
-        }
-      ],
+      "added": [],
+      "removed": [],
+      "publication": [],
       "exception": null,
-      "metadata_inventory_sha256": "07fdc1642e41f6cc781d57a5db8c481db44cee80beee699c68e58aea87d7c61d",
-      "result_sha256": "c1f22023653db09f63e85959ec607723448eff0aef0ae3773bf5073d6f74d5dc",
-      "generated_lockfile_sha256": "37c46405bd0d2d7dec6c8e563b208972b178706280b04a0e29ab49778bee4db9",
-      "proposed_lockfile_sha256": null
+      "metadata_inventory_sha256": "a6e31beacffe73af011970affa35c8fb0397fe25f5d83338bed614bd59c736a5",
+      "result_sha256": "ea710be646ecdfe9880d595ffec73d35539b610ce85e03645cfd52b571649bdc",
+      "generated_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+      "proposed_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c"
     }
   },
   "engine_roughtime_verification": {
@@ -53169,6 +52949,11 @@
                   []
                 ]
               },
+              "time-core@0.0.0": {
+                "target": [
+                  []
+                ]
+              },
               "time-domain@0.0.0": {
                 "target": [
                   []
@@ -60715,6 +60500,11 @@
                 ]
               },
               "ntp-wire@0.0.0": {
+                "target": [
+                  []
+                ]
+              },
+              "time-core@0.0.0": {
                 "target": [
                   []
                 ]

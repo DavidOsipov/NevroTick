@@ -10,15 +10,17 @@
 
 use std::error::Error;
 
+use garde::Validate;
+
 use super::{
     AuthorityUnavailable, ClockOperation, Correction100ns, CurrentAuthority, CurrentGuard,
     EffectAttempt, EffectResult, Execution, FenceReason, InstallationId, JournalEntry,
     JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStatus, JournalStorage,
-    KnownOutcome, NoEffectReason, OperationError, OperationId, ReadFailure,
+    KnownOutcome, NoEffectReason, OperationError, OperationId, PartialCorrection100ns, ReadFailure,
     ReservationReadbackStorage, UnattemptedReservation, ValidationError, WriteFailure,
 };
 
-/// Challenge every nested Garde edge through its real outer constructor.
+/// Challenge every nested Garde edge in mandatory constructor validation.
 ///
 /// Only this child test can forge invalid private fields. Constructors perform
 /// no storage, authority or clock operation; valid neighbors remain admitted.
@@ -61,6 +63,35 @@ fn nested_constructors_enforce_private_garde_rules() -> Result<(), Box<dyn Error
     assert_eq!(
         ClockOperation::new(id, guard, Correction100ns { ticks: 0 }),
         Err(ValidationError)
+    );
+
+    let requested: Correction100ns = Correction100ns::new(i64::MIN + 1)?;
+    let achieved: Correction100ns = Correction100ns::new(-1)?;
+    let partial: PartialCorrection100ns = PartialCorrection100ns::new(requested, achieved)?;
+    assert_eq!(partial.achieved_for(requested), Ok(achieved));
+    assert_eq!(
+        PartialCorrection100ns::new(Correction100ns { ticks: i64::MIN }, achieved),
+        Err(ValidationError)
+    );
+    let invalid_achieved: Correction100ns = Correction100ns { ticks: 0 };
+    assert_eq!(
+        PartialCorrection100ns::new(requested, invalid_achieved),
+        Err(ValidationError)
+    );
+    // The relative bound also rejects zero. Observe the private nested rule
+    // separately so that the outer refusal cannot mask its omission.
+    let raw: PartialCorrection100ns = PartialCorrection100ns {
+        requested,
+        achieved: invalid_achieved,
+    };
+    let report: garde::Report = raw.validate().err().ok_or(ValidationError)?;
+    let nested_path: garde::Path = garde::Path::new("achieved").join("ticks");
+    assert!(
+        report
+            .iter()
+            .any(|(path, error): &(garde::Path, garde::Error)| {
+                path == &nested_path && error.message() == "invalid correction representation"
+            })
     );
 
     let header: JournalHeader = JournalHeader::new(installation, limits)?;

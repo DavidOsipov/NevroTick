@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Read a precise Windows wall-clock coordinate between performance counter reads.
+//! Read local Windows wall-clock coordinates and the independent active-awake counter.
 
 use crate::clock_coordinates::{ClockCalls, ClockCoordinates, ClockReadError, read_coordinates};
 
@@ -26,6 +26,54 @@ unsafe extern "system" {
     fn GetSystemTimePreciseAsFileTime(filetime: *mut FileTime);
     /// Retrieve the most recent error on the calling thread.
     fn GetLastError() -> u32;
+}
+
+#[link(name = "mincore")]
+#[expect(
+    unsafe_code,
+    reason = "Exact Win32 realtimeapiset.h unbiased interrupt-time getter ABI"
+)]
+unsafe extern "system" {
+    /// Read the system's active-awake interrupt-time counter.
+    fn QueryUnbiasedInterruptTimePrecise(ticks: *mut u64);
+}
+
+/// A raw active-awake counter reading in Windows 100-nanosecond units.
+///
+/// Its unit tag establishes neither its origin nor continuity between samples.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use = "retain the actual active-awake counter observation"]
+pub struct ActiveAwakeTicks100ns {
+    /// Unsigned counter in its original native units.
+    ticks: u64,
+}
+
+impl ActiveAwakeTicks100ns {
+    /// Tag a raw counter reading without certifying its origin or epoch.
+    pub const fn new(ticks: u64) -> Self {
+        Self { ticks }
+    }
+
+    /// Return the immutable reading in its original 100-nanosecond units.
+    pub const fn ticks_100ns(self) -> u64 {
+        self.ticks
+    }
+}
+
+/// Observe the Windows counter that excludes system sleep and hibernation.
+///
+/// This synchronous read leaves clock state unchanged and confers no clock
+/// authority, mapping or evidence of the caller's uninterrupted execution.
+#[expect(
+    unsafe_code,
+    reason = "Read into a single writable local unbiased interrupt-time output"
+)]
+pub fn read_active_awake_ticks() -> ActiveAwakeTicks100ns {
+    let mut ticks: u64 = 0;
+    // SAFETY: This exclusive local is live, aligned and writable for the
+    // ULONGLONG output during the call. The documented getter returns void.
+    unsafe { QueryUnbiasedInterruptTimePrecise(&raw mut ticks) };
+    ActiveAwakeTicks100ns::new(ticks)
 }
 
 /// Synchronous Windows inputs for one observation.

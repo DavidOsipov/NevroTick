@@ -185,6 +185,8 @@ def contract_examples() -> dict[str, Specimen]:
     prefix: str = "use windows_platform::clock_journal::"
     definitions: tuple[tuple[str, str, str, str, str, list[str], str], ...] = (
         ("journal_correction_literal", "Correction100ns;", "pub fn probe() -> Correction100ns", "Correction100ns { ticks: 0 }", "E0451", ["Correction100ns", "ticks", "private"], "legal_values"),
+        ("journal_partial_correction_literal", "{Correction100ns, PartialCorrection100ns};", "pub fn probe(requested: Correction100ns, achieved: Correction100ns) -> PartialCorrection100ns", "PartialCorrection100ns { requested, achieved }", "E0451", ["PartialCorrection100ns", "requested", "achieved", "private"], "legal_values"),
+        ("journal_partial_correction_mutation", "{Correction100ns, PartialCorrection100ns};", "pub fn probe(mut partial: PartialCorrection100ns, achieved: Correction100ns)", "partial.achieved = achieved;", "E0616", ["PartialCorrection100ns", "achieved", "private"], "legal_values"),
         ("journal_operation_id_literal", "OperationId;", "pub fn probe() -> OperationId", "OperationId { value: 0 }", "E0451", ["OperationId", "value", "private"], "legal_values"),
         ("journal_current_guard_literal", "{CurrentGuard, InstallationId};", "pub fn probe(installation: InstallationId) -> CurrentGuard", "CurrentGuard { installation, ownership_epoch: 0, policy_epoch: 1, clock_epoch: 1 }", "E0451", ["CurrentGuard", "private"], "legal_values"),
         ("journal_operation_literal", "{ClockOperation, Correction100ns, CurrentGuard, OperationId};", "pub fn probe(id: OperationId, expected_guard: CurrentGuard, correction: Correction100ns) -> ClockOperation", "ClockOperation { id, expected_guard, correction }", "E0451", ["ClockOperation", "private"], "legal_values"),
@@ -302,8 +304,8 @@ use std::{cell::{Cell, RefCell}, rc::Rc};
 use windows_platform::clock_journal::{AuthorityUnavailable, ClockOperation, Correction100ns,
     CurrentAuthority, CurrentGuard, EffectAttempt, EffectResult, Execution, InstallationId,
     JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStorage, KnownOutcome,
-    NoEffectReason, OperationError, OperationId, OutcomeReadbackStorage, ReadFailure,
-    ReservationReadbackStorage, UnattemptedReservation, UnconfirmedOutcome, ValidationError,
+    NoEffectReason, OperationError, OperationId, OutcomeReadbackStorage, PartialCorrection100ns,
+    ReadFailure, ReservationReadbackStorage, UnattemptedReservation, UnconfirmedOutcome, ValidationError,
     WriteFailure};
 #[derive(Clone)]
 struct Storage { header: JournalHeader, records: Rc<RefCell<Vec<JournalRecord>>> }
@@ -387,6 +389,10 @@ fn legal_values() -> Result<ClockOperation, ValidationError> {
     assert_eq!(id.value(), 1); assert_eq!(guard.installation().value(), 1);
     assert_eq!(guard.ownership_epoch(), 1); assert_eq!(guard.policy_epoch(), 1); assert_eq!(guard.clock_epoch(), 1);
     assert_eq!(correction.value(), 25); assert_eq!(correction.magnitude(), 25);
+    let achieved: Correction100ns = Correction100ns::new(10)?;
+    let partial: PartialCorrection100ns = PartialCorrection100ns::new(correction, achieved)?;
+    assert_eq!(partial.achieved_for(correction)?, achieved);
+    assert_eq!(KnownOutcome::PartiallyApplied(partial).applied_correction_for(correction)?, Some(achieved));
     let operation: ClockOperation = ClockOperation::new(id, guard, correction)?;
     assert_eq!(operation.id(), id); assert_eq!(operation.expected_guard(), guard); assert_eq!(operation.correction(), correction);
     Ok(operation)

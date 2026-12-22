@@ -25,8 +25,17 @@ use crate::{
 };
 use crate::{SourcePolicyError, SourceScale};
 
+pub(super) mod history;
+#[cfg(test)]
+pub(super) use history::mapping::{
+    HistoryDeclaration, HistoryMapping, HistoryMappingOwner, MappingBounds, ReceiptCalendar,
+};
+pub(crate) use history::{SourceAttempt, SourceHistory};
+
 #[cfg(test)]
 mod fixture;
+#[cfg(test)]
+pub(super) use fixture::guarded_core::{CoreCommit, CoreDraft, ProjectionCase};
 #[cfg(test)]
 pub(super) use fixture::{
     FixtureHistory, FixtureLeap, FixtureMapping, FixtureMappingOwner, PreparedSeries,
@@ -86,21 +95,25 @@ pub enum ProtectedReceiptAdmission {
     PeerTimestampUnavailable,
     /// No qualified read-side mapping was available.
     MappingUnavailable,
-    /// The controlled supplier withdrew the original revision before receipt transfer.
-    #[cfg(test)]
+    /// The original supplier withdrew its revision before receipt transfer or publication.
     MappingWithdrawn,
-    /// The controlled supplier issued evidence for a different source definition.
-    #[cfg(test)]
+    /// The supplier or the original evidence belongs to a different source definition.
     ForeignMapping,
     /// An original capture edge or the guarded receiving time falls outside the mapping window.
-    #[cfg(test)]
     MappingValidity,
-    /// The controlled error exceeds the independent allowance.
-    #[cfg(test)]
+    /// The original mapping error exceeds the independent allowance.
     MappingUncertainty,
-    /// The original acceptance is too old under the controlled lifetime policy.
-    #[cfg(test)]
+    /// The original acceptance or receive observation is too old.
     ReceiptAge,
+    /// The original independent calendar or full possible exchange refused.
+    HistoryCalendar,
+    /// Original numerical input or its checked Core preparation refused.
+    HistoryNumerics,
+    /// The original association or invocation already consumed its history opportunity.
+    HistoryDuplicate,
+    /// This original committed one historical row in the source's actual Core history.
+    /// The retained report grants no current eligibility or permission to correct the clock.
+    HistoryCommitted,
     /// The controlled fixture received this original receipt exactly once.
     #[cfg(test)]
     FixtureHandoff,
@@ -165,8 +178,7 @@ struct JoinedRead {
     history: Arc<ManagedProtectedHistory>,
     /// Elapsed since authenticated packet acceptance, including the commit delay.
     since_acceptance: Duration,
-    /// Same guarded endpoint for the controlled mapping's validity interval.
-    #[cfg(test)]
+    /// Same guarded endpoint for the original mapping's validity interval.
     observed_at: Instant,
 }
 
@@ -191,7 +203,6 @@ impl JoinedRead {
         Ok(Self {
             history,
             since_acceptance,
-            #[cfg(test)]
             observed_at,
         })
     }
@@ -202,6 +213,7 @@ impl JoinedRead {
             history: self.history,
             decision,
             acceptance_to_join: Some(self.since_acceptance),
+            observed_at: Some(self.observed_at),
         }
     }
 }
@@ -215,6 +227,8 @@ pub(super) struct ReceivedOrdinaryReceipt {
     decision: ReceivingDecision,
     /// No interval exists when a gate or the clock check refused the read.
     acceptance_to_join: Option<Duration>,
+    /// Original guarded processing instant, never renewed by report projection.
+    observed_at: Option<Instant>,
 }
 
 /// The original receipt and its detached receiving facts for historical projection.
@@ -241,7 +255,32 @@ impl ReceivedOrdinaryReceipt {
             history,
             decision: ReceivingDecision::Complete(admission),
             acceptance_to_join: None,
+            observed_at: None,
         }
+    }
+
+    /// Borrow the historical disposition without changing the original span.
+    pub(super) fn admission(&self) -> ProtectedReceiptAdmission {
+        match &self.decision {
+            ReceivingDecision::Complete(admission) => *admission,
+            #[cfg(windows)]
+            ReceivingDecision::CheckedSpan { admission, .. } => *admission,
+            #[cfg(all(test, any(windows, target_os = "linux")))]
+            ReceivingDecision::FixtureSpan { admission, .. } => *admission,
+        }
+    }
+
+    /// Complete the source-history disposition of the actual joined receipt.
+    /// Preserve the original checked span and receiving delay.
+    pub(super) fn set_history_admission(&mut self, result: ProtectedReceiptAdmission) {
+        let admission: &mut ProtectedReceiptAdmission = match &mut self.decision {
+            ReceivingDecision::Complete(admission) => admission,
+            #[cfg(windows)]
+            ReceivingDecision::CheckedSpan { admission, .. } => admission,
+            #[cfg(all(test, any(windows, target_os = "linux")))]
+            ReceivingDecision::FixtureSpan { admission, .. } => admission,
+        };
+        *admission = result;
     }
 
     /// Copy the comparable boundaries from this receipt's checked span.
@@ -258,13 +297,7 @@ impl ReceivedOrdinaryReceipt {
 
     /// Consume the completed receiving decision for historical report projection.
     pub(super) fn into_report_facts(self) -> OrdinaryReportFacts {
-        let admission: ProtectedReceiptAdmission = match &self.decision {
-            ReceivingDecision::Complete(admission) => *admission,
-            #[cfg(windows)]
-            ReceivingDecision::CheckedSpan { admission, .. } => *admission,
-            #[cfg(all(test, any(windows, target_os = "linux")))]
-            ReceivingDecision::FixtureSpan { admission, .. } => *admission,
-        };
+        let admission: ProtectedReceiptAdmission = self.admission();
         OrdinaryReportFacts {
             history: self.history,
             acceptance_to_join: self.acceptance_to_join,
@@ -375,6 +408,16 @@ pub(super) struct ManagedReceivingContext {
     scope: Arc<StopScope>,
     /// Full-job exclusive cutoff, already clamped to the owner's original cutoff.
     deadline: Instant,
+    /// Original supplier bound before acquisition. No production supplier exists yet.
+    history_mapping: Option<history::mapping::HistoryMappingLease>,
+    /// Greatest actual receiving observation on the persistent source's chart.
+    history_floor: Option<Instant>,
+    /// Independently scripted prepare and closing reads for this component only.
+    #[cfg(test)]
+    history_publication_reads: Option<[Instant; 2]>,
+    /// Controlled challenge to original issuer identity at the closing check.
+    #[cfg(test)]
+    history_closing_mapping: Option<history::mapping::HistoryMappingLease>,
     /// Controlled issuer bound before acquisition. This input has no native route.
     #[cfg(test)]
     fixture: Option<fixture::FixtureMappingLease>,
@@ -425,16 +468,8 @@ impl ManagedReceiving<'_> {
                 power.while_observed(
                     &context.scope,
                     |observation: Option<ManagedPowerObservation>| {
-                        let refusal: Option<ProtectedReceiptAdmission> = match observation {
-                            Some(ManagedPowerObservation::NoEventObserved) => None,
-                            Some(ManagedPowerObservation::Invalidated) => {
-                                Some(ProtectedReceiptAdmission::PowerInvalidated)
-                            }
-                            Some(ManagedPowerObservation::Unavailable) => {
-                                Some(ProtectedReceiptAdmission::PowerUnavailable)
-                            }
-                            None => Some(ProtectedReceiptAdmission::ForeignReceipt),
-                        };
+                        let refusal: Option<ProtectedReceiptAdmission> =
+                            check_receiving_power(observation).err();
                         receive(GuardedReceiving {
                             context,
                             refusal,
@@ -540,16 +575,13 @@ impl GuardedReceiving<'_> {
         if let Some(fixture) = &self.context.fixture {
             fixture.before_receipt();
         }
-        let guards: ReceivingGuards<'_> = match self.context.lock() {
+        let history: Arc<ManagedProtectedHistory> = receipt.into_history();
+        let guards: ReceivingGuards<'_> = match self.context.lock_for_originals(&history, &[]) {
             Ok(guards) => guards,
             Err(admission) => {
-                return ReceivedOrdinaryReceipt::with_admission(receipt.into_history(), admission);
+                return ReceivedOrdinaryReceipt::with_admission(history, admission);
             }
         };
-        let history: Arc<ManagedProtectedHistory> = receipt.into_history();
-        if let Err(admission) = self.context.check_current(&guards, &history) {
-            return ReceivedOrdinaryReceipt::with_admission(history, admission);
-        }
         #[cfg(test)]
         if let Some(fixture) = &self.context.fixture {
             return fixture.receive(self, &guards, history);
@@ -581,7 +613,10 @@ impl GuardedReceiving<'_> {
         };
         #[cfg(not(windows))]
         let decision: ReceivingDecision = ReceivingDecision::Complete(admission);
-        read.finish(decision)
+        let received: ReceivedOrdinaryReceipt = read.finish(decision);
+        // Complete the ordinary decision before releasing its original custody.
+        drop(guards);
+        received
     }
 
     /// Take the final read for this original only. Charge elapsed time from
@@ -631,6 +666,7 @@ impl GuardedReceiving<'_> {
             };
         if self
             .last_read
+            .or(self.context.history_floor)
             .is_some_and(|previous: Instant| now < previous)
         {
             return Err(ProtectedReceiptAdmission::Deadline);
@@ -644,6 +680,7 @@ impl GuardedReceiving<'_> {
 }
 
 /// Keep both gate owners through the decision. Drop Stop before policy releases.
+#[must_use = "retain Stop and source policy through the receiving decision"]
 struct ReceivingGuards<'a> {
     /// Actual current stop latch.
     scope: ScopeGuard<'a>,
@@ -659,6 +696,12 @@ impl ManagedReceivingContext {
             association: Arc::clone(&control.first_receipt_identity),
             scope: Arc::clone(&control.stop_scope),
             deadline: control.expiry,
+            history_mapping: None,
+            history_floor: None,
+            #[cfg(test)]
+            history_publication_reads: None,
+            #[cfg(test)]
+            history_closing_mapping: None,
             #[cfg(test)]
             fixture: None,
             #[cfg(test)]
@@ -672,6 +715,55 @@ impl ManagedReceivingContext {
             #[cfg(all(test, any(windows, target_os = "linux")))]
             native_fixture: None,
         }
+    }
+
+    /// Bind the persistent source's exclusive attempt to this exact prepared job
+    /// and retain its original chronology before submission.
+    /// # Errors
+    /// Refuse a foreign definition or already-bound attempt.
+    pub(super) fn bind_history(
+        mut self,
+        attempt: &mut SourceAttempt<'_>,
+    ) -> Result<Self, ProtectedReceiptAdmission> {
+        attempt.bind_original(self.definition.snapshot(), &self.association)?;
+        self.history_floor = attempt.floor();
+        Ok(self)
+    }
+
+    /// Retain the mapping's original measurement declaration for historical
+    /// reporting, even when its current authority is withdrawn later.
+    pub(super) fn history_measurement(&self) -> Option<crate::ExperimentalProfile> {
+        self.history_mapping
+            .as_ref()
+            .map(history::mapping::HistoryMappingLease::profile)
+    }
+
+    /// Bind the controlled original mapping before worker submission.
+    #[cfg(test)]
+    pub(super) fn with_history_mapping(
+        mut self,
+        lease: history::mapping::HistoryMappingLease,
+    ) -> Self {
+        self.history_mapping = Some(lease);
+        self
+    }
+
+    /// Select independent controlled preparation/closing observations, without
+    /// changing the original mapping, job cutoff or source histories.
+    #[cfg(test)]
+    pub(super) const fn with_history_publication_reads(mut self, readings: [Instant; 2]) -> Self {
+        self.history_publication_reads = Some(readings);
+        self
+    }
+
+    /// Challenge the original issuer during the actual closing decision.
+    #[cfg(test)]
+    pub(super) fn with_history_closing_mapping(
+        mut self,
+        lease: history::mapping::HistoryMappingLease,
+    ) -> Self {
+        self.history_closing_mapping = Some(lease);
+        self
     }
 
     /// Bind simulated timing inputs to the actual normally joined allocations.
@@ -755,10 +847,15 @@ impl ManagedReceivingContext {
         self
     }
 
-    /// Acquire original custody in Stop then policy order.
+    /// Acquire Stop then policy custody for at least one original receipt.
+    /// Keep the returned guards through the caller's synchronous decision.
     /// # Errors
-    /// Preserve unavailable Stop or policy custody as a receiving refusal.
-    fn lock(&self) -> Result<ReceivingGuards<'_>, ProtectedReceiptAdmission> {
+    /// Refuse unavailable custody or any original that is no longer current.
+    fn lock_for_originals(
+        &self,
+        first: &ManagedProtectedHistory,
+        remaining: &[Arc<ManagedProtectedHistory>],
+    ) -> Result<ReceivingGuards<'_>, ProtectedReceiptAdmission> {
         let scope: ScopeGuard<'_> = self
             .scope
             .lock()
@@ -767,7 +864,12 @@ impl ManagedReceivingContext {
             .definition
             .lock()
             .map_err(ProtectedReceiptAdmission::SourcePolicy)?;
-        Ok(ReceivingGuards { scope, policy })
+        let guards: ReceivingGuards<'_> = ReceivingGuards { scope, policy };
+        self.check_current(&guards, first)?;
+        for original in remaining {
+            self.check_current(&guards, original)?;
+        }
+        Ok(guards)
     }
 
     /// Check the original facts and current ownership under both retained gates.
@@ -798,6 +900,24 @@ impl ManagedReceivingContext {
             .policy
             .check_receipt(history.endpoints().1, policy)
             .map_err(ProtectedReceiptAdmission::SourcePolicy)
+    }
+}
+
+/// Classify the observation made under the original power binding's gate.
+/// # Errors
+/// Refuse a delivery, unavailable observation or foreign binding.
+fn check_receiving_power(
+    observation: Option<ManagedPowerObservation>,
+) -> Result<(), ProtectedReceiptAdmission> {
+    match observation {
+        Some(ManagedPowerObservation::NoEventObserved) => Ok(()),
+        Some(ManagedPowerObservation::Invalidated) => {
+            Err(ProtectedReceiptAdmission::PowerInvalidated)
+        }
+        Some(ManagedPowerObservation::Unavailable) => {
+            Err(ProtectedReceiptAdmission::PowerUnavailable)
+        }
+        None => Err(ProtectedReceiptAdmission::ForeignReceipt),
     }
 }
 

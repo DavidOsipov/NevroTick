@@ -50,6 +50,7 @@ const PREVIOUS: ScriptedSample = ClockSample {
         periodic_adjustment_disabled: false,
     },
     presentation: Some(Presentation::Compatibility),
+    active_awake_100ns: 140,
 };
 
 /// The same exact adjustment after the original bracket remains observationally compatible.
@@ -59,6 +60,219 @@ const NEXT: ScriptedSample = ClockSample {
     filetime_100ns: 81,
     ..PREVIOUS
 };
+
+/// Keep the raw counter's order and established contradiction precedence.
+///
+/// # Panics
+/// Panics if reversal is ignored, equality or progression is refused, or
+/// the new reason hides an earlier known contradiction.
+#[test]
+fn active_awake_order_preserves_existing_contradiction_precedence() {
+    let neighbors: [(u64, Option<SampledClockDiscontinuity>); 3] = [
+        (139, Some(SampledClockDiscontinuity::ActiveAwakeReversed)),
+        (140, None),
+        (141, None),
+    ];
+    for (active_awake_100ns, expected) in neighbors {
+        let candidate: ScriptedSample = ClockSample {
+            active_awake_100ns,
+            ..NEXT
+        };
+        assert_eq!(compare(&PREVIOUS, &candidate), expected);
+    }
+
+    let reversed: ScriptedSample = ClockSample {
+        active_awake_100ns: 139,
+        ..NEXT
+    };
+    let earlier_conflicts: [(ScriptedSample, SampledClockDiscontinuity); 5] = [
+        (
+            ClockSample {
+                frequency_hz: NonZeroU64::MIN.saturating_add(1),
+                ..reversed
+            },
+            SampledClockDiscontinuity::FrequencyChanged,
+        ),
+        (
+            ClockSample {
+                qpc_before: -1,
+                ..reversed
+            },
+            SampledClockDiscontinuity::QpcReversed,
+        ),
+        (
+            ClockSample {
+                filetime_100ns: 79,
+                ..reversed
+            },
+            SampledClockDiscontinuity::FiletimeReversed,
+        ),
+        (
+            ClockSample {
+                adjustment: Adjustment {
+                    update_word: 18,
+                    ..NEXT.adjustment
+                },
+                ..reversed
+            },
+            SampledClockDiscontinuity::AdjustmentChanged,
+        ),
+        (
+            ClockSample {
+                presentation: Some(Presentation::SixtySecond),
+                ..reversed
+            },
+            SampledClockDiscontinuity::LeapPresentationChanged,
+        ),
+    ];
+    for (candidate, expected) in earlier_conflicts {
+        assert_eq!(compare(&PREVIOUS, &candidate), Some(expected));
+    }
+    let lost_presentation: ScriptedSample = ClockSample {
+        presentation: None,
+        ..reversed
+    };
+    assert_eq!(
+        compare_for_sampling(&PREVIOUS, &lost_presentation),
+        Some(SampledClockTransition::Discontinuity(
+            SampledClockDiscontinuity::ActiveAwakeReversed
+        ))
+    );
+
+    let high: ScriptedSample = ClockSample {
+        active_awake_100ns: u64::MAX,
+        ..PREVIOUS
+    };
+    let low: ScriptedSample = ClockSample {
+        active_awake_100ns: 0,
+        ..NEXT
+    };
+    assert_eq!(
+        compare(&high, &low),
+        Some(SampledClockDiscontinuity::ActiveAwakeReversed)
+    );
+}
+
+/// Separate revision owner for the active-awake observation sequence.
+static AWAKE_CHANGES: BrokerClockChanges = BrokerClockChanges::new();
+/// Number of actual reads attempted through that owner.
+static AWAKE_READS: AtomicU32 = AtomicU32::new(0);
+
+/// Supply equality, progression, a one-tick reversal above the initial value
+/// and a lower baseline in the successor revision.
+///
+/// # Errors
+/// Return the unexpected-read marker outside the five authorized observations.
+fn read_awake_sequence() -> Result<ScriptedSample, u32> {
+    match AWAKE_READS.fetch_add(1, SeqCst) {
+        0 => Ok(PREVIOUS),
+        1 => Ok(NEXT),
+        2 => Ok(ClockSample {
+            qpc_before: 1,
+            qpc_after: 2,
+            filetime_100ns: 82,
+            active_awake_100ns: 145,
+            ..NEXT
+        }),
+        3 => Ok(ClockSample {
+            qpc_before: 2,
+            qpc_after: 3,
+            filetime_100ns: 83,
+            active_awake_100ns: 144,
+            ..NEXT
+        }),
+        4 => Ok(ClockSample {
+            qpc_before: 3,
+            qpc_after: 4,
+            filetime_100ns: 84,
+            active_awake_100ns: 10,
+            ..NEXT
+        }),
+        _ => Err(42),
+    }
+}
+
+/// The original sampled revision survives equality and progression, then
+/// withdraws when the later counter loses one tick of the last observation.
+///
+/// # Panics
+/// Panics if history or revision authority survives the reversal, a new read
+/// occurs before its due time, or the reissued observation loses the old break.
+#[test]
+fn active_awake_reversal_withdraws_original_revision_until_fresh_read() {
+    assert!(AWAKE_CHANGES.arm());
+    let initial: Instant = Instant::now();
+    let equal: Instant = initial + Duration::from_secs(1);
+    let forward: Instant = equal + Duration::from_secs(1);
+    let reversed: Instant = forward + Duration::from_secs(1);
+    let fresh: Instant = reversed + Duration::from_secs(1);
+    let mut reader: BrokerClockReader<ScriptedSample, u32> =
+        BrokerClockReader::new(&AWAKE_CHANGES, read_awake_sequence)
+            .with_sampling(compare_for_sampling);
+
+    reader.poll(initial, || Ok(initial));
+    let original: Option<ClockRevision<'static>> = reader.observed_awake_revision();
+    assert_eq!(
+        original.as_ref().map(ClockRevision::number),
+        Some(NonZeroU64::MIN)
+    );
+    for (now, expected) in [(equal, 140_u64), (forward, 145_u64)] {
+        reader.poll(now, || Ok(now));
+        assert_eq!(
+            reader
+                .observed_awake_revision()
+                .as_ref()
+                .map(ClockRevision::number),
+            Some(NonZeroU64::MIN)
+        );
+        assert!(matches!(
+            reader.history(),
+            Some(BrokerClockRead::Completed { result: Ok(sample), .. })
+                if sample.active_awake_100ns == expected
+        ));
+        assert!(reader.last_discontinuity().is_none());
+    }
+
+    reader.poll(reversed, || Ok(reversed));
+    assert!(original.is_some_and(|revision: ClockRevision<'static>| !revision.admits()));
+    assert!(reader.observed_awake_revision().is_none());
+    assert!(matches!(
+        reader.history(),
+        Some(BrokerClockRead::Retired {
+            revision: NonZeroU64::MIN,
+            reason: ClockReadRetirement::Discontinuity(
+                SampledClockDiscontinuity::ActiveAwakeReversed
+            ),
+            native_failure: None,
+        })
+    ));
+    let retained: Option<SampledClockBreak> = Some(SampledClockBreak {
+        revision: NonZeroU64::MIN,
+        observed_at: reversed,
+        reason: SampledClockDiscontinuity::ActiveAwakeReversed,
+    });
+    assert_eq!(reader.last_discontinuity(), retained);
+    let early: Instant = reversed + Duration::from_nanos(999_999_999);
+    reader.poll(early, || Ok(early));
+    assert_eq!(AWAKE_READS.load(SeqCst), 4);
+    assert!(reader.observed_awake_revision().is_none());
+
+    reader.poll(fresh, || Ok(fresh));
+    assert_eq!(
+        reader
+            .observed_awake_revision()
+            .as_ref()
+            .map(ClockRevision::number),
+        NonZeroU64::new(2)
+    );
+    assert!(matches!(
+        reader.history(),
+        Some(BrokerClockRead::Completed { result: Ok(sample), .. })
+            if sample.active_awake_100ns == 10
+    ));
+    assert_eq!(reader.last_discontinuity(), retained);
+    assert_eq!(AWAKE_READS.load(SeqCst), 5);
+}
 
 /// Give frequency precedence even when counter and wall order both disagree.
 ///
@@ -557,21 +771,22 @@ fn adjustment_change_retires_the_original_observation() {
     assert_eq!(READS.load(SeqCst), 3);
 }
 
-/// Preserve an exact coordinate error and skip both later reads.
+/// Preserve an exact coordinate error and skip all later reads.
 ///
 /// # Panics
-/// Panics if either later read runs or the original error is changed.
+/// Panics if any later read runs or the original error is changed.
 #[cfg(windows)]
 #[test]
 fn coordinate_failure_skips_the_adjustment_read() {
     use std::cell::Cell;
 
-    use windows_platform_native::{ClockReadError, LeapPresentationError};
+    use windows_platform_native::{ActiveAwakeTicks100ns, ClockReadError, LeapPresentationError};
 
     use super::{BrokerClockSample, BrokerClockSampleError};
 
     let adjustment_read: Cell<bool> = Cell::new(false);
     let presentation_read: Cell<bool> = Cell::new(false);
+    let awake_read: Cell<bool> = Cell::new(false);
     let result: Result<BrokerClockSample, BrokerClockSampleError> = BrokerClockSample::read_with(
         || Err(ClockReadError::Before(0)),
         || {
@@ -582,6 +797,10 @@ fn coordinate_failure_skips_the_adjustment_read() {
             presentation_read.set(true);
             Err(LeapPresentationError::QueryFailed(2))
         },
+        || {
+            awake_read.set(true);
+            ActiveAwakeTicks100ns::new(0)
+        },
     );
     assert_eq!(
         result,
@@ -591,4 +810,97 @@ fn coordinate_failure_skips_the_adjustment_read() {
     );
     assert!(!adjustment_read.get());
     assert!(!presentation_read.get());
+    assert!(!awake_read.get());
+}
+
+/// An adjustment refusal must likewise prevent the final two reads.
+///
+/// # Errors
+/// Returns failure to acquire the real preceding clock bracket in the native test.
+/// # Panics
+/// Panics if either later query runs or the adjustment error is lost.
+#[cfg(windows)]
+#[test]
+fn adjustment_failure_skips_presentation_and_awake_reads()
+-> Result<(), windows_platform_native::ClockReadError> {
+    use std::cell::Cell;
+
+    use windows_platform_native::{
+        ActiveAwakeTicks100ns, ClockCoordinates, LeapPresentationError, read_clock_coordinates,
+    };
+
+    use super::{BrokerClockSample, BrokerClockSampleError};
+
+    let coordinates: ClockCoordinates = read_clock_coordinates()?;
+    let presentation_read: Cell<bool> = Cell::new(false);
+    let awake_read: Cell<bool> = Cell::new(false);
+    let result: Result<BrokerClockSample, BrokerClockSampleError> = BrokerClockSample::read_with(
+        || Ok(coordinates),
+        || Err(0),
+        || {
+            presentation_read.set(true);
+            Err(LeapPresentationError::QueryFailed(2))
+        },
+        || {
+            awake_read.set(true);
+            ActiveAwakeTicks100ns::new(0)
+        },
+    );
+    assert_eq!(result, Err(BrokerClockSampleError::Adjustment(0)));
+    assert!(!presentation_read.get());
+    assert!(!awake_read.get());
+    Ok(())
+}
+
+/// The independently scripted unsigned reading survives the native sample's
+/// ordered construction and projection, even if the process mode is unavailable.
+///
+/// # Errors
+/// Returns an actual preceding clock-coordinate or adjustment-read failure.
+/// # Panics
+/// Panics if the call order, retained query error or raw active-awake value changes.
+#[cfg(windows)]
+#[test]
+fn sample_retains_awake_read_after_presentation_refusal()
+-> Result<(), super::BrokerClockSampleError> {
+    use std::cell::Cell;
+
+    use windows_platform_native::{
+        ActiveAwakeTicks100ns, ClockAdjustment, LeapPresentation, LeapPresentationError,
+        read_clock_adjustment, read_clock_coordinates,
+    };
+
+    use super::BrokerClockSample;
+
+    const AWAKE: ActiveAwakeTicks100ns = ActiveAwakeTicks100ns::new(0x1234_5678_9abc_def0);
+    let stage: Cell<u8> = Cell::new(0);
+    let sample: BrokerClockSample = BrokerClockSample::read_with(
+        || {
+            assert_eq!(stage.replace(1), 0);
+            read_clock_coordinates()
+        },
+        || {
+            assert_eq!(stage.replace(2), 1);
+            read_clock_adjustment()
+        },
+        || {
+            assert_eq!(stage.replace(3), 2);
+            Err(LeapPresentationError::QueryFailed(17))
+        },
+        || {
+            assert_eq!(stage.replace(4), 3);
+            AWAKE
+        },
+    )?;
+    assert_eq!(stage.get(), 4);
+    assert_eq!(
+        sample.leap_presentation(),
+        Err(LeapPresentationError::QueryFailed(17))
+    );
+    assert_eq!(sample.active_awake(), AWAKE);
+    let projected: ClockSample<ClockAdjustment, LeapPresentation> =
+        ClockSample::from_native(&sample);
+    assert_eq!(projected.active_awake_100ns, 0x1234_5678_9abc_def0);
+    assert!(projected.presentation.is_none());
+    Ok(())
 }

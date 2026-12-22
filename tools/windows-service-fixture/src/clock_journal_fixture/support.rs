@@ -131,6 +131,8 @@ pub(super) enum BackendPlan {
     Reject,
     /// The trace observes an effect, but the backend reports an unknown outcome.
     EffectUncertain,
+    /// Independently specified actual movement, distinct from the fixture request.
+    PartiallyApplied(Correction100ns),
 }
 
 /// Independent effect recorder implementing only the core's effect boundary.
@@ -221,9 +223,13 @@ impl CurrentAuthority for SimulatedBackend {
         if metadata.len() > limit {
             return EffectResult::NoEffect;
         }
+        let achieved: Correction100ns = match self.plan {
+            BackendPlan::PartiallyApplied(achieved) => achieved,
+            _ => attempt.correction(),
+        };
         let mut bytes: [u8; EFFECT_BYTES] = [0; EFFECT_BYTES];
         bytes[..8].copy_from_slice(&attempt.operation().id().value().to_le_bytes());
-        bytes[8..].copy_from_slice(&attempt.correction().value().to_le_bytes());
+        bytes[8..].copy_from_slice(&achieved.value().to_le_bytes());
         if self.trace.write_all(&bytes).is_err() || self.trace.sync_all().is_err() {
             return EffectResult::Uncertain;
         }
@@ -232,10 +238,10 @@ impl CurrentAuthority for SimulatedBackend {
         {
             return EffectResult::Uncertain;
         }
-        if self.plan == BackendPlan::EffectUncertain {
-            EffectResult::Uncertain
-        } else {
-            EffectResult::Applied
+        match self.plan {
+            BackendPlan::EffectUncertain => EffectResult::Uncertain,
+            BackendPlan::PartiallyApplied(_) => EffectResult::PartiallyApplied(achieved),
+            _ => EffectResult::Applied,
         }
     }
 }

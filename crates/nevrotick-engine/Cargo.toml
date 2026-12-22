@@ -20,6 +20,7 @@ ke-association-prototype = [
     "dep:rustls",
     "dep:rustls-cng-crypto",
     "dep:rustls-platform-verifier",
+    "dep:time-core",
 ]
 
 [dependencies]
@@ -28,6 +29,7 @@ sha2 = { version = "=0.11.1", default-features = false, optional = true }
 garde = { version = "=0.23.0", default-features = false, features = ["derive"] }
 getrandom = { version = "=0.4.3", default-features = false }
 ntp-wire = { version = "=0.0.0", path = "../ntp-wire" }
+time-core = { version = "=0.0.0", path = "../time-core", default-features = false, optional = true }
 time-domain = { version = "=0.0.0", path = "../time-domain" }
 tokio = { version = "=1.54.1", default-features = false, features = ["rt", "net", "time", "sync", "macros"] }
 nevrotick-s115-aes-siv-fixture = { version = "=0.0.0", path = "../../tools/crypto-aes-siv-witness", default-features = false, optional = true }

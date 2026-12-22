@@ -1061,7 +1061,7 @@ impl<'a> MeasuredReceipt<'a> {
 /// # Errors
 /// Preserve the original measurement refusal before reaching the shared quality checks.
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-fn evaluate_protected_quality<'a>(
+pub(super) fn evaluate_protected_quality<'a>(
     measured: MeasuredReceipt<'a>,
     assumptions: &'a DeclaredQualityAssumptions,
 ) -> Result<ConditionalQuality<'a, ManagedProtectedReceipt>, QualityRefusal> {

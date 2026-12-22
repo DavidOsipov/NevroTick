@@ -1561,6 +1561,14 @@ is to [share that publication path](../../tasks/engine-transport-pilot.md#shared
 The [C132 experiment](../../tasks/engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026)
 reached Core in a disposable build. The [ordinary receiver](../../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs)
 still reports `MappingUnavailable` without a qualified mapping.
+[C248](../../tasks/engine-transport-pilot.md#c248-share-the-original-receiving-guards--21-december-2026)
+and [C249](../../tasks/engine-transport-pilot.md#c249-connect-the-existing-core-append-on-checked-in-engine-source--21-december-2026)
+share receiving custody and execute the controlled Core append on checked-in
+source. [C250](../../tasks/engine-transport-pilot.md#c250-persistent-source-admission-at-the-ordinary-joined-boundary--22-december-2026)
+connects a persistent source owner to the ordinary joined path on a controlled
+mapping, including late withdrawal and a fresh same-owner reissue. The
+production mapping and native channel-loss prerequisites in step 3 are the
+next dependent exit. Proceed with the ready P3 status work while they are held.
 
 1. **Connect the existing owners in Rust.** Start at the Engine's final
    receiving decision. Separate controlled inputs from the guarded operation
@@ -1607,10 +1615,77 @@ re-admitted the changed service fixture inputs and produced both static roles.
 [C246](../../tasks/windows11-integration.md#c246-matching-ui-and-portable-pri-continuation--21-december-2026)
 completed the matching UI and portable PRI scope. Native MakePRI remains held.
 The [C247 metadata mutation re-entry](../../tasks/windows11-integration.md#c247-re-admit-the-unfinished-metadata-cli-mutation-scope--21-december-2026)
-has its inputs prepared; dispatch remains conditional on the original remaining
-budget. The separate private-status
-consumer patch requires its own candidate and compiler admission before
-integration; the locked vendor has been restored for this session.
+prepared its original inputs; C249 changed the Engine manifest and C249–C250
+changed the package source inventories. Re-admit the affected metadata and package bindings before
+current-candidate credit. [C251](../../tasks/windows11-integration.md#c251-re-admit-the-private-status-consumer-patch--22-december-2026)
+completed the separate private-status compiler admission. Its native behavior
+and installed authority remain held. The [S4.1 accounting
+composition](../../tasks/development-backlog.md#c252-join-simulated-durable-correction-and-core-settlement--22-december-2026)
+now passes both complete configured service profiles. The independent
+[read-only active-awake observation](../../tasks/windows11-integration.md#c253-retain-the-active-awake-counter-in-the-read-only-broker-sample--22-december-2026)
+also passed the current service profiles and guarded two-role links. The
+[predecessor metadata measurement](../../tasks/windows11-integration.md#c254-re-admit-current-metadata-measured-context--22-december-2026)
+passed on its original test inputs. The [known partial-correction composition](../../tasks/development-backlog.md#c255-retain-a-known-partial-correction-through-durable-core-settlement--22-december-2026)
+passes both service source profiles and the external compiler contracts. Its
+journal coverage producer measured above the 90% gate; the original frontend
+was stopped at the storage guard and its independent archive readback is
+retained. Complete the resource-admitted frontend and the pending mutation
+gate separately. While production mapping, native private status, clock effects
+and MakePRI remain held, retain the [predecessor metadata mutation baseline](../../tasks/windows11-integration.md#c256-re-admit-the-current-metadata-mutation-baseline--22-december-2026),
+[field-register result](../../tasks/windows11-integration.md#c257-re-admit-the-complete-current-metadata-field-register-cohort--22-december-2026)
+and [CLI cohort](../../tasks/windows11-integration.md#c258-re-admit-the-complete-current-metadata-cli-cohort--22-december-2026).
+Both file cohorts met their scoped thresholds on their original test inputs. [C259](../../tasks/development-backlog.md#c259-re-admit-the-current-journal-coverage-frontend--22-december-2026)
+passed the complete journal coverage frontend on its recorded candidate.
+[C279](../../tasks/development-backlog.md#c279-re-admit-the-current-journal-compiler-and-line-coverage-gates--22-december-2026)
+re-admitted the current compiler and line gates on the C263 product map.
+[C280](../../tasks/development-backlog.md#c280-enumerate-the-current-journal-critical-file-descriptors--22-december-2026)
+verified the 138-descriptor journal inventory on that candidate.
+[C281](../../tasks/development-backlog.md#c281-exercise-both-nested-partial-correction-guards--22-december-2026)
+distinguished both nested partial-correction guards in the actual private
+test. Its test input change requires current compiler, line and inventory
+re-admission before the complete mutation campaign. Native qualification
+remains open. The [metadata
+publication-operation cohort](../../tasks/windows11-integration.md#c260-exercise-the-current-metadata-publication-operation-inventory--22-december-2026)
+completed all 77 selected variants. [C261](../../tasks/windows11-integration.md#c261-publication-helper-mutation-evidence--22-december-2026)
+retained 39 terminal outcomes from the 76 helper variants before its runtime
+limit. [C264](../../tasks/windows11-integration.md#c264-discriminate-metadata-staging-and-publication-obligations--22-december-2026)
+added focused staging and publication controls and passed all 299 ordinary
+cases. [C268](../../tasks/windows11-integration.md#c268-re-admit-the-changed-metadata-measured-context--22-december-2026)
+passed all five line gates and the exact completed measurement binding.
+[C269](../../tasks/windows11-integration.md#c269-re-admit-the-metadata-mutation-baseline-after-c264--22-december-2026)
+passed the 299-case baseline and complete 9,341-variant inventory.
+[C270](../../tasks/windows11-integration.md#c270-re-execute-the-prior-metadata-publication-survivors--22-december-2026)
+accounted for all 19 targeted variants, with 13 assertion catches, three
+reviewed equivalents and three open contract controls. [C271](../../tasks/windows11-integration.md#c271-discriminate-the-remaining-metadata-publication-contracts--22-december-2026)
+passed focused sensitivity controls for the remaining three.
+[C272](../../tasks/windows11-integration.md#c272-re-admit-measurement-after-the-publication-contract-controls--22-december-2026)
+and [C273](../../tasks/windows11-integration.md#c273-re-admit-the-current-metadata-baseline--22-december-2026)
+re-admitted the changed input with all five line gates, the full current
+299-case baseline and complete inventory. [C274](../../tasks/windows11-integration.md#c274-verify-current-generated-publication-test-sensitivity--22-december-2026)
+caught all three current targeted variants. [C275](../../tasks/windows11-integration.md#c275-re-execute-the-complete-current-field-register-cohort--22-december-2026)
+met the complete current field-register threshold. [C277](../../tasks/windows11-integration.md#c277-re-execute-the-complete-current-metadata-cli-cohort--22-december-2026)
+met the complete current CLI threshold. [C282](../../tasks/windows11-integration.md#c282-complete-the-current-metadata-publication-operation-cohort--22-december-2026)
+accounts for all 77 direct metadata publication-operation descriptors with
+56 viable detections. Continue the remaining critical-file cohorts on the
+current measured context and baseline. Four file gates and the complete
+manifest remain open. Retain original historical outcomes.
+[C262](../../tasks/engine-transport-pilot.md#c262-recover-source-scratch-for-dependency-re-entry--22-december-2026)
+restored scratch capacity without retiring unique source. [C263](../../tasks/engine-transport-pilot.md#c263-re-admit-the-ordinary-peer-dependency-successor--22-december-2026)
+reproduced the ordinary peer dependency successor, prepared the graph owner
+and restored its exact vendor. [C265](../../tasks/engine-transport-pilot.md#c265-restore-the-standalone-peer-durable-capacity--22-december-2026)
+restored durable capacity; [C266](../../tasks/engine-transport-pilot.md#c266-acquire-fresh-standalone-peer-advisory-metadata--22-december-2026)
+passed fresh peer acquisition and both frozen dependency-policy rows. [C267](../../tasks/engine-transport-pilot.md#c267-compile-the-current-standalone-peer-and-execute-its-portable-tests--22-december-2026)
+passed both standalone Clippy targets and both 31-case GNU profiles.
+[C276](../../tasks/engine-transport-pilot.md#c276-link-and-inspect-the-current-standalone-windows-peer--22-december-2026)
+passed the current standalone peer Windows cross-link and independent
+PE/PDB readback. [C278](../../tasks/engine-transport-pilot.md#c278-link-the-current-engine-facade-and-match-its-standalone-peer--22-december-2026)
+verified the matching facade and peer static pair on the C263 map. Re-admit
+the pair under current source bindings at the existing native entry gate
+after the C281 test-input change. Native execution retains its existing gates. C268
+and C269 re-admitted the two changed C264 metadata test inputs. C272 and
+C273 re-admitted the C271 change. C274, C275, C277 and C282 use that current binding.
+Earlier Rust, journal and artifact receipts retain their original candidate
+identities. Retain each capacity and qualification limit.
 
 ### Planning effort and reporting progress
 

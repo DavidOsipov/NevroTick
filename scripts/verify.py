@@ -176,6 +176,11 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_retains_partial_results",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_refuses_abnormal_retirement",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_never_projects_a_pair",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_commits_guarded_core_history",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_receipt_ages",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_authority",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_withdrawal_and_reissues",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping",
     "nts_ke_experiment::tests::configuration_admission_and_typed_identity",
     "nts_ke_experiment::tests::strict_deadline_neighbors_and_fixed_expiry",
     "nts_ke_experiment::process::tests::claim_is_permanent_before_and_after_provider_scope",
@@ -1139,6 +1144,8 @@ def admit_product(root: Path) -> tuple[dict, dict[str, str]]:
                 required.update({
                     SLINT.EP1_AES_NAME: {"version": "=0.0.0", "path": "../../tools/crypto-aes-siv-witness",
                         "default-features": False, "optional": True},
+                    "time-core": {"version": "=0.0.0", "path": "../time-core",
+                        "default-features": False, "optional": True},
                     "rustls-pki-types": {"version": "=1.15.1", "default-features": False,
                         "features": ["std"], "optional": True},
                     "zeroize": {"version": "=1.9.1", "default-features": False,
@@ -1152,7 +1159,8 @@ def admit_product(root: Path) -> tuple[dict, dict[str, str]]:
                     "rustls-platform-verifier": {"version": "=0.7.1", "default-features": False, "optional": True},
                 })
                 expected_feature: dict[str, list[str]] = {SLINT.EP1_FEATURE: ["dep:" + name for name in
-                    (SLINT.EP1_AES_NAME, "rustls-pki-types", "zeroize", "rustls", "rustls-cng-crypto", "rustls-platform-verifier")]}
+                    (SLINT.EP1_AES_NAME, "rustls-pki-types", "zeroize", "rustls", "rustls-cng-crypto",
+                     "rustls-platform-verifier", "time-core")]}
                 if SLINT.RGT_FIELD in policy:
                     required.update({name: {"version": "=" + version, "default-features": False, "optional": True}
                                      for name, version in RGT_ENGINE_VERSIONS.items()})
@@ -1160,7 +1168,7 @@ def admit_product(root: Path) -> tuple[dict, dict[str, str]]:
                 if (member.get("features") != expected_feature or member.get("target") != expected_target
                         or member.get("dependencies") != required):
                     raise ENV.Incomplete("The Engine requires its exact default-off features and reviewed provider graph.")
-                normal_optional: tuple[str, ...] = (SLINT.EP1_AES_NAME, "rustls-pki-types", "zeroize")
+                normal_optional: tuple[str, ...] = (SLINT.EP1_AES_NAME, "rustls-pki-types", "zeroize", "time-core")
                 if SLINT.RGT_FIELD in policy:
                     normal_optional += tuple(RGT_ENGINE_VERSIONS)
                 declarations: list[dict[str, object]] = [member["dependencies"][name] for name in normal_optional]
@@ -1207,7 +1215,7 @@ def admit_product(root: Path) -> tuple[dict, dict[str, str]]:
         engine_edges.append(SLINT.NATIVE_PACKAGE)
     if dependency:
         engine_edges = sorted([*engine_edges, SLINT.EP1_AES_NAME, "rustls", "rustls-cng-crypto",
-                               "rustls-pki-types", "rustls-platform-verifier", "zeroize"])
+                               "rustls-pki-types", "rustls-platform-verifier", exchange_core, "zeroize"])
     if SLINT.RGT_FIELD in policy:
         engine_edges = sorted([*engine_edges, *RGT_ENGINE_VERSIONS])
     external = {(p["name"], p["version"], p.get("checksum")) for p in packages if "source" in p}

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
 import json
@@ -374,6 +374,43 @@ class GraphAgeControls(unittest.TestCase):
             with self.subTest(path=substituted), patch.object(AGE, "read_input", side_effect=read_changed):
                 with self.assertRaisesRegex(AGE.Incomplete, "Actual complete resolution manifest context differs"):
                     AGE.validate_root_admission(ROOT, value)
+
+    def test_core_settlement_retains_predecessor_and_binds_the_exact_local_lock_delta(self) -> None:
+        """The current fixture checkpoint advances two local edges and no registry identities."""
+        old: AGE.ServiceFixtureCheckpoint = AGE.service_fixture_checkpoint(
+            None, baseline_admission_sha256="73ae412f19deb9a28cc54dcabf2000e00c86c1b6cf18acf101484f50a9f45c9c",
+        )
+        self.assertEqual(old.lockfile_sha256, "40fec329d088eca7443fd6b261c64c63e5978b2dd1a3ab106057dbe88ee7478b")
+        current: AGE.ServiceFixtureCheckpoint = AGE.service_fixture_checkpoint(None)
+        manifest: bytes = (ROOT / AGE.SERVICE_FIXTURE_MANIFEST).read_bytes()
+        lock: bytes = (ROOT / AGE.SERVICE_FIXTURE_LOCK).read_bytes()
+        self.assertEqual(sha(manifest), AGE.SERVICE_FIXTURE_CURRENT_MANIFEST)
+        self.assertEqual(sha(lock), current.lockfile_sha256)
+        self.assertEqual(current.registry_sha256, old.registry_sha256)
+        self.assertEqual(current.retained_decisions, old.retained_decisions)
+        self.assertEqual(AGE.canonical(AGE.registry_records(lock)), old.registry_sha256)
+
+        # Independently reconstruct the previous exact lock solely for a readback/refusal control.
+        blocks: list[bytes] = lock.split(b"[[package]]")
+        fixture: int = next(i for i, row in enumerate(blocks) if b'\nname = "nevrotick-windows-service-fixture"\n' in row)
+        edges: bytes = b' "time-core",\n "time-domain",\n'
+        self.assertEqual(blocks[fixture].count(edges), 1)
+        blocks[fixture] = blocks[fixture].replace(edges, b"", 1)
+        core: int = next(i for i, row in enumerate(blocks) if b'\nname = "time-core"\nversion = "0.0.0"\n' in row)
+        self.assertEqual(blocks[core], b'\nname = "time-core"\nversion = "0.0.0"\ndependencies = [\n "garde",\n "time-domain",\n]\n\n')
+        del blocks[core]
+        previous: bytes = b"[[package]]".join(blocks)
+        self.assertEqual(sha(previous), old.lockfile_sha256)
+        self.assertEqual(AGE.registry_records(previous), AGE.registry_records(lock))
+        original_read: Callable[[Path, int], bytes] = AGE.read_input
+
+        def read_predecessor_lock(path: Path, maximum: int) -> bytes:
+            return previous if path == ROOT / AGE.SERVICE_FIXTURE_LOCK else original_read(path, maximum)
+
+        AGE.validate_root_admission(ROOT, policy())
+        with patch.object(AGE, "read_input", side_effect=read_predecessor_lock):
+            with self.assertRaisesRegex(AGE.Incomplete, "complete resolution manifest context differs from the fixture lock"):
+                AGE.validate_root_admission(ROOT, policy())
 
     def test_fixture_serde_exception_is_separate_and_requires_the_exact_proposal(self) -> None:
         receipt_path: Path = ROOT / "policy/dependency-age-service-fixture-serde-json-exception.json"
@@ -1126,7 +1163,16 @@ class ResolutionProducerControls(unittest.TestCase):
         tool: dict[str, Any] = json.loads((ROOT / "policy/tool-manifest.json").read_bytes())["rust"]
         rustup: Path = Path(os.environ.get("RUSTUP_HOME", str(Path.home() / ".rustup")))
         toolchain: Path = rustup / "toolchains" / (tool["channel"] + "-" + tool["host"])
-        approved: bytes = (ROOT / AGE.SERVICE_FIXTURE_MANIFEST).read_bytes().replace(
+        previous: bytes = (ROOT / AGE.SERVICE_FIXTURE_MANIFEST).read_bytes()
+        line: bytes
+        for line in (
+            b'time-core = { version = "=0.0.0", path = "../../crates/time-core", default-features = false }\n',
+            b'time-domain = { version = "=0.0.0", path = "../../crates/time-domain", default-features = false }\n',
+        ):
+            self.assertEqual(previous.count(line), 1)
+            previous = previous.replace(line, b"", 1)
+        self.assertEqual(sha(previous), AGE.SERVICE_FIXTURE_ENGINE_MANIFEST)
+        approved: bytes = previous.replace(
             b'serde = { version = "=1.0.228"', b'serde = { version = "=1.0.229"', 1,
         )
         accepted: bytes = approved.replace(
@@ -1179,6 +1225,8 @@ class ResolutionProducerControls(unittest.TestCase):
                     manifest: bytes = (ROOT / name).read_bytes()
                     if name == AGE.SERVICE_FIXTURE_MANIFEST:
                         manifest = approved
+                    elif name == "crates/nevrotick-engine/Cargo.toml":
+                        manifest = (Path(__file__).with_name("fixtures") / "service-fixture-serde-json-engine-manifest.toml").read_bytes()
                     elif name == "crates/nevrotick-ui/Cargo.toml":
                         manifest = manifest.replace(
                             b'serde = { version = "=1.0.228"', b'serde = { version = "=1.0.229"', 1,
@@ -1310,6 +1358,465 @@ class ResolutionProducerControls(unittest.TestCase):
 
     def test_changed_parent_cargo_context_refuses_publication(self):
         self.exercise("context-drift")
+
+
+def cng_local_core_fixture(test: unittest.TestCase) -> bytes:
+    """Reconstruct the local Core-edge predecessor from its frozen fixture."""
+    old: bytes = (Path(__file__).with_name("fixtures") / "cng-lifecycle-pre-core.lock").read_bytes()
+    test.assertEqual(sha(old), AGE.CNG_BASELINE_INPUTS["Cargo.lock"])
+    blocks: list[bytes] = old.split(b"[[package]]")
+    engine: int = next(i for i, row in enumerate(blocks) if b'\nname = "nevrotick-engine"\nversion = "0.0.0"\n' in row)
+    test.assertEqual(blocks[engine].count(b' "time-domain",\n'), 1)
+    blocks[engine] = blocks[engine].replace(b' "time-domain",\n', b' "time-core",\n "time-domain",\n')
+    domain: int = next(i for i, row in enumerate(blocks) if b'\nname = "time-domain"\nversion = "0.0.0"\n' in row)
+    blocks.insert(domain, b'\nname = "time-core"\nversion = "0.0.0"\ndependencies = [\n "garde",\n "time-domain",\n]\n\n')
+    result: bytes = b"[[package]]".join(blocks)
+    test.assertEqual(AGE.registry_records(result), AGE.registry_records(old))
+    test.assertEqual(len(AGE.lock_document(old)["package"]), 122)
+    test.assertEqual(len(AGE.lock_document(result)["package"]), 123)
+    return result
+
+class CngLifecycleResolutionControls(unittest.TestCase):
+    """Exercise the exact nested local-only transition without registry traffic."""
+
+    def proposal(self) -> bytes:
+        """Return the exact historical local-only successor."""
+        return cng_local_core_fixture(self)
+
+    def test_cng_selector_is_fixed_workspace_only(self) -> None:
+        """Keep root and service scopes distinct and refuse other operations before acquisition."""
+        self.assertEqual(AGE.resolution_lockfile("cng-lifecycle"), "tools/crypto-cng-lifecycle/Cargo.lock")
+        self.assertEqual(AGE.resolution_command("/toolchain/bin/cargo", "workspace", scope="cng-lifecycle"),
+                         ["/toolchain/bin/cargo", "update", "--workspace", "--manifest-path",
+                          "/work/project/tools/crypto-cng-lifecycle/Cargo.toml"])
+        self.assertEqual(AGE.resolution_lockfile("product"), "Cargo.lock")
+        self.assertEqual(AGE.resolution_lockfile("service-fixture"), "tools/windows-service-fixture/Cargo.lock")
+        for operation, package, version in (("precise", "pin-project-lite", "0.2.19"),
+                                             ("initial", None, None), ("workspace", "foreign", None)):
+            with self.subTest(operation=operation, package=package):
+                with self.assertRaisesRegex(AGE.Incomplete, "fixed ordinary workspace operation"):
+                    AGE.resolve(SimpleNamespace(scope="cng-lifecycle", operation=operation,
+                                                package=package, version=version, exception=None))
+        with self.assertRaisesRegex(AGE.Incomplete, "cannot use a registry exception"):
+            AGE.resolve(SimpleNamespace(scope="cng-lifecycle", operation="workspace", package=None,
+                                        version=None, exception=Path("foreign-exception.json")))
+
+    def test_cng_proposal_rejects_changed_local_or_registry_graph(self) -> None:
+        healthy: bytes = self.proposal()
+        AGE.require_cng_local_lock(healthy)
+        for faulty in (None, healthy + b"\n", healthy.replace(b' "time-core",\n', b'', 1),
+                       healthy.replace(b'"pin-project-lite"', b'"pin-project-wrong"', 1)):
+            with self.subTest(faulty=faulty is None), self.assertRaisesRegex(AGE.Incomplete, "local-only proposal"):
+                AGE.require_cng_local_lock(faulty)
+
+    def test_cng_receipt_binds_real_lock_config_and_zero_registry_delta(self) -> None:
+        """Validate a modeled receipt independently of success text or its supplied pins."""
+        policy: dict = json.loads((ROOT / "policy/ui-m0-dependencies.json").read_bytes())
+        record: dict = copy.deepcopy(policy["cooldown_admission"]["resolution"])
+        # The CNG resolver's historical context predates the independent fixture Core edge.
+        record["manifests_sha256"][AGE.SERVICE_FIXTURE_MANIFEST] = AGE.SERVICE_FIXTURE_ENGINE_MANIFEST
+        self.assertEqual(AGE.canonical(record["manifests_sha256"]), AGE.CNG_ROOT_MANIFESTS)
+        proposal: bytes = self.proposal()
+        config: bytes = (ROOT / ".cargo/config.toml").read_bytes()
+        registry: list = AGE.registry_records(proposal)
+        record.update(scope="cng-lifecycle", operation="workspace", package=None, version=None,
+                      command=AGE.resolution_command("/toolchain/bin/cargo", "workspace", scope="cng-lifecycle"),
+                      baseline_admission_sha256=None, retained_exception_decisions=[], exception=None,
+                      baseline_lockfile_sha256=AGE.CNG_BASELINE_INPUTS["Cargo.lock"],
+                      baseline_registry_sha256=AGE.CNG_BASELINE_REGISTRY, candidate_registry_sha256=AGE.CNG_BASELINE_REGISTRY,
+                      candidate_lockfile_sha256=sha(proposal), proposed_lockfile_sha256=sha(proposal),
+                      generated_lockfile_sha256=sha(proposal), candidate_graph_sha256=AGE.CNG_PROPOSED_GRAPH,
+                      configuration_sha256=sha(config), added=[], removed=[], publication=[])
+        AGE.validate_resolution(record, registry, scope="cng-lifecycle", candidate_lock_bytes=proposal,
+                                candidate_configuration_bytes=config)
+        for field, value in (("candidate_graph_sha256", "0" * 64), ("exception", {"forged": True}),
+                             ("baseline_lockfile_sha256", "0" * 64), ("manifests_sha256", {}),
+                             ("operation", "precise"), ("added", [registry[0]])):
+            with self.subTest(field=field), self.assertRaises(AGE.Incomplete):
+                faulty: dict = {**record, field: value}
+                AGE.validate_resolution(faulty, registry, scope="cng-lifecycle", candidate_lock_bytes=proposal,
+                                        candidate_configuration_bytes=config)
+        for lock, configuration in ((None, config), (proposal + b"\n", config), (proposal, config + b"\n")):
+            with self.subTest(lock=lock is None), self.assertRaises(AGE.Incomplete):
+                AGE.validate_resolution(record, registry, scope="cng-lifecycle", candidate_lock_bytes=lock,
+                                        candidate_configuration_bytes=configuration)
+
+
+class PeerResolutionControls(unittest.TestCase):
+    """Exercise the fixed peer selector, actual receipt and custody guards with inert acquisition."""
+
+    WORKSPACE: str = "tools/crypto-cng-lifecycle"
+    LOCK: str = WORKSPACE + "/Cargo.lock"
+    MANIFEST: str = WORKSPACE + "/Cargo.toml"
+    DENY: str = WORKSPACE + "/deny.toml"
+    OWNER: str = "scripts/refresh-product-advisories.py"
+    COMMAND: list[str] = ["/toolchain/bin/cargo", "update", "--package", "pin-project-lite@0.2.17",
+                          "--precise", "0.2.19", "--manifest-path", "/work/project/" + MANIFEST]
+
+    def test_fixed_selector_and_ordinary_child_leave_other_selectors_intact(self) -> None:
+        self.assertEqual(AGE.resolution_lockfile("nts-ke-peer"), self.LOCK)
+        self.assertEqual(AGE.resolution_command("/toolchain/bin/cargo", "precise", "pin-project-lite@0.2.17",
+                                                "0.2.19", scope="nts-ke-peer"), self.COMMAND)
+        for scope in ("product", "standalone"):
+            with self.subTest(scope=scope):
+                self.assertEqual(AGE.resolution_lockfile(scope), "Cargo.lock")
+                self.assertEqual(AGE.resolution_command("/toolchain/bin/cargo", "precise", "pin-project-lite@0.2.17",
+                                                        "0.2.19", scope=scope), self.COMMAND[:-2])
+        self.assertEqual(AGE.resolution_lockfile("cng-lifecycle"), self.LOCK)
+        self.assertEqual(AGE.resolution_command("/toolchain/bin/cargo", "workspace", scope="cng-lifecycle"),
+                         ["/toolchain/bin/cargo", "update", "--workspace", "--manifest-path", "/work/project/" + self.MANIFEST])
+        self.assertEqual(AGE.resolution_lockfile("service-fixture"), "tools/windows-service-fixture/Cargo.lock")
+        self.assertEqual(AGE.resolution_command("/toolchain/bin/cargo", "precise", "pin-project-lite@0.2.17",
+                                                "0.2.19", scope="service-fixture"),
+                         self.COMMAND[:-1] + ["/work/project/tools/windows-service-fixture/Cargo.toml"])
+        for operation, package, version in (("workspace", None, None), ("initial", None, None),
+                                             ("precise", "pin-project-lite", "0.2.19"),
+                                             ("precise", "pin-project-lite@0.2.17", "0.2.18"),
+                                             ("precise", "tokio@1.54.1", "1.54.2")):
+            with self.subTest(operation=operation, package=package, version=version), \
+                    self.assertRaisesRegex(AGE.Incomplete, "exact ordinary precise update"):
+                AGE.resolution_command("/toolchain/bin/cargo", operation, package, version, scope="nts-ke-peer")
+        with self.assertRaisesRegex(AGE.Incomplete, "Unknown dependency resolution scope"):
+            AGE.resolution_lockfile(self.WORKSPACE)
+        ordinary: dict[str, str] = AGE.resolution_environment("/toolchain", "/work/home", "/work/tmp", scope="nts-ke-peer")
+        self.assertNotIn("CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE", ordinary)
+        for name in ("dependency-age-pin-project-lite-exception.json", "dependency-age-service-fixture-pin-project-lite-exception.json"):
+            receipt: dict[str, Any] = json.loads((ROOT / "policy" / name).read_bytes())
+            with self.subTest(name=name), self.assertRaisesRegex(AGE.Incomplete, "ordinary policy without an exception"):
+                AGE.resolution_environment("/toolchain", "/work/home", "/work/tmp", receipt, scope="nts-ke-peer")
+
+    def _exercise(self, fault: str | None = None) -> None:
+        """Use real peer bytes, all repository manifests and sibling locks; replace only acquisition seams."""
+        snapshot: ModuleType = AGE._load("peer_resolution_snapshot", ROOT / "scripts/advisory_snapshot.py")
+        environment: ModuleType = AGE._load("peer_resolution_environment", ROOT / "scripts/check-environment.py")
+        original_load: Callable[[str, Path], ModuleType] = AGE._load
+        rejections: dict[str, tuple[type[Exception], str, int]] = {
+            "baseline": (AGE.Incomplete, "exact retained nested lock, manifest and advisory policy", 0),
+            "peer-lock": (ValueError, "Standalone peer input differs.*Cargo.lock", 0),
+            "peer-manifest": (ValueError, "Standalone peer input differs.*Cargo.toml", 0),
+            "peer-deny": (ValueError, "Standalone peer input differs.*deny.toml", 0),
+            "accepted-before": (ValueError, "Standalone peer input differs.*Cargo.toml", 0),
+            "accepted-successor": (ValueError, "Standalone peer input differs.*Cargo.lock", 0),
+            "proposal-missing": (AGE.Incomplete, "exact reviewed proposal and full graph", 0),
+            "proposal-bytes": (AGE.Incomplete, "exact reviewed proposal and full graph", 0),
+            "proposal-edge": (AGE.Incomplete, "exact reviewed proposal and full graph", 0),
+            "proposal-local-edge": (AGE.Incomplete, "exact reviewed proposal and full graph", 0),
+            "operation": (AGE.Incomplete, "exact ordinary precise update", 0),
+            "root-exception": (AGE.Incomplete, "ordinary policy without an exception", 0),
+            "fixture-exception": (AGE.Incomplete, "ordinary policy without an exception", 0),
+            "null-exception": (AGE.Incomplete, "ordinary policy without an exception", 0),
+            "path-escape": (AGE.Incomplete, "Local dependency path escapes the owned candidate", 0),
+            "config": (environment.Incomplete, "Cargo configuration differs from the admitted.*14-day cooldown", 0),
+            "age-env": (environment.Incomplete, "Unreviewed build overrides are set", 0),
+            "generated-bytes": (AGE.Incomplete, "exact reviewed lock bytes", 1),
+            "generated-edge": (AGE.Incomplete, "does not reproduce the complete accepted-baseline graph/edges", 1),
+            "generated-local-edge": (AGE.Incomplete, "does not reproduce the complete accepted-baseline graph/edges", 1),
+            "root-lock": (AGE.Incomplete, "Resolution changed inputs outside its owned lockfile", 1),
+            "fixture-lock": (AGE.Incomplete, "Resolution changed inputs outside its owned lockfile", 1),
+            "child-manifest": (AGE.Incomplete, "Resolution changed inputs outside its owned lockfile", 1),
+            "source-drift": (AGE.Incomplete, "Resolution input baseline/source changed", 1),
+            "proposal-drift": (AGE.Incomplete, "Imported proposal changed during reproduction", 1),
+            "accepted-lock-drift": (ValueError, "Standalone peer input differs.*Cargo.lock", 1),
+            "accepted-manifest-drift": (ValueError, "Standalone peer input differs.*Cargo.toml", 1),
+            "accepted-deny-drift": (ValueError, "Standalone peer input differs.*deny.toml", 1),
+            "owner-drift": (AGE.Incomplete, "NTS-KE peer input owner changed during acquisition", 1),
+            "yanked": (AGE.Incomplete, "explicitly unyanked selected sparse record", 1),
+            "missing-yanked": (AGE.Incomplete, "explicitly unyanked selected sparse record", 1),
+            "wrong-checksum": (AGE.Incomplete, "Acquired publication metadata differs from the selected checksum/version", 1),
+            "young": (AGE.Incomplete, "unverified or insufficient publication age", 1),
+            "publication-drift": (AGE.Incomplete, "reproduced lock/source/metadata changed before publication", 1),
+        }
+        if fault is not None:
+            self.assertIn(fault, rejections)
+        baseline: bytes = cng_local_core_fixture(self)
+        older: bytes = (b'name = "pin-project-lite"\nversion = "0.2.17"\n'
+                        b'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+                        b'checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"')
+        newer: bytes = older.replace(b'0.2.17', b'0.2.19').replace(
+            b'a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd',
+            b'f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe')
+        self.assertEqual(baseline.count(older), 1)
+        proposed: bytes = baseline.replace(older, newer, 1)
+        self.assertEqual(sha(baseline), "ae30b8989e6b8bf1746029d63aff5e443cad5bad107f915e4d36fb19150fab5b")
+        self.assertEqual(sha(proposed), "c3b5c02e058a38b348502731f6e2bb60b7426e2e6bd9e1c6740adb8c45d5614a")
+        self.assertEqual((ROOT / self.LOCK).read_bytes(), proposed)
+        wrong_edge: bytes = proposed.replace(b' "pin-project-lite",', b' "pin-project-lite 0.2.19",', 1)
+        self.assertNotEqual(wrong_edge, proposed)
+        local_edge: bytes = b' "time-core",\n'
+        self.assertEqual(proposed.count(local_edge), 1)
+        wrong_local_edge: bytes = proposed.replace(local_edge, b'', 1)
+        self.assertNotEqual(wrong_local_edge, proposed)
+        old_graph: dict[str, Any] = tomllib.loads(baseline.decode())
+        new_graph: dict[str, Any] = tomllib.loads(proposed.decode())
+        self.assertEqual(len(old_graph["package"]), 123)
+        self.assertEqual(len(new_graph["package"]), 123)
+        self.assertEqual(sum(old == new for old, new in zip(old_graph["package"], new_graph["package"])), 122)
+        self.assertEqual([p["name"] for p in new_graph["package"] if "pin-project-lite" in p.get("dependencies", [])], ["tokio"])
+        tool: dict[str, Any] = json.loads((ROOT / "policy/tool-manifest.json").read_bytes())["rust"]
+        rustup: Path = Path(os.environ.get("RUSTUP_HOME", str(Path.home() / ".rustup")))
+        toolchain: Path = rustup / "toolchains" / (tool["channel"] + "-" + tool["host"])
+        config: bytes = (ROOT / ".cargo/config.toml").read_bytes()
+        root_lock: bytes = (ROOT / "Cargo.lock").read_bytes()
+        source_name: str = "crates/nevrotick-engine/src/lib.rs"
+        disagreement: bytes = b"\n# Different bytes\n"
+
+        def loader(name: str, path: Path) -> ModuleType:
+            if name == "cooldown_snapshot":
+                return snapshot
+            if name == "cooldown_environment":
+                return environment
+            return original_load(name, path)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            base: Path = Path(temporary)
+            owner: Path = base / "owner"
+            candidate: Path = base / "candidate"
+            quota: Path = base / "quota"
+            output: Path = base / "result"
+            candidate.mkdir(mode=0o700)
+            quota.mkdir(mode=0o700)
+            for name in ("policy/tool-manifest.json", "scripts/dependency_cooldown.py", "scripts/check-environment.py",
+                         "scripts/advisory_snapshot.py", "tools/crypto-aes-siv-witness/fuzz/input_custody.py", self.OWNER,
+                         self.LOCK, self.MANIFEST, self.DENY):
+                destination: Path = owner / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((ROOT / name).read_bytes())
+            # Retain the historical acquisition fixture after accepting its successor.
+            if fault != "accepted-successor":
+                (owner / self.LOCK).write_bytes(baseline)
+                owner_source: Path = owner / self.OWNER
+                current_owner: bytes = owner_source.read_bytes()
+                successor_pin: bytes = sha(proposed).encode()
+                self.assertEqual(current_owner.count(successor_pin), 1)
+                owner_source.write_bytes(current_owner.replace(successor_pin, sha(baseline).encode(), 1))
+            # The actual product receipt owns the complete manifest context.
+            manifests: dict[str, str] = policy()["cooldown_admission"]["resolution"]["manifests_sha256"]
+            candidate_files: set[str] = set(manifests) | {self.DENY, source_name, ".cargo/config.toml"}
+            for name in manifests:
+                lock: str = str(Path(name).with_name("Cargo.lock"))
+                if (ROOT / lock).is_file():
+                    candidate_files.add(lock)
+            for name in candidate_files:
+                destination = candidate / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes((ROOT / name).read_bytes())
+            (candidate / self.LOCK).write_bytes(baseline)
+            baseline_path: Path = base / "baseline.lock"
+            baseline_path.write_bytes(baseline)
+            proposal: Path = base / "proposal.lock"
+            proposal.write_bytes(proposed)
+            args = SimpleNamespace(candidate_root=candidate, baseline_lock=baseline_path, proposed_lock=proposal,
+                quota_root=quota, output_dir=output, toolchain_dir=toolchain, operation="precise", scope="nts-ke-peer",
+                package="pin-project-lite@0.2.17", version="0.2.19", exception=None)
+            before_faults: dict[str, Path] = {"baseline": baseline_path, "peer-lock": candidate / self.LOCK,
+                "peer-manifest": candidate / self.MANIFEST, "peer-deny": candidate / self.DENY,
+                "accepted-before": owner / self.MANIFEST, "proposal-bytes": proposal}
+            if fault in before_faults:
+                path: Path = before_faults[fault]
+                path.write_bytes(path.read_bytes() + disagreement)
+            if fault == "proposal-edge":
+                proposal.write_bytes(wrong_edge)
+            if fault == "proposal-local-edge":
+                proposal.write_bytes(wrong_local_edge)
+            if fault == "proposal-missing":
+                args.proposed_lock = None
+            if fault == "operation":
+                args.version = "0.2.18"
+            if fault in ("root-exception", "fixture-exception", "null-exception"):
+                exception: Path = base / "exception.json"
+                exception.write_bytes(b"null" if fault == "null-exception" else (ROOT / "policy" / (
+                    "dependency-age-pin-project-lite-exception.json" if fault == "root-exception"
+                    else "dependency-age-service-fixture-pin-project-lite-exception.json")).read_bytes())
+                args.exception = exception
+            if fault == "path-escape":
+                (base / "outside").mkdir()
+                manifest: Path = candidate / "Cargo.toml"
+                manifest.write_bytes(manifest.read_bytes().replace(b'path = "third-party/spin_on"', b'path = "../outside"', 1))
+            if fault == "config":
+                (candidate / ".cargo/config.toml").write_bytes(config.replace(b"14 days", b"0 days"))
+            parent_environment: dict[str, str] = {"HOME": str(base)}
+            if fault == "age-env":
+                parent_environment["CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE"] = "allow"
+            before: dict[str, str] = snapshot.inventory(candidate)
+            cache: Path | None = None
+
+            def acquire(argv: list[str], *, cwd: Path, environment: dict[str, str]) -> dict[str, object]:
+                nonlocal cache
+                self.assertEqual(cwd, owner)
+                self.assertEqual(environment, {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+                self.assertEqual(argv[-len(self.COMMAND):], self.COMMAND)
+                self.assertNotIn("CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE", argv)
+                self.assertIn("--clearenv", argv)
+                work: Path = Path(argv[argv.index("--bind") + 1])
+                project: Path = work / "project"
+                self.assertEqual(snapshot.inventory(project), before)
+                self.assertEqual((project / self.LOCK).read_bytes(), baseline)
+                self.assertEqual((project / "Cargo.lock").read_bytes(), root_lock)
+                generated: bytes = proposed
+                if fault == "generated-bytes":
+                    generated = proposed + disagreement
+                elif fault == "generated-edge":
+                    generated = wrong_edge
+                elif fault == "generated-local-edge":
+                    generated = wrong_local_edge
+                (project / self.LOCK).write_bytes(generated)
+                raw: dict[str, Any] = {"name": "pin-project-lite", "vers": "0.2.19",
+                    "cksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
+                    "deps": [], "yanked": fault == "yanked", "pubtime": "2099-01-01T00:00:00Z"
+                    if fault == "young" else "2026-12-02T16:29:14Z"}
+                if fault == "missing-yanked":
+                    del raw["yanked"]
+                if fault == "wrong-checksum":
+                    raw["cksum"] = "0" * 64
+                cache = work / "cargo-home/registry/index/inert/.cache/pi/n-/pin-project-lite"
+                cache.parent.mkdir(parents=True)
+                cache.write_bytes(b"\x03\x02\0etag:inert\0" + raw["vers"].encode() + b"\0" + json.dumps(raw).encode() + b"\0")
+                during: dict[str, Path] = {"root-lock": project / "Cargo.lock",
+                    "fixture-lock": project / "tools/windows-service-fixture/Cargo.lock", "child-manifest": project / self.MANIFEST,
+                    "source-drift": candidate / source_name, "proposal-drift": proposal,
+                    "accepted-lock-drift": owner / self.LOCK, "accepted-manifest-drift": owner / self.MANIFEST,
+                    "accepted-deny-drift": owner / self.DENY, "owner-drift": owner / self.OWNER}
+                if fault in during:
+                    path: Path = during[fault]
+                    path.write_bytes(path.read_bytes() + disagreement)
+                return {"command": argv, "exit_code": 0, "failure": None, "output": "Controlled peer metadata-only resolution"}
+
+            original_publication: Callable[[Path, list[dict[str, str]], ModuleType], list[dict[str, Any]]] = AGE._publication
+
+            def publication(home: Path, added: list[dict[str, str]], selected_snapshot: ModuleType) -> list[dict[str, Any]]:
+                rows: list[dict[str, Any]] = original_publication(home, added, selected_snapshot)
+                if fault == "publication-drift":
+                    assert cache is not None
+                    cache.write_bytes(cache.read_bytes() + b"drift")
+                return rows
+
+            with patch.dict(os.environ, parent_environment, clear=True), patch.object(AGE, "ROOT", owner), \
+                    patch.object(AGE, "_load", side_effect=loader), patch.object(AGE, "_publication", side_effect=publication), \
+                    patch.object(snapshot, "quota_root", return_value={"bytes": 536870912, "inodes": 16384, "device": quota.stat().st_dev}), \
+                    patch.object(snapshot, "run", side_effect=acquire) as run:
+                if fault is not None:
+                    expected_type, expected_error, calls = rejections[fault]
+                    with self.assertRaisesRegex(expected_type, expected_error) as rejection:
+                        AGE.resolve(args)
+                    self.assertIs(type(rejection.exception), expected_type)
+                    self.assertEqual(run.call_count, calls, "Refusal must reach its intended guard")
+                    self.assertFalse(output.exists(), "Refused peer graph must not publish")
+                else:
+                    record: dict[str, Any] = AGE.resolve(args)
+                    self.assertEqual(run.call_count, 1)
+                    emitted: bytes = (output / "Cargo.lock").read_bytes()
+                    self.assertEqual(emitted, proposed)
+                    self.assertEqual(json.loads((output / "cooldown-resolution.json").read_bytes()), record)
+                    raw_result: dict[str, Any] = json.loads((output / "resolver-result.json").read_bytes())
+                    self.assertEqual(raw_result["command"], run.call_args.args[0])
+                    self.assertEqual(record["result_sha256"], AGE.canonical(raw_result))
+                    self.assertEqual(record["command"], self.COMMAND)
+                    self.assertEqual(record["manifests_sha256"], {name: before[name] for name in manifests})
+                    self.assertEqual(record["candidate_graph_sha256"], "d4a0ee4fc41a58bd16ad685b25fda7ca656bcd5731f4dd943afb2afa15511cd0")
+                    self.assertEqual(record["baseline_registry_sha256"], "8d8eddaa26bfb2800399527310019571d468744fa97cd610b2541727c48a522f")
+                    self.assertEqual(record["candidate_registry_sha256"], "8afa9e11d37d39b6cf52fcc1ca3046c710a7e6825887de5077f44d4b2c479fb4")
+                    self.assertEqual([(p["name"], p["version"]) for p in record["added"]], [("pin-project-lite", "0.2.19")])
+                    self.assertEqual([(p["name"], p["version"]) for p in record["removed"]], [("pin-project-lite", "0.2.17")])
+                    self.assertIs(record["publication"][0]["index_record"]["yanked"], False)
+                    self.assertIsNone(record["exception"])
+                    self.assertEqual(record["retained_exception_decisions"], [])
+                    self._check_receipt(record, emitted, wrong_edge, wrong_local_edge, config)
+            if fault != "source-drift":
+                self.assertEqual(snapshot.inventory(candidate), before)
+            self.assertEqual(list(quota.iterdir()), [], "Owned scratch must be removed")
+
+    def _check_receipt(self, record: dict[str, Any], emitted: bytes, wrong_edge: bytes, wrong_local_edge: bytes, configuration: bytes) -> None:
+        """Read back the actual producer result and independently disagree with individual identities."""
+        registry: list[dict[str, str]] = AGE.registry_records(emitted)
+        self.assertEqual(len(registry), 114)
+        AGE.validate_resolution(record, registry, scope="nts-ke-peer", candidate_lock_bytes=emitted,
+                                candidate_configuration_bytes=configuration)
+        owner_path: Path = AGE.ROOT / self.OWNER
+        original_owner: bytes = owner_path.read_bytes()
+        original_pin: bytes = record["baseline_lockfile_sha256"].encode()
+        self.assertEqual(original_owner.count(original_pin), 1)
+        rebound_owner: bytes = original_owner.replace(original_pin, record["candidate_lockfile_sha256"].encode(), 1)
+        try:
+            owner_path.write_bytes(rebound_owner)
+            AGE.validate_resolution(record, registry, scope="nts-ke-peer", candidate_lock_bytes=emitted,
+                                    candidate_configuration_bytes=configuration)
+        finally:
+            owner_path.write_bytes(original_owner)
+        bad_fields: dict[str, Any] = {"scope": "standalone", "baseline_lockfile_sha256": "0" * 64,
+            "baseline_registry_sha256": "0" * 64, "baseline_admission_sha256": "0" * 64,
+            "retained_exception_decisions": ["OD-04-PIN-PROJECT-LITE-20261202"],
+            "candidate_lockfile_sha256": "0" * 64, "generated_lockfile_sha256": "0" * 64,
+            "proposed_lockfile_sha256": None, "candidate_graph_sha256": AGE.canonical(AGE.lock_document(wrong_edge)),
+            "candidate_registry_sha256": "0" * 64, "operation": "workspace", "version": "0.2.18",
+            "package": "pin-project-lite", "configuration_sha256": "0" * 64,
+            "command": self.COMMAND[:-1] + ["/work/project/Cargo.toml"],
+            "manifests_sha256": {**record["manifests_sha256"], self.MANIFEST: "0" * 64},
+            "added": [], "removed": [], "exception": {"decision_id": "OD-04-PIN-PROJECT-LITE-20261202"}}
+        for field, bad in bad_fields.items():
+            with self.subTest(field=field), self.assertRaises(AGE.Incomplete):
+                AGE.validate_resolution({**record, field: bad}, registry, scope="nts-ke-peer", candidate_lock_bytes=emitted,
+                                        candidate_configuration_bytes=configuration)
+        for actual in (None, emitted + b"\n# Different bytes\n", wrong_edge, wrong_local_edge):
+            with self.subTest(actual=actual is None), self.assertRaisesRegex(AGE.Incomplete, "exact reviewed proposal and full graph"):
+                AGE.validate_resolution(record, registry, scope="nts-ke-peer", candidate_lock_bytes=actual,
+                                        candidate_configuration_bytes=configuration)
+        weaker: bytes = configuration.replace(b"14 days", b"0 days")
+        with self.assertRaisesRegex(AGE.Incomplete, "requires the ordinary Cargo configuration"):
+            AGE.validate_resolution({**record, "configuration_sha256": sha(weaker)}, registry, scope="nts-ke-peer",
+                                    candidate_lock_bytes=emitted, candidate_configuration_bytes=weaker)
+        changed_registry: list[dict[str, str]] = copy.deepcopy(registry)
+        changed_registry[0]["checksum"] = "0" * 64
+        with self.assertRaisesRegex(AGE.Incomplete, "omits, substitutes or invents a baseline/transitive delta"):
+            AGE.validate_resolution(record, changed_registry, scope="nts-ke-peer", candidate_lock_bytes=emitted,
+                                    candidate_configuration_bytes=configuration)
+        for yanked in (True, None, 0):
+            forged: dict[str, Any] = copy.deepcopy(record)
+            row: dict[str, Any] = forged["publication"][0]["index_record"]
+            row["yanked"] = yanked
+            forged["publication"][0]["index_record_sha256"] = AGE.canonical(row)
+            with self.subTest(yanked=yanked), self.assertRaisesRegex(AGE.Incomplete, "explicitly unyanked"):
+                AGE.validate_resolution(forged, registry, scope="nts-ke-peer", candidate_lock_bytes=emitted,
+                                        candidate_configuration_bytes=configuration)
+        boundary: dict[str, Any] = copy.deepcopy(record)
+        publication: dict[str, Any] = boundary["publication"][0]
+        publication["published_utc"] = record["cutoff_utc"]
+        publication["index_record"]["pubtime"] = record["cutoff_utc"]
+        publication["index_record_sha256"] = AGE.canonical(publication["index_record"])
+        AGE.validate_resolution(boundary, registry, scope="nts-ke-peer", candidate_lock_bytes=emitted,
+                                candidate_configuration_bytes=configuration)
+        cutoff: datetime = datetime.strptime(record["cutoff_utc"], "%Y-%m-%dT%H:%M:%SZ")
+        young: str = (cutoff + timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        publication["published_utc"] = young
+        publication["index_record"]["pubtime"] = young
+        publication["index_record_sha256"] = AGE.canonical(publication["index_record"])
+        with self.assertRaisesRegex(AGE.Incomplete, "unverified or insufficient publication age"):
+            AGE.validate_resolution(boundary, registry, scope="nts-ke-peer", candidate_lock_bytes=emitted,
+                                    candidate_configuration_bytes=configuration)
+
+    def test_peer_producer_and_independent_receipt_readback(self) -> None:
+        self._exercise()
+    def test_accepted_peer_successor_refuses_historical_reissue(self) -> None:
+        owner: ModuleType = AGE._nts_ke_peer_owner()
+        accepted: dict[str, str] = owner.peer_inputs(ROOT / self.WORKSPACE)
+        self.assertEqual(accepted["Cargo.lock"], AGE.NTS_KE_PEER_PROPOSAL)
+        self.assertEqual(accepted["Cargo.lock"], sha((ROOT / self.LOCK).read_bytes()))
+        self.assertNotEqual(accepted["Cargo.lock"], AGE.NTS_KE_PEER_BASELINE_INPUTS["Cargo.lock"])
+        self._exercise("accepted-successor")
+
+
+    def test_peer_refuses_wrong_inputs_operations_and_proposals_before_acquisition(self) -> None:
+        for fault in ("baseline", "peer-lock", "peer-manifest", "peer-deny", "accepted-before", "proposal-missing",
+                      "proposal-bytes", "proposal-edge", "proposal-local-edge", "operation", "root-exception", "fixture-exception", "null-exception",
+                      "path-escape", "config", "age-env"):
+            with self.subTest(fault=fault):
+                self._exercise(fault)
+
+    def test_peer_refuses_child_drift_and_unadmitted_publication_before_export(self) -> None:
+        for fault in ("generated-bytes", "generated-edge", "generated-local-edge", "root-lock", "fixture-lock", "child-manifest", "source-drift",
+                      "proposal-drift", "accepted-lock-drift", "accepted-manifest-drift", "accepted-deny-drift", "owner-drift",
+                      "yanked", "missing-yanked", "wrong-checksum", "young", "publication-drift"):
+            with self.subTest(fault=fault):
+                self._exercise(fault)
 
 
 if __name__ == "__main__":

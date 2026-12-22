@@ -235,6 +235,71 @@ fn valid_correction(ticks: &i64, _context: &()) -> garde::Result {
     }
 }
 
+/// A known smaller same-direction simulated displacement and its original request.
+///
+/// Exact application retains the separate `KnownOutcome::Applied` representation.
+/// These immutable values describe a historical quantity and confer no authority.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct PartialCorrection100ns {
+    /// Original reserved quantity retained for contextual recovery admission.
+    #[garde(dive)]
+    requested: Correction100ns,
+    /// Known nonzero actual movement strictly inside the reserved direction/magnitude.
+    #[garde(dive, custom(strict_partial(self.requested)))]
+    achieved: Correction100ns,
+}
+
+impl PartialCorrection100ns {
+    /// Admit a strictly smaller correction in the same direction as the request.
+    ///
+    /// # Errors
+    /// Returns `ValidationError` for equal, larger or opposite-direction movement;
+    /// never grants an effect or interprets these cases as proof of no effect.
+    pub fn new(
+        requested: Correction100ns,
+        achieved: Correction100ns,
+    ) -> Result<Self, ValidationError> {
+        let candidate: Self = Self {
+            requested,
+            achieved,
+        };
+        candidate
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(candidate)
+    }
+
+    /// Read the actual signed displacement for the caller's already matched request.
+    ///
+    /// # Errors
+    /// Refuses a different requested quantity without any effect. Operation identity
+    /// and current authority remain the journal owner's separate obligations.
+    pub fn achieved_for(
+        self,
+        requested: Correction100ns,
+    ) -> Result<Correction100ns, ValidationError> {
+        if self.requested != requested {
+            return Err(ValidationError);
+        }
+        Ok(self.achieved)
+    }
+}
+
+/// Check the relation between the original request and the actual bounded result.
+fn strict_partial(
+    requested: Correction100ns,
+) -> impl FnOnce(&Correction100ns, &()) -> garde::Result {
+    move |achieved: &Correction100ns, _context: &()| {
+        if achieved.value().signum() == requested.value().signum()
+            && achieved.magnitude() < requested.magnitude()
+        {
+            Ok(())
+        } else {
+            Err(garde::Error::new("invalid partial correction"))
+        }
+    }
+}
+
 /// Immutable expected/current identity and epochs, not transferable permission.
 ///
 /// `CurrentAuthority::current_guard` must refuse when its backend is unready.
@@ -503,8 +568,28 @@ pub enum NoEffectReason {
 pub enum KnownOutcome {
     /// The exact reserved simulated correction was conclusively applied.
     Applied,
+    /// The backend conclusively applied a checked smaller same-direction correction.
+    PartiallyApplied(PartialCorrection100ns),
     /// Terminal no-effect result; gross charge remains consumed.
     NoEffect(NoEffectReason),
+}
+
+impl KnownOutcome {
+    /// Read the historical applied quantity for an already matched operation.
+    ///
+    /// # Errors
+    /// Refuses a partial result bound to a different requested quantity. This
+    /// method performs no effect and neither matches identity nor renews authority.
+    pub fn applied_correction_for(
+        self,
+        requested: Correction100ns,
+    ) -> Result<Option<Correction100ns>, ValidationError> {
+        match self {
+            Self::Applied => Ok(Some(requested)),
+            Self::PartiallyApplied(partial) => partial.achieved_for(requested).map(Some),
+            Self::NoEffect(_) => Ok(None),
+        }
+    }
 }
 
 /// Inert typed record; the owner separately checks ordering and full identity.
@@ -680,6 +765,9 @@ impl EffectAttempt {
 pub enum EffectResult {
     /// Exactly the reserved correction was conclusively applied.
     Applied,
+    /// The backend reports a known smaller movement for the original request.
+    /// The owner checks this quantity before recording a terminal result.
+    PartiallyApplied(Correction100ns),
     /// The backend conclusively made no simulated clock change.
     NoEffect,
     /// The effect might have applied; no automatic replay is safe.
@@ -1020,6 +1108,12 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         let result: EffectResult = self.backend.apply_once(attempt);
         match result {
             EffectResult::Applied => self.settle(operation, KnownOutcome::Applied),
+            EffectResult::PartiallyApplied(achieved) => {
+                let partial: PartialCorrection100ns =
+                    PartialCorrection100ns::new(operation.correction, achieved)
+                        .map_err(|_: ValidationError| OperationError::EffectUncertain)?;
+                self.settle(operation, KnownOutcome::PartiallyApplied(partial))
+            }
             EffectResult::NoEffect => self.settle(
                 operation,
                 KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
@@ -1159,7 +1253,12 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
                     .entries
                     .last_mut()
                     .ok_or(RecoveryError::InvalidSequence)?;
-                if entry.operation != operation || entry.outcome.is_some() {
+                if entry.operation != operation
+                    || entry.outcome.is_some()
+                    || outcome
+                        .applied_correction_for(operation.correction)
+                        .is_err()
+                {
                     return Err(RecoveryError::InvalidSequence);
                 }
                 entry.outcome = Some(outcome);
@@ -1342,6 +1441,12 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         let next_records: u32 = next_records.ok_or(OperationError::OutcomeUncertain)?;
         let operation: ClockOperation = settlement.operation;
         let outcome: KnownOutcome = settlement.outcome;
+        if outcome
+            .applied_correction_for(operation.correction)
+            .is_err()
+        {
+            return Err(OperationError::OutcomeUncertain);
+        }
         self.status.record_count = next_records;
         match self.storage.append_and_sync(settlement.into_record()) {
             Ok(()) => {}
@@ -1372,7 +1477,12 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
             .entries
             .last_mut()
             .ok_or(OperationError::OutcomeUncertain)?;
-        if entry.operation != operation || entry.outcome.is_some() {
+        if entry.operation != operation
+            || entry.outcome.is_some()
+            || outcome
+                .applied_correction_for(operation.correction)
+                .is_err()
+        {
             return Err(OperationError::OutcomeUncertain);
         }
         entry.outcome = Some(outcome);

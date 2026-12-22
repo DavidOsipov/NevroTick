@@ -23,6 +23,11 @@ mod numerics_tests;
 #[path = "receiving_cases.rs"]
 mod receiving_cases;
 
+/// Persistent ordinary source histories through the real joined worker decision.
+#[cfg(any(windows, target_os = "linux"))]
+#[path = "worker_tests/persistent_source.rs"]
+mod persistent_source;
+
 use super::{
     Arc, AtomicBool, Config, Control, Duration, ExchangeCase, ExchangeMode, Failed, Failure,
     Instant, Ordering, ProcessAdmission, ProviderScope, Receiver, ScriptProducer, StopDisposition,
@@ -8738,9 +8743,10 @@ mod history_worker {
     use crate::nts_ke_experiment::process::{ProcessAdmission, ProviderScope};
     use crate::nts_ke_experiment::profile::{FullAuthenticationBracket, StrictProfile};
     use crate::nts_ke_experiment::receiving::{
-        FixtureHistory, FixtureMapping, FixtureMappingOwner, FixtureNativeCapture,
-        ManagedReceiving, ManagedReceivingContext, OrdinaryReportFacts, PreparedSeries,
-        PublicationRefusal, PublishedSeries, ReceivedOrdinaryReceipt,
+        CoreCommit, CoreDraft, FixtureHistory, FixtureMapping, FixtureMappingOwner,
+        FixtureNativeCapture, ManagedReceiving, ManagedReceivingContext, OrdinaryReportFacts,
+        PreparedSeries, ProjectionCase, PublicationRefusal, PublishedSeries,
+        ReceivedOrdinaryReceipt,
     };
     use crate::nts_ke_experiment::recovery::Producer;
     use crate::nts_ke_experiment::response::{ControlProtection, ProtectedControlKind, fixtures};
@@ -9012,6 +9018,8 @@ mod history_worker {
         Foreign,
         /// Deliver a real controlled resume immediately after releasing power.
         Resume,
+        /// Deliver Resume after the third Core append has been prepared.
+        LateResume,
         /// Stop the original scope independently of power.
         Stop,
         /// Reissue the source epoch using the real authority.
@@ -9197,7 +9205,7 @@ mod history_worker {
                 Self::Narrowed | Self::Undeclared | Self::LessResidual => {
                     return Err(PublicationRefusal::Declaration);
                 }
-                Self::Resume => Admission::PowerInvalidated,
+                Self::Resume | Self::LateResume => Admission::PowerInvalidated,
                 Self::Stop => Admission::ControlUnavailable,
                 Self::Policy => Admission::SourcePolicy(SourcePolicyError::Stale),
                 Self::Precision => return Err(PublicationRefusal::Precision),
@@ -9215,8 +9223,43 @@ mod history_worker {
         Taken(Result<(), PublicationRefusal>),
     }
 
+    /// Independently select the controlled consumer before acquiring a worker.
+    #[derive(Clone, Copy)]
+    enum PublicationTarget {
+        /// Retain the original fixture-only publication control.
+        Fixture,
+        /// Prepare and commit the actual Core history under the original gates.
+        Core,
+    }
+
+    impl PublicationTarget {
+        /// Prepare the selected private destination before the late action.
+        /// # Errors
+        /// Preserve any refusal to construct the original Core draft.
+        fn draft(
+            self,
+            prepared: &PreparedSeries<Trace>,
+            context: &ManagedReceivingContext,
+            case: Case,
+        ) -> Result<Option<CoreDraft>, Failure> {
+            match self {
+                Self::Fixture => Ok(None),
+                Self::Core => {
+                    let projection_case: ProjectionCase = match case {
+                        Case::NewestAdvertised => ProjectionCase::AdvertisedNewest,
+                        Case::Advertised => ProjectionCase::AdvertisedMiddle,
+                        _ => ProjectionCase::Baseline,
+                    };
+                    CoreDraft::new(prepared, context, projection_case).map(Some)
+                }
+            }
+        }
+    }
+
     /// Production uses no closing adapter. This one can affect only local tests.
     struct Trial<'a> {
+        /// Selected consumer for this original prepared batch.
+        publication_target: PublicationTarget,
         /// Scripted event after preparation.
         action: Closing,
         /// Original prepared collector, never a new acquisition.
@@ -9253,7 +9296,21 @@ mod history_worker {
             let Some(prepared): Option<PreparedSeries<Trace>> = handoff.take()? else {
                 return Ok(ClosingAttempt::Absent);
             };
+            let mut core: Option<CoreDraft> =
+                self.publication_target
+                    .draft(&prepared, &self.context, facts.case)?;
+            let pending: Option<CoreCommit<'_>> =
+                core.as_mut().map(CoreDraft::prepare).transpose()?;
             match self.action {
+                Closing::LateResume => {
+                    assert!(
+                        pending.is_some(),
+                        "late Resume without a prepared Core append"
+                    );
+                    self.power.deliver(
+                        crate::nts_ke_experiment::power_target::PowerEvent::AutomaticResume,
+                    )?;
+                }
                 Closing::Undeclared => self.context = self.context.with_fixture_measurement(None),
                 Closing::Restated | Closing::Narrowed | Closing::LessResidual => {
                     let declaration: ExperimentalProfile = match self.action {
@@ -9303,21 +9360,35 @@ mod history_worker {
                 self.context = self.context.with_fixture_quality(replacement);
             }
             let at: Instant = self.action.reading(facts, self.cutoff, self.mapping_end)?;
-            let result: Result<(), PublicationRefusal> = prepared.publish(
-                &self.context,
-                active,
-                || {
-                    facts.gates(self.power, self.mapping);
-                    handoff.samples.fetch_add(1, Ordering::Relaxed);
-                    let precision: f64 = if self.action == Closing::Precision {
-                        WEIGHT_PRECISION.next_up()
-                    } else {
-                        WEIGHT_PRECISION
-                    };
-                    (at, precision)
-                },
-                published,
-            );
+            let observe = || -> (Instant, f64) {
+                facts.gates(self.power, self.mapping);
+                handoff.samples.fetch_add(1, Ordering::Relaxed);
+                let precision: f64 = if self.action == Closing::Precision {
+                    WEIGHT_PRECISION.next_up()
+                } else {
+                    WEIGHT_PRECISION
+                };
+                (at, precision)
+            };
+            let result: Result<(), PublicationRefusal> = match pending {
+                Some(append) => append.publish(
+                    prepared,
+                    &self.context,
+                    active,
+                    observe,
+                    || facts.gates(self.power, self.mapping),
+                    published,
+                )?,
+                None => prepared.publish(&self.context, active, observe, published),
+            };
+            if let Some(draft) = core.as_ref() {
+                draft.inspect(
+                    result,
+                    published.as_ref(),
+                    occupied,
+                    facts.case.mapping_revision()?,
+                )?;
+            }
             Ok(ClosingAttempt::Taken(result))
         }
     }
@@ -10705,6 +10776,7 @@ mod history_worker {
     fn run_into(
         case: Case,
         action: Closing,
+        publication_target: PublicationTarget,
         slot: &'static WorkerSlot,
         admission: &'static ProcessAdmission,
         published: &mut Option<PublishedSeries<Trace>>,
@@ -10798,6 +10870,7 @@ mod history_worker {
         );
 
         let trial: Trial<'_> = Trial {
+            publication_target,
             action,
             context: context.with_history_reads(readings),
             mapping: &mapping,
@@ -10857,7 +10930,7 @@ mod history_worker {
                 finish_observing(result, &facts.stop, Some(active), || Ok(()));
             assert_eq!(
                 observed.cleanup.managed_observation,
-                Some(if action == Closing::Resume {
+                Some(if matches!(action, Closing::Resume | Closing::LateResume) {
                     ManagedPowerObservation::Invalidated
                 } else {
                     ManagedPowerObservation::NoEventObserved
@@ -10886,12 +10959,19 @@ mod history_worker {
     fn run(
         case: Case,
         action: Closing,
+        publication_target: PublicationTarget,
         slot: &'static WorkerSlot,
         admission: &'static ProcessAdmission,
     ) -> Result<(), Failure> {
         let mut published: Option<PublishedSeries<Trace>> = None;
-        let (cutoff, mapping_end, witness): (Instant, Instant, Arc<Witness>) =
-            run_into(case, action, slot, admission, &mut published)?;
+        let (cutoff, mapping_end, witness): (Instant, Instant, Arc<Witness>) = run_into(
+            case,
+            action,
+            publication_target,
+            slot,
+            admission,
+            &mut published,
+        )?;
         if let Some(batch) = published {
             let facts: &Expected = witness.expected.get().ok_or(Failure::Control)?;
             inspect_published(batch, facts, action, case, cutoff, mapping_end)?;
@@ -10910,12 +10990,35 @@ mod history_worker {
         static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
         /// No process claim transfers from the first worker to the second.
         static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+        occupied_target(PublicationTarget::Fixture, &SLOTS, &ADMISSIONS)
+    }
+
+    /// Use separate resource owners for the Core destination's occupied control.
+    /// # Errors
+    /// Preserve either worker's original trial failure.
+    pub(super) fn core_occupied() -> Result<(), Failure> {
+        static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+        static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+        occupied_target(PublicationTarget::Core, &SLOTS, &ADMISSIONS)
+    }
+
+    /// Require the selected consumer to preserve the other worker's publication.
+    /// # Errors
+    /// Preserve either worker's original trial failure or missing publication.
+    /// # Panics
+    /// Refuse replacement, partial update or renewal of the first publication.
+    fn occupied_target(
+        publication_target: PublicationTarget,
+        slots: &'static [WorkerSlot; 2],
+        admissions: &'static [ProcessAdmission; 2],
+    ) -> Result<(), Failure> {
         let mut published: Option<PublishedSeries<Trace>> = None;
         let (cutoff, mapping_end, first): (Instant, Instant, Arc<Witness>) = run_into(
             Case::Healthy,
             Closing::Equal,
-            &SLOTS[0],
-            &ADMISSIONS[0],
+            publication_target,
+            &slots[0],
+            &admissions[0],
             &mut published,
         )?;
         let before: &PublishedSeries<Trace> = published.as_ref().ok_or(Failure::Control)?;
@@ -10934,8 +11037,9 @@ mod history_worker {
         let (_, _, second): (Instant, Instant, Arc<Witness>) = run_into(
             Case::Healthy,
             Closing::Occupied,
-            &SLOTS[1],
-            &ADMISSIONS[1],
+            publication_target,
+            &slots[1],
+            &admissions[1],
             &mut published,
         )?;
         let challenger: &Expected = second.expected.get().ok_or(Failure::Control)?;
@@ -11150,6 +11254,51 @@ mod history_worker {
         ))
     }
 
+    /// Original independently selected closing controls, shared across consumers.
+    pub(super) const RECEIPT_AGE_ACTIONS: [Closing; 9] = [
+        Closing::ReceiveLimit,
+        Closing::ReceiveLate,
+        Closing::AcceptanceLate,
+        Closing::Reversed,
+        Closing::Deadline,
+        Closing::JobLast,
+        Closing::JobEnd,
+        Closing::MappingLast,
+        Closing::MappingEnd,
+    ];
+
+    /// Original independently selected closing controls, shared across consumers.
+    pub(super) const PREPARED_AUTHORITY_ACTIONS: [Closing; 28] = [
+        Closing::Crossed,
+        Closing::DuplicateFirst,
+        Closing::DuplicateMiddle,
+        Closing::DuplicateLast,
+        Closing::Restated,
+        Closing::Narrowed,
+        Closing::Undeclared,
+        Closing::LessResidual,
+        Closing::RestatedZero,
+        Closing::ChangedSign,
+        Closing::ChangedQuality(QualityChange::Lower),
+        Closing::ChangedQuality(QualityChange::Upper),
+        Closing::ChangedQuality(QualityChange::Quantum),
+        Closing::ChangedQuality(QualityChange::Transmit),
+        Closing::ChangedQuality(QualityChange::Receive),
+        Closing::ChangedQuality(QualityChange::Advertised),
+        Closing::ChangedQuality(QualityChange::Delay),
+        Closing::ChangedQuality(QualityChange::Processing),
+        Closing::ChangedQuality(QualityChange::Shifted),
+        Closing::LostQuality,
+        Closing::WithdrawChanged,
+        Closing::Withdraw,
+        Closing::Reissue,
+        Closing::Foreign,
+        Closing::Resume,
+        Closing::Stop,
+        Closing::Policy,
+        Closing::Precision,
+    ];
+
     /// Run one distinct worker per intervening change.
     /// # Errors
     /// Stop on the first unexpected control, policy or acquisition result.
@@ -11158,13 +11307,36 @@ mod history_worker {
         slots: &'static [WorkerSlot; N],
         admissions: &'static [ProcessAdmission; N],
     ) -> Result<(), Failure> {
+        closing_target(PublicationTarget::Fixture, actions, slots, admissions)
+    }
+
+    /// Exercise the same original late changes at the real Core commit consumer.
+    /// # Errors
+    /// Preserve the first unexpected control, policy or numerical result.
+    pub(super) fn core_closing<const N: usize>(
+        actions: [Closing; N],
+        slots: &'static [WorkerSlot; N],
+        admissions: &'static [ProcessAdmission; N],
+    ) -> Result<(), Failure> {
+        closing_target(PublicationTarget::Core, actions, slots, admissions)
+    }
+
+    /// Select the original independent age case and one worker per action.
+    /// # Errors
+    /// Stop on the first unexpected trial result.
+    fn closing_target<const N: usize>(
+        publication_target: PublicationTarget,
+        actions: [Closing; N],
+        slots: &'static [WorkerSlot; N],
+        admissions: &'static [ProcessAdmission; N],
+    ) -> Result<(), Failure> {
         for ((action, slot), admission) in actions.into_iter().zip(slots).zip(admissions) {
-            let case: Case = if action == Closing::AcceptanceLate {
-                Case::AgeLimit
-            } else {
-                Case::Healthy
+            let case: Case = match (publication_target, action) {
+                (_, Closing::AcceptanceLate) => Case::AgeLimit,
+                (PublicationTarget::Core, Closing::ReceiveLimit) => Case::Advertised,
+                _ => Case::Healthy,
             };
-            run(case, action, slot, admission)?;
+            run(case, action, publication_target, slot, admission)?;
         }
         Ok(())
     }
@@ -11177,8 +11349,31 @@ mod history_worker {
         slots: &'static [WorkerSlot; N],
         admissions: &'static [ProcessAdmission; N],
     ) -> Result<(), Failure> {
+        exercise_target(PublicationTarget::Fixture, cases, slots, admissions)
+    }
+
+    /// Exercise unchanged receipt cases with the actual Core consumer.
+    /// # Errors
+    /// Preserve the first unexpected controlled acquisition or Core result.
+    pub(super) fn core_exercise<const N: usize>(
+        cases: [Case; N],
+        slots: &'static [WorkerSlot; N],
+        admissions: &'static [ProcessAdmission; N],
+    ) -> Result<(), Failure> {
+        exercise_target(PublicationTarget::Core, cases, slots, admissions)
+    }
+
+    /// Use each selected consumer once per original case and process claim.
+    /// # Errors
+    /// Preserve failures without reusing a spent reservation.
+    fn exercise_target<const N: usize>(
+        publication_target: PublicationTarget,
+        cases: [Case; N],
+        slots: &'static [WorkerSlot; N],
+        admissions: &'static [ProcessAdmission; N],
+    ) -> Result<(), Failure> {
         for ((case, slot), admission) in cases.into_iter().zip(slots).zip(admissions) {
-            run(case, Closing::Equal, slot, admission)?;
+            run(case, Closing::Equal, publication_target, slot, admission)?;
         }
         Ok(())
     }
@@ -11192,24 +11387,9 @@ mod history_worker {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn history_worker_rechecks_receive_and_acceptance() -> Result<(), Failure> {
-    use history_worker::Closing;
     static SLOTS: [WorkerSlot; 9] = [const { WorkerSlot::new() }; 9];
     static ADMISSIONS: [ProcessAdmission; 9] = [const { ProcessAdmission::new() }; 9];
-    history_worker::closing(
-        [
-            Closing::ReceiveLimit,
-            Closing::ReceiveLate,
-            Closing::AcceptanceLate,
-            Closing::Reversed,
-            Closing::Deadline,
-            Closing::JobLast,
-            Closing::JobEnd,
-            Closing::MappingLast,
-            Closing::MappingEnd,
-        ],
-        &SLOTS,
-        &ADMISSIONS,
-    )
+    history_worker::closing(history_worker::RECEIPT_AGE_ACTIONS, &SLOTS, &ADMISSIONS)
 }
 
 /// Preserve three historical decisions across a separate closing observation.
@@ -11221,40 +11401,10 @@ fn history_worker_rechecks_receive_and_acceptance() -> Result<(), Failure> {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn history_worker_rechecks_prepared_authority() -> Result<(), Failure> {
-    use history_worker::{Closing, QualityChange};
     static SLOTS: [WorkerSlot; 28] = [const { WorkerSlot::new() }; 28];
     static ADMISSIONS: [ProcessAdmission; 28] = [const { ProcessAdmission::new() }; 28];
     history_worker::closing(
-        [
-            Closing::Crossed,
-            Closing::DuplicateFirst,
-            Closing::DuplicateMiddle,
-            Closing::DuplicateLast,
-            Closing::Restated,
-            Closing::Narrowed,
-            Closing::Undeclared,
-            Closing::LessResidual,
-            Closing::RestatedZero,
-            Closing::ChangedSign,
-            Closing::ChangedQuality(QualityChange::Lower),
-            Closing::ChangedQuality(QualityChange::Upper),
-            Closing::ChangedQuality(QualityChange::Quantum),
-            Closing::ChangedQuality(QualityChange::Transmit),
-            Closing::ChangedQuality(QualityChange::Receive),
-            Closing::ChangedQuality(QualityChange::Advertised),
-            Closing::ChangedQuality(QualityChange::Delay),
-            Closing::ChangedQuality(QualityChange::Processing),
-            Closing::ChangedQuality(QualityChange::Shifted),
-            Closing::LostQuality,
-            Closing::WithdrawChanged,
-            Closing::Withdraw,
-            Closing::Reissue,
-            Closing::Foreign,
-            Closing::Resume,
-            Closing::Stop,
-            Closing::Policy,
-            Closing::Precision,
-        ],
+        history_worker::PREPARED_AUTHORITY_ACTIONS,
         &SLOTS,
         &ADMISSIONS,
     )?;
@@ -11485,4 +11635,74 @@ fn history_worker_never_projects_a_pair() -> Result<(), Failure> {
         &SLOTS,
         &ADMISSIONS,
     )
+}
+
+/// Observe the actual Core write after original acquisition, including the
+/// distinct middle/newest root terms and equal/expired age neighbors.
+/// # Errors
+/// Preserve unexpected worker or Core failures.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_commits_guarded_core_history() -> Result<(), Failure> {
+    use history_worker::Case;
+    static SLOTS: [WorkerSlot; 6] = [const { WorkerSlot::new() }; 6];
+    static ADMISSIONS: [ProcessAdmission; 6] = [const { ProcessAdmission::new() }; 6];
+    history_worker::core_exercise(
+        [
+            Case::Healthy,
+            Case::Advertised,
+            Case::NewestAdvertised,
+            Case::AgeLimit,
+            Case::PastLimit,
+            Case::Narrow,
+        ],
+        &SLOTS,
+        &ADMISSIONS,
+    )
+}
+
+/// Preserve the actual retained numerical and timing rows across closing age,
+/// order, job and mapping refusals, with independent inclusive-end neighbors.
+/// # Errors
+/// Preserve unexpected trial or Core failures.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_guarded_core_rechecks_receipt_ages() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 9] = [const { WorkerSlot::new() }; 9];
+    static ADMISSIONS: [ProcessAdmission; 9] = [const { ProcessAdmission::new() }; 9];
+    history_worker::core_closing(history_worker::RECEIPT_AGE_ACTIONS, &SLOTS, &ADMISSIONS)
+}
+
+/// Observe original authority and destination preservation before and after
+/// Core preparation, including the distinct late Resume and occupied controls.
+/// # Errors
+/// Preserve unexpected trial or Core failures.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_guarded_core_rechecks_authority() -> Result<(), Failure> {
+    use history_worker::Closing;
+    static SLOTS: [WorkerSlot; 28] = [const { WorkerSlot::new() }; 28];
+    static ADMISSIONS: [ProcessAdmission; 28] = [const { ProcessAdmission::new() }; 28];
+    static LATE_SLOTS: [WorkerSlot; 1] = [const { WorkerSlot::new() }; 1];
+    static LATE_ADMISSIONS: [ProcessAdmission; 1] = [const { ProcessAdmission::new() }; 1];
+    static QUALITY_SLOTS: [WorkerSlot; 5] = [const { WorkerSlot::new() }; 5];
+    static QUALITY_ADMISSIONS: [ProcessAdmission; 5] = [const { ProcessAdmission::new() }; 5];
+    history_worker::core_closing(
+        history_worker::PREPARED_AUTHORITY_ACTIONS,
+        &SLOTS,
+        &ADMISSIONS,
+    )?;
+    history_worker::core_closing([Closing::LateResume], &LATE_SLOTS, &LATE_ADMISSIONS)?;
+    history_worker::core_closing(
+        [
+            Closing::MixedQuality,
+            Closing::FirstQuality,
+            Closing::LastQuality,
+            Closing::SharedQuality,
+            Closing::MissingQuality,
+        ],
+        &QUALITY_SLOTS,
+        &QUALITY_ADMISSIONS,
+    )?;
+    history_worker::core_occupied()
 }

@@ -46,12 +46,16 @@ FEATURES = [
 ]
 OLD_FEATURES = ["Win32_Foundation", "Win32_System_Services"]
 WINDOWS_DEV_FEATURES = ["Win32_Security_Authorization", "Win32_System_Diagnostics_Etw", "Win32_System_Time"]
-LOCK_SHA256 = "40fec329d088eca7443fd6b261c64c63e5978b2dd1a3ab106057dbe88ee7478b"
+LOCK_SHA256 = "706e8712869e0c49dd03dacd2e3b6647625e0e2d113423e9fb7d32265ac973ac"
 LOCK_METADATA_ONLY = {"wasi@0.11.1+wasi-snapshot-preview1", "r-efi@6.0.0", "serde_derive@1.0.228"}
 PRIVATE_STATUS_DEV = {
     "garde": {"version": "=0.23.0", "default-features": False, "features": ["derive"]},
     "serde": {"version": "=1.0.228", "default-features": False, "features": ["std"]},
     "serde_json": {"version": "=1.0.157", "default-features": False, "features": ["std"]},
+}
+CORE_SETTLEMENT_DEV: dict[str, dict[str, str | bool]] = {
+    "time-core": {"version": "=0.0.0", "path": "../../crates/time-core", "default-features": False},
+    "time-domain": {"version": "=0.0.0", "path": "../../crates/time-domain", "default-features": False},
 }
 PRIVATE_STATUS_FEATURES = {
     "memchr@2.8.3": ["alloc", "std"],
@@ -437,7 +441,7 @@ def manifest_admission(policy):
         "dependencies": {"windows-platform": {"version": "=0.0.0", "path": "../../crates/windows-platform"}},
         "dev-dependencies": {"nevrotick-engine": {"version": "=0.0.0",
                              "path": "../../crates/nevrotick-engine", "default-features": False},
-                             **PRIVATE_STATUS_DEV},
+                             **PRIVATE_STATUS_DEV, **CORE_SETTLEMENT_DEV},
         "target": {"cfg(windows)": {
             "dependencies": {
                 "windows-platform-native": {"version": "=0.0.0", "path": "../../crates/windows-platform-native"},
@@ -478,13 +482,14 @@ def manifest_admission(policy):
                     and package["checksum"] == records[key]["checksum"], "Unadmitted standalone registry bytes.")
     require(set(external) == expected_ids
             and set(local) == {"windows-platform@0.0.0", "nevrotick-windows-service-fixture@0.0.0",
-                              "nevrotick-engine@0.0.0", "ntp-wire@0.0.0", "time-domain@0.0.0",
+                              "nevrotick-engine@0.0.0", "ntp-wire@0.0.0", "time-domain@0.0.0", "time-core@0.0.0",
                               "windows-platform-native@0.0.0"},
             "Standalone lock closure differs from the fixed local consumers.")
     return {"before_features": OLD_FEATURES, "after_features": FEATURES,
             "added_features": sorted(set(FEATURES) - set(OLD_FEATURES)),
             "windows_dev_features": WINDOWS_DEV_FEATURES,
             "private_status_dev_dependencies": PRIVATE_STATUS_DEV,
+            "core_settlement_dev_dependencies": CORE_SETTLEMENT_DEV,
             "lock_sha256": LOCK_SHA256, "external_packages": sorted(expected_ids)}
 
 
@@ -513,13 +518,19 @@ def expected_contexts(policy, target, *, development=False):
             windows_features.extend(["Win32_System_Diagnostics", *WINDOWS_DEV_FEATURES])
         expected["windows-sys@0.61.2"] = {"target": [sorted(windows_features)]}
     if development:
-        engine = policy["rows"][target]["package_scopes"]["nevrotick-engine"]
-        for identity, roles in {**engine["features"], **engine["local_features"]}.items():
-            for role, sets in roles.items():
-                current = expected.setdefault(identity, {}).setdefault(role, [[]])
-                require(len(sets) == len(current) == 1,
-                        "Standalone composition requires one exact feature set per role.")
-                expected[identity][role] = [sorted(set(current[0]) | set(sets[0]))]
+        owner: str
+        for owner in ("nevrotick-engine", "time-core"):
+            scope: dict[str, dict[str, dict[str, list[list[str]]]]] = policy["rows"][target]["package_scopes"][owner]
+            identity: str
+            roles: dict[str, list[list[str]]]
+            for identity, roles in {**scope["features"], **scope["local_features"]}.items():
+                role: str
+                sets: list[list[str]]
+                for role, sets in roles.items():
+                    current: list[list[str]] = expected.setdefault(identity, {}).setdefault(role, [[]])
+                    require(len(sets) == len(current) == 1,
+                            "Standalone composition requires one exact feature set per role.")
+                    expected[identity][role] = [sorted(set(current[0]) | set(sets[0]))]
         for identity, features in PRIVATE_STATUS_FEATURES.items():
             require(identity not in expected, "Private status suppliers must extend only the fixture test graph.")
             expected[identity] = {"target": [features]}
@@ -527,7 +538,7 @@ def expected_contexts(policy, target, *, development=False):
 
 
 LOCAL_OWNERS = {name: "crates/" + name for name in (
-    "windows-platform", "nevrotick-engine", "ntp-wire", "time-domain", "windows-platform-native")}
+    "windows-platform", "nevrotick-engine", "ntp-wire", "time-domain", "time-core", "windows-platform-native")}
 LOCAL_OWNERS["nevrotick-windows-service-fixture"] = TOOL
 LOCAL_TESTS = {
     "windows-platform": ("service", "scm", "privilege_observation", "privilege_observation_contracts",
@@ -536,6 +547,7 @@ LOCAL_TESTS = {
                          "roughtime_verification", "runtime_boundary", "series", "session"),
     "ntp-wire": ("datagram", "header", "nts_client_request", "nts_export", "nts_ke", "nts_negotiation",
                  "nts_packet", "nts_plaintext", "nts_request", "nts_stream", "roughtime"),
+    "time-core": ("integration",),
     "time-domain": ("clock", "coordinate", "era", "exchange", "leap", "leap_bundle",
                     "rational_seconds", "rounding"),
     "windows-platform-native": ("subscription_lifecycle",),
@@ -613,7 +625,7 @@ def graph_row(policy, target, metadata_output, tree_output, development_tree_out
     expected_edges = {
         "windows-platform": [{"kind": None, "target": None}],
         "nevrotick-engine": [{"kind": "dev", "target": None}],
-        **{name: [{"kind": "dev", "target": None}] for name in PRIVATE_STATUS_DEV},
+        **{name: [{"kind": "dev", "target": None}] for name in (*PRIVATE_STATUS_DEV, *CORE_SETTLEMENT_DEV)},
     }
     if target == TARGETS[1]:
         expected_edges["windows-platform-native"] = [{"kind": None, "target": "cfg(windows)"}]
@@ -636,12 +648,12 @@ def graph_row(policy, target, metadata_output, tree_output, development_tree_out
 
 
 def tree_contexts(policy, target, tree_output, *, development):
-    """Check supplier contexts and direct Windows adapter and private status edges."""
+    """Check supplier contexts and direct Windows adapter and fixture test edges."""
     records = {p["name"] + "@" + p["version"]: p for p in policy["packages"]}
     expected = expected_contexts(policy, target, development=development)
     contexts, stack, sections = {}, {}, {}
     native_observer_edges = []
-    private_status_edges = []
+    fixture_test_edges: list[tuple[str, str | None]] = []
     roots = 0
     for line in tree_output.splitlines():
         marker = re.fullmatch(r"((?:\|   |    )*)\[(build|dev)-dependencies\]", line)
@@ -675,8 +687,8 @@ def tree_contexts(policy, target, tree_output, *, development):
             role = "host" if macro or section == "build" or stack[depth - 1] == "host" else "target"
             if depth == 1 and name == "windows-platform-native":
                 native_observer_edges.append(section)
-            if depth == 1 and name in PRIVATE_STATUS_DEV:
-                private_status_edges.append((name, section))
+            if depth == 1 and (name in PRIVATE_STATUS_DEV or name in CORE_SETTLEMENT_DEV):
+                fixture_test_edges.append((name, section))
         for old_depth in list(stack):
             if old_depth >= depth:
                 del stack[old_depth]
@@ -690,9 +702,9 @@ def tree_contexts(policy, target, tree_output, *, development):
     expected_native_edges = [None] if target == TARGETS[1] else []
     require(native_observer_edges == expected_native_edges,
             "Actual native observer dependency must be one direct normal edge in each Windows tree.")
-    wanted_status = {(name, "dev") for name in PRIVATE_STATUS_DEV} if development else set()
-    require(set(private_status_edges) == wanted_status and len(private_status_edges) == len(wanted_status),
-            "Actual private status dependencies require exact direct test-only edges.")
+    wanted_test_edges: set[tuple[str, str]] = {(name, "dev") for name in (*PRIVATE_STATUS_DEV, *CORE_SETTLEMENT_DEV)} if development else set()
+    require(set(fixture_test_edges) == wanted_test_edges and len(fixture_test_edges) == len(wanted_test_edges),
+            "Actual fixture dependencies require exact direct test-only edges.")
     require(roots == 1 and contexts == expected, "Actual normal/build feature contexts differ from admission.")
     return contexts
 

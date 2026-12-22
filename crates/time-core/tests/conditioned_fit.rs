@@ -4889,6 +4889,7 @@ fn check_delayed_pruning(input: &[ExactObservationRow]) -> TestResult {
     let previous: FixtureProjectionTerms = FixtureProjectionTerms::new(0.125, 0.25, 0.0625)?;
     let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 0.0)?;
     let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context(), 3)?;
+    assert!(source.committed_timing().is_none());
     let cutoff: MonotonicNs = MonotonicNs::new(12 * SECOND_NS);
     let receive: MonotonicNs = MonotonicNs::new(11 * SECOND_NS);
     let start: MonotonicNs = MonotonicNs::new(11 * SECOND_NS + 1);
@@ -4983,6 +4984,21 @@ fn check_prior_publication(
         source.project_latest(&input[10], late, limit).err(),
         Some(Expired)
     );
+    let (admitted, contributors, terms): (
+        MonotonicNs,
+        &[time_core::FixtureContributor],
+        FixtureProjectionTerms,
+    ) = source
+        .committed_timing()
+        .ok_or("missing committed timing")?;
+    assert_eq!(admitted.nanoseconds(), 10 * SECOND_NS);
+    check_paired_stamps(contributors, 11)?;
+    assert_eq!(terms.half_delay_seconds().to_bits(), 0.125_f64.to_bits());
+    assert_eq!(terms.dispersion_seconds().to_bits(), 0.25_f64.to_bits());
+    assert_eq!(
+        terms.skew_seconds_per_second().to_bits(),
+        0.0625_f64.to_bits()
+    );
     Ok(())
 }
 
@@ -5028,6 +5044,18 @@ fn check_publication_floor(
     assert_eq!(current.terms().dispersion_seconds().to_bits(), 0);
     assert_eq!(current.terms().skew_seconds_per_second().to_bits(), 0);
     check_paired_stamps(current.contributors(), 12)?;
+    let (admitted, contributors, stored_terms): (
+        MonotonicNs,
+        &[time_core::FixtureContributor],
+        FixtureProjectionTerms,
+    ) = source
+        .committed_timing()
+        .ok_or("missing committed timing")?;
+    assert_eq!(admitted, cutoff);
+    check_paired_stamps(contributors, 12)?;
+    assert_eq!(stored_terms.half_delay_seconds().to_bits(), 0);
+    assert_eq!(stored_terms.dispersion_seconds().to_bits(), 0);
+    assert_eq!(stored_terms.skew_seconds_per_second().to_bits(), 0);
     assert_eq!(
         snapshot(source.history().decision_rows()),
         snapshot(&input[4..12])

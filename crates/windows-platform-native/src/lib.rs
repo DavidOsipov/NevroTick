@@ -121,7 +121,7 @@ pub use service_status::{
 #[cfg(windows)]
 pub use windows_adjustment::{ClockAdjustment, read_clock_adjustment};
 #[cfg(windows)]
-pub use windows_clock::read_clock_coordinates;
+pub use windows_clock::{ActiveAwakeTicks100ns, read_active_awake_ticks, read_clock_coordinates};
 #[cfg(windows)]
 pub use windows_dns::{DnsAddressQuery, dns_worker_thread_exited};
 #[cfg(any(windows, test))]

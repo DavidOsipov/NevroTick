@@ -256,6 +256,12 @@ mod configuration {
             &self.source
         }
 
+        /// The original non-reused configuration label for the numerical chart.
+        #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+        pub(crate) const fn generation(&self) -> NonZeroU64 {
+            self.revision
+        }
+
         /// Borrow original accepted addresses, without current admission.
         #[must_use]
         pub const fn addresses(&self) -> &SourceAddressSet {
@@ -2067,6 +2073,9 @@ impl Drop for PolicyGuard<'_> {
 pub struct SourcePolicyAuthority {
     /// Actual once-installed process cell, not a caller identity label.
     cell: Arc<PolicyCell>,
+    /// Exclusive source histories, independent of the short-lived policy mutex.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    histories: Vec<Mutex<crate::nts_ke_experiment::SourceHistory>>,
 }
 
 impl SourcePolicyAuthority {
@@ -2077,11 +2086,72 @@ impl SourcePolicyAuthority {
         if PROCESS_POLICY.get().is_some() {
             return Err(SourcePolicyError::AlreadyInstalled);
         }
-        let cell = PolicyCell::new(limits)?;
+        let authority: Self = Self::new(limits)?;
         PROCESS_POLICY
-            .set(Arc::clone(&cell))
+            .set(Arc::clone(&authority.cell))
             .map_err(|_| SourcePolicyError::AlreadyInstalled)?;
-        Ok(Self { cell })
+        Ok(authority)
+    }
+
+    /// Allocate the fixed catalogue and its source-local history destinations
+    /// before publishing the root. A failed reservation publishes neither owner.
+    /// # Errors
+    /// Preserve an original policy or bounded storage allocation refusal.
+    fn new(limits: SourcePolicyLimits) -> Result<Self, SourcePolicyError> {
+        let cell: Arc<PolicyCell> = PolicyCell::new(limits)?;
+        #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+        let histories: Vec<Mutex<crate::nts_ke_experiment::SourceHistory>> = {
+            use std::num::NonZeroU64;
+
+            let origin: Instant = Instant::now();
+            let mut histories: Vec<Mutex<crate::nts_ke_experiment::SourceHistory>> = Vec::new();
+            histories
+                .try_reserve_exact(limits.source_count)
+                .map_err(|_| SourcePolicyError::Allocation)?;
+            for index in 0..limits.source_count {
+                let logical: NonZeroU64 = u64::try_from(index)
+                    .ok()
+                    .and_then(|position: u64| position.checked_add(1))
+                    .and_then(NonZeroU64::new)
+                    .ok_or(SourcePolicyError::InvalidLimits)?;
+                let identity: SourceIdentity = SourceIdentity {
+                    domain: Arc::clone(&cell.identity_domain),
+                    index,
+                };
+                histories.push(Mutex::new(crate::nts_ke_experiment::SourceHistory::new(
+                    identity, logical, origin,
+                )));
+            }
+            histories
+        };
+        Ok(Self {
+            cell,
+            #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+            histories,
+        })
+    }
+
+    /// Acquire exactly the original catalogue position's history without waiting.
+    /// The caller retains this custody through the joined decision and worker retirement.
+    /// # Errors
+    /// Reject a foreign source, unknown destination, contention or poisoning.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    pub(crate) fn history_slot(
+        &self,
+        expected: &SourceConfigurationSnapshot,
+    ) -> Result<MutexGuard<'_, crate::nts_ke_experiment::SourceHistory>, SourcePolicyError> {
+        let identity: &SourceIdentity = expected.source_identity();
+        if !Arc::ptr_eq(&self.cell.identity_domain, &identity.domain) {
+            return Err(SourcePolicyError::Foreign);
+        }
+        self.histories
+            .get(identity.index)
+            .ok_or(SourcePolicyError::UnknownSource)?
+            .try_lock()
+            .map_err(|error| match error {
+                TryLockError::WouldBlock => SourcePolicyError::Contended,
+                TryLockError::Poisoned(_) => SourcePolicyError::Poisoned,
+            })
     }
 
     /// Retrieve one existing opaque catalogue handle without minting a new source.
@@ -3959,9 +4029,7 @@ pub(super) fn try_commit_managed_reply(
 pub(super) fn isolated_authority(
     limits: SourcePolicyLimits,
 ) -> Result<SourcePolicyAuthority, SourcePolicyError> {
-    Ok(SourcePolicyAuthority {
-        cell: PolicyCell::new(limits)?,
-    })
+    SourcePolicyAuthority::new(limits)
 }
 
 /// Invoke one bounded causal setup probe while genuine policy custody is held.

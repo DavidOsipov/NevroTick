@@ -212,6 +212,24 @@ Different keys, countries, ASNs or protocols cannot establish missing reference
 facts. Unknown ancestry limits the stated resilience claim; it does not by
 itself exclude an otherwise eligible source.
 
+**22 December 2026 · additional unadmitted Roughtime lead.** A fresh bounded
+documentation search found [Aiden's public time service](https://timeservices.aiden.lgbt/),
+previously absent from the 28 November inventory. Its operator page advertises
+RFC 10049 over UDP 5319 and describes a GPS-referenced time service. The indexed
+rendered copy displayed an Ed25519 public-key value, while the newly fetched
+page retained a key-unavailable placeholder and a direct HTTPS document fetch
+returned 403. This is a third advertised service candidate only. Current root
+publication, key rotation/custody, exact Roughtime reference and scale, site and
+operator independence, permitted bundled-client load and fresh protocol behavior
+require separate confirmation. TCP is not advertised in the observed page;
+the RFC's optional UDP-only catalogue shape does not imply a usable fallback.
+The two earlier [Tanner](https://time.txryan.com/) and
+[TimeNL](https://nts.time.nl/) operator pages still advertise their recorded
+version-1 endpoints. No time-service traffic was sent, no key or candidate was
+admitted and the original three-qualified-group requirement stays open. Re-enter
+the existing catalogue/recovery admission when authoritative current root and
+reference/usage evidence is available.
+
 | Existing case / finite scenario | Independently expected capacity and behavior |
 | --- | --- |
 | TA-C03/08; default `q=3`, frozen `W=3,4,5,6` | Require respectively 3, 3, 3 and 4 agreeing groups. Unanimous 3/3 satisfies the count gates; 2/3 does not. Freeze `W` before disagreement filtering and preserve saved `q`; `q > W` or `W < 2` still refuses. Authentication, full physical enclosure and effect authority remain separate. |
