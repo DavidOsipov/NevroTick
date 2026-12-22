@@ -12,7 +12,8 @@ use super::{
         BrokerClockChanges, BrokerClockRead, BrokerClockReader, ClockReadRetirement, ClockRevision,
         SampledClockBreak,
     },
-    ClockSample, SampledClockDiscontinuity, SampledClockTransition, compare, compare_for_sampling,
+    ActiveAwakeTicks100ns, ClockSample, FiletimeTicks100ns, QpcTick, SampledClockDiscontinuity,
+    SampledClockTransition, compare, compare_for_sampling,
 };
 
 /// Distinct raw words and a mode for the portable comparator controls.
@@ -41,23 +42,23 @@ type ScriptedSample = ClockSample<Adjustment, Presentation>;
 /// A valid earlier capture ending exactly at signed tick zero.
 const PREVIOUS: ScriptedSample = ClockSample {
     frequency_hz: NonZeroU64::MIN,
-    qpc_before: -2,
-    qpc_after: 0,
-    filetime_100ns: 80,
+    qpc_before: QpcTick(-2),
+    qpc_after: QpcTick(0),
+    filetime_100ns: FiletimeTicks100ns(80),
     adjustment: Adjustment {
         update_word: 17,
         increment: 29,
         periodic_adjustment_disabled: false,
     },
     presentation: Some(Presentation::Compatibility),
-    active_awake_100ns: 140,
+    active_awake_100ns: ActiveAwakeTicks100ns::new(140),
 };
 
 /// The same exact adjustment after the original bracket remains observationally compatible.
 const NEXT: ScriptedSample = ClockSample {
-    qpc_before: 0,
-    qpc_after: 1,
-    filetime_100ns: 81,
+    qpc_before: QpcTick(0),
+    qpc_after: QpcTick(1),
+    filetime_100ns: FiletimeTicks100ns(81),
     ..PREVIOUS
 };
 
@@ -68,10 +69,13 @@ const NEXT: ScriptedSample = ClockSample {
 /// the new reason hides an earlier known contradiction.
 #[test]
 fn active_awake_order_preserves_existing_contradiction_precedence() {
-    let neighbors: [(u64, Option<SampledClockDiscontinuity>); 3] = [
-        (139, Some(SampledClockDiscontinuity::ActiveAwakeReversed)),
-        (140, None),
-        (141, None),
+    let neighbors: [(ActiveAwakeTicks100ns, Option<SampledClockDiscontinuity>); 3] = [
+        (
+            ActiveAwakeTicks100ns::new(139),
+            Some(SampledClockDiscontinuity::ActiveAwakeReversed),
+        ),
+        (ActiveAwakeTicks100ns::new(140), None),
+        (ActiveAwakeTicks100ns::new(141), None),
     ];
     for (active_awake_100ns, expected) in neighbors {
         let candidate: ScriptedSample = ClockSample {
@@ -82,7 +86,7 @@ fn active_awake_order_preserves_existing_contradiction_precedence() {
     }
 
     let reversed: ScriptedSample = ClockSample {
-        active_awake_100ns: 139,
+        active_awake_100ns: ActiveAwakeTicks100ns::new(139),
         ..NEXT
     };
     let earlier_conflicts: [(ScriptedSample, SampledClockDiscontinuity); 5] = [
@@ -95,14 +99,14 @@ fn active_awake_order_preserves_existing_contradiction_precedence() {
         ),
         (
             ClockSample {
-                qpc_before: -1,
+                qpc_before: QpcTick(-1),
                 ..reversed
             },
             SampledClockDiscontinuity::QpcReversed,
         ),
         (
             ClockSample {
-                filetime_100ns: 79,
+                filetime_100ns: FiletimeTicks100ns(79),
                 ..reversed
             },
             SampledClockDiscontinuity::FiletimeReversed,
@@ -140,11 +144,11 @@ fn active_awake_order_preserves_existing_contradiction_precedence() {
     );
 
     let high: ScriptedSample = ClockSample {
-        active_awake_100ns: u64::MAX,
+        active_awake_100ns: ActiveAwakeTicks100ns::new(u64::MAX),
         ..PREVIOUS
     };
     let low: ScriptedSample = ClockSample {
-        active_awake_100ns: 0,
+        active_awake_100ns: ActiveAwakeTicks100ns::new(0),
         ..NEXT
     };
     assert_eq!(
@@ -168,24 +172,24 @@ fn read_awake_sequence() -> Result<ScriptedSample, u32> {
         0 => Ok(PREVIOUS),
         1 => Ok(NEXT),
         2 => Ok(ClockSample {
-            qpc_before: 1,
-            qpc_after: 2,
-            filetime_100ns: 82,
-            active_awake_100ns: 145,
+            qpc_before: QpcTick(1),
+            qpc_after: QpcTick(2),
+            filetime_100ns: FiletimeTicks100ns(82),
+            active_awake_100ns: ActiveAwakeTicks100ns::new(145),
             ..NEXT
         }),
         3 => Ok(ClockSample {
-            qpc_before: 2,
-            qpc_after: 3,
-            filetime_100ns: 83,
-            active_awake_100ns: 144,
+            qpc_before: QpcTick(2),
+            qpc_after: QpcTick(3),
+            filetime_100ns: FiletimeTicks100ns(83),
+            active_awake_100ns: ActiveAwakeTicks100ns::new(144),
             ..NEXT
         }),
         4 => Ok(ClockSample {
-            qpc_before: 3,
-            qpc_after: 4,
-            filetime_100ns: 84,
-            active_awake_100ns: 10,
+            qpc_before: QpcTick(3),
+            qpc_after: QpcTick(4),
+            filetime_100ns: FiletimeTicks100ns(84),
+            active_awake_100ns: ActiveAwakeTicks100ns::new(10),
             ..NEXT
         }),
         _ => Err(42),
@@ -216,7 +220,10 @@ fn active_awake_reversal_withdraws_original_revision_until_fresh_read() {
         original.as_ref().map(ClockRevision::number),
         Some(NonZeroU64::MIN)
     );
-    for (now, expected) in [(equal, 140_u64), (forward, 145_u64)] {
+    for (now, expected) in [
+        (equal, ActiveAwakeTicks100ns::new(140)),
+        (forward, ActiveAwakeTicks100ns::new(145)),
+    ] {
         reader.poll(now, || Ok(now));
         assert_eq!(
             reader
@@ -268,7 +275,7 @@ fn active_awake_reversal_withdraws_original_revision_until_fresh_read() {
     assert!(matches!(
         reader.history(),
         Some(BrokerClockRead::Completed { result: Ok(sample), .. })
-            if sample.active_awake_100ns == 10
+            if sample.active_awake_100ns == ActiveAwakeTicks100ns::new(10)
     ));
     assert_eq!(reader.last_discontinuity(), retained);
     assert_eq!(AWAKE_READS.load(SeqCst), 5);
@@ -283,17 +290,17 @@ fn changed_frequency_precedes_other_conflicts() {
     let changed_frequency_hz: NonZeroU64 = NonZeroU64::MIN.saturating_add(1);
     let mut candidate: ScriptedSample = ClockSample {
         frequency_hz: changed_frequency_hz,
-        qpc_before: 0,
-        qpc_after: 1,
-        filetime_100ns: 81,
+        qpc_before: QpcTick(0),
+        qpc_after: QpcTick(1),
+        filetime_100ns: FiletimeTicks100ns(81),
         ..PREVIOUS
     };
     assert_eq!(
         compare(&PREVIOUS, &candidate),
         Some(SampledClockDiscontinuity::FrequencyChanged)
     );
-    candidate.qpc_before = -1;
-    candidate.filetime_100ns = 79;
+    candidate.qpc_before = QpcTick(-1);
+    candidate.filetime_100ns = FiletimeTicks100ns(79);
     candidate.adjustment.increment = 30;
     assert_eq!(
         compare(&PREVIOUS, &candidate),
@@ -309,25 +316,25 @@ fn changed_frequency_precedes_other_conflicts() {
 #[test]
 fn counter_order_uses_the_two_inner_edges() {
     let mut candidate: ScriptedSample = ClockSample {
-        qpc_before: -1,
-        qpc_after: 2,
-        filetime_100ns: 79,
+        qpc_before: QpcTick(-1),
+        qpc_after: QpcTick(2),
+        filetime_100ns: FiletimeTicks100ns(79),
         ..PREVIOUS
     };
     assert_eq!(
         compare(&PREVIOUS, &candidate),
         Some(SampledClockDiscontinuity::QpcReversed)
     );
-    candidate.qpc_before = 0;
+    candidate.qpc_before = QpcTick(0);
     candidate.adjustment.update_word = 18;
     assert_eq!(
         compare(&PREVIOUS, &candidate),
         Some(SampledClockDiscontinuity::FiletimeReversed)
     );
     candidate.adjustment = PREVIOUS.adjustment;
-    candidate.filetime_100ns = 80;
+    candidate.filetime_100ns = FiletimeTicks100ns(80);
     assert_eq!(compare(&PREVIOUS, &candidate), None);
-    candidate.qpc_before = 1;
+    candidate.qpc_before = QpcTick(1);
     assert_eq!(compare(&PREVIOUS, &candidate), None);
 }
 
@@ -338,13 +345,16 @@ fn counter_order_uses_the_two_inner_edges() {
 #[test]
 fn filetime_order_refuses_only_strict_regression() {
     for (filetime_100ns, expected) in [
-        (79, Some(SampledClockDiscontinuity::FiletimeReversed)),
-        (80, None),
-        (81, None),
+        (
+            FiletimeTicks100ns(79),
+            Some(SampledClockDiscontinuity::FiletimeReversed),
+        ),
+        (FiletimeTicks100ns(80), None),
+        (FiletimeTicks100ns(81), None),
     ] {
         let candidate: ScriptedSample = ClockSample {
-            qpc_before: 1,
-            qpc_after: 2,
+            qpc_before: QpcTick(1),
+            qpc_after: QpcTick(2),
             filetime_100ns,
             ..PREVIOUS
         };
@@ -359,15 +369,15 @@ fn filetime_order_refuses_only_strict_regression() {
 #[test]
 fn signed_tick_and_unsigned_wall_extremes_remain_exact() {
     let low: ScriptedSample = ClockSample {
-        qpc_before: i64::MIN,
-        qpc_after: i64::MIN,
-        filetime_100ns: 0,
+        qpc_before: QpcTick(i64::MIN),
+        qpc_after: QpcTick(i64::MIN),
+        filetime_100ns: FiletimeTicks100ns(0),
         ..PREVIOUS
     };
     let high: ScriptedSample = ClockSample {
-        qpc_before: i64::MAX,
-        qpc_after: i64::MAX,
-        filetime_100ns: u64::MAX,
+        qpc_before: QpcTick(i64::MAX),
+        qpc_after: QpcTick(i64::MAX),
+        filetime_100ns: FiletimeTicks100ns(u64::MAX),
         ..PREVIOUS
     };
     assert_eq!(compare(&low, &high), None);
@@ -376,7 +386,7 @@ fn signed_tick_and_unsigned_wall_extremes_remain_exact() {
         Some(SampledClockDiscontinuity::QpcReversed)
     );
     let wall_reversed: ScriptedSample = ClockSample {
-        filetime_100ns: 0,
+        filetime_100ns: FiletimeTicks100ns(0),
         ..high
     };
     assert_eq!(
@@ -423,7 +433,7 @@ fn compares_each_adjustment_field_exactly() {
     }
     assert_eq!(compare(&PREVIOUS, &NEXT), None);
     let large_forward_jump: ScriptedSample = ClockSample {
-        filetime_100ns: u64::MAX,
+        filetime_100ns: FiletimeTicks100ns(u64::MAX),
         ..NEXT
     };
     assert_eq!(compare(&PREVIOUS, &large_forward_jump), None);
@@ -501,9 +511,9 @@ fn read_presentation_sequence() -> Result<ScriptedSample, u32> {
             ..NEXT
         }),
         2 => Ok(ClockSample {
-            qpc_before: 1,
-            qpc_after: 2,
-            filetime_100ns: 82,
+            qpc_before: QpcTick(1),
+            qpc_after: QpcTick(2),
+            filetime_100ns: FiletimeTicks100ns(82),
             presentation: Some(Presentation::SixtySecond),
             ..NEXT
         }),
@@ -589,21 +599,21 @@ fn read_presentation_gap() -> Result<ScriptedSample, u32> {
     match GAP_READS.fetch_add(1, SeqCst) {
         0 => Ok(PREVIOUS),
         1 => Ok(ScriptedSample {
-            filetime_100ns: 100,
+            filetime_100ns: FiletimeTicks100ns(100),
             presentation: None,
             ..NEXT
         }),
         2 => Ok(ScriptedSample {
-            qpc_before: 1,
-            qpc_after: 2,
-            filetime_100ns: 82,
+            qpc_before: QpcTick(1),
+            qpc_after: QpcTick(2),
+            filetime_100ns: FiletimeTicks100ns(82),
             presentation: None,
             ..NEXT
         }),
         3 => Ok(ScriptedSample {
-            qpc_before: 2,
-            qpc_after: 3,
-            filetime_100ns: 83,
+            qpc_before: QpcTick(2),
+            qpc_after: QpcTick(3),
+            filetime_100ns: FiletimeTicks100ns(83),
             ..NEXT
         }),
         _ => Err(42),
@@ -647,7 +657,7 @@ fn check_presentation_gap() {
         Some(BrokerClockRead::Completed {
             revision: NonZeroU64::MIN, before, after, result: Ok(sample),
         }) if before == loss_start && after == loss_end
-            && sample.filetime_100ns == 100 && sample.presentation.is_none()
+            && sample.filetime_100ns == FiletimeTicks100ns(100) && sample.presentation.is_none()
     ));
     assert!(reader.last_discontinuity().is_none());
 
@@ -704,9 +714,9 @@ fn read_adjustment_sequence() -> Result<ScriptedSample, u32> {
             ..NEXT
         }),
         2 => Ok(ClockSample {
-            qpc_before: 1,
-            qpc_after: 2,
-            filetime_100ns: 82,
+            qpc_before: QpcTick(1),
+            qpc_after: QpcTick(2),
+            filetime_100ns: FiletimeTicks100ns(82),
             adjustment: Adjustment {
                 periodic_adjustment_disabled: true,
                 ..NEXT.adjustment
@@ -780,7 +790,7 @@ fn adjustment_change_retires_the_original_observation() {
 fn coordinate_failure_skips_the_adjustment_read() {
     use std::cell::Cell;
 
-    use windows_platform_native::{ActiveAwakeTicks100ns, ClockReadError, LeapPresentationError};
+    use windows_platform_native::{ClockReadError, LeapPresentationError};
 
     use super::{BrokerClockSample, BrokerClockSampleError};
 
@@ -826,7 +836,7 @@ fn adjustment_failure_skips_presentation_and_awake_reads()
     use std::cell::Cell;
 
     use windows_platform_native::{
-        ActiveAwakeTicks100ns, ClockCoordinates, LeapPresentationError, read_clock_coordinates,
+        ClockCoordinates, LeapPresentationError, read_clock_coordinates,
     };
 
     use super::{BrokerClockSample, BrokerClockSampleError};
@@ -866,8 +876,8 @@ fn sample_retains_awake_read_after_presentation_refusal()
     use std::cell::Cell;
 
     use windows_platform_native::{
-        ActiveAwakeTicks100ns, ClockAdjustment, LeapPresentation, LeapPresentationError,
-        read_clock_adjustment, read_clock_coordinates,
+        ClockAdjustment, LeapPresentation, LeapPresentationError, read_clock_adjustment,
+        read_clock_coordinates,
     };
 
     use super::BrokerClockSample;
@@ -900,7 +910,20 @@ fn sample_retains_awake_read_after_presentation_refusal()
     assert_eq!(sample.active_awake(), AWAKE);
     let projected: ClockSample<ClockAdjustment, LeapPresentation> =
         ClockSample::from_native(&sample);
-    assert_eq!(projected.active_awake_100ns, 0x1234_5678_9abc_def0);
+    assert_eq!(projected.active_awake_100ns, AWAKE);
+    assert_eq!(projected.frequency_hz, sample.coordinates().frequency_hz());
+    assert_eq!(
+        projected.qpc_before,
+        QpcTick(sample.coordinates().qpc_before())
+    );
+    assert_eq!(
+        projected.qpc_after,
+        QpcTick(sample.coordinates().qpc_after())
+    );
+    assert_eq!(
+        projected.filetime_100ns,
+        FiletimeTicks100ns(sample.coordinates().filetime_100ns())
+    );
     assert!(projected.presentation.is_none());
     Ok(())
 }

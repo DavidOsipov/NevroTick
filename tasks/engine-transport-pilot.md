@@ -68232,3 +68232,91 @@ and bounded writable backing. The current Sandbox capability has not
 changed. Temporary trust and actual authenticated exchanges follow those
 checks. Production mapping, current authority through Core consumption,
 installed behavior, further metrics and release acceptance remain open.
+
+### C287 Strengthen persistent publication and bounded worker reissue — 22 December 2026
+
+S2.1/S2.2, CHECK-6/7/8/9/14/21/24/25/27. Independent audit NT-01–05.
+The C250 ordinary joined consumer is the target. Under the original power,
+Stop, policy and mapping custody, verify independent lifetime boundaries,
+failure atomicity, duplicate consumption, and retirement before fresh reissue.
+The existing two-job native facade retains its original finite work allowance.
+
+- **NT-01** covers four actual persistent-consumer tests with separate inclusive
+  receive/acceptance ages and the exclusive mapping end, equality and adjacent
+  refusal, live withdrawal, equal-valued foreign authority, late Resume, Stop
+  and policy withdrawal. Configuration replacement requires exclusive mutable
+  catalogue access, which the live original source attempt prevents. A duplicate
+  of the original receipt after foreign closing refusal reaches the spent
+  opportunity check at its existing processing coordinate, independently of the
+  committed association. Refusals preserve history, admission time and charged
+  work. Genuine fresh reissue succeeds.
+- **NT-02** uses one real retained worker, process admission and provider to execute
+  three controlled jobs on the same numerical owner. The first row survives
+  late withdrawal and fresh reissue commits under a new association after
+  retirement. The Windows bounded pair now reserves the actual catalogue
+  history attempt before preparing each job, binds it through joined receiving,
+  releases the first owner before authorizing the second and includes its
+  greatest processing observation in the second origin bound. Separate tests
+  distinguish that bound from the historical joined timestamp. Continuous
+  multi-row production history and a qualified mapping supplier remain open.
+- **NT-03/04** retain `NominalPhaseNs` until conversion to Core and distinct
+  signed QPC, FILETIME and active-awake units in the Broker fixture. The journal
+  settlement control requests ±1,250,000 ticks, applies ±312,500 and independently
+  checks ±937,500 remaining through durable recovery and Core. The timely and
+  late cases exercise both signs. The existing full settlement remains checked.
+- **NT-05** updates §7 and the task map to route completed controlled work and actual
+  holds to their owners. Both current mapping replacement methods belong to
+  test-only issuers. Review their shared revision rule when implementing the
+  qualified original supplier. Candidate-wide qualification dependencies still
+  apply. Preserve their existing acceptance conditions and assess narrower
+  evidence reuse at its owning policy change.
+
+**Development verification.** The final product map is
+`fee13230adc059cead781aabe021b00a1e1855a57b81a47311546185e774a979`
+(869 inputs). Source admission also reproduced the matching 1,021-input service
+map `d7c62a5eeb579991e381c12a8be062cb00f7b8ade61ca304ac9a13694f6e52b5`
+and 885-input UI map `d4b4828eb6118c7e4b95d87a0eada0f37171be3274a9fc3563579790ab15d835`.
+Isolated frozen ordinary GNU executions passed four persistent-history cases,
+15 managed-pair cases, ten service clock-continuity controls and four settlement
+cases. Engine explicit-KE and service GNU/MSVC-target Clippy passed with warnings
+denied. Rust formatting passed. The first input projection omitted a required
+admission input. The next iteration corrected the pair oracle to use original
+packet acceptance. Subsequent Clippy diagnostics were repaired explicitly,
+including the Windows-only owner documentation and typed callback scope.
+The final focused command groups both exited zero and retired.
+
+The complete ordinary KE selection subsequently passed all 808 discovered and
+executed identities, including the 70 required cases. It used the admitted
+nextest configuration and ordinary assertions with debug information disabled.
+The execution and JUnit receipts are `db2630c5…` and `d9578344…`. The additional
+optimized KE lane stopped first at the unchanged 4 GiB durable reserve, then
+at the remaining wall budget during Engine compilation. Both owned groups
+retired. No archive or optimized execution result was produced. Current
+optimized and doctest qualification remain open.
+
+All nine current policy readers admitted the exact updated product. Rebinding
+changed 20 semantic hash fields (nine candidate, ten direct and one transitive),
+with no threshold, inventory, historical result or campaign-admission change.
+The journal campaign still refuses. The affected Python test selection reached
+726 distinct passes in two bounded runs. The first wall stop had 360 successes,
+and the resumed 369 include three repeated output identities. There were no
+recorded failures or skips in the completed cases. The earlier parsing retry
+launched no tests. The two additional required KE identities expand the mandatory
+roster from 68 to 70 and are part of the current accounting controls.
+
+Independent reviews covered the pair and persistent consumer, the native-target
+unit types and partial correction, and policy/source/reader identity. No material
+remaining finding was established in these scopes. Retained C287 records include
+the focused Engine commands (`b28b0555…`), service commands (`f83ec807…`), source
+map (`38049bea…`), policy rebinding (`f5713d1c…`) and reader roster/resume
+(`b61efa03…`, `6931b25d…`). The preceding C286 evidence remains separately scoped.
+
+Applicable implementation and contract, protocol-input, planning, positive,
+negative/boundary, lifecycle, integration, static, regression, independent-review
+and checkpoint skills were applied. Deterministic controlled cases describe the
+new behavior. Generated mutation, fuzz and native qualification retain their
+existing obligations. The 90% executable-line and 95% critical-file mutation
+gates remain current-candidate work. Qualified physical mapping, original Broker
+withdrawal delivery, Windows native and installed behavior, clock effects,
+complete package and release acceptance remain held. Resume the ready independent
+owner from §7 while those prerequisites remain unavailable.

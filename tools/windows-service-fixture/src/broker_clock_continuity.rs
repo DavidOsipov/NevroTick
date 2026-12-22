@@ -159,23 +159,59 @@ pub enum SampledClockDiscontinuity {
     ActiveAwakeReversed,
 }
 
+/// A raw signed QPC reading in counter ticks, with no implied elapsed time.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct QpcTick(
+    /// Signed coordinate in the original native counter units.
+    i64,
+);
+
+/// A raw Windows wall coordinate in FILETIME 100-nanosecond units.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct FiletimeTicks100ns(
+    /// Unsigned coordinate in the original native wall-clock units.
+    u64,
+);
+
+/// Portable test observation in the exact native active-awake counter units.
+/// All `u64` values are representable; this establishes no native provenance.
+#[cfg(all(test, not(windows)))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct ActiveAwakeTicks100ns(
+    /// Unsigned coordinate in the original native active-awake units.
+    u64,
+);
+
+#[cfg(all(test, not(windows)))]
+impl ActiveAwakeTicks100ns {
+    /// Tag a supplied test reading without changing its units or claiming continuity.
+    const fn new(ticks: u64) -> Self {
+        Self(ticks)
+    }
+
+    /// Read the original test coordinate without arithmetic or effects.
+    const fn ticks_100ns(self) -> u64 {
+        self.0
+    }
+}
+
 /// The raw components needed to compare two completed observations.
 #[cfg_attr(test, derive(Clone, Copy))]
 struct ClockSample<Adjustment, Presentation> {
     /// Positive QPC frequency in ticks per second.
     frequency_hz: NonZeroU64,
     /// Signed QPC tick observed before FILETIME.
-    qpc_before: i64,
+    qpc_before: QpcTick,
     /// Signed QPC tick observed after FILETIME, at least `qpc_before`.
-    qpc_after: i64,
+    qpc_after: QpcTick,
     /// Raw wall coordinate in 100-nanosecond units.
-    filetime_100ns: u64,
+    filetime_100ns: FiletimeTicks100ns,
     /// Original complete adjustment state observed after this bracket.
     adjustment: Adjustment,
     /// Known process mode for comparison; the original query result stays in the raw sample.
     presentation: Option<Presentation>,
     /// Raw unbiased interrupt-time coordinate in 100-nanosecond units.
-    active_awake_100ns: u64,
+    active_awake_100ns: ActiveAwakeTicks100ns,
 }
 
 #[cfg(windows)]
@@ -186,14 +222,23 @@ impl ClockSample<ClockAdjustment, LeapPresentation> {
         let coordinates: &ClockCoordinates = sample.coordinates();
         Self {
             frequency_hz: coordinates.frequency_hz(),
-            qpc_before: coordinates.qpc_before(),
-            qpc_after: coordinates.qpc_after(),
-            filetime_100ns: coordinates.filetime_100ns(),
+            qpc_before: QpcTick(coordinates.qpc_before()),
+            qpc_after: QpcTick(coordinates.qpc_after()),
+            filetime_100ns: FiletimeTicks100ns(coordinates.filetime_100ns()),
             adjustment: *sample.adjustment(),
             presentation: sample.leap_presentation().ok(),
-            active_awake_100ns: sample.active_awake().ticks_100ns(),
+            active_awake_100ns: sample.active_awake(),
         }
     }
+}
+
+/// Compare two same-domain raw active-awake readings in their original units.
+/// Ordering does not itself establish continuity or mapping authority.
+fn active_awake_precedes(
+    candidate: ActiveAwakeTicks100ns,
+    previous: ActiveAwakeTicks100ns,
+) -> bool {
+    candidate.ticks_100ns() < previous.ticks_100ns()
 }
 
 /// Compare completed native observations in the order the broker read them.
@@ -253,7 +298,7 @@ fn compare<Adjustment: Eq, Presentation: Eq>(
     {
         return Some(SampledClockDiscontinuity::LeapPresentationChanged);
     }
-    if candidate.active_awake_100ns < previous.active_awake_100ns {
+    if active_awake_precedes(candidate.active_awake_100ns, previous.active_awake_100ns) {
         return Some(SampledClockDiscontinuity::ActiveAwakeReversed);
     }
     None

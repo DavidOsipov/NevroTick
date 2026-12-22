@@ -1842,7 +1842,9 @@ The sixth member, [nevrotick-engine](crates/nevrotick-engine/Cargo.toml), owns t
 [bounded engine transport pilot](tasks/engine-transport-pilot.md) and its
 `nevrotick-observe` CLI. It requires two explicit loopback peers and an explicit
 timeout. This experiment has no production profile, eligible samples,
-authentication, clock effects or UI integration. Tokio remains engine-only.
+authentication, clock effects or UI integration. The current admitted runtime
+graph remains Engine-only. [OD-05 §7.13](docs/nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
+permits qualification of the separate on-demand updater roles.
 
 The current Slint fixture integration uses schema 3 in the dependency
 policy. The local Slint Core 1.18.1 derivative uses `time 0.3.55` for

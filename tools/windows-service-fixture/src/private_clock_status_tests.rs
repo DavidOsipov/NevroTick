@@ -10,7 +10,7 @@ use std::{
 };
 
 #[cfg(windows)]
-use std::io::Write;
+use std::{cell::RefCell, io::Write, rc::Rc};
 #[cfg(windows)]
 use windows_sys::Win32::Foundation::ERROR_CANT_OPEN_ANONYMOUS;
 
@@ -38,9 +38,11 @@ use crate::{
 
 #[cfg(windows)]
 use crate::{
+    native_broker_endpoint::{ReplyComponentObservation, ReplyComponentStage},
     native_broker_wait::{BrokerControlWake, BrokerWait, WakeSource},
     native_pipe_identity::{
-        PipeIdentity, PipeIdentityError, ensure_unimpersonated, own_process_identity,
+        FixtureClientError, PipeIdentity, PipeIdentityError, ensure_unimpersonated,
+        own_process_identity,
     },
     native_pipe_pair::{
         LabClientContext, LabDuplexPipe, LabIdentificationPipe, LabOverlappedWriter, LabPipeError,
@@ -1153,7 +1155,7 @@ impl BoundRequestPipe {
     /// Bind the paired endpoints to one issued request on the original connection.
     fn new(pending: &PendingStatus<'_>) -> Self {
         Self {
-            connection: std::rc::Rc::clone(pending.delivery().connection),
+            connection: Rc::clone(pending.delivery().connection),
             request_id: pending.id,
             submitted: 0,
         }
@@ -1167,7 +1169,7 @@ impl BoundRequestPipe {
         ingress: &mut InboundStatus<'_, '_, Reporter, ScriptClock<'_>, NativePipeWorker>,
         pending: &PendingStatus<'_>,
     ) -> Result<(), RequestSubmissionError> {
-        if !std::rc::Rc::ptr_eq(&self.connection, pending.delivery().connection) {
+        if !Rc::ptr_eq(&self.connection, pending.delivery().connection) {
             return Err(RequestSubmissionError::Session(
                 SessionFault::ForeignConnection,
             ));
@@ -1308,7 +1310,7 @@ fn receive_native_reply(
             .receiver
             .check_client_edge(pending.delivery().connection),
     )?;
-    let connection: Connection = std::rc::Rc::clone(&transfer.connection);
+    let connection: Connection = Rc::clone(&transfer.connection);
     let result: Result<bool, Box<dyn Error>> =
         transfer_native_reply(transfer, pending, reader, trial);
     if result.is_err() {
@@ -3034,8 +3036,75 @@ enum FirstReplyCase {
     Refused(FirstReplyRefusal),
 }
 
+/// Test projection of the actual component result, retaining the selected typed cause.
+#[cfg(windows)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ComponentTraceEvent {
+    /// The fault was applied at the indicated edge.
+    Injected(ReplyComponentStage),
+    /// The actual native fixture component check accepted its original peer.
+    Current(ReplyComponentStage),
+    /// The actual component check refused the expected image.
+    WrongImage(ReplyComponentStage),
+    /// Every other refusal, including a native query or continuity failure.
+    OtherRefusal(ReplyComponentStage),
+}
+
+/// Retain the fixture's diagnostic trace independently of the endpoint's retirement.
+#[cfg(windows)]
+type ComponentTrace = Rc<RefCell<Vec<ComponentTraceEvent>>>;
+
+/// Capture the selected check result and any injection without changing admission.
+/// Successful intermediate rechecks may vary with native write completion timing.
+#[cfg(windows)]
+fn record_reply_component_trace(
+    trace: &RefCell<Vec<ComponentTraceEvent>>,
+    observation: &ReplyComponentObservation<'_>,
+) {
+    let event: ComponentTraceEvent = match observation {
+        ReplyComponentObservation::Injected(stage) => ComponentTraceEvent::Injected(*stage),
+        ReplyComponentObservation::Checked(ReplyComponentStage::Recheck, Ok(())) => return,
+        ReplyComponentObservation::Checked(stage, Ok(())) => ComponentTraceEvent::Current(*stage),
+        ReplyComponentObservation::Checked(stage, Err(FixtureClientError::WrongImage)) => {
+            ComponentTraceEvent::WrongImage(*stage)
+        }
+        ReplyComponentObservation::Checked(stage, Err(_)) => {
+            ComponentTraceEvent::OtherRefusal(*stage)
+        }
+    };
+    trace.borrow_mut().push(event);
+}
+
 #[cfg(windows)]
 impl FirstReplyCase {
+    /// Require the selected exact-stage observation alongside healthy and foreign controls.
+    const fn expected_component_trace(self) -> Option<&'static [ComponentTraceEvent]> {
+        use ComponentTraceEvent::{Current, Injected, WrongImage};
+        use ReplyComponentStage::{Confirmation, Preflight, Submission};
+
+        match self {
+            Self::ComponentBeforeSubmission => Some(&[
+                Current(Preflight),
+                Injected(Submission),
+                WrongImage(Submission),
+            ]),
+            Self::ComponentAfterFullWrite => Some(&[
+                Current(Preflight),
+                Current(Submission),
+                Injected(Confirmation),
+                WrongImage(Confirmation),
+            ]),
+            Self::Available | Self::TokenAfterFullWrite => Some(&[
+                Current(Preflight),
+                Current(Submission),
+                Current(Confirmation),
+            ]),
+            Self::TokenBeforeSubmission => Some(&[Current(Preflight), Current(Submission)]),
+            Self::ForeignOriginalRead => Some(&[Current(Preflight)]),
+            _ => None,
+        }
+    }
+
     /// Require the original unavailable decision before challenging proposed reply bytes.
     const fn requires_unavailable_status(self) -> bool {
         matches!(
@@ -3103,6 +3172,7 @@ fn prepare_first_reply_endpoint<const CASE: usize>(
     peer: crate::native_pipe_identity::RetainedFixtureClient,
     foreign_read: Option<crate::native_pipe_read::AttributedStatusRead>,
     scenario: FirstReplyCase,
+    component_trace: ComponentTrace,
 ) -> Result<crate::native_broker_endpoint::NativeBrokerEndpoint, NativeError> {
     use crate::native_broker_endpoint::{
         FirstReplyControl, NativeBrokerEndpoint, ReplyCustodyFault,
@@ -3111,6 +3181,13 @@ fn prepare_first_reply_endpoint<const CASE: usize>(
         FirstReplyCase::SuspendedAtCompletion => Some(FirstReplyControl::AtFullWrite(
             suspend_at_write_completion::<CASE>,
         )),
+        _ if scenario.expected_component_trace().is_some() => {
+            Some(FirstReplyControl::ComponentChecks(Rc::new(
+                move |observation: ReplyComponentObservation<'_>| {
+                    record_reply_component_trace(&component_trace, &observation);
+                },
+            )))
+        }
         _ => None,
     };
     let mut endpoint: NativeBrokerEndpoint =
@@ -3140,6 +3217,8 @@ fn prepare_first_reply_endpoint<const CASE: usize>(
 /// Observe the original client read before Stop and again after pipe retirement.
 /// # Errors
 /// Returns a refusal at setup, reply observation or cleanup.
+/// # Panics
+/// Panics if the actual component results or injection stage differ from the selected trace.
 #[cfg(windows)]
 fn observe_native_first_reply<const CASE: usize>(
     scenario: FirstReplyCase,
@@ -3148,14 +3227,10 @@ fn observe_native_first_reply<const CASE: usize>(
     use windows_platform_native::PeerProcess;
 
     use crate::{
-        broker_endpoint::BrokerEndpointWorker,
-        native_pipe_identity::RetainedFixtureClient,
-        native_pipe_pair::{LabRequestWriter, open_first_exchange_client},
+        broker_endpoint::BrokerEndpointWorker, native_pipe_identity::RetainedFixtureClient,
+        native_pipe_pair::LabRequestWriter,
     };
 
-    const WAIT: Duration = Duration::from_secs(2);
-    const REQUEST: &[u8] = b"\x01\x00\x01\x00\x02\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00{}";
-    let reply: &[u8] = scenario.expected_reply();
     let (_foreign_owner, _foreign_writer, foreign_read): (
         Option<NativePipeRead>,
         Option<LabRequestWriter>,
@@ -3174,80 +3249,104 @@ fn observe_native_first_reply<const CASE: usize>(
     let pid: NonZeroU32 = NonZeroU32::new(std::process::id()).ok_or("fixture PID was zero")?;
     let peer: RetainedFixtureClient = RetainedFixtureClient::new(PeerProcess::open(pid)?)?;
     let pipe_case: u32 = u32::try_from(CASE)?;
-    let acquire =
-        move || prepare_first_reply_endpoint::<CASE>(pipe_case, peer, foreign_read, scenario);
+    let component_trace: ComponentTrace = Rc::new(RefCell::new(Vec::new()));
+    let endpoint_trace: ComponentTrace = Rc::clone(&component_trace);
+    let acquire = move || {
+        prepare_first_reply_endpoint::<CASE>(
+            pipe_case,
+            peer,
+            foreign_read,
+            scenario,
+            endpoint_trace,
+        )
+    };
     with_broker_worker_reads::<CASE, 1, _, _>(
         BrokerEndpointWorker::new(acquire),
-        |owner, clock, stop| {
-            let cutoff: Instant = owner.connection_cutoff.ok_or("no original accept cutoff")?;
-            let (client_read, mut client_write): (LabPipeReader, LabRequestWriter) =
-                native_fixture_result(open_first_exchange_client(pipe_case))?;
-            let mut reader: NativePipeRead =
-                native_fixture_result(NativePipeRead::new(client_read))?;
-            let control: BrokerControlWake = BrokerControlWake::new()?;
-            let mut waiter: BrokerWait = BrokerWait::new();
-            if waiter.observe(&control, WAIT, owner.worker.completion_wake())?
-                != WakeSource::Completion
-                || !matches!(owner.poll(clock, stop), InvocationPoll::Pending(_))
-                || owner.outstanding_work() != 1
-                || owner.native_status.reply_written
-            {
-                return Err("the original accept did not advance to its owned first read".into());
-            }
-            let observed: Result<(), Box<dyn Error>> = (|| {
-                if native_fixture_result(reader.begin(MAX_FRAME_LEN))? != NativeReadStart::Queued {
-                    return Err("the broker replied before its client sent the request".into());
-                }
-                if scenario.requires_unavailable_status() {
-                    deliver_first_reply_suspend(clock, stop, cutoff)?;
-                }
-                native_fixture_result(client_write.write(REQUEST))?;
-                if waiter.observe(&control, WAIT, owner.worker.completion_wake())?
-                    != WakeSource::Completion
-                {
-                    return Err("the original broker request read did not wake".into());
-                }
+        |owner, clock, stop| exercise_native_first_reply(owner, clock, stop, pipe_case, scenario),
+    )??;
+    if let Some(expected) = scenario.expected_component_trace() {
+        assert_eq!(component_trace.borrow().as_slice(), expected);
+    }
+    Ok(())
+}
 
-                if scenario.refuses_native_submission() {
-                    if !matches!(owner.poll(clock, stop), InvocationPoll::Pending(_))
-                        || owner.native_status.reply_written
-                        || owner.worker.completion_wake().is_some()
-                    {
-                        return Err("unadmitted reply reached native submission".into());
-                    }
-                } else if let FirstReplyCase::Refused(refusal) = scenario {
-                    observe_prepared_reply_refusal(owner, clock, stop, cutoff, refusal)?;
-                } else {
-                    wait_for_first_reply_write(
-                        owner,
-                        clock,
-                        stop,
-                        &control,
-                        &mut waiter,
-                        Instant::now() + WAIT,
-                    )?;
-                    observe_first_reply_bytes(&mut reader, reply, wait_for_native_read)?;
-                    native_fixture_result(ensure_unimpersonated())?;
-                    if clock.now >= cutoff {
-                        return Err("the valid reply completed outside its original cutoff".into());
-                    }
-                    if native_fixture_result(reader.begin(MAX_FRAME_LEN))?
-                        != NativeReadStart::Queued
-                        || !matches!(owner.poll(clock, stop), InvocationPoll::Pending(_))
-                    {
-                        return Err(
-                            "the settled exchange produced a second reply or operation".into()
-                        );
-                    }
-                }
-                finish_native_first_reply(owner, clock, stop, &mut reader, cutoff, scenario)
-            })();
-            if observed.is_err() {
-                retire_pending_peer_read(&mut reader);
+/// Observe the actual native client while the original worker and reply are owned.
+/// # Errors
+/// Refuses failed pipe operations, custody, deadlines, bytes or retirement.
+#[cfg(windows)]
+fn exercise_native_first_reply<P: Worker>(
+    owner: &mut ServiceInvocation<Reporter, P>,
+    clock: &mut ScriptClock<'_>,
+    stop: &StopNotification,
+    pipe_case: u32,
+    scenario: FirstReplyCase,
+) -> Result<(), Box<dyn Error>> {
+    use crate::native_pipe_pair::{LabRequestWriter, open_first_exchange_client};
+
+    const WAIT: Duration = Duration::from_secs(2);
+    const REQUEST: &[u8] = b"\x01\x00\x01\x00\x02\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00{}";
+    let reply: &[u8] = scenario.expected_reply();
+    let cutoff: Instant = owner.connection_cutoff.ok_or("no original accept cutoff")?;
+    let (client_read, mut client_write): (LabPipeReader, LabRequestWriter) =
+        native_fixture_result(open_first_exchange_client(pipe_case))?;
+    let mut reader: NativePipeRead = native_fixture_result(NativePipeRead::new(client_read))?;
+    let control: BrokerControlWake = BrokerControlWake::new()?;
+    let mut waiter: BrokerWait = BrokerWait::new();
+    if waiter.observe(&control, WAIT, owner.worker.completion_wake())? != WakeSource::Completion
+        || !matches!(owner.poll(clock, stop), InvocationPoll::Pending(_))
+        || owner.outstanding_work() != 1
+        || owner.native_status.reply_written
+    {
+        return Err("the original accept did not advance to its owned first read".into());
+    }
+    let observed: Result<(), Box<dyn Error>> = (|| {
+        if native_fixture_result(reader.begin(MAX_FRAME_LEN))? != NativeReadStart::Queued {
+            return Err("the broker replied before its client sent the request".into());
+        }
+        if scenario.requires_unavailable_status() {
+            deliver_first_reply_suspend(clock, stop, cutoff)?;
+        }
+        native_fixture_result(client_write.write(REQUEST))?;
+        if waiter.observe(&control, WAIT, owner.worker.completion_wake())? != WakeSource::Completion
+        {
+            return Err("the original broker request read did not wake".into());
+        }
+
+        if scenario.refuses_native_submission() {
+            if !matches!(owner.poll(clock, stop), InvocationPoll::Pending(_))
+                || owner.native_status.reply_written
+                || owner.worker.completion_wake().is_some()
+            {
+                return Err("unadmitted reply reached native submission".into());
             }
-            observed
-        },
-    )?
+        } else if let FirstReplyCase::Refused(refusal) = scenario {
+            observe_prepared_reply_refusal(owner, clock, stop, cutoff, refusal)?;
+        } else {
+            wait_for_first_reply_write(
+                owner,
+                clock,
+                stop,
+                &control,
+                &mut waiter,
+                Instant::now() + WAIT,
+            )?;
+            observe_first_reply_bytes(&mut reader, reply, wait_for_native_read)?;
+            native_fixture_result(ensure_unimpersonated())?;
+            if clock.now >= cutoff {
+                return Err("the valid reply completed outside its original cutoff".into());
+            }
+            if native_fixture_result(reader.begin(MAX_FRAME_LEN))? != NativeReadStart::Queued
+                || !matches!(owner.poll(clock, stop), InvocationPoll::Pending(_))
+            {
+                return Err("the settled exchange produced a second reply or operation".into());
+            }
+        }
+        finish_native_first_reply(owner, clock, stop, &mut reader, cutoff, scenario)
+    })();
+    if observed.is_err() {
+        retire_pending_peer_read(&mut reader);
+    }
+    observed
 }
 
 /// Deliver the registered Suspend control to the mailbox of this original write.

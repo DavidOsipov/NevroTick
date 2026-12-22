@@ -1,5 +1,5 @@
 diff --git a/tough/src/lib.rs b/tough/src/lib.rs
-index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1bf00a850 100644
+index e741cd1257978ed6a494ac7b8d3ab171a790a21b..99ac3436858cdfb912f38014abfc529e6517567c 100644
 --- a/tough/src/lib.rs
 +++ b/tough/src/lib.rs
 @@ -1,5 +1,7 @@
@@ -10,7 +10,7 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
  
  //! Tough is a client library for [TUF repositories].
  //!
-@@ -179,6 +181,7 @@
+@@ -179,6 +181,7 @@ pub struct RepositoryLoader<'a> {
      limits: Option<Limits>,
      datastore: Option<PathBuf>,
      expiration_enforcement: Option<ExpirationEnforcement>,
@@ -18,7 +18,7 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
  }
  
  impl<'a> RepositoryLoader<'a> {
-@@ -200,6 +203,7 @@
+@@ -200,6 +203,7 @@ impl<'a> RepositoryLoader<'a> {
              limits: None,
              datastore: None,
              expiration_enforcement: None,
@@ -26,13 +26,10 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
          }
      }
  
-@@ -232,6 +236,35 @@
-     #[must_use]
-     pub fn datastore<P: Into<PathBuf>>(mut self, datastore: P) -> Self {
-         self.datastore = Some(datastore.into());
-+        self
-+    }
-+
+@@ -235,6 +239,35 @@ impl<'a> RepositoryLoader<'a> {
+         self
+     }
+
 +    /// Set an externally established UTC time for this verification workflow.
 +    ///
 +    /// The loaded repository and its clones retain this fixed value for metadata expiration
@@ -59,10 +56,13 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
 +    #[must_use]
 +    pub fn verification_time(mut self, time: JiffTimestamp) -> Self {
 +        self.verification_time = Some(time);
-         self
-     }
- 
-@@ -326,6 +359,7 @@
++        self
++    }
++
+     /// Set the [`ExpirationEnforcement`].
+     ///
+     /// **CAUTION:** TUF metadata expiration dates, particularly `timestamp.json`, are designed to
+@@ -326,6 +359,7 @@ pub struct Repository {
      metadata_base_url: Url,
      targets_base_url: Url,
      expiration_enforcement: ExpirationEnforcement,
@@ -70,7 +70,7 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
      delegated_metadata_bytes: std::collections::HashMap<String, Vec<u8>>,
  }
  
-@@ -340,7 +374,11 @@
+@@ -340,7 +374,11 @@ impl Repository {
          let expiration_enforcement = loader.expiration_enforcement.unwrap_or_default();
          let metadata_base_url = parse_url(loader.metadata_base_url)?;
          let targets_base_url = parse_url(loader.targets_base_url)?;
@@ -83,7 +83,7 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
  
          // 0. Load the trusted root metadata file + 1. Update the root metadata file
          let root = load_root(
-@@ -416,6 +454,7 @@
+@@ -416,6 +454,7 @@ impl Repository {
              metadata_base_url,
              targets_base_url,
              expiration_enforcement,
@@ -91,7 +91,7 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
              delegated_metadata_bytes,
          })
      }
-@@ -456,6 +495,10 @@
+@@ -456,6 +495,10 @@ impl Repository {
      /// checksum is validated. If the maximum size is reached or there is a checksum mismatch, the
      /// stream returns a [`error::Error`]. **Consumers of this library must not use data from the
      /// stream if it returns an error.**
@@ -102,7 +102,7 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
      pub async fn read_target(
          &self,
          name: &TargetName,
-@@ -464,8 +507,12 @@
+@@ -464,8 +507,12 @@ impl Repository {
      > {
          // Check for repository metadata expiration.
          if self.expiration_enforcement == ExpirationEnforcement::Safe {
@@ -116,7 +116,7 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
                  error::ExpiredMetadataSnafu {
                      role: self.earliest_expiration_role
                  }
-@@ -664,7 +711,7 @@
+@@ -664,7 +711,7 @@ pub(crate) fn encode_filename<S: AsRef<str>>(name: S) -> String {
  /// be higher than the fixed update start time.
  fn check_expired<T: Role>(update_start: &JiffTimestamp, role: &T) -> Result<()> {
      ensure!(
@@ -125,7 +125,25 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
          error::ExpiredMetadataSnafu { role: T::TYPE }
      );
      Ok(())
-@@ -1455,6 +1502,52 @@
+@@ -1338,7 +1385,7 @@ async fn load_delegations(
+         let role_meta = snapshot
+             .signed
+             .meta
+-            .get(&format!("{}.json", &delegated_role.name));
++            .get(&format!("{}.json", delegated_role.name));
+
+         if role_meta.is_none() {
+             // 5.6.7: If any metadata requested in steps 5.6.7.1 - 5.6.7.2 cannot be downloaded nor validated, end the search and report that the target cannot be found.
+@@ -1349,7 +1396,7 @@ async fn load_delegations(
+         let path = if consistent_snapshot {
+             format!(
+                 "{}.{}.json",
+-                &role_meta.version,
++                role_meta.version,
+                 encode_filename(&delegated_role.name)
+             )
+         } else {
+@@ -1455,6 +1502,52 @@ async fn load_delegations(
  mod tests {
      use super::*;
  
@@ -178,21 +196,113 @@ index e741cd1257978ed6a494ac7b8d3ab171a790a21b..2b73305913ebb5173fc4325c9ef366c1
      // Check if a url with a trailing slash and one without trailing slash can both be parsed
      #[test]
      fn url_missing_trailing_slash() {
+diff --git a/tough/src/schema/verify.rs b/tough/src/schema/verify.rs
+index 001ec2a274526b4a6a7ff23c112298a972a19057..49a5ec181f42e99cfc72b2dee88a7a1a288d708e 100644
+--- a/tough/src/schema/verify.rs
++++ b/tough/src/schema/verify.rs
+@@ -150,7 +150,7 @@ mod tests {
+     #[test]
+     // FIXME: this is not actually testing for expired metadata!
+     // These tests should be transformed into full repositories and go through Repository::load
+-    #[ignore]
++    #[ignore = "raw signature verification does not enforce expiry; Repository::load does"]
+     fn expired_root_json_signature_is_err() {
+         let root: Signed<Root> = serde_json::from_str(include_str!(
+             "../../tests/data/expired-root-json-signature/root.json"
+diff --git a/tough/src/transport.rs b/tough/src/transport.rs
+index 18d1b5a7beabdbe60eb376a70b1b7757e7aa4cff..ab50f8e47e3cf8119cc98dc91e5b1b7607e55dd3 100644
+--- a/tough/src/transport.rs
++++ b/tough/src/transport.rs
+@@ -260,7 +260,14 @@ impl Transport for DefaultTransport {
+     async fn fetch(&self, url: Url) -> Result<TransportStream, TransportError> {
+         match url.scheme() {
+             "file" => self.file.fetch(url).await,
++            #[cfg(feature = "http")]
+             "http" | "https" => self.handle_http(url).await,
++            #[cfg(not(feature = "http"))]
++            "http" | "https" => Err(TransportError::new_with_cause(
++                TransportErrorKind::UnsupportedUrlScheme,
++                url,
++                "The library was not compiled with the http feature enabled.",
++            )),
+             _ => Err(TransportError::new(
+                 TransportErrorKind::UnsupportedUrlScheme,
+                 url,
+@@ -270,16 +277,6 @@ impl Transport for DefaultTransport {
+ }
+
+ impl DefaultTransport {
+-    #[cfg(not(feature = "http"))]
+-    #[allow(clippy::trivially_copy_pass_by_ref, clippy::unused_self)]
+-    async fn handle_http(&self, url: Url) -> Result<TransportStream, TransportError> {
+-        Err(TransportError::new_with_cause(
+-            TransportErrorKind::UnsupportedUrlScheme,
+-            url,
+-            "The library was not compiled with the http feature enabled.",
+-        ))
+-    }
+-
+     #[cfg(feature = "http")]
+     async fn handle_http(&self, url: Url) -> Result<TransportStream, TransportError> {
+         self.http.fetch(url).await
+diff --git a/tough/tests/transport.rs b/tough/tests/transport.rs
+index a5f7d70d94f065a853dd13c2abcc3bac40b8e2cd..2c323f6a1adcb093ac4bb7530525c4b9719b2227 100644
+--- a/tough/tests/transport.rs
++++ b/tough/tests/transport.rs
+@@ -12,15 +12,26 @@ mod test_utils;
+ #[cfg(not(feature = "http"))]
+ #[tokio::test]
+ async fn default_transport_error_no_http() {
+-    let transport = DefaultTransport::new();
+-    let url = Url::from_str("http://example.com").unwrap();
+-    let error = transport.fetch(url).await.err().unwrap();
+-    match error.kind() {
+-        TransportErrorKind::UnsupportedUrlScheme => {
+-            let message = format!("{}", error);
+-            assert!(message.contains("http feature"))
+-        }
+-        _ => panic!("incorrect error kind, expected UnsupportedUrlScheme"),
++    let transport: DefaultTransport = DefaultTransport::new();
++    let urls: [&str; 2] = [
++        "http://example.invalid/metadata",
++        "https://example.invalid/metadata",
++    ];
++    for raw_url in urls {
++        let url: Url = Url::from_str(raw_url).expect("valid synthetic URL");
++        let error: tough::TransportError = transport
++            .fetch(url.clone())
++            .await
++            .err()
++            .expect("disabled HTTP transport must refuse");
++        assert_eq!(error.kind(), TransportErrorKind::UnsupportedUrlScheme);
++        assert_eq!(error.url(), url.as_str());
++        let cause: &dyn std::error::Error =
++            std::error::Error::source(&error).expect("disabled HTTP feature diagnostic");
++        assert_eq!(
++            cause.to_string(),
++            "The library was not compiled with the http feature enabled."
++        );
+     }
+ }
+
 diff --git a/tough/tests/verification_time.rs b/tough/tests/verification_time.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..eeadebc63168f2beac3e32e89e631724b70007b9
+index 0000000000000000000000000000000000000000..941265cfcf062c052bc81c97bf5c2abd29688b63
 --- /dev/null
 +++ b/tough/tests/verification_time.rs
-@@ -0,0 +1,301 @@
+@@ -0,0 +1,417 @@
 +// Copyright 2026 David Osipov
 +// SPDX-License-Identifier: MIT OR Apache-2.0
 +
 +use jiff::Timestamp;
 +use std::error::Error as StdError;
++use std::num::NonZeroU64;
 +use std::path::{Path, PathBuf};
 +use tempfile::TempDir;
 +use test_utils::{dir_url, read_to_end, test_data};
++use tough::editor::RepositoryEditor;
 +use tough::error::Error;
++use tough::key_source::{KeySource, LocalKeySource};
 +use tough::schema::RoleType;
 +use tough::{FilesystemTransport, IntoVec, Prefix, Repository, RepositoryLoader, TargetName};
 +
@@ -211,7 +321,7 @@ index 0000000000000000000000000000000000000000..eeadebc63168f2beac3e32e89e631724
 +    datastore: &Path,
 +    targets: &Path,
 +    verification_time: Option<Timestamp>,
-+) -> Result<Repository, Error> {
++) -> Result<Repository, Box<Error>> {
 +    let metadata: PathBuf = test_data().join("tuf-reference-impl").join("metadata");
 +    let root: Vec<u8> = tokio::fs::read(metadata.join("1.root.json")).await.unwrap();
 +    let mut loader: RepositoryLoader<'_> =
@@ -221,7 +331,7 @@ index 0000000000000000000000000000000000000000..eeadebc63168f2beac3e32e89e631724
 +    if let Some(value) = verification_time {
 +        loader = loader.verification_time(value);
 +    }
-+    loader.load().await
++    loader.load().await.map_err(Box::new)
 +}
 +
 +fn reference_targets() -> PathBuf {
@@ -345,13 +455,126 @@ index 0000000000000000000000000000000000000000..eeadebc63168f2beac3e32e89e631724
 +    assert!(!datastore.path().join(FLOOR_FILE).exists());
 +}
 +
++/// Write versioned metadata using the upstream repository’s fixture-only key.
++async fn write_versioned_metadata(
++    output: &Path,
++    root: &Path,
++    version: NonZeroU64,
++    expires: Timestamp,
++) -> Result<(), Box<Error>> {
++    let mut editor: RepositoryEditor = RepositoryEditor::new(root).await?;
++    editor.targets_expires(expires)?.targets_version(version)?;
++    editor
++        .snapshot_expires(expires)
++        .snapshot_version(version)
++        .timestamp_expires(expires)
++        .timestamp_version(version);
++    let keys: [Box<dyn KeySource>; 1] = [Box::new(LocalKeySource {
++        path: test_data().join("snakeoil.pem"),
++    })];
++    editor
++        .sign(&keys)
++        .await?
++        .write(output)
++        .await
++        .map_err(Box::new)
++}
++
++/// Load one local fixture with the explicit workflow time and original datastore.
++async fn load_versioned_metadata(
++    root: &[u8],
++    metadata: &Path,
++    targets: &Path,
++    datastore: &Path,
++    at: Timestamp,
++) -> Result<Repository, Box<Error>> {
++    RepositoryLoader::new(&root, dir_url(metadata), dir_url(targets))
++        .transport(FilesystemTransport)
++        .datastore(datastore)
++        .verification_time(at)
++        .load()
++        .await
++        .map_err(Box::new)
++}
++
++#[tokio::test]
++async fn supplied_time_preserves_persisted_timestamp_version_rollback_refusal(
++) -> Result<(), Box<dyn StdError>> {
++    let root_path: PathBuf = test_data().join("simple-rsa").join("root.json");
++    let root: Vec<u8> = tokio::fs::read(&root_path).await?;
++    let older: TempDir = TempDir::new()?;
++    let newer: TempDir = TempDir::new()?;
++    let targets: TempDir = TempDir::new()?;
++    let fresh: TempDir = TempDir::new()?;
++    let datastore: TempDir = TempDir::new()?;
++    let one: NonZeroU64 = NonZeroU64::MIN;
++    let two: NonZeroU64 = NonZeroU64::new(2).ok_or("nonzero fixture version")?;
++    let expires: Timestamp = time("2030-01-01T00:00:00Z");
++    let upper: Timestamp = time("2028-01-01T00:00:00Z");
++    let lower: Timestamp = time("2027-01-01T00:00:00Z");
++    write_versioned_metadata(older.path(), &root_path, one, expires).await?;
++    write_versioned_metadata(newer.path(), &root_path, two, expires).await?;
++
++    let healthy_older: Repository =
++        load_versioned_metadata(&root, older.path(), targets.path(), fresh.path(), lower).await?;
++    assert_eq!(healthy_older.timestamp().signed.version, one);
++    assert_eq!(healthy_older.snapshot().signed.version, one);
++    assert_eq!(healthy_older.targets().signed.version, one);
++    drop(healthy_older);
++
++    let floor: PathBuf = datastore.path().join(FLOOR_FILE);
++    tokio::fs::write(&floor, FUTURE_FLOOR).await?;
++    let healthy_newer: Repository =
++        load_versioned_metadata(&root, newer.path(), targets.path(), datastore.path(), upper)
++            .await?;
++    assert_eq!(healthy_newer.timestamp().signed.version, two);
++    assert_eq!(healthy_newer.snapshot().signed.version, two);
++    assert_eq!(healthy_newer.targets().signed.version, two);
++    drop(healthy_newer);
++
++    let mut retained: Vec<(&str, Vec<u8>)> = Vec::new();
++    for name in ["timestamp.json", "snapshot.json", "targets.json"] {
++        retained.push((name, tokio::fs::read(datastore.path().join(name)).await?));
++    }
++    let refused: Result<Repository, Box<Error>> =
++        load_versioned_metadata(&root, older.path(), targets.path(), datastore.path(), lower).await;
++    assert!(matches!(
++        refused.as_ref().map_err(Box::as_ref),
++        Err(Error::OlderMetadata {
++            role: RoleType::Timestamp,
++            current_version: 2,
++            new_version: 1,
++            ..
++        })
++    ));
++    for (name, bytes) in &retained {
++        assert_eq!(&tokio::fs::read(datastore.path().join(name)).await?, bytes);
++    }
++    assert_eq!(tokio::fs::read(&floor).await?, FUTURE_FLOOR);
++
++    let restored: Repository =
++        load_versioned_metadata(&root, newer.path(), targets.path(), datastore.path(), lower)
++            .await?;
++    assert_eq!(restored.timestamp().signed.version, two);
++    assert_eq!(restored.snapshot().signed.version, two);
++    assert_eq!(restored.targets().signed.version, two);
++    for (name, bytes) in &retained {
++        assert_eq!(&tokio::fs::read(datastore.path().join(name)).await?, bytes);
++    }
++    assert_eq!(tokio::fs::read(&floor).await?, FUTURE_FLOOR);
++    Ok(())
++}
++
 +#[tokio::test]
 +async fn default_load_still_refuses_a_future_saved_floor() {
 +    let datastore: TempDir = TempDir::new().unwrap();
 +    let floor: PathBuf = datastore.path().join(FLOOR_FILE);
 +    tokio::fs::write(&floor, FUTURE_FLOOR).await.unwrap();
 +    assert!(matches!(
-+        load_reference(datastore.path(), &reference_targets(), None).await,
++        load_reference(datastore.path(), &reference_targets(), None)
++            .await
++            .as_ref()
++            .map_err(Box::as_ref),
 +        Err(Error::SystemTimeSteppedBackward { .. })
 +    ));
 +    assert_eq!(tokio::fs::read(&floor).await.unwrap(), FUTURE_FLOOR);
@@ -417,11 +640,11 @@ index 0000000000000000000000000000000000000000..eeadebc63168f2beac3e32e89e631724
 +    .unwrap();
 +    assert_file1(&repo).await;
 +    for value in ["2030-01-01T00:00:00Z", "2030-01-01T00:00:00.000000001Z"] {
-+        let result: Result<Repository, Error> =
++        let result: Result<Repository, Box<Error>> =
 +            load_reference(datastore.path(), &reference_targets(), Some(time(value))).await;
 +        // Root is the first expired role in this fixture. Per-role boundaries are unit-tested.
 +        assert!(matches!(
-+            result,
++            result.as_ref().map_err(Box::as_ref),
 +            Err(Error::ExpiredMetadata {
 +                role: RoleType::Root,
 +                ..

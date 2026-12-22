@@ -766,6 +766,28 @@ impl ManagedReceivingContext {
         self
     }
 
+    /// Deliver the same retained ordinary original again to the real history
+    /// consumer, with a separately selected, ordered observation. The normal
+    /// publication guards and the source's spent opportunity still decide.
+    /// # Errors
+    /// Preserve an unordered observation or the actual receiving refusal.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn repeat_history_fixture(
+        &self,
+        original: Arc<ManagedProtectedHistory>,
+        observed: Instant,
+        power: &ActivePower<'_>,
+        attempt: &mut SourceAttempt<'_>,
+    ) -> Result<ProtectedReceiptAdmission, ProtectedReceiptAdmission> {
+        let read: JoinedRead =
+            JoinedRead::at(original, observed).map_err(|(_, refusal)| refusal)?;
+        let mut receipt: ReceivedOrdinaryReceipt = read.finish(ReceivingDecision::Complete(
+            ProtectedReceiptAdmission::MappingUnavailable,
+        ));
+        history::finish_terminal(&mut receipt, self, power, attempt);
+        Ok(receipt.admission())
+    }
+
     /// Bind simulated timing inputs to the actual normally joined allocations.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(super) fn with_fixture_native_captures(

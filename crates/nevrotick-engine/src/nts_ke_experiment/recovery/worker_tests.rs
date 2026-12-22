@@ -4121,6 +4121,99 @@ fn pair_declared_config(
     Ok(config)
 }
 
+/// Inspect the original source owner after a normally joined pair member.
+/// # Errors
+/// Preserve an unavailable history slot or missing original processing coordinate.
+/// # Panics
+/// Fail if the owner retains a mapped row without a supplier or loses the observed floor.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_source_floor(
+    authority: &crate::SourcePolicyAuthority,
+    expected: &crate::SourceConfigurationSnapshot,
+    terminal: &crate::ManagedProtectedReceipt,
+) -> Result<(), Failure> {
+    let history: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = authority
+        .history_slot(expected)
+        .map_err(Failure::SourcePolicy)?;
+    assert!(history.committed().is_none());
+    if let Some(delay) = terminal.acceptance_to_join_delay() {
+        let processing: Instant = terminal
+            .original_worker_history()
+            .history()
+            .receipt()
+            .accepted_at()
+            .checked_add(delay)
+            .ok_or(Failure::Deadline)?;
+        assert_eq!(history.floor(), Some(processing));
+    }
+    Ok(())
+}
+
+/// Check the second member's history and independently extend the first member's
+/// pair-preparation floor beyond the original joined observation.
+/// # Errors
+/// Preserve unavailable history or an unrepresentable preparation coordinate.
+/// # Panics
+/// Fail if a later history floor permits an earlier second origin or refuses equality.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_history_readback(
+    authority: &crate::SourcePolicyAuthority,
+    second: &crate::SourceConfigurationSnapshot,
+    pair: &ManagedProtectedPairReport,
+) -> Result<(), Failure> {
+    use crate::nts_ke_experiment::{ProtectedPairChart, managed_preview::PairPreparation};
+
+    if let crate::ManagedProtectedTerminal::Ordinary(terminal) = pair.first().terminal()
+        && let Some(delay) = terminal.acceptance_to_join_delay()
+    {
+        let read: Instant = terminal
+            .original_worker_history()
+            .history()
+            .receipt()
+            .accepted_at()
+            .checked_add(delay)
+            .ok_or(Failure::Deadline)?;
+        let before: Instant = read
+            .checked_add(Duration::from_nanos(1))
+            .ok_or(Failure::Deadline)?;
+        let history_floor: Instant = read
+            .checked_add(Duration::from_nanos(2))
+            .ok_or(Failure::Deadline)?;
+        let chart: &Arc<ProtectedPairChart> = pair.original_pair_chart();
+        assert!(matches!(
+            PairPreparation::following(chart, pair.first(), Some(history_floor)).chart_at(before),
+            Err(Failure::Control)
+        ));
+        let admitted_chart: &Arc<ProtectedPairChart> =
+            PairPreparation::following(chart, pair.first(), Some(history_floor))
+                .chart_at(history_floor)?;
+        assert!(Arc::ptr_eq(chart, admitted_chart));
+    }
+    if let Some(Ok(report)) = pair.second()
+        && let crate::ManagedProtectedTerminal::Ordinary(terminal) = report.terminal()
+    {
+        assert_pair_source_floor(authority, second, terminal)?;
+    }
+    Ok(())
+}
+
+/// Reconcile both submissions, the single observer close and permanent process claim.
+/// # Panics
+/// Fail if the bounded pair repeats work, leaves a power owner or resets admission.
+#[cfg(any(windows, target_os = "linux"))]
+fn assert_pair_release(
+    pair: &ManagedProtectedPairReport,
+    admission: &ProcessAdmission,
+    submissions: &Cell<usize>,
+    closes: &Cell<usize>,
+    observer: &std::cell::OnceCell<Weak<PowerTarget>>,
+) {
+    assert_eq!((submissions.get(), closes.get()), (2, 1));
+    assert_eq!(observer.get().map(Weak::strong_count), Some(0));
+    assert_eq!(pair.power_unregistration_error(), Some(NonZeroU32::MIN));
+    assert!(matches!(admission.claim(), Err(Failure::ProcessUsed)));
+}
+
 /// Join both original worker jobs and observe selected power delivery boundaries.
 /// # Errors
 /// Preserve the transition, admission, worker result and independent peer refusal.
@@ -4166,8 +4259,11 @@ fn observe_managed_pair(
                 .ok_or(Failure::Deadline)?;
             let pair: ManagedProtectedPairReport = run_managed_pair_for_test(
                 config,
-                |_| {
+                |terminal: &crate::ManagedProtectedReceipt| {
                     pair_first_taken(slot, cutoff, submissions.get(), &first_lifetime, &provider);
+                    // The first member has released its history guard before second authorization.
+                    assert_pair_source_floor(&authority, &first.expected, terminal)
+                        .map_err(pair_preparation_refusal)?;
                     let target: Arc<PowerTarget> = observer
                         .get()
                         .and_then(Weak::upgrade)
@@ -4179,7 +4275,7 @@ fn observe_managed_pair(
                         .map_err(pair_preparation_refusal)
                 },
                 cutoff,
-                slot,
+                (slot, Some(&authority)),
                 |target: Arc<PowerTarget>| {
                     pair_subscription(target, &observer, &provider, &closes, slot, cutoff)
                 },
@@ -4235,10 +4331,8 @@ fn observe_managed_pair(
             Ok::<ManagedProtectedPairReport, Failure>(pair)
         })?;
 
-    assert_eq!((submissions.get(), closes.get()), (2, 1));
-    assert_eq!(observer.get().map(Weak::strong_count), Some(0));
-    assert_eq!(pair.power_unregistration_error(), Some(NonZeroU32::MIN));
-    assert!(matches!(admission.claim(), Err(Failure::ProcessUsed)));
+    assert_pair_release(&pair, admission, &submissions, &closes, &observer);
+    assert_pair_history_readback(&authority, &second.expected, &pair)?;
     Ok(pair)
 }
 
@@ -4288,7 +4382,7 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
                     pair_loopback_config(&authority, &second.expected).map_err(preparation_refusal)
                 },
                 cutoff,
-                &SLOT,
+                (&SLOT, None),
                 |target: Arc<PowerTarget>| {
                     observer.set(Arc::clone(&target)).map_err(|_| ())?;
                     Ok(move || {
@@ -4798,7 +4892,7 @@ fn assert_pair_replacement_revision(
                 Ok(config)
             },
             cutoff,
-            slot,
+            (slot, None),
             |target: Arc<PowerTarget>| {
                 pair_subscription(target, &observer, &provider, &closes, slot, cutoff)
             },
@@ -5131,7 +5225,7 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
                 ))
             },
             cutoff,
-            &SLOT,
+            (&SLOT, None),
             |target: Arc<PowerTarget>| {
                 Ok(move || {
                     drop(target);
@@ -5270,7 +5364,7 @@ fn managed_pair_joined_stop_refusal_suppresses_second_job() -> Result<(), Failur
             ))
         },
         cutoff,
-        &SLOT,
+        (&SLOT, None),
         |target: Arc<PowerTarget>| {
             target
                 .deliver(PowerEvent::AutomaticResume)
@@ -5359,7 +5453,7 @@ fn managed_pair_abnormal_join_omits_closing_process_observation() -> Result<(), 
                 ))
             },
             cutoff,
-            &SLOT,
+            (&SLOT, None),
             |target: Arc<PowerTarget>| {
                 Ok(move || {
                     assert_eq!(SLOT.observer().poll_until(cutoff), Observation::Taken);
@@ -5436,7 +5530,7 @@ fn managed_pair_keeps_first_join_when_second_retirement_panics() -> Result<(), F
                         .map_err(pair_preparation_refusal)
                 },
                 cutoff,
-                &SLOT,
+                (&SLOT, None),
                 |target: Arc<PowerTarget>| {
                     pair_subscription(target, &observer, &provider, &closes, &SLOT, cutoff)
                 },

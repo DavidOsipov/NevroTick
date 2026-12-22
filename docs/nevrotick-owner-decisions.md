@@ -1834,6 +1834,53 @@ deployment/recovery still need their existing qualification. No specific
 Roughtime maintenance-source profile is adopted here. Item 7 is partially decided;
 current Core/Engine priority and execution holds remain.
 
+### 7.13 Bounded updater Tokio qualification — 22 December 2026
+
+David selected **Allow a narrowly scoped, on-demand Tokio runtime in the two
+updater roles** after reviewing the C288 candidate graph. This amends the
+Engine-only runtime restriction in DEC-19 for the ordinary update retrieval
+and preview worker and the existing independent privileged maintenance
+verifier. The Engine runtime profile remains separately owned.
+
+Use [C288](../tasks/development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
+as the isolated Tough candidate evidence. Its default-feature normal/build
+Windows graph requires Tokio 1.52.3 with `rt`, `fs`, `io-util`, `sync` and
+`time`, alongside its other resolved features and AWS-LC/Rustls dependencies.
+Qualify an on-demand current-thread runtime candidate with one original work
+owner and finite per-operation and retirement bounds in each updater role.
+Determine the exact product dependency versions and features at admission.
+The UI, clock Broker, pure Core and unrelated administrative operations
+retain their existing runtime boundaries. No new resident privileged updater
+service is selected.
+
+The ordinary worker retains retrieval and preview. The privileged maintenance
+owner independently admits bounded local metadata and actual package bytes
+from its protected state, under current time, identity, policy and effect
+guards. The runtime qualification direction supplies no privileged network
+or deployment authority. It imposes no exception to dependency cooldown,
+exact linked-distribution licensing and metadata crypto/TLS admission, or
+the independent maintenance UTC, protected storage, Windows lifecycle,
+recovery, coverage, mutation and final-release requirements. Product graph
+admission and live Apply remain open under their existing owners.
+
+### 7.14 GPL-2.0-only updater code and compatible crypto — 22 December 2026
+
+David selected **Keep new updater code GPL-2.0-only and require a compatible
+client/crypto graph before linking**. This covers the ordinary retrieval and
+preview worker and the independent maintenance verifier. The original GUI's
+existing licence grant is unchanged. Apply the decision to the actual linked
+components, including shared Windows crates and native dependencies.
+
+The isolated C288 Tough graph contains mandatory AWS-LC-sys 0.41.0, whose
+published licence expression includes required Apache-2.0 terms. Under the
+existing GPL-2.0-only compatibility policy, hold that graph before product
+linkage. Retain the qualified isolated time patch and the §7.13 runtime
+direction. Qualify a compatible maintained client and crypto-provider graph,
+including the supported metadata signature schemes, canonical representation,
+hashing and publisher interoperability. No licence change, cryptographic
+reimplementation or relaxation of metadata trust, expiry, state, native or
+release admission follows from this decision.
+
 ## 8. OD-06 — future research and decision queue
 
 The [research handoff](nevrotick-research-handoff.md) is the bounded assignment for another AI. It separates protocol/platform findings from choices that require David and from provider decisions nobody on the project can grant.

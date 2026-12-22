@@ -456,13 +456,19 @@ fn durable_partial_step_replay_accounts_actual_movement_once() -> Result<(), Tes
                  context: FixtureRateClockContext,
                  point: f64,
                  ticks: i64| {
-                    let achieved_point: f64 = f64::from(sign) / 16.0;
+                    // The requested eighth, achieved thirty-second and remaining
+                    // three thirty-seconds are pairwise distinct for either sign.
+                    let achieved_point: f64 = f64::from(sign) / 32.0;
+                    let residual: f64 = f64::from(sign) * 3.0 / 32.0;
+                    assert_ne!(point, achieved_point);
+                    assert_ne!(point, residual);
+                    assert_ne!(achieved_point, residual);
                     let expected: KnownStepObservation = KnownStepObservation {
                         requested_point: point,
                         requested_ticks: ticks,
                         achieved_point,
-                        achieved_ticks: i64::from(sign) * 625_000,
-                        residual: achieved_point,
+                        achieved_ticks: i64::from(sign) * 312_500,
+                        residual,
                         observed_at,
                     };
                     check_known_replay(&lab, core, request, context, expected)

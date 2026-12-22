@@ -95,7 +95,7 @@ load the whole architecture and reference corpus for a bounded Slint question.
 6. **Make lifecycle observable.** Use weak component captures where callbacks
    could retain their owner; upgrade on the UI thread and handle disappearance
    and scheduling errors. A successfully queued update is not an applied update.
-   Keep callbacks short and preserve the engine-only Tokio boundary. Specify
+   Keep callbacks short and keep Tokio outside the UI. Specify
    close, hide, tray, quit, timer/task cancellation and actual resource release
    without creating an unowned second event loop.
 7. **Verify the applicable layer.** Use the existing

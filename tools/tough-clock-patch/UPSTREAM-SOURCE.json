@@ -9,7 +9,7 @@
     "manifest_version": "0.24.0",
     "edition": "2018"
   },
-  "source_scope": "Exact UTF-8 source subset retrieved through GitHub MCP; not a complete build checkout or registry archive.",
+  "source_scope": "Initial exact 33-file GitHub MCP projection; complete pinned upstream Git checkout used for the 22 December isolated regressions and lint qualification. The listed 40 original files bind the initial projection and additional regression inputs; C288 retains all 198 candidate file identities.",
   "license": "MIT OR Apache-2.0",
   "upstream_files_retrieved": [
     {
@@ -209,13 +209,55 @@
       "bytes": 28,
       "git_blob_sha1": "60464604aa2212e00525866d71a00ec0c80c2404",
       "sha256": "141f740f53781d1ca54b8a50af22cbf74e44c21a998fa2a8a05aaac2c002886b"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 102306,
+      "git_blob_sha1": "3db46d64f956ada8f57293e9bf02e57025fc3e84",
+      "sha256": "4614aae895dc084dc1abb34a13f3322f60456108a3abf529f52af246f6b5bfdb"
+    },
+    {
+      "path": "tough/src/schema/verify.rs",
+      "bytes": 7088,
+      "git_blob_sha1": "001ec2a274526b4a6a7ff23c112298a972a19057",
+      "sha256": "7e7a9cb4010241e9ce16ca5d069fd7bfeb70b93fb50fe93bc6ff6ccd2ff65a8f"
+    },
+    {
+      "path": "tough/tests/raw_metadata_verification.rs",
+      "bytes": 10221,
+      "git_blob_sha1": "2156820d9aaab7c3059d688883f4c9de8f8174eb",
+      "sha256": "83d5bb15a113c42c741fc8901ddd48e0e3088046d3804af67bc9ee21c366d3e8"
+    },
+    {
+      "path": "tough/tests/rotated_root.rs",
+      "bytes": 571,
+      "git_blob_sha1": "677331933ee2b26938240355c5999cf91e63b28c",
+      "sha256": "0e33e429810b1ac5cd9b826448d115197699f8f942964faf335a8c07aa1c458b"
+    },
+    {
+      "path": "tough/tests/data/simple-rsa/root.json",
+      "bytes": 2689,
+      "git_blob_sha1": "99299e5828a05a147d910ce8b35a47d80503a05d",
+      "sha256": "4fb870c642c7b794638d712c95f2159bf749d2599fcce3ff7dad9014346da07d"
+    },
+    {
+      "path": "tough/tests/data/snakeoil.pem",
+      "bytes": 2455,
+      "git_blob_sha1": "772c4c4e7dc1fa363959559fc1e3bc95f4269d64",
+      "sha256": "eaf88d6e338cebaa0a97c6b82dec4e934616a8fee32df298c7a6258bcb2c81e4"
+    },
+    {
+      "path": "tough/tests/transport.rs",
+      "bytes": 1746,
+      "git_blob_sha1": "a5f7d70d94f065a853dd13c2abcc3bac40b8e2cd",
+      "sha256": "50336d9dfbacf4f69cbf374f30a04eac34fae1548de1a221e81a375c38c3a5b5"
     }
   ],
   "patch": {
     "path": "tough-0.24.0-clock.patch",
-    "bytes": 19335,
-    "git_blob_sha1": "8856723b2cd3a703ff7b218d078dcca744afd12f",
-    "sha256": "bcdfd2712ac1869e3b943f04728182cff7b8ee6587d9c0c9e6addd855b9bfee3"
+    "bytes": 29089,
+    "git_blob_sha1": "0a9f652e4250e4fc94c32f2ca3a9662b4644ad3e",
+    "sha256": "af796383b11d2e1c55903384909c85acc4531f2ded2b92219b9d99e70f0526ba"
   },
   "changed_files": [
     {
@@ -226,41 +268,428 @@
         "sha256": "6658d1a062aa1567af4607b3fb2fee380547bba3ef962616000dcfac2ab41011"
       },
       "after": {
-        "bytes": 67175,
-        "git_blob_sha1": "2b73305913ebb5173fc4325c9ef366c1bf00a850",
-        "sha256": "7ea5dc7a2e1a941b9638b712b47dfba1c68057c41cab46de118da42d37309dd8"
+        "bytes": 67173,
+        "git_blob_sha1": "99ac3436858cdfb912f38014abfc529e6517567c",
+        "sha256": "c4e1efd57064e4acaf5ca6b7e2e7c00cf8c03574f21fa03f228a21f82d6b48de"
+      }
+    },
+    {
+      "path": "tough/src/schema/verify.rs",
+      "before": {
+        "bytes": 7088,
+        "git_blob_sha1": "001ec2a274526b4a6a7ff23c112298a972a19057",
+        "sha256": "7e7a9cb4010241e9ce16ca5d069fd7bfeb70b93fb50fe93bc6ff6ccd2ff65a8f"
+      },
+      "after": {
+        "bytes": 7166,
+        "git_blob_sha1": "49a5ec181f42e99cfc72b2dee88a7a1a288d708e",
+        "sha256": "b864389588dee63ed8414fac0f83b2f8caa76c0cec2458ab5e0c6c2216256c5c"
+      }
+    },
+    {
+      "path": "tough/src/transport.rs",
+      "before": {
+        "bytes": 9504,
+        "git_blob_sha1": "18d1b5a7beabdbe60eb376a70b1b7757e7aa4cff",
+        "sha256": "edc0199e1b9bf0afdf820474a18532e973f969eac5892a638173eb38fc67b4be"
+      },
+      "after": {
+        "bytes": 9426,
+        "git_blob_sha1": "ab50f8e47e3cf8119cc98dc91e5b1b7607e55dd3",
+        "sha256": "1f7152b72386de5d8fad24f02e6c0779b5f2c2a71fdf32057684fd1008a62d1e"
+      }
+    },
+    {
+      "path": "tough/tests/transport.rs",
+      "before": {
+        "bytes": 1746,
+        "git_blob_sha1": "a5f7d70d94f065a853dd13c2abcc3bac40b8e2cd",
+        "sha256": "50336d9dfbacf4f69cbf374f30a04eac34fae1548de1a221e81a375c38c3a5b5"
+      },
+      "after": {
+        "bytes": 2179,
+        "git_blob_sha1": "2c323f6a1adcb093ac4bb7530525c4b9719b2227",
+        "sha256": "763566edcfdcae78697fa6b16c2926404faa1d4890143c803254561e64fdf6cc"
       }
     },
     {
       "path": "tough/tests/verification_time.rs",
       "before": null,
       "after": {
-        "bytes": 10778,
-        "git_blob_sha1": "eeadebc63168f2beac3e32e89e631724b70007b9",
-        "sha256": "6c5aa91a75508ff0167ba2c19075106a4d86471fd4134a49a97636d88aef9025"
+        "bytes": 15336,
+        "git_blob_sha1": "941265cfcf062c052bc81c97bf5c2abd29688b63",
+        "sha256": "1447283b8c898507786194facbee6c7cdc9af4b88a0a8d7eff09f3cd66db4a86"
       }
     }
   ],
   "regression_source": {
-    "integration_tests_added": 9,
+    "integration_tests_added": 10,
     "unit_tests_added": 1,
-    "executed": false
+    "executed": true,
+    "existing_transport_control_refined": "asserts the original disabled-HTTP error kind, URL and cause for both HTTP and HTTPS"
   },
   "validation": {
-    "exact_git_blob_and_tree_identity": "passed for the 33 retrieved upstream files",
-    "apply_check": "passed against the exact source subset",
-    "applied_candidate_byte_comparison": "passed for every retrieved and added file",
-    "reverse_check_and_restoration": "passed",
-    "whitespace_check": "passed",
-    "bounded_source_assertions": "passed; structural observations only",
-    "rustfmt": "not run",
-    "rust_compile": "not run",
-    "clippy": "not run",
-    "rust_tests": "not run",
+    "exact_git_blob_and_tree_identity": "passed against the pinned commit/tree, all 40 listed original Git blobs and all 198 candidate file identities",
+    "apply_check": "passed on a clean pinned upstream checkout for the final C288 patch",
+    "applied_candidate_byte_comparison": "passed for all 198 tested candidate files, including five modified/added files, after blank context representation normalization",
+    "reverse_check_and_restoration": "passed; independent pinned readback checkout restored clean",
+    "whitespace_check": "passed for the final patch",
+    "bounded_source_assertions": "passed for retained verification-time controls, disabled HTTP transport and unchanged selected feature/manifest scope",
+    "rustfmt": "passed on the final candidate",
+    "rust_compile": "passed on final GNU default-feature library, integration and documentation test targets with Rust 1.100.0",
+    "clippy": "selected library/transport/verification-time and all default-feature targets both exit zero with -D warnings; inherited Cargo manifest unused-rustls warning retained",
+    "rust_tests": "90 distinct discovery and execution identities agree; 89 active tests passed (55 library, 32 integration and two doctests), one existing upstream signature-only expiry test remains ignored with its reason; no failures",
     "coverage_mutation": "not run",
     "windows_native": "not run",
-    "limitation": "Rust toolchain absent in bounded conventional-location checks; trusted sandbox probe failed at network-namespace setup. No upstream code or scripts executed."
+    "limitation": "Complete isolated Linux default-feature upstream regression and selected/all-target Clippy scope. Optional features, exact per-process product graph, maintenance UTC, protected persistence, Windows native updater, coverage/mutation and release qualification remain open."
   },
   "product_graph_admitted": false,
-  "upstream_submission": "none"
+  "upstream_submission": "none",
+  "isolated_qualification": {
+    "date": "2026-12-22",
+    "checkpoints": [
+      "C283",
+      "C284",
+      "C285",
+      "C286"
+    ],
+    "previous_patch_sha256": "bcdfd2712ac1869e3b943f04728182cff7b8ee6587d9c0c9e6addd855b9bfee3",
+    "upstream_lock_sha256": "4614aae895dc084dc1abb34a13f3322f60456108a3abf529f52af246f6b5bfdb",
+    "registry_archives": 396,
+    "original_regular_files": 28000,
+    "materialized_regular_files": 27849,
+    "cargo_vendor_omitted_git_control_files": 151,
+    "vendor_file_map_sha256": "71f237be309d1fbf2c7ad4b1d68da01dc3abbbdbe364495357f60ef21ca3728d",
+    "selected_packages": 201,
+    "profile": "Linux GNU ordinary test profile, debug information disabled, default Tough features, network isolated",
+    "raw_log_sha256": {
+      "original-schema.log": "463cc9d1468569b5d4d3b1cbb9cd8d773ac2eb87fc477faa3ba3fd214594e809",
+      "original-boundary.log": "6259b26d05a4aa069baee5f60cfe8e206b0457d8c10d9738870adbd4ba524b12",
+      "original-integration.log": "ddd18d24f9d0117f153c690eee1a63310d00efc8f12a26c927373d3ace4b7dd0",
+      "refined-integration.log": "28e51641e6d94cb7cb8e4a7dcf3029226225ea4b776441908e82e4689add9adc",
+      "retry-integration.log": "9b6ef2baf616eafe5a7d3a3a73594091647927ef612ff7787299472fbad1224f",
+      "regression-summary.json": "bebc3443830ff70dbc321ee6e23b33afdef938fbdba0c2fc5d3fea5aeb7a5418",
+      "patch-application.log": "74a2ec02080f10571e2a7fadf0aa1482c1ffc2abca6cc5d722d7241012b0f320"
+    },
+    "qualified_patch_sha256": "5f3fb3dac1cab9ba02cb769b0627b194a3ddd3a887b9e8bd289b43fce1215764"
+  },
+  "default_feature_qualification": {
+    "date": "2026-12-22",
+    "checkpoint": "C288",
+    "previous_patch_sha256": "5f3fb3dac1cab9ba02cb769b0627b194a3ddd3a887b9e8bd289b43fce1215764",
+    "qualified_patch_sha256": "af796383b11d2e1c55903384909c85acc4531f2ded2b92219b9d99e70f0526ba",
+    "source_map_sha256": "49d3ff2472a1f584be28b0383e6c0e0363459c32c62936994259ad7de2c78fce",
+    "source_files": 198,
+    "upstream_lock_sha256": "4614aae895dc084dc1abb34a13f3322f60456108a3abf529f52af246f6b5bfdb",
+    "vendor_file_map_sha256": "71f237be309d1fbf2c7ad4b1d68da01dc3abbbdbe364495357f60ef21ca3728d",
+    "selected_normal_build_dev_packages": 201,
+    "profile": "Linux GNU default Tough features, Rust 1.100.0, ordinary/dev debug information disabled, frozen offline and network isolated",
+    "discovered": 90,
+    "executed_passed": 89,
+    "failed": 0,
+    "ignored": [
+      {
+        "suite": "src/lib.rs",
+        "test": "schema::verify::tests::expired_root_json_signature_is_err",
+        "reason": "raw signature verification does not enforce expiry; Repository::load does"
+      }
+    ],
+    "selected_strict_clippy_exit": 0,
+    "all_default_targets_clippy_exit": 0,
+    "manifest_warning": "Inherited unused dependency rustls in the default no-HTTP profile; dependency graph unchanged.",
+    "raw_log_sha256": {
+      "qualified-commands.json": "a806352db36c6c534bb50296c9dbe321b1514f858f441237bd5b8d0d38504e40",
+      "qualified-discovered-cases.json": "39b3ec7102bcaaa3ffe267fd726637226b8b31e70dab4a48c2a9e9658eaa404a",
+      "qualified-ordinary-cases.json": "d01da2d18b24b045db7cde49885ee326d27a69273753b1658c1645b2f88d0537",
+      "qualified-discovery.log": "0a7bc6f5568198e9c4c9cf1f17907ff48708ae372e71e5a9ecb7e402546f0823",
+      "qualified-ordinary.log": "2bfca473c3ed744fdcc218275956ba8ecbae907764c6dd6f707345095acd250d",
+      "qualified-strict-selected-clippy.log": "ec32f28a54a3f33518287feae0a27f6d330ca3cb80d9508e12dcff756c7e6dd7",
+      "qualified-strict-all-targets-clippy.log": "3eb7af3d92d0c043fafbe2a8f0019571cbf1e3d81e68060fa5e3bc9467a441fa",
+      "completion.json": "03ae3618dab180aa25578761ef5cf073d600536d9b208daa7bf8d789e5f3afd7",
+      "tree.log": "a0b0d00dce33ed328616feea73aeee7b22ecddca809a01e7c714179e056076df",
+      "feature-tree.log": "a5f6502f08eee1eef1866549af3656811380ae4801841fdd5ed833536fe8d37a",
+      "strict-selected-clippy.log": "7a1cc37ec981c4d3e723e5ff644f7a2f0273f5940b6a00e4dc1a9555a846dd48",
+      "final-strict-all-targets-clippy.log": "90e766c4e3b73cc352364839eadc5943c50ab647f60120c69a1e4566d8355a94"
+    },
+    "generated_patch_executed_sha256": "7501f0d2af0be22d2f83c083d37e3aad3036867f7fef0fe838ec94502523aa0d",
+    "patch_representation": "Four empty unified-diff context markers normalized for repository whitespace validation; clean apply, full 198-file tested-source equality and reverse restoration passed."
+  },
+  "candidate_normal_build_graph": {
+    "scope": "isolated Tough default-feature normal/build tree on two targets; no product role graph or licensing admission",
+    "source_map_sha256": "49d3ff2472a1f584be28b0383e6c0e0363459c32c62936994259ad7de2c78fce",
+    "raw_proposal_sha256": "f2059c5699efd56e87876efc74ed7a4e21a3a3dc8e1f893596d15a90f483ac4e",
+    "targets": {
+      "gnu": {
+        "build_scripts": 14,
+        "metadata_sha256": "e71d4b74a44d7a8692b3c331b9c4251f0f0895388399df8819f0dc8b3d8cc4ee",
+        "packages": 105,
+        "proc_macros": 10,
+        "registry_packages": 103,
+        "selected_key_packages": [
+          {
+            "declared_license": "ISC AND (Apache-2.0 OR ISC)",
+            "external": true,
+            "features": [
+              "alloc",
+              "aws-lc-sys",
+              "default",
+              "prebuilt-nasm",
+              "ring-io",
+              "ring-sig-verify"
+            ],
+            "has_build_script": true,
+            "name": "aws-lc-rs",
+            "native_links": "aws_lc_rs_1_17_0_sys",
+            "proc_macro": false,
+            "version": "1.17.0"
+          },
+          {
+            "declared_license": "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)",
+            "external": true,
+            "features": [
+              "prebuilt-nasm"
+            ],
+            "has_build_script": true,
+            "name": "aws-lc-sys",
+            "native_links": "aws_lc_0_41_0",
+            "proc_macro": false,
+            "version": "0.41.0"
+          },
+          {
+            "declared_license": "Unlicense OR MIT",
+            "external": true,
+            "features": [
+              "alloc",
+              "default",
+              "perf-inline",
+              "serde",
+              "std",
+              "tz-fat",
+              "tz-system",
+              "tzdb-bundle-platform",
+              "tzdb-concatenated",
+              "tzdb-zoneinfo"
+            ],
+            "has_build_script": false,
+            "name": "jiff",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.2.31"
+          },
+          {
+            "declared_license": "Apache-2.0 OR ISC OR MIT",
+            "external": true,
+            "features": [
+              "aws-lc-rs",
+              "aws_lc_rs",
+              "default",
+              "log",
+              "logging",
+              "prefer-post-quantum",
+              "std",
+              "tls12"
+            ],
+            "has_build_script": true,
+            "name": "rustls",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.23.41"
+          },
+          {
+            "declared_license": "ISC",
+            "external": true,
+            "features": [
+              "alloc",
+              "aws-lc-rs",
+              "std"
+            ],
+            "has_build_script": false,
+            "name": "rustls-webpki",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.103.13"
+          },
+          {
+            "declared_license": "MIT",
+            "external": true,
+            "features": [
+              "bytes",
+              "default",
+              "fs",
+              "io-util",
+              "rt",
+              "sync",
+              "time"
+            ],
+            "has_build_script": false,
+            "name": "tokio",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "1.52.3"
+          },
+          {
+            "declared_license": "MIT",
+            "external": true,
+            "features": [
+              "default",
+              "io"
+            ],
+            "has_build_script": false,
+            "name": "tokio-util",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.7.18"
+          },
+          {
+            "declared_license": "MIT OR Apache-2.0",
+            "external": false,
+            "features": [],
+            "has_build_script": false,
+            "name": "tough",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.24.0"
+          }
+        ],
+        "target": "x86_64-unknown-linux-gnu",
+        "tree_sha256": "e442070be6bf9e8de6ed016a5fe648825658ecc949ea4946045f55019891f85d"
+      },
+      "msvc": {
+        "build_scripts": 13,
+        "metadata_sha256": "571a90dea2ff4f6e4f6ab358a9beac9b3827ae9657f3d2ca6f875d177c355da4",
+        "packages": 107,
+        "proc_macros": 10,
+        "registry_packages": 105,
+        "selected_key_packages": [
+          {
+            "declared_license": "ISC AND (Apache-2.0 OR ISC)",
+            "external": true,
+            "features": [
+              "alloc",
+              "aws-lc-sys",
+              "default",
+              "prebuilt-nasm",
+              "ring-io",
+              "ring-sig-verify"
+            ],
+            "has_build_script": true,
+            "name": "aws-lc-rs",
+            "native_links": "aws_lc_rs_1_17_0_sys",
+            "proc_macro": false,
+            "version": "1.17.0"
+          },
+          {
+            "declared_license": "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)",
+            "external": true,
+            "features": [
+              "prebuilt-nasm"
+            ],
+            "has_build_script": true,
+            "name": "aws-lc-sys",
+            "native_links": "aws_lc_0_41_0",
+            "proc_macro": false,
+            "version": "0.41.0"
+          },
+          {
+            "declared_license": "Unlicense OR MIT",
+            "external": true,
+            "features": [
+              "alloc",
+              "default",
+              "perf-inline",
+              "serde",
+              "std",
+              "tz-fat",
+              "tz-system",
+              "tzdb-bundle-platform",
+              "tzdb-concatenated",
+              "tzdb-zoneinfo"
+            ],
+            "has_build_script": false,
+            "name": "jiff",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.2.31"
+          },
+          {
+            "declared_license": "Apache-2.0 OR ISC OR MIT",
+            "external": true,
+            "features": [
+              "aws-lc-rs",
+              "aws_lc_rs",
+              "default",
+              "log",
+              "logging",
+              "prefer-post-quantum",
+              "std",
+              "tls12"
+            ],
+            "has_build_script": true,
+            "name": "rustls",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.23.41"
+          },
+          {
+            "declared_license": "ISC",
+            "external": true,
+            "features": [
+              "alloc",
+              "aws-lc-rs",
+              "std"
+            ],
+            "has_build_script": false,
+            "name": "rustls-webpki",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.103.13"
+          },
+          {
+            "declared_license": "MIT",
+            "external": true,
+            "features": [
+              "bytes",
+              "default",
+              "fs",
+              "io-util",
+              "rt",
+              "sync",
+              "time"
+            ],
+            "has_build_script": false,
+            "name": "tokio",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "1.52.3"
+          },
+          {
+            "declared_license": "MIT",
+            "external": true,
+            "features": [
+              "default",
+              "io"
+            ],
+            "has_build_script": false,
+            "name": "tokio-util",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.7.18"
+          },
+          {
+            "declared_license": "MIT OR Apache-2.0",
+            "external": false,
+            "features": [],
+            "has_build_script": false,
+            "name": "tough",
+            "native_links": null,
+            "proc_macro": false,
+            "version": "0.24.0"
+          }
+        ],
+        "target": "x86_64-pc-windows-msvc",
+        "tree_sha256": "b35f7db8e2dff071df5b6e10ff5f6611c49117257bef29632c629be90f14736c"
+      }
+    },
+    "owner_scope": "OD-05 7.13 permits qualification of narrow on-demand updater runtimes; this graph is not a product-role, dependency-licensing, cryptographic or native admission result."
+  }
 }

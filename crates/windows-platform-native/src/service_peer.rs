@@ -576,6 +576,90 @@ impl<'query, 'pipe> ObservedServicePeer<'query, 'pipe> {
     /// The caller still checks its original cutoff, actual effective role,
     /// approved installed component and current effect authority.
     ///
+    /// A client-direction consumer uses the original combined query's own
+    /// status view, then retains the returned peer for any further observation.
+    /// This example checks the public API without supplying an installed role.
+    ///
+    /// ```no_run
+    /// use std::{error::Error, os::windows::io::BorrowedHandle};
+    /// use windows_platform_native::{
+    ///     ObservedServicePeer, ReportedServiceRecord, ServiceRecordQuery,
+    /// };
+    ///
+    /// fn read_client_record(
+    ///     query: &ServiceRecordQuery,
+    ///     server: BorrowedHandle<'_>,
+    /// ) -> Result<ReportedServiceRecord, Box<dyn Error>> {
+    ///     let peer: ObservedServicePeer<'_, '_> =
+    ///         ObservedServicePeer::observe_client(query.status_query(), server)?;
+    ///     let (peer, record): (ObservedServicePeer<'_, '_>, ReportedServiceRecord) =
+    ///         peer.observe_service_record(query)?;
+    ///     let retained: ObservedServicePeer<'_, '_> = peer.reobserve()?;
+    ///     drop(retained);
+    ///     Ok(record)
+    /// }
+    /// ```
+    ///
+    /// The observation consumes the previous peer, even if the report fails.
+    ///
+    /// ```compile_fail,E0382
+    /// use std::{error::Error, os::windows::io::BorrowedHandle};
+    /// use windows_platform_native::{ObservedServicePeer, ReportedServiceRecord, ServiceRecordQuery};
+    ///
+    /// fn reuse_consumed_peer(
+    ///     query: &ServiceRecordQuery,
+    ///     server: BorrowedHandle<'_>,
+    /// ) -> Result<(), Box<dyn Error>> {
+    ///     let peer: ObservedServicePeer<'_, '_> =
+    ///         ObservedServicePeer::observe_client(query.status_query(), server)?;
+    ///     let (_retained, _record): (ObservedServicePeer<'_, '_>, ReportedServiceRecord) =
+    ///         peer.observe_service_record(query)?;
+    ///     let _reused: ObservedServicePeer<'_, '_> = peer.reobserve()?;
+    ///     Ok(())
+    /// }
+    /// ```
+    ///
+    /// The returned peer still borrows the exact original query.
+    ///
+    /// ```compile_fail,E0505
+    /// use std::{error::Error, os::windows::io::BorrowedHandle};
+    /// use windows_platform_native::{ObservedServicePeer, ReportedServiceRecord, ServiceRecordQuery};
+    ///
+    /// fn close_query_early(
+    ///     query: ServiceRecordQuery,
+    ///     server: BorrowedHandle<'_>,
+    /// ) -> Result<(), Box<dyn Error>> {
+    ///     let peer: ObservedServicePeer<'_, '_> =
+    ///         ObservedServicePeer::observe_client(query.status_query(), server)?;
+    ///     let (peer, _record): (ObservedServicePeer<'_, '_>, ReportedServiceRecord) =
+    ///         peer.observe_service_record(&query)?;
+    ///     query.close()?;
+    ///     let _retained: ObservedServicePeer<'_, '_> = peer.reobserve()?;
+    ///     Ok(())
+    /// }
+    /// ```
+    ///
+    /// The original server handle likewise cannot close while that peer
+    /// remains available for reobservation.
+    ///
+    /// ```compile_fail,E0505
+    /// use std::{error::Error, os::windows::io::{AsHandle, OwnedHandle}};
+    /// use windows_platform_native::{ObservedServicePeer, ReportedServiceRecord, ServiceRecordQuery};
+    ///
+    /// fn close_pipe_early(
+    ///     query: &ServiceRecordQuery,
+    ///     server: OwnedHandle,
+    /// ) -> Result<(), Box<dyn Error>> {
+    ///     let peer: ObservedServicePeer<'_, '_> =
+    ///         ObservedServicePeer::observe_client(query.status_query(), server.as_handle())?;
+    ///     let (peer, _record): (ObservedServicePeer<'_, '_>, ReportedServiceRecord) =
+    ///         peer.observe_service_record(query)?;
+    ///     drop(server);
+    ///     let _retained: ObservedServicePeer<'_, '_> = peer.reobserve()?;
+    ///     Ok(())
+    /// }
+    /// ```
+    ///
     /// # Errors
     /// Refuse a foreign query, native failure, inconsistent report or changed
     /// peer. A refusal consumes the peer and returns no report. The borrowed

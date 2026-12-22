@@ -87,9 +87,13 @@ pub(super) struct ActivePower<'target> {
 /// The actual observation gate kept through a synchronous receiving effect.
 #[must_use = "retain the observed binding through the receiving decision"]
 pub(super) struct PowerObservationGuard<'a> {
+    /// The original target state, locked through the receiving effect.
     state: MutexGuard<'a, TargetState>,
+    /// The activation whose observation the consumer requires.
     epoch: Option<u64>,
+    /// The original Stop scope associated with that activation.
     scope: &'a Arc<StopScope>,
+    /// Whether the target lock was recovered from poisoning.
     poisoned: bool,
 }
 

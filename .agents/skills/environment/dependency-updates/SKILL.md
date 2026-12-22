@@ -47,8 +47,11 @@ Preserve held/optional candidates and the selected validation model. The
 [adopted TUF design](../../../../docs/windows-time-architecture.md#198-tuf-authenticated-direct-msix-updater)
 does not admit a library: qualify its exact per-process runtime, complete crypto/
 license graph, time injection, retained-root reconstruction, durable storage and
-publisher interoperability. Engine-only Tokio remains; no helper/UI expansion
-or native-crypto exception follows from protocol adoption.
+publisher interoperability. [OD-05 §7.13](../../../../docs/nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
+permits a narrow on-demand Tokio qualification for the ordinary update worker
+and independent maintenance verifier only. Preserve Engine ownership and keep
+Tokio outside the UI, clock Broker and other helper paths. Native-crypto and
+licence admission remain required for each candidate graph.
 
 Apply [OD-19's accepted 14-day registry cooldown](../../../../docs/nevrotick-owner-decisions.md#23-od-19--14-day-registry-dependency-cooldown)
 before graph approval, including new transitives and imported locks. Follow the

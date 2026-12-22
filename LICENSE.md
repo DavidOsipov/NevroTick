@@ -17,6 +17,10 @@ retains the current Chrony-derived GPL-2.0-only obligations. The planned
 independent replacement and future public distribution licence are not a current
 licence change or an upstream permission grant.
 
+[OD-05 §7.14](docs/nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026)
+retains GPL-2.0-only for original source in both planned updater roles. Actual
+client and crypto dependency licence compatibility is required before linkage.
+
 The [GUI decision (OD-13)](docs/nevrotick-owner-decisions.md#gui-licencecomposition-decision--6-november-2026)
 keeps the GPL-3.0-only GUI grant separate from GPL-2.0-only Core/engine. Actual
 code reuse, linkage, shared code, dependencies and distribution composition need

@@ -18,9 +18,14 @@ rejected, MSI unselected, and signing/provider/trust/native work unresolved.
 
 **Patch direction, 29 November 2026:** [OD-05 §7.12](nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026)
 selects the pinned Tough 0.24.0 verification-time patch in
-[§12.5](#125-tough-source-patch--29-november-2026). Its source and regressions do
-not establish compilation, runtime behavior, a qualified time issuer or product
-dependency admission.
+[§12.5](#125-tough-source-patch--29-november-2026). The C288 default-feature
+upstream scope passed on 22 December. [OD-05 §7.13](nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
+permits qualification of narrow on-demand runtimes for both existing updater
+roles. [OD-05 §7.14](nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026)
+retains GPL-2.0-only for those roles and holds the current AWS-LC graph before
+linkage. [C289](../tasks/development-backlog.md#c289-resolve-the-compatible-updater-graph-prerequisite--22-december-2026)
+owns compatible-provider feasibility and re-entry. Product dependency
+admission and independent time authority remain open.
 
 **Historical scope:** §§1–11 retain the 28 October MSI-era assessment, candidate
 language and original evidence limits. Their “current plan,” “before a decision”
@@ -276,7 +281,7 @@ from this record.
 | --- | --- |
 | Delivery and scope | One complete directly distributed signed MSIX, one initial stable channel, full-package updates; UI/Engine/broker/helper remain one lifecycle. Store stays rejected and MSI is no automatic fallback. |
 | User action | Check downloads metadata only. A verified eligible target can produce “Update now?”; Yes starts its automatic download/verification/apply sequence. No or dismissal downloads no package. Changed target/material terms or stale/expired intent needs renewed consent; normal UAC and unavoidable OS prompts remain. |
-| Runtime ownership | An ordinary on-demand retrieval/preview worker plus one narrow privileged maintenance/trust writer. No new resident privileged updater; broker gets no updater/network/execution command. Tokio remains Engine-only. |
+| Runtime ownership | An ordinary on-demand retrieval/preview worker plus one narrow privileged maintenance/trust writer. No new resident privileged updater or Broker updater command. [OD-05 §7.13](nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026) permits qualifying the two on-demand Tokio runtimes. |
 | Trust history | `UpdateTrustState` is protected mandatory metadata state. An ordinary check/cache is nonauthoritative for machine history. Independent privileged verification and protocol-ordered durable progress precede lifecycle effects. |
 | Independent policies | Metadata progress, installed version, security floor/recovery eligibility and clock authority have distinct transitions. Failed deployment does not erase accepted metadata or refund correction budgets. |
 | Live apply | Both qualified trust/time/client/state and surviving Windows deployment/recovery are mandatory. Passing only one does not admit live apply. |
@@ -297,8 +302,10 @@ legitimate backward repair can therefore conflict with it. No fixture has
 executed that scenario here. Product-owned retained-root handling, durable
 storage/locking, final stream completion and exact-byte custody remain separate
 integration obligations. A CNG TLS hook does not remove mandatory AWS-LC metadata
-verification. Its mandatory runtime/TLS graph cannot be transplanted into the
-UI/helper under the Engine-only Tokio decision. [S4–S7, S11–S14]
+verification. The 25 November Engine-only runtime rule precluded transplanting
+this graph into the UI or maintenance helper. The 22 December qualification
+direction in OD-05 §7.13 resolves the updater-role runtime selection, with exact
+per-process graph and crypto/licence admission still due. [S4–S7, S11–S14]
 
 **Correction to §6's incomplete `rust-tuf` comparison:** at the already recorded
 source pin `37b51666633b100a51eb1e6eaf700314e17ccfb4`,
@@ -446,9 +453,9 @@ persistence, stream-completion and error seams. Inventory the complete selected
 features, licence, build, crypto, TLS and runtime graph for each using process.
 Publisher/client interoperability, HTTP transport and Windows signatures need
 separate evidence; optional transport removal alone does not admit the graph.
-Resolve any conflict with Engine-only Tokio through the existing decision owner
-before dependent implementation, without treating either researched client as
-selected.
+Qualify the on-demand updater runtimes within OD-05 §7.13 before dependent
+product graph admission. Retain the unresolved publisher, exact linked-crypto
+and licence decisions.
 
 **Exit:** the chosen integration accepts a valid eligible target and sequential
 root rotation, including the protocol's permitted expired intermediates and
@@ -602,13 +609,22 @@ new verification-time integration suite passed 9/9. The
 [patch checkpoint](../tools/tough-clock-patch/README.md#application-and-qualification)
 retains exact source and raw-log hashes. Strict Clippy stopped on four
 diagnostics in unchanged upstream statements. A broader upstream test run
-stopped during compilation without test results. The existing signature,
-version, delegation, root rotation, persistence and cache regressions remain
-the next bounded isolated checks. Preserve source identity across any repair
-and repeat affected checks. Then qualify the existing client/publisher, time,
-state and Windows closure owners above. Mandatory Tokio/AWS-LC/Rustls dependencies
-and protected persistence are unresolved integration work; no specific
-Roughtime maintenance profile or public provider is admitted by this patch.
+stopped during compilation without test results.
+
+**22 December 2026:** [C286](../tasks/development-backlog.md#c286-qualify-the-selected-tough-verification-time-regressions--22-december-2026)
+completed 28 selected active upstream cases on the original patch. All ten
+refined integration tests then passed, including preservation of authenticated
+metadata versions when a later workflow uses a lower upper bound.
+[C288](../tasks/development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
+passed 89 of the 90 discovered default-feature upstream test identities, with
+one documented upstream ignore, plus strict selected and all-target Clippy.
+The isolated normal/build candidate graphs contain 105 GNU and 107 MSVC
+packages. Tokio and AWS-LC/Rustls remain present even with HTTP disabled. David
+approved the bounded updater runtime qualification in OD-05 §7.13. The later
+GPL-2.0-only decision holds that graph before linkage. C289's manifest-only
+RustCrypto client proposal stopped on the ECDSA publication-age gate. Reconcile
+the compatible role graphs, publisher, independent maintenance time and
+protected-state/native requirements before product integration.
 
 ## Sources and reproducibility
 

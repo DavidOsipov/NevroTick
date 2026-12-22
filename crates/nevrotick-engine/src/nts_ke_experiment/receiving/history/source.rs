@@ -16,8 +16,8 @@ use time_domain::MonotonicNs;
 use crate::nts_ke_experiment::datagram::ManagedProtectedHistory;
 use crate::relative::reference_from_instants;
 use crate::{
-    ExperimentalReferenceNs, SoftwareClock, SourceConfigurationSnapshot, SourceIdentity,
-    SourcePolicyError,
+    ExperimentalReferenceNs, NominalPhaseNs, SoftwareClock, SourceConfigurationSnapshot,
+    SourceIdentity, SourcePolicyError,
 };
 
 use super::super::ProtectedReceiptAdmission;
@@ -90,6 +90,12 @@ impl SourceHistory {
             .as_ref()
             .map(|epoch: &CommittedSource| &epoch.core)
     }
+
+    /// Return the greatest original processing observation without advancing it.
+    #[must_use]
+    pub(crate) const fn floor(&self) -> Option<Instant> {
+        self.greatest
+    }
 }
 
 /// Exclusive source custody for one invocation. Numerical preparation never publishes
@@ -111,8 +117,8 @@ pub(crate) struct SourceAttempt<'owner> {
 /// Checked receipt-derived numerics and independent mapping declarations supplied
 /// by the actual receiving owner. The Core constructors recheck its numeric domain.
 pub(super) struct HistorySample {
-    /// Exact phase numerator in the Core's established units.
-    pub(super) phase: i128,
+    /// Checked nominal phase in rational nanoseconds, retained until Core conversion.
+    pub(super) phase: NominalPhaseNs,
     /// Peer distance used for weighting, in seconds.
     pub(super) peer_distance: f64,
     /// Total root delay and root dispersion, separately retained in seconds.
@@ -195,7 +201,7 @@ impl SourceAttempt<'_> {
     /// Return the last actual observation for initializing this invocation's chronology.
     #[must_use]
     pub(crate) const fn floor(&self) -> Option<Instant> {
-        self.owner.greatest
+        self.owner.floor()
     }
 
     /// Record a new actual processing observation, including on refused paths.
@@ -317,12 +323,13 @@ impl HistoryDraft {
         let reference: ExperimentalReferenceNs =
             reference_from_instants(origin, send.monotonic(), receive.monotonic())
                 .map_err(|_| ProtectedReceiptAdmission::Deadline)?;
+        let phase_numerator: i128 = sample.phase.numerator();
         let row: ExactObservationRow = ExactObservationRow::new(
             chart,
             key,
             reference.whole_nanoseconds(),
             reference.has_half_nanosecond(),
-            sample.phase,
+            phase_numerator,
             sample.peer_distance,
         )
         .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;

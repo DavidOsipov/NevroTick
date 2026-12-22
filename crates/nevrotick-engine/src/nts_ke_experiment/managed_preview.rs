@@ -5,7 +5,7 @@ use std::error::Error;
 use std::fmt;
 use std::net::SocketAddr;
 use std::num::NonZeroU32;
-use std::sync::Arc;
+use std::sync::{Arc, MutexGuard};
 use std::time::{Duration, Instant};
 
 #[cfg(windows)]
@@ -18,7 +18,7 @@ use ntp_wire::{NtpTimestamp, RawHeader};
 
 use super::{
     Failed, Failure, InvocationCompletion, ObservedInvocation, ObserverStartError,
-    PowerObserverCleanup, ProtectedPairChart, RunFailed, StopHandle,
+    PowerObserverCleanup, ProtectedPairChart, RunFailed, SourceAttempt, SourceHistory, StopHandle,
     association::ledger::{AppliedProtectedControl, Receipt},
     datagram::{ManagedProtectedHistory, ReceivedInvocation},
     failure_labels, handoff, io_label, job,
@@ -36,7 +36,7 @@ pub use super::{
 use crate::{
     ExperimentalMeasurement, ExperimentalProfile, ExperimentalReferenceNs, MeasurementRefusal,
     RelativeMeasurementRefusal, RunClockContext, SoftwareClock, SourceConfigurationSnapshot,
-    SourcePolicyError, relative::reference_from_instants,
+    SourcePolicyAuthority, SourcePolicyError, relative::reference_from_instants,
 };
 
 /// A genuine managed Preview completed and its actual worker returned and joined.
@@ -1856,6 +1856,7 @@ impl fmt::Debug for ManagedProtectedPairReport {
 fn run_pair_member(
     job: super::ManagedObservedJob<'_>,
     submit: &mut impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
+    mut history: Option<&mut SourceAttempt<'_>>,
     #[cfg(windows)] read_clock: &mut Option<&mut super::ManagedClockReader<'_>>,
 ) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
     let super::ManagedObservedJob {
@@ -1864,11 +1865,19 @@ fn run_pair_member(
         stop,
         receiving,
     } = job;
+    let receiving: super::receiving::ManagedReceivingContext = match history.as_deref_mut() {
+        Some(attempt) => receiving.bind_history(attempt).map_err(|_| {
+            SourceProtectedProbeFailure::from_run_failure(RunFailed::Preparation(Failed::from(
+                Failure::Control,
+            )))
+        })?,
+        None => receiving,
+    };
     let result: Result<ReceivedInvocation, RunFailed> = super::receive_managed_submission(
         || submit(reservation),
         &receiving,
         &active,
-        None,
+        history,
         #[cfg(windows)]
         read_clock,
     );
@@ -1887,6 +1896,8 @@ pub(super) struct PairPreparation<'a> {
     chart: &'a Arc<ProtectedPairChart>,
     /// Keep the terminal commit and guarded observations tied to the same joined job.
     preceding: Option<&'a ManagedProtectedReport>,
+    /// Greatest source-history observation retained after the first member's guard.
+    history_floor: Option<Instant>,
 }
 
 impl<'a> PairPreparation<'a> {
@@ -1895,6 +1906,20 @@ impl<'a> PairPreparation<'a> {
         Self {
             chart,
             preceding: None,
+            history_floor: None,
+        }
+    }
+
+    /// Bind the next job to the preceding joined report and its source floor.
+    pub(super) const fn following(
+        chart: &'a Arc<ProtectedPairChart>,
+        preceding: &'a ManagedProtectedReport,
+        history_floor: Option<Instant>,
+    ) -> Self {
+        Self {
+            chart,
+            preceding: Some(preceding),
+            history_floor,
         }
     }
 
@@ -1903,7 +1928,11 @@ impl<'a> PairPreparation<'a> {
     /// Refuse a foreign or incomplete prior job and any preparation preceding
     /// the chart, terminal commit or greatest guarded receiving observation.
     pub(super) fn chart_at(self, origin: Instant) -> Result<&'a Arc<ProtectedPairChart>, Failure> {
-        if origin < self.chart.origin {
+        if origin < self.chart.origin
+            || self
+                .history_floor
+                .is_some_and(|read: Instant| origin < read)
+        {
             return Err(Failure::Control);
         }
         if let Some(prior) = self.preceding {
@@ -1922,6 +1951,55 @@ impl<'a> PairPreparation<'a> {
     }
 }
 
+/// The actual catalogue history owner for both bounded pair members.
+/// Transport-only controls can exercise the existing pair without history in tests.
+#[derive(Clone, Copy)]
+enum PairHistory<'owner> {
+    /// The catalogue that owns each member's persistent source history.
+    Source(&'owner SourcePolicyAuthority),
+    #[cfg(test)]
+    /// A controlled pair that exercises transport without numerical custody.
+    TransportOnly,
+}
+
+impl PairHistory<'_> {
+    /// Reserve an attempt for the original selected source before preparing its job.
+    /// Retain its exclusive numerical custody through the member and return its
+    /// original processing floor after releasing custody. The next member obtains
+    /// its own source attempt, including when it selects the same source again.
+    /// # Errors
+    /// Refuse a foreign/unavailable catalogue, invalid mode or unavailable attempt.
+    fn with_attempt<T>(
+        self,
+        config: super::Config,
+        run: impl FnOnce(
+            super::Config,
+            Option<&mut SourceAttempt<'_>>,
+        ) -> Result<T, SourceProtectedProbeFailure>,
+    ) -> Result<(T, Option<Instant>), SourceProtectedProbeFailure> {
+        match self {
+            Self::Source(authority) => {
+                let super::ExchangeMode::ManagedProtected(source) = &config.mode else {
+                    return Err(SourceProtectedProbeFailure::from_run_failure(
+                        RunFailed::Preparation(Failed::from(Failure::Control)),
+                    ));
+                };
+                let expected: SourceConfigurationSnapshot = source.definition().snapshot().clone();
+                let mut owner: MutexGuard<'_, SourceHistory> = authority
+                    .history_slot(&expected)
+                    .map_err(SourceProtectedProbeFailure::from_source_policy)?;
+                let mut attempt: SourceAttempt<'_> = owner
+                    .begin(&expected)
+                    .map_err(SourceProtectedProbeFailure::from_source_policy)?;
+                let result: T = run(config, Some(&mut attempt))?;
+                Ok((result, attempt.floor()))
+            }
+            #[cfg(test)]
+            Self::TransportOnly => run(config, None).map(|result: T| (result, None)),
+        }
+    }
+}
+
 /// Run two explicit checked jobs within the original cutoff and one owning scope.
 ///
 /// Each job uses its own original reservation and Stop binding. Only two
@@ -1935,60 +2013,85 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
     first: super::Config,
     second: impl FnOnce(&ManagedProtectedReceipt) -> Result<super::Config, SourceProtectedProbeFailure>,
     cutoff: Instant,
-    slot: &'static job::WorkerSlot,
+    owners: (&'static job::WorkerSlot, PairHistory<'_>),
     subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
     mut submit: impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
     #[cfg(windows)] mut read_clock: Option<&mut super::ManagedClockReader<'_>>,
 ) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
+    let (slot, history): (&'static job::WorkerSlot, PairHistory<'_>) = owners;
     let chart: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart {
         origin: Instant::now(),
     });
     let worker: job::ManagedWorker = job::ManagedWorker::new(slot);
     let target: Arc<super::power_target::PowerTarget> =
         Arc::new(super::power_target::PowerTarget::new());
-    let first_job: super::ManagedObservedJob<'_> = super::prepare_managed_observed(
+    let ((close, first_result), history_floor): (
+        (
+            Close,
+            Result<ManagedProtectedReport, SourceProtectedProbeFailure>,
+        ),
+        Option<Instant>,
+    ) = history.with_attempt(
         first,
-        Some(cutoff),
-        &worker,
-        &target,
-        Some(PairPreparation::first(&chart)),
-    )
-    .map_err(SourceProtectedProbeFailure::from_observer_start)?;
-    let close: Close = subscribe(Arc::clone(&target)).map_err(|()| {
-        SourceProtectedProbeFailure::from_observer_start(ObserverStartError::Registration)
-    })?;
-    let mut result: Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> =
-        run_pair_member(
-            first_job,
-            &mut submit,
-            #[cfg(windows)]
-            &mut read_clock,
-        )
+        |config: super::Config, attempt: Option<&mut SourceAttempt<'_>>| {
+            let first_job: super::ManagedObservedJob<'_> = super::prepare_managed_observed(
+                config,
+                Some(cutoff),
+                &worker,
+                &target,
+                Some(PairPreparation::first(&chart)),
+            )
+            .map_err(SourceProtectedProbeFailure::from_observer_start)?;
+            let close: Close = subscribe(Arc::clone(&target)).map_err(|()| {
+                SourceProtectedProbeFailure::from_observer_start(ObserverStartError::Registration)
+            })?;
+            let first_result: Result<ManagedProtectedReport, SourceProtectedProbeFailure> =
+                run_pair_member(
+                    first_job,
+                    &mut submit,
+                    attempt,
+                    #[cfg(windows)]
+                    &mut read_clock,
+                );
+            Ok((close, first_result))
+        },
+    )?;
+    let mut result: Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> = first_result
         .map(|first: ManagedProtectedReport| {
             let mut between_power: Option<ManagedPowerObservation> = None;
             let second: Option<Result<ManagedProtectedReport, SourceProtectedProbeFailure>> = first
                 .ordinary_receipts()
                 .map(|[_, terminal]: [&ManagedProtectedReceipt; 2]| {
                     let config: super::Config = second(terminal)?;
-                    let job: super::ManagedObservedJob<'_> = super::prepare_managed_observed(
-                        config,
-                        Some(cutoff),
-                        &worker,
-                        &target,
-                        Some(PairPreparation {
-                            chart: &chart,
-                            preceding: Some(&first),
-                        }),
-                    )
-                    .map_err(SourceProtectedProbeFailure::from_observer_start)?;
-                    let idle: ManagedPowerObservation = job.active.preceding_idle();
-                    let report: ManagedProtectedReport = run_pair_member(
-                        job,
-                        &mut submit,
-                        #[cfg(windows)]
-                        &mut read_clock,
-                    )?;
-                    between_power = Some(idle);
+                    let (report, _): (ManagedProtectedReport, Option<Instant>) = history
+                        .with_attempt(
+                            config,
+                            |config: super::Config, attempt: Option<&mut SourceAttempt<'_>>| {
+                                let job: super::ManagedObservedJob<'_> =
+                                    super::prepare_managed_observed(
+                                        config,
+                                        Some(cutoff),
+                                        &worker,
+                                        &target,
+                                        Some(PairPreparation::following(
+                                            &chart,
+                                            &first,
+                                            history_floor,
+                                        )),
+                                    )
+                                    .map_err(SourceProtectedProbeFailure::from_observer_start)?;
+                                let idle: ManagedPowerObservation = job.active.preceding_idle();
+                                let report: ManagedProtectedReport = run_pair_member(
+                                    job,
+                                    &mut submit,
+                                    attempt,
+                                    #[cfg(windows)]
+                                    &mut read_clock,
+                                )?;
+                                between_power = Some(idle);
+                                Ok(report)
+                            },
+                        )?;
                     Ok(report)
                 });
             ManagedProtectedPairReport {
@@ -2016,16 +2119,20 @@ pub(super) fn run_managed_pair_for_test<Close: FnOnce() -> Result<(), NonZeroU32
     first: super::Config,
     second: impl FnOnce(&ManagedProtectedReceipt) -> Result<super::Config, SourceProtectedProbeFailure>,
     cutoff: Instant,
-    slot: &'static job::WorkerSlot,
+    owners: (&'static job::WorkerSlot, Option<&SourcePolicyAuthority>),
     subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
     submit: impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
     #[cfg(windows)] read_clock: Option<&mut super::ManagedClockReader<'_>>,
 ) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
+    let (slot, history): (&'static job::WorkerSlot, Option<&SourcePolicyAuthority>) = owners;
     run_managed_pair_with(
         first,
         second,
         cutoff,
-        slot,
+        (
+            slot,
+            history.map_or(PairHistory::TransportOnly, PairHistory::Source),
+        ),
         subscribe,
         submit,
         #[cfg(windows)]
@@ -2044,6 +2151,13 @@ impl SourceProtectedProbeFailure {
     /// Preserve the actual worker or operation failure without projecting success.
     pub(super) fn from_run_failure(failure: RunFailed) -> Self {
         Self::with_cleanup(failure, PowerObserverCleanup::default())
+    }
+
+    /// Project the original refusal before acquiring a source-owned job.
+    fn from_source_policy(error: SourcePolicyError) -> Self {
+        Self::from_run_failure(RunFailed::Preparation(Failed::from(Failure::SourcePolicy(
+            error,
+        ))))
     }
 
     /// Project failure before the observer could submit the worker.
@@ -2165,7 +2279,7 @@ impl fmt::Display for SourceProtectedProbeFailure {
 impl Error for SourceProtectedProbeFailure {}
 
 #[cfg(windows)]
-impl crate::SourcePolicyAuthority {
+impl SourcePolicyAuthority {
     /// Run one explicit protected loopback exchange at the authority's original revision.
     ///
     /// The installed definition supplies TLS and UDP inputs. Shares the original
@@ -2242,7 +2356,7 @@ impl crate::SourcePolicyAuthority {
             self.protected_config(first)?,
             |_| self.protected_config(second),
             cutoff,
-            &super::PROCESS_WORKER,
+            (&super::PROCESS_WORKER, PairHistory::Source(self)),
             super::subscribe_managed_power,
             job::SubmissionReservation::try_submit_successor,
             Some(&mut super::read_managed_clock),
@@ -2261,18 +2375,12 @@ impl crate::SourcePolicyAuthority {
         let config: super::Config = self.protected_config(expected)?;
         match plan {
             ManagedProtectedPlan::OneAuthenticatedSuccessor => {
-                use crate::nts_ke_experiment::{SourceAttempt, SourceHistory};
-                use std::sync::MutexGuard;
-
-                let map_source_failure = |error: SourcePolicyError| {
-                    SourceProtectedProbeFailure::from_run_failure(RunFailed::Preparation(
-                        Failed::from(Failure::SourcePolicy(error)),
-                    ))
-                };
-                let mut history: MutexGuard<'_, SourceHistory> =
-                    self.history_slot(expected).map_err(map_source_failure)?;
-                let mut attempt: SourceAttempt<'_> =
-                    history.begin(expected).map_err(map_source_failure)?;
+                let mut history: MutexGuard<'_, SourceHistory> = self
+                    .history_slot(expected)
+                    .map_err(SourceProtectedProbeFailure::from_source_policy)?;
+                let mut attempt: SourceAttempt<'_> = history
+                    .begin(expected)
+                    .map_err(SourceProtectedProbeFailure::from_source_policy)?;
                 ManagedProtectedReport::from_observed(
                     super::run_managed_successor_with_power_observer(
                         config,
@@ -2294,11 +2402,7 @@ impl crate::SourcePolicyAuthority {
     ) -> Result<super::Config, SourceProtectedProbeFailure> {
         self.authorize_protected_ke(expected)
             .map(super::Config::from_managed_protected)
-            .map_err(|error: SourcePolicyError| {
-                SourceProtectedProbeFailure::from_run_failure(RunFailed::Preparation(Failed::from(
-                    Failure::SourcePolicy(error),
-                )))
-            })
+            .map_err(SourceProtectedProbeFailure::from_source_policy)
     }
 }
 

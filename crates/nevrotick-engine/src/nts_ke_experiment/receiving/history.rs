@@ -21,7 +21,9 @@ pub(crate) use source::{SourceAttempt, SourceHistory};
 /// The two fresh observations on the original publication path.
 #[derive(Clone, Copy)]
 enum PublicationRead {
+    /// The observation before numerical preparation begins.
     Preparation,
+    /// The observation immediately preceding the guarded commit decision.
     Closing,
 }
 
@@ -56,8 +58,11 @@ fn read_under_guards(
 
 /// The original, immutable numerical inputs from the preparation decision.
 struct Preparation {
+    /// Original monotonic observation used for preparation.
     at: Instant,
+    /// Inclusive end of the original sample's eligibility.
     through: Instant,
+    /// Numerical assumptions retained from the original mapping.
     declaration: HistoryDeclaration,
 }
 
@@ -145,7 +150,7 @@ fn prepare_sample(
         evaluate_protected_quality(measured, &declaration.quality)
             .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
     Ok(HistorySample {
-        phase: quality.nominal_phase().numerator(),
+        phase: quality.nominal_phase(),
         peer_distance: quality.peer_distance_seconds(),
         root_terms: [
             quality.root_delay_seconds(),

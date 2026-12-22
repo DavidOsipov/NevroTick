@@ -25,10 +25,15 @@ use crate::{
 
 /// Original definition, half-open capture window and independent error/age limits.
 pub(in crate::nts_ke_experiment) struct MappingBounds {
+    /// Original source configuration, including its owner and revision.
     source: SourceConfigurationSnapshot,
+    /// Monotonic interval covering the original captures and observations.
     validity: Range<Instant>,
+    /// Uncertainty supplied by the mapping.
     uncertainty: Duration,
+    /// Maximum inclusive permitted uncertainty.
     uncertainty_limit: Duration,
+    /// Maximum inclusive age since authenticated acceptance.
     age_limit: Duration,
 }
 
@@ -128,25 +133,37 @@ pub(in crate::nts_ke_experiment::receiving) fn covers_captures(
 
 /// Independent calendar and full possible exchange supplied by the original mapping.
 pub(in crate::nts_ke_experiment) struct ReceiptCalendar {
+    /// Independent window for the peer's transmit-time claim.
     claim_time: EraWindow,
+    /// Independent knowledge of the leap event at the claim day's end.
     day_end: LeapAtDayEnd,
+    /// Calendar interpretation of the full possible exchange.
     exchange: LeapInterpretation,
+    /// Whether that exchange overlaps the independent leap guard.
     guard_overlap: bool,
 }
 
 /// Result of reconciling the original authenticated leap indication.
 pub(in crate::nts_ke_experiment::receiving) enum CalendarWarning {
+    /// The peer made no leap warning claim.
     Silent,
+    /// The independent calendar corroborates the peer warning.
     Corroborated,
+    /// The calendar has no knowledge of the claimed event.
     Uncovered,
 }
 
 /// An independent date, claim or full-span check failed.
 pub(in crate::nts_ke_experiment::receiving) enum CalendarRefusal {
+    /// An original peer timestamp is outside the independent support or order.
     PeerTime,
+    /// The independent claim window does not establish a single warning day.
     AmbiguousDay,
+    /// The peer warning conflicts with the independently known event.
     Claim,
+    /// The exchange crosses a leap boundary.
     Crossing,
+    /// The exchange overlaps the independent leap guard interval.
     Guard,
 }
 
@@ -235,19 +252,29 @@ impl ReceiptCalendar {
 /// Original independently declared history inputs, fixed by the mapping issuer.
 #[derive(Clone, Copy)]
 pub(in crate::nts_ke_experiment) struct HistoryDeclaration {
+    /// Original date and measurement profile.
     pub(in crate::nts_ke_experiment) profile: ExperimentalProfile,
+    /// Original declared quality assumptions for the receipt measurements.
     pub(in crate::nts_ke_experiment) quality: DeclaredQualityAssumptions,
+    /// Declared positive regression weighting precision.
     pub(in crate::nts_ke_experiment) precision: f64,
+    /// Declared nonnegative clock skew for Core conditioning.
     pub(in crate::nts_ke_experiment) skew: f64,
+    /// Maximum inclusive age since the trailing capture.
     pub(in crate::nts_ke_experiment) receive_limit: Duration,
+    /// Original clock generation for Core history.
     pub(in crate::nts_ke_experiment) clock_generation: NonZeroU64,
+    /// Original path generation for Core history.
     pub(in crate::nts_ke_experiment) path_generation: NonZeroU64,
 }
 
 /// The original evidence and declarations for a single source context.
 pub(in crate::nts_ke_experiment) struct HistoryMapping {
+    /// Original source, capture, uncertainty and acceptance bounds.
     bounds: MappingBounds,
+    /// Original independent calendar and leap guard.
     calendar: ReceiptCalendar,
+    /// Original checked numerical and generation declarations.
     declaration: HistoryDeclaration,
 }
 
@@ -305,6 +332,7 @@ impl HistoryMapping {
             .ok_or(ProtectedReceiptAdmission::Deadline)
     }
 
+    /// Borrow the fixed numerical declarations from this mapping.
     pub(super) const fn declaration(&self) -> &HistoryDeclaration {
         &self.declaration
     }
@@ -312,13 +340,17 @@ impl HistoryMapping {
 
 /// One original issuer; replacing evidence never resets or reuses its revision.
 pub(in crate::nts_ke_experiment) struct HistoryMappingOwner {
+    /// The issuer's current revision and evidence, changed under one lock.
     state: Mutex<MappingState>,
     #[cfg(test)]
     before_publish: Option<BeforePublish>,
 }
 
+/// Locked revision and evidence of one original issuer.
 struct MappingState {
+    /// Current revision, or permanent exhaustion when absent.
     revision: Option<NonZeroU64>,
+    /// Current evidence, or a withdrawn mapping when absent.
     evidence: Option<HistoryMapping>,
 }
 
@@ -389,7 +421,9 @@ impl HistoryMappingOwner {
 
 /// The exact issuer and revision captured before submitting the original job.
 pub(in crate::nts_ke_experiment) struct HistoryMappingLease {
+    /// Retained identity of the original issuer.
     owner: Arc<HistoryMappingOwner>,
+    /// Exact revision issued to this invocation.
     revision: NonZeroU64,
     /// Original immutable date/measurement declaration for historical reporting.
     profile: ExperimentalProfile,
@@ -398,6 +432,7 @@ pub(in crate::nts_ke_experiment) struct HistoryMappingLease {
 /// Mapping custody held through the original synchronous history effect.
 #[must_use = "retain the original revision through the history decision"]
 pub(super) struct HistoryMappingGuard<'a> {
+    /// Locked original issuer state held through the synchronous decision.
     state: MutexGuard<'a, MappingState>,
 }
 
@@ -414,10 +449,12 @@ impl HistoryMappingGuard<'_> {
 }
 
 impl HistoryMappingLease {
+    /// Return the exact original mapping revision for numerical context.
     pub(super) const fn revision(&self) -> NonZeroU64 {
         self.revision
     }
 
+    /// Return the immutable original measurement profile for historical reporting.
     pub(in crate::nts_ke_experiment::receiving) const fn profile(&self) -> ExperimentalProfile {
         self.profile
     }

@@ -1,8 +1,8 @@
 # Tough verification-time patch
 
-**Status — 30 November 2026:** the pinned patch applied in an isolated upstream
-checkout, and its selected Rust controls passed. Strict Clippy and the broader
-upstream suite remain incomplete. This bundle implements
+**Status — 22 December 2026:** the isolated Linux default-feature upstream suite
+passed all 89 active cases, with one retained upstream ignore. Strict selected
+and all-targets Clippy both passed. This bundle implements
 the bounded direction accepted in [OD-05 §7.12](../../docs/nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026).
 It is outside the product Cargo graph and does not enable an updater.
 
@@ -14,8 +14,9 @@ whose `tough/Cargo.toml` declares **0.24.0**. The commit is the authority for
 application; a package version alone is not an equivalent source pin.
 
 - [tough-0.24.0-clock.patch](tough-0.24.0-clock.patch) changes `tough/src/lib.rs`
-  and adds `tough/tests/verification_time.rs`. It contains actual Rust changes and
-  tests, not a proposed diff outline.
+  and adds `tough/tests/verification_time.rs`. It also retains the small lint
+  compatibility changes in `tough/src/transport.rs`, `tough/tests/transport.rs`
+  and `tough/src/schema/verify.rs` described below.
 - [UPSTREAM-SOURCE.json](UPSTREAM-SOURCE.json) records the immutable revision,
   retrieved file identities, before/after source hashes and exact patch hash.
 - [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE) retain upstream
@@ -39,6 +40,14 @@ The default remains `ExpirationEnforcement::Safe`. The patch preserves signature
 checks, metadata version rollback checks, protocol-ordered persistence, sequential
 root rotation and target hashing. It does not replace Tough's datastore or repair
 its wider protected-storage/concurrency integration.
+
+The pinned Rust 1.100 lint compatibility changes remove two redundant borrows
+from delegated-role filename formatting and the unused asynchronous disabled-HTTP
+helper. The disabled HTTP/HTTPS arm retains the original transport error kind,
+URL and cause. The feature-enabled helper remains unchanged. Concrete test
+errors are boxed in the three private test helpers while preserving variant
+checks. The existing ignored signature-only expiry test has an explicit reason.
+The manifest and dependency graph are unchanged by these edits.
 
 **Intentional boundary correction:** the common metadata expiry guard changes
 from `update_start <= expires` to `update_start < expires`. Its existing TUF
@@ -70,7 +79,7 @@ final-length verification and protected custody of the bytes installed.
 
 ## Regression source
 
-The patch adds nine filesystem-based integration tests and one unit test. No test
+The patch adds ten filesystem-based integration tests and one unit test. No test
 changes the host clock or contacts a public service.
 
 | Control | Expected observation |
@@ -78,6 +87,8 @@ changes the host clock or contacts a public service.
 | Explicit time, absent clock file | Load and fully drained target succeed; normal metadata persists; no clock file appears. |
 | Explicit time, future saved clock | Clone, target read, save and cache succeed; the existing clock-file bytes are unchanged. |
 | Two workflows with `U₂ < U₁` | Both succeed using one datastore; authenticated timestamp progress remains; no upper bound is persisted as a clock floor. |
+| Retained metadata version at lower `U` | The older version is healthy in a fresh datastore. An established newer version refuses the older version with `OlderMetadata` for timestamp; retained metadata and saved clock bytes stay unchanged. The current version also loads at the lower `U`. |
+| Disabled HTTP and HTTPS transport | Both synthetic URLs produce the original `UnsupportedUrlScheme` kind, exact URL and disabled-feature cause. The upstream FTP refusal and local-file success remain. |
 | Default loader, future saved clock | `SystemTimeSteppedBackward`; saved bytes unchanged. |
 | Default target read after a future clock file is introduced | The read still refuses backward system time. This control, like upstream default-clock tests, requires the host UTC date before the fixture's 2030 expiry. |
 | Explicit time and expired timestamp | `ExpiredMetadata` for the timestamp role; clock file unchanged and rejected timestamp not persisted. Valid earlier root progress need not roll back. |
@@ -85,9 +96,9 @@ changes the host clock or contacts a public service.
 | Sequential root rotation | An expired initial root can rotate to its valid, correctly signed successor under the existing protocol. |
 | Target integrity | Correct bytes drain successfully; same-length alteration, truncation and oversize fail during consumption and cannot produce a successfully saved target. Restored correct bytes succeed. |
 
-The tests reuse upstream signed fixtures without modifying signatures or weakening
-expiration enforcement. Existing upstream signature/version/persistence tests
-remain necessary in the later admitted qualification lane.
+The tests use upstream signed fixtures. The retained-version case creates local
+metadata using the upstream fixture-only signer. Expiry, verification and
+persistence remain active. Complete upstream regression qualification remains open.
 
 ## Application and qualification
 
@@ -106,9 +117,13 @@ inputs and a bounded execution environment:
 
 ```sh
 cargo fmt -p tough -- --check
-cargo test --frozen -p tough --lib strict_expiration_boundary_for_each_metadata_role
-cargo test --frozen -p tough --test verification_time
-cargo clippy --frozen -p tough --lib --test verification_time -- -D warnings
+cargo test --frozen --offline -p tough --lib strict_expiration_boundary_for_each_metadata_role
+cargo test --frozen --offline -p tough --lib schema::verify::tests
+cargo test --frozen --offline -p tough --test verification_time
+cargo test --frozen --offline -p tough --test interop --test raw_metadata_verification --test rotated_root --test repo_cache
+cargo clippy --frozen --offline -p tough --lib --test verification_time -- -D warnings
+cargo test --frozen --offline -p tough --target x86_64-unknown-linux-gnu --jobs 2 -- --test-threads=1
+cargo clippy --frozen --offline -p tough --target x86_64-unknown-linux-gnu --jobs 2 --all-targets -- -D warnings
 ```
 
 The 30 November isolated checkout matched upstream commit
@@ -134,12 +149,35 @@ pinned upstream source, including the two unchanged statements shifted in
 The broader `cargo test --frozen -j 2 -p tough` run stopped during compilation
 without a test result. Its retained `upstream-all.raw` hashes to
 `52d8524fb41262f6cbb368473958b95a54ff71c3227e896f40c759586f35f39f`.
-Strict lint and broader upstream regression gates remain incomplete.
+Those two checks remained incomplete at that checkpoint.
 
-Then run the relevant existing upstream signature, version rollback, delegation,
-root rotation, persistence and target/cache regressions in the admitted feature
-configuration. Preserve actual failures and valid neighboring controls. Compiler
-success alone does not qualify the security behavior or Windows integration.
+**22 December isolated checkpoint (C283–C286):** the original patch passed 28
+active cases: schema verification 6, strict expiry 1, verification-time 9,
+interop 3, raw metadata 2, root rotation 1 and cache 6. One existing upstream
+expiry test remained explicitly ignored. After the test-only addition, all ten
+verification-time cases passed, including the retained-version refusal and its
+healthy controls. The library patch is byte-identical to the earlier one. The
+refined patch, exact 396-archive input and raw result digests are in the
+[manifest](UPSTREAM-SOURCE.json). The test binary used Rust 1.100.0, Linux GNU,
+default Tough features, disabled debug information and isolated offline execution.
+An independent review verified the results and clean application/reversal.
+
+**C288, 22 December:** the final 198-file candidate passed 89 active cases
+(55 library, 32 integration and two doctests). All 90 discovered identities
+match the execution record, including the original ignored signature-only
+expiry test with its explicit reason. Selected and all-default-targets Clippy
+exit zero with warnings denied. The Cargo manifest warning for `rustls` in the
+default no-HTTP profile remains recorded. Both normal/build graph selections
+were read without compiling optional features or changing the lockfile.
+
+The [C288 record](../../tasks/development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
+and [manifest](UPSTREAM-SOURCE.json) bind the final patch, identical tested source
+and raw results. [OD-05 §7.13](../../docs/nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
+now permits qualification of the two narrow on-demand updater runtimes.
+[OD-05 §7.14](../../docs/nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026)
+holds this AWS-LC graph before GPL-2.0-only product linkage. Compatible crypto,
+the exact role graphs, protected state, maintenance time, Windows integration
+and release evidence remain due.
 
 **29 November source-only checks:** exact retrieved Git-blob
 identity checks; patch application check; application to an isolated source copy

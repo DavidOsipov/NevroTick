@@ -3218,7 +3218,7 @@ and the catalogue owner.
 | 4 — direct profile accepted; implementation/qualification open | **Wrong-date Windows trust and recovery:** [NV-TA-001 §9.6](../docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026) and [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026) select qualified Roughtime → existing brokered coarse correction → ordinary strict NTS → normal refinement. Qualified Roughtime can justify the first effect without later NTS success; continuing outage retains justified approximate time with aged uncertainty, precision pending and bounded retries. Whole-interval isolated PKI is a separate alternative, not a universal V1 prerequisite. Complete enclosure/fault/age/provenance, broker/floor/ownership/accounting and mapping invalidation remain; point-setting proves no interval-wide PKI result. Date/era, numeric effects, trust/revocation/offline and floor-supersession choices remain open. | Existing P2/P4/P5/P7 time/security, broker, W11 and GUI owners; [R-02 recovery](../docs/nevrotick-research-handoff.md#r-02-decision-and-consumer-closure--26-november-2026), [R-05](../docs/nevrotick-research-handoff.md#7-r-05--windows-trust-with-a-wrong-system-date) and [Windows closure inventory](windows11-integration.md#442-architectural-closure-execution-inventory--26-november-2026). Preserve current source/receiving priority, spent experiment budgets and all holds; no new native pass follows. |
 | 5 — direction/ordering accepted; feasibility and qualification open | **MSIX provisioning and surviving recovery:** verify W32Time stopped and disabled before normal product-service startup, with pre-start isolation and recovery armed before mutation. Assess one joined retained-package/existing-helper/independent-invoker profile and prove the bounded mechanism first in Windows Sandbox; supported actor rights, activation, version handoff and final retirement remain open. | W11-W05/W11-W10, S0.6/P3/P4/P6; [MSIX proof plan](../docs/plans/windows-msix-store.md#78-owner-selected-sandbox-proof--29-november-2026) and [Windows task §4.44](windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026). OPEN-3/12/14 require joined actual evidence; no native pass or automatic MSI fallback. |
 | 6 — direction/first proof accepted; concrete profiles and qualification open | **Mandatory state schemas and lifetime:** retain the existing formats and per-owner authority; bound necessary state, required history and unresolved operations; preserve spent allowances/replay refusal through retirement, migration, restart and saturation. Freeze actual schemas, capacities and recovery work before each production writer. | S3.3 and dependent P2/P4/P6 owners; [accepted decision](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026), [mandatory-state lifetime](../docs/windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery) and [first broker-ledger proof](#s33-broker-ledger-proof--29-november-2026). Engine restrictions, clock/lifecycle and updater state retain their writers; optional Q/H and secret storage remain separate. |
-| 7 — Tough patch direction accepted; integration open | **Exact TUF implementation and independent maintenance time:** use the pinned Tough 0.24.0 verification-time patch as the qualification candidate; qualify the actual client/metadata-crypto/runtime graph and independent time issuer, protected trust/floor recovery and Windows update-owner integration. | P5/P6 updater/security/release and W11-W10; [patch source/status](../tools/tough-clock-patch/README.md), [updater closure deliverables](../docs/windows-time-update-assessment.md#concrete-closure-deliverables--26-november-2026) and [TUF integration](windows11-integration.md#440-tuf-authenticated-updater-integration--25-november-2026). The 30 November isolated checkpoint passed 1 library and 9 integration tests outside the product graph. Strict lint and broader upstream regressions remain incomplete; no maintenance-source profile, runtime graph or production updater is admitted. |
+| 7 — Tough isolated regression passed; compatible product graph held | **Exact TUF implementation and independent maintenance time:** retain the pinned Tough 0.24.0 time patch. Qualify a compatible client/metadata-crypto/runtime graph, independent time issuer, protected trust/floor recovery and Windows update-owner integration. | P5/P6 updater/security/release and W11-W10. [C289](#c289-resolve-the-compatible-updater-graph-prerequisite--22-december-2026) identifies the compatible-provider candidate and its publication-age prerequisite. [OD-05 §7.14](../docs/nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026) requires a compatible graph before GPL-2.0-only product linkage. |
 | 8 — SQLite Q, hard workload-derived cap, cleanup and protection direction selected; qualification open | **Catalogue quality and statistics:** use typed relational SQLite for advisory Q under a shared workload-derived hard complete-family ceiling, with reserved transaction/recovery capacity and automatic bounded oldest-eligible cleanup. Qualify the complete growth/refusal/recovery mechanism. Catalogue encoding/admission, H default/format, quality model, concrete schema/dependency/settings, other aggregation/retention/work bounds and any exclusion/re-entry rules remain open. The [schema candidate](../docs/plans/statistics-sqlite-schema.md) specifies proposed tables, columns/keys, queries and transitions; [task §12](server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026) owns DDL/fixture preparation. [The protection decision](../docs/nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026) and [task §13](server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026) add mandatory isolation/admission/advisory/failure controls and a bounded SQLCipher evaluation; no crypto graph, key fallback or native pass is selected. | [OD-04 §6.7](../docs/nevrotick-owner-decisions.md#67-sqlite-advisory-statistics--29-november-2026), existing [catalogue/statistics preparation](server-catalogue-and-statistics.md#3-next-bounded-preparation), DATA/OPEN-CAT/OPEN-DATA/OPEN-ST owners. The bounded pilot qualifies SQLite; Q-J is historical/reference material. Mandatory JSON owners stay separate; history confers no trust, source independence or correction authority. |
 | 9 — open | **Platform, resource, publisher and support profiles:** finalize exact supported OS/build/protection profiles, aggregate resource ceilings, publisher custody/renewal/recovery and support terms. | W11-W08/W11-W10 and P6/P7; [two-family matrix](windows11-integration.md#432-two-family-windows-qualification-matrix--5-november-2026), [publisher readiness](../docs/windows-time-signing-guide.md#104-publisher-readiness-record--26-november-2026) and [release policy](../docs/release-policy.md). Accepted Windows families, x86-64-v3 and maximum compatible hardening remain selected. |
 
@@ -3239,9 +3239,9 @@ integration controls passed. Strict Clippy reported four diagnostics in
 unchanged upstream statements; the broader upstream suite stopped during
 compilation without test results. The
 [patch checkpoint](../tools/tough-clock-patch/README.md#application-and-qualification)
-retains the exact source and raw-log identities. Finish the upstream regression
-set and reconcile lint before the existing client/time/state and Windows
-integration gates. The 29 November source-only status above remains historical.
+retains the exact source and raw-log identities. The subsequent [C286](#c286-qualify-the-selected-tough-verification-time-regressions--22-december-2026)
+record advances the upstream checks. The 29–30 November results above remain
+historical.
 
 Resolve these choices together under
 [OD-04](../docs/nevrotick-owner-decisions.md#server-discovery-and-joint-decision-review--28-november-2026)
@@ -5789,3 +5789,154 @@ equivalences remain intact. C279 and C280 retain their original exact
 candidate. Re-admit the compiler, line and actual inventory evidence on
 the new candidate before complete campaign acceptance on adequate
 resources. Native and production clock authority remain held.
+
+
+### C286 Qualify the selected Tough verification-time regressions — 22 December 2026
+
+Item 7, [OD-05
+§7.12](../docs/nevrotick-owner-decisions.md#712-tough-verification-time-patch--29-november-2026),
+and W11-W10 own this isolated preparation. The actual Tough consumer now has a distinguishing
+test for the original retained metadata version during a new workflow with a lower supplied
+verification time. The healthy older version in a fresh datastore, the established newer
+version, the typed timestamp-version refusal, unchanged retained metadata/floor bytes and
+healthy current-version reissue all passed. The production patch bytes are unchanged.
+
+C283–C285 restored the exact pinned Git tree and lockfile, independently verified all 396
+registry archives against their original checksums and materialized Cargo's offline vendor. The
+initial acquisition stopped on a file-rename sampling race; its 77 completed archives were
+retained. A Windows-mounted vendor copy timed out and the Linux-owned copy completed. Its 27,849
+source files matched the archive bytes after the exactly identified 151 Git control-file
+omissions; all original archive files remain retained. The separate external vendor reader
+accounts for Cargo's fixed checksum comment. No product input-admission rule changed.
+
+Apply dependency, implementation-contract, cryptographic-trust, regression, resource-preflight
+and independent-review skills. The isolated graph contains 201 selected packages, 29 build
+scripts and 17 proc macros on Linux GNU, Rust 1.100.0 and default Tough features. The native
+tool and source inputs were bound and rechecked. Under the ordinary test profile with debug
+information disabled, the original patch passed 28 active tests (one upstream expiry case
+explicitly ignored). Compilation of the first added test failed with E0277; correcting its sized
+root-reference argument yielded all ten refined integration passes. Both original execution
+units retired. The retry completed in 7.184 seconds, with unchanged vendor, native inputs and
+source identities. The independent result reviewer reconciled the raw commands, 29 distinct
+successful test identities, exact patch bytes and guarded datastore controls. The [patch
+manifest](../tools/tough-clock-patch/UPSTREAM-SOURCE.json) binds the patch SHA-256
+`5f3fb3dac1cab9ba02cb769b0627b194a3ddd3a887b9e8bd289b43fce1215764` and the private raw receipts.
+Clean application, byte readback and reversal passed.
+
+**Remaining work.** Reconcile four prior strict-lint diagnostics and complete the applicable
+broader upstream regression scope before product graph admission. Protected maintenance state,
+current independently qualified UTC, publisher/client, native Windows lifecycle,
+security-primitive coverage/mutation and complete MSIX/release gates remain under their existing
+owners. No maintenance profile, production updater or additional authority is admitted.
+
+### C288 Complete the default Tough client regression and lint scope — 22 December 2026
+
+Item 7, OD-05 §7.12 and W11-W10. Finish the selected isolated client source
+qualification before dependent product graph admission. Retain the pinned
+commit/tree/lock and 396-archive vendor. The production changes since C286
+remove redundant borrows from delegated-role filename construction and handle
+disabled HTTP/HTTPS directly in the transport dispatch. Both schemes retain
+the original typed error, URL and cause. The feature-enabled helper remains
+unchanged. Existing FTP and file cases exercise the unaffected behavior.
+
+The first discovery compiled successfully and listed 90 identities (56 library,
+32 integration and two doctests). The coordinator's incorrect aggregate of 89
+stopped before execution. The exact discovery was retained and the resumed
+suite passed 89 active cases. Strict Clippy then exposed three large-error lint
+diagnostics in the added verification-time test helpers. Box the concrete
+errors inside those test helpers and retain their exact variant/field checks.
+The next ordinary and selected strict checks passed. All-target Clippy exposed
+the existing ignore without a reason. Record the original test's reason and
+repeat the complete frozen default scope. The original ignored signature-only
+case remains ignored because it does not reach the loader's expiry checks.
+
+**Final result.** All 90 distinct discovered and executed identities agree.
+55 library, 32 integration and two doctest cases passed (89 total), with the
+one original explicit ignore. HTTP, FIPS and the external integration feature
+remain unselected. GNU Rust 1.100.0 format, library/transport/verification-time
+Clippy and all-default-targets Clippy exit zero. The Cargo manifest warning
+for the unused default-profile Rustls dependency remains recorded. Neither the
+manifest nor lockfile changed. The three earlier attempts and final unit
+retired with their first results retained.
+
+All 198 final file identities match `49d3ff24…`. The generated patch `7501f0d2…`
+and distributed patch `af796383b11d2e1c55903384909c85acc4531f2ded2b92219b9d99e70f0526ba`
+apply to identical bytes. The latter normalizes four blank diff context markers
+for repository whitespace validation. Independent application, reverse
+restoration, full source readback and the 40 original file pins passed. Raw
+final discovery `0a7bc6f5…`, ordinary `2bfca473…`, selected Clippy `ec32f28a…`,
+all-target Clippy `3eb7af3d…` and completion `03ae3618…` remain bound separately
+from the C286 receipts. Five superseded private source snapshots were retired
+only after reproducing their complete 2,760-file Git trees with recovery
+patches against the retained signed parent. Actual tmpfs recovery was
+626,458,624 bytes, preserving the current staged candidate and evidence.
+
+**Next product dependency.** Frozen default-feature, normal/build dependency
+trees actually selected 105 GNU and 107 MSVC packages, excluding dev-only
+roles. Both include Tough 0.24.0, Tokio 1.52.3 (`rt`, `fs`, `io-util`, `sync`,
+`time` and its resolved features), Rustls 0.23.41, AWS-LC-rs 1.17.0 and
+AWS-LC-sys 0.41.0. The MSVC selection here is dependency metadata only.
+The two raw metadata copies initially reused command receipt filenames. Their
+original digests and retained command/empty log inputs allowed exact receipt
+reconstruction, and the independent graph readback verified both. Use distinct
+raw and command receipt names on re-entry.
+
+David accepted [OD-05 §7.13](../docs/nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
+to permit qualification of the narrow on-demand Tokio runtimes in the ordinary
+update worker and independent maintenance verifier. Freeze the actual per-role
+product graphs next, including their complete linked-distribution crypto/licence
+and runtime/lifetime requirements. The isolated upstream graph is not product
+admission. Publisher interoperability, independent maintenance UTC, protected
+root/trust/floor state, Windows deployment and surviving recovery, D2, current
+coverage/mutation and exact-candidate release criteria remain open.
+
+Implementation/contract, dependency, static/regression, resource-preflight,
+independent review and checkpoint skills apply. Independent reviews matched
+the actual source, final patch equivalence, test/Clippy receipts, native tool
+and vendor bindings, resource caps, candidate dependency graphs and retirement.
+No material finding remains in the completed isolated scope. No product
+dependency, runtime, clock or installed/native effect was exercised or admitted.
+
+### C289 Resolve the compatible updater graph prerequisite — 22 December 2026
+
+Item 7 and W11-W10. [OD-05 §7.14](../docs/nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026)
+records David's GPL-2.0-only decision. Preserve the C288 isolated source and
+results. The actual AWS-LC-sys 0.41.0 licence expression requires Apache-2.0
+terms. The candidate graph is held before linkage under the existing
+[licensing contract](../docs/windows-time-architecture.md#183-licensing-and-provenance).
+
+**Provider feasibility.** A Tough client-only feature with a separately owned
+publisher path remains the first candidate. Retain all three existing metadata
+signature schemes, key representations/IDs, canonical signed bytes, target
+hash and expiry semantics. Source and exact registry archives identify
+P-256 0.14.0, RSA 0.10.0, SPKI 0.8.1 and DER 0.8.3 with MIT alternatives.
+Reuse the existing SHA-256 0.11.1 and Ed25519 3.0.0 candidates subject to
+actual role admission. [RustSec RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html)
+identifies RSA 0.10.0 as patched. The read-only alternative assessment found
+`tuffet` 0.1.0 (published archive `7c274995…`, VCS `d0627f47…`) has an MIT
+option and a RustCrypto backend. Its manifest pins RSA 0.10.0-rc.19 and also
+requires P-384 and ML-DSA with that backend. Its supplied-time refresh,
+cached-root reconstruction, opaque key-ID policy and full interoperability
+would require separate admission. Earlier `rust-tuf` and `libdd-tuf`
+candidates retain mandatory `ring`. No replacement client has been selected.
+
+**Graph probe.** Verified all 198 C288 source pins before changing only an
+isolated manifest (`ad096bdf…`) to propose the RustCrypto client feature and
+keep the original AWS path as the publisher default. Reviewed direct archives
+and features through the dependency and crypto-contract skills. The actual
+Cargo 1.100.0 `update --workspace` with the accepted 14-day cooldown exited
+101: ECDSA 0.17.0 is yanked and 0.17.1 is inside the cooldown. Its exact
+registry publication was 9 December 20:37:03.573938 UTC. Re-entry can start
+after 23 December 20:37:04 UTC, subject to a current registry check. The original
+lock remained `4614aae8…`, the raw refusal is `ff5306a6…` and the owned unit
+retired. No compilation, linked candidate, provider change or complete graph
+admission occurred.
+
+**Next condition.** Re-resolve after the cooldown with current advisory,
+licence and whole-graph evidence. Then implement the provider seam against
+the admitted APIs and exercise the existing healthy and refused signatures,
+encoding, metadata workflow and target-stream controls with independent
+publisher vectors. Keep the actual two updater roles, independent maintenance
+UTC, protected state and native admission open. Continue ready C282 metadata
+qualification in the interim. Planning, architecture, dependency, security,
+independent source review and checkpoint skills govern this feasibility result.

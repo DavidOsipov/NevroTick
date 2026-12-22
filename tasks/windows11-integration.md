@@ -29462,6 +29462,11 @@ retain the predecessor comparison, independent readback and exact input pins.
 
 **Owner decision:** [OD-05 §7.10](../docs/nevrotick-owner-decisions.md#710-tuf-authenticated-direct-msix-updater--25-november-2026).
 **Contract:** [architecture §19.8](../docs/windows-time-architecture.md#198-tuf-authenticated-direct-msix-updater).
+**22 December continuation:** [C288](development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
+passed the isolated default-feature upstream scope. OD-05 §7.13 permits
+qualification of the narrow on-demand runtimes in the ordinary update worker
+and independent maintenance verifier. Exact per-role dependency, crypto/licence,
+time, protected state and native deployment admission remain the next joins.
 **Status:** adopted design and planned work; no production/native updater
 implementation or executed production-updater qualification. This extends W11-W10/W11-W05 and P5/P6/P7 ownership,
 not the current Core task or a parallel plan tree. Current native/fuzz/storage
@@ -46871,3 +46876,383 @@ a symlink; the ordinary-directory replacement evidence remains at the
 readback consumer. Four metadata critical-file gates and the full manifest
 remain open. This portable evidence grants no native package or release
 qualification.
+
+### C290 Re-execute current metadata readback and cleanup variants — 22 December 2026
+
+MD-P3/P6. Reuse the C272/C273 measurement, exact 299-case baseline and
+9,341-descriptor inventory. Independent entry matched the current 44 source
+and helper pins and 180 new `generate.py` variants, disjoint from C282 and C274.
+They cover `_record`, `_read_checked_generation`, `check`, `inspect_msix`,
+`_remove_staging` and `_parent_unchanged`, with 103 measured-line and 77
+authored-type test selections. Mutation, contract, regression, resource,
+environment, independent review and final-qualification skills govern the run.
+
+One owned four-worker unit completed all 180 variants in 350.536 seconds of
+monotonic driver time, within the 480-second unit and 180-second mutant limits.
+The incomplete-manifest inner and outer exits were 1. Post-run, archive and
+readback exited zero. All 342 resource samples passed and the original group
+retired. The 1,477-member archive
+`154066de358a5b54fde47eff05029b314379f4ede227d33abcb6d18a91d19b70`
+and readback `8cf43e62…` retain exact source, selectors, actual test outcomes
+and restored worker copies. Independent raw review reproduced all 180 mutated
+source identities, 41 syntax refusals, 139 execution records and the exact
+archive. No variant was partial or unstarted.
+
+| Definitions | Assertion | Behavioral error | Survived | Syntax-unviable |
+| --- | ---: | ---: | ---: | ---: |
+| `_record` | 0 | 44 | 0 | 0 |
+| `_read_checked_generation` | 24 | 15 | 6 | 10 |
+| `check` | 0 | 11 | 1 | 21 |
+| `inspect_msix` | 5 | 11 | 1 | 10 |
+| `_remove_staging` | 8 | 0 | 5 | 0 |
+| `_parent_unchanged` | 0 | 7 | 1 | 0 |
+| **Total** | **37** | **88** | **14** | **41** |
+
+Independent semantic review reconstructed all 88 behavior-error variants.
+Each imported successfully, reached its actual selected contract and failed
+against one of four identities that passed in the baseline. The 77 authored
+annotation checks exercise readable typed interfaces. The other 11 reach the
+actual source-change or held-directory/primary-failure contracts. Retain these
+distinct detection scopes.
+
+The 14 survivors remain uncredited. One candidate equivalence (`4b8571d0…`)
+uses strict subset instead of inequality on the observed/expected output keys.
+All inserted observed keys are members of the immutable expected set. Review
+this proof with the complete-file disposition. The other 13 require controls
+for public/private argument binding (3), aggregate-byte boundaries (2),
+missing-key refusal (2), parent identity order (1) and staging custody (5).
+Accumulate the remaining current-file results and consolidate related control
+repairs before another candidate freeze, unless actual product defects require
+earlier repair. Together with C282, 257 of 1,145 current `generate.py`
+descriptors have terminal raw outcomes. The remaining 888 and ungenerated
+obligations are due. No complete-file, aggregate, native or release gate closes.
+
+### C291 Bound the current metadata directory admission variants — 22 December 2026
+
+MD-P3/P6. Continue the unchanged C272/C273 299-case baseline and inventory.
+Apply the mutation, contract, regression, resource, environment and
+independent review skills. The first cohort selected 78 directory-admission
+variants. Its owned four-worker unit reached its original 480-second limit
+with 53 terminal `_open_directory` variants, four partial and 21 unstarted.
+The inner and outer exits were 1 and the original group retired. All 468
+accepted resource samples passed. Independent readback verified all 796
+archive entries, 57 started diffs, 53 terminal outcomes, 10 syntax refusals
+and 43 test reports. The outcome counts are 11 assertion detections, 20
+behavior errors, 10 syntax-unviable and 12 survivors. Independent semantic
+review confirmed the behavior errors at the actual directory acquisition
+boundary, with healthy baseline neighbors.
+
+The 12 survivors remain uncredited: three platform-bound flag-composition
+equivalence candidates, seven directory-type refusals, one close-on-exec
+contract and one argument-binding control. The archive `d927491d…` and
+readback `011fc467…` retain the partial original worker bytes. After review,
+all four changed worker copies were restored and checked against the frozen
+29-path inputs (`7a07c414…`). The user routed the next work to Sandbox MCP;
+the second planned staging-directory cohort did not start. C282/C290/C291 now
+account for 310 of 1,145 terminal `generate.py` descriptors and 26 raw
+survivors. Resume the remaining 835 and ungenerated obligations with exact
+current-candidate admission. No file or aggregate mutation gate closes.
+
+### C292 Re-enter the native relay fixture through Sandbox MCP — 22 December 2026
+
+W11-W05/W10, LIFE-1. Use the C125 same-call relay and census method for the
+three current C140 observer cases. Apply plan-code-change,
+manage-windows-sandbox, wsl-cleanup, environment, lifecycle, resource,
+contract, regression, independent review and checkpoint skills. The initial
+temporary-space reserve refused launch. Eight obsolete stage worktrees and
+two superseded source projections were independently reconstructed from
+reachable Git data and exact private recovery sets before retirement.
+Recovered 1,074,851,840 bytes with 5,417,648,128 bytes available on the
+temporary volume. Main's staged candidate and live dependencies were preserved.
+
+One owned 3-GiB offline Sandbox MCP guest booted with agent 1.2.0/protocol 2
+and Windows x64 build 26100. Fresh host preboot memory was 8,067 MiB; resource
+checks passed around the admitted operations. All six fixture inputs
+(225,407 bytes, packet `3fffd62a…`) matched the transferred and checked-in
+bytes, including relay observer `7f90970d…`. The exact command packet
+`dc5477ee…`, high-integrity observation, exit 0/42 controls and PowerShell
+parse/encoding checks passed. All guest operations used the MCP.
+
+| Native case | Script exit | Retained original result | Retirement observation |
+| --- | ---: | --- | --- |
+| `writer-release` | 0 | Relay/owner/writer exit 0 | Empty job in 5.333 s |
+| `writer-recover` | 0 | Relay/owner exit 0, writer exit 1223 | Deadline recovery, empty job in 8.006 s |
+| `writer-owner-incomplete` | 1 | Owner exit 23 before stop; primary `relay-writer:missing-bytes` | Both streams reached EOF and post-case census matched |
+
+The negative selected incomplete initial relay record failed without a cleanup
+or unconfirmed-owner diagnostic. Each case returned the actual child exit,
+both outer stream EOFs, original file roster and unchanged resident-process
+census, including zero remaining compiler processes. The negative owner exit
+is the observer's held-process result; that case does not export its owner PID.
+The original guest stopped and two subsequent status observations returned
+empty inventories.
+The 34 MCP calls and 42 retained receipt files completed in 252.743 seconds
+of the 540-second envelope. Host post-run observation passed and exactly the
+six owned host input files and their staging directory retired. Private
+receipt and source manifests are reconciled in `15e8f3da…`. Independent
+review matched all 42 receipts, 19 dispatch pins, six source files, original
+process and stream results, resource limits and final host custody.
+
+Close LIFE-1 for this native laboratory relay observer and these three
+cases. The separate C251 private-status patch, supported installed role and
+effective rights, original channel and physical mapping, aggregate MakePRI
+watchdog and writable-backing admission, complete MSIX, signing and release
+retain their existing gates and re-entry conditions.
+
+### C293 Re-admit the native private-status consumer — 22 December 2026
+
+W11-W05/S0.3/P3, C251. The original private patch still applies to the three
+current base files. The C117/C122 TEST image predates it. Before an actual
+native selection, reclaim only reconstructible retired outputs and admit
+current capacity, the private overlay, graph and privilege checkpoint, then
+build one exact TEST image. Select the healthy first reply and component-refusal
+tests at submission and confirmation, with the original outcome, injection and
+retirement observations. The installed identity and authority gates remain held. Use
+the existing offline Sandbox MCP method for native execution.
+
+**Current source and static result.** Independently reconstructed ten
+redundant source projections and nine obsolete scratch scopes before scoped
+retirement. Measured recovery was 359,751,680 bytes on the distro and
+698,372,096 on the temporary volume. Original timestamps, recovery maps,
+unique source, vendor inputs, evidence and emitted role artifacts were
+preserved. A frozen private tree `3f8e57fc…` contains the current staged
+source and exactly the C251 overlay, product `676f9a4f…`, service `364dcba9…`.
+The six graph and 12 source-checkpoint commands passed. Both GNU profiles
+executed 110 platform and 258 fixture identities, with 39 platform doctests.
+The four actual external consumers passed the legal-use and exact
+`E0382`/`E0505`/`E0505` refusal controls on current native metadata
+`9685f85c…`; the first process-limit setup refusal is retained, followed by
+the successful bounded cgroup execution. The actual source reader accepted
+graph `11931fed…` and checkpoint `790eabaf…`. The original groups retired.
+
+The current Windows TEST link passed both configured commands and one actual
+linker invocation at `x86-64-v3`. Independent readback accepted the exact
+6,479,360-byte PE `f7f17952…`, 16,773,120-byte PDB `b16c7d06…`, matching
+GUID/age, all three selected identities and 166 resource samples. The link
+receipt is `221c0553…`. Exact generated source/link targets retired after
+retaining the original receipts, metadata and PE/PDB delivery.
+
+**Native result.** The first offline MCP guest stopped after 48.632 seconds
+with a transient original-agent ping timeout before any transfer. Identity
+and offline state stayed exact; the agent answered before the original Stop.
+Both empty inventories and host input retirement passed. The bounded R1
+method adds one same-identity health recheck for that exact observed timeout;
+seven focused controls passed. The new original guest required zero rechecks.
+The three named tests passed after the exact four-file transfer, isolated VC
+runtime 14.51.36247.0 setup and CPU probe. Current libtest discovery returned
+318 identities (digest `d674d436…`). Each selected test executed once and
+returned exit zero, 317 filtered, both stream EOFs and zero remaining fixture
+processes. The healthy original reply and the exact component-refusal traces
+at submission and confirmation are checked by the reached Rust assertions.
+The individual trace events and complete roster text are not separately
+exported. Independent review reconciled the 51 R1 receipts, same-call file
+and process census, both guest retirements and both four-file host-stage
+retirements. Combined elapsed time was 208.773 of 540 seconds. Native
+readback `f02ac923…` retains the actual first refusal and successful R1.
+
+The exact three C251 overlay files are integrated, with the current
+compiler-helper and nine policy bindings updated for product `676f9a4f…`.
+All current binding readers passed and the empty journal mutation campaign
+still refuses. The selected 539 reader controls passed across nine suites;
+the initial 150-second limit left two cases unfinished, and the exact two-case
+continuation passed. No completed identities were repeated. The integrated
+service map `4561b244…` differs from the
+native TEST source map only in the analysis helper. Preserve the original
+private service identity and actual PE/PDB; fresh matching build qualification
+remains due. C206-QA's selected component-refusal controls and C209-QA's
+external consumer cases are demonstrated at this scope. Installed identities,
+effective rights, actual original-channel withdrawal, physical timing and
+complete package/release qualification remain with their existing owners.
+
+### C294 Observe the combined SCM record in the current native fixture — 22 December 2026
+
+W11-W05/S0.3/P3, C209 and CHECK-1/2/3/12/14/25/27. The current C293
+TEST PE contains the original fixed-reference combined-record test. Its
+1,021 source pins differ from the integrated tree only at the analysis
+helper. Reuse that original linked image and source identity, its CPU
+probe and admitted offline VC runtime. Select only
+`scm_observation_tests::native_combined_service_record_matches_scm`.
+Two independently observed stopped reference services (disabled
+RemoteRegistry and demand-start SharedAccess) must agree with the original
+combined and separately opened narrow status, configuration and security
+queries. Both fixed absent lab role names must refuse the combined open.
+If the independent guest prerequisites differ, preserve the refusal without
+changing either service. Observe the original marker, exit, streams, census
+and unchanged external service state before stopping the owned guest.
+
+Apply plan-code-change, manage-windows-sandbox, environment, regression,
+contract, integration, lifecycle, resource, independent review and checkpoint
+skills. Reuse the C293-R1 offline MCP method and its 480-second owned envelope
+with 100 seconds reserved for retirement. One guest, one actual selected test,
+no installed lab roles, service changes, clock effects or host protection
+changes. The independent plan and raw-result readings are bounded separately.
+Installed authority, high-level connected peer integration and complete MSIX
+admission remain with their existing owners.
+
+**Actual native observation.** One fresh offline MCP guest (Windows x64 build
+26100, agent 1.2.0/protocol 2, high-integrity laboratory account) admitted
+the original four exact inputs and VC runtime 14.51.36247.0. The retained
+C293 TEST PE `f7f17952…` on source `364dcba9…` executed the one selected
+case, exit zero, both stream EOFs, empty stderr, 317 filtered and zero
+remaining fixture processes. Fresh discovery matched the original 318-test
+roster and digest `d674d436…`. The actual output contained
+`scm-combined-reference records=2 missing-roles=2`. Independent WMI reads
+before and after returned the same two stopped services, both PID zero,
+with RemoteRegistry disabled and SharedAccess manual. The two lab roles
+were absent; the reached test checked their original open refusal, all
+selected combined/narrow projections and explicit query close results.
+The retained evidence for the narrow field values and complete roster is
+the reached assertions and the roster digest. WMI independently confirms reference states, startup
+modes and absent roles.
+
+The first local command-packet preparation refused on quoting before
+staging or guest launch. Corrected execution completed 38 MCP calls and
+44 retained guest receipts in 148.934 of 480 seconds, with zero health
+rechecks, the same resident process census, original stop, two empty
+inventories and exact four-file host-stage retirement. All resource
+observations passed. Independent entry and actual command review accepted
+the scope; the fresh result reviewer completed after its allocation and
+reconciled all 1,021 original source pins, five delivery pins, 58 guest and
+host receipt hashes and the returned native observations. Private readback
+`9470600f…` preserves exact evidence. Close the C209 fixed-reference native
+read-only fixture case. Actual installed peer identity, effective rights,
+continuous authority, separate-process high-level consumer, native memory
+and installation/release qualification remain open.
+
+### C295 Finish the unfinished metadata directory-admission cohort — 22 December 2026
+
+MD-P3/P6, CHECK-18/20/23/25/26/27. Resume C291 on the unchanged 44
+measurement/qualification input pins, 29 frozen mutation source inputs,
+299 executed baseline identities and 9,341 descriptors. The prior 53
+terminal directory outcomes, C282/C290's 257 terminal outcomes and their
+reviewed original evidence stay retained. Dispatch only C291's 25
+unfinished identities: 21 `_open_directory`, three `_outside_source` and
+one `_absolute`, including the four originally partial variants. Require
+actual selected consumer tests, original report and process outcomes,
+retirement, exact archive and independent dispositions. Preserve survivors,
+unviable syntax and unfinished work, credit no unresolved outcome. Use the
+existing four-worker, 180-second per-variant, 480-second owned limit and
+900-second execution/readback envelope. Apply plan-code-change, context,
+contract, mutation, regression, environment, resource and independent
+review/qualification skills. No source, policy, threshold or native hold
+change. Continue the staging-directory/source-identity variants after the
+current finite cohort and its result review.
+
+**Actual result.** The owned unit completed all 25 selected identities in
+372.989 seconds. The original inner/outer exits were 1 and post-execution,
+archive and readback exits were zero. Its cgroup retired. All 366 resource
+samples passed. Archive `cf7bff62…` contains 442 exact entries; readback
+`c32ad3c1…` accounts for six assertion detections, seven behavior errors
+and 12 survivors, with no partial or unstarted work. All five source copies
+retain the original 29 roles. The independent semantic review confirmed
+all 13 detections at the reached product boundaries against the healthy
+299-test baseline. Three survivor flag-composition variants are potential
+platform-bound equivalences. The other nine need discriminating permission,
+ownership, argument, path or descriptor-lifecycle controls. All 12 remain
+uncredited. The independent raw review confirmed archive cardinalities,
+prior terminal counts, exits and resource limits. Its initial bounded scope left exact actual IDs and post-run custody; the
+complementary independent reviewer matched all 25 distinct selected IDs,
+all 442 archive members, 44 current source pins, all five original 29-role
+copies and the retired group. These scopes are reconciled.
+
+The directory cohort now has all 78 terminal outcomes across C291/C295;
+C282/C290/C291/C295 account for 335 of 1,145 `generate.py` descriptors and
+38 raw survivors. Continue the remaining 810, starting with the planned
+staging-directory and code-identity cohorts on the unchanged metadata
+candidate. Retain the original 90%/95% gates and the separate ungenerated
+obligations; no complete file gate closes.
+
+### C296 Account for the metadata code-identity cohort — 22 December 2026
+
+MD-P3/P6, CHECK-18/20/23/25/26/27. The full `_code_identity` function's
+23 generated variants exercise the tool path/digest receipt and its live
+source custody in generation and readback. The unchanged 299-case baseline,
+44 measurement pins, 29 mutation inputs and 9,341-descriptor inventory
+admit the exact selected consumers. Healthy current source identity must
+be retained; a changed or incomplete required observation must refuse with
+bounded cleanup. All 335 prior terminal identities remain disjoint. Use
+plan-code-change, regression, mutation, contract, environment, resource,
+independent review, qualification and context skills with the original four
+workers, 180-second variant, 480-second unit and 900-second execution/readback
+envelope. The selected healthy test-duration sum is 2,261.951 seconds;
+preserve any incomplete outcome and all survivors. Keep both accepted file
+thresholds, ungenerated obligations and the native package prerequisites.
+
+**Actual result.** All 23 selected variants completed in 9.919 seconds.
+Raw dispositions are 12 assertions and 11 behavior errors; no survivors,
+partial or unstarted descriptors. The independent semantic reviewer matched
+all actual diffs, reports and logs to the original healthy baseline. Each
+mutant reached the real code-identity helper through one existing descriptor
+recovery test before fail-fast. Twenty-two runtime operator failures and one
+omitted source observation were discriminated. Secondary mocked release-order
+assertions in eleven cases are limited to that test context. The original
+baseline also covers generation/check and the independent receipt digest
+oracle. Those complete paths were outside the mutants' reached scope.
+
+The original inner/outer exits were 1 for the incomplete manifest; post,
+archive and readback exited zero. All 12 resource samples passed. The fresh
+raw review returned after its first allocation and reconciled 426 original
+archive entries (`ca0f05c2…`), 23 exact disjoint IDs, all current source pins
+and five original copies, stable generation fields, actual reports and the
+retired group; readback `3b8b8278…`. The 358 distinct terminal descriptors of
+`generate.py` include all 23 viable code-identity detections. Retain the
+prior 38 raw survivors uncredited. The whole-file gate remains open.
+
+### C297 First bounded staging-directory cohort — 22 December 2026
+
+Continue MD-P3/P6 at the same thresholds and unchanged candidate with the
+first 28 of 55 `_new_staging_directory` descriptors in original inventory
+order. The actual publication owner consumes the privately acquired staging
+name/descriptor, or the original acquisition refusal and bounded release;
+exercise current healthy publication and independently expected refusal at
+that boundary. Keep all 358 earlier terminals disjoint, the 299-case baseline,
+44/29 roles, exact input contexts and original four-worker, 180/480/900-second
+execution/readback limits. The selected healthy-duration sum is 2,706.564
+seconds. Apply the same mutation, contract, resource, regression, independent
+review and checkpoint skills. Preserve any incomplete result and every
+survivor; finish the remaining original cohort in order.
+
+**Actual result.** All 28 completed in 149.177 seconds, with nine assertion
+and 16 behavior-error detections and three survivors. The original exits
+were 1/1/0, the group retired, and all 148 guard samples passed. Independent
+incremental raw review matched all 466 archive entries (`03f4eea0…`), actual
+selected order, reports, current pins and retained original copies. Readback
+`a1de84a4…`. Independent semantic review confirmed 25 reached actual helper
+or generation detections, including the separate actual-open flag observer.
+Three error-identity assertions do not establish the specific failing syscall
+or later cleanup. All three survivors are candidate Linux flag-composition
+equivalences and remain uncredited. The cumulative scope has 386 terminals
+and 41 raw survivors.
+
+### C298 Finish the staging-directory cohort — 22 December 2026
+
+Use the exact remaining 27 of the 55 original staging-directory descriptors,
+following the completed first 28. Preserve the current source/context/input
+bindings, 299-case baseline, 386 prior terminals and 41 raw survivors.
+The original publication owner and bounded acquisition/retirement controls
+remain the target. The selected healthy-duration sum is 2,481.955 seconds;
+use the same four-worker, 180/480/900-second bounds and full applicable
+mutation, contract, resource, regression, independent review and checkpoint
+skills. Preserve all incomplete outcomes and the 95% per-critical-file
+requirement; no source, policy or native gate changes.
+
+**Actual result.** All 27 completed in 454.132 seconds, with ten assertion
+and seven behavior-error detections and ten survivors. The original exits
+were 1/1/0; the group retired and all 443 resource samples met bounds. The
+independent incremental raw reviewer matched 458 archive entries
+(`458c2f58…`), the exact original suffix, reports, all current pins and five
+unmodified source copies. Readback `1a000d5b…`. Independent semantic review
+confirmed the 17 reached actual consumer detections, including primary
+acquisition error preservation and the actual-open observer. Three survivors
+are Linux flag-composition equivalence candidates. The other seven require
+independent collision/retry, naming-parameter or requested-mode controls;
+the restrictive test umask masks one mode change. Retain all ten uncredited.
+
+The full 55-descriptor staging-directory cohort has 42 detections and 13
+survivors across C297/C298. C296–C298 account for 78 new terminal outcomes,
+with 65 confirmed detections. The cumulative `generate.py` inventory has
+413 of 1,145 terminal IDs, 51 raw survivors uncredited and 732 remaining.
+Next exercise `_read_regular` through the actual metadata publication and
+readback consumers in a bounded original-inventory-order cohort. Its 121
+descriptors and ungenerated read/identity obligations retain the same
+candidate and thresholds. Full file and all remaining release gates stay open.

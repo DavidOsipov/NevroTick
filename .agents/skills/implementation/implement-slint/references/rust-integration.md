@@ -144,7 +144,7 @@ production freshness, reconnect, policy or administrative-result machinery.
 
 ## Async runtimes and shutdown
 
-Preserve the [engine-only runtime contract](../../../../../docs/windows-time-architecture.md#1861-engine-runtime-decision-and-alternatives).
+Preserve the [role-specific runtime contract](../../../../../docs/windows-time-architecture.md#1861-engine-runtime-decision-and-alternatives).
 `slint::spawn_local` polls a future in the Slint event loop; it does not create a
 Tokio runtime. Upstream documents runtime-context/fairness constraints and rejects
 using Tokio's current-thread scheduler on Slint's main thread. Its `async_compat`

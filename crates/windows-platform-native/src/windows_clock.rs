@@ -55,6 +55,7 @@ impl ActiveAwakeTicks100ns {
     }
 
     /// Return the immutable reading in its original 100-nanosecond units.
+    #[must_use]
     pub const fn ticks_100ns(self) -> u64 {
         self.ticks
     }

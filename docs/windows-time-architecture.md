@@ -4908,7 +4908,7 @@ Review every transitive license and selected alternative. MIT/Apache dual-licens
 
 Keep a port ledger mapping each translated file/algorithm to exact upstream source, original notices, intentional behavior changes and validation cases. Maintain a narrow upstream-monitoring process for chrony fixes affecting retained behavior. Never label source-by-source translation “clean room.” If a permissive-only implementation is later required, revisit the implementation strategy before porting.
 
-This document does not grant a new software license or legally clear a dependency graph. The existing [workspace manifest](../Cargo.toml) declares `GPL-2.0-only`; the original [UI package](../crates/nevrotick-ui/Cargo.toml) separately declares `GPL-3.0-only` under OD-13. Component provenance, shared-code rights and the actual locked graph have their own admission records. Licensing of the complete delivered graph and signing-provider eligibility retain their P0/release evidence requirements.
+This document does not grant a new software license or legally clear a dependency graph. The existing [workspace manifest](../Cargo.toml) declares `GPL-2.0-only`; the original [UI package](../crates/nevrotick-ui/Cargo.toml) separately declares `GPL-3.0-only` under OD-13. [OD-05 §7.14](nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026) keeps new code in both updater roles GPL-2.0-only and requires a compatible client/crypto graph before linkage. Component provenance, shared-code rights and the actual locked graph have their own admission records. Licensing of the complete delivered graph and signing-provider eligibility retain their P0/release evidence requirements.
 
 ### 18.4 Inherited coverage and mutation gates
 
@@ -4971,7 +4971,7 @@ This register records research observed on 28 October 2026, not a Cargo.lock or 
 | `windows-sys` 0.61.2 family | Small raw adapters and service-wrapper dependency | Use deliberately where a raw projection suffices; do not implement the same boundary twice or force handles/types across incompatible projection generations. Verify exact package metadata at admission [S71] |
 | Mullvad `windows-service` 0.8.1, singular | Thin lifecycle adapters for the two services; status results, checkpoints, wait hints and typed SCM controls | Preferred prototype, subject to CHECK-27. It does not establish the account, token, service SID, ACLs or safe stop behavior by itself. Choose one SCM dispatcher/owner [S71] |
 | `thiserror` 2.0.21 | Domain, protocol and platform error enums; compiler-checked failure categories reduce ad hoc strings and missed propagation | Prototype; keep public errors typed and bounded. Generated `Display`/`Debug` can still leak fields, so the crate does not provide automatic redaction. An arbitrary error string never selects a recovery policy [S74] |
-| `tokio` 1.54.1 | Engine only initially; event-driven sockets, deadlines and bounded channels | Current engine selects defaults disabled and `rt`, `net`, `time`, `sync`, `macros` for its current-thread prototype. `io-util` is a conditional future addition that brings `bytes`; admit its actual closure when needed. No `full`, multithread scheduler, subprocess or filesystem feature by default. Broker and UI do not acquire a runtime merely for code sharing [S73] |
+| `tokio` 1.54.1 | Current Engine prototype for event-driven sockets, deadlines and bounded channels | Current engine selects defaults disabled and `rt`, `net`, `time`, `sync`, `macros` for its current-thread prototype. `io-util` is a conditional future addition that brings `bytes`; admit its actual closure when needed. No `full`, multithread scheduler, subprocess or filesystem feature by default. Qualify the separate on-demand updater runtime candidates under §18.6.1. Broker and UI remain runtime-free [S73] |
 | `tracing` 0.1.44 | Shared diagnostics facade with per-process composition, section 12.3 | Prototype with `std` and explicit fields; attributes off initially. `instrument` otherwise records arguments through Debug unless excluded. Do not hold a span-enter guard over await. Sink integration and persisted Windows events are separate; freeze the admitted feature graph so required events and bounded production DEBUG remain available [S74, S105] |
 | `getrandom` 0.4.3 | NTS request identifiers/nonces and approved local random values | Prototype when direct OS entropy is needed; no broad PRNG/distribution stack. Current Windows backend uses `ProcessPrng`. The CNG provider separately uses `BCryptGenRandom`. Failure blocks the operation; time is never a seed [S83] |
 | `zeroize` 1.9.1 | Engine-owned NTS keys, transient secrets and supported key schedules | Prototype with only needed features. Audit copies, reallocations and key-object drop paths. Abort/forced termination need not run destructors, and this is not a dump/debugger defense [S83] |
@@ -4990,7 +4990,16 @@ Do not add a UI framework, registry abstraction, general parser, custom allocato
 
 #### 18.6.1 Engine runtime decision and alternatives
 
-Retain DEC-19's **engine-only current-thread Tokio prototype**. The reason is maintained coordination of independent UDP reception, DNS, NTS acquisition, retries, control messages and stop requests. Four default sources and the section 17 cap do not establish a need for high throughput or a worker per CPU. No measurement yet proves this runtime faster, smaller, more accurate or more secure than a bounded native design. The feature register above and section 17.1's actual-work limits govern the experiment. [S73]
+Retain DEC-19's **current-thread Tokio Engine prototype**. The reason is maintained coordination of independent UDP reception, DNS, NTS acquisition, retries, control messages and stop requests. Four default sources and the section 17 cap do not establish a need for high throughput or a worker per CPU. No measurement yet proves this runtime faster, smaller, more accurate or more secure than a bounded native design. The feature register above and section 17.1's actual-work limits govern the experiment. [S73]
+
+[OD-05 §7.13](nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
+permits qualification of narrow on-demand Tokio runtimes for the ordinary
+update retrieval/preview worker and independent privileged maintenance
+verifier. The initial candidate is current-thread with a finite work owner,
+current authorization checks and observed retirement for each role. Qualify
+their exact feature, crypto/licence, native, storage and lifetime graphs before
+product admission. Keep Tokio outside the UI, clock Broker, pure Core and
+unrelated helper paths.
 
 Apply section 3's event-owner rule inside the engine: one serialized owner accepts results into synchronization state and invokes the pure core; acquisition workers return bounded typed results with request/source/policy/clock generations. Recheck current state at acceptance, and preserve the broker's separate authorization/effect owner. Keep the pure core runtime-independent. Broker, native UI and administrative helper do not gain a runtime merely for shared contracts. Section 5.4's IPC wrapper findings require qualified Windows adapters; they do not reject Tokio for engine orchestration or admit it to another component.
 
@@ -5749,8 +5758,10 @@ privileged maintenance role. There is one privileged updater trust writer and
 lifecycle admission owner; no permanent privileged updater service is added.
 The clock broker accepts no updater HTTP, TUF, arbitrary URL/path, execution or
 package-install command. Engine clock observations do not grant update authority.
-Tokio remains Engine-only under §18.6.1; any proposed client/runtime/crypto graph
-must meet the actual process's dependency, licence and resource gates.
+Under §18.6.1 and [OD-05 §7.13](nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026),
+qualify an on-demand Tokio runtime for each of these two roles. The actual
+client/runtime/crypto graph must meet each role's dependency, licence and
+resource gates.
 
 | State | Writer and meaning |
 | --- | --- |
@@ -5839,13 +5850,14 @@ workflow's upper bound. All existing evidence, lease and invalidation obligation
 above remain with the caller.
 
 The [assessment](windows-time-update-assessment.md#125-tough-source-patch--29-november-2026)
-and bundle retain exact provenance, regression source, source-check scope and
-unrun compiler/test gates. The mandatory metadata-crypto/runtime graph,
-persistence, actual maintenance issuer and integrated Windows behavior remain
-unqualified. Do not write cryptographic primitives or expand Tokio/crypto
-dependencies to another process by analogy with the Engine. The earlier
-`rust-tuf` explicit-time API correction remains research evidence, not the
-selected patch direction or a qualified fallback.
+and bundle retain the isolated default-profile C288 regression and lint
+evidence. Under [OD-05 §7.14](nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026),
+the AWS-LC graph is held before linkage. Qualify the compatible client and
+crypto graph, including metadata verification and streaming target integrity,
+in each updater role. Persistence, the actual maintenance issuer and integrated
+Windows behavior remain unqualified. Use maintained cryptographic libraries
+and qualify the actual runtime per role. The earlier `rust-tuf` explicit-time
+API correction remains research evidence.
 
 #### 19.8.4 Final-byte custody, installation and surviving recovery
 
@@ -5970,7 +5982,8 @@ ASVS client-HTTP, URL/redirect, crypto, storage and authorization clauses before
 their implementation; no HTTP-server surface or conformity claim is inferred.
 The 90% security-primitive executable-line and 95% per-critical-file mutation
 gates apply when implemented. Current Core ordering, Windows/fuzz/storage holds,
-UI-M0 deferrals, Engine-only Tokio, x86-64-v3 and pre-V1 WinGet remain unchanged.
+UI-M0 deferrals, x86-64-v3 and pre-V1 WinGet remain. The narrow updater Tokio
+qualification scope follows OD-05 §7.13 and §18.6.1.
 
 ## 20. Verification strategy and acceptance checks
 

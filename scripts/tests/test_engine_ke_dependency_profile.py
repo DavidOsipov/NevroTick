@@ -673,6 +673,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         "recovery/worker_tests/persistent_source.rs": [
             "persistent_source_history_refuses_withdrawal_and_reissues",
             "persistent_source_history_refuses_foreign_and_invalid_mapping",
+            "persistent_source_history_rechecks_closing_lifetimes",
+            "persistent_source_history_rechecks_closing_authority",
         ],
         "recovery/receiving_cases.rs": [
             "managed_joined_read_order_equal", "managed_joined_read_order_forward",

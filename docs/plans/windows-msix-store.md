@@ -1722,8 +1722,12 @@ feasibility and implementation, not a functioning MSIX updater.
 Reuse one ordinary on-demand retrieval worker and one narrow privileged
 maintenance/trust owner. The broker receives no updater or arbitrary execution
 command; no new resident privileged updater service, copied-out helper, task or
-off-package watchdog is selected. Engine-only Tokio, complete-product service
-isolation, PackageIntegrity, per-role mitigations and all-file signing remain.
+off-package watchdog is selected. The on-demand updater runtime qualification
+follows [OD-05 §7.13](../nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026).
+[OD-05 §7.14](../nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026)
+requires a compatible client/crypto graph before GPL-2.0-only updater linkage.
+Complete-product service isolation, PackageIntegrity, per-role mitigations and
+all-file signing remain.
 
 **Two required qualifications join before live apply:**
 

@@ -53,7 +53,7 @@ use crate::{
     broker_clock_change::ReplyRevision,
     broker_endpoint::{FirstReadCompletion, FirstReadStart, FirstReplyCompletion, FirstReplyStart},
     host::{Clock, ConnectionEdge, PrefillRefusal, ReplyCustody, RunningConnection},
-    native_pipe_identity::{PipeIdentity, RetainedFixtureClient},
+    native_pipe_identity::{FixtureClientError, PipeIdentity, RetainedFixtureClient},
     native_pipe_pair::{LabPipeError, LabUnconnectedDuplexPipe},
     native_pipe_read::{
         AttributedStatusRead, CompletedFirstRead, FirstReadOrigin, IdentifiedReadError,
@@ -196,11 +196,36 @@ pub(super) enum FirstReplyIo<'a> {
     Cancel(&'a NativeCancel),
 }
 
+/// Boundary at which the original fixture component is checked for the reply.
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ReplyComponentStage {
+    /// The original preflight before spending the native write right.
+    Preflight,
+    /// The final guard immediately before native submission.
+    Submission,
+    /// A recheck while the original write is still owned.
+    Recheck,
+    /// The guard after collection of the original full write count.
+    Confirmation,
+}
+
+/// Test-only observation of an actual check or directed component fault.
+#[cfg(test)]
+pub(super) enum ReplyComponentObservation<'a> {
+    /// The actual typed component result, before reducing it to admission.
+    Checked(ReplyComponentStage, &'a Result<(), FixtureClientError>),
+    /// The directed expectation change was applied at this boundary.
+    Injected(ReplyComponentStage),
+}
+
 /// Optional test instrumentation on the original exchange.
 #[cfg(test)]
 pub(super) enum FirstReplyControl {
     /// Deliver one action after a full write succeeds, before confirmation.
     AtFullWrite(fn()),
+    /// Observe actual component checks and directed expectation changes.
+    ComponentChecks(Rc<dyn for<'a> Fn(ReplyComponentObservation<'a>)>),
     /// Prefill the original server, then observe its actual status write.
     Backpressure {
         /// Observe native status-write submission and collection.
@@ -269,6 +294,29 @@ impl FirstExchange {
             crate::private_clock_wire::RequestId::new(id)
                 .map_err(|_| NativeError::new(operation, ERROR_INVALID_PARAMETER))?;
         Ok(Some(crate::private_clock_wire::encode_reply(id, available)))
+    }
+
+    /// Check the component on the retained peer and expose that exact result to the test.
+    /// The existing one-way peer refusal and boolean admission remain authoritative.
+    fn check_reply_component(
+        peer: &mut RetainedFixtureClient,
+        pipe: BorrowedHandle<'_>,
+        control: Option<&FirstReplyControl>,
+        stage: ReplyComponentStage,
+    ) -> bool {
+        let outcome: Result<(), FixtureClientError> = peer.check_component(pipe);
+        Self::observe_component(control, ReplyComponentObservation::Checked(stage, &outcome));
+        outcome.is_ok()
+    }
+
+    /// Publish only a local test observation without changing peer or transport custody.
+    fn observe_component(
+        control: Option<&FirstReplyControl>,
+        observation: ReplyComponentObservation<'_>,
+    ) {
+        if let Some(FirstReplyControl::ComponentChecks(observe)) = control {
+            observe(observation);
+        }
     }
 
     /// Publish the result of an actual I/O call after updating its native ownership.
@@ -898,13 +946,22 @@ impl Reservation for NativeBrokerEndpoint {
         let EndpointPipe::FirstExchange(exchange) = &mut self.pipe else {
             return false;
         };
-        exchange.peer.check_component(exchange.write.pipe()).is_ok()
-            && exchange
-                .custody
-                .as_ref()
-                .is_some_and(|custody: &ReplyCustody| {
-                    custody.require_origin(&exchange.origin).is_ok()
-                })
+        // The worker checks a retired write only after collecting its full count.
+        // Pending operations retain their original record during other rechecks.
+        let stage: ReplyComponentStage = if matches!(exchange.reply, FirstReplyState::Retired) {
+            ReplyComponentStage::Confirmation
+        } else {
+            ReplyComponentStage::Recheck
+        };
+        FirstExchange::check_reply_component(
+            &mut exchange.peer,
+            exchange.write.pipe(),
+            exchange.control.as_ref(),
+            stage,
+        ) && exchange
+            .custody
+            .as_ref()
+            .is_some_and(|custody: &ReplyCustody| custody.require_origin(&exchange.origin).is_ok())
     }
 
     /// Spend the reply right and revalidate the peer, cutoff and positive revision at submission.
@@ -929,13 +986,17 @@ impl Reservation for NativeBrokerEndpoint {
         exchange.custody = Some(custody);
         // Preserve the original preflight observations after transferring custody.
         let preflight: ConnectionEdge = connection.reply_edge_with_peer(cutoff, || {
-            exchange.peer.check_component(exchange.write.pipe()).is_ok()
-                && exchange
-                    .custody
-                    .as_ref()
-                    .is_some_and(|custody: &ReplyCustody| {
-                        custody.require_origin(&exchange.origin).is_ok()
-                    })
+            FirstExchange::check_reply_component(
+                &mut exchange.peer,
+                exchange.write.pipe(),
+                exchange.control.as_ref(),
+                ReplyComponentStage::Preflight,
+            ) && exchange
+                .custody
+                .as_ref()
+                .is_some_and(|custody: &ReplyCustody| {
+                    custody.require_origin(&exchange.origin).is_ok()
+                })
         });
         exchange.reply = FirstReplyState::Retired;
         if !matches!(preflight, ConnectionEdge::Open(_)) {
@@ -956,6 +1017,10 @@ impl Reservation for NativeBrokerEndpoint {
         ) {
             exchange.peer.change_expected_image_for_test();
             exchange.custody_fault = None;
+            FirstExchange::observe_component(
+                exchange.control.as_ref(),
+                ReplyComponentObservation::Injected(ReplyComponentStage::Submission),
+            );
         }
         let replacement: Option<crate::private_clock_wire::Frame> =
             exchange.proposed_reply_for_test(operation)?;
@@ -967,14 +1032,18 @@ impl Reservation for NativeBrokerEndpoint {
                 .write
                 .begin_guarded(bytes, |pipe: BorrowedHandle<'_>| {
                     match connection.reply_edge_with_revision(cutoff, positive_revision, || {
-                        exchange.peer.check_component(pipe).is_ok()
-                            && exchange
-                                .custody
-                                .as_ref()
-                                .is_some_and(|custody: &ReplyCustody| {
-                                    custody.require_origin(&exchange.origin).is_ok()
-                                        && custody.matches_reply(bytes)
-                                })
+                        FirstExchange::check_reply_component(
+                            &mut exchange.peer,
+                            pipe,
+                            exchange.control.as_ref(),
+                            ReplyComponentStage::Submission,
+                        ) && exchange
+                            .custody
+                            .as_ref()
+                            .is_some_and(|custody: &ReplyCustody| {
+                                custody.require_origin(&exchange.origin).is_ok()
+                                    && custody.matches_reply(bytes)
+                            })
                     }) {
                         ConnectionEdge::Open(_) => Ok(()),
                         ConnectionEdge::Closed | ConnectionEdge::Expired => {
@@ -1055,6 +1124,10 @@ impl Reservation for NativeBrokerEndpoint {
         {
             exchange.peer.change_expected_image_for_test();
             exchange.custody_fault = None;
+            FirstExchange::observe_component(
+                exchange.control.as_ref(),
+                ReplyComponentObservation::Injected(ReplyComponentStage::Confirmation),
+            );
         }
         if matches!(completion, FirstReplyCompletion::Written)
             && let Some(FirstReplyControl::AtFullWrite(observe)) = &exchange.control
