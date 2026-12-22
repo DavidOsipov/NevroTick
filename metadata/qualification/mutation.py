@@ -5,7 +5,9 @@ vendor's unchanged enumeration and mutation implementations; no operator, source
 line, function or generated mutant is filtered. Timeout/import/syntax failures
 are reported separately and never become kills. A context map chooses tests
 which reached the mutated line (or its containing function); unmatched scope
-falls back to the complete suite. Unchanged survivors are not exclusions.
+and callable, module or class declarations fall back to the complete suite
+unless an independent selector covers the changed value. Unchanged survivors
+are not exclusions.
 """
 
 from __future__ import annotations
@@ -235,6 +237,11 @@ def context_selection(row: dict[str, Any], contexts: dict[str, Any],
     name = row["file"]
     if row.get("annotation_only"):
         return [ANNOTATION_TEST], "independent-stdlib-authored-type-contract-readback"
+    if any(first <= row["end"][0] and row["start"][0] <= last
+           for first, last in contexts.get("declaration_spans", {}).get(name, ())):
+        # Definition lines execute on import. A changed signature or default can
+        # affect callers that never executed those lines or even the body.
+        return None, "complete-suite-function-declaration"
     if name == "metadata/pipeline/fields.py":
         if row.get("definition") == "retained_store_field":
             return [STORE_HISTORY_TEST], "independent-store-history-delivery"
@@ -247,6 +254,14 @@ def context_selection(row: dict[str, Any], contexts: dict[str, Any],
     # one of its values. This choice is explicit and retained in each work item.
     if name.endswith("/text_policy.py") and contexts.get("unicode_table_span", [0, 0])[0] <= row["start"][0] <= contexts.get("unicode_table_span", [0, 0])[1]:
         return [TABLE_TEST], "independent-complete-unicode-table-integrity"
+    containing_functions: list[dict[str, Any]] = [
+        function for function in scopes[name]
+        if function["start"] <= row["start"][0] <= function["end"]
+    ]
+    if not containing_functions:
+        # Import-time observations do not identify every later consumer of a
+        # module or class declaration, even when the declaration was measured.
+        return None, "complete-suite-module-or-class-scope"
     files = contexts.get("files", {})
     lines = files.get(name, {})
     reached = set()
@@ -254,10 +269,9 @@ def context_selection(row: dict[str, Any], contexts: dict[str, Any],
         reached.update(lines.get(str(line), []))
     rationale = "measured-mutated-line"
     if not reached:
-        for function in scopes[name]:
-            if function["start"] <= row["start"][0] <= function["end"]:
-                for line in range(function["start"], function["end"] + 1):
-                    reached.update(lines.get(str(line), []))
+        for function in containing_functions:
+            for line in range(function["start"], function["end"] + 1):
+                reached.update(lines.get(str(line), []))
         rationale = "measured-containing-function"
     reached.discard("")
     if not reached:
@@ -434,6 +448,21 @@ def load_contexts(path: Path | None, sources: dict[str, bytes], *, report_bytes:
             ):
                 spans.append([min(decorator.lineno for decorator in node.decorator_list), node.end_lineno])
         result["record_spans"][name] = spans
+    declarations: dict[str, list[tuple[int, int]]] = {}
+    for name in sorted(CRITICAL_FILES):
+        declaration_ranges: list[tuple[int, int]] = []
+        source_lines: list[bytes] = sources[name].splitlines()
+        for node in ast.walk(ast.parse(sources[name])):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                start: int = min([node.lineno] + [decorator.lineno for decorator in node.decorator_list])
+                first_body: ast.stmt = node.body[0]
+                # AST columns are byte offsets. An inline first statement shares
+                # the final declaration line even in a multiline signature.
+                prefix: bytes = source_lines[first_body.lineno - 1][:first_body.col_offset]
+                end: int = first_body.lineno if prefix.strip() else first_body.lineno - 1
+                declaration_ranges.append((start, end))
+        declarations[name] = declaration_ranges
+    result["declaration_spans"] = declarations
     return result
 
 

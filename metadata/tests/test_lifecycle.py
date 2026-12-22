@@ -14,10 +14,14 @@ import shutil
 import stat
 import subprocess
 import sys
+from typing import TYPE_CHECKING
 import unittest
 from unittest import mock
 
 from test_pipeline import CLI_RUNTIME_FLAGS, EXPECTED_FILES, REJECTED_SENTINEL, REPOSITORY, SourceFixture, snapshot
+
+if TYPE_CHECKING:
+    from metadata.pipeline.contract import Metadata
 
 
 class LifecycleFixture(SourceFixture):
@@ -616,6 +620,231 @@ resource.setrlimit(resource.RLIMIT_FSIZE, ({limit}, resource.getrlimit(resource.
         self.assertEqual(len(list(descriptors.iterdir())), before)
         self.assertFalse(self.output.exists())
         self.assert_no_staging()
+
+
+class ReadbackCleanupBoundaryTests(LifecycleFixture):
+    """Exercise current source readback and named staging ownership directly."""
+
+    def test_readback_commands_accept_named_arguments_and_keyword_only_stage(self) -> None:
+        self.generate()
+        observed: dict[str, bytes] = snapshot(self.output)
+        checked: tuple[object, dict[str, bytes]] = self.generator._read_checked_generation(
+            root=self.root, output=self.output, source=self.record, stage="source")
+        self.assertEqual(checked[0], self.contract.load_metadata(self.root, self.record))
+        self.assertEqual(checked[1], observed)
+        report: dict[str, object] = self.generator.check(
+            root=self.root, output=self.output, source=self.record, stage="source")
+        self.assertEqual(report["status"], "checked-source")
+        self.assertEqual(report["file_count"], len(observed))
+        handoff: dict[str, object] = self.generator.inspect_msix(
+            root=self.root, output=self.output, source=self.record, stage="source")
+        self.assertEqual(handoff["status"], "assembly-inputs-incomplete")
+        self.assertIs(handoff["assembly_ready"], False)
+        commands: tuple[Callable[..., object], ...] = (
+            self.generator._read_checked_generation, self.generator.check,
+            self.generator.inspect_msix)
+        for command in commands:
+            with self.subTest(command=command.__name__), self.assertRaises(TypeError):
+                command(self.root, self.output, self.record, "source")
+        self.assertEqual(snapshot(self.output), observed)
+
+    def test_readback_counts_receipt_bytes_at_exact_aggregate_boundary(self) -> None:
+        self.generate()
+        observed: dict[str, bytes] = snapshot(self.output)
+        total: int = sum(len(data) for data in observed.values())
+        # The producer's payload budget excludes the final receipt. Leave its
+        # payload within budget in both neighbors, reaching the readback sum.
+        self.assertGreater(len(observed["receipt.json"]), 1)
+        with mock.patch.object(self.generator, "MAX_OUTPUT_TOTAL", total):
+            report: dict[str, object] = self.generator.check(self.root, self.output)
+            self.assertEqual(report["status"], "checked-source")
+            self.assertEqual(report["file_count"], len(observed))
+        with (mock.patch.object(self.generator, "MAX_OUTPUT_TOTAL", total - 1),
+              self.assertRaisesRegex(self.contract.MetadataError, "^output-content-mismatch$")):
+            self.generator.check(self.root, self.output)
+        self.assertEqual(snapshot(self.output), observed)
+
+    def test_readback_enforces_default_file_custody_limit(self) -> None:
+        self.generate()
+        original: dict[str, bytes] = snapshot(self.output)
+        self.assertEqual(self.generator.check(self.root, self.output)["status"], "checked-source")
+        leaf: Path = self.output / "metadata.json"
+        raw: bytes = original["metadata.json"]
+        limit: int = 1_048_576
+        self.assertLess(len(raw), limit - 1)
+        cases: tuple[tuple[int, str], ...] = (
+            (limit - 1, "output-content-mismatch"),
+            (limit, "output-content-mismatch"),
+            (limit + 1, "output-file-custody"),
+        )
+        size: int
+        reason: str
+        try:
+            for size, reason in cases:
+                with self.subTest(size=size):
+                    padded: bytes = raw + b" " * (size - len(raw))
+                    leaf.write_bytes(padded)
+                    self.assertEqual(leaf.stat().st_size, size)
+                    observed: dict[str, bytes] = {**original, "metadata.json": padded}
+                    self.assertLess(sum(map(len, observed.values())), 4_194_304)
+                    with self.assertRaisesRegex(self.contract.MetadataError, f"^{reason}$"):
+                        self.generator.check(self.root, self.output)
+                    self.assertTrue(snapshot(self.output) == observed, "check changed the owned output tree")
+        finally:
+            leaf.write_bytes(raw)
+        self.assertEqual(self.generator.check(self.root, self.output)["status"], "checked-source")
+        self.assertTrue(snapshot(self.output) == original, "restored output tree differs")
+
+    def test_producer_enforces_default_aggregate_output_limit(self) -> None:
+        model: Metadata = self.contract.load_metadata(self.root, self.record)
+        original: dict[str, bytes] = self.generator.build_outputs(model)
+        encoder: Callable[[object], bytes] = self.generator._json
+        file_limit: int = 1_048_576
+        total_limit: int = 4_194_304
+        original_total: int = sum(map(len, original.values()))
+        self.assertLess(original_total, total_limit - 1)
+        json_names: list[str] = sorted(name for name in original if name.endswith(".json"))
+        self.assertEqual(len({original[name] for name in json_names}), len(json_names))
+        before: set[Path] = set(self.base.iterdir())
+        self.assertFalse(self.output.exists())
+
+        target: int
+        for target in (total_limit - 1, total_limit, total_limit + 1):
+            with self.subTest(total=target):
+                remaining: int = target - original_total
+                replacements: dict[bytes, bytes] = {}
+                name: str
+                for name in json_names:
+                    raw: bytes = original[name]
+                    room: int = file_limit - len(raw)
+                    self.assertGreaterEqual(room, 0)
+                    amount: int = min(remaining, room)
+                    if amount:
+                        replacements[raw] = raw + b" " * amount
+                        remaining -= amount
+                self.assertEqual(remaining, 0)
+                expected: dict[str, bytes] = {
+                    name: replacements.get(raw, raw) for name, raw in original.items()
+                }
+                self.assertEqual(sum(map(len, expected.values())), target)
+                self.assertTrue(all(len(raw) <= file_limit for raw in expected.values()))
+
+                observed_padding: list[tuple[int, int]] = []
+
+                def padded_json(value: object) -> bytes:
+                    raw: bytes = encoder(value)
+                    padded: bytes = replacements.get(raw, raw)
+                    if raw in replacements:
+                        observed_padding.append((len(raw), len(padded)))
+                    return padded
+
+                # Whitespace changes the bytes under the real producer budget
+                # while preserving the facts checked by the delivery reader.
+                with mock.patch.object(self.generator, "_json", side_effect=padded_json):
+                    if target <= total_limit:
+                        self.assertTrue(self.generator.build_outputs(model) == expected, "padded producer outputs differ")
+                    else:
+                        with self.assertRaisesRegex(self.contract.MetadataError, "^output-budget$"):
+                            self.generator.generate(self.root, self.output, source=self.record)
+                self.assertCountEqual(observed_padding, [
+                    (len(raw), len(padded)) for raw, padded in replacements.items()
+                ])
+                self.assertFalse(self.output.exists())
+                self.assertEqual(set(self.base.iterdir()), before)
+        self.assertEqual(self.generator.build_outputs(model), original)
+
+    def test_readback_rejects_missing_expected_file_and_preserves_tree(self) -> None:
+        self.generate()
+        original: dict[str, bytes] = snapshot(self.output)
+        removed: Path = self.output / "metadata.json"
+        removed.unlink()
+        remaining: dict[str, bytes] = {name: data for name, data in original.items()
+                                       if name != "metadata.json"}
+        with self.assertRaisesRegex(self.contract.MetadataError, "^missing-output-file$"):
+            self.generator.check(self.root, self.output)
+        self.assertEqual(snapshot(self.output), remaining)
+        removed.write_bytes(original["metadata.json"])
+        self.generator.check(self.root, self.output)
+        self.assertEqual(snapshot(self.output), original)
+
+    def held_directory(self, path: Path) -> int:
+        """Own one actual fixture descriptor until test cleanup."""
+        descriptor: int = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+                                  | os.O_CLOEXEC)
+        self.addCleanup(os.close, descriptor)
+        return descriptor
+
+    def test_parent_identity_refuses_both_orders_of_distinct_directories(self) -> None:
+        first: Path = self.base / "first-parent"
+        second: Path = self.base / "second-parent"
+        first.mkdir()
+        second.mkdir()
+        first_fd: int = self.held_directory(first)
+        second_fd: int = self.held_directory(second)
+        self.assertFalse(os.path.samestat(os.fstat(first_fd), os.fstat(second_fd)))
+        for path, descriptor, foreign in ((first, first_fd, second_fd),
+                                          (second, second_fd, first_fd)):
+            with self.subTest(path=path.name):
+                self.generator._parent_unchanged(path, descriptor)
+                with self.assertRaisesRegex(self.contract.MetadataError, "^output-parent-changed$"):
+                    self.generator._parent_unchanged(path, foreign)
+                self.assertTrue(os.path.samestat(path.stat(), os.fstat(descriptor)))
+
+    def test_staging_cleanup_refuses_distinct_identity_in_both_orders(self) -> None:
+        parent_fd: int = self.held_directory(self.base)
+        sentinel: bytes = b"owned independent staging sentinel"
+        for current_is_lower in (True, False):
+            with self.subTest(current_is_lower=current_is_lower):
+                first: Path = self.base / f"staging-{current_is_lower}-first"
+                second: Path = self.base / f"staging-{current_is_lower}-second"
+                for directory in (first, second):
+                    directory.mkdir()
+                    (directory / "sentinel").write_bytes(sentinel)
+                first_fd: int = self.held_directory(first)
+                second_fd: int = self.held_directory(second)
+                first_info: os.stat_result = os.fstat(first_fd)
+                second_info: os.stat_result = os.fstat(second_fd)
+                first_identity: tuple[int, int] = (first_info.st_dev, first_info.st_ino)
+                second_identity: tuple[int, int] = (second_info.st_dev, second_info.st_ino)
+                self.assertNotEqual(first_identity, second_identity)
+                current: Path
+                foreign_fd: int
+                if (first_identity < second_identity) == current_is_lower:
+                    current, foreign_fd = first, second_fd
+                else:
+                    current, foreign_fd = second, first_fd
+                with self.assertRaisesRegex(self.contract.MetadataError,
+                                            "^output-cleanup-custody-lost$"):
+                    self.generator._remove_staging(parent_fd, current.name, foreign_fd)
+                for directory in (first, second):
+                    self.assertEqual(snapshot(directory), {"sentinel": sentinel})
+                self.assertTrue(os.path.samestat(first.stat(), first_info))
+                self.assertTrue(os.path.samestat(second.stat(), second_info))
+
+    def test_staging_cleanup_refuses_symlink_even_to_held_directory(self) -> None:
+        staging: Path = self.base / "staging-original"
+        moved: Path = self.base / "staging-moved"
+        staging.mkdir()
+        sentinel: bytes = b"owned staging before replacement"
+        (staging / "sentinel").write_bytes(sentinel)
+        parent_fd: int = self.held_directory(self.base)
+        staging_fd: int = self.held_directory(staging)
+        staging.rename(moved)
+        staging.symlink_to(moved.name, target_is_directory=True)
+        self.assertTrue(os.path.samestat(staging.stat(), os.fstat(staging_fd)))
+        self.assertTrue(staging.is_symlink())
+        with self.assertRaisesRegex(self.contract.MetadataError, "^output-cleanup-custody-lost$"):
+            self.generator._remove_staging(parent_fd, staging.name, staging_fd)
+        self.assertTrue(staging.is_symlink())
+        self.assertEqual(os.readlink(staging), moved.name)
+        self.assertEqual(snapshot(moved), {"sentinel": sentinel})
+        # Restore the exact held name and observe legitimate owned cleanup.
+        staging.unlink()
+        moved.rename(staging)
+        self.assertTrue(os.path.samestat(staging.stat(), os.fstat(staging_fd)))
+        self.generator._remove_staging(parent_fd, staging.name, staging_fd)
+        self.assertFalse(staging.exists())
+        self.assertFalse(moved.exists())
 
 
 if __name__ == "__main__":

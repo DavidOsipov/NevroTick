@@ -68320,3 +68320,58 @@ gates remain current-candidate work. Qualified physical mapping, original Broker
 withdrawal delivery, Windows native and installed behavior, clock effects,
 complete package and release acceptance remain held. Resume the ready independent
 owner from §7 while those prerequisites remain unavailable.
+
+### C300 Integrated pair history ordering and partial-correction regression — 22 December 2026
+
+At fd228516 the NT-06 audit correctly distinguishes the post-pair artificial
+floor control from the real handoff. NT-04 also identifies the removed
+half-correction control. Keep the existing catalogue, mapping, provider,
+worker and cumulative work owners; production mapping and installed channel
+authority remain held as in C287. This slice changes controlled test input
+routing and tests only.
+
+| Stage | Skill and requirement | Action and evidence due |
+| --- | --- | --- |
+| Scope | plan-code-change, qa-context-checkpoint, qa-regression-selection | Preserve C299's staged documentation. C300 owns the Engine controls and the two previous correction amounts. Record a separate native trace result on its original C293 image. |
+| Implement | implement-rust, implement-rust-contracts, contract-enforcement, qa-contract-tests | Supply a controlled original mapping to the real pair receiver. Observe its later guarded processing read after the two joined receipt reads. Use distinct sources; require second preparation refusal one nanosecond before this read and acceptance at equality. Preserve the earlier direct chart and joined-read controls. |
+| Integration | qa-integration-tests, qa-state-concurrency-lifecycle, qa-positive-paths, qa-negative-paths, qa-boundary-edge-cases | Hold each actual catalogue slot in turn. Check typed contention, no affected submission, original peer/worker/observer and history readback. Retain both signs, both recovery instants and half/quarter correction amounts through the existing combined journal and Core settlement. |
+| Verification | qa-environment-preflight, qa-test-planning, qa-static-checks, qa-independent-review | Focused real explicit-KE pair and service journal tests under the pinned Linux runner, formatting and applicable lint/target controls. Use an isolated omitted-floor directed control if resources admit it. Rebind current affected policies without transferring old qualification. No changed wire decoder or bounded-input conversion in this test-only slice; existing structured-fuzzing owners retain their admission and coverage obligations. |
+
+The coordinator owns the combined candidate and shared source bindings. The
+independent correction worker returned the single-file NT-04 patch; the native
+scope reviewer verified the three exact selectors in the original C293 image.
+No generated campaign, physical timing, installed product, current coverage
+or release credit is due from these changes alone. Full gates remain assigned
+to their original checkpoints.
+
+**Result.** NT-06 now reaches the actual pair receiver and the later guarded
+source-mapping read. The first and second contended catalogue histories retain
+their prior floors. The second invocation refuses an origin one nanosecond
+before the first member's later processing read and accepts equality through
+the real two-leg peer; both earlier joined-read controls remain. NT-04 runs
+half and quarter corrections, both signs and both recovery instants (eight
+independent journal/Core journeys), preserving the full-settlement neighbor.
+
+The WSL restart removed volatile compiler inputs. The C244 archive/recipe
+restored the same 29,772 vendor files (7cdfac7c…). The final r4 development
+candidate passed four persistent-history and 17 pair identities and 10
+continuity plus four settlement identities, with Engine and service GNU and
+MSVC-target Clippy warning-free. The isolated omitted-floor control triggered
+the new pair test alone (16 neighbors passed) on the unexpected submission
+failure. The first restoration reused the stale compiled variant in the
+shared target; a fresh target rebuilt the original bytes and all 17 passed.
+The actual binary observations differed (ec14acf1… vs 4bff07b3…).
+Offline setup and import/length lint failures are retained in the private
+receipts and the final checks supersede those attempts. Independent source
+review and focused re-review accepted the integrated Rust tests.
+
+The current product identity is ffbf3461… (869 inputs); nine policy readers
+admitted 20 exact rebinding fields and retained the closed journal campaign.
+The final service identity 4863874f… differs from r4 only by the analysis
+mirror; UI c4327aa3… and Windows lane 64553614… were independently recomputed
+from their actual inputs. The 13 execution-accounting controls and 16 focused
+binding/refusal controls passed (a mistyped test class was corrected without
+repeating the other 15). Both new pair identities enter the required KE
+roster. All earlier phase, 90%/95%, installed and native qualification gates
+retain their exact former scope; the next positive product admission still
+requires the qualified mapping and original withdrawal prerequisites.

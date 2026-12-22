@@ -216,6 +216,8 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_accepts_second_origin_one_tick_after_joined_read",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_uses_greatest_joined_read_after_regression",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_keeps_expired_joined_read_before_shared_cutoff",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_refuses_contended_first_history",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_pair_rechecks_original_history_floor_and_second_custody",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_successor_requires_latest_receive_tail",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::managed_joined_quality_keeps_each_leg_on_its_own_era",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_read_order_equal",

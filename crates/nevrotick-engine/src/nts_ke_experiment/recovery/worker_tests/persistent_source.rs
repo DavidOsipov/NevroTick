@@ -137,49 +137,70 @@ impl Fixture {
         receive_limit: Duration,
         accept_limit: Duration,
     ) -> Result<HistoryMapping, Failure> {
-        let profile: ExperimentalProfile = profile()?;
-        let span: EraWindow = profile.dates();
-        let scope: LeapDateScope = LeapDateScope::new(span).map_err(|_| Failure::Control)?;
-        let claim: EraWindow = EraWindow::new(
-            ERA + i128::from(PEER_RECEIVE),
-            ERA + i128::from(PEER_TRANSMIT),
+        controlled_mapping(
+            &self.installed.expected,
+            self.origin_bracket.start..mapping_end,
+            uncertainty,
+            crossing,
+            receive_limit,
+            accept_limit,
         )
-        .map_err(|_| Failure::Control)?;
-        // A controlled month boundary on 1 January 2077 lies strictly between T2 and T3.
-        let baseline: [(u64, i32); 1] = [(2_272_060_800, 10)];
-        let changed: [(u64, i32); 2] = [(2_272_060_800, 10), (5_585_673_600, 11)];
-        let records: &[(u64, i32)] = if crossing { &changed } else { &baseline };
-        let knowledge: LeapKnowledge<'_> = LeapKnowledge::new(
-            records,
-            LeapHistoryBefore::new(6_000_000_001).map_err(|_| Failure::Control)?,
-            None,
-            None,
-            LeapDataIdentity::new(1, [1; 32], [2; 32]).map_err(|_| Failure::Control)?,
-        )
-        .map_err(|_| Failure::Control)?;
-        let calendar: ReceiptCalendar = ReceiptCalendar::new(&knowledge, scope, claim, span, None)
-            .map_err(|_| Failure::Control)?;
-        HistoryMapping::controlled(
-            MappingBounds::new(
-                self.installed.expected.clone(),
-                self.origin_bracket.start..mapping_end,
-                uncertainty,
-                Duration::from_nanos(1),
-                accept_limit,
-            ),
-            calendar,
-            HistoryDeclaration {
-                profile,
-                quality: assumptions()?,
-                precision: PRECISION,
-                skew: SKEW,
-                receive_limit,
-                clock_generation: label(CLOCK_GENERATION)?,
-                path_generation: label(PATH_GENERATION)?,
-            },
-        )
-        .map_err(|_| Failure::Control)
     }
+}
+
+/// Construct the shared controlled original mapping for one installed source and lifetime.
+/// # Errors
+/// Refuse an invalid independent calendar, profile or numerical declaration.
+pub(super) fn controlled_mapping(
+    source: &crate::SourceConfigurationSnapshot,
+    validity: Range<Instant>,
+    uncertainty: Duration,
+    crossing: bool,
+    receive_limit: Duration,
+    accept_limit: Duration,
+) -> Result<HistoryMapping, Failure> {
+    let profile: ExperimentalProfile = profile()?;
+    let span: EraWindow = profile.dates();
+    let scope: LeapDateScope = LeapDateScope::new(span).map_err(|_| Failure::Control)?;
+    let claim: EraWindow = EraWindow::new(
+        ERA + i128::from(PEER_RECEIVE),
+        ERA + i128::from(PEER_TRANSMIT),
+    )
+    .map_err(|_| Failure::Control)?;
+    // A controlled month boundary on 1 January 2077 lies strictly between T2 and T3.
+    let baseline: [(u64, i32); 1] = [(2_272_060_800, 10)];
+    let changed: [(u64, i32); 2] = [(2_272_060_800, 10), (5_585_673_600, 11)];
+    let records: &[(u64, i32)] = if crossing { &changed } else { &baseline };
+    let knowledge: LeapKnowledge<'_> = LeapKnowledge::new(
+        records,
+        LeapHistoryBefore::new(6_000_000_001).map_err(|_| Failure::Control)?,
+        None,
+        None,
+        LeapDataIdentity::new(1, [1; 32], [2; 32]).map_err(|_| Failure::Control)?,
+    )
+    .map_err(|_| Failure::Control)?;
+    let calendar: ReceiptCalendar =
+        ReceiptCalendar::new(&knowledge, scope, claim, span, None).map_err(|_| Failure::Control)?;
+    HistoryMapping::controlled(
+        MappingBounds::new(
+            source.clone(),
+            validity,
+            uncertainty,
+            Duration::from_nanos(1),
+            accept_limit,
+        ),
+        calendar,
+        HistoryDeclaration {
+            profile,
+            quality: assumptions()?,
+            precision: PRECISION,
+            skew: SKEW,
+            receive_limit,
+            clock_generation: label(CLOCK_GENERATION)?,
+            path_generation: label(PATH_GENERATION)?,
+        },
+    )
+    .map_err(|_| Failure::Control)
 }
 
 /// The shared controlled declaration covers local era-zero reads and one peer era.

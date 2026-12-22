@@ -650,6 +650,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                                      "managed_pair_accepts_second_origin_one_tick_after_joined_read",
                                      "managed_pair_uses_greatest_joined_read_after_regression",
                                      "managed_pair_keeps_expired_joined_read_before_shared_cutoff",
+                                     "managed_pair_refuses_contended_first_history",
+                                     "managed_pair_rechecks_original_history_floor_and_second_custody",
                                      "managed_joined_successor_requires_latest_receive_tail",
                                      "managed_joined_quality_keeps_each_leg_on_its_own_era",
                                      "history_worker_retains_originals",

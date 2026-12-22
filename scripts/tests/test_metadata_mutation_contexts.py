@@ -6,6 +6,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+from typing import Any
 import unittest
 
 
@@ -42,11 +43,66 @@ class MutationContextsTests(unittest.TestCase):
 
     def test_current_report_selects_exact_line_then_containing_function(self) -> None:
         contexts = self.load({LATE: {FILE: [3]}, "": {FILE: [2, 3]}, EARLY: {FILE: [3, 4]}})
-        self.assertEqual(self.select(contexts, 3), ([EARLY, LATE], "measured-mutated-line"))
+        self.assertEqual(self.select(contexts, 3, [{"start": 2, "end": 4}]),
+                         ([EARLY, LATE], "measured-mutated-line"))
         self.assertEqual(
             self.select(contexts, 5, [{"start": 4, "end": 6}]),
             ([EARLY], "measured-containing-function"),
         )
+
+    def test_callable_declarations_require_the_complete_suite(self) -> None:
+        sources: dict[str, bytes] = dict(SOURCES)
+        sources[FILE] = (
+            b"@decorate\ndef sample(\n    value: int = 0,\n    *, enabled: bool = False,\n"
+            b") -> int:\n    return value\n\nasync def second(*, value=0):\n"
+            b"    return value\n\noutside = 1\n\ndef inline(\n    flag=False) -> bool: return flag\n"
+            b"async def single(): return None\n"
+        )
+        observations: dict[str, dict[str, list[int]]] = {
+            EARLY: {FILE: [1, 2, 3, 4, 5, 8, 11, 13, 14, 15]},
+            LATE: {FILE: [6, 9, 14, 15]},
+            "": {FILE: [1, 2, 5, 8, 13, 14, 15]},
+        }
+        self.path.write_text(json.dumps(observations), encoding="utf-8")
+        contexts: dict = MUTATION.load_contexts(self.path, sources)
+        functions: list[dict[str, Any]] = MUTATION.functions(sources[FILE])
+        for line in (1, 2, 3, 4, 5, 8, 13, 14, 15):
+            with self.subTest(line=line):
+                self.assertEqual(self.select(contexts, line, functions),
+                                 (None, "complete-suite-function-declaration"))
+        for line in (6, 9):
+            self.assertEqual(self.select(contexts, line, functions), ([LATE], "measured-mutated-line"))
+        self.assertEqual(self.select(contexts, 11, functions),
+                         (None, "complete-suite-module-or-class-scope"))
+        annotation: dict[str, object] = {
+            "file": FILE, "start": [3, 11], "end": [3, 14], "annotation_only": True,
+        }
+        self.assertEqual(MUTATION.context_selection(annotation, contexts, {FILE: []}),
+                         ([MUTATION.ANNOTATION_TEST], "independent-stdlib-authored-type-contract-readback"))
+
+    def test_measured_module_and_class_values_require_the_complete_suite(self) -> None:
+        sources: dict[str, bytes] = dict(SOURCES)
+        sources[FILE] = (
+            b"LIMIT = 1024 * 1024\nclass Limits:\n    COUNT = 8\n"
+            b"    def allows(self, value):\n        return value < self.COUNT\n"
+            b"\ndef allowed(value):\n    return value <= LIMIT\n"
+        )
+        observations: dict[str, dict[str, list[int]]] = {
+            EARLY: {FILE: [1, 2, 3, 4, 7]},
+            LATE: {FILE: [5, 8]},
+            "": {FILE: [1, 2, 3, 4, 7]},
+        }
+        self.path.write_text(json.dumps(observations), encoding="utf-8")
+        contexts: dict[str, Any] = MUTATION.load_contexts(self.path, sources)
+        functions: list[dict[str, Any]] = MUTATION.functions(sources[FILE])
+        for line in (1, 3):
+            with self.subTest(line=line):
+                self.assertEqual(self.select(contexts, line, functions),
+                                 (None, "complete-suite-module-or-class-scope"))
+        for line in (5, 8):
+            with self.subTest(line=line):
+                self.assertEqual(self.select(contexts, line, functions),
+                                 ([LATE], "measured-mutated-line"))
 
     def test_field_registry_dispatches_to_its_actual_consumers(self) -> None:
         fields = "metadata/pipeline/fields.py"
@@ -69,20 +125,22 @@ class MutationContextsTests(unittest.TestCase):
         original = json.dumps({EARLY: {FILE: [3]}}).encode()
         self.path.write_text(json.dumps({LATE: {FILE: [3]}}), encoding="utf-8")
         contexts = MUTATION.load_contexts(self.path, SOURCES, report_bytes=original)
-        self.assertEqual(self.select(contexts, 3), ([EARLY], "measured-mutated-line"))
+        self.assertEqual(self.select(contexts, 3, [{"start": 1, "end": 5}]),
+                         ([EARLY], "measured-mutated-line"))
 
     def test_legacy_file_map_remains_usable(self) -> None:
         for observation in ({"contexts": {"3": [LATE]}}, {"3": [LATE]}):
             with self.subTest(observation=observation):
                 contexts = self.load({"files": {FILE: observation}})
-                self.assertEqual(self.select(contexts, 3), ([LATE], "measured-mutated-line"))
+                self.assertEqual(self.select(contexts, 3, [{"start": 1, "end": 5}]),
+                                 ([LATE], "measured-mutated-line"))
 
     def test_unmeasured_and_global_only_lines_use_the_complete_suite(self) -> None:
         without_report = MUTATION.load_contexts(None, SOURCES)
         global_only = self.load({"": {FILE: [2]}})
         for contexts, line in ((without_report, 2), (global_only, 2), (global_only, 7)):
             with self.subTest(line=line):
-                self.assertEqual(self.select(contexts, line),
+                self.assertEqual(self.select(contexts, line, [{"start": 1, "end": 10}]),
                                  (None, "complete-suite-unmeasured-or-module-level-scope"))
 
     def test_malformed_supplied_reports_fail_instead_of_using_the_complete_suite(self) -> None:

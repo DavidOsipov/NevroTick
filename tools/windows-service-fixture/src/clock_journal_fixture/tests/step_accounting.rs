@@ -439,7 +439,7 @@ struct KnownStepObservation {
     observed_at: u64,
 }
 
-/// A known smaller signed movement survives a lost acknowledgement and replay.
+/// Half and quarter signed movements survive a lost acknowledgement and replay.
 /// # Errors
 /// Propagates checked fixture construction, recovery or Core feedback refusal.
 /// # Panics
@@ -447,34 +447,46 @@ struct KnownStepObservation {
 #[test]
 fn durable_partial_step_replay_accounts_actual_movement_once() -> Result<(), TestError> {
     for sign in [-1_i8, 1] {
+        let requested_point: f64 = f64::from(sign) / 8.0;
+        let requested_ticks: i64 = i64::from(sign) * STEP_TICKS;
         for observed_at in [8 * SECOND, 20 * SECOND] {
-            let lab: Lab = Lab::new()?;
-            with_step(
-                sign,
-                |core: FixturePhasePlanOwner<'_, '_>,
-                 request: ClockOperation,
-                 context: FixtureRateClockContext,
-                 point: f64,
-                 ticks: i64| {
-                    // The requested eighth, achieved thirty-second and remaining
-                    // three thirty-seconds are pairwise distinct for either sign.
-                    let achieved_point: f64 = f64::from(sign) / 32.0;
-                    let residual: f64 = f64::from(sign) * 3.0 / 32.0;
-                    assert_ne!(point, achieved_point);
-                    assert_ne!(point, residual);
-                    assert_ne!(achieved_point, residual);
-                    let expected: KnownStepObservation = KnownStepObservation {
-                        requested_point: point,
-                        requested_ticks: ticks,
-                        achieved_point,
-                        achieved_ticks: i64::from(sign) * 312_500,
-                        residual,
-                        observed_at,
-                    };
-                    check_known_replay(&lab, core, request, context, expected)
-                },
-            )?;
-            finish(lab)?;
+            let half: KnownStepObservation = KnownStepObservation {
+                requested_point,
+                requested_ticks,
+                achieved_point: f64::from(sign) / 16.0,
+                achieved_ticks: i64::from(sign) * 625_000,
+                residual: f64::from(sign) / 16.0,
+                observed_at,
+            };
+            let quarter: KnownStepObservation = KnownStepObservation {
+                requested_point,
+                requested_ticks,
+                achieved_point: f64::from(sign) / 32.0,
+                achieved_ticks: i64::from(sign) * 312_500,
+                residual: f64::from(sign) * 3.0 / 32.0,
+                observed_at,
+            };
+            // The requested eighth, achieved thirty-second and remaining
+            // three thirty-seconds are pairwise distinct for either sign.
+            assert_ne!(quarter.requested_point, quarter.achieved_point);
+            assert_ne!(quarter.requested_point, quarter.residual);
+            assert_ne!(quarter.achieved_point, quarter.residual);
+            for expected in [half, quarter] {
+                let lab: Lab = Lab::new()?;
+                with_step(
+                    sign,
+                    |core: FixturePhasePlanOwner<'_, '_>,
+                     request: ClockOperation,
+                     context: FixtureRateClockContext,
+                     point: f64,
+                     ticks: i64| {
+                        assert_eq!(point, expected.requested_point);
+                        assert_eq!(ticks, expected.requested_ticks);
+                        check_known_replay(&lab, core, request, context, expected)
+                    },
+                )?;
+                finish(lab)?;
+            }
         }
     }
     Ok(())

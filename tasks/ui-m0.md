@@ -649,6 +649,15 @@ checks, CodeRabbit review, Slint behavior or native/product qualification.
 The final staged-tree review remains open before publication. The archived
 viewer's execution and native/product boundaries above remain open.
 
+**Archived viewer advisory recheck — 22 December 2026.** GitHub's actual
+[alert 16](https://github.com/DavidOsipov/NevroTick/security/dependabot/16) at
+signed `fd228516` is open, medium severity, for `semver` 6.3.1 in the v0.2
+prototype npm lockfile. The [GitHub advisory](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)
+identifies 6.3.2 as the first fixed release in that series. This archived
+viewer remains outside the active Slint product and package graphs; retain
+its execution restriction. Re-enter its dependency owner on the current
+advisory, release-age, lockfile and archived viewer qualification scope.
+
 ## HTML design-reference replacement, 5 November 2026
 
 David explicitly requested replacing the repository prototype with the latest

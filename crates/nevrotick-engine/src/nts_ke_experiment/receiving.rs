@@ -26,9 +26,12 @@ use crate::{
 use crate::{SourcePolicyError, SourceScale};
 
 pub(super) mod history;
+#[cfg(not(test))]
+use history::mapping::HistoryMappingLease;
 #[cfg(test)]
 pub(super) use history::mapping::{
-    HistoryDeclaration, HistoryMapping, HistoryMappingOwner, MappingBounds, ReceiptCalendar,
+    HistoryDeclaration, HistoryMapping, HistoryMappingLease, HistoryMappingOwner, MappingBounds,
+    ReceiptCalendar,
 };
 pub(crate) use history::{SourceAttempt, SourceHistory};
 
@@ -409,7 +412,7 @@ pub(super) struct ManagedReceivingContext {
     /// Full-job exclusive cutoff, already clamped to the owner's original cutoff.
     deadline: Instant,
     /// Original supplier bound before acquisition. No production supplier exists yet.
-    history_mapping: Option<history::mapping::HistoryMappingLease>,
+    history_mapping: Option<HistoryMappingLease>,
     /// Greatest actual receiving observation on the persistent source's chart.
     history_floor: Option<Instant>,
     /// Independently scripted prepare and closing reads for this component only.
@@ -417,7 +420,7 @@ pub(super) struct ManagedReceivingContext {
     history_publication_reads: Option<[Instant; 2]>,
     /// Controlled challenge to original issuer identity at the closing check.
     #[cfg(test)]
-    history_closing_mapping: Option<history::mapping::HistoryMappingLease>,
+    history_closing_mapping: Option<HistoryMappingLease>,
     /// Controlled issuer bound before acquisition. This input has no native route.
     #[cfg(test)]
     fixture: Option<fixture::FixtureMappingLease>,
@@ -735,15 +738,12 @@ impl ManagedReceivingContext {
     pub(super) fn history_measurement(&self) -> Option<crate::ExperimentalProfile> {
         self.history_mapping
             .as_ref()
-            .map(history::mapping::HistoryMappingLease::profile)
+            .map(HistoryMappingLease::profile)
     }
 
     /// Bind the controlled original mapping before worker submission.
     #[cfg(test)]
-    pub(super) fn with_history_mapping(
-        mut self,
-        lease: history::mapping::HistoryMappingLease,
-    ) -> Self {
+    pub(super) fn with_history_mapping(mut self, lease: HistoryMappingLease) -> Self {
         self.history_mapping = Some(lease);
         self
     }
@@ -758,10 +758,7 @@ impl ManagedReceivingContext {
 
     /// Challenge the original issuer during the actual closing decision.
     #[cfg(test)]
-    pub(super) fn with_history_closing_mapping(
-        mut self,
-        lease: history::mapping::HistoryMappingLease,
-    ) -> Self {
+    pub(super) fn with_history_closing_mapping(mut self, lease: HistoryMappingLease) -> Self {
         self.history_closing_mapping = Some(lease);
         self
     }

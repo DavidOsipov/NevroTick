@@ -1567,7 +1567,7 @@ exercises independent closing lifetime and authority refusals through the
 actual persistent consumer, including duplicate delivery and fresh reissue.
 One retained worker/provider executes three controlled jobs. The existing
 Windows two-job facade now binds each member to the catalogue history owner
-and preserves its processing floor across retirement. Native execution and
+and preserves its processing floor across retirement. [C300](../../tasks/engine-transport-pilot.md#c300-integrated-pair-history-ordering-and-partial-correction-regression--22-december-2026) verifies the actual later floor and both catalogue-slot refusals. Native execution and
 continuous production history still require the qualified acquisition owner
 and original mapping supplier.
 
@@ -1593,16 +1593,23 @@ independent step in the [task map](../../tasks/README.md#current-work) and
 The private P3 status patch passed the selected native fixture checks and is
 integrated in [C293](../../tasks/windows11-integration.md#c293-re-admit-the-native-private-status-consumer--22-december-2026).
 [C294](../../tasks/windows11-integration.md#c294-observe-the-combined-scm-record-in-the-current-native-fixture--22-december-2026) passed the native fixed-reference SCM comparison.
-Installed authority checks remain held. P4 accounting has controlled settlement
+[C301-R1](../../tasks/windows11-integration.md#c301-close-the-three-outstanding-native-private-status-trace-controls--22-december-2026) passed the three remaining original native trace cases after fresh host admission. Installed authority checks remain held. P4 accounting has controlled settlement
 and separate current-journal qualification; complete its prescribed current gates without transferring old
 measurements. Windows matching artifacts and portable PRI preparation have
 scoped evidence; native MakePRI and complete installed/package evidence remain
 held. [C292](../../tasks/windows11-integration.md#c292-re-enter-the-native-relay-fixture-through-sandbox-mcp--22-december-2026)
 closed the scoped native LIFE-1 relay fixture. Recheck the separately admitted
-native product routes at their own re-entry conditions. Metadata has its exact
-baseline and two completed file cohorts. Resume eligible metadata work from
-[C298](../../tasks/windows11-integration.md#c298-finish-the-staging-directory-cohort--22-december-2026)
-at the existing thresholds. [C288](../../tasks/development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
+native product routes at their own re-entry conditions. For ready metadata
+qualification, [C316](../../tasks/windows11-integration.md#c316-add-actual-default-metadata-file-and-aggregate-output-budget-controls--22-december-2026)
+covers the 13 outstanding limit variants in directed execution;
+[C317](../../tasks/windows11-integration.md#c317-re-admit-the-grouped-metadata-budget-controls-and-full-measured-context--22-december-2026)
+passes all five current line gates and
+[C318](../../tasks/windows11-integration.md#c318-re-admit-the-fresh-grouped-metadata-ordinary-baseline--22-december-2026)
+passes the fresh 316-test baseline, and
+[C319](../../tasks/windows11-integration.md#c319-re-execute-the-complete-field-register-cohort-on-the-grouped-test-candidate--22-december-2026)
+re-establishes the field-register gate. Restore the retained inputs and
+continue at [C320](../../tasks/windows11-integration.md#c320-re-execute-the-six-per-file-metadata-limit-variants--23-december-2026)
+with existing per-file gates and original evidence. [C288](../../tasks/development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
 passed the isolated default-feature upstream tests and strict lint. David's
 [OD-05 §7.13](../nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
 opens the bounded two-role updater runtime qualification.

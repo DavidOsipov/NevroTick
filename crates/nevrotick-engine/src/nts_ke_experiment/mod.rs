@@ -181,6 +181,9 @@ struct Config {
     /// Optional bounded processing clock for the first paired job.
     #[cfg(test)]
     fixture_pair_clock: Option<Arc<receiving::PairReceivingClock>>,
+    /// Retain a controlled original history mapping with the pair's receiving owner.
+    #[cfg(test)]
+    fixture_pair_mapping: Option<receiving::HistoryMappingLease>,
     /// Checked arithmetic declaration for the controlled collector alone.
     #[cfg(test)]
     fixture_measurement: Option<crate::ExperimentalProfile>,
@@ -295,6 +298,8 @@ impl Config {
             #[cfg(test)]
             fixture_pair_clock: None,
             #[cfg(test)]
+            fixture_pair_mapping: None,
+            #[cfg(test)]
             fixture_measurement: None,
         })
     }
@@ -327,6 +332,8 @@ impl Config {
             fixture_origin: None,
             #[cfg(test)]
             fixture_pair_clock: None,
+            #[cfg(test)]
+            fixture_pair_mapping: None,
             #[cfg(test)]
             fixture_measurement: None,
         }
@@ -1363,10 +1370,15 @@ fn prepare_managed_observed<'target>(
         config.fixture_pair_clock.as_ref().map(Arc::clone);
     // Keep the declaration with this invocation's collector, outside worker custody.
     #[cfg(test)]
-    let (config, declaration): (Config, Option<crate::ExperimentalProfile>) = {
+    let (config, declaration, mapping): (
+        Config,
+        Option<crate::ExperimentalProfile>,
+        Option<receiving::HistoryMappingLease>,
+    ) = {
         let mut config: Config = config;
         let declaration: Option<crate::ExperimentalProfile> = config.fixture_measurement.take();
-        (config, declaration)
+        let mapping: Option<receiving::HistoryMappingLease> = config.fixture_pair_mapping.take();
+        (config, declaration, mapping)
     };
     let prepared: job::PreparedInvocation =
         prepare_synchronous(config, cutoff).map_err(ObserverStartError::Preparation)?;
@@ -1384,6 +1396,11 @@ fn prepare_managed_observed<'target>(
     let receiving: receiving::ManagedReceivingContext = receiving
         .with_pair_clock(pair_clock)
         .with_fixture_measurement(declaration);
+    #[cfg(test)]
+    let receiving: receiving::ManagedReceivingContext = match mapping {
+        Some(lease) => receiving.with_history_mapping(lease),
+        None => receiving,
+    };
     let reservation: job::SubmissionReservation =
         worker
             .try_reserve(prepared)

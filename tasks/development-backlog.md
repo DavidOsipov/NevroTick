@@ -5695,6 +5695,17 @@ reviewed generated inventory and actual 95% per-file mutation result
 remain due. Native journal ownership, real clock effects and production
 qualification remain open.
 
+**Current re-entry capacity — 22 December 2026.** The independent scoped
+read-only check matched all 2,059 C279 original/export file pairs, original
+stat identities and the six receipt hashes. At 4,712,660,992 available
+bytes, even the hypothetical 120,176,640-byte upper recovery from those
+source copies and ordinary compiler cache leaves 12,922,880 bytes short of
+the projected compiler-then-coverage envelope, based on the prior compiler
+consumption and the original coverage entry condition. The reader requires
+the original runtime directories and source values. Preserve both original
+and export trees. Re-enter on changed actual capacity or valid placement;
+mutation capacity remains a separate prerequisite.
+
 ### C280 Enumerate the current journal critical-file descriptors — 22 December 2026
 
 Following the current C279 compiler and coverage receipts, use the
