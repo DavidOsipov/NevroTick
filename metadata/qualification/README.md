@@ -1,40 +1,12 @@
 # Portable metadata qualification
 
-The full mutation campaign remains incomplete. The current
-[C196 collector controls](../../tasks/windows11-integration.md#c196-actual-portable-metadata-collector-controls--21-december-2026)
-and [C197 full line measurement](../../tasks/windows11-integration.md#c197-current-portable-metadata-executable-line-qualification--21-december-2026)
-qualify the declared current metadata line role with all 296 selected
-cases and the five required per-file line gates. Use the source-bound
-current C197 context and exact current tool/baseline admission for the
-next mutation work. [C198 archive acquisition](../../tasks/windows11-integration.md#c198-current-pinned-metadata-mutation-tool-artifact-acquisition--21-december-2026)
-retains all 30 exact locked distribution inputs. The [C199 offline tool and runner controls](../../tasks/windows11-integration.md#c199-current-offline-metadata-mutation-tool-and-runner-controls--21-december-2026)
-qualify their current installed tool graph and runner.
-[C200 inventory and incomplete baseline](../../tasks/windows11-integration.md#c200-current-full-metadata-mutation-inventory-and-incomplete-baseline--21-december-2026)
-records 9,341 current generated descriptors and the first ordinary
-failure on omitted signed-resource test dependencies. [C202](../../tasks/windows11-integration.md#c202-bind-signed-resource-test-inputs-in-the-frozen-metadata-qualification-tree--21-december-2026)
-repairs the complete frozen input and context roster. The former
-coverage receipt required explicit exact-input re-admission or fresh
-measurement before use. [C205](../../tasks/windows11-integration.md#c205-re-admit-metadata-context-and-complete-the-ordinary-baseline--21-december-2026)
-records the reconstructed context, complete 296-case ordinary baseline
-and unchanged 9,341-descriptor inventory. [C207](../../tasks/windows11-integration.md#c207-complete-current-generated-field-register-cohort--21-december-2026)
-passes the complete current `fields.py` cohort, with 11 behavioral kills
-and one independently justified equivalent survivor (11/11 adjusted).
-The remaining five file gates and full mutation result remain due. The
-[C210 CLI cohort](../../tasks/windows11-integration.md#c210-complete-current-generated-cli-entrypoint-cohort--21-december-2026)
-preserves 80 of 175 completed variants, four partial and 91 unstarted
-after the existing host-space guard stopped execution. No CLI score is
-awarded; retain the completed outcomes and recover the unfinished scope
-on a changed capacity prerequisite. The
-[24 November re-admission and continuation](CHECKPOINT.md#re-admit-current-portable-metadata-inputs--24-november-2026)
-retains its historical source, typing, CLI, 265-test ordinary roster and
-preceding candidate's mutation results. The 22 November activation
-results retain their own source identity. Read the
-[assignment and historical restart checkpoint](CHECKPOINT.md) and
-[W11-W10 task](../../tasks/windows11-integration.md#w11-w10-re-enter-conditional-mechanisms-only-for-a-concrete-need)
-before another campaign. The old `/tmp` evidence directory is now absent;
-its recorded partial outcomes are historical and cannot be re-admitted without
-the original artifacts. The current repair has fresh evidence in the task's
-existing coordinator chain.
+The full mutation campaign remains incomplete. Start with the [current task
+map](../../tasks/README.md#current-work) and its metadata qualification row.
+The owning Windows task records the current candidate, coverage, ordinary
+baseline, generated outcomes and next admission condition. Earlier execution
+and tool custody records remain bound to their original inputs in the
+[assignment and historical checkpoint](CHECKPOINT.md) and the
+[Windows task](../../tasks/windows11-integration.md#w11-w10-re-enter-conditional-mechanisms-only-for-a-concrete-need).
 
 This directory qualifies the Python source pipeline at MD-P1–MD-P3. The
 [existing metadata plan](../../docs/plans/windows-package-metadata.md#13-metadata-pipeline-implementation--7-november-2026)
@@ -111,11 +83,20 @@ alone is not tool admission.
    inventory. The measurement and complete mutation baseline must discover the
    same tests.
 
+   For the reviewed `_forbidden` fast guards, select the independent ASCII/C1
+   consumer test only for the admitted operator and target positions. Other
+   positions, operators or source shapes use the measured selection. The
+   focused test distinguishes the guard's Boolean behavior. Resource and
+   diagnostic differences still require review, including former timeouts.
+
    `--enumerate-only`, `--baseline-only`, `--limit` and `--ids` produce narrower
    evidence. None establishes the full per-file gate. Syntax/import failures,
    setup errors, skips and timeouts remain distinct from behavioral kills.
    Inconsistent runner reports and exits, missing or unknown outcome statuses
-   and unresolved work block the full gate. Review every survivor; an equivalent exclusion needs a source-bound domain,
+   and unresolved work block the full gate. A fixture-anchor refusal followed
+   only by healthy remaining tests is unresolved, including legacy flagged
+   records, unless an actual later detection establishes the mutant kill.
+   Review every survivor; an equivalent exclusion needs a source-bound domain,
    output/error/effect argument and independent review. A favorable average or
    unexamined survivor cannot close a critical file.
 

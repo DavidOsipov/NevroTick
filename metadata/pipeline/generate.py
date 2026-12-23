@@ -578,7 +578,12 @@ def generate(root: Path, output: Path, source: Path | None = None, *,
     Cleanup errors are secondary to an existing failure.
     """
     model = load_metadata(root, source, stage=stage)
-    outputs = _expected(model)
+    outputs: dict[str, bytes] = _expected(model)
+    # build_outputs already bounds each payload and reserves a receipt slot.
+    # Admit the final receipt and aggregate before acquiring any output custody.
+    if (len(outputs["receipt.json"]) > MAX_OUTPUT_FILE
+            or sum(map(len, outputs.values())) > MAX_OUTPUT_TOTAL):
+        raise MetadataError("output-budget")
     output = _outside_source(root, output)
     parent = _open_directory(output.parent, private=True)
     temporary: str | None = None

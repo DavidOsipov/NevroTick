@@ -5951,3 +5951,248 @@ publisher vectors. Keep the actual two updater roles, independent maintenance
 UTC, protected state and native admission open. Continue ready C282 metadata
 qualification in the interim. Planning, architecture, dependency, security,
 independent source review and checkpoint skills govern this feasibility result.
+
+### C332 Re-enter current journal qualification after storage recovery — 23 December 2026
+
+The previous durable-capacity condition in C279–C281 is now feasible. The
+current product map `ffbf3461…` has 869 inputs. Both current journal readers
+admit their 882-input closures, compiler `ce9bdd6c…` and metric `f5a627d7…`.
+They retain 110 ordinary and 39 documentation identities and the 90% and
+95% gates. The empty campaign inventory still refuses mutation execution.
+
+The original volatile vendor is absent. Restore its exact 29,772-file
+inventory from the verified C233/C244 evidence and current pinned registry
+supplement. Re-admit the stable toolchain and required extensions. Apply
+environment, static/contract, regression, resource, independent review and
+qualification skills. The original restore allowance is 103 seconds,
+with a 110-second outer bound. The tool check has a 100-second bound and
+the four focused reader modules retain 45 seconds each. Preserve any
+partial results on failure. Require current source and tool admission
+before the original bounded compiler command, with its legal caller and
+25 intended external refusals. The line coverage, listing and complete
+mutation gates follow separately. Actual clock effects and production
+authority retain their existing holds.
+
+**Actual preflight.** The current vendor restored in 15.464 seconds and
+matched all 29,772 files across 595 packages (`7cdfac7c…`). The current
+stable-core toolchain and two extensions passed admission. All 102 focused
+journal/analysis reader cases passed across four modules. The complete
+preflight exited zero in 37 wall seconds. Available durable storage after
+restoration was 8,607,723,520 bytes, with 7,553,880,064 bytes in temporary
+storage and the original reserves intact. The actual current compiler
+dispatch requires the independent entry result. Rust compiler qualification
+remains due.
+
+**Entry correction.** The initial wrapper was invoked without its host user
+bus environment. Its initial unit lookup refused with exit 125, before
+creating a compiler unit or output. The retained attempt has empty
+invocation ownership and a current absent-unit observation. Re-enter with
+the original host environment and a fresh label, retaining the admitted
+vendor, source, tool and original child isolation. The setup refusal
+consumed zero compiler commands.
+
+The corrected wrapper acquired and retired its original unit in 22 wall
+seconds. The producer refused the vendor location under the reserved
+`/dev` namespace before any compiler lane and exported the incomplete
+receipt. The actual previous C279 location was below `/mnt/wsl`. A fresh
+private directory there received the same vendor in 12.027 seconds, with
+all 29,772 files admitted against the same digest. The existing runtime
+path check refused the first location and admitted the new one. Both
+failed attempts and their receipts are retained. Charging 24 seconds to
+the prior compiler allowance leaves 275.5 seconds for the child,
+291 for the unit and 306 for its outer supervisor. The other resource
+limits and current source/tool bindings are preserved.
+
+After the independent relocation check, retiring the redundant temporary
+vendor copy recovered 775,479,296 bytes of tmpfs capacity. The current
+admitted copy, exact durable archive and both earlier refusal receipts are
+retained.
+
+**Actual compiler acceptance.** The relocated attempt ran 28 lanes in 71
+seconds and exited zero. All 26 specimen sources matched the earlier
+scope. The legal executable emitted its required marker once and the 25
+refusals reached their intended diagnostics, including E0451 and E0616
+for partial correction. The independent reviewer verified all raw lanes,
+28 immutable dependencies, 944 original/exported files (77,271,995 bytes),
+current source/index and tool bookends, 79 resource samples and original
+unit retirement. Both earlier refusals remain recorded. The full reviewer
+scope completed beyond its allocated wall time. Frontend `454c226a…`,
+raw `79614803…` and export `010c52f0…` retain the exact result on
+`ffbf3461…`. The current portable compiler gate passes.
+
+### C333 Re-admit current journal executable-line evidence — 23 December 2026
+
+The actual accepted C332 compiler result binds the current metric scope
+`f5a627d7…`, same product and verified permitted vendor placement. Apply
+the original C279 coverage recipe, current environment and resource,
+coverage, regression, independent review and qualification skills. Require
+the real 110 ordinary identities across their seven binaries and the current
+LLVM executable-line result. Retain the original 479.5-second child,
+495-second unit and 510-second supervisor bounds, 700-second stage
+envelope and exact resource/custody controls. The current coverage and
+descriptor listing remain due before full journal mutation acceptance.
+
+**Actual acceptance.** Seven binaries executed all 110 distinct ordinary
+identities and passed. The raw LLVM result covered 559 of 567 executable
+journal lines (98.589%). Branch and MC/DC denominators are zero in this
+report. Independent raw review reconciled all 1,115 original/exported
+files (162,267,765 bytes), the test names, 882 source identities, tool
+bookends, 32 resource samples and original unit retirement. The unit
+finished in 29 seconds with exit zero. Frontend `67880524…`, raw
+`82a4e237…` and export `8348b327…` retain the current line result.
+
+### C334 Re-enumerate the current journal mutation inventory — 23 December 2026
+
+Use C333's accepted current 110-test coverage and line result with the
+same metric source and relocated vendor. Re-enter the original C280
+listing-only recipe, with its 120-second enumeration and 512-descriptor
+limits, 299.5-second child, 315-second unit, 330-second outer supervisor
+and 600-second stage envelope. Apply current mutation, static/contract,
+resource, regression and independent review skills. Reconcile the actual
+descriptor roster and functions, including C281's directed controls for
+omitted constructors. Retain the empty active campaign inventory until
+the complete current resource and execution prerequisites are met.
+
+**Actual acceptance.** The current listing completed in 23 seconds with
+138 distinct descriptors across 52 of 60 function bodies. The seven
+bodyless trait declarations and eight public checked constructors retain
+their previous disposition. C281's nested validation controls remain
+separate from generated coverage. The actual inventory is byte-identical
+to C280. Independent review reconciled all 886 original/export files,
+every descriptor/diff, the complete function census, 27 paired resource
+samples and original unit retirement. The first reviewer left the final
+diff and resource checks open at its bound; a complementary reviewer
+completed them within 65 seconds. Raw `f3deb03b…`, export `6f3fa27a…` and
+inventory `89881c75…` retain the current listing. The active campaign
+inventory remains closed with zero generated mutation executions.
+
+**Current resource condition.** At the independent capacity check,
+7,836,196,864 durable bytes were free, leaving 3,541,229,568 above the
+4 GiB reserve. The 138 descriptors plus baseline allow 2,332,033,024
+bytes of logs under the existing per-log limit. Original and exported
+copies alone may require 4,664,066,048 bytes, exceeding the margin by
+1,122,836,480 bytes. Adding the earlier sampled cold footprint gives an
+indicative free-space requirement of 9,632,808,960 bytes. Actual warm/test
+transients and other retained output still need evidence. The corrected
+C190 ordinary four-worker rehearsal is feasible on the recovered space
+after rebinding its helper and review to this current candidate. It is a
+resource prerequisite. The complete mutation campaign remains held until
+its full envelope or an admitted placement method is established.
+
+### C336 Re-enter the current ordinary journal resource rehearsal — 23 December 2026
+
+The accepted C334 listing and recovered space permit the missing C190
+ordinary resource evidence. The retained artifact-reader correction is
+applied and bound to the current compiler, coverage, inventory, 110/39
+roster and admitted vendor. Independent method review accepted the
+four separate one-inner-job workers and the original cold build, cold
+test, same-byte rebuild and warm test sequence. Use an external
+affinity observer during the original unit. Preserve the 90/60-second
+child limits, 300-second aggregate, 275 child, 250 phase bounds and
+the original resource and custody rules. Reconcile actual command,
+artifact, concurrency, allocation and retirement records before using
+the resource result. The complete mutation campaign remains held on
+its separate durable envelope.
+
+**Actual resource observation accepted.** All 16 worker invocations
+completed in 46.516 seconds. The eight test executions exercised 880
+ordinary and 312 documentation cases in total. The independent review
+verified seven cold-build and one warm-build samples with four concurrent
+attributed Rust compilers. The separate host affinity observation passed.
+All 49 resource samples stayed within the configured limits. Four read
+races and three unknown open-deleted observations remain recorded. The
+largest sampled allocation, 679,657,472 bytes, includes an uncertain
+sample. The largest race-free observation is at least 677,560,320 bytes.
+The original cgroup retired with zero resource-limit events. All current
+source, tool and vendor bookends matched. The exact independent result
+scope completed within the aggregate deadline, beyond its individual
+review allocation. The scratch inventory (`5e6c85b2…`) records 4,392
+files, 1,113 directories and 632,086,528 allocated bytes. Its retirement
+requires independent custody review.
+
+The sampled footprint and the existing retained-log ceiling still exceed
+the available durable margin. The ordinary rehearsal establishes the
+missing cold and warm resource observations. Complete campaign storage
+and mutation execution remain open.
+
+After separate independent exact-inode and custody review, the registered
+derived scratch was retired with all raw evidence preserved. The actual
+recovery was 632,074,240 durable bytes. Git HEAD, index and working diff
+observations matched before and after. Both process censuses retained
+47 restricted views under the reviewed scope. Durable availability was
+7,794,806,784 bytes immediately afterwards. The prior log allowance and
+the current race-free sampled footprint give an indicative requirement
+of at least 9,636,593,664 free bytes, leaving a further 1,841,786,880-byte
+shortfall before other retained output. Full campaign admission stays
+closed pending the complete envelope.
+
+**Changed host capacity after C337.** Native cold-rollout compression
+preserved the thread records and recovered 2,941,251,584 additional durable
+bytes. The next independent resource review observed 10,700,263,424 bytes
+available, leaving 1,061,572,608 above the 4 GiB reserve, the two accepted
+per-scenario log copies and the largest sampled ordinary footprint. The
+actual producer can write individual files up to 256 MiB, and its log
+reader bounds accepted data at 16 MiB only after production. Additional
+retained outputs, unsampled transients and their export lack a complete
+allocation bound. The reviewed campaign envelope therefore remains open;
+the next condition is bounded original/export placement or a complete
+producer allocation bound. Reuse the accepted C336 resource observations.
+The independent feasibility review took 137 seconds, 17 beyond its individual
+allocation. Keep the live inventory and equivalences closed until admission.
+
+### C342 Re-enter the complete current journal mutation campaign — 23 December 2026
+
+Independent feasibility and lifecycle reviews admit bounded actual placement
+of the original, exported and coordination files. The owner samples allocated
+blocks across those locations, including identifiable open-deleted files. The
+entry floor is 10,267,656,192 bytes, the allocation cap is 3.5 GiB and the
+remaining-space stop is 6 GiB + 64 MiB. Retain the 4 GiB reserve, original
+four-worker policy and execution limits. Between-sample changes and uncertain
+file observations remain limitations of this method.
+
+The initial monitor failed to prove bounded original retirement. Its corrected
+startup gate requires the original unit and effective limits, an owned
+kernel kill handle and a successful resource observation before dispatch.
+Three actual harmless unit controls passed. Healthy dispatch retained the
+original identity. Refusal before ownership prevented the effect. Both
+refusal cases retired the original groups and retained incomplete outcomes,
+including a controlled named-stop failure. Separate placement controls
+refused wrong ownership, device, links and unreadable content. The accepted
+control manifest is `2286869f…` and placement result `baf2d3d2…`.
+
+The current 869-input product map `ffbf3461…` is unchanged. The compiler
+and metric maps change only their policy and reader-test inputs
+(`68cc11f2…` and `3279d5be…`). All 102 focused reader cases pass.
+The actual current reader admits the independently listed 138 descriptors
+(`89881c75…`) with no equivalences. Closed inventory, missing descriptor,
+stale binding and historical-equivalence refusals remain exercised. The
+independent entry review completed in 140 seconds. The previous compiler,
+coverage, enumeration and ordinary resource receipts retain their scopes.
+Run one current campaign with fresh baseline, exact re-enumeration and
+independent readback under the 1,200-second mutation and 1,800-second
+aggregate limits. Require complete terminal accounting and at least 95%
+per critical file. Any resource stop or unresolved outcome holds acceptance.
+
+**Actual incomplete attempt.** The fresh baseline passed 110 ordinary and
+39 documentation cases. The generated inventory matched all 138 reviewed
+descriptors. Before the guard stop, 85 variants returned terminal records
+(54 detected by tests, 29 unviable and two survivors). Four more had started
+without terminal records and 49 had no recorded start. The two survivors
+change the journal schema constant at 536:9 and the uncertain-outcome
+reconciliation disjunction at 1207:13. No final scoring or equivalence
+review ran. The raw result and independent review retain the actual logs.
+
+The original monitor stopped after 125 wall seconds because repeated
+disappearing compiler temporary-file observations prevented a complete
+sample. All 117 completed samples passed, with peak allocation 688,496,640
+bytes and minimum durable availability 9,979,535,360 bytes. The original
+kernel group kill and client retirement succeeded. The attempt and
+automatic export remain incomplete. The independent raw review completed in
+138 seconds. The 187-file partial raw archive (`bdbd6071…`) and exact
+original readback (`fe7f6e2e…`) are retained with the opened policy bytes,
+maps and partial frontend record. The preadmission closed policy and both
+reader-test sources were restored byte-for-byte. The complete mutation gate
+remains open. Re-enter when the sampling method withstands actual
+compiler-file churn, current capacity meets the original entry floor and
+the exact inventory is freshly admitted. Preserve the 85 records and all
+incomplete work at their original scope. No new native result follows.

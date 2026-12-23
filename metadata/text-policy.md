@@ -10,6 +10,8 @@ It is separate from the GUI localization policy and does not change that policy.
 The pipeline's [text policy](pipeline/text_policy.py) requires strict, BOM-free
 UTF-8. It rejects malformed, overlong, truncated and surrogate encodings rather
 than replacing them. It does not strip, normalize or repair accepted text.
+Raw source is limited to 262,144 bytes and each decoded value to 262,144
+characters. Equality at either limit is eligible subject to the repertoire.
 
 The code-owned table pins Unicode **18.0.0** and rejects:
 

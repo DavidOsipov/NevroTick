@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 import errno
 import fcntl
+import hashlib
 import importlib
 import inspect
 import json
@@ -752,6 +753,120 @@ class ReadbackCleanupBoundaryTests(LifecycleFixture):
                 self.assertFalse(self.output.exists())
                 self.assertEqual(set(self.base.iterdir()), before)
         self.assertEqual(self.generator.build_outputs(model), original)
+
+    def test_complete_generation_enforces_default_aggregate_output_limit(self) -> None:
+        """The actual receipt must fit within the same budget as the payload."""
+        self.generator.generate(self.root, self.output, source=self.record)
+        original: dict[str, bytes] = snapshot(self.output)
+        original_receipt: dict[str, object] = json.loads(original["receipt.json"])
+        payload: dict[str, bytes] = {name: raw for name, raw in original.items() if name != "receipt.json"}
+        payload_total: int = sum(map(len, payload.values()))
+        json_names: list[str] = sorted(name for name in payload if name.endswith(".json"))
+        self.assertEqual(len({payload[name] for name in json_names}), len(json_names))
+        encoder: Callable[[object], bytes] = self.generator._json
+        total_limit: int = 4_194_304
+        file_limit: int = 1_048_576
+
+        target: int
+        for target in (total_limit - 1, total_limit, total_limit + 1):
+            with self.subTest(total=target):
+                # Calculate the receipt independently. Padded sizes can gain
+                # decimal digits, so adjust the payload until both fit exactly.
+                payload_target: int = target - len(original["receipt.json"])
+                replacements: dict[bytes, bytes] = {}
+                expected: dict[str, bytes] = {}
+                for _ in range(4):
+                    remaining: int = payload_target - payload_total
+                    replacements.clear()
+                    name: str
+                    for name in json_names:
+                        raw: bytes = payload[name]
+                        amount: int = min(remaining, file_limit - len(raw))
+                        self.assertGreaterEqual(amount, 0)
+                        if amount:
+                            replacements[raw] = raw + b" " * amount
+                            remaining -= amount
+                    self.assertEqual(remaining, 0)
+                    expected = {name: replacements.get(raw, raw) for name, raw in payload.items()}
+                    receipt: dict[str, object] = {**original_receipt, "files": [
+                        {"path": name, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+                        for name, raw in sorted(expected.items())
+                    ]}
+                    expected["receipt.json"] = (json.dumps(
+                        receipt, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+                    difference: int = target - sum(map(len, expected.values()))
+                    if difference == 0:
+                        break
+                    payload_target += difference
+                self.assertEqual(sum(map(len, expected.values())), target)
+                self.assertLess(payload_target, total_limit)
+                self.assertTrue(all(len(raw) <= file_limit for raw in expected.values()))
+
+                def padded_json(value: object) -> bytes:
+                    raw: bytes = encoder(value)
+                    return replacements.get(raw, raw)
+
+                destination: Path = self.base / f"complete-{target}"
+                before: set[Path] = set(self.base.iterdir())
+                with mock.patch.object(self.generator, "_json", side_effect=padded_json):
+                    if target <= total_limit:
+                        report: dict[str, object] = self.generator.generate(self.root, destination, source=self.record)
+                        self.assertEqual(report["status"], "generated-source")
+                        observed: dict[str, bytes] = snapshot(destination)
+                        self.assertTrue(observed == expected, "published complete tree differs")
+                        self.assertEqual(sum(map(len, observed.values())), target)
+                        self.assertEqual(self.generator.check(self.root, destination, source=self.record)["status"], "checked-source")
+                    else:
+                        with (mock.patch.object(self.generator, "_new_staging_directory",
+                                                wraps=self.generator._new_staging_directory) as staging,
+                              self.assertRaisesRegex(self.contract.MetadataError, "^output-budget$")):
+                            self.generator.generate(self.root, destination, source=self.record)
+                        staging.assert_not_called()
+                        self.assertFalse(destination.exists())
+                        self.assertEqual(set(self.base.iterdir()), before)
+                self.assertTrue(snapshot(self.output) == original, "earlier generation changed")
+                self.assert_no_staging()
+        self.assertEqual(self.generator.check(self.root, self.output, source=self.record)["status"], "checked-source")
+
+    def test_generation_enforces_default_receipt_file_limit(self) -> None:
+        """A receipt within the aggregate limit is still a bounded file."""
+        self.generator.generate(self.root, self.output, source=self.record)
+        original: dict[str, bytes] = snapshot(self.output)
+        receipt: bytes = original["receipt.json"]
+        encoder: Callable[[object], bytes] = self.generator._json
+        file_limit: int = 1_048_576
+        self.assertLess(len(receipt), file_limit - 1)
+
+        size: int
+        for size in (file_limit - 1, file_limit, file_limit + 1):
+            with self.subTest(receipt_size=size):
+                padded: bytes = receipt + b" " * (size - len(receipt))
+                expected: dict[str, bytes] = {**original, "receipt.json": padded}
+                self.assertLess(sum(map(len, expected.values())), 4_194_304)
+
+                def padded_json(value: object) -> bytes:
+                    raw: bytes = encoder(value)
+                    return padded if raw == receipt else raw
+
+                destination: Path = self.base / f"receipt-{size}"
+                before: set[Path] = set(self.base.iterdir())
+                with mock.patch.object(self.generator, "_json", side_effect=padded_json):
+                    if size <= file_limit:
+                        self.generator.generate(self.root, destination, source=self.record)
+                        observed: dict[str, bytes] = snapshot(destination)
+                        self.assertTrue(observed == expected, "published receipt differs")
+                        self.assertEqual(len(observed["receipt.json"]), size)
+                        self.assertEqual(self.generator.check(self.root, destination, source=self.record)["status"], "checked-source")
+                    else:
+                        with (mock.patch.object(self.generator, "_new_staging_directory",
+                                                wraps=self.generator._new_staging_directory) as staging,
+                              self.assertRaisesRegex(self.contract.MetadataError, "^output-budget$")):
+                            self.generator.generate(self.root, destination, source=self.record)
+                        staging.assert_not_called()
+                        self.assertFalse(destination.exists())
+                        self.assertEqual(set(self.base.iterdir()), before)
+                self.assertTrue(snapshot(self.output) == original, "earlier generation changed")
+                self.assert_no_staging()
 
     def test_readback_rejects_missing_expected_file_and_preserves_tree(self) -> None:
         self.generate()

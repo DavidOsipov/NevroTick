@@ -47979,3 +47979,551 @@ historical survivors and four historical timeouts distinguished by C316's
 per-file control. Preserve two workers and the prior 180-second variant,
 480-second command unit and 900-second aggregate bounds. Require the actual
 generated observations and process retirement before any score update.
+
+The 23 December review exposed a producer/checker budget disagreement and
+two qualification accounting/selection gaps. Hold this undispatched packet
+while the combined C321 repair is developed. Its original receipts and
+historical outcomes remain available under their own identities.
+
+### C321 Repair metadata publication and qualification boundaries — 23 December 2026
+
+| Stage | Applicable owners | Observable exit |
+| --- | --- | --- |
+| Scope | plan-code-change, maintain-windows-metadata, qa-context-checkpoint | Reproduce NT-07/08/09 on `7b0bade1`; consult the actual scoring, generation/checking and model-selection consumers. Keep one repair candidate. |
+| Implement | metadata generation and verification, qa-contract-tests, qa-boundary-edge-cases, qa-regression-selection | At the 95% gate refuse unresolved fixture outcomes including retained legacy records and attempted review promotion. Enforce the complete output budget before publication, with receipt-inclusive below/equal/above controls. Exercise every selected dataclass's immutability and layout, and reconcile the specialized inventory. |
+| Verify | qa-mutation-testing, qa-integration-tests, qa-static-checks, qa-independent-review | Run failing and healthy focused controls, inspect related selection and budget contracts once, and complete the coherent integrated repair before re-admitting expensive evidence. NT-10 routes through the current task map. |
+
+No native, package, signing, product phase or new generated-score credit
+follows from the prepared C320 packet or from directed fault controls.
+
+**Focused result.** NT-07 reproduced four scoring and four review-admission
+failures. The actual runner now retains an incomplete fixture-anchor outcome
+when all remaining tests are healthy or none remain. A later genuine
+detection still qualifies. The scorer counts unresolved evidence at the
+unchanged denominator and both current and retained legacy outcomes refuse
+review promotion. Ten focused runner/review tests passed, including the
+95% case and real subprocess retry controls. The independent archive review
+found no unresolved flags or anchor failures in C319's original twelve
+records; its 11/11 result remains valid for that historical candidate.
+
+NT-08 reproduced publication of 4,194,305 bytes followed by actual checker
+refusal. Generation now admits the receipt's own file size and the complete
+tree size before acquiring output custody. Both one-byte-over controls failed
+before repair and now refuse without staging, while the legitimate below/equal
+generation and readback controls pass. NT-09 now covers all eight selected
+records, and the selection inventory is independently reconciled. Directed
+controls also distinguish both changed revision defaults and the three
+descriptor-exit annotation unions exposed in the related scope review.
+NT-10 removes the obsolete continuation route from the qualification README.
+
+Independent source reviews accepted the runner and generation repairs. The
+combined 22 qualification, 10 selector and 18 ordinary focused tests passed.
+The admitted mypy 2.4.1 gate passed all eight production modules and five
+negative controls. The frozen 44-input identity is 3cf2d210…; current
+measured41 and ordinary29 identities are 87763a22… and 5e510294…. The four
+changed ordinary inputs include the generator. The 869-file product and
+1,021-file service maps remain exact; the UI and Windows lane maps now read
+3196a97d… and 1b6b1e52… because of the generator. Preserve their earlier
+artifact evidence on its own inputs. The current generated inventory, full
+baseline and physical coverage remain due. The C320 selection must be
+reconciled against the new source. No generated campaign was executed.
+
+The actual unchanged authoring input was separately validated, generated,
+checked and inspected on both the published and repaired metadata source.
+Both produced 14 files totaling 670,175 bytes. Independent receipt readback
+and the exact paired outputs (6eed795c…) confirm identical 13 payload files;
+only the generator tool digest changes in the receipt. Both inspectors
+retain `assembly_ready=false`. All four hosted workflows on signed
+`7b0bade1` subsequently completed successfully.
+
+### C322 Establish the new metadata ordinary baseline and inventory — 23 December 2026
+
+Use the integrated C321 source and its independent controls. Restore the
+exact admitted C199 tool in disposable storage and execute the full ordinary
+suite once with the mutation driver, regenerating the complete inventory.
+The old measured context is invalidated; admit no context-selected mutation
+until a fresh physical measurement. Preserve the 300-second child,
+480-second unit and 700-second aggregate bounds. The prior physical
+measurement's persistent-space entry requirement remains held until actual
+capacity returns. The fresh baseline may be re-admitted with its exact
+source, runner and tool identities after measurement.
+
+**Actual result.** The original owned unit ran all 318 ordinary identities
+in 162.220 runner seconds with no skips, failures or reuse. All seven runner
+controls passed. The fresh 9,357-descriptor inventory (a6ebd0ac…) retains
+the other five critical files' exact 8,196 rows, with 1,161 generation
+descriptors (+16 on the new complete-output guard). All 13 earlier
+declaration descriptor IDs still exist; the changed generator bytes require
+new actual outcomes. The 86-member archive f71cf2d8… and independent
+readback confirm all source/runner identities, 167 bounded resource
+observations and original group retirement. Candidate 085f5419… and baseline
+9521700b… remain ready for exact re-admission after measurement. There was
+no prior context mount or variant execution.
+
+### C323 Measure the repaired metadata candidate — 23 December 2026
+
+The unchanged physical measurement entry requires at least 4,445,962,240
+available persistent bytes. The post-C322 readback is below that threshold;
+the current linked worktree registrations point to absent paths, and the
+two large inspected independent source snapshots contain staged or unstaged
+work. Preserve them. Re-enter on sufficient actual persistent capacity or
+an independently admitted durable work placement. Reuse C322's passing
+baseline only after the new measurement binds its exact ordinary identities.
+Generated execution remains pending the current context admission.
+
+**Re-entry.** The authorized WSL cleanup recovered 4.30 GB net and left
+8.70 GB available. All 37 retired source trees have verified recovery
+archives; the current C321/C322 inputs and baseline archive are intact.
+Historical compiled coverage targets and seven debug-symbol files were
+retired, so replay of those binaries requires regeneration. The standalone
+formal-output roots were already absent. The private cleanup ledger retains
+the exact removed paths and recovery identities.
+
+| Stage | Skills and action | Required observation |
+| --- | --- | --- |
+| Admission | plan-code-change, qa-context-checkpoint, qa-environment-preflight, maintain-windows-metadata, qa-test-planning and qa-regression-selection. Reuse the C317 measurement procedure on C322's 44/41/29 inputs and 318-test roster. | Exact source/tool identities, fresh discovery, resource preflight and independent entry review. |
+| Measurement and review | qa-coverage-gap-analysis, qa-performance-resources, qa-independent-review, qa-subagent-dispatch and qa-mutation-testing. Preserve the 1,800-second unit and 2,200-second aggregate limit. | All five current 90% line gates, independent raw context reconciliation, confirmed retirement and bound test/context bytes. |
+| Baseline reuse | Reconcile C322 with the newly measured contexts using the existing baseline admission. | Exact passing baseline, scope and inventory; malformed or mismatched context refused. The per-file mutation gates remain due. |
+
+**Actual result.** All 318 tests passed in 1,189.259 runner seconds. The
+independent raw and line readers reconciled 473 child launches, 474 raw
+databases, 44 altered-source exclusions, 352,948 admitted arcs and 254,848
+line-context memberships. The five required line gates pass: CLI 74/75,
+contract 635/687, delivery 295/315, generation 358/367 and text 39/39.
+Generation gained two covered executable lines and two covered branches;
+both receipt-inclusive budget tests reached the new refusal line. No prior
+covered statement was lost. The initial recipe substitution refused before
+execution and was corrected to match the exact roster digest and count.
+
+The 1,057-member original archive (`4028e94f…`) matched every retained
+member. The completed context binding (`f74f669d…`) admitted its original
+and restored pair and refused swapped test mappings and changed result
+bytes. C322's source, ordinary baseline and actual test identities match
+the measurement. All 1,174 resource samples passed; the original unit
+retired. The 37 backward wall observations remain in the raw record. The
+complementary reviewers completed their scopes before the aggregate
+deadline; the raw review exceeded its assigned 180 seconds and exact
+reviewer timing was unavailable. The current measured context and C322
+baseline are eligible for actual generated execution. All six mutation
+gates remain due.
+
+### C324 Re-admit the current field-register mutation cohort — 23 December 2026
+
+Re-execute the twelve unchanged field descriptors with the C323 context and
+C322 passing baseline. Reuse C319's four workers, 180-second variant,
+480-second unit and 700-second aggregate limits and independent readback.
+Verify both renamed model test identities and the seven earlier reviewed
+outcomes against fresh mutant execution. The static independent review
+corrected two stale readback names and restored 15 historical custody
+pins. A separate bounded first 256 Unicode-table cohort is prepared for
+entry after C324; its 3,468-table-descriptor scope and independent literal
+expectations are retained. No generated result follows from preparation.
+
+**Actual result.** All twelve variants completed in 9.387 seconds using the
+exact C322 candidate and C323 context. Five assertion detections, six
+startup-review outcomes and one survivor were recorded in the 338-member
+archive (`8d27dde6…`). The current driver and independent review matched
+all seven historical dispositions against fresh outcomes. The adjusted
+field-register score is **11/11 (100%)**, with one reviewed equivalent and
+zero unresolved. The original group retired and all twelve resource
+samples passed. The expected incomplete-global-gate exit was retained.
+The independent reader also verified the existing register integrity and
+duplicate-import controls for ungenerated regions. The remaining 9,345
+generated descriptors and other five critical-file gates stay open.
+
+### C325 Begin the current Unicode table mutation cohort — 23 December 2026
+
+Use the accepted C323 context, C322 baseline and unchanged resource limits
+from C324. The first 256 of 3,468 generated `_FORBIDDEN_RANGES` table
+descriptors select the existing independent complete-table test. Each
+endpoint and expected first failing assertion was independently derived
+from the original table; require actual mutant bytes, import, selected
+test and result before credit. Entry review admitted the exact cohort and
+preserved the four-worker, 180-second variant, 480-second unit and
+700-second aggregate bounds. No execution follows from that review alone.
+
+**Actual result.** All 256 variants completed in 27.057 seconds and were
+detected by the intended assertion: 183 cardinality, 15 ordering and 58
+interval failures. The original and independent readbacks matched every
+mutant byte, test result and the 2,290-member archive (`be7cd270…`). The
+readback corrected a token-prefix formatting assumption without rerunning
+any variants. All 29 resource samples passed and the original group
+retired. Exact reviewer elapsed time was unavailable. The bounded result
+is 256/256 adjusted; the full text-policy file and global gates remain
+open. Together with C324, 268 of 9,357 current descriptors have terminal
+outcome evidence.
+
+### C326 Complete the remaining Unicode-table cohort — 23 December 2026
+
+The next 3,212 descriptors are disjoint from C325 and complete the table's
+actual 3,468-descriptor inventory. They use the same independently observed
+single-table-test selection. The C325 pilot projects approximately 340
+seconds against the unchanged 480-second unit limit, with sufficient CPU,
+scratch and archive headroom. An independent static review verified all
+remaining endpoint identities and predictions (2,461 cardinality, 580
+interval, 170 order and one upper-bound assertion). Re-admit C322/C323 and
+the accepted C325 receipts under the same four-worker, 180-second variant,
+480-second unit and 700-second aggregate bounds. Preserve terminal partial
+records if the original guard stops the run. The 145 text-policy descriptors
+outside the table remain separate.
+
+**Actual result.** All 3,212 variants completed in 268.964 seconds and were
+detected by the predicted assertion. Independent semantic and custody
+readers matched each mutant, selected test and result, plus every member
+of the 25,938-member archive (`8e68e94c…`). All 255 resource samples passed,
+the original group retired and the global-incomplete exit was preserved.
+Both complementary reviews returned before the aggregate deadline; exact
+reviewer elapsed times were unavailable. The actual CPU and workspace
+peaks were 507.591 seconds and 75,776,000 bytes. C325 and C326 now cover all
+3,468 generated table variants with no unresolved outcome. C324–C326
+together account for 3,480 of 9,357 current descriptors. The 145 remaining
+text-policy descriptors and the global mutation gate remain open.
+
+### C327 Continue the current text-policy non-table mutations — 23 December 2026
+
+The independent context and duration readback reconciled all 145
+remaining descriptor selections. Select the 67 whose complete selected
+healthy test durations total at most 40 seconds each (1,022.777 seconds
+combined). This is a scheduling choice; all 78 longer variants remain in
+the active inventory. Preserve actual source/context/baseline identities,
+C325/C326 receipt custody and the same four-worker, 180/480/700 bounds.
+Require exact original mutant, selected result and any unresolved record
+before assigning score credit.
+
+**Actual result.** All 67 descriptors completed in 164.889 seconds. The
+independent reader reconciled 17 assertion detections, 24 actual product
+error detections and 26 ordinary survivors. No outcome was unresolved.
+The initial reader refused a genuine subtest-labelled result; the corrected
+reader independently matched its executed parent and original trace.
+All 778 archived members (`f6aa916d…`) and 163 resource samples matched,
+and the original unit retired. The command, archive and coordinator
+readback completed within their limits. The independent review returned
+late; final review recording was ten wall seconds beyond the original
+aggregate deadline. Its complete raw outcome scope is retained, with the
+seventh runner timeout control confirmed by the coordinator and previously
+independently admitted driver identity. No execution was repeated.
+
+Independent survivor analysis found two missed legal boundary witnesses,
+U+FDCF and U+FDF0, rejected by the deliberately widened noncharacter guards.
+The table covers all 66 noncharacters; another 21 survivors have candidate
+Boolean equivalence arguments and three have resource or diagnostic
+differences. Preserve all 26 uncredited for current scoring. The private
+reassessment (`30787287…`) records exact identities and witnesses for a
+grouped test repair after the remaining current descriptors. C324–C327
+account for 3,547 terminal descriptors; 78 text-policy variants remain.
+
+### C328 Continue the high-duration ASCII-guard mutation cohort — 23 December 2026
+
+Select the first eight remaining `_forbidden` comparison variants in
+original inventory order. They each select 274 measured tests. Use two
+workers for this bounded fail-fast observation and retain the established
+180-second variant, 480-second unit and 700-second aggregate limits. The
+healthy-duration projection exceeds the unit limit if every variant runs
+the entire selection. Preserve completed and partial records, and retain
+the other 70 descriptors for subsequent bounded scheduling. Require current
+predecessor custody and independent entry before dispatch.
+
+**Actual result.** Eight variants reached recorded outcomes in 365.255
+seconds. Four assertions detected widened admission, two narrowed guards
+survived all 274 selected cases and the two equality variants exhausted
+their 180-second limits. The 284-member archive (`fa42385a…`), readback
+(`2bd0197f…`), all 358 resource samples and original retirement matched.
+The first independent reviewer exceeded the 90-second allocation by two
+seconds and left custody checks open. A complementary review completed
+those checks within its bound and the original aggregate deadline. C324–C328
+now have 3,555 recorded descriptors of 9,357, including two unresolved
+timeouts. Text policy has 3,513 detections, 28 ordinary survivors, two
+unresolved outcomes and 70 unattempted descriptors.
+
+### C329 Strengthen the metadata text-policy consumer controls — 23 December 2026
+
+The C328 equality changes remove the common ASCII fast path while preserving
+Boolean results on the observed inputs. Repeating the same long selection
+has no demonstrated benefit. A separate bounded probe increasing the 256 KiB
+limit to 257 KiB passed the old boundary test. Combine these findings with
+C327's two permitted noncharacter neighbors before refreezing.
+
+Apply the metadata, contract, boundary, deterministic property, mutation,
+regression, triage and independent review skills. The reviewed plan admits
+the real decoded and raw text consumers across ASCII and C1, including
+their first healthy higher neighbor. It requires independent byte and
+character limits, exact distinct refusal reasons and the original noncharacter
+controls. The existing selector may use the focused consumer test only for
+the reviewed guard structure, admitted operators, owner and exact target
+positions. Preserve the ordinary selection for all other cases.
+
+Use bounded focused healthy and directed faulty controls before current
+baseline/context re-admission. Keep all earlier raw records under their
+original identities and reconcile affected evidence before use. The two
+C328 timeouts retain their unresolved disposition in that campaign. Review
+resource and diagnostic differences separately from Boolean discrimination.
+
+**Actual focused result.** All 26 text-policy and 28 selector/qualification
+tests passed. The original 257 KiB substitution survived the former test.
+The revised test caught that substitution and separate source and decoded
+guard removals. Both exact C327 noncharacter widening variants and the
+C328 widened ASCII guard failed their intended consumer controls. Both
+equality variants passed the focused semantic control in 0.080 and 0.075
+seconds, including process startup. Healthy and restored three-case
+neighbors passed. Directed variants receive no generated credit.
+
+The historical-context comparison changed exactly 26 of 9,357 selections,
+leaving the other 9,331 identical. Its independent reviewer accepted the
+implementation and focused evidence for baseline re-entry. The first
+isolated import and incomplete source-map setup attempts were refused.
+Two private reader file-closure warnings were corrected and the routing
+readback remained byte-identical (`914d0c4d…`). The historical-context run
+exercised selection routing only. Relative to C322, only the
+text-policy test file and mutation qualifier changed among the 44 bound
+inputs. The ordinary roster gains one test. Re-admit the 319-case baseline
+and physical context before assigning current generated results.
+
+### C330 Re-admit the focused text-policy baseline — 23 December 2026
+
+Freeze the reviewed C329 inputs. The 44-file qualification map is `d8d02403…`;
+the 41-file measured map is `f3f9df02…` and the 29-file ordinary map is
+`209013d9…`. The expected 319 names extend the prior roster by the single
+ASCII/C1 test. The six critical sources are identical to C322. Reuse the
+complete independently verified installed mutation tool without copying it
+again. Apply the original baseline, archive, environment, resource and
+independent review procedures. Expect the exact original inventory and
+functions; require the actual current ordinary result before coverage
+re-entry. All previous generated records retain their original candidate.
+
+**Actual result.** All 319 ordinary identities executed once and passed in
+162.763 seconds. All seven runner controls passed and the 9,357 descriptors,
+functions and regions are byte-identical to C322. Candidate `fb3d6bdb…`,
+baseline `f9a1f80b…` and 86-member archive `4f65f979…` retain these current
+results. Independent review verified all 168 resource samples, original
+group retirement and source input identity. The original unit and archive
+completed successfully. Fresh physical coverage/context measurement and
+current generated qualification are due. C330 covered baseline and inventory.
+
+### C331 Measure the focused text-policy candidate — 23 December 2026
+
+The exact C330 baseline receipt is accepted. Reuse its frozen source map
+and the original admitted coverage tool. Coverage instrumentation writes
+its startup hook, so prepare a verified private writable copy of that
+tool and retain the original. The actual isolated discovery returns all
+319 exact names, sorted digest `146e919e…`. Preserve the original
+1,800-second unit and 2,200-second aggregate bounds, resource guards and
+raw child/context reconciliation. Apply coverage, regression, resource and
+independent review skills. Actual coverage still awaits shared execution
+ownership and entry checks while C332's independent journal route runs.
+
+**Actual attempt: incomplete.** The unit retired after 991 wall seconds
+with exit one and a reported runner duration of 1,064.437 seconds. Both
+observations are retained. All 319 methods reached the runner, with 21 fixture errors
+across nine methods and zero assertion failures. The measured projection
+had inherited mode 0400 files from the ordinary-baseline projection.
+The test fixture copies preserve modes, so writes to their own copied
+generator and entrypoint failed before the intended cases. The 970-member
+archive (`a9982b33…`) retains the incomplete measurement; 430 subprocess
+records and the failed ordinary outcome leave current context admission
+open.
+
+The causal correction uses a separate exact 41-file projection with
+actual live file modes, as used by the successful C323 coverage recipe.
+Both a wrong-MSIX-route case and a code-change generation case
+reproduced their permission errors with the original projection. Both
+passed with the corrected projection. The sandbox denied write access
+to the original source in each control. Source bytes and both mode
+inventories matched at closeout. The ordinary C330 candidate remains
+valid. The remaining original aggregate allowance cannot accommodate the
+previous observed healthy measurement plus archive and independent review.
+Retain the consumed 991 seconds and failure when scheduling the corrected
+complete measurement after current independent work.
+
+Independent review verified the archived failure and original retirement,
+the exact live/qualifier inputs and the corrected mode inventory (31 files
+at 0644, ten at 0600). It accepted the two directed placement controls and
+the separate corrected projection. Current physical measurement remains
+due under a fresh, reviewed preparation and finite recovery envelope.
+The original attempt and its spent time remain recorded.
+
+### C337 Recover current metadata physical context with corrected modes — 23 December 2026
+
+The C331 causal repair and C336 resource rehearsal are accepted within
+their scopes. Freeze the same 319-case C330 candidate and corrected
+41-file measured projection using mode-aware source checks. A new private
+writable instrumentation tool copy retains the admitted payloads. Actual
+isolated discovery matched the same 319 names and digest `146e919e…`.
+Independent recovery review accepted these inputs and the retained C331
+failure and archive. The original consumed 991 wall seconds and reported
+runner duration remain in C331. A separately reviewed current measurement
+uses the existing 1,800-second unit and 2,200-second aggregate limits.
+Preserve the raw coverage, child identity, context binding and independent
+result gates before further current generated work. The sandbox source
+mount stays read-only and its fixture copies receive their original modes.
+
+**Actual result and independent disposition.** All 319 methods passed.
+The current security-primitive line counts are 74/75 (`__main__`), 635/687
+(`contract`), 295/315 (`delivery`), 358/367 (`generate`) and 39/39
+(`text_policy`), all above or at 90% with zero exclusions. The 474 process
+records cover the parent and 473 children. The independently reconstructed
+352,988 arcs and 254,877 memberships across 310 contexts exclude 44 altered
+source identities. The complete 1,057-member archive `d828552a…`, raw
+readback `41ea7003…` and current binding `78a09457…` preserve the measurement.
+The actual consumer admits the original and restored pair and refuses a
+swapped known-test map and altered run receipt. All 41 source bytes and modes
+match. The original unit retired successfully. Wall elapsed was 1,103 seconds,
+reported producer phases totalled 1,193.906 seconds, and all 1,168 resource
+samples passed. Preserve the 37 backward wall timestamps. The first independent
+review reached its 180-second allocation before SQL reconstruction. A distinct
+129-second review completed that scope. The complementary coverage and custody
+review completed its assigned evidence in 191 seconds, 11 beyond its allocation.
+The actual result is accepted within the current aggregate deadline. C331's
+failure is retained. All current generated mutation outcomes remain due.
+
+### C335 Replay the current specialized ASCII guard cohort — 23 December 2026
+
+After C337's accepted measurement, apply the current C330 baseline, the
+exact C329 selection delta of 26 IDs and actual paired measurement binding.
+The expected single direct consumer is the ASCII/C1 partition test. Reuse
+the admitted driver and the existing four-worker, 180-second variant,
+480-second unit and 700-second aggregate bounds. The original inert recipe
+retains its superseded measurement pointers and stale driver literal. The
+corrected recipe binds C337 and the exact C330 driver before entry. Preserve
+the earlier timeouts at their original scope, raw current outcomes and all
+ordinary survivors. Independent admission and actual execution are due;
+then re-admit fields and the complete 3,468 table variants together under the
+original resource limits, with separate field dispositions and table oracles.
+
+**Actual accepted result.** All 26 selected descriptors finished in 8.906
+seconds with 13 assertion detections, six behavior-error detections and seven
+ordinary survivors. No unresolved outcomes occurred. Both historical C328
+timeout IDs are current ordinary survivors. Preserve their historical timeout
+records. The unit returned the expected incomplete-global status and retired;
+all 450 archive members (`0ab688c9…`) and all 26 original diffs, terminal
+reports and classifications were independently reconciled. The first two
+result reviews completed complementary partial scopes; the final narrow
+semantic review closed the remaining hashes and reports. Two individual
+reviews exceeded their allocations, with material scopes complete within the
+aggregate deadline. No equivalence or full-file credit follows yet.
+
+### C338 Re-admit current field and Unicode table mutations — 23 December 2026
+
+Reuse C330's accepted baseline, C337's current physical context and C335's
+accepted guard evidence. Execute the exact ordered 3,480 descriptors from
+C324–C326 in one campaign, disjoint from C335. Keep the independent field
+and complete Unicode-table oracles and apply the prior reviewed field
+dispositions only after matching fresh raw outcomes. The same four-worker,
+180-second per-variant, 480-second unit and 700-second aggregate bounds apply.
+Previous combined driver time was about 305 seconds. Preserve source,
+archive, outcome, resource and independent review gates. The remaining 119
+text-policy descriptors stay separate, with their exact current selection plan.
+
+**Actual acceptance.** All 3,480 selected descriptors completed in 299.478
+seconds. The 3,468 table mutants all failed their intended independent
+assertion. The 12 field mutants yielded five assertion detections, six
+startup review records and one ordinary survivor. Separate raw and historical
+disposition reviews matched all current hashes and original cause/probe
+evidence. The actual admitted reader applied six startup detections and one
+reviewed equivalence. The current field gate passes at 11/11 adjusted (100%)
+with zero unresolved. Raw outcomes remain intact. The original unit retired;
+all 28,082 archive members (`9bb284a3…`), 282 samples and 3,480 raw outcomes
+passed complementary independent review. The raw custody review exceeded its
+individual allocation by 26 seconds. All material scopes, including review
+of the exact final field readback (`64820cb2…`), completed within the aggregate
+deadline. C335 and C338 cover 3,506 current descriptors; the global gate remains
+open. Of the 3,613 text variants, 3,494 have current outcomes (3,487 detections,
+seven survivors).
+
+### C339 Replay the remaining low-duration text-policy cohort — 23 December 2026
+
+Re-enter the exact 67 historical C327 descriptors on the current C330/C337
+candidate following C335 and C338 acceptance. Check current selection against
+the reviewed remaining 119-descriptor plan and the historical IDs. Reuse the
+original four-worker, 180-second variant, 480-second unit and 700-second
+aggregate limits. The previous long exponentiation survivor and all previous
+outcomes inform scheduling only. Require fresh raw outcome and independent
+review evidence. Keep the separate 52 remaining selections within the original
+variant budgets, preserving any unresolved outcomes.
+
+**Actual accepted outcome scope.** All 67 descriptors returned records in
+206.061 seconds. Seventeen assertion and 26 behavior-error detections,
+23 ordinary survivors and one unresolved timeout were independently
+reconciled against the exact mutant inputs and raw report evidence. The
+two widened noncharacter intervals now fail at their intended positive
+neighbors. The exponentiation substitution `64edce4e…` timed out at the
+existing 180-second boundary during the actual exact-budget consumer test.
+Its child exit was −9 with no completed test report. Retain the timeout
+without kill or equivalence credit. The earlier ordinary survivor remains
+historical. All 777 archive members `f42e2d26…` and 203 resource samples
+passed independent readback; the original group retired. The first semantic
+review stopped at an incorrect import-log assumption. The complementary
+review completed the exact remaining scope, eight seconds over its individual
+allocation and within the aggregate deadline. Current text-policy has 3,561
+attempted descriptors, 3,530 detections, 30 survivors, one unresolved and
+52 unattempted. Defer grouped test or disposition changes until the remaining
+distinct variants supply evidence. The full-file gate remains open.
+
+### C340 Continue the remaining high-duration text-policy descriptors — 23 December 2026
+
+The exact current remaining plan groups 52 distinct long selections into
+six eight-descriptor and one four-descriptor cohorts under the existing
+four-worker, 180-second per-variant, 480-second unit and 700-second stage
+bounds. Current healthy selections are near the variant budget. Start with
+the eight exact `validate_source` guard substitutions. Preserve all accepted
+C339 outcomes and its original unresolved exponentiation case. Reuse the
+same pinned current selector and raw outcome/retirement/archive rules. Full
+discovery fallback must preserve all 319 current identities when selected;
+the first eight use measured subsets. Each actual outcome requires raw and
+independent readback. No prior kill or equivalence is transferred.
+
+**Actual complete enumeration, qualification open.** The seven batches
+covered all 52 remaining descriptors, with 48 detections, one survivor and
+three unresolved timeouts. The actual full-discovery lanes captured the
+319 expected test identities and retained their genuine executed prefixes.
+Every batch passed its scoped independent raw/archive review. The ten current
+cohorts independently reconcile to 3,625 distinct attempted descriptors of
+9,357 (aggregate `8d60b2bf…`). Text-policy has all 3,613 descriptors recorded,
+3,578 detections (99.03%), 31 ordinary survivors and four unresolved outcomes.
+The current field gate remains 11/11 adjusted; the other five file gates
+remain open. Preserve the four current timeouts: `64edce4e…` exponentiation,
+`5209b14f…` string type comparison, and `73addb23…`/`55ed0407…` unused revision
+constant changes. None supplies kill or equivalence credit. The 31 survivors
+still require source-bound disposition review.
+
+### C341 Group current text-policy discrimination and unresolved outcomes — 23 December 2026
+
+Preserve C330–C340 actual generated evidence. The two exact-type comparison
+variants (`4774a0e0…` survivor and `5209b14f…` timeout) have an independent
+wrong-but-well-typed input opportunity: a hostile metaclass can overload
+inequality and permit its `bytes`/`str` subclass. Actual directed checks
+`29551737…` confirm the original and restored consumers reject with their
+specific type reasons and zero custom calls; each exact mutant instead
+executes the overloaded comparison and its own forged decode or iteration.
+This is directed evidence only. Group any maintained test corrections with
+the current survivor and timeout analysis. For the exponentiation case,
+first exercise the real metadata generator with a valid bounded source at
+the existing bootstrap CPU limit and independently observe the outcome. The
+policy revision variants require source/consumer and resource disposition;
+do not equate an uncompleted test run with an equivalent mutant. Reuse the
+current results only within their admitted candidate and evidence rules.
+
+The independent survivor review reconciled all 31 exact current identities
+against their actual changes and the retained earlier evidence. Thirty
+reviewed Boolean, resource or diagnostic survivors remain uncredited. The
+one bytes-type survivor has the hostile-metaclass witness above. The two
+revision substitutions reached nearly the complete ordinary roster before
+their parallel timeout; the declaration has no actual current consumer or
+documented public behavior. Keep its source and consider one reviewed serial
+replay of those exact variants under the original deadline after the grouped
+repair. No invented constant assertion or equivalence credit follows.
+
+**Directed generator observation.** The real isolated metadata command
+accepted a valid 262,144-byte source with a permitted non-ASCII comment.
+Its checked and restored 14-file outputs matched. The 262,145-byte neighbor
+refused with the bounded input/output diagnostic and left its output parent
+empty. The exact exponentiation variant (`bc1cdcfb…`) terminated by signal 9
+at 90.063 elapsed seconds with no publication. Its recorded child CPU time
+was 83.062 seconds, below the predeclared 89-second attribution minimum.
+The original exercise therefore failed its final assertion. Host OOM counts
+stayed zero. Independent review accepted the raw boundary/output evidence
+(`d895cf87…`) and left CPU-limit attribution and generated outcome unresolved.
+The next condition is a controlled WSL limit/accounting observation at the
+same resource boundary. Preserve the original candidate measurements and
+all four timeout outcomes. Group the maintained hostile-metaclass tests with
+the remaining discrimination work before refreezing; this publication adds
+no new test bytes for C341.

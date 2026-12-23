@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 
@@ -115,6 +116,103 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         self.assertIs(mutation.campaign_scores(rows, detected[:-1] + [detected[0]], files, 95)
                       ["gate_satisfied"], False)
 
+    def test_unresolved_fixture_outcomes_block_gate_at_exact_minimum(self) -> None:
+        files: list[str] = sorted(mutation.CRITICAL_FILES)
+        target: str = files[0]
+        rows: list[dict[str, Any]] = [
+            {"id": f"{name}-{index}", "file": name}
+            for name in files for index in range(19 if name == target else 1)
+        ]
+        detected: list[dict[str, Any]] = [row | {"outcome": "killed-assertion"} for row in rows]
+        extra: dict[str, str] = {"id": "extra", "file": target}
+        anchor: list[dict[str, str]] = [{"test": "test_lifecycle.PublicationFaultTests.test_anchor",
+                                       "traceback": "AssertionError: fixture anchor"}]
+        cases: tuple[tuple[str, dict[str, Any], str, bool, float], ...] = (
+            ("ordinary survivor", {"outcome": "survived"}, "survived", True, 95.0),
+            ("timeout", {"outcome": "timed-out"}, "timed-out", False, 95.0),
+            ("current unresolved", {"outcome": "incomplete-fixture-anchor"},
+             "incomplete-fixture-anchor", False, 95.0),
+            ("legacy flagged survivor", {"outcome": "survived", "fixture_only_unresolved": True},
+             "incomplete-fixture-anchor", False, 95.0),
+            ("legacy anchor then healthy", {"outcome": "survived", "fixture_anchor_failures": anchor},
+             "incomplete-fixture-anchor", False, 95.0),
+            ("legacy flagged review", {"outcome": "survived", "fixture_only_unresolved": True,
+                                      "reviewed_outcome": "equivalent-reviewed"},
+             "incomplete-fixture-anchor", False, 95.0),
+            ("legacy anchor then review", {"outcome": "survived", "fixture_anchor_failures": anchor,
+                                          "reviewed_outcome": "equivalent-reviewed"},
+             "incomplete-fixture-anchor", False, 95.0),
+            ("malformed legacy marker", {"outcome": "survived", "fixture_only_unresolved": 0},
+             "incomplete-fixture-anchor", False, 95.0),
+            ("malformed anchor record", {"outcome": "survived", "fixture_anchor_failures": None},
+             "incomplete-fixture-anchor", False, 95.0),
+            ("actual later kill", {"outcome": "killed-assertion", "fixture_anchor_failures": anchor},
+             "killed-assertion", True, 100.0),
+            ("healthy legacy fields", {"outcome": "survived", "fixture_only_unresolved": False,
+                                       "fixture_anchor_failures": []}, "survived", True, 95.0),
+        )
+        for label, result, classification, gate, adjusted in cases:
+            with self.subTest(label=label):
+                summary: dict[str, Any] = mutation.campaign_scores(
+                    rows + [extra], detected + [extra | result], files, 95)
+                field: dict[str, Any] = summary["per_file"][target]
+                self.assertTrue(summary["complete_inventory_executed"])
+                self.assertEqual(field["adjusted_percent"], adjusted)
+                self.assertEqual(field["viable"], 20)
+                self.assertEqual(field["excluded_equivalent"], 0)
+                self.assertEqual(field["unresolved"], 0 if gate else 1)
+                self.assertIn(classification, field["reviewed_outcomes"])
+                self.assertIs(summary["gate_satisfied"], gate)
+
+    def test_fixture_anchor_retry_retains_actual_unresolved_or_detected_outcome(self) -> None:
+        directory: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="metadata-fixture-anchor-")))
+        worker: Path = directory / "source"
+        tests: Path = worker / "metadata/tests"
+        tests.mkdir(parents=True)
+        (tests / "test_lifecycle.py").write_text(
+            "import unittest\nclass PublicationFaultTests(unittest.TestCase):\n"
+            " def test_anchor(self):\n"
+            "  text = ''\n  marker = 'expected'\n"
+            "  self.assertEqual(text.count(marker), 1)\n"
+            " def test_healthy(self): self.assertTrue(True)\n"
+            " def test_real_detection(self): self.assertEqual(1, 2)\n", encoding="utf-8")
+        prefix: str = "test_lifecycle.PublicationFaultTests."
+        anchor: str = prefix + "test_anchor"
+        healthy: str = prefix + "test_healthy"
+        detected: str = prefix + "test_real_detection"
+        cases: tuple[tuple[str, list[str] | None, str, list[list[str]], int], ...] = (
+            ("ordinary", [healthy], "survived", [[healthy]], 0),
+            ("anchor-only", [anchor], "incomplete-fixture-anchor", [[anchor]], 1),
+            ("anchor-then-healthy", [anchor, healthy], "incomplete-fixture-anchor", [[anchor], [healthy]], 1),
+            ("anchor-then-detected", [anchor, detected], "killed-assertion", [[anchor], [detected]], 1),
+            ("whole-suite", None, "killed-assertion", [[anchor], [healthy, detected]], 1),
+        )
+        rows: list[dict[str, str]] = [{"id": str(index), "file": ENTRYPOINT} for index in range(20)]
+        kills: list[dict[str, Any]] = [row | {"outcome": "killed-assertion"} for row in rows[:-1]]
+        for label, names, expected, executed, anchor_count in cases:
+            with self.subTest(label=label):
+                output: Path = directory / label
+                output.mkdir()
+                outcome: str
+                runs: list[dict[str, Any]]
+                failures: list[dict[str, str]]
+                outcome, runs, failures = mutation.execute_variant_tests(
+                    Path(sys.executable), worker, names, [anchor, healthy, detected],
+                    output, 10.0, time.monotonic())
+                self.assertEqual(outcome, expected)
+                self.assertEqual([run["report"]["executed_ids"] for run in runs], executed)
+                self.assertEqual(len(failures), anchor_count)
+                if anchor_count:
+                    self.assertTrue(mutation.fixture_anchor_failure(runs[0]))
+                    self.assertEqual(failures[0]["test"], anchor)
+                    self.assertIn("self.assertEqual(text.count(marker), 1)", failures[0]["traceback"])
+                if len(runs) == 2:
+                    self.assertFalse(mutation.fixture_anchor_failure(runs[1]))
+                score: dict[str, Any] = mutation.campaign_scores(rows, kills + [rows[-1] | {
+                    "outcome": outcome, "fixture_anchor_failures": failures,
+                }], [ENTRYPOINT], 95)
+                self.assertIs(score["gate_satisfied"], expected != "incomplete-fixture-anchor")
+
 
 def startup_record(file: str = ENTRYPOINT, test: str = CLI_TEST,
                    role: str = SCRIPT_ROLE) -> dict[str, Any]:
@@ -193,6 +291,42 @@ class StartupReviewTests(unittest.TestCase):
                                  [(prior["id"], STARTUP_KILL)])
                 self.assertEqual(observed["outcome"], RAW_OUTCOME)
                 self.assertEqual(observed["reviewed_outcome"], STARTUP_KILL)
+
+    def test_unresolved_fixture_survivor_cannot_be_reviewed_as_equivalent(self) -> None:
+        source: bytes = b"reviewed fixture source\n"
+        base: dict[str, Any] = {
+            "id": "startup-mutant", "file": ENTRYPOINT,
+            "mutant_sha256": sha256(b"fixture mutant").hexdigest(), "outcome": "survived",
+        }
+        anchors: list[dict[str, str]] = [{"test": "test_lifecycle.PublicationFaultTests.test_anchor",
+                                         "traceback": "AssertionError: fixture anchor"}]
+        for change in ({"fixture_only_unresolved": True}, {"fixture_anchor_failures": anchors}):
+            for side in ("observed", "prior", "ordinary"):
+                with self.subTest(change=change, side=side):
+                    observed: dict[str, Any] = base | (change if side == "observed" else {})
+                    prior: dict[str, Any] = base | (change if side == "prior" else {})
+                    evidence: bytes = json.dumps(prior).encode()
+                    self.prior_path.write_bytes(evidence)
+                    self.review_path.write_text(json.dumps({
+                        "independent_review": "fixture reviewer",
+                        "evidence": str(self.directory),
+                        "source_sha256": sha256(source).hexdigest(),
+                        "equivalent_survivors": [{
+                            "id": prior["id"], "mutant_sha256": prior["mutant_sha256"],
+                            "outcome_sha256": sha256(evidence).hexdigest(), "raw_outcome": "survived",
+                            "argument": "Independent comparison establishes equivalent behavior.",
+                            "invalidation": "A changed source requires review.",
+                        }],
+                    }), encoding="utf-8")
+                    if side == "ordinary":
+                        accepted: list[dict[str, Any]] = mutation.apply_reviews(
+                            [observed], {ENTRYPOINT: source}, [self.review_path])
+                        self.assertEqual(len(accepted), 1)
+                        self.assertEqual(observed["reviewed_outcome"], "equivalent-reviewed")
+                    else:
+                        with self.assertRaisesRegex(ValueError, "Unresolved fixture-anchor outcome"):
+                            mutation.apply_reviews([observed], {ENTRYPOINT: source}, [self.review_path])
+                        self.assertNotIn("reviewed_outcome", observed)
 
     def test_timeout_and_non_assertion_exits_receive_no_credit(self) -> None:
         changes = ({"timeout": True}, {"exit": 0}, {"exit": -9}, {"exit": True})

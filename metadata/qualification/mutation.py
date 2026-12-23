@@ -21,6 +21,7 @@ import hashlib
 import importlib.machinery
 import importlib.metadata
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -30,6 +31,7 @@ import signal
 import subprocess
 import sys
 import time
+import tokenize
 from types import ModuleType
 from typing import Any
 
@@ -42,6 +44,10 @@ TABLE_TEST = (
     "test_text_policy.TextPolicyTests."
     "test_embedded_unicode_table_is_structural_and_matches_the_pinned_derivation"
 )
+ASCII_GUARD_TEST = (
+    "test_text_policy.TextPolicyTests."
+    "test_ascii_guard_partitions_through_both_admission_paths"
+)
 CRITICAL_FILES = {"metadata/pipeline/" + name for name in
                   ("__main__.py", "contract.py", "delivery.py", "fields.py", "generate.py", "text_policy.py")}
 SOURCE_MODULES = CRITICAL_FILES | {"metadata/__init__.py", "metadata/pipeline/__init__.py"}
@@ -51,8 +57,8 @@ TEST_SUPPORT_FILES = {"metadata/check_signed_event_resource.py", "metadata/event
 MAX_CONTEXT_BINDING_BYTES = 1024 * 1024
 MAX_CONTEXT_REPORT_BYTES = 128 * 1024 * 1024
 MODEL_TESTS = ["test_field_coverage.ExpandedModelTests." + name for name in (
-    "test_all_seven_record_types_reject_ordinary_assignment_and_deletion",
-    "test_all_seven_record_types_have_fixed_attribute_layout",
+    "test_all_record_types_reject_ordinary_assignment_and_deletion",
+    "test_all_record_types_have_fixed_attribute_layout",
     "test_complete_field_register_has_reviewed_shape_values_and_catalogue_binding",
 )]
 REGISTRY_TEST = "test_field_coverage.ExpandedModelTests.test_registry_rejects_duplicate_keys_at_import"
@@ -67,6 +73,7 @@ CLI_ENTRYPOINT = "metadata/pipeline/__main__.py"
 CLI_STARTUP_TEST = "test_cli_contracts.CliContractTests.test_script_and_import_entrypoint_roles"
 CLI_STARTUP_ROLES = ("isolated metadata script", "metadata package import")
 SOURCE_STAGE_TEST = "test_pipeline.MetadataCliTests.test_source_stage_is_the_default"
+INCOMPLETE_FIXTURE_ANCHOR = "incomplete-fixture-anchor"
 
 
 def digest(raw: bytes) -> str:
@@ -248,12 +255,17 @@ def context_selection(row: dict[str, Any], contexts: dict[str, Any],
         if not row.get("definition"):
             return [*MODEL_TESTS, REGISTRY_TEST], "independent-field-registry-import-and-model"
     if any(low <= row["start"][0] <= high for low, high in contexts.get("record_spans", {}).get(name, [])):
-        return MODEL_TESTS, "independent-seven-record-immutability-layout-and-complete-registry-cohort"
+        return MODEL_TESTS, "independent-record-immutability-layout-and-complete-registry-cohort"
     # The table is executed during import, before unittest test contexts exist.
     # Its independent complete digest/shape test is a direct assertion on every
     # one of its values. This choice is explicit and retained in each work item.
     if name.endswith("/text_policy.py") and contexts.get("unicode_table_span", [0, 0])[0] <= row["start"][0] <= contexts.get("unicode_table_span", [0, 0])[1]:
         return [TABLE_TEST], "independent-complete-unicode-table-integrity"
+    if (name == "metadata/pipeline/text_policy.py" and row.get("definition") == "_forbidden"
+            and row.get("arguments") == {}
+            and (row.get("operator"), tuple(row["start"]), tuple(row["end"]))
+            in contexts.get("ascii_guard_targets", ())):
+        return [ASCII_GUARD_TEST], "independent-ascii-guard-partitions"
     containing_functions: list[dict[str, Any]] = [
         function for function in scopes[name]
         if function["start"] <= row["start"][0] <= function["end"]
@@ -409,6 +421,70 @@ def coverage_files(report: dict[str, Any], sources: dict[str, bytes]) -> dict[st
     return files
 
 
+def ascii_guard_targets(source: bytes) -> list[tuple[str, tuple[int, int], tuple[int, int]]]:
+    """Identify the reviewed fast-guard faults of the pinned mutation operator set.
+
+    The actual caller supplies ord(character). The reviewed prefix changes only
+    membership or interval tests and their False returns. +/-1 literal variants
+    and comparison replacements cannot distinguish codepoints above U+0080;
+    the focused consumer test observes the entire low domain and forbidden C1
+    neighbors. Structural drift or other operators use the measured selection.
+    """
+    reviewed: ast.Module = ast.parse('''
+def _forbidden(codepoint: int) -> bool:
+    """Decide a scalar with fixed syntax exceptions and no mutable Unicode DB."""
+    if codepoint in (0x09, 0x0A, 0x0D):
+        return False
+    if 0x20 <= codepoint <= 0x7E:
+        return False
+    if 0xFDD0 <= codepoint <= 0xFDEF or (codepoint & 0xFFFF) in (0xFFFE, 0xFFFF):
+        return True
+    index = bisect_right(_STARTS, codepoint) - 1
+    return index >= 0 and codepoint <= _FORBIDDEN_RANGES[index][1]
+''')
+    owners: list[ast.FunctionDef] = [node for node in ast.parse(source).body
+                                    if isinstance(node, ast.FunctionDef) and node.name == "_forbidden"]
+    if len(owners) != 1 or ast.dump(owners[0]) != ast.dump(reviewed.body[0]):
+        return []
+
+    guards: list[ast.stmt] = owners[0].body[1:3]
+    targets: list[tuple[str, tuple[int, int], tuple[int, int]]] = []
+
+    def add(operator: str, expression: ast.expr) -> None:
+        if expression.end_lineno is None or expression.end_col_offset is None:
+            raise ValueError("Missing text-guard mutation position")
+        targets.append((operator, (expression.lineno, expression.col_offset),
+                        (expression.end_lineno, expression.end_col_offset)))
+
+    guard: ast.stmt
+    for guard in guards:
+        if not isinstance(guard, ast.If):
+            return []
+        add("core/AddNot", guard.test)
+        expression: ast.AST
+        for expression in ast.walk(guard):
+            if isinstance(expression, ast.Constant):
+                if type(expression.value) is int:
+                    add("core/NumberReplacer", expression)
+                elif expression.value is False:
+                    add("core/ReplaceFalseWithTrue", expression)
+
+    comparisons: list[tokenize.TokenInfo] = [
+        token for token in tokenize.tokenize(io.BytesIO(source).readline)
+        if token.string == "<=" and token.start[0] == guards[1].lineno
+    ]
+    if len(comparisons) != 2:
+        return []
+    comparison: tokenize.TokenInfo
+    suffix: str
+    for comparison in comparisons:
+        for suffix in ("Eq", "NotEq", "Lt", "Gt", "GtE"):
+            targets.append(("core/ReplaceComparisonOperator_LtE_" + suffix, comparison.start, comparison.end))
+    for suffix in ("Is", "IsNot"):
+        targets.append(("core/ReplaceComparisonOperator_LtE_" + suffix, comparisons[0].start, comparisons[0].end))
+    return targets
+
+
 def load_contexts(path: Path | None, sources: dict[str, bytes], *, report_bytes: bytes | None = None,
                   test_result_bytes: bytes | None = None) -> dict[str, Any]:
     """Admit the coverage snapshot and derive the unchanged fallback scope facts."""
@@ -434,7 +510,9 @@ def load_contexts(path: Path | None, sources: dict[str, bytes], *, report_bytes:
                                                   for value in durations.values()):
             raise ValueError("Invalid test durations in coverage context report")
         result["durations"] = durations
-    for node in ast.parse(sources["metadata/pipeline/text_policy.py"]).body:
+    text_source: bytes = sources["metadata/pipeline/text_policy.py"]
+    result["ascii_guard_targets"] = ascii_guard_targets(text_source)
+    for node in ast.parse(text_source).body:
         targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
         if any(isinstance(target, ast.Name) and target.id == "_FORBIDDEN_RANGES" for target in targets):
             result["unicode_table_span"] = [node.lineno, node.end_lineno]
@@ -535,6 +613,47 @@ def fixture_anchor_failure(result: dict[str, Any]) -> bool:
                 and "self.assertEqual(text.count(marker), 1)" in trace))
 
 
+def execute_variant_tests(python: Path, worker: Path, names: list[str] | None,
+                          healthy_names: list[str], directory: Path, timeout: float,
+                          started: float) -> tuple[str, list[dict[str, Any]], list[dict[str, str]]]:
+    """Retain fixture refusals and retry other tests within the original mutant budget.
+
+    A skipped anchor test does not establish survival. Only a later genuine
+    detection resolves the missing discrimination in that test selection.
+    """
+    remaining: list[str] | None = names
+    executions: list[dict[str, Any]] = []
+    fixture_failures: list[dict[str, str]] = []
+    while True:
+        budget: float = timeout - (time.monotonic() - started)
+        if budget <= 0:
+            return "timed-out", executions, fixture_failures
+        result: dict[str, Any] = execute_tests(python, worker, remaining,
+                                                directory / f"execution-{len(executions)}", budget)
+        executions.append(result)
+        if not fixture_anchor_failure(result):
+            outcome: str = classify(result)
+            if outcome == "survived" and fixture_failures:
+                outcome = INCOMPLETE_FIXTURE_ANCHOR
+            return outcome, executions, fixture_failures
+        fixture_failures.extend(result["report"]["failures"])
+        executed: set[str] = set(result["report"]["executed_ids"])
+        remaining = [name for name in (remaining or healthy_names) if name not in executed]
+        if not remaining:
+            return INCOMPLETE_FIXTURE_ANCHOR, executions, fixture_failures
+
+
+def fixture_outcome_unresolved(record: dict[str, Any]) -> bool:
+    """Recognize unresolved fixture evidence, including retained survivor records."""
+    if record.get("fixture_only_unresolved", False) is not False:
+        return True
+    anchors: object = record.get("fixture_anchor_failures", [])
+    if type(anchors) is not list:
+        return True
+    return (record["outcome"] == INCOMPLETE_FIXTURE_ANCHOR
+            or (record["outcome"] == "survived" and bool(anchors)))
+
+
 def startup_test_name(source: str) -> str:
     """Select the observer of the startup roles owned by the mutated source."""
     return CLI_STARTUP_TEST if source == CLI_ENTRYPOINT else SOURCE_STAGE_TEST
@@ -598,6 +717,8 @@ def apply_reviews(results: list[dict[str, Any]], sources: dict[str, bytes],
                 if digest(prior_path.read_bytes()) != entry["outcome_sha256"]:
                     raise ValueError("Independent outcome evidence changed")
                 prior = json.loads(prior_path.read_text())
+                if fixture_outcome_unresolved(observed) or fixture_outcome_unresolved(prior):
+                    raise ValueError("Unresolved fixture-anchor outcome cannot receive review credit")
                 if (review["source_sha256"] != digest(sources[observed["file"]])
                         or entry["mutant_sha256"] != observed["mutant_sha256"]
                         or prior["mutant_sha256"] != observed["mutant_sha256"]
@@ -682,7 +803,9 @@ def campaign_scores(rows: list[dict[str, Any]], results: list[dict[str, Any]],
                 continue
             raw: str = item["outcome"]
             outcome: str = item.get("reviewed_outcome", raw)
-            if ("reviewed_outcome" in item and (raw, outcome) not in
+            if fixture_outcome_unresolved(item):
+                outcome = INCOMPLETE_FIXTURE_ANCHOR
+            elif ("reviewed_outcome" in item and (raw, outcome) not in
                     (("startup-review-required", "killed-application-startup"), ("survived", "equivalent-reviewed"))):
                 outcome = "incomplete-invalid-reviewed-outcome"
             elif raw == outcome and raw in {"killed-application-startup", "equivalent-reviewed"}:
@@ -917,29 +1040,14 @@ def main() -> int:
                 record["outcome"] = "startup-review-required"
                 record_startup_probe(record, args.python, worker, directory, args.timeout)
                 return record
-            remaining = row["tests"]
-            executions = []
-            fixture_failures = []
-            test_started = time.monotonic()
-            while True:
-                budget = args.timeout - (time.monotonic() - test_started)
-                if budget <= 0:
-                    record["outcome"] = "timed-out"
-                    break
-                result = execute_tests(args.python, worker, remaining,
-                                       directory / f"execution-{len(executions)}", budget)
-                executions.append(result)
-                if not fixture_anchor_failure(result):
-                    record["outcome"] = classify(result)
-                    break
-                fixture_failures.extend(result["report"]["failures"])
-                executed = set(result["report"]["executed_ids"])
-                remaining = [name for name in (remaining or healthy["report"]["discovered_ids"])
-                             if name not in executed]
-                if not remaining:
-                    record["outcome"] = "survived"
-                    record["fixture_only_unresolved"] = True
-                    break
+            test_started: float = time.monotonic()
+            outcome: str
+            executions: list[dict[str, Any]]
+            fixture_failures: list[dict[str, str]]
+            outcome, executions, fixture_failures = execute_variant_tests(
+                args.python, worker, row["tests"], healthy["report"]["discovered_ids"],
+                directory, args.timeout, test_started)
+            record["outcome"] = outcome
             record["executions"] = executions
             record["fixture_anchor_failures"] = fixture_failures
             if row["file"] == CLI_ENTRYPOINT and record["outcome"] == "startup-review-required":

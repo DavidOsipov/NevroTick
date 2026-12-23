@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -120,6 +121,110 @@ class MutationContextsTests(unittest.TestCase):
             "test_field_coverage.ExpandedModelTests.test_complete_field_register_has_reviewed_shape_values_and_catalogue_binding",
             tests,
         )
+
+    def test_ascii_guard_selection_requires_reviewed_operators_and_positions(self) -> None:
+        name: str = "metadata/pipeline/text_policy.py"
+        source: bytes = (ROOT / name).read_bytes()
+        lines: list[str] = source.decode("utf-8").splitlines()
+        syntax: int = lines.index("    if codepoint in (0x09, 0x0A, 0x0D):") + 1
+        printable: int = lines.index("    if 0x20 <= codepoint <= 0x7E:") + 1
+        expected: list[tuple[str, tuple[int, int], tuple[int, int]]] = [
+            ("core/AddNot", (syntax, 7), (syntax, 38)),
+            ("core/AddNot", (printable, 7), (printable, 32)),
+            ("core/ReplaceFalseWithTrue", (syntax + 1, 15), (syntax + 1, 20)),
+            ("core/ReplaceFalseWithTrue", (printable + 1, 15), (printable + 1, 20)),
+            ("core/NumberReplacer", (syntax, 21), (syntax, 25)),
+            ("core/NumberReplacer", (syntax, 27), (syntax, 31)),
+            ("core/NumberReplacer", (syntax, 33), (syntax, 37)),
+            ("core/NumberReplacer", (printable, 7), (printable, 11)),
+            ("core/NumberReplacer", (printable, 28), (printable, 32)),
+        ]
+        suffix: str
+        operator: str
+        for suffix in ("Eq", "NotEq", "Lt", "Gt", "GtE", "Is", "IsNot"):
+            operator = "core/ReplaceComparisonOperator_LtE_" + suffix
+            expected.append((operator, (printable, 12), (printable, 14)))
+            if suffix not in ("Is", "IsNot"):
+                expected.append((operator, (printable, 25), (printable, 27)))
+        self.assertCountEqual(MUTATION.ascii_guard_targets(source), expected)
+
+        sources: dict[str, bytes] = {**SOURCES, name: source}
+        contexts: dict[str, Any] = MUTATION.load_contexts(None, sources)
+        contexts["files"][name] = {str(line): [LATE] for line in range(syntax, printable + 3)}
+        scopes: dict[str, list[dict[str, Any]]] = {name: MUTATION.functions(source)}
+        selected: tuple[list[str], str] = ([
+            "test_text_policy.TextPolicyTests.test_ascii_guard_partitions_through_both_admission_paths"
+        ], "independent-ascii-guard-partitions")
+        start: tuple[int, int]
+        end: tuple[int, int]
+        for operator, start, end in expected:
+            row: dict[str, Any] = {"file": name, "definition": "_forbidden", "operator": operator,
+                                  "arguments": {}, "start": list(start), "end": list(end)}
+            with self.subTest(operator=operator, start=start):
+                self.assertEqual(MUTATION.context_selection(row, contexts, scopes), selected)
+
+        original: dict[str, Any] = {"file": name, "definition": "_forbidden",
+                                    "operator": "core/ReplaceComparisonOperator_LtE_Eq", "arguments": {},
+                                    "start": [printable, 25], "end": [printable, 27]}
+        measured: tuple[list[str], str] = ([LATE], "measured-mutated-line")
+        overrides: dict[str, Any]
+        for overrides in ({"operator": "core/ReplaceComparisonOperator_LtE_Is"},
+                          {"operator": "core/ReplaceFalseWithTrue"},
+                          {"arguments": {"value": 1}}, {"definition": "require_text"},
+                          {"start": [printable, 26]}, {"end": [printable + 1, 20]},
+                          {"start": [printable + 2, 7], "end": [printable + 2, 8]}):
+            with self.subTest(overrides=overrides):
+                self.assertEqual(MUTATION.context_selection({**original, **overrides}, contexts, scopes),
+                                 measured)
+
+        changed: bytes = source.replace(b"return index >= 0 and", b"return index > 0 and")
+        self.assertNotEqual(changed, source)
+        drifted: dict[str, Any] = MUTATION.load_contexts(None, {**sources, name: changed})
+        drifted["files"] = contexts["files"]
+        self.assertEqual(MUTATION.context_selection(original, drifted, scopes), measured)
+        shifted: bytes = b"# unrelated header\n" + source
+        shifted_targets: list[tuple[str, tuple[int, int], tuple[int, int]]] = [
+            (operator, (start[0] + 1, start[1]), (end[0] + 1, end[1])) for operator, start, end in expected
+        ]
+        self.assertCountEqual(MUTATION.ascii_guard_targets(shifted), shifted_targets)
+
+    def test_specialized_record_selection_covers_each_declared_record(self) -> None:
+        """Every record assigned to the model tests must have a reviewed observer."""
+        sources: dict[str, bytes] = {name: (ROOT / name).read_bytes() for name in MUTATION.CRITICAL_FILES}
+        contexts: dict[str, Any] = MUTATION.load_contexts(None, sources)
+        expected_owners: dict[str, set[str]] = {
+            "metadata/pipeline/contract.py": {
+                "Product", "Component", "PendingField", "InputDigest", "FieldValue", "EventProvider", "Metadata",
+            },
+            "metadata/pipeline/fields.py": {"FieldSpec"},
+        }
+        model_tests: list[str] = ["test_field_coverage.ExpandedModelTests." + method for method in (
+            "test_all_record_types_reject_ordinary_assignment_and_deletion",
+            "test_all_record_types_have_fixed_attribute_layout",
+            "test_complete_field_register_has_reviewed_shape_values_and_catalogue_binding",
+        )]
+        self.assertEqual(set(contexts["record_spans"]), set(expected_owners))
+        for name, expected in expected_owners.items():
+            nodes: dict[str, ast.ClassDef] = {
+                node.name: node for node in ast.parse(sources[name]).body
+                if isinstance(node, ast.ClassDef) and node.name in expected
+            }
+            self.assertEqual(set(nodes), expected)
+            spans: list[list[int]] = contexts["record_spans"][name]
+            self.assertCountEqual(spans, [
+                [min(decorator.lineno for decorator in node.decorator_list), node.end_lineno]
+                for node in nodes.values()
+            ])
+            for first, _ in spans:
+                with self.subTest(owner=name, line=first):
+                    row: dict[str, object] = {"file": name, "start": [first, 0], "end": [first, 1], "definition": ""}
+                    tests, reason = MUTATION.context_selection(row, contexts, {name: MUTATION.functions(sources[name])})
+                    if name.endswith("/fields.py"):
+                        self.assertEqual(tests, [*model_tests, MUTATION.REGISTRY_TEST])
+                        self.assertEqual(reason, "independent-field-registry-import-and-model")
+                    else:
+                        self.assertEqual(tests, model_tests)
+                        self.assertEqual(reason, "independent-record-immutability-layout-and-complete-registry-cohort")
 
     def test_preflight_snapshot_is_the_observation_consumed(self) -> None:
         original = json.dumps({EARLY: {FILE: [3]}}).encode()

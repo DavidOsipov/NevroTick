@@ -1594,22 +1594,53 @@ The private P3 status patch passed the selected native fixture checks and is
 integrated in [C293](../../tasks/windows11-integration.md#c293-re-admit-the-native-private-status-consumer--22-december-2026).
 [C294](../../tasks/windows11-integration.md#c294-observe-the-combined-scm-record-in-the-current-native-fixture--22-december-2026) passed the native fixed-reference SCM comparison.
 [C301-R1](../../tasks/windows11-integration.md#c301-close-the-three-outstanding-native-private-status-trace-controls--22-december-2026) passed the three remaining original native trace cases after fresh host admission. Installed authority checks remain held. P4 accounting has controlled settlement
-and separate current-journal qualification; complete its prescribed current gates without transferring old
-measurements. Windows matching artifacts and portable PRI preparation have
+and separate current-journal qualification. [C332](../../tasks/development-backlog.md#c332-re-enter-current-journal-qualification-after-storage-recovery--23-december-2026)
+passed current vendor, tool and compiler admission on the recovered storage.
+[C333](../../tasks/development-backlog.md#c333-re-admit-current-journal-executable-line-evidence--23-december-2026)
+passes current journal line coverage. [C334](../../tasks/development-backlog.md#c334-re-enumerate-the-current-journal-mutation-inventory--23-december-2026)
+accepts the current 138-descriptor listing. [C336](../../tasks/development-backlog.md#c336-re-enter-the-current-ordinary-journal-resource-rehearsal--23-december-2026)
+completed the scoped cold/warm resource observations. [C342](../../tasks/development-backlog.md#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
+records a complete current baseline and 85 of 138 generated terminal
+outcomes before a resource-observation stop. Full journal mutation stays
+held pending reliable sampling under compiler churn and current capacity.
+Windows matching artifacts and portable PRI preparation have
 scoped evidence; native MakePRI and complete installed/package evidence remain
 held. [C292](../../tasks/windows11-integration.md#c292-re-enter-the-native-relay-fixture-through-sandbox-mcp--22-december-2026)
 closed the scoped native LIFE-1 relay fixture. Recheck the separately admitted
-native product routes at their own re-entry conditions. For ready metadata
-qualification, [C316](../../tasks/windows11-integration.md#c316-add-actual-default-metadata-file-and-aggregate-output-budget-controls--22-december-2026)
-covers the 13 outstanding limit variants in directed execution;
-[C317](../../tasks/windows11-integration.md#c317-re-admit-the-grouped-metadata-budget-controls-and-full-measured-context--22-december-2026)
-passes all five current line gates and
-[C318](../../tasks/windows11-integration.md#c318-re-admit-the-fresh-grouped-metadata-ordinary-baseline--22-december-2026)
-passes the fresh 316-test baseline, and
-[C319](../../tasks/windows11-integration.md#c319-re-execute-the-complete-field-register-cohort-on-the-grouped-test-candidate--22-december-2026)
-re-establishes the field-register gate. Restore the retained inputs and
-continue at [C320](../../tasks/windows11-integration.md#c320-re-execute-the-six-per-file-metadata-limit-variants--23-december-2026)
-with existing per-file gates and original evidence. [C288](../../tasks/development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
+native product routes at their own re-entry conditions. For metadata
+qualification, [C321](../../tasks/windows11-integration.md#c321-repair-metadata-publication-and-qualification-boundaries--23-december-2026)
+repairs receipt-inclusive publication and mutation accounting/selection.
+[C322](../../tasks/windows11-integration.md#c322-establish-the-new-metadata-ordinary-baseline-and-inventory--23-december-2026)
+passes the 318-test baseline and 9,357-descriptor inventory.
+[C323](../../tasks/windows11-integration.md#c323-measure-the-repaired-metadata-candidate--23-december-2026)
+admitted the current physical context and all five security line gates.
+[C324](../../tasks/windows11-integration.md#c324-re-admit-the-current-field-register-mutation-cohort--23-december-2026)
+passes the current field-register mutation gate. [C325](../../tasks/windows11-integration.md#c325-begin-the-current-unicode-table-mutation-cohort--23-december-2026)
+and [C326](../../tasks/windows11-integration.md#c326-complete-the-remaining-unicode-table-cohort--23-december-2026)
+detect all 3,468 table variants on the measured candidate. [C327](../../tasks/windows11-integration.md#c327-continue-the-current-text-policy-non-table-mutations--23-december-2026)
+and [C328](../../tasks/windows11-integration.md#c328-continue-the-high-duration-ascii-guard-mutation-cohort--23-december-2026)
+retain the non-table outcomes, two unresolved timeouts and repair witnesses.
+[C329](../../tasks/windows11-integration.md#c329-strengthen-the-metadata-text-policy-consumer-controls--23-december-2026)
+groups the consumer and selection corrections.
+[C330](../../tasks/windows11-integration.md#c330-re-admit-the-focused-text-policy-baseline--23-december-2026)
+passed the current 319-case baseline. [C331](../../tasks/windows11-integration.md#c331-measure-the-focused-text-policy-candidate--23-december-2026)
+retains incomplete physical measurement and the fixture-mode correction.
+[C337](../../tasks/windows11-integration.md#c337-recover-current-metadata-physical-context-with-corrected-modes--23-december-2026)
+passes the corrected current physical context and all five security line gates.
+[C335](../../tasks/windows11-integration.md#c335-replay-the-current-specialized-ascii-guard-cohort--23-december-2026)
+completed the 26 affected guards with no unresolved current outcomes.
+[C338](../../tasks/windows11-integration.md#c338-re-admit-current-field-and-unicode-table-mutations--23-december-2026)
+passes the current field gate and detects all 3,468 Unicode table variants.
+[C339](../../tasks/windows11-integration.md#c339-replay-the-remaining-low-duration-text-policy-cohort--23-december-2026)
+completed 67 shorter text-policy descriptors with one retained timeout.
+[C340](../../tasks/windows11-integration.md#c340-continue-the-remaining-high-duration-text-policy-descriptors--23-december-2026)
+completed the 52 longer selections, leaving all text descriptors recorded
+with four unresolved and 31 survivors. [C341](../../tasks/windows11-integration.md#c341-group-current-text-policy-discrimination-and-unresolved-outcomes--23-december-2026)
+records the exact type-contract witnesses and directed bounded input cases.
+Resource-limit attribution remains open. Group the maintained controls and
+remaining dispositions before a new freeze. All four other metadata critical-file gates remain due.
+Preserve existing per-file gates and original evidence.
+[C288](../../tasks/development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
 passed the isolated default-feature upstream tests and strict lint. David's
 [OD-05 §7.13](../nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
 opens the bounded two-role updater runtime qualification.

@@ -10,9 +10,13 @@ import json
 import re
 import runpy
 import sys
+from typing import TYPE_CHECKING
 import unittest
 
 from test_pipeline import REPOSITORY, SourceFixture, json_data, rc_string, rust_string
+
+if TYPE_CHECKING:
+    from metadata.pipeline.contract import Metadata
 
 
 def catalogue_keys() -> set[str]:
@@ -306,15 +310,46 @@ class ExpandedModelTests(SourceFixture):
                 self.generator.build_outputs(dataclasses.replace(model, fields=fields))
 
     def frozen_records(self) -> tuple[object, ...]:
-        model = self.contract.load_metadata(self.root)
-        return (model, model.product, model.components[0], model.pending[0], model.inputs[0],
-                model.fields[0], self.registry.FIELD_SPECS[0])
+        self.replace_once("[fields]", (
+            '[diagnostics.event_provider]\n'
+            'name = "NevroTick-TestService"\n'
+            'guid = "407b0d7f-0220-4ca1-9e6b-d0a6c0d33380"\n'
+            'package_resource_file = "nevrotick-test-events.dll"\n\n'
+            '[fields]'
+        ))
+        admitted: Metadata = self.contract.load_metadata(self.root)
+        # A direct caller may omit the prototype revision. Exercise the real
+        # default and model admission with every other value independently loaded.
+        defaulted: Metadata = self.contract.Metadata(
+            schema_version=admitted.schema_version, stage=admitted.stage,
+            product=admitted.product, target=admitted.target, cpu_floor=admitted.cpu_floor,
+            components=admitted.components, pending=admitted.pending, inputs=admitted.inputs,
+            fields=admitted.fields, event_provider=admitted.event_provider,
+        )
+        self.assertEqual(defaulted.file_version_revision, 0)
+        self.contract.validate_model(defaulted)
+        self.assertEqual(defaulted, admitted)
+        self.assertIsInstance(admitted.event_provider, self.contract.EventProvider)
+        records: tuple[object, ...] = (
+            admitted, admitted.product, admitted.components[0], admitted.pending[0], admitted.inputs[0],
+            admitted.fields[0], admitted.event_provider, self.registry.FIELD_SPECS[0],
+        )
+        # Reconcile our concrete instances with all dataclasses defined by the
+        # two specialized record owners, including newly introduced types.
+        declared: set[type] = {
+            value for module in (self.contract, self.registry) for value in vars(module).values()
+            if isinstance(value, type) and value.__module__ == module.__name__ and dataclasses.is_dataclass(value)
+        }
+        self.assertEqual({type(record) for record in records}, declared)
+        self.assertEqual(len(records), len(declared))
+        return records
 
-    def test_all_seven_record_types_reject_ordinary_assignment_and_deletion(self) -> None:
+    def test_all_record_types_reject_ordinary_assignment_and_deletion(self) -> None:
         """Admitted records retain their values across normal Python caller use."""
-        records = self.frozen_records()
+        records: tuple[object, ...] = self.frozen_records()
         self.assertEqual({type(record).__name__ for record in records},
-                         {"Metadata", "Product", "Component", "PendingField", "InputDigest", "FieldValue", "FieldSpec"})
+                         {"Metadata", "Product", "Component", "PendingField", "InputDigest",
+                          "FieldValue", "EventProvider", "FieldSpec"})
         for record in records:
             with self.subTest(record=type(record).__name__):
                 field = dataclasses.fields(record)[0].name
@@ -328,7 +363,7 @@ class ExpandedModelTests(SourceFixture):
                     delattr(record, field)
                 self.assertEqual(getattr(record, field), original)
 
-    def test_all_seven_record_types_have_fixed_attribute_layout(self) -> None:
+    def test_all_record_types_have_fixed_attribute_layout(self) -> None:
         """Slots bound the record layout; they are not a hostile-code sandbox."""
         for record in self.frozen_records():
             with self.subTest(record=type(record).__name__):

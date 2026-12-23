@@ -40,6 +40,23 @@ class TextPolicyTests(unittest.TestCase):
         POLICY.require_text(value)
         self.assertEqual(POLICY.validate_source(value.encode('ascii')), value)
 
+    def test_ascii_guard_partitions_through_both_admission_paths(self) -> None:
+        """Check the full ASCII/C1 domain and the first admitted higher scalar."""
+        codepoint: int
+        for codepoint in range(0xA1):
+            value: str = chr(codepoint)
+            encoded: bytes = value.encode('utf-8')
+            allowed: bool = codepoint in (9, 10, 13, 0xA0) or 0x20 <= codepoint <= 0x7E
+            with self.subTest(codepoint=codepoint):
+                if allowed:
+                    self.assertIsNone(POLICY.require_text(value))
+                    self.assertEqual(POLICY.validate_source(encoded), value)
+                else:
+                    with self.assertRaisesRegex(POLICY.TextPolicyError, r'\Ametadata-text-repertoire\Z'):
+                        POLICY.require_text(value)
+                    with self.assertRaisesRegex(POLICY.TextPolicyError, r'\Ametadata-text-repertoire\Z'):
+                        POLICY.validate_source(encoded)
+
     def test_document_line_endings_and_tab_remain_syntax(self):
         value = '# comment\r\nvalue = "a"\t# trailing\n'
         self.assertEqual(POLICY.validate_source(value.encode('ascii')), value)
@@ -112,16 +129,25 @@ class TextPolicyTests(unittest.TestCase):
                 with self.assertRaises(POLICY.TextPolicyError):
                     POLICY.require_text(chr(codepoint))
 
-    def test_all_66_noncharacters_are_rejected(self):
-        values = list(range(0xFDD0, 0xFDF0))
+    def test_all_66_noncharacters_are_rejected(self) -> None:
+        values: list[int] = list(range(0xFDD0, 0xFDF0))
         values += [plane * 0x10000 + tail for plane in range(17)
                    for tail in (0xFFFE, 0xFFFF)]
         self.assertEqual(len(values), 66)
+        codepoint: int
         for codepoint in values:
             with self.subTest(codepoint=codepoint):
                 with self.assertRaises(POLICY.TextPolicyError):
                     POLICY.require_text(chr(codepoint))
-        POLICY.require_text('\ufffd')
+        for codepoint in (0xFDCF, 0xFDF0, 0xFFFD):
+            with self.subTest(allowed_neighbor=codepoint):
+                value: str = chr(codepoint)
+                self.assertIsNone(POLICY.require_text(value))
+                self.assertEqual(POLICY.validate_source(value.encode('utf-8')), value)
+        for codepoint in (0xFDD0, 0xFDEF):
+            with self.subTest(forbidden_neighbor=codepoint):
+                with self.assertRaisesRegex(POLICY.TextPolicyError, r'\Ametadata-text-repertoire\Z'):
+                    POLICY.validate_source(chr(codepoint).encode('utf-8'))
 
     def test_strict_extended_pictographic_policy_includes_text_style_marks(self):
         for value in ('\u00a9', '\u00ae', '\u2122'):
@@ -130,14 +156,26 @@ class TextPolicyTests(unittest.TestCase):
                     POLICY.require_text(value)
         POLICY.require_text('Copyright; registered; trademark')
 
-    def test_source_and_decoded_text_budgets_have_exact_healthy_neighbors(self):
-        value = '#' + 'a' * (POLICY.MAX_SOURCE_BYTES - 1)
-        self.assertEqual(len(POLICY.validate_source(value.encode())), POLICY.MAX_SOURCE_BYTES)
-        with self.assertRaises(POLICY.TextPolicyError):
+    def test_source_and_decoded_text_budgets_have_exact_healthy_neighbors(self) -> None:
+        limit: int = 262_144
+        value: str = '#' + 'a' * (limit - 1)
+        self.assertEqual(POLICY.validate_source(value[:-1].encode()), value[:-1])
+        self.assertEqual(POLICY.validate_source(value.encode()), value)
+        with self.assertRaisesRegex(POLICY.TextPolicyError, r'\Ametadata-source-budget\Z'):
             POLICY.validate_source((value + 'a').encode())
-        POLICY.require_text('a' * POLICY.MAX_TEXT_CHARACTERS)
-        with self.assertRaises(POLICY.TextPolicyError):
-            POLICY.require_text('a' * (POLICY.MAX_TEXT_CHARACTERS + 1))
+
+        multibyte: str = '\u00e9' * (limit // 2)
+        self.assertEqual(POLICY.validate_source((multibyte[:-1] + 'a').encode('utf-8')),
+                         multibyte[:-1] + 'a')
+        self.assertEqual(POLICY.validate_source(multibyte.encode('utf-8')), multibyte)
+        with self.assertRaisesRegex(POLICY.TextPolicyError, r'\Ametadata-source-budget\Z'):
+            POLICY.validate_source((multibyte + 'a').encode('utf-8'))
+
+        self.assertIsNone(POLICY.require_text('a' * (limit - 1)))
+        self.assertIsNone(POLICY.require_text('a' * limit))
+        with self.assertRaisesRegex(POLICY.TextPolicyError, r'\Ametadata-text-budget\Z'):
+            POLICY.require_text('a' * (limit + 1))
+        self.assertIsNone(POLICY.require_text('\u00e9' * limit))
 
     def test_exact_input_types_prevent_subclass_method_execution(self):
         class ForgedText(str):
