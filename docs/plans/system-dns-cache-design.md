@@ -1,10 +1,12 @@
 # System-wide Windows DNS service and adaptive cache
 
-**Document:** NV-DNS-PLAN-001, revision 1.6<br>
+**Document:** NV-DNS-PLAN-001, revision 1.7<br>
 **Date:** 3 November 2026<br>
 **Owner:** David Osipov<br>
 **Status:** Future-feature design and evaluation plan. The Windows-wide product scope and DNSSEC optimization requirement are owner instructions; algorithms, integration details and numerical settings below are engineering proposals unless explicitly identified otherwise.<br>
 **Original design baseline:** [`f0579a1ff13d5d4176175566c4e3d75f56eca6c5`](https://github.com/DavidOsipov/NevroTick/tree/f0579a1ff13d5d4176175566c4e3d75f56eca6c5). Source/documentation review establishes no working DNS service, Windows configuration change, benchmark or native qualification.
+
+**23 December 2026 security follow-up:** [DNSSEC cross-RFC findings and defensive qualification](dns-upstream-lessons.md#dnssec-cross-rfc-vulnerability-follow-up--23-december-2026). Refines the future DNS-2 validator and optional DNS-R06 proof-reuse pilot; no current V1 change.
 
 ## 1. Purpose, authority and accepted direction
 
@@ -180,6 +182,27 @@ Distinguish a cached signature-verification result, an authenticated RRset and a
 The [Security-kit follow-up](dns-upstream-lessons.md#security-kit-follow-up-cache-contracts-and-regression-cases) provides a concrete API refinement: restrict construction/publication of validated values to the appropriate owner, retain exact immutable content through consumers and recheck changed context at use. A read-only interface or a cache name containing Verified grants no authentication authority.
 
 Store reusable data and proof results independently of client packet construction. Cache hits, misses and coalesced waiters each require their own ID, flags, EDNS, size/truncation and remaining-TTL handling. Keep local validation, proof availability and ability to render a DO response distinct; unchecked CD results cannot become locally authenticated through cache reuse. [DNS-R15](dns-upstream-lessons.md#dns-r15-share-complete-data-while-constructing-each-client-response-independently) records the source behavior and discriminating cases.
+
+**Cross-RFC security contract refinement (23 December 2026).** Apply the
+[DNSSEC vulnerability review and scenario matrix](dns-upstream-lessons.md#dnssec-cross-rfc-vulnerability-follow-up--23-december-2026)
+before validator admission. The validated owner reconstructed from each RRSIG
+must remain within its actual signer's zone authority (including the exact
+apex, zone cuts and parent-side DS rules). Require an independently verified
+signature binding the exact RRset, original wildcard owner and signer before
+promoting reusable wildcard evidence; do not mix a verdict from one signature
+with fields of another. Validate each query's complete applicable denial and
+wildcard/CNAME proof, including NSEC next-name and NSEC3 parameter/opt-out
+scope; never treat contradictory/missing evidence as authenticated absence.
+A missing association is a cache miss for synthesis, not permission to forge
+an answer. Only if a scoped temporary negative trust anchor is separately
+accepted, invalidate affected bypass-derived evidence and delayed work upon both
+explicit removal and expiry, including restart. Keep CD and unsupported-algorithm
+handling separate from authenticated denial and proven unsigned delegation.
+The original P21 experiment involved NSEC; a later draft cites an NSEC3 variant,
+so neither mechanism is exempt. These are DNS-2 security controls with
+DNS-C04/05/10/11/12/16 qualification, not a new acceptance catalog.
+Keep aggressive proof reuse conditional on a qualified ordinary validator,
+bounded validation work and demonstrated useful benefit.
 
 Learning may choose when to ask again; it cannot extend DNS TTLs, relax signature checks, promote unsigned data to authenticated data or authorize a clock change. Persisted demand statistics are optimization hints, never cached proof of DNS authenticity.
 
@@ -578,7 +601,7 @@ The following **DNS-Cxx** identifiers are local to this plan. They specify futur
 | DNS-C01 | Whole-computer enrollment routes the declared Windows/application cases through the local service; bypass/unsupported paths are identified accurately. | Native Windows with observed queries, interface/VPN/app matrix. |
 | DNS-C02 | Loopback UDP/TCP and admitted IPv4/IPv6 behavior work; malformed/truncated/oversized inputs and floods remain bounded; no accidental LAN listener. | Protocol fixtures, native socket/exposure observations. |
 | DNS-C03 | Bootstrap does not recursively require its own unavailable DNS path; wrong names, invalid chains/pins, stale resumption and blocked DoQ never cause silent fallback. | Controlled DoQ peer, actual selected verifier, bootstrap/recovery cases. |
-| DNS-C04 | DNSSEC valid, unsigned, bogus, negative-proof, unsupported/unavailable and wrong-time cases receive the specified distinct treatment. | Independent protocol vectors and admitted validator; trust/update lifecycle cases. |
+| DNS-C04 | DNSSEC valid, unsigned, bogus, negative-proof, unsupported/unavailable and wrong-time cases receive the specified distinct treatment. No signature/zone authority escape, unchecked verdict/cache-key association, forged delegation, CD contamination or false denial. | Independent protocol vectors and admitted validator; trust/update lifecycle and [cross-RFC refusal/healthy controls](dns-upstream-lessons.md#dnssec-cross-rfc-vulnerability-follow-up--23-december-2026). |
 | DNS-C05 | RRset/signature and required answer-component lifetimes are respected through sleep, clock correction, restart and changed trust; chain-material cache expiry is distinguished from validity of an already validated answer; active custody cannot inflate fresh reuse; no popular entry gains additional authority. | Injected time/context model plus native clock/suspend integration. |
 | DNS-C06 | Genuine cache hits and misses affect demand; refreshes, maintenance, validation fetches, diagnostic inspection and retries do not self-heat the model. | Deterministic event sequences through the real ingress/inspection capabilities, including repeated background reads and genuine hit/miss controls. |
 | DNS-C07 | A burst cools down, repeated demand differs from one burst, no-demand periods end refresh, and insufficient evidence is explicit. | Independent trace expectations and valid neighboring workloads. |
@@ -614,7 +637,7 @@ The current product sequence remains owned by the [development plan](development
 | --- | --- | --- |
 | DNS-0: integration and evidence design | Resolve the proposed listener, Windows coverage matrix, ownership/restoration model, bootstrap/time dependencies, runtime identities and finite experiment budgets. Include §2.3.1 native-field and DHCP-origin proof gaps; inventory the current source/tooling when this stage starts. | Reviewed contracts, named enforcement owners and a safe controlled-fixture plan. Material dependent choices use OD-04; no repeated request for the already accepted whole-computer scope. |
 | DNS-1: protocol/cache baseline | Build and qualify a minimal local DNS/DoQ path and ordinary cache against controlled peers, with explicit response, key/context and failure contracts. | Applicable DNS-C02/C03/C05/C09/C10/C11/C12 cases; no deployment or full DNSSEC claim from a partial fixture. |
-| DNS-2: DNSSEC and optimized validation | Admit the validator/crypto graph, content-bound reuse, chain/delegation evidence, shared prerequisite custody, failure/time lifecycle, CPU dispatch and bounded parallel execution. Evaluate W11-W07 CNG batching only for a measured eligible workload. | Applicable DNS-C04/C05/C10/C11/C12/C16 and DOQ-C01 evidence; unresolved backend/native results remain explicit. |
+| DNS-2: DNSSEC and optimized validation | Admit the validator/crypto graph, content- and signature-bound reuse, signer-zone containment, coherent denial and chain/delegation evidence, shared prerequisite custody, failure/time lifecycle, CPU dispatch and bounded parallel execution. Evaluate W11-W07 CNG batching only for a measured eligible workload. | Applicable DNS-C04/C05/C10/C11/C12/C16 and DOQ-C01 evidence; unresolved backend/native results remain explicit. |
 | DNS-3: Windows service integration | Qualify supported machine/application routing, identity, lifecycle, recovery and resource separation in disposable Windows fixtures. Apply W11-W03/04/05 to actual native settings, effective restrictions and maintenance/restart paths. | DNS-C01/C02/C03/C11/C14/C17 for the declared matrix. Local query access and management authority remain separate; configuration readback alone proves no effective state. |
 | DNS-4: demand model in shadow mode | Add bounded aggregates, decay, category transitions and persistence/privacy behavior; observe candidates and selected W11-W06 resource inputs without issuing autonomous requests. | DNS-C06/C07/C08/C13/C15 plus applicable DNS-C12 model-budget checks and DNS-C14 actual snapshot/temp/backup/identity/privacy checks; ordinary-cache baseline and stable accounting. Earlier service-identity evidence does not qualify the newly added storage. Seasonal buckets may remain deferred. |
 | DNS-5: bounded autonomous refresh | Add timer admission, coalescing, useful-interval accounting, cooldown and resource caps. Qualify selected W11-W06 power/cost/memory policies and actual worker placement without consuming reserved time/foreground capacity. | DNS-C09/C10/C11/C12/C18; adopt, revise or defer based on the predeclared comparison. |
@@ -633,7 +656,7 @@ The first implementation-stage task should record candidate identity, source cha
 | Native field support, DHCP/static origin restoration and owned-change reconciliation | DNS-3 enrollment; an effective list cannot substitute for origin proof. |
 | Local protocol compatibility, EDNS flags, query/context keys and coalescing rules | Freezing the resolver/cache contract. |
 | Resolver/bootstrap preset, pin representation, combined matching and rotation | Admitting production DoQ connections. |
-| DNSSEC implementation, trust-anchor maintenance, time-unavailable behavior and algorithm policy | Claiming local validation. |
+| DNSSEC implementation, trust-anchor maintenance, time-unavailable behavior and algorithm policy; signer-zone and exact-signature provenance, coherent denial proofs and scoped policy changes | Claiming local validation. Keep aggressive synthesis and any NTA feature separately conditional. |
 | CPU-feature kernels, fallback and bounded worker/runtime graph | Claiming required acceleration/multicore support or performance. |
 | Half-lives, evidence floor, hysteresis, inactivity cutoff and exact budgets | Running the adaptive comparison. |
 | Persistent-learning default, identity/key scope, retention and exclusions | User-facing persistence or domain-level views. |

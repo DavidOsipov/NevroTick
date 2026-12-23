@@ -1,12 +1,14 @@
 # DNS upstream lessons and adaptation plan
 
-**Document:** NV-DNS-REUSE-001, revision 1.2<br>
+**Document:** NV-DNS-REUSE-001, revision 1.3<br>
 **Date:** 2 November 2026<br>
 **Owner:** David Osipov<br>
 **Status:** Owner-requested source-attributed research and future implementation guidance. The mechanisms below are recommendations or conditional experiments, not implemented capabilities, admitted dependencies or completed acceptance.<br>
 **Original NevroTick baseline:** [f8d47a7ea943de451abf7f7706975c38e827380a](https://github.com/DavidOsipov/NevroTick/tree/f8d47a7ea943de451abf7f7706975c38e827380a).<br>
 **DNSSEC/cache follow-up baseline:** [1eaeccfa4c57ae4c9f1695ce27939bf5844d6ed3](https://github.com/DavidOsipov/NevroTick/tree/1eaeccfa4c57ae4c9f1695ce27939bf5844d6ed3), inspected 2 November 2026; the owner requested recording the deeper source findings after the initial supplement.<br>
 **Security-kit follow-up baseline:** [d0edc6570833dd9b65e86b8ad7be6b25f881d115](https://github.com/DavidOsipov/NevroTick/tree/d0edc6570833dd9b65e86b8ad7be6b25f881d115), inspected 2 November 2026; the owner requested recording useful findings from the additional TypeScript cache assessment.
+
+**DNSSEC cross-RFC follow-up baseline:** [84007ba6f364](https://github.com/DavidOsipov/NevroTick/tree/84007ba6f3640c26a74068f0c77cc849481b1c83), reviewed 23 December 2026; see the [vulnerability follow-up and qualification cases](#dnssec-cross-rfc-vulnerability-follow-up--23-december-2026).
 
 ## 1. Purpose and authority
 
@@ -408,6 +410,197 @@ The [comparison harness](https://github.com/DavidOsipov/Security-kit/blob/de783f
 
 **Implementation order:** apply ownership, admission, publication and work bounds when the first DNS-1/2 owner appears; enforce demand/forgetting capabilities in DNS-4/5; evaluate richer residency structures only as conditional DNS-6 work after a baseline. Keep the existing DNS-C owners and record future executed evidence in the owning stage task.
 
+### DNSSEC cross-RFC vulnerability follow-up — 23 December 2026
+
+**Status and scope.** Owner-requested evidence and defensive qualification guidance;
+not a finding against an implemented NevroTick resolver. The future DNS service is
+not part of the current V1 release. This refinement uses DNS-R01/R05/R06/R11–R16/R18
+and the existing DNS-C owners. It changes neither the V1 sequence nor the selected
+DoQ-only upstream, pinning, local-validation, hardware acceleration and bounded
+multicore directions. No library or aggressive-cache pilot is admitted by this
+document.
+
+#### Dated research and vendor evidence
+
+[Mind the Gap: Cross-RFC Formal Analysis Exposes DNSSEC’s Hidden Vulnerabilities,
+ACM CCS 2026](https://doi.org/10.1145/3830454.3846592) and the authors'
+[Unit 42 report, 23 December 2026](https://unit42.paloaltonetworks.com/dnssec-insights-acm-ccs-2026/)
+report 23 properties over ten RFCs using SAPIC+, Tamarin and ProVerif; 17 hold and six
+are violated in the models. P21–P23 are newly identified integration flaws; P7, P13
+and P16 reproduce known classes. Evidence is model- and version-scoped, not
+proof of deployed exploitation or of complete DNSSEC correctness.
+
+- **P21 — cross-zone wildcard cache poisoning.** A signature from a legitimately
+  delegated child may be mathematically valid while its reconstructed wildcard
+  owner is outside the signer's zone. Incorrect reusable wildcard data combined
+  with authenticated denial evidence can yield false positive answers for names
+  not present in a parent/sibling zone. The original NSEC-parent experiment
+  required neither an on-path attacker nor stolen keys; existing parent records
+  were not overwritten. The [IETF draft revision -03, Appendix C](https://www.ietf.org/ietf-ftp/internet-drafts/draft-zhang-dnssec-wildcard-validation-03.html#appendix-C)
+  additionally reports follow-up CrossSEC experiments (accepted NDSS 2027):
+  reproduction with NSEC3 parents in two of four tested open-source resolvers,
+  and residual wrongly keyed cache entries in Knot and PowerDNS after a
+  verifier-only lower-bound fix. Do not infer NSEC3 immunity from the original
+  NSEC-focused publication or assume the follow-up identifies every affected version.
+- **P22 — inconsistent NSEC/NSEC3 denial evidence.** A resolver can falsely deny
+  an existing name when incompatible evidence from one zone is reused across
+  modes or transitions. The authors observed this in Knot and some PowerDNS
+  transitions. A valid individual signature is not proof that different denial
+  records compose into a valid proof.
+- **P23 — negative trust anchor (NTA) cache persistence.** Unvalidated denial
+  state acquired during an authorized temporary validation exception can outlive
+  that exception. The authors report this after NTA end in PowerDNS/Technitium
+  and on expiry (distinct from manual removal) in BIND. On-path injection during
+  bypass is a different prerequisite from P21. These two availability issues
+  were described by maintainers as design trade-offs or documented limitations;
+  do not mark them fixed by the P21 releases.
+
+| External product and advisory | Research observation / affected scope | First fixed upstream releases for P21 |
+| --- | --- | --- |
+| [BIND CVE-2026-11721](https://kb.isc.org/docs/cve-2026-11721), CVSS 7.5 | 9.20.22 produced false AD=1. ISC lists 9.11.0–9.18.50, 9.20.0–9.20.24, 9.21.0–9.21.23 and specified SPE ranges; aggressive synthesis is required. | 9.20.26, 9.21.24, 9.20.26-S1 |
+| [PowerDNS Recursor CVE-2026-52688](https://doc.powerdns.com/recursor/security-advisories/powerdns-advisory-2026-10.html), CVSS 7.5 | Tested 5.4.0 false AD=1; affected through 5.2.11, 5.3.8, 5.4.3 in those branches. | 5.2.12, 5.3.9, 5.4.4 |
+| [Unbound CVE-2026-44690](https://nlnetlabs.nl/downloads/unbound/CVE-2026-44690.txt) | Tested 1.24.2 refused basic variant, but false AD=0 with a DS variant. Affected 1.7.0–1.25.1 with aggressive-nsec; fix covers labels, post-validation cache write and wildcard bailiwick. | 1.25.2; also vendor patch for 1.25.1 |
+| Knot Resolver, [5.7.7](https://www.knot-resolver.cz/documentation/v5.7.7/NEWS.html), [6.4.1](https://www.knot-resolver.cz/documentation/v6.5.0/NEWS.html#knot-resolver-6-4-1-2026-07-22) | Tested 6.2.0 false AD=1. Vendor release notes also constrain NSEC next-name across zones. No P21 CVE identified by authors. | 5.7.7, 6.4.1 |
+| Technitium 14.3.0 and Hickory DNS 0.26.0 | No false response in original P21 experiment; no cached-wildcard synthesis in tested paths. This does not certify their other validator or denial behavior. | Not applicable to tested P21 path |
+
+The same PowerDNS advisory separately records **CVE-2026-52686** (CVSS 3.7):
+a CNAME wildcard proof could omit NSEC validation in specific cases; fixed
+in the same releases. Knot 6.4.1 separately notes severe DoQ implementation
+issues, including possible RCE, without establishing the details or reachability
+in a future NevroTick client. Track that as an external transport-admission
+warning under DNS-R02/R03 and DOQ-C01, not a demonstrated DNSSEC flaw, dependency
+finding or selected QUIC change. Vendor version floors are a July 2026 snapshot;
+recheck maintained versions, backports and exact configurations. Follow vendor
+releases even when no CVE exists. Upstream operators should patch and retain
+validation; a patched transport or authenticated upstream is not local DNSSEC.
+
+#### Defensive invariants at the original owners
+
+Use [RFC 4034 §3.1](https://www.rfc-editor.org/rfc/rfc4034.html#section-3.1),
+[RFC 4035 §5.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-5.3),
+[RFC 4592](https://www.rfc-editor.org/rfc/rfc4592.html),
+[RFC 5155](https://www.rfc-editor.org/rfc/rfc5155.html),
+[RFC 6840](https://www.rfc-editor.org/rfc/rfc6840.html),
+[RFC 8198](https://www.rfc-editor.org/rfc/rfc8198.html),
+[RFC 9077](https://www.rfc-editor.org/rfc/rfc9077.html)
+and current updates. The individual
+[signer-zone containment Internet-Draft -03 (15 December 2026)](https://datatracker.ietf.org/doc/draft-zhang-dnssec-wildcard-validation/)
+is work in progress, not a ratified RFC. Recheck its status and current
+normative requirements at DNS-2; use the following security properties as
+project design/qualification guidance independently of publication.
+
+- **Per-signature authority (P21, DNS-R11/R12).** Let O be received RRset owner,
+  S the actual candidate RRSIG signer, R its original owner reconstructed per
+  RFC 4035. Require R to be strictly within S, or R = O = S for an exact apex
+  record, using complete DNS labels and DNS case-insensitive comparison.
+  First enforce RFC Labels bounds and normal signature/chain validity; also
+  enforce authoritative zone and cut boundaries, including parent-side DS.
+  A raw suffix match or lower bound alone is insufficient: a literal asterisk
+  zone apex can contain exact data but cannot be a wildcard synthesis source;
+  a valid multilabel expansion is not evidence of an escape. Reject the
+  offending candidate RRSIG, not an independently valid alternative.
+- **Cache provenance (P21, DNS-R05/R06/R11/R14).** The same successful RRSIG
+  must establish the content, original wildcard owner and signing authority.
+  Never combine an RRset-level Secure label or successful exact-owner signature
+  with an unchecked signature's Labels or signer, even if both owners are
+  contained. Use the actual existing validation/publication owner and a minimal
+  immutable evidence identity; no duplicated cryptographic state or second
+  validation path. Require wildcard source strictly below the relevant apex.
+  Verify query-specific closest-encloser, next-closer/denial, type and delegation
+  proof separately, including CNAME/DNAME chains, empty nonterminals, NSEC3
+  opt-out and RFC 9824 exact-name semantics where applicable. Require complete
+  in-zone denial coverage (including correct canonical ring wrap and NSEC
+  next-owner boundary). Authenticating source data cannot establish applicability
+  to a new query, and authenticated denial cannot confer source-data authority.
+- **Admission and lifecycle (P21/P22/P23, DNS-R11–R16/R18).** Keep received,
+  unvalidated and bypass-derived data in non-authenticated state; do not publish
+  reusable trusted evidence before validation. Check immutable data identity and
+  relevant current generation before publication and at reuse. Bind valid proof
+  and response components to original TTL/signature limits; if source binding is
+  missing in a restored/merged entry, revalidate or treat it as a miss for
+  synthesis. Remain able to use an otherwise eligible ordinary RRset for the
+  owner actually authenticated. No unproven DS constructs an unsigned
+  delegation, no inability to validate becomes authenticated denial, and no
+  unchecked AD from the upstream or CD client path is a local assertion.
+- **Denial coexistence (P22, DNS-R06/R12/R18).** Use coherent proof sets for the
+  applicable zone, mechanism and NSEC3 parameters. Never splice out-of-zone,
+  differently scoped or contradictory evidence into an authenticated answer.
+  When sufficient coherent proof is unavailable, make a bounded admitted fresh
+  resolution attempt (for this forwarder through the approved DoQ upstream) or
+  return the correct failure; do not manufacture NXDOMAIN or downgrade.
+  Valid NSEC/NSEC3 transitions or new signed positive data must not be
+  categorically rejected. Respect existing trust/time transitions without
+  unconditional invalidation of unrelated eligible cache entries.
+- **NTA lifecycle (P23, DNS-R05/R11/R15/R18).** Do not introduce automatic DNSSEC
+  bypass. If NTA support is separately accepted under
+  [RFC 7646](https://www.rfc-editor.org/rfc/rfc7646.html), scope it, bound its
+  lifetime, expose distinct insecure/bypass provenance and invalidate or
+  revalidate affected denial/derived cache entries and pending work at both
+  manual removal and natural expiry. Ensure restoration after shutdown
+  cannot resurrect bypass. Apply the same current-publication guard to
+  asynchronous and durable reuse. No new NTA user feature is selected here.
+
+#### Previously known properties rediscovered by DNSSECVerif
+
+| Property | Defensive treatment in NevroTick |
+| --- | --- |
+| P7 — CD-bit cache pollution (availability) | Separate unchecked CD data and errors from validated reuse and strict failure state. A bypass result cannot change subsequent validating answers or suppress required acquisition; preserve per-request CD/DO/AD behavior. DNS-R11/R15/R16; DNS-C02/C04/C10/C11. |
+| P13 — algorithm downgrade (integrity) | Authenticate exact DS/DNSKEY chain and relevant algorithm information; prevent unauthenticated stripping, alteration or unsupported-algorithm input from creating proven insecurity. Preserve standards-defined legitimate unsupported-only or unsigned outcomes, current supported-algorithm policy, rollover and alternative valid signer/algorithm controls. Recheck [DNSSEC downgrade research](https://www.usenix.org/conference/usenixsecurity23/presentation/heftrig) and latest standards. DNS-R12; DNS-C04/C11/C16. |
+| P16 — NSEC name enumeration (privacy limitation) | NSEC inherently exposes ordered name information published by an authoritative zone; a local validating forwarder cannot close that protocol disclosure without breaking DNSSEC. Do not implement zone walking or expose cached proof/name telemetry; minimize, bound and redact local retention. For zones under one's own authority evaluate NSEC3 using [RFC 9276](https://www.rfc-editor.org/rfc/rfc9276.html), or applicable compact denial designs, with explicit residual enumeration/dictionary and work-cost limits; NSEC3 is not confidentiality. DNS-R06/R09; applicable DNS-C12/C13/C14/C15. |
+
+Cryptographic algorithm dispatch and parallelism also increase work-amplification
+risk. Reuse DNS-R01 cumulative budgets for candidate keys/signatures, denial
+hashing, parsing, shared dependencies and retries. A separately named prior
+[KeyTrap algorithmic-complexity study](https://doi.org/10.1145/3658644.3670389)
+motivates this control; check exact publication and applicable mitigations
+before implementation rather than treating the label as a NevroTick finding.
+Neither provider acceleration nor more workers grants more unbounded work.
+
+#### Regression and qualification scenarios at existing DNS-C owners
+
+Apply the core authority/validation, malformed/unchecked publication, CD and
+algorithm-policy cases at DNS-2 even if aggressive synthesis is not selected.
+Use controlled synthetic signed zones/peers, independent expected answers
+and actual public resolver/cache/validator entry and response consumer.
+The eligible cache-hit control should show actual query/crypto work avoided
+without loosening proof. Test both NSEC and NSEC3, ordinary positive/negative
+and wildcard, warm/cold/restore and concurrent schedules where applicable.
+No public-network probing or proof/tool campaign is authorized now.
+
+| Scenario (not new acceptance ID) | Healthy control and independently refused effect | Existing owner |
+| --- | --- | --- |
+| P21 zone scope and labels | Exact apex/root, valid single/multilabel expansion, literal asterisk apex data, parent-side DS and independent valid signature work. Reject reconstructed ancestor/sibling/out-of-authority name, invalid counts, mere textual suffix and apex-as-wildcard; no forged AD or delegation. | DNS-C04/C16 |
+| P21 signature selection | Multiple signatures in different orders: valid exact owner plus unchecked wildcard; valid wildcard plus invalid other signature; eligible exact-only data. Only actual authenticated owner/signer governs the cache key, even after replace, merge or restore. | DNS-C04/C05/C10/C11 |
+| P21 publication and DS variants | Valid unsigned delegation and supported/unsupported-only cases follow independently specified policy. Malformed/unchecked proof, absent zone cut and stale worker cannot inject false insecure data or authenticated state; include bounded delayed writer and cache miss recovery. | DNS-C04/C05/C10/C11/C12 |
+| P21/P22 denial and CNAME | Complete valid same-zone wildcard and chain, closest encloser, canonical wrap, NSEC3 opt-out, valid NODATA/NXDOMAIN; with missing CNAME proof, out-of-zone next-owner, contradictory or stale NSEC/NSEC3/parameter evidence, no false positive or false denial. Valid signed zone transition recovers with bounded fresh resolution. | DNS-C04/C05/C11/C12; C18 for selected pilot |
+| P23, if NTA selected | Legitimate exception remains scoped and untrusted; manual remove, expiry, restart and overlapping pending/retired tasks deny stale bypass publication, restore current honest validation and preserve unrelated valid entries. No implicit exception in default profile. | DNS-C04/C05/C10/C11 |
+| P7 / P13 | Mixed CD/strict clients, exact authenticated key chain, valid rollover and genuinely unsigned zones; malformed/unchecked state cannot contaminate strict results or failures; bogus cannot silently downgrade to insecure. | DNS-C02/C04/C10/C11/C16 |
+| P16 / amplification | Ordinary query and validated proof succeeds within declared privacy/work caps; repeated malicious queries, many individually valid operations and parameters cannot cause unbounded CPU/memory, name telemetry or proof retention. No claim to hide public authoritative NSEC. | DNS-C12/C13/C14/C15/C16 |
+| Authenticated transport | Valid pinned DoQ neighbor; invalid framing/peer, stale completion, oversized/partial messages, disconnect/replacement and aggregate pressure must not produce unauthorized state or downgrade transport. Recheck scope of upstream/client library advisories. | DNS-C02/C03/C10/C12; DOQ-C01 |
+
+At DNS-0/1 keep a minimal ordinary cache, not optional aggressive wildcard
+synthesis. At DNS-2 qualify the exact validator + crypto provider, features,
+target and policy, including a prospective Hickory DNS/Trust-DNS candidate only
+if admitted by the project. Independent protocol vectors, targeted property/
+fuzz and actual runtime concurrency tests should establish publication
+and output behavior before measuring acceleration. Only after ordinary-path
+qualification and a justified measured need, evaluate DNS-R06 aggressive
+reuse (DNS-C18) with the same complete controls and a bounded additional
+budget. Neither a pin, a memory-safe language, an upstream AD flag, a packet
+filter nor a performance gain supplies signer authority.
+
+For later post-V1 formal work, [DNSSECVerif artifact and MODEL_INDEX](https://github.com/DNSSECVerif/DNSSECVerif)
+provide reference P21–P23 models plus P7/P13/P16 descriptions (P16 executable
+query is omitted; authors also note wrapper/export and per-lemma reporting
+limits). Respect GPL-3.0 license and NevroTick's per-role license gates; use
+independently written contracts and controls; no copying or dependency adoption
+by citation. If justified by a named product guarantee, consider a bounded
+state-model of validation/cache/denial and generation transitions under OD-10
+and the existing proof workflow. Do not run formal work before V1; proof model
+success does not establish implementation correctness. No tests, upstream patch
+reproduction, dependency or benchmark was executed for this documentation update.
+
+
 ## 4. Qualification map and implementation order
 
 The following maps new scenario details into the existing acceptance inventory. These are future checks, not passing results. Apply a scenario when its owner first appears; do not postpone basic connection/request isolation until autonomous refresh exists.
@@ -432,6 +625,8 @@ The following maps new scenario details into the existing acceptance inventory. 
 | DNS-R16 | Failure causes suppress bounded repeated work, preserve DNS outcome distinctions and permit controlled recovery after expiry or relevant context repair. | DNS-C04/C05/C10/C11/C12 |
 | DNS-R17 | A selected residency policy respects validity, active ownership and memory caps and demonstrates workload-specific benefit. | DNS-C12; DNS-C18 when part of the selected comparison |
 | DNS-R18 | Changed time/trust assumptions reconsider affected evidence without TTL resurrection or automatic destruction of unchanged eligible work. | DNS-C04/C05/C11; stale-specific cases only if selected |
+
+The [cross-RFC vulnerability scenarios](#dnssec-cross-rfc-vulnerability-follow-up--23-december-2026) refine DNS-R01/R05/R06/R11–R16/R18 and the corresponding existing DNS-C cases. Apply signer-zone containment, exact-signature provenance and denial-policy controls at DNS-2 even if synthesis is deferred; apply synthesis-specific regressions only when that pilot is selected.
 
 The [Security-kit scenario matrix](#transfer-scenarios-with-stronger-oracles) refines these existing rows and the main plan's DNS-C06 demand seam. No generic-cache clear, callback or TypeScript benchmark grants DNSSEC, privacy-erasure or Windows qualification by itself.
 

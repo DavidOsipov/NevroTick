@@ -81,6 +81,7 @@ affected routes below at stage entry.
   identity, endpoint ownership, fatal reversion and original native completion
   under [hardening §9.9](windows-time-development-hardening.md#99-ipc-identity-framing-and-native-lifetime-verification).
   W11-W01 resumes on changed reference or method evidence, or an owner decision.
+- **Future DNS.** Use the [DNS stages and acceptance owners](plans/system-dns-cache-design.md#12-staged-delivery-and-next-action) and [DNSSEC contract](plans/system-dns-cache-design.md#32-dnssec-contract). Review the [cross-RFC DNSSEC vulnerability follow-up](plans/dns-upstream-lessons.md#dnssec-cross-rfc-vulnerability-follow-up--23-december-2026) before DNS-2 validator admission or optional DNS-R06 aggressive-cache work. Preserve ordinary validation, signer-zone authority, exact-signature provenance, NSEC/NSEC3 proof coherence, NTA/unchecked-state boundaries and existing DNS-C qualification. This is post-V1 future work; it does not reorder §7, authorize a new dependency or establish a qualified resolver.
 - **Protected storage.** Use [architecture §12.1.2](windows-time-architecture.md#1212-protected-optional-storage-and-explicit-fallback),
   the [storage task](../tasks/windows-protected-storage.md) and the
   [imported queue](plans/development-plan.md#imported-hardening-work-queue).

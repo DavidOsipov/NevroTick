@@ -1413,6 +1413,8 @@ additional proof reuse and signed catalogs remain conditional experiments;
 source review establishes no implementation, dependency admission or measured
 performance. Existing DNS-C01–DNS-C18 acceptance owners remain authoritative.
 
+The [23 December 2026 cross-RFC DNSSEC security follow-up](docs/plans/dns-upstream-lessons.md#dnssec-cross-rfc-vulnerability-follow-up--23-december-2026) covers DNSSECVerif P21–P23 and rediscovered P7/P13/P16, vendor CVEs including wildcard CNAME validation, signer-zone containment, signature-bound cache provenance, NTA expiration/removal and NSEC/NSEC3 consistency. Qualify these at the existing DNS-2 and conditional DNS-R06 stages; no new V1 predecessor, dependency selection or execution claim.
+
 The additional [Security-kit cache follow-up](docs/plans/dns-upstream-lessons.md#security-kit-follow-up-cache-contracts-and-regression-cases)
 records the owner's TS implementation as a source for demand/inspection capabilities,
 immutable publication, retained-memory budgets, private events and concrete
@@ -1475,7 +1477,9 @@ TLS authentication. [A12]
 - [ ] Qualify DNSSEC validation, trust-anchor/time lifecycle, exact-feature
   hardware dispatch and bounded multicore work under OD-07/OD-08. Select the
   provider and limits from current evidence; a CPU label, DO/AD flag or worker
-  count does not establish local validation or a measured speedup.
+  count does not establish local validation or a measured speedup. Include the
+  [cross-RFC security contract](docs/plans/system-dns-cache-design.md#32-dnssec-contract)
+  and its independent healthy/refused cases before enabling validated reuse.
 - [ ] Evaluate the bounded demand model and proactive-refresh proposal against
   ordinary caching and demand-triggered prefetch. Require useful lifetime
   extension, actual client benefit, protected statistics and finite resource
