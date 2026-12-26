@@ -1,6 +1,7 @@
 """Independent metadata encoding/repertoire controls; no native or build effects."""
 from __future__ import annotations
 
+from collections.abc import Iterator
 import hashlib
 import json
 from pathlib import Path
@@ -177,15 +178,16 @@ class TextPolicyTests(unittest.TestCase):
             POLICY.require_text('a' * (limit + 1))
         self.assertIsNone(POLICY.require_text('\u00e9' * limit))
 
-    def test_exact_input_types_prevent_subclass_method_execution(self):
+    def test_exact_input_types_prevent_subclass_method_execution(self) -> None:
         class ForgedText(str):
-            def __iter__(self):
+            def __iter__(self) -> Iterator[str]:
                 raise AssertionError('forged text was evaluated')
 
         class ForgedBytes(bytes):
-            def decode(self, *arguments, **keywords):
+            def decode(self, *arguments: str, **keywords: str) -> str:
                 raise AssertionError('forged bytes were evaluated')
 
+        value: object
         for value in (None, 1, [], ForgedText('text')):
             with self.subTest(value=type(value)):
                 with self.assertRaises(POLICY.TextPolicyError):
@@ -194,6 +196,36 @@ class TextPolicyTests(unittest.TestCase):
             with self.subTest(value=type(value)):
                 with self.assertRaises(POLICY.TextPolicyError):
                     POLICY.validate_source(value)
+
+        calls: list[str] = []
+
+        class ForgedType(type):
+            def __ne__(cls, other: object) -> bool:
+                calls.append('type comparison')
+                return False
+
+        class SpoofedText(str, metaclass=ForgedType):
+            def __iter__(self) -> Iterator[str]:
+                calls.append('text iteration')
+                return str.__iter__(self)
+
+        class SpoofedBytes(bytes, metaclass=ForgedType):
+            def decode(self, *arguments: str, **keywords: str) -> str:
+                calls.append('byte decoding')
+                return bytes.decode(self, *arguments, **keywords)
+
+        with self.subTest(action='require_text'):
+            with self.assertRaisesRegex(POLICY.TextPolicyError, r'\Ametadata-text-type\Z'):
+                POLICY.require_text(SpoofedText('text'))
+            self.assertEqual(calls, [])
+        with self.subTest(action='validate_source'):
+            calls.clear()
+            with self.assertRaisesRegex(POLICY.TextPolicyError, r'\Ametadata-source-type\Z'):
+                POLICY.validate_source(SpoofedBytes(b'text'))
+            self.assertEqual(calls, [])
+
+        self.assertIsNone(POLICY.require_text('text'))
+        self.assertEqual(POLICY.validate_source(b'text'), 'text')
 
     def test_rejection_does_not_echo_the_input(self):
         for action, value in ((POLICY.require_text, 'secret\U0001F600'),

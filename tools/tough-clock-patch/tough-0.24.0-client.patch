@@ -1,0 +1,551 @@
+diff --git a/tough/Cargo.toml b/tough/Cargo.toml
+index 0cc702df67b545db63af11ffb434fa8245931ba4..af24217e039039c480fa99299ea86b39a0558ee1 100644
+--- a/tough/Cargo.toml
++++ b/tough/Cargo.toml
+@@ -3,7 +3,10 @@ name = "tough"
+ version = "0.24.0"
+ description = "The Update Framework (TUF) repository client"
+ authors = ["iliana destroyer of worlds <iweller@amazon.com>"]
+-license = "MIT OR Apache-2.0"
++# Upstream Tough 0.24.0 and the time patch offer MIT OR Apache-2.0.
++# Retain their MIT notices. The combined client fork has GPL-only additions.
++license = "GPL-2.0-only"
++publish = false
+ repository = "https://github.com/awslabs/tough"
+ keywords = ["tuf", "update", "repository"]
+ edition = "2018"
+@@ -11,7 +14,7 @@ edition = "2018"
+ [dependencies]
+ async-recursion = "1"
+ async-trait = "0.1"
+-aws-lc-rs = "1"
++aws-lc-rs = { version = "1", optional = true }
+ bytes = "1"
+ dyn-clone = "1"
+ futures = "0.3"
+@@ -24,7 +27,7 @@ olpc-cjson = { version = "0.1", path = "../olpc-cjson" }
+ pem = "3"
+ percent-encoding = "2"
+ reqwest = { version = "0.13", optional = true, default-features = false, features = ["stream", "rustls-no-provider"] }
+-rustls = "0.23"
++rustls = { version = "0.23", optional = true }
+ rustls-native-certs = { version = "0.8", optional = true }
+ rustls-platform-verifier = { version = "0.7", optional = true }
+ serde = { version = "1", features = ["derive"] }
+@@ -37,7 +40,14 @@ tokio-util = { version = "0.7", features = ["io"] }
+ typed-path = "0.9"
+ # pinned due to aws-lc-rs locked to this version
+ # https://github.com/aws/aws-lc-rs/issues/468
+-untrusted = "0.7.1"
++untrusted = { version = "0.7.1", optional = true }
++# Isolated verification provider. Disable defaults to exclude the publisher.
++sha2 = { version = "=0.11.1", default-features = false, optional = true }
++ed25519-dalek = { version = "=3.0.0", default-features = false, optional = true }
++p256 = { version = "=0.14.0", default-features = false, features = ["ecdsa"], optional = true }
++rsa = { version = "=0.10.0", default-features = false, features = ["encoding"], optional = true }
++spki = { version = "=0.8.1", default-features = false, features = ["alloc"], optional = true }
++der = { version = "=0.8.3", default-features = false, features = ["alloc", "oid"], optional = true }
+ url = "2"
+ walkdir = "2"
+
+@@ -50,8 +60,11 @@ tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread"] }
+ tokio-test = "0.4"
+
+ [features]
+-fips = ["aws-lc-rs/fips", "rustls/fips"]
+-http = ["reqwest", "rustls-platform-verifier"]
++default = ["aws-publisher"]
++aws-publisher = ["dep:aws-lc-rs", "dep:rustls", "dep:untrusted"]
++rustcrypto-client = ["dep:sha2", "dep:ed25519-dalek", "dep:p256", "dep:rsa", "dep:spki", "dep:der"]
++fips = ["aws-publisher", "aws-lc-rs/fips", "rustls/fips"]
++http = ["aws-publisher", "reqwest", "rustls-platform-verifier"]
+ http2 = ["http", "reqwest/http2"]
+
+ # The `integ` feature enables integration tests. These tests require `noxious-server` to be installed on the host.
+diff --git a/tough/src/error.rs b/tough/src/error.rs
+index 46dae8bcd203ab93b5ee59feefdc6f94a24e9074..0b6e218b151e35cd4358e98ff2eee52ff1dba986 100644
+--- a/tough/src/error.rs
++++ b/tough/src/error.rs
+@@ -1,5 +1,6 @@
+ // Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+-// SPDX-License-Identifier: MIT OR Apache-2.0
++// Upstream and C288 terms: MIT OR Apache-2.0 (MIT selected here).
++// NevroTick addition (2026-12-26): isolated verification provider, GPL-2.0-only.
+
+ //! Contains the error type for this library.
+
+@@ -176,6 +177,7 @@ pub enum Error {
+         backtrace: Backtrace,
+     },
+
++    #[cfg(feature = "aws-publisher")]
+     #[snafu(display("Private key rejected: {}", source))]
+     KeyRejected {
+         source: aws_lc_rs::error::KeyRejected,
+@@ -438,6 +440,7 @@ pub enum Error {
+         backtrace: Backtrace,
+     },
+
++    #[cfg(feature = "aws-publisher")]
+     #[snafu(display("Failed to sign message"))]
+     Sign {
+         source: aws_lc_rs::error::Unspecified,
+diff --git a/tough/src/io.rs b/tough/src/io.rs
+index 688df865d9bb8dcfb8c734c9079c41d25a1e3aff..9bb3d14bc6e22d1abe4db3d2dfab68ec56e2915a 100644
+--- a/tough/src/io.rs
++++ b/tough/src/io.rs
+@@ -1,10 +1,14 @@
+ // Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+-// SPDX-License-Identifier: MIT OR Apache-2.0
++// Upstream and C288 terms: MIT OR Apache-2.0 (MIT selected here).
++// NevroTick addition (2026-12-26): isolated verification provider, GPL-2.0-only.
+
+ use crate::{error, transport::TransportStream, TransportError};
++#[cfg(feature = "aws-publisher")]
+ use aws_lc_rs::digest::{Context, SHA256};
+ use futures::StreamExt;
+ use futures_core::Stream;
++#[cfg(feature = "rustcrypto-client")]
++use sha2::{Digest, Sha256};
+ use std::{convert::TryInto, path::Path, task::Poll};
+ use tokio::fs;
+ use url::Url;
+@@ -13,7 +17,10 @@ pub(crate) struct DigestAdapter {
+     url: Url,
+     stream: TransportStream,
+     hash: Vec<u8>,
++    #[cfg(feature = "aws-publisher")]
+     digest: Context,
++    #[cfg(feature = "rustcrypto-client")]
++    digest: Sha256,
+ }
+
+ impl DigestAdapter {
+@@ -22,7 +29,10 @@ impl DigestAdapter {
+             url,
+             stream,
+             hash: hash.to_owned(),
++            #[cfg(feature = "aws-publisher")]
+             digest: Context::new(&SHA256),
++            #[cfg(feature = "rustcrypto-client")]
++            digest: Sha256::new(),
+         })
+     }
+ }
+@@ -40,8 +50,13 @@ impl Stream for DigestAdapter {
+                 self.digest.update(bytes);
+             }
+             Poll::Ready(None) => {
+-                let result = &self.digest.clone().finish();
+-                if result.as_ref() != self.hash.as_slice() {
++                #[cfg(feature = "aws-publisher")]
++                let result = self.digest.clone().finish();
++                #[cfg(feature = "aws-publisher")]
++                let result: &[u8] = result.as_ref();
++                #[cfg(feature = "rustcrypto-client")]
++                let result: &[u8] = &self.digest.clone().finalize();
++                if result != self.hash.as_slice() {
+                     let mismatch_err = error::HashMismatchSnafu {
+                         context: self.url.to_string(),
+                         calculated: hex::encode(result),
+@@ -96,6 +111,7 @@ pub(crate) fn max_size_adapter(
+     Box::pin(stream)
+ }
+
++#[cfg(feature = "aws-publisher")]
+ /// Async analogue of `std::path::Path::is_file`
+ pub async fn is_file(path: impl AsRef<Path>) -> bool {
+     fs::metadata(path).await.is_ok_and(|m| m.is_file())
+diff --git a/tough/src/lib.rs b/tough/src/lib.rs
+index 99ac3436858cdfb912f38014abfc529e6517567c..07402b9395c057d72b9af75f175befb92a5ca64e 100644
+--- a/tough/src/lib.rs
++++ b/tough/src/lib.rs
+@@ -1,6 +1,7 @@
+ // Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ // Copyright 2026 David Osipov
+-// SPDX-License-Identifier: MIT OR Apache-2.0
++// Upstream and C288 terms: MIT OR Apache-2.0 (MIT selected here).
++// NevroTick addition (2026-12-26): isolated verification provider, GPL-2.0-only.
+ // NevroTick modification (2026-11-29): fixed verification time and strict expiry equality.
+
+ //! Tough is a client library for [TUF repositories].
+@@ -17,8 +18,8 @@
+ //!
+ //! Unit tests are run in the usual manner: `cargo test`.
+ //! Integration tests require `noxious-server` and are disabled by default behind a feature named `integ`.
+-//! To run all tests, including integration tests: `cargo test --all-features` or
+-//! `cargo test --features 'http,integ'`.
++//! Use the publisher profile for the original test suite. The isolated client
++//! consumer disables defaults and selects only `rustcrypto-client`.
+
+ #![forbid(missing_debug_implementations)]
+ #![deny(missing_copy_implementations)]
+@@ -33,16 +34,24 @@
+     clippy::result_large_err
+ )]
+
++#[cfg(all(feature = "rustcrypto-client", feature = "aws-publisher"))]
++compile_error!("select exactly one Tough provider; disable default features for the verifier");
++#[cfg(not(any(feature = "rustcrypto-client", feature = "aws-publisher")))]
++compile_error!("select a Tough provider");
++
+ mod cache;
+ mod datastore;
++#[cfg(feature = "aws-publisher")]
+ pub mod editor;
+ pub mod error;
+ mod fetch;
+ #[cfg(feature = "http")]
+ pub mod http;
+ mod io;
++#[cfg(feature = "aws-publisher")]
+ pub mod key_source;
+ pub mod schema;
++#[cfg(feature = "aws-publisher")]
+ pub mod sign;
+ mod target_name;
+ mod transport;
+diff --git a/tough/src/schema/key/client.rs b/tough/src/schema/key/client.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..635fbbfa5cc3cf19b83556d70edaeceeeaeff36e
+--- /dev/null
++++ b/tough/src/schema/key/client.rs
+@@ -0,0 +1,89 @@
++// SPDX-License-Identifier: GPL-2.0-only
++
++//! Verification only. The schema owns canonical bytes and scheme selection;
++//! each provider parses its own inputs and a refusal contributes no vote.
++
++use super::{EcdsaScheme, Ed25519Scheme, Key, RsaScheme};
++use ed25519_dalek::{Signature as EdSignature, VerifyingKey as EdKey};
++use p256::ecdsa::{Signature as EcSignature, VerifyingKey as EcKey};
++use rsa::pkcs1::DecodeRsaPublicKey;
++use rsa::pss::{Signature as RsaSignature, VerifyingKey as PssKey};
++use rsa::signature::Verifier;
++use rsa::traits::PublicKeyParts;
++use sha2::Sha256;
++use std::convert::TryFrom;
++
++impl Key {
++    /// Verify the caller's canonical role bytes with precisely the declared scheme.
++    /// Invalid encodings, key shapes and signatures all refuse the role vote.
++    pub(in crate::schema) fn verify(&self, msg: &[u8], signature: &[u8]) -> bool {
++        match self {
++            Self::Ecdsa {
++                scheme: EcdsaScheme::EcdsaSha2Nistp256,
++                keyval,
++                ..
++            }
++            | Self::EcdsaOld {
++                scheme: EcdsaScheme::EcdsaSha2Nistp256,
++                keyval,
++                ..
++            } => ecdsa(&keyval.public, msg, signature),
++            Self::Ed25519 {
++                scheme: Ed25519Scheme::Ed25519,
++                keyval,
++                ..
++            } => ed25519(&keyval.public, msg, signature),
++            Self::Rsa {
++                scheme: RsaScheme::RsassaPssSha256,
++                keyval,
++                ..
++            } => rsa_pss(&keyval.public, msg, signature),
++        }
++    }
++}
++
++/// Accept only an Ed25519 key and a strict signature over the complete message.
++fn ed25519(public: &[u8], message: &[u8], signature: &[u8]) -> bool {
++    let Ok(key): Result<EdKey, ed25519_dalek::SignatureError> = EdKey::try_from(public) else {
++        return false;
++    };
++    let Ok(sig): Result<EdSignature, ed25519_dalek::SignatureError> =
++        EdSignature::from_slice(signature)
++    else {
++        return false;
++    };
++    key.verify_strict(message, &sig).is_ok()
++}
++
++/// Tough uses uncompressed SEC1 points and ASN.1 signatures in both P-256 key variants.
++fn ecdsa(public: &[u8], message: &[u8], signature: &[u8]) -> bool {
++    if public.len() != 65 || public.first() != Some(&4) {
++        return false;
++    }
++    let Ok(key): Result<EcKey, p256::ecdsa::Error> = EcKey::from_sec1_bytes(public) else {
++        return false;
++    };
++    let Ok(sig): Result<EcSignature, p256::ecdsa::Error> = EcSignature::from_der(signature) else {
++        return false;
++    };
++    key.verify(message, &sig).is_ok()
++}
++
++/// SPKI decoding already checked rsaEncryption and NULL. Keep the original
++/// 2048–8192-bit profile and PSS salt length equal to the SHA-256 output size.
++fn rsa_pss(public: &[u8], message: &[u8], signature: &[u8]) -> bool {
++    // An 8192-bit PKCS#1 public key with the provider's bounded exponent fits here.
++    if public.len() > 1_056 {
++        return false;
++    }
++    let Ok(key): rsa::pkcs1::Result<rsa::PublicKey> = rsa::PublicKey::from_pkcs1_der(public) else {
++        return false;
++    };
++    if !(2048..=8192).contains(&key.n().bit_width_vartime()) || signature.len() != key.size() {
++        return false;
++    }
++    let Ok(sig): rsa::signature::Result<RsaSignature> = RsaSignature::try_from(signature) else {
++        return false;
++    };
++    PssKey::<Sha256>::new(key).verify(message, &sig).is_ok()
++}
+diff --git a/tough/src/schema/key.rs b/tough/src/schema/key.rs
+index 24f4c9fd9ed32b51b02772e2e7e54fdae122d753..9a63e74ce1d45800245f0824d22eec1e7a1e920d 100644
+--- a/tough/src/schema/key.rs
++++ b/tough/src/schema/key.rs
+@@ -1,14 +1,19 @@
++// NevroTick addition (2026-12-26): isolated verification provider, GPL-2.0-only.
+ #![allow(clippy::use_self)]
+
+ //! Handles cryptographic keys and their serialization in TUF metadata files.
+
+ use crate::schema::decoded::{Decoded, EcdsaFlex, Hex, RsaPem};
+ use crate::schema::error::{self, Result};
++#[cfg(feature = "aws-publisher")]
+ use aws_lc_rs::digest::{digest, SHA256};
++#[cfg(feature = "aws-publisher")]
+ use aws_lc_rs::signature::VerificationAlgorithm;
+ use olpc_cjson::CanonicalFormatter;
+ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
++#[cfg(feature = "rustcrypto-client")]
++use sha2::{Digest, Sha256};
+ use snafu::ResultExt;
+ use std::collections::HashMap;
+ use std::fmt;
+@@ -147,9 +152,14 @@ impl Key {
+             .context(error::JsonSerializationSnafu {
+                 what: "key".to_owned(),
+             })?;
+-        Ok(digest(&SHA256, &buf).as_ref().to_vec().into())
++        #[cfg(feature = "aws-publisher")]
++        let id: Vec<u8> = digest(&SHA256, &buf).as_ref().to_vec();
++        #[cfg(feature = "rustcrypto-client")]
++        let id: Vec<u8> = Sha256::digest(&buf).to_vec();
++        Ok(id.into())
+     }
+
++    #[cfg(feature = "aws-publisher")]
+     /// Verify a signature of an object made with this key.
+     pub(super) fn verify(&self, msg: &[u8], signature: &[u8]) -> bool {
+         let (alg, public_key): (&dyn VerificationAlgorithm, untrusted::Input<'_>) = match self {
+@@ -189,6 +199,9 @@ impl Key {
+     }
+ }
+
++#[cfg(feature = "rustcrypto-client")]
++mod client;
++
+ impl FromStr for Key {
+     type Err = KeyParseError;
+
+@@ -203,7 +216,7 @@ impl FromStr for Key {
+                 _extra: HashMap::new(),
+             })
+         } else if let Ok(public) = serde_plain::from_str::<Decoded<Hex>>(s) {
+-            if public.len() == aws_lc_rs::signature::ED25519_PUBLIC_KEY_LEN {
++            if public.len() == 32 {
+                 Ok(Key::Ed25519 {
+                     keyval: Ed25519Key {
+                         public,
+diff --git a/tough/src/schema/mod.rs b/tough/src/schema/mod.rs
+index 0b2d377d6cede3f4e26f36bb99e7d09a30e9a755..420919ff2b7efb4728e6296d2c43067ee9210776 100644
+--- a/tough/src/schema/mod.rs
++++ b/tough/src/schema/mod.rs
+@@ -1,3 +1,4 @@
++// NevroTick addition (2026-12-26): isolated verification provider, GPL-2.0-only.
+ #![allow(clippy::used_underscore_binding, clippy::pub_underscore_fields)] // #20
+
+ //! Provides the schema objects as defined by the TUF spec.
+@@ -15,9 +16,11 @@ use crate::schema::decoded::{Decoded, Hex};
+ pub use crate::schema::error::{Error, Result};
+ use crate::schema::iter::KeysIter;
+ use crate::schema::key::Key;
++#[cfg(feature = "aws-publisher")]
+ use crate::sign::Sign;
+ pub use crate::transport::{FilesystemTransport, Transport};
+ use crate::{encode_filename, TargetName};
++#[cfg(feature = "aws-publisher")]
+ use aws_lc_rs::digest::{digest, Context, SHA256};
+ use globset::{Glob, GlobMatcher};
+ use hex::ToHex;
+@@ -26,6 +29,8 @@ use serde::de::Error as SerdeDeError;
+ use serde::{Deserialize, Deserializer, Serialize, Serializer};
+ use serde_json::Value;
+ use serde_plain::{derive_display_from_serialize, derive_fromstr_from_deserialize};
++#[cfg(feature = "rustcrypto-client")]
++use sha2::{Digest, Sha256};
+ use snafu::ResultExt;
+ use std::collections::{BTreeSet, HashMap};
+ use std::num::NonZeroU64;
+@@ -209,6 +214,7 @@ impl Root {
+         }
+     }
+
++    #[cfg(feature = "aws-publisher")]
+     /// Given an object/key that impls Sign, return the corresponding
+     /// key ID from Root
+     pub fn key_id(&self, key_pair: &dyn Sign) -> Option<Decoded<Hex>> {
+@@ -472,7 +478,10 @@ impl Target {
+         let mut file = File::open(path)
+             .await
+             .context(error::FileOpenSnafu { path })?;
++        #[cfg(feature = "aws-publisher")]
+         let mut digest = Context::new(&SHA256);
++        #[cfg(feature = "rustcrypto-client")]
++        let mut digest: Sha256 = Sha256::new();
+         let mut buf = [0; 8 * 1024];
+         let mut length = 0;
+         loop {
+@@ -492,7 +501,10 @@ impl Target {
+         Ok(Target {
+             length,
+             hashes: Hashes {
++                #[cfg(feature = "aws-publisher")]
+                 sha256: Decoded::from(digest.finish().as_ref().to_vec()),
++                #[cfg(feature = "rustcrypto-client")]
++                sha256: Decoded::from(digest.finalize().to_vec()),
+                 _extra: HashMap::new(),
+             },
+             custom: HashMap::new(),
+@@ -1045,6 +1057,10 @@ impl PathHashPrefix {
+     }
+
+     fn matches_target_name(&self, target_name: &TargetName) -> bool {
++        #[cfg(feature = "rustcrypto-client")]
++        let target_name_digest: String =
++            Sha256::digest(target_name.resolved().as_bytes()).encode_hex::<String>();
++        #[cfg(feature = "aws-publisher")]
+         let target_name_digest =
+             digest(&SHA256, target_name.resolved().as_bytes()).encode_hex::<String>();
+         target_name_digest.starts_with(self.value())
+@@ -1103,6 +1119,7 @@ impl Delegations {
+         false
+     }
+
++    #[cfg(feature = "aws-publisher")]
+     /// Given an object/key that impls Sign, return the corresponding
+     /// key ID from Delegation
+     pub fn key_id(&self, key_pair: &dyn Sign) -> Option<Decoded<Hex>> {
+diff --git a/tough/src/schema/spki.rs b/tough/src/schema/spki.rs
+index 22c86c03a083c8a7366085a0643ae70755dcb945..7a17e73a6817d9998985a4792d94899799d369a2 100644
+--- a/tough/src/schema/spki.rs
++++ b/tough/src/schema/spki.rs
+@@ -1,3 +1,4 @@
++// NevroTick addition (2026-12-26): isolated verification provider, GPL-2.0-only.
+ //! Functions for extracting key data from and encoding key data to `SubjectPublicKeyInfo`
+ //! documents.
+ //!
+@@ -18,31 +19,39 @@
+ //! [2]: https://docs.rs/ring/0.14.6/ring/signature/index.html#signing-and-verifying-with-rsa-pkcs1-15-padding
+
+ use super::error::{self, Compat, Result};
++#[cfg(feature = "aws-publisher")]
+ use aws_lc_rs::io::der;
+ use snafu::{OptionExt, ResultExt};
++#[cfg(feature = "aws-publisher")]
+ use untrusted::Input;
+
+ pub(super) static OID_RSA_ENCRYPTION: &[u64] = &[1, 2, 840, 113_549, 1, 1, 1];
+ pub(super) static OID_EC_PUBLIC_KEY: &[u64] = &[1, 2, 840, 10_045, 2, 1];
+ pub(super) static OID_EC_PARAM_SECP256R1: &[u64] = &[1, 2, 840, 10_045, 3, 1, 7];
+
++// Fixed universal identifiers for the existing public-key serialization.
++const TAG_OID: u8 = 0x06;
++const TAG_NULL: u8 = 0x05;
++const TAG_SEQUENCE: u8 = 0x30;
++const TAG_BIT_STRING: u8 = 0x03;
++
+ /// Wrap a bit string in a `SubjectPublicKeyInfo` document.
+ pub(super) fn encode(algorithm_oid: &[u64], parameters_oid: Option<&[u64]>, b: &[u8]) -> String {
+-    let mut alg_ident = asn1_tag(der::Tag::OID, asn1_encode_oid(algorithm_oid));
++    let mut alg_ident = asn1_tag(TAG_OID, asn1_encode_oid(algorithm_oid));
+     alg_ident.extend(match parameters_oid {
+-        Some(oid) => asn1_tag(der::Tag::OID, asn1_encode_oid(oid)),
+-        None => asn1_tag(der::Tag::Null, Vec::new()),
++        Some(oid) => asn1_tag(TAG_OID, asn1_encode_oid(oid)),
++        None => asn1_tag(TAG_NULL, Vec::new()),
+     });
+-    let alg_ident = asn1_tag(der::Tag::Sequence, alg_ident);
++    let alg_ident = asn1_tag(TAG_SEQUENCE, alg_ident);
+
+     let mut bit_string = vec![0];
+     bit_string.extend_from_slice(b);
+-    let bit_string = asn1_tag(der::Tag::BitString, bit_string);
++    let bit_string = asn1_tag(TAG_BIT_STRING, bit_string);
+
+     let mut sequence = alg_ident;
+     sequence.extend(bit_string);
+
+-    let spki = asn1_tag(der::Tag::Sequence, sequence);
++    let spki = asn1_tag(TAG_SEQUENCE, sequence);
+
+     pem::encode_config(
+         &pem::Pem::new("PUBLIC KEY".to_owned(), spki),
+@@ -52,6 +61,7 @@ pub(super) fn encode(algorithm_oid: &[u64], parameters_oid: Option<&[u64]>, b: &
+     .to_owned()
+ }
+
++#[cfg(feature = "aws-publisher")]
+ /// Extract the bit string from a PEM-encoded `SubjectPublicKeyInfo` document.
+ pub(super) fn decode(
+     algorithm_oid: &[u64],
+@@ -111,8 +121,45 @@ pub(super) fn decode(
+         .to_owned())
+ }
+
+-fn asn1_tag(tag: der::Tag, data: Vec<u8>) -> Vec<u8> {
+-    let mut v = vec![tag as u8];
++/// Accept complete DER with the schema's exact OID, curve (or explicit
++/// NULL for RSA), and octet-aligned public key. Never infer a different scheme.
++#[cfg(feature = "rustcrypto-client")]
++pub(super) fn decode(
++    algorithm_oid: &[u64],
++    parameters_oid: Option<&[u64]>,
++    input: &str,
++) -> Result<Vec<u8>> {
++    use ::der::{asn1::AnyRef, Decode};
++    use ::spki::{ObjectIdentifier, SubjectPublicKeyInfoRef};
++
++    let public: pem::Pem = pem::parse(input)
++        .map_err(Compat)
++        .context(error::PemDecodeSnafu)?;
++    let info: SubjectPublicKeyInfoRef<'_> = SubjectPublicKeyInfoRef::from_der(public.contents())
++        .ok()
++        .context(error::SpkiDecodeSnafu)?;
++    let params: AnyRef<'_> = info.algorithm.parameters.context(error::SpkiDecodeSnafu)?;
++    let parameters_match: bool = match parameters_oid {
++        Some(expected) => params
++            .decode_as::<ObjectIdentifier>()
++            .is_ok_and(|oid: ObjectIdentifier| oid.as_bytes() == asn1_encode_oid(expected)),
++        None => params == AnyRef::NULL,
++    };
++    if public.tag() != "PUBLIC KEY"
++        || info.algorithm.oid.as_bytes() != asn1_encode_oid(algorithm_oid)
++        || !parameters_match
++    {
++        return error::SpkiDecodeSnafu.fail();
++    }
++    info.subject_public_key
++        .as_bytes()
++        .map(<[u8]>::to_vec)
++        .context(error::SpkiDecodeSnafu)
++}
++
++/// Wrap a fixed universal tag with the existing canonical length and payload.
++fn asn1_tag(tag: u8, data: Vec<u8>) -> Vec<u8> {
++    let mut v: Vec<u8> = vec![tag];
+     v.extend(asn1_encode_len(data.len()));
+     v.extend(data);
+     v

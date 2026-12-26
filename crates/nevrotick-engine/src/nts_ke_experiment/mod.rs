@@ -1657,16 +1657,21 @@ fn receive_managed_joined(
     Ok(received)
 }
 
-/// Select the explicit bounded successor before any Native invocation effects.
+/// Carry one source-bound managed submission through its original power observer
+/// and actual join. Keep the numerical attempt until after observer retirement.
 /// # Errors
 /// Preserve the same checked preparation and registration refusals as the probe.
-#[cfg(windows)]
-fn run_managed_successor_with_power_observer(
+#[cfg(any(windows, test))]
+fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
     config: Config,
     owner_cutoff: Option<Instant>,
     history: &mut SourceAttempt<'_>,
+    slot: &'static job::WorkerSlot,
+    subscribe: impl FnOnce(Arc<power_target::PowerTarget>) -> Result<Close, ()>,
+    submit: impl FnOnce(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
+    #[cfg(windows)] mut read_clock: Option<&mut ManagedClockReader<'_>>,
 ) -> Result<ObservedInvocation, ObserverStartError> {
-    let worker: job::ManagedWorker = job::ManagedWorker::new(&PROCESS_WORKER);
+    let worker: job::ManagedWorker = job::ManagedWorker::new(slot);
     let target: Arc<power_target::PowerTarget> = Arc::new(power_target::PowerTarget::new());
     let ManagedObservedJob {
         reservation,
@@ -1678,12 +1683,11 @@ fn run_managed_successor_with_power_observer(
         receiving.bind_history(history).map_err(|_| {
             ObserverStartError::Preparation(RunFailed::Preparation(Failure::Control.into()))
         })?;
-    let close = subscribe_managed_power(Arc::clone(&target))
-        .map_err(|()| ObserverStartError::Registration)?;
+    let close: Close =
+        subscribe(Arc::clone(&target)).map_err(|()| ObserverStartError::Registration)?;
     let result: Result<datagram::ReceivedInvocation, RunFailed> = receive_managed_submission(
         || {
-            let submitted: Result<job::SubmittedJob, job::SubmitError> =
-                reservation.try_submit_successor();
+            let submitted: Result<job::SubmittedJob, job::SubmitError> = submit(reservation);
             // This facade owns one job. The slot retains provider custody until actual join.
             drop(worker);
             submitted
@@ -1691,7 +1695,8 @@ fn run_managed_successor_with_power_observer(
         &receiving,
         &active,
         Some(history),
-        &mut Some(&mut read_managed_clock),
+        #[cfg(windows)]
+        &mut read_clock,
     );
     Ok(finish_observing(result, &stop, Some(active), close))
 }

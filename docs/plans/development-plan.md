@@ -1558,9 +1558,18 @@ superseding decision before acting.
 remains one eligible authenticated exchange updating real Core history and
 freshness exactly once, without a clock write. [C248–C250](../../tasks/engine-transport-pilot.md#c250-persistent-source-admission-at-the-ordinary-joined-boundary--22-december-2026)
 completed the controlled connection on checked-in Engine and Core source,
-using the catalogue's persistent source owner. The ordinary native route
-still lacks a qualified mapping. A new association currently starts one
-fresh numerical epoch; continuous multi-row production estimation is open.
+using the catalogue's persistent source owner. [C350](../../tasks/engine-transport-pilot.md#c350-publish-one-joined-association-into-persistent-core-history--26-december-2026)
+also commits a complete three-reply association to that owner under
+controlled timing. [C351](../../tasks/engine-transport-pilot.md#c351-compare-the-complete-historical-ke-catalogue-in-core--26-december-2026)
+compares the latest fitted association at each catalogue position on a
+shared laboratory clock. It keeps dissenters in the population and refuses
+an expired or missing contribution. Each new association starts a fresh
+history. A catalogue position alone cannot establish operator independence.
+[C352](../../tasks/engine-transport-pilot.md#c352-select-joined-history-at-the-protected-windows-caller--26-december-2026)
+selects one three-request job at the Windows loopback caller. It preserves
+the existing two-request route. Next, run the complete controlled catalogue
+through one retained worker, provider and observer under one cutoff.
+Keep incomplete passes separate from a fresh comparison.
 
 [C287](../../tasks/engine-transport-pilot.md#c287-strengthen-persistent-publication-and-bounded-worker-reissue--22-december-2026)
 exercises independent closing lifetime and authority refusals through the
@@ -1594,15 +1603,16 @@ The private P3 status patch passed the selected native fixture checks and is
 integrated in [C293](../../tasks/windows11-integration.md#c293-re-admit-the-native-private-status-consumer--22-december-2026).
 [C294](../../tasks/windows11-integration.md#c294-observe-the-combined-scm-record-in-the-current-native-fixture--22-december-2026) passed the native fixed-reference SCM comparison.
 [C301-R1](../../tasks/windows11-integration.md#c301-close-the-three-outstanding-native-private-status-trace-controls--22-december-2026) passed the three remaining original native trace cases after fresh host admission. Installed authority checks remain held. P4 accounting has controlled settlement
-and separate current-journal qualification. [C332](../../tasks/development-backlog.md#c332-re-enter-current-journal-qualification-after-storage-recovery--23-december-2026)
-passed current vendor, tool and compiler admission on the recovered storage.
+and separate journal evidence on `ffbf3461…`. [C332](../../tasks/development-backlog.md#c332-re-enter-current-journal-qualification-after-storage-recovery--23-december-2026)
+passed vendor, tool and compiler admission on the recovered storage.
 [C333](../../tasks/development-backlog.md#c333-re-admit-current-journal-executable-line-evidence--23-december-2026)
-passes current journal line coverage. [C334](../../tasks/development-backlog.md#c334-re-enumerate-the-current-journal-mutation-inventory--23-december-2026)
-accepts the current 138-descriptor listing. [C336](../../tasks/development-backlog.md#c336-re-enter-the-current-ordinary-journal-resource-rehearsal--23-december-2026)
+passed the journal line gate. [C334](../../tasks/development-backlog.md#c334-re-enumerate-the-current-journal-mutation-inventory--23-december-2026)
+accepted the 138-descriptor listing. [C336](../../tasks/development-backlog.md#c336-re-enter-the-current-ordinary-journal-resource-rehearsal--23-december-2026)
 completed the scoped cold/warm resource observations. [C342](../../tasks/development-backlog.md#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
-records a complete current baseline and 85 of 138 generated terminal
-outcomes before a resource-observation stop. Full journal mutation stays
-held pending reliable sampling under compiler churn and current capacity.
+records a complete baseline and 85 of 138 generated terminal outcomes
+before a resource-observation stop. Re-admit the current source at the next
+journal checkpoint. Full mutation also requires reliable sampling under
+compiler churn and sufficient capacity.
 Windows matching artifacts and portable PRI preparation have
 scoped evidence; native MakePRI and complete installed/package evidence remain
 held. [C292](../../tasks/windows11-integration.md#c292-re-enter-the-native-relay-fixture-through-sandbox-mcp--22-december-2026)
@@ -1613,9 +1623,9 @@ repairs receipt-inclusive publication and mutation accounting/selection.
 [C322](../../tasks/windows11-integration.md#c322-establish-the-new-metadata-ordinary-baseline-and-inventory--23-december-2026)
 passes the 318-test baseline and 9,357-descriptor inventory.
 [C323](../../tasks/windows11-integration.md#c323-measure-the-repaired-metadata-candidate--23-december-2026)
-admitted the current physical context and all five security line gates.
+admitted that physical context and all five security line gates.
 [C324](../../tasks/windows11-integration.md#c324-re-admit-the-current-field-register-mutation-cohort--23-december-2026)
-passes the current field-register mutation gate. [C325](../../tasks/windows11-integration.md#c325-begin-the-current-unicode-table-mutation-cohort--23-december-2026)
+passed the field-register mutation gate on that candidate. [C325](../../tasks/windows11-integration.md#c325-begin-the-current-unicode-table-mutation-cohort--23-december-2026)
 and [C326](../../tasks/windows11-integration.md#c326-complete-the-remaining-unicode-table-cohort--23-december-2026)
 detect all 3,468 table variants on the measured candidate. [C327](../../tasks/windows11-integration.md#c327-continue-the-current-text-policy-non-table-mutations--23-december-2026)
 and [C328](../../tasks/windows11-integration.md#c328-continue-the-high-duration-ascii-guard-mutation-cohort--23-december-2026)
@@ -1623,20 +1633,23 @@ retain the non-table outcomes, two unresolved timeouts and repair witnesses.
 [C329](../../tasks/windows11-integration.md#c329-strengthen-the-metadata-text-policy-consumer-controls--23-december-2026)
 groups the consumer and selection corrections.
 [C330](../../tasks/windows11-integration.md#c330-re-admit-the-focused-text-policy-baseline--23-december-2026)
-passed the current 319-case baseline. [C331](../../tasks/windows11-integration.md#c331-measure-the-focused-text-policy-candidate--23-december-2026)
+passed the 319-case baseline. [C331](../../tasks/windows11-integration.md#c331-measure-the-focused-text-policy-candidate--23-december-2026)
 retains incomplete physical measurement and the fixture-mode correction.
 [C337](../../tasks/windows11-integration.md#c337-recover-current-metadata-physical-context-with-corrected-modes--23-december-2026)
-passes the corrected current physical context and all five security line gates.
+verified that baseline's corrected physical context and all five security line gates.
 [C335](../../tasks/windows11-integration.md#c335-replay-the-current-specialized-ascii-guard-cohort--23-december-2026)
-completed the 26 affected guards with no unresolved current outcomes.
+completed the 26 affected guards with no unresolved outcomes in that cohort.
 [C338](../../tasks/windows11-integration.md#c338-re-admit-current-field-and-unicode-table-mutations--23-december-2026)
-passes the current field gate and detects all 3,468 Unicode table variants.
+passed the field gate and detected all 3,468 Unicode table variants on that candidate.
 [C339](../../tasks/windows11-integration.md#c339-replay-the-remaining-low-duration-text-policy-cohort--23-december-2026)
 completed 67 shorter text-policy descriptors with one retained timeout.
 [C340](../../tasks/windows11-integration.md#c340-continue-the-remaining-high-duration-text-policy-descriptors--23-december-2026)
 completed the 52 longer selections, leaving all text descriptors recorded
 with four unresolved and 31 survivors. [C341](../../tasks/windows11-integration.md#c341-group-current-text-policy-discrimination-and-unresolved-outcomes--23-december-2026)
 records the exact type-contract witnesses and directed bounded input cases.
+[C345](../../tasks/development-backlog.md#c345-reject-metadata-text-impersonation-before-dispatch--23-december-2026)
+strengthens the existing type checks. Re-admit the changed tests before
+applying any earlier baseline, coverage or mutation result to this candidate.
 Resource-limit attribution remains open. Group the maintained controls and
 remaining dispositions before a new freeze. All four other metadata critical-file gates remain due.
 Preserve existing per-file gates and original evidence.
@@ -1644,13 +1657,16 @@ Preserve existing per-file gates and original evidence.
 passed the isolated default-feature upstream tests and strict lint. David's
 [OD-05 §7.13](../nevrotick-owner-decisions.md#713-bounded-updater-tokio-qualification--22-december-2026)
 opens the bounded two-role updater runtime qualification.
-[C289](../../tasks/development-backlog.md#c289-resolve-the-compatible-updater-graph-prerequisite--22-december-2026)
-holds the RustCrypto graph proposal until its ECDSA dependency passes the
-publication-age rule. Then freeze and qualify the compatible client/crypto
-and product role graphs under
-[OD-05 §7.14](../nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026),
-which holds the existing AWS-LC graph before linkage. Then join the maintenance
-time, protected state and native updater prerequisites.
+[C348](../../tasks/development-backlog.md#c348-reverify-an-offline-update-handoff--26-december-2026)
+checks the offline preview-to-maintenance handoff.
+[C349](../../tasks/development-backlog.md#c349-refuse-damaged-updater-history-on-restart--26-december-2026)
+rejects damaged timestamp and snapshot history during restart. The frozen
+lock passes source and advisory checks. Licence and build-script rules still
+refuse product linkage. Retain
+[OD-05 §7.14](../nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026).
+Check the intended publisher's signed output and each role's linked graph
+before linkage. Maintenance time, protected history and native effects keep
+their own entry conditions.
 
 Each task owner records its current candidate, exact retained results, holds,
 next action and outstanding gates. Rebind only affected current evidence

@@ -329,8 +329,7 @@ pub(super) struct JoinedOutcome {
 
 impl JoinedOutcome {
     /// Observe already-retired adapter accounting without consuming joined custody.
-    /// Absence remains absence; this test observer neither runs nor refunds work.
-    #[cfg(all(test, any(windows, target_os = "linux")))]
+    /// Absence remains absence. This observer neither runs nor refunds work.
     pub(super) fn datagram_work_snapshot(&self) -> Option<(usize, usize, usize)> {
         self.datagram_work
             .as_deref()
@@ -342,8 +341,7 @@ impl JoinedOutcome {
         self.first_receipt.as_ref()
     }
 
-    /// Compare the original allocation before consuming the joined take.
-    #[cfg(all(test, any(windows, target_os = "linux")))]
+    /// Read a genuine middle commit even after an abnormal join.
     pub(super) fn middle_receipt(&self) -> Option<&Arc<ManagedProtectedHistory>> {
         self.middle_receipt.as_ref()
     }
@@ -549,13 +547,20 @@ pub(super) enum StackRequest {
     InvalidAligned,
 }
 
-/// Test-only controls; callbacks execute outside slot and authority gates.
+/// Fixed managed selection. Each further request needs the preceding ordinary
+/// commit. A selection never increases the original driver's work allowance.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum ProtectedRequests {
+    /// The existing plan ends at the first successor.
+    Successor,
+    /// The distinct history invocation can earn one more successor.
+    History,
+}
+
+/// Test-only controls. Callbacks execute outside slot and authority gates.
 /// Pure submission-fault selection remains inside the custody transaction.
 #[cfg_attr(not(test), derive(Clone, Copy))]
 pub(super) struct Hooks {
-    /// Choose the longer controlled series before the original worker is submitted.
-    #[cfg(test)]
-    pub(super) history_series: bool,
     /// Trusted pre-Builder refusal; it is not an OS exhaustion observation.
     #[cfg(test)]
     pub(super) spawn_refusal: Option<io::ErrorKind>,
@@ -577,8 +582,6 @@ impl Hooks {
     /// Normal execution injects no callbacks, alternate provider or spawn failure.
     pub(super) const fn none() -> Self {
         Self {
-            #[cfg(test)]
-            history_series: false,
             #[cfg(test)]
             spawn_refusal: None,
             #[cfg(all(test, target_os = "linux", target_env = "gnu", target_arch = "x86_64"))]
@@ -1041,7 +1044,19 @@ impl SubmissionReservation {
     /// Refuse a different mode before spawning, or preserve actual submission failure.
     #[cfg(windows)]
     pub(super) fn try_submit_successor(self) -> Result<SubmittedJob, SubmitError> {
+        self.try_submit_managed(ProtectedRequests::Successor)
+    }
+
+    /// Bind the caller's finite selection to the original native worker.
+    /// # Errors
+    /// Preserve mode, custody and spawn refusals without an alternate selection.
+    #[cfg(windows)]
+    pub(super) fn try_submit_managed(
+        self,
+        requests: ProtectedRequests,
+    ) -> Result<SubmittedJob, SubmitError> {
         self.start_successor_with(
+            requests,
             &super::PROCESS_ADMISSION,
             native_provider,
             |config, provider, control, writer| {
@@ -1062,6 +1077,7 @@ impl SubmissionReservation {
     /// Refuse another mode or preserve any checked spawn or worker admission failure.
     fn start_successor_with<F>(
         mut self,
+        requests: ProtectedRequests,
         admission: &'static ProcessAdmission,
         make_provider: for<'a> fn(ProcessClaim<'a>) -> Result<ProviderScope<'a>, Failure>,
         execute: F,
@@ -1086,16 +1102,11 @@ impl SubmissionReservation {
             return Err(SubmitError::Control);
         }
         let configuration: SourceConfigurationSnapshot = source.definition().snapshot().clone();
-        let select: fn(SourceConfigurationSnapshot) -> ProtectedDatagramWork =
-            ProtectedDatagramWork::new;
-        #[cfg(test)]
-        let select: fn(SourceConfigurationSnapshot) -> ProtectedDatagramWork =
-            if hooks.history_series {
-                ProtectedDatagramWork::for_history
-            } else {
-                select
-            };
-        prepared.control.datagram_work = Some(Arc::new(select(configuration)));
+        let work: ProtectedDatagramWork = match requests {
+            ProtectedRequests::Successor => ProtectedDatagramWork::new(configuration),
+            ProtectedRequests::History => ProtectedDatagramWork::for_history(configuration),
+        };
+        prepared.control.datagram_work = Some(Arc::new(work));
         let managed_provider: ManagedProvider = self
             .owner
             .clone()
@@ -1158,16 +1169,23 @@ impl SubmissionReservation {
             + Send
             + 'static,
     {
-        self.submit_pair_successor_fixture(admission, make_provider, execute, hooks)
-            .map(drop)
+        self.submit_selected_fixture(
+            ProtectedRequests::Successor,
+            admission,
+            make_provider,
+            execute,
+            hooks,
+        )
+        .map(drop)
     }
 
-    /// Return the actual generation ticket to the paired invocation control.
+    /// Return the actual generation ticket for the selected managed invocation.
     /// # Errors
     /// Preserve the actual reservation's mode and spawn refusals.
     #[cfg(test)]
-    pub(super) fn submit_pair_successor_fixture<F>(
+    pub(super) fn submit_selected_fixture<F>(
         self,
+        requests: ProtectedRequests,
         admission: &'static ProcessAdmission,
         make_provider: for<'a> fn(ProcessClaim<'a>) -> Result<ProviderScope<'a>, Failure>,
         execute: F,
@@ -1183,7 +1201,7 @@ impl SubmissionReservation {
             + Send
             + 'static,
     {
-        self.start_successor_with(admission, make_provider, execute, hooks)
+        self.start_successor_with(requests, admission, make_provider, execute, hooks)
     }
 
     /// Submit the single controlled native successor through the original reservation.

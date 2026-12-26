@@ -2063,6 +2063,155 @@ impl Drop for PolicyGuard<'_> {
     }
 }
 
+/// Read-only comparison of committed protected histories on one laboratory clock.
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+mod comparison {
+    use std::{fmt, sync::MutexGuard, time::Instant};
+
+    use time_core::{
+        ConfiguredQuorum, FixtureConditionedAgreement, FixtureConditionedError,
+        FixtureConditionedView, FixtureOutcomeKind, QuorumThreshold, compare_conditioned,
+    };
+    use time_domain::{MonotonicDurationNs, MonotonicNs};
+
+    use super::{SourcePolicyAuthority, SourcePolicyError};
+    use crate::nts_ke_experiment::SourceHistory;
+
+    /// Historical laboratory geometry. Each position contributes once regardless of
+    /// its row count. No operator identity, live authority or correction is implied.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub struct ProtectedHistoryComparison {
+        /// Core's minimum for the complete population, including dissenters.
+        threshold: QuorumThreshold,
+        /// Greatest number of intersecting outward-rounded intervals.
+        maximum_depth: usize,
+        /// Core's result for the outer intervals alone.
+        outer: FixtureOutcomeKind,
+        /// Whether the witness also has a tick inside all its inward bounds.
+        common_tick: bool,
+    }
+
+    impl ProtectedHistoryComparison {
+        /// Consume only the public summary while every original history is still borrowed.
+        fn from_agreement(agreement: &FixtureConditionedAgreement<'_, '_>) -> Self {
+            Self {
+                threshold: *agreement.threshold(),
+                maximum_depth: agreement.selection().maximum_depth(),
+                outer: agreement.selection().outcome(),
+                common_tick: agreement.guaranteed_overlap_q33().is_some(),
+            }
+        }
+
+        /// Exercise the same summary conversion on exact rounding boundaries.
+        #[cfg(all(test, any(windows, target_os = "linux")))]
+        #[must_use]
+        pub(crate) fn from_fixture(agreement: &FixtureConditionedAgreement<'_, '_>) -> Self {
+            Self::from_agreement(agreement)
+        }
+
+        /// Return the saved quorum, complete catalogue size and effective minimum.
+        #[must_use]
+        pub const fn threshold(&self) -> QuorumThreshold {
+            self.threshold
+        }
+
+        /// Return the peak number of overlapping outward bounds, even on disagreement.
+        #[must_use]
+        pub const fn maximum_depth(&self) -> usize {
+            self.maximum_depth
+        }
+
+        /// Report the outer selection. Rounding can produce an inconclusive contact.
+        #[must_use]
+        pub const fn outer(&self) -> FixtureOutcomeKind {
+            self.outer
+        }
+
+        /// True only for an accepted witness with a guaranteed common Q33 tick.
+        #[must_use]
+        pub const fn has_common_tick(&self) -> bool {
+            self.common_tick
+        }
+    }
+
+    /// Redacted refusal to compare the complete catalogue. No partial result escapes.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum ProtectedHistoryError {
+        /// Catalogue custody or allocation failed.
+        Policy(SourcePolicyError),
+        /// The population, histories, common chart, timing or numerical work was refused.
+        Core(FixtureConditionedError),
+    }
+
+    impl fmt::Display for ProtectedHistoryError {
+        fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            match self {
+                Self::Policy(_) => formatter.write_str("protected history catalogue unavailable"),
+                Self::Core(_) => formatter.write_str("protected history comparison refused"),
+            }
+        }
+    }
+
+    impl std::error::Error for ProtectedHistoryError {}
+
+    impl SourcePolicyAuthority {
+        /// Project each latest committed association to one supplied laboratory instant.
+        /// This evaluates stored data only. It cannot prove the catalogue existed at
+        /// that instant, remains authorized now or represents independent operators.
+        /// No slot is changed, skipped or retained on return.
+        /// # Errors
+        /// Refuse unsupported populations, contention, incomplete or incompatible
+        /// history, expired contributors and numerical failures. Disagreement on a
+        /// complete comparable population is a successful observation.
+        pub fn compare_protected_history(
+            &self,
+            at: Instant,
+            horizon: MonotonicDurationNs,
+            quorum: ConfiguredQuorum,
+        ) -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
+            let count: usize = self.histories.len();
+            let population: u8 = u8::try_from(count)
+                .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::InvalidLimits))?;
+            quorum
+                .threshold_for_count(Some(population))
+                .map_err(FixtureConditionedError::Quorum)
+                .map_err(ProtectedHistoryError::Core)?;
+            let mut slots: Vec<MutexGuard<'_, SourceHistory>> = Vec::new();
+            let mut views: Vec<FixtureConditionedView<'_>> = Vec::new();
+            slots
+                .try_reserve_exact(count)
+                .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::Allocation))?;
+            views
+                .try_reserve_exact(count)
+                .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::Allocation))?;
+            for index in 0..count {
+                slots.push(
+                    self.lock_history(index)
+                        .map_err(ProtectedHistoryError::Policy)?,
+                );
+            }
+            let first: &SourceHistory = slots.first().ok_or(ProtectedHistoryError::Policy(
+                SourcePolicyError::UnknownSource,
+            ))?;
+            let point: MonotonicNs = first
+                .comparison_time(at)
+                .map_err(ProtectedHistoryError::Core)?;
+            for slot in &slots {
+                views.push(
+                    slot.project_on(first, point, horizon)
+                        .map_err(ProtectedHistoryError::Core)?,
+                );
+            }
+            let agreement: FixtureConditionedAgreement<'_, '_> =
+                compare_conditioned(&views, point, quorum).map_err(ProtectedHistoryError::Core)?;
+            Ok(ProtectedHistoryComparison::from_agreement(&agreement))
+        }
+    }
+}
+
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+pub use comparison::{ProtectedHistoryComparison, ProtectedHistoryError};
+
 /// Non-clonable laboratory policy authority; it is not production administration.
 /// The administrative facade cannot be duplicated through a convenience trait:
 /// ```compile_fail,E0277
@@ -2144,8 +2293,19 @@ impl SourcePolicyAuthority {
         if !Arc::ptr_eq(&self.cell.identity_domain, &identity.domain) {
             return Err(SourcePolicyError::Foreign);
         }
+        self.lock_history(identity.index)
+    }
+
+    /// Take one position in this catalogue without waiting or changing any source.
+    /// # Errors
+    /// Refuse missing, busy or poisoned slots and leave custody with the current owner.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    fn lock_history(
+        &self,
+        index: usize,
+    ) -> Result<MutexGuard<'_, crate::nts_ke_experiment::SourceHistory>, SourcePolicyError> {
         self.histories
-            .get(identity.index)
+            .get(index)
             .ok_or(SourcePolicyError::UnknownSource)?
             .try_lock()
             .map_err(|error| match error {

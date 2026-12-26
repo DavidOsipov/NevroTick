@@ -191,6 +191,7 @@ fn managed_worker_reissues_after_normal_take_with_one_provider() -> Result<(), F
         let observed_provider: Arc<OnceLock<Weak<()>>> = Arc::clone(&lifetime);
         let submitted: super::SubmittedJob = reservation
             .start_successor_with(
+                super::ProtectedRequests::Successor,
                 &ADMISSION,
                 component_provider,
                 move |config, provider, control, writer| {
@@ -262,6 +263,7 @@ fn managed_worker_abnormal_take_remains_spent() -> Result<(), Failure> {
         .try_reserve(managed_prepared()?.0)
         .map_err(|_| Failure::Control)?
         .start_successor_with(
+            super::ProtectedRequests::Successor,
             &ADMISSION,
             component_provider,
             |_, _, _, _| std::panic::resume_unwind(Box::new(())),

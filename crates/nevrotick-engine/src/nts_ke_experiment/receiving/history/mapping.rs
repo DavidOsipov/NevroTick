@@ -249,11 +249,21 @@ impl ReceiptCalendar {
     }
 }
 
-/// Original independently declared history inputs, fixed by the mapping issuer.
-#[derive(Clone, Copy)]
-pub(in crate::nts_ke_experiment) struct HistoryDeclaration {
+/// One original local clock chart, shared before acquisition. Its allocation
+/// distinguishes equal labels from different issuers. Retaining the chart
+/// never retains the live mapping lease or permission to act.
+pub(in crate::nts_ke_experiment) struct HistoryClock {
     /// Original date and measurement profile.
     pub(in crate::nts_ke_experiment) profile: ExperimentalProfile,
+    /// Clock generation on the declared numerical chart.
+    pub(in crate::nts_ke_experiment) generation: NonZeroU64,
+}
+
+/// Original independently declared history inputs, fixed by the mapping issuer.
+#[derive(Clone)]
+pub(in crate::nts_ke_experiment) struct HistoryDeclaration {
+    /// Original clock identity, date and generation, independent of the source lease.
+    pub(in crate::nts_ke_experiment) clock: Arc<HistoryClock>,
     /// Original declared quality assumptions for the receipt measurements.
     pub(in crate::nts_ke_experiment) quality: DeclaredQualityAssumptions,
     /// Declared positive regression weighting precision.
@@ -262,8 +272,6 @@ pub(in crate::nts_ke_experiment) struct HistoryDeclaration {
     pub(in crate::nts_ke_experiment) skew: f64,
     /// Maximum inclusive age since the trailing capture.
     pub(in crate::nts_ke_experiment) receive_limit: Duration,
-    /// Original clock generation for Core history.
-    pub(in crate::nts_ke_experiment) clock_generation: NonZeroU64,
     /// Original path generation for Core history.
     pub(in crate::nts_ke_experiment) path_generation: NonZeroU64,
 }
@@ -288,7 +296,7 @@ impl HistoryMapping {
         calendar: ReceiptCalendar,
         declaration: HistoryDeclaration,
     ) -> Result<Self, ProtectedReceiptAdmission> {
-        if calendar.exchange.dates() != declaration.profile.dates() {
+        if calendar.exchange.dates() != declaration.clock.profile.dates() {
             return Err(ProtectedReceiptAdmission::HistoryCalendar);
         }
         if !declaration.precision.is_finite()
@@ -384,7 +392,7 @@ impl HistoryMappingOwner {
     #[cfg(test)]
     pub(in crate::nts_ke_experiment) fn lease(self: &Arc<Self>) -> Option<HistoryMappingLease> {
         let state: MutexGuard<'_, MappingState> = self.state.try_lock().ok()?;
-        let profile: ExperimentalProfile = state.evidence.as_ref()?.declaration.profile;
+        let profile: ExperimentalProfile = state.evidence.as_ref()?.declaration.clock.profile;
         Some(HistoryMappingLease {
             owner: Arc::clone(self),
             revision: state.revision?,

@@ -621,10 +621,18 @@ one documented upstream ignore, plus strict selected and all-target Clippy.
 The isolated normal/build candidate graphs contain 105 GNU and 107 MSVC
 packages. Tokio and AWS-LC/Rustls remain present even with HTTP disabled. David
 approved the bounded updater runtime qualification in OD-05 §7.13. The later
-GPL-2.0-only decision holds that graph before linkage. C289's manifest-only
-RustCrypto client proposal stopped on the ECDSA publication-age gate. Reconcile
-the compatible role graphs, publisher, independent maintenance time and
-protected-state/native requirements before product integration.
+GPL-2.0-only decision holds that graph before linkage.
+
+**26 December 2026.** [C348](../tasks/development-backlog.md#c348-reverify-an-offline-update-handoff--26-december-2026)
+exercises the isolated verification-only alternative through an offline
+preview and a fresh local read. The independent reader refuses expired or
+altered staged metadata and target replacement.
+[C349](../tasks/development-backlog.md#c349-refuse-damaged-updater-history-on-restart--26-december-2026)
+adds restart checks for damaged timestamp and snapshot records.
+The development configuration
+still refuses product linkage. Publisher interoperability, exact linked
+licences, independent maintenance time, protected state and native qualification
+remain required.
 
 ## Sources and reproducibility
 

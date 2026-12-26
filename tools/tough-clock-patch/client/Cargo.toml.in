@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Verify through the library API. The nested publisher keeps its own test dependencies.
+[workspace]
+resolver = "2"
+exclude = ["upstream"]
+
+[package]
+name = "nevrotick-tough-client-tests"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-2.0-only"
+publish = false
+
+[dependencies]
+tough = { path = "upstream/tough", version = "=0.24.0", default-features = false, features = ["rustcrypto-client"] }
+jiff = "0.2"
+tokio = { version = "1.54.2", default-features = false, features = ["rt"] }
+serde_json = "1.0.157"
+url = "2.5.9"
+futures = "0.3"
+tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.6", default-features = false }
+
+[lib]
+path = "client.rs"

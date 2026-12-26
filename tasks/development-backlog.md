@@ -3218,7 +3218,7 @@ and the catalogue owner.
 | 4 — direct profile accepted; implementation/qualification open | **Wrong-date Windows trust and recovery:** [NV-TA-001 §9.6](../docs/plans/time-assurance-integration.md#96-selected-v1-coarse-recovery--29-november-2026) and [TA §4.7](time-assurance-integration.md#47-direct-coarse-recovery-controls--29-november-2026) select qualified Roughtime → existing brokered coarse correction → ordinary strict NTS → normal refinement. Qualified Roughtime can justify the first effect without later NTS success; continuing outage retains justified approximate time with aged uncertainty, precision pending and bounded retries. Whole-interval isolated PKI is a separate alternative, not a universal V1 prerequisite. Complete enclosure/fault/age/provenance, broker/floor/ownership/accounting and mapping invalidation remain; point-setting proves no interval-wide PKI result. Date/era, numeric effects, trust/revocation/offline and floor-supersession choices remain open. | Existing P2/P4/P5/P7 time/security, broker, W11 and GUI owners; [R-02 recovery](../docs/nevrotick-research-handoff.md#r-02-decision-and-consumer-closure--26-november-2026), [R-05](../docs/nevrotick-research-handoff.md#7-r-05--windows-trust-with-a-wrong-system-date) and [Windows closure inventory](windows11-integration.md#442-architectural-closure-execution-inventory--26-november-2026). Preserve current source/receiving priority, spent experiment budgets and all holds; no new native pass follows. |
 | 5 — direction/ordering accepted; feasibility and qualification open | **MSIX provisioning and surviving recovery:** verify W32Time stopped and disabled before normal product-service startup, with pre-start isolation and recovery armed before mutation. Assess one joined retained-package/existing-helper/independent-invoker profile and prove the bounded mechanism first in Windows Sandbox; supported actor rights, activation, version handoff and final retirement remain open. | W11-W05/W11-W10, S0.6/P3/P4/P6; [MSIX proof plan](../docs/plans/windows-msix-store.md#78-owner-selected-sandbox-proof--29-november-2026) and [Windows task §4.44](windows11-integration.md#444-w32time-handover-and-surviving-recovery-in-sandbox--29-november-2026). OPEN-3/12/14 require joined actual evidence; no native pass or automatic MSI fallback. |
 | 6 — direction/first proof accepted; concrete profiles and qualification open | **Mandatory state schemas and lifetime:** retain the existing formats and per-owner authority; bound necessary state, required history and unresolved operations; preserve spent allowances/replay refusal through retirement, migration, restart and saturation. Freeze actual schemas, capacities and recovery work before each production writer. | S3.3 and dependent P2/P4/P6 owners; [accepted decision](../docs/nevrotick-owner-decisions.md#66-bounded-mandatory-state-and-broker-ledger-proof--29-november-2026), [mandatory-state lifetime](../docs/windows-time-architecture.md#1214-mandatory-state-lifetime-and-bounded-recovery) and [first broker-ledger proof](#s33-broker-ledger-proof--29-november-2026). Engine restrictions, clock/lifecycle and updater state retain their writers; optional Q/H and secret storage remain separate. |
-| 7 — Tough isolated regression passed; compatible product graph held | **Exact TUF implementation and independent maintenance time:** retain the pinned Tough 0.24.0 time patch. Qualify a compatible client/metadata-crypto/runtime graph, independent time issuer, protected trust/floor recovery and Windows update-owner integration. | P5/P6 updater/security/release and W11-W10. [C289](#c289-resolve-the-compatible-updater-graph-prerequisite--22-december-2026) identifies the compatible-provider candidate and its publication-age prerequisite. [OD-05 §7.14](../docs/nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026) requires a compatible graph before GPL-2.0-only product linkage. |
+| 7 — Offline restart checked, product linkage held | **Exact TUF implementation and independent maintenance time:** retain the pinned Tough 0.24.0 time patch. Qualify a compatible client/metadata-crypto/runtime graph, independent time issuer, protected trust/floor recovery and Windows update-owner integration. | P5/P6 and W11-W10. [C349](#c349-refuse-damaged-updater-history-on-restart--26-december-2026) refuses damaged history on restart. Resolve role-specific licences, build policy and publisher interoperability under [OD-05 §7.14](../docs/nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026) before linking. |
 | 8 — SQLite Q, hard workload-derived cap, cleanup and protection direction selected; qualification open | **Catalogue quality and statistics:** use typed relational SQLite for advisory Q under a shared workload-derived hard complete-family ceiling, with reserved transaction/recovery capacity and automatic bounded oldest-eligible cleanup. Qualify the complete growth/refusal/recovery mechanism. Catalogue encoding/admission, H default/format, quality model, concrete schema/dependency/settings, other aggregation/retention/work bounds and any exclusion/re-entry rules remain open. The [schema candidate](../docs/plans/statistics-sqlite-schema.md) specifies proposed tables, columns/keys, queries and transitions; [task §12](server-catalogue-and-statistics.md#12-sqlite-schema-preparation--29-november-2026) owns DDL/fixture preparation. [The protection decision](../docs/nevrotick-owner-decisions.md#673-statistics-protection--29-november-2026) and [task §13](server-catalogue-and-statistics.md#13-statistics-protection-preparation--29-november-2026) add mandatory isolation/admission/advisory/failure controls and a bounded SQLCipher evaluation; no crypto graph, key fallback or native pass is selected. | [OD-04 §6.7](../docs/nevrotick-owner-decisions.md#67-sqlite-advisory-statistics--29-november-2026), existing [catalogue/statistics preparation](server-catalogue-and-statistics.md#3-next-bounded-preparation), DATA/OPEN-CAT/OPEN-DATA/OPEN-ST owners. The bounded pilot qualifies SQLite; Q-J is historical/reference material. Mandatory JSON owners stay separate; history confers no trust, source independence or correction authority. |
 | 9 — open | **Platform, resource, publisher and support profiles:** finalize exact supported OS/build/protection profiles, aggregate resource ceilings, publisher custody/renewal/recovery and support terms. | W11-W08/W11-W10 and P6/P7; [two-family matrix](windows11-integration.md#432-two-family-windows-qualification-matrix--5-november-2026), [publisher readiness](../docs/windows-time-signing-guide.md#104-publisher-readiness-record--26-november-2026) and [release policy](../docs/release-policy.md). Accepted Windows families, x86-64-v3 and maximum compatible hardening remain selected. |
 
@@ -6196,3 +6196,154 @@ remains open. Re-enter when the sampling method withstands actual
 compiler-file churn, current capacity meets the original entry floor and
 the exact inventory is freshly admitted. Preserve the 85 records and all
 incomplete work at their original scope. No new native result follows.
+
+### C345 Reject metadata text impersonation before dispatch — 23 December 2026
+
+P6, [C341](windows11-integration.md#c341-group-current-text-policy-discrimination-and-unresolved-outcomes--23-december-2026).
+The exact-type test now checks that the text and source readers reject
+subclasses before custom comparison, iteration or decoding. On 26 December
+all 26 text-policy cases passed with the typed test. Replaying the two saved
+inequality substitutions separately failed the intended text and bytes
+checks. The restored control passed. Preserve the original survivor and
+timeout records. Grouped review and a new baseline remain due before credit.
+
+### C347 Freeze the isolated updater client graph — 26 December 2026
+
+P5/P6, item 7 and W11-W10. C289's publication-age condition changed.
+After the 14-day rule admitted ECDSA 0.17.1, two precise updates replaced
+yanked entries. The first selected graphs still failed advisory review. The
+isolated consumer refreshed affected packages and excluded the nested upstream
+development workspace, which had retained four findings through its helpers.
+Exclusion removed 185 packages and added none. The selected normal/build
+feature trees stayed identical. Product manifests, lock and policy stayed at
+their prior identities.
+
+The diagnostic policy run then caught a wildcard on the local path. Pinning
+the local package to 0.24.0 resolved that finding. The fresh standalone
+workspace resolution had no lock delta or exception. All 149 registry archives
+match their checksums and admitted snapshot entries. The latest publication
+was 11 December 23:00:03 UTC, before the 2026-12-12T11:59:13Z age cutoff.
+Both frozen target scans passed advisory and source checks with warnings
+denied. Licence and build-script policy **refused** both graphs. The first
+reporter stopped on GNU exit 6. Correcting its assumed status range retained
+that refusal and the MSVC result. The resolver grants no policy exception.
+
+| Active consumer, normal and build | Packages including locals | Build scripts | Licence errors | Script refusals |
+| --- | ---: | ---: | ---: | ---: |
+| x86_64 GNU/Linux | 134 | 13 | 132 | 13 |
+| x86_64 Windows MSVC | 135 | 11 | 133 | 11 |
+
+The 152-package test lock excludes AWS-LC. The selected feature omits signing,
+HTTP and publisher features. Both selections use Tokio with filesystem,
+I/O, sync, runtime and time support. The checks cover one isolated caller. Keep the full linkage hold
+on both eventual roles, runtime limits, TLS and exact-file notices. Recheck
+sources, providers, advisories and licences on any graph change.
+
+### C348 Reverify an offline update handoff — 26 December 2026
+
+The [isolated client bundle](../tools/tough-clock-patch/README.md#isolated-verification-client)
+adds an alternative verifier to the pinned C288 source. A preview client caches
+a signed delegated file. A second loader uses its own copy of the fixture root,
+a separate local store and an independently supplied time. Equality at expiry refuses. A
+forged later timestamp in the cache fails signature admission before timestamp
+publication. After restoration the loader admits the delegation. Swapping
+equal-length target bytes at that point leaves the output directory empty.
+Restoration permits a verified save. The caller checks the specific refusal
+at each boundary.
+
+**Reproduction.** The filesystem transport and public loader exercised the
+clock and provider patches together on published fixtures. A test annotation
+first confused an opaque stream of repository errors with its transport. A later
+caller edit omitted a local binding. Fixed both and reran the consumer. A patch rehearsal inside an
+enclosing Git worktree skipped paths. Source readback caught the unchanged
+projection. With Git discovery bounded to the disposable checkout, both patches
+applied, reversed and reproduced every source byte, including the new client.
+The nested publisher lock is kept outside the test root.
+
+Rust 1.100.0, frozen offline candidate, four build jobs and one test thread.
+The clean consumer build and final frozen replay used the same retained build
+lane. The local version pin changed only the outer manifest in the final replay.
+Both formatter checks passed. GNU discovery and execution matched all seven
+tests, zero ignored, filtered or failed. Controls include published RSA, Ed25519
+and P-256 fixtures, role threshold and key-ID refusals, delegated prefix
+selection, exact expiry neighbors, last admitted timestamp and terminal stream
+refusals. GNU and MSVC both passed Cargo check and strict consumer Clippy
+with tests. MSVC execution, default publisher regressions on this fork and
+independent publisher output remain due. C288's prior default results apply
+to its original patch only.
+
+**Readback.** Independent source review led to an explicit combined GPL
+licence, distinct selector, ID and oversized controls. Consumer review led to
+the staged timestamp challenge. Final read-only review reconstructed both
+patches and all 202 candidate inputs and checked the command results, suite
+identities and policy refusals. The workflows share one local runtime
+and a fixture trust anchor. The accepted effect is a local fixture file.
+At this checkpoint Tough could write root metadata before expiry refusal and skip an unreadable
+historical timestamp or snapshot. The maintenance owner still needs strict
+history recovery, exact signed length and protected custody.
+
+**Frozen inputs.** The input map hashes each file with SHA-256. Sort by
+relative path and hash the UTF-8 lines (`lowercase hex`, two spaces, path, LF)
+with SHA-256. The 202 inputs are 198 selected
+upstream files after both patches, the outer Cargo manifest and lock, the caller
+and the repository Cargo configuration. The nested publisher lock is excluded.
+The fork retains upstream notices under the MIT option. The consumer owns
+its own workspace.
+
+- Exact replay input map `9108cb1922008c14c55391b5f8755c7996c2d0095d109b113ca8ffdf6ad89ef1`.
+- Client patch `6dfea93b4584f1e3c63f5f8dbf228f386458334f2a426358a189b673bc2a15dc`.
+- Frozen consumer lock `372c09fb63387151b0968920075da8aa5bf794337d1fa7d72557f7672b0fce6f`.
+
+**Handoff.** Planning, Cargo update, Rust implementation/contracts, build,
+provider and protocol security, diagnosis, QA boundary/integration, static
+checks and independent review applied to the isolated caller. The C347–C348
+receipt inventory binds the lock, two feature trees and replay. Continue with
+issuer-produced update fixtures and the role-specific graph review. Independent
+maintenance UTC, protected storage, current effect authority, deployed roles,
+native Windows, 90% security-primitive line coverage, 95% critical-file mutation
+and owner release approval remain open.
+
+### C349 Refuse damaged updater history on restart — 26 December 2026
+
+P6 · W11-W10 · [§19.8.2](../docs/windows-time-architecture.md#1982-authority-and-separate-durable-state).
+The [isolated verifier](../tools/tough-clock-patch/README.md#isolated-verification-client)
+now refuses truncated, unauthenticated or over-budget timestamp and snapshot
+history on two successive opens. It preserves the refused file. Restoring the
+fixture permits a verified delegated read. Earlier timestamp progress survives
+a snapshot refusal. A signed snapshot size above the local limit refuses before
+the file is requested. One verified root transition clears the prior roles.
+On restart the fixture supplies the trusted successor independently.
+
+**Discrimination.** C348 accepted all four damaged records. The initial
+repair missed eight of ten timestamp parse refusals. The client now checks
+structure on stored and incoming bytes before typed decoding. It saves the
+original verified metadata. Independent source review identified ambiguous
+optional fields. The earlier snapshot reader missed both explicit-null
+refusals. The repaired reader rejects both, accepts omission and permits retry.
+
+**Replay.** All three patches applied, reversed and reapplied.
+The 203-file input map uses C348's sorted byte inventory. Its digest is
+`a32ce0b4831abcfbeada136d1661da76e852807297dc18c489209e8a8b79223b`.
+History patch SHA-256 `7b9750adc4eb6b40b3fcf1545504c97bdcd2b2c8fb81c02a17a47828a112e0f0`.
+
+**Execution.** Earlier probes caught a map-order oracle error and a test-only `?` typo.
+Discard the 9/16 shared-target run that reused an old build.
+A fresh target passed 16/16 before the optional-field challenge. The repaired suite passed all 16 Linux
+tests on a new target with the fork itself recompiled. Both feature trees
+match C347. The consumer passed GNU and Windows MSVC test compilation and
+strict lint. Formatting passed on the caller and library. Windows execution
+remains open.
+
+**Evidence.** Rust implementation and contract checks covered stored input
+and dependency boundaries, recovery, restart and resource limits. One fresh
+reader selected the independent rotation control. Another checked the patch,
+192 inputs, control oracles and all 12 final receipts, then rechecked the
+optional-field change. The coordinator matched all 203 inputs including
+unchanged fixture inventories. The retained C349 packet binds raw logs to
+`37b710f494c20c688eed00366574b459972113a5a47c0f42bc05d8bb4cb9fde6`, the SHA-256 of `restore-commands.json`.
+
+**Holds.** Licence and build-script refusals from C347 persist. Missing
+established files, stale trust anchors, crash recovery and protected ownership
+still require the maintenance owner. Independent time, exact signed lengths,
+publisher interoperability, native deployment, 90% security line coverage
+and 95% critical-file mutation remain due. Product linkage stays held.

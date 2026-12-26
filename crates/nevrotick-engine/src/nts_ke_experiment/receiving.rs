@@ -30,13 +30,15 @@ pub(super) mod history;
 use history::mapping::HistoryMappingLease;
 #[cfg(test)]
 pub(super) use history::mapping::{
-    HistoryDeclaration, HistoryMapping, HistoryMappingLease, HistoryMappingOwner, MappingBounds,
-    ReceiptCalendar,
+    HistoryClock, HistoryDeclaration, HistoryMapping, HistoryMappingLease, HistoryMappingOwner,
+    MappingBounds, ReceiptCalendar,
 };
 pub(crate) use history::{SourceAttempt, SourceHistory};
 
 #[cfg(test)]
 mod fixture;
+#[cfg(all(test, any(windows, target_os = "linux")))]
+pub(super) use fixture::guarded_core::check_newest_projection;
 #[cfg(test)]
 pub(super) use fixture::guarded_core::{CoreCommit, CoreDraft, ProjectionCase};
 #[cfg(test)]
@@ -171,6 +173,42 @@ pub(super) fn joined_reads_ordered(
     terminal_read: Instant,
 ) -> bool {
     terminal_commit <= first_read && first_read <= terminal_read
+}
+
+/// Require the three original exchanges of one ordered run. Both the
+/// historical probe and the catalogue publication use the same rule.
+/// # Errors
+/// Refuse a read before the final commit, a reversed capture or processing
+/// order, a foreign run, an unexpected serial or a repeated socket identity.
+fn check_joined_series(
+    originals: [&ManagedProtectedHistory; 3],
+    [first, middle, last]: [Instant; 3],
+) -> Result<(), ProtectedReceiptAdmission> {
+    let terminal: &ManagedProtectedHistory = originals[2];
+    if !joined_reads_ordered(terminal.history().committed_at(), first, middle) || middle > last {
+        return Err(ProtectedReceiptAdmission::Deadline);
+    }
+    for (index, original) in originals.iter().enumerate() {
+        if original.history().receipt().serial() != index + 1
+            || !Arc::ptr_eq(
+                original.history().run_context(),
+                terminal.history().run_context(),
+            )
+            || originals[..index]
+                .iter()
+                .any(|earlier: &&ManagedProtectedHistory| {
+                    Arc::ptr_eq(earlier.history().identity(), original.history().identity())
+                })
+        {
+            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        }
+    }
+    for [earlier, later] in originals.array_windows() {
+        if earlier.history().committed_at() > later.history().captures()[0].monotonic() {
+            return Err(ProtectedReceiptAdmission::Deadline);
+        }
+    }
+    Ok(())
 }
 
 /// A single original after its own ordered, timely read under the receiving gates.
@@ -344,7 +382,7 @@ pub(super) struct FixtureNativeCapture {
 #[cfg(all(test, any(windows, target_os = "linux")))]
 struct FixtureNativeInputs {
     /// One capture input for each original receipt allocation.
-    captures: [(Arc<ManagedProtectedHistory>, FixtureNativeCapture); 2],
+    captures: Box<[(Arc<ManagedProtectedHistory>, FixtureNativeCapture)]>,
     /// Independent boundaries from the test's original modeled job.
     job_brackets: Option<[JobClockBracket; 2]>,
 }
@@ -436,7 +474,7 @@ pub(super) struct ManagedReceivingContext {
     /// Checked inputs for this controlled series only. No production calibration.
     #[cfg(test)]
     quality: Option<crate::DeclaredQualityAssumptions>,
-    /// Separate modeled clock input bound to the exact two joined histories.
+    /// Separate modeled clock input bound to the exact joined histories.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     native_fixture: Option<FixtureNativeInputs>,
 }
@@ -781,24 +819,20 @@ impl ManagedReceivingContext {
         let mut receipt: ReceivedOrdinaryReceipt = read.finish(ReceivingDecision::Complete(
             ProtectedReceiptAdmission::MappingUnavailable,
         ));
-        history::finish_terminal(&mut receipt, self, power, attempt);
+        history::finish_originals([&mut receipt], self, power, attempt);
         Ok(receipt.admission())
     }
 
     /// Bind simulated timing inputs to the actual normally joined allocations.
     #[cfg(all(test, any(windows, target_os = "linux")))]
-    pub(super) fn with_fixture_native_captures(
+    pub(super) fn with_fixture_native_captures<const N: usize>(
         mut self,
-        histories: &[Arc<ManagedProtectedHistory>; 2],
-        [first, successor]: [FixtureNativeCapture; 2],
+        histories: &[Arc<ManagedProtectedHistory>; N],
+        captures: [FixtureNativeCapture; N],
         job_brackets: Option<[JobClockBracket; 2]>,
     ) -> Self {
-        let [first_history, successor_history]: &[Arc<ManagedProtectedHistory>; 2] = histories;
         self.native_fixture = Some(FixtureNativeInputs {
-            captures: [
-                (Arc::clone(first_history), first),
-                (Arc::clone(successor_history), successor),
-            ],
+            captures: histories.iter().cloned().zip(captures).collect(),
             job_brackets,
         });
         self

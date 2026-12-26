@@ -475,7 +475,7 @@ impl CoreDraft {
                 let actual: DeclaredObservationContext = view.fit().newest_row().context();
                 assert_eq!(actual.clock_generation(), NonZeroU64::MIN);
                 assert_eq!(actual.mapping_generation(), expected_revision);
-                check_newest_projection(&view, newest, at);
+                check_newest_projection(&view, &newest.row, at, 64);
             }
             ProjectionCase::Baseline | ProjectionCase::AdvertisedMiddle => {
                 // One Q33 tick equals one billion phase-numerator units. The
@@ -523,7 +523,12 @@ impl CoreDraft {
 /// exchange and quality literals. The original midpoint determines elapsed age.
 /// # Panics
 /// Fail on peer/root substitution, changed phase/rate or inaccurate endpoints.
-fn check_newest_projection(view: &FixtureConditionedView<'_>, newest: Input, at: MonotonicNs) {
+pub(in crate::nts_ke_experiment) fn check_newest_projection(
+    view: &FixtureConditionedView<'_>,
+    newest: &ExactObservationRow,
+    at: MonotonicNs,
+    skew_denominator: u32,
+) {
     const Q33: i128 = 1_i128 << 33;
     const NANOS_PER_SECOND: i128 = 1_000_000_000;
     const RECEIVE: i128 = 0x2233_4455_6677_8899;
@@ -532,11 +537,12 @@ fn check_newest_projection(view: &FixtureConditionedView<'_>, newest: Input, at:
     // Thirty-two ulps allow bounded outward rounding at the radius magnitude.
     const ENDPOINT_ALLOWANCE: i128 = 32 * 256;
 
-    // The fixed wall readings both equal WALL_NTP_SECONDS. The three identical
+    // The fixed wall readings equal WALL_NTP_SECONDS within the same era
+    // as the server stamps, so the era terms cancel. The three identical
     // peer midpoints give the exact constant phase and therefore zero fitted rate.
     let center: i128 = RECEIVE + TRANSMIT - WALL_NTP_SECONDS * Q33;
     assert!(
-        newest.row.corrected_phase_numerator() == center * NANOS_PER_SECOND,
+        newest.corrected_phase_numerator() == center * NANOS_PER_SECOND,
         "constant phase anchor changed"
     );
     assert_eq!(
@@ -550,7 +556,7 @@ fn check_newest_projection(view: &FixtureConditionedView<'_>, newest: Input, at:
     // and 16 + 1/256 s dispersion, give these independently calculated bits.
     let terms: FixtureProjectionTerms = view.terms();
     assert_eq!(
-        newest.row.peer_distance_seconds().to_bits(),
+        newest.peer_distance_seconds().to_bits(),
         0x41a1_1111_1113_1111
     );
     assert_eq!(terms.half_delay_seconds().to_bits(), 0x41a1_1111_1911_1111);
@@ -560,18 +566,18 @@ fn check_newest_projection(view: &FixtureConditionedView<'_>, newest: Input, at:
     );
     assert_eq!(
         terms.skew_seconds_per_second().to_bits(),
-        (1.0_f64 / 64.0).to_bits()
+        (1.0 / f64::from(skew_denominator)).to_bits()
     );
 
     // At this magnitude one binary64 ulp is 256 Q33 ticks; nearest rounding of
     // the peer half-delay removes 17 ticks. Both additions are exact in Q33.
-    // The independently expected radius is that admitted base plus elapsed/64.
+    // The independently expected radius adds elapsed times the independently declared skew.
     let base: i128 = TRANSMIT - RECEIVE - 17 + 20 * Q33 + Q33 / 256;
     let reference_twice: i128 =
-        i128::from(newest.row.reference_whole_ns()) * 2 + i128::from(newest.row.reference_half());
+        i128::from(newest.reference_whole_ns()) * 2 + i128::from(newest.reference_half());
     let elapsed_twice: i128 = i128::from(at.nanoseconds()) * 2 - reference_twice;
     assert!((0..=2 * NANOS_PER_SECOND).contains(&elapsed_twice));
-    let denominator: i128 = 128 * NANOS_PER_SECOND;
+    let denominator: i128 = 2 * i128::from(skew_denominator) * NANOS_PER_SECOND;
     let growth: i128 = (elapsed_twice * Q33 + denominator - 1) / denominator;
     let radius: i128 = base + growth;
     let interval: &FixtureInterval = view.interval();

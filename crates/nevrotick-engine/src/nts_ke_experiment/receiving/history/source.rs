@@ -8,10 +8,10 @@ use std::time::{Duration, Instant};
 
 use time_core::{
     DeclaredObservationContext, ExactObservationRow, FixtureConditionedError,
-    FixtureConditionedSource, FixtureContributor, FixtureProjectionTerms,
+    FixtureConditionedSource, FixtureConditionedView, FixtureContributor, FixtureProjectionTerms,
     PreparedFixtureConditionedAppend,
 };
-use time_domain::MonotonicNs;
+use time_domain::{MonotonicDurationNs, MonotonicNs};
 
 use crate::nts_ke_experiment::datagram::ManagedProtectedHistory;
 use crate::relative::reference_from_instants;
@@ -20,11 +20,15 @@ use crate::{
     SourceIdentity, SourcePolicyError,
 };
 
-use super::super::ProtectedReceiptAdmission;
+use super::super::{ProtectedReceiptAdmission, ReceivedOrdinaryReceipt};
+use super::mapping::HistoryClock;
+use super::{Preparation, prepare_sample};
 
 /// The bounded committed epoch, retaining the exact original receipt without worker custody.
 struct CommittedSource {
-    /// The actual original receipt that supplied this association's first observation.
+    /// Original immutable clock chart, without live authority.
+    clock: Arc<HistoryClock>,
+    /// The actual original receipt that supplied the terminal observation.
     original: Arc<ManagedProtectedHistory>,
     /// The committed numerical owner, including the original cutoff and admission instant.
     core: FixtureConditionedSource,
@@ -39,7 +43,7 @@ pub(crate) struct SourceHistory {
     logical: NonZeroU64,
     /// Immutable origin for all this source's checked receipt coordinates.
     origin: Instant,
-    /// Next unique association and first-observation key; exhaustion is permanent.
+    /// Next unique association identity; exhaustion is permanent.
     next: Option<NonZeroU64>,
     /// Greatest actual processing observation, including refused invocations.
     greatest: Option<Instant>,
@@ -82,6 +86,46 @@ impl SourceHistory {
         })
     }
 
+    /// Measure the comparison instant on the catalogue's immutable origin.
+    /// # Errors
+    /// Refuse a reversal or a coordinate outside the Core representation.
+    pub(crate) fn comparison_time(
+        &self,
+        at: Instant,
+    ) -> Result<MonotonicNs, FixtureConditionedError> {
+        coordinate(self.origin, at)
+            .map_err(|_: ProtectedReceiptAdmission| FixtureConditionedError::Chronology)
+    }
+
+    /// Borrow this slot's newest committed fit on the first slot's original clock.
+    /// Equal generation numbers alone cannot identify the same clock declaration.
+    /// # Errors
+    /// Reject missing history, a foreign chart or Core's projection refusal.
+    pub(crate) fn project_on(
+        &self,
+        first: &Self,
+        at: MonotonicNs,
+        horizon: MonotonicDurationNs,
+    ) -> Result<FixtureConditionedView<'_>, FixtureConditionedError> {
+        let epoch: &CommittedSource = self
+            .committed
+            .as_ref()
+            .ok_or(FixtureConditionedError::Anchor)?;
+        let anchor: &CommittedSource = first
+            .committed
+            .as_ref()
+            .ok_or(FixtureConditionedError::Anchor)?;
+        if self.origin != first.origin || !Arc::ptr_eq(&epoch.clock, &anchor.clock) {
+            return Err(FixtureConditionedError::Chart);
+        }
+        let newest: &ExactObservationRow = epoch
+            .core
+            .history()
+            .newest_row()
+            .ok_or(FixtureConditionedError::Anchor)?;
+        epoch.core.project_latest(newest, at, horizon)
+    }
+
     /// Borrow the actual committed numerical owner for independent historical assertions.
     #[cfg(test)]
     #[must_use]
@@ -106,7 +150,7 @@ pub(crate) struct SourceAttempt<'owner> {
     owner: &'owner mut SourceHistory,
     /// The exact source configuration selected before acquisition.
     expected: SourceConfigurationSnapshot,
-    /// Non-reused identity for this association and its first observation.
+    /// Non-reused identity for this association.
     invocation: NonZeroU64,
     /// Actual original association allocation bound before submission.
     association: Option<Arc<()>>,
@@ -123,20 +167,6 @@ pub(super) struct HistorySample {
     pub(super) peer_distance: f64,
     /// Total root delay and root dispersion, separately retained in seconds.
     pub(super) root_terms: [f64; 2],
-    /// Precision in seconds used for this preparation.
-    pub(super) precision: f64,
-    /// Declared projection skew, in seconds per second.
-    pub(super) skew: f64,
-    /// Original clock generation from the mapping.
-    pub(super) clock_generation: NonZeroU64,
-    /// Original mapping generation.
-    pub(super) mapping_generation: NonZeroU64,
-    /// Original path generation.
-    pub(super) path_generation: NonZeroU64,
-    /// Actual monotonic preparation observation.
-    pub(super) prepared_at: Instant,
-    /// Original inclusive eligibility cutoff.
-    pub(super) valid_through: Instant,
 }
 
 impl SourceAttempt<'_> {
@@ -221,53 +251,70 @@ impl SourceAttempt<'_> {
     /// A later association never relabels any previous row, including on equal configuration.
     /// # Errors
     /// Refuse repeated preparation, foreign receipt, chronology or invalid Core numeric input.
-    pub(super) fn prepare(
+    pub(super) fn prepare<const N: usize>(
         &mut self,
-        original: &Arc<ManagedProtectedHistory>,
-        sample: &HistorySample,
-    ) -> Result<HistoryDraft, ProtectedReceiptAdmission> {
-        let key: NonZeroU64 = self
+        receipts: &[&ReceivedOrdinaryReceipt; N],
+        prepared: &Preparation<N>,
+    ) -> Result<HistoryDraft<N>, ProtectedReceiptAdmission> {
+        let invocation: NonZeroU64 = self
             .opportunity
             .take()
             .ok_or(ProtectedReceiptAdmission::HistoryDuplicate)?;
-        self.observe(sample.prepared_at)?;
-        if !self.belongs_to_original(original) {
+        let Some((terminal, earlier)) = receipts.split_last() else {
+            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        };
+        if !matches!(N, 1 | 3)
+            || !receipts.iter().all(|receipt: &&ReceivedOrdinaryReceipt| {
+                self.belongs_to_original(&receipt.history)
+            })
+        {
             return Err(ProtectedReceiptAdmission::ForeignReceipt);
         }
-        self.check_replacement(original, sample.prepared_at)?;
-        if sample.prepared_at < original.history().committed_at()
-            || sample.valid_through < sample.prepared_at
-        {
-            return Err(ProtectedReceiptAdmission::Deadline);
-        }
+        self.observe(prepared.at)?;
+        self.check_replacement(&terminal.history, prepared.at)?;
         let chart: DeclaredObservationContext = DeclaredObservationContext::new(
             self.owner.logical,
             self.expected.generation(),
-            key,
-            sample.clock_generation,
-            sample.mapping_generation,
-            sample.path_generation,
+            invocation,
+            prepared.declaration.clock.generation,
+            prepared.revision,
+            prepared.declaration.path_generation,
         );
-        HistoryDraft::new(self.owner.origin, chart, key, original, sample)
+        let origin: Instant = self.owner.origin;
+        let last: HistoryInput =
+            HistoryInput::new(origin, chart, terminal, prepared, earlier.len())?;
+        let mut inputs: [HistoryInput; N] = [last; N];
+        for (index, receipt) in earlier.iter().enumerate() {
+            inputs[index] = HistoryInput::new(origin, chart, receipt, prepared, index)?;
+        }
+        Ok(HistoryDraft {
+            clock: Arc::clone(&prepared.declaration.clock),
+            original: Arc::clone(&terminal.history),
+            origin,
+            core: FixtureConditionedSource::new(chart, 3).map_err(core_error)?,
+            inputs,
+            prepared: coordinate(origin, prepared.at)?,
+            precision: prepared.declaration.precision,
+        })
     }
 
-    /// Install exactly the committed first row of this attempt while the caller holds
+    /// Install exactly the committed population of this attempt while the caller holds
     /// the original receiving gates. The Core proposal must already have consumed its
     /// final check in the same guards. No fallible action follows owner replacement.
     /// # Errors
     /// Refuse any detached, duplicate, uncommitted, or differently timed draft unchanged.
     /// # Panics
     /// In controlled tests, an independent custody observation can refuse the effect.
-    pub(super) fn publish(
+    pub(super) fn publish<const N: usize>(
         &mut self,
-        draft: HistoryDraft,
+        draft: HistoryDraft<N>,
         original: &Arc<ManagedProtectedHistory>,
         closing: Instant,
         #[cfg(all(test, any(windows, target_os = "linux")))] observe_custody: impl FnOnce(),
     ) -> Result<(), ProtectedReceiptAdmission> {
         self.observe(closing)?;
         if self.opportunity.is_some()
-            || draft.row.observation_key() != self.invocation
+            || draft.core.history().context().association_generation() != self.invocation
             || !Arc::ptr_eq(original, &draft.original)
             || !self.belongs_to_original(original)
         {
@@ -278,6 +325,7 @@ impl SourceAttempt<'_> {
         #[cfg(all(test, any(windows, target_os = "linux")))]
         observe_custody();
         self.owner.committed = Some(CommittedSource {
+            clock: draft.clock,
             original: draft.original,
             core: draft.core,
         });
@@ -285,40 +333,66 @@ impl SourceAttempt<'_> {
     }
 }
 
-/// The checked private first-row proposal for one new association epoch.
+/// The checked private proposal for one new association epoch.
 #[must_use = "publish the prepared epoch under the original gates or discard it"]
-pub(super) struct HistoryDraft {
-    /// Actual original allocation from which every numerical input derives.
+pub(super) struct HistoryDraft<const N: usize> {
+    /// Preserve the original chart through the consuming commit.
+    clock: Arc<HistoryClock>,
+    /// Original terminal receipt identifying this epoch's association.
     original: Arc<ManagedProtectedHistory>,
     /// Source chart origin, unchanged across invocations.
     origin: Instant,
-    /// Empty Core owner until the consuming append succeeds.
+    /// Private warmup until the final consuming decision succeeds.
     core: FixtureConditionedSource,
+    /// All original numerical and timing records in acquisition order.
+    inputs: [HistoryInput; N],
+    /// Common guarded preparation instant.
+    prepared: MonotonicNs,
+    /// Original weighting precision.
+    precision: f64,
+}
+
+/// One original row and its independently expiring contributor.
+#[derive(Clone, Copy)]
+struct HistoryInput {
     /// Exact checked Core observation.
     row: ExactObservationRow,
     /// Original trailing receive coordinate.
     received: MonotonicNs,
     /// Original inclusive contributor cutoff.
     through: MonotonicNs,
-    /// Actual preparation coordinate.
-    prepared: MonotonicNs,
-    /// Original precision used throughout preparation.
-    precision: f64,
     /// Exact original admitted root geometry.
     terms: FixtureProjectionTerms,
 }
 
-impl HistoryDraft {
-    /// Build the new empty context and first row in the source's original chart.
+impl HistoryInput {
+    /// Keep the singleton key stable. A series uses each original serial within its association.
     /// # Errors
     /// Refuse invalid exact coordinates, insufficient precision or Core numeric admission.
-    fn new(
+    fn new<const N: usize>(
         origin: Instant,
         chart: DeclaredObservationContext,
-        key: NonZeroU64,
-        original: &Arc<ManagedProtectedHistory>,
-        sample: &HistorySample,
+        receipt: &ReceivedOrdinaryReceipt,
+        prepared: &Preparation<N>,
+        index: usize,
     ) -> Result<Self, ProtectedReceiptAdmission> {
+        let original: &ManagedProtectedHistory = &receipt.history;
+        let through: Instant = *prepared
+            .through
+            .get(index)
+            .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+        if prepared.at < original.history().committed_at() || through < prepared.at {
+            return Err(ProtectedReceiptAdmission::Deadline);
+        }
+        let key: NonZeroU64 = if N == 1 {
+            chart.association_generation()
+        } else {
+            u64::try_from(original.history().receipt().serial())
+                .ok()
+                .and_then(NonZeroU64::new)
+                .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?
+        };
+        let sample: HistorySample = prepare_sample(receipt, &prepared.declaration)?;
         let [send, _, receive]: [SoftwareClock; 3] = original.history().captures();
         let reference: ExperimentalReferenceNs =
             reference_from_instants(origin, send.monotonic(), receive.monotonic())
@@ -335,34 +409,62 @@ impl HistoryDraft {
         .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
         let [delay, dispersion]: [f64; 2] = sample.root_terms;
         let terms: FixtureProjectionTerms =
-            FixtureProjectionTerms::new(delay / 2.0, dispersion, sample.skew)
+            FixtureProjectionTerms::new(delay / 2.0, dispersion, prepared.declaration.skew)
                 .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
         Ok(Self {
-            original: Arc::clone(original),
-            origin,
-            core: FixtureConditionedSource::new(chart, 3).map_err(core_error)?,
             row,
             received: coordinate(origin, original.history().received_at())?,
-            through: coordinate(origin, sample.valid_through)?,
-            prepared: coordinate(origin, sample.prepared_at)?,
-            precision: sample.precision,
+            through: coordinate(origin, through)?,
             terms,
         })
     }
 
-    /// Do the actual Core numerical preparation before entering the closing guards.
+    /// Compare the retained row and timing fields without disclosing their values.
+    fn matches(&self, row: &ExactObservationRow, stamp: &FixtureContributor) -> bool {
+        row.context() == self.row.context()
+            && row.observation_key() == self.row.observation_key()
+            && row.reference_whole_ns() == self.row.reference_whole_ns()
+            && row.reference_half() == self.row.reference_half()
+            && row.corrected_phase_numerator() == self.row.corrected_phase_numerator()
+            && row.peer_distance_seconds().to_bits() == self.row.peer_distance_seconds().to_bits()
+            && stamp.key() == self.row.observation_key()
+            && stamp.received_at() == self.received
+            && stamp.valid_through() == self.through
+            && stamp.half_delay_seconds().to_bits() == self.terms.half_delay_seconds().to_bits()
+    }
+}
+
+impl<const N: usize> HistoryDraft<N> {
+    /// Warm up only this private epoch. Leave its final append pending until
+    /// the receiving owner reacquires every gate and rechecks every original.
     /// # Errors
-    /// Preserve chronology, expiration or any numerical refusal without publication.
+    /// Preserve chronology, expiration or numerical refusal without publication.
     pub(super) fn stage(&mut self) -> Result<PreparedSourceAppend<'_>, ProtectedReceiptAdmission> {
+        let (last, prefix): (&HistoryInput, &[HistoryInput]) = self
+            .inputs
+            .split_last()
+            .ok_or(ProtectedReceiptAdmission::HistoryNumerics)?;
+        for input in prefix {
+            self.core
+                .append(
+                    input.row,
+                    self.precision,
+                    input.received,
+                    input.through,
+                    self.prepared,
+                    input.terms,
+                )
+                .map_err(core_error)?;
+        }
         let append: PreparedFixtureConditionedAppend<'_> = self
             .core
             .prepare_append(
-                self.row,
+                last.row,
                 self.precision,
-                self.received,
-                self.through,
+                last.received,
+                last.through,
                 self.prepared,
-                self.terms,
+                last.terms,
             )
             .map_err(core_error)?;
         Ok(PreparedSourceAppend {
@@ -371,37 +473,38 @@ impl HistoryDraft {
         })
     }
 
-    /// Require the one original row and its actual retained admission timing before replacement.
+    /// Check the entire committed population before replacing the visible source.
     /// # Errors
-    /// Refuse an uncommitted or altered Core result without affecting the persistent owner.
+    /// Reject an incomplete, differently timed or altered Core epoch.
     fn check_committed(&self, closing: MonotonicNs) -> Result<(), ProtectedReceiptAdmission> {
-        let [row]: &[ExactObservationRow] = self.core.history().original_rows() else {
-            return Err(ProtectedReceiptAdmission::HistoryNumerics);
-        };
-        let Some((admitted, [stamp], terms)): Option<(
+        let rows: &[ExactObservationRow] = self.core.history().original_rows();
+        let (admitted, stamps, terms): (
             MonotonicNs,
             &[FixtureContributor],
             FixtureProjectionTerms,
-        )> = self.core.committed_timing() else {
-            return Err(ProtectedReceiptAdmission::HistoryNumerics);
-        };
+        ) = self
+            .core
+            .committed_timing()
+            .ok_or(ProtectedReceiptAdmission::HistoryNumerics)?;
         if admitted != closing {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
-        if row.context() != self.row.context()
-            || row.observation_key() != self.row.observation_key()
-            || row.reference_whole_ns() != self.row.reference_whole_ns()
-            || row.reference_half() != self.row.reference_half()
-            || row.corrected_phase_numerator() != self.row.corrected_phase_numerator()
-            || row.peer_distance_seconds().to_bits() != self.row.peer_distance_seconds().to_bits()
-            || stamp.key() != self.row.observation_key()
-            || stamp.received_at() != self.received
-            || stamp.valid_through() != self.through
-            || stamp.half_delay_seconds().to_bits() != self.terms.half_delay_seconds().to_bits()
-            || terms.half_delay_seconds().to_bits() != self.terms.half_delay_seconds().to_bits()
-            || terms.dispersion_seconds().to_bits() != self.terms.dispersion_seconds().to_bits()
+        let last: &HistoryInput = self
+            .inputs
+            .last()
+            .ok_or(ProtectedReceiptAdmission::HistoryNumerics)?;
+        if rows.len() != N
+            || stamps.len() != N
+            || self
+                .inputs
+                .iter()
+                .zip(rows)
+                .zip(stamps)
+                .any(|((input, row), stamp)| !input.matches(row, stamp))
+            || terms.half_delay_seconds().to_bits() != last.terms.half_delay_seconds().to_bits()
+            || terms.dispersion_seconds().to_bits() != last.terms.dispersion_seconds().to_bits()
             || terms.skew_seconds_per_second().to_bits()
-                != self.terms.skew_seconds_per_second().to_bits()
+                != last.terms.skew_seconds_per_second().to_bits()
             || self
                 .core
                 .history()

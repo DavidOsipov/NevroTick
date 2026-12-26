@@ -209,13 +209,6 @@ pub(in super::super) struct Receipt {
 
 impl Receipt {
     /// Expose bounded historical request identity only.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "EP2 production receipt consumer remains held; component tests inspect historical metadata"
-        )
-    )]
     pub(in super::super) const fn serial(self) -> usize {
         self.serial
     }

@@ -191,12 +191,86 @@ failed. The 30 November isolated checkpoint above supersedes its unrun status
 for the selected Rust controls. Product graph, updater integration, coverage,
 mutation and native Windows results remain open.
 
+## Isolated verification client
+
+[OD-05 §7.14](../../docs/nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026)
+requires GPL-2.0-only updater additions. [tough-0.24.0-client.patch](tough-0.24.0-client.patch) builds on
+the C288 time patch. The separate [offline caller](client/client.rs) uses a
+current-thread runtime and the filesystem transport. It delivers a delegated
+file from a preview cache to a second loader with a separate datastore. The
+reader admits its own root and time, authenticates staged metadata and verifies
+the target through completion. The fixtures supply the anchor and instants.
+
+This profile selects only `rustcrypto-client`. The client uses
+RustCrypto libraries for SHA-256 and Ed25519, P-256 and RSA-PSS verification. The original schema
+selects the declared scheme, computes the canonical input and counts distinct
+role signatures. The provider requires uncompressed P-256 points, DER signatures,
+an RSA public key in the inclusive 2048–8192-bit range, and the exact algorithm
+parameters. PEM input also requires the `PUBLIC KEY` label. The consumer lock excludes the
+signing helpers, HTTP and the default publisher graph. The
+combined client fork declares GPL-2.0-only. Upstream Tough and the time patch retain
+their original terms, with the [MIT option](LICENSE-MIT) selected here. Carry
+the pinned upstream notices and licence files forward.
+
+[tough-0.24.0-history.patch](tough-0.24.0-history.patch) applies only to the isolated client.
+It checks incoming and retained timestamp and snapshot records before map
+conversion. It rejects ambiguous envelopes and duplicate decoded names, then
+uses Tough's role parser and current root. Only an authenticated incoming role
+that clears the existing version and expiry checks can replace its saved bytes.
+A later snapshot failure may leave the new timestamp in place.
+
+Give each role a private directory and the current trusted root on restart.
+Treat missing established state as a recovery event. The loader allows missing
+files at initialization and after key rotation, so its caller must detect loss
+and enforce exclusive ownership. The owner still needs crash-safe publication and recovery.
+
+### Replay the client outside the product workspace
+
+Use a fresh bounded directory outside every Git worktree. Set `repo` to the
+absolute path to this checkout. Put the upstream revision below in `upstream/`.
+Keep the test data intact and check the [manifest](UPSTREAM-SOURCE.json).
+
+`98d8eb8b2ce63515d9b4981c938ef6453c5b5771`.
+
+Apply all three patches in order. Keep the upstream lock outside the
+isolated copy. The outer consumer lock governs this replay.
+
+```sh
+bundle="$repo/tools/tough-clock-patch"
+git -C upstream apply --check --whitespace=error-all "$bundle/tough-0.24.0-clock.patch"
+git -C upstream apply "$bundle/tough-0.24.0-clock.patch"
+git -C upstream apply --check --whitespace=error-all "$bundle/tough-0.24.0-client.patch"
+git -C upstream apply "$bundle/tough-0.24.0-client.patch"
+git -C upstream apply --check --whitespace=error-all "$bundle/tough-0.24.0-history.patch"
+git -C upstream apply "$bundle/tough-0.24.0-history.patch"
+mkdir .cargo
+cp "$repo/.cargo/config.toml" .cargo/
+cp "$bundle/client/Cargo.toml.in" Cargo.toml
+cp "$bundle/client/Cargo.lock" "$bundle/client/client.rs" .
+cargo test --lib --offline --frozen --target x86_64-unknown-linux-gnu --jobs 4 -- --test-threads=1
+cargo check --tests --offline --frozen --target x86_64-pc-windows-msvc --jobs 4
+```
+
+The 16 tests use the pinned compiler, both standard libraries and admitted,
+age-checked, checksum-verified offline sources.
+`exclude = ["upstream"]` keeps publisher tests outside the 152-package
+consumer lock. Use this [manifest](client/Cargo.toml.in) with this
+[lock](client/Cargo.lock) and no feature overrides. The original isolated
+default results cover the clock patch alone.
+
+[C347–C348](../../tasks/development-backlog.md#c348-reverify-an-offline-update-handoff--26-december-2026)
+record the configured licence and build-script refusals. HTTP/TLS, the
+publishing pipeline, maintenance UTC and protected state remain due before
+product integration. Files saved by this exercise stay in a temporary tree.
+The installer must independently enforce exact length and final-byte custody, and
+renew current effect authority before deployment.
+
 ## Integration and maintenance
 
-The existing [item-7 task](../../tasks/development-backlog.md) and
+The [item 7 record](../../tasks/development-backlog.md#c347-freeze-the-isolated-updater-client-graph--26-december-2026) and
 [updater assessment §12.5](../../docs/windows-time-update-assessment.md#125-tough-source-patch--29-november-2026)
-own the remaining work. Mandatory Tokio, AWS-LC and Rustls dependencies still need
-an admissible process/crypto/runtime arrangement. Protected persistence and
+own the remaining work. The default AWS-LC graph remains held. Each
+updater role still needs an admitted runtime, provider and dependency graph. Protected persistence and
 cross-process coordination, publisher/client interoperability, the independent
 maintenance UTC issuer, Windows trust, complete-MSIX deployment and surviving
 recovery remain open. No Roughtime maintenance-source profile is selected here.

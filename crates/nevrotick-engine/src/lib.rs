@@ -49,8 +49,9 @@ pub use nts_ke_experiment::managed_preview::ProtectedTimingObservationRefusal;
 pub use nts_ke_experiment::managed_preview::{
     CertificateCause, CertificateTimeProvenance, ManagedPowerObservation,
     ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
-    ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedTerminal,
-    ProtectedReceiptAdmission, SourceProtectedProbeFailure, SourceProtectedProbeReport, TlsCause,
+    ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedSeriesReport,
+    ManagedProtectedTerminal, ProtectedReceiptAdmission, SourceProtectedProbeFailure,
+    SourceProtectedProbeReport, TlsCause,
 };
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 pub use nts_ke_experiment::managed_preview::{SourceKePreviewFailure, SourceKePreviewReport};
@@ -114,6 +115,8 @@ pub use session::{
     AcquisitionSession, BoundedAcquisitionError, CoherenceUnavailable, PreparedAcquisition,
     SeriesCoherence,
 };
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+pub use source_policy::{ProtectedHistoryComparison, ProtectedHistoryError};
 pub use source_policy::{
     SourceAddressSet, SourceConfigurationSnapshot, SourceHandle, SourceIdentity,
     SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits, SourcePolicySnapshot,

@@ -7730,10 +7730,10 @@ pub(in crate::nts_ke_experiment) fn history_initial<'control>(
     control: &'control Control,
     spurious: usize,
 ) -> Result<super::ProtectedCompletion<'control>, Failure> {
-    history_initial_with_wall(owner, control, spurious, None)
+    history_initial_with_wall(owner, control, spurious, None, fixtures::WRONG_ORIGIN)
 }
 
-/// Supply an optional fixed fixture wall date at the original application captures.
+/// Supply a sealed reply and optional fixed wall date at the original fixture captures.
 /// The actual monotonic brackets, initial exchange and retirement are unchanged.
 /// # Errors
 /// Preserve the original setup, send and retirement refusals.
@@ -7744,6 +7744,7 @@ fn history_initial_with_wall<'control>(
     control: &'control Control,
     spurious: usize,
     fixed_utc: Option<SystemTime>,
+    reply: &'static [u8],
 ) -> Result<super::ProtectedCompletion<'control>, Failure> {
     assert_successor_refused(owner, control, Failure::Control);
     let selected: RetiredProtectedResponse<'_> = super::reached::exchange_initial_with(
@@ -7757,7 +7758,7 @@ fn history_initial_with_wall<'control>(
         |peer: SocketAddr| {
             let mut reads: Vec<ScriptRead> =
                 (0..spurious).map(|_| ScriptRead::WouldBlock).collect();
-            reads.push(ScriptRead::Packet(fixtures::WRONG_ORIGIN, peer));
+            reads.push(ScriptRead::Packet(reply, peer));
             let mut script: Script = Script::new(ScriptSend::Full, reads);
             script.fixed_utc = fixed_utc;
             Ok(backend(peer, script))

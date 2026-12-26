@@ -31,7 +31,7 @@ use crate::nts_ke_experiment::power_target::{
     ActivePower, ManagedPowerObservation, PowerEvent, PowerTarget,
 };
 use crate::nts_ke_experiment::receiving::{
-    FixtureNativeCapture, HistoryDeclaration, HistoryMapping, HistoryMappingOwner,
+    FixtureNativeCapture, HistoryClock, HistoryDeclaration, HistoryMapping, HistoryMappingOwner,
     ManagedReceivingContext, MappingBounds, ReceiptCalendar, SourceAttempt, SourceHistory,
 };
 use crate::nts_ke_experiment::{
@@ -159,14 +159,45 @@ pub(super) fn controlled_mapping(
     receive_limit: Duration,
     accept_limit: Duration,
 ) -> Result<HistoryMapping, Failure> {
-    let profile: ExperimentalProfile = profile()?;
-    let span: EraWindow = profile.dates();
-    let scope: LeapDateScope = LeapDateScope::new(span).map_err(|_| Failure::Control)?;
-    let claim: EraWindow = EraWindow::new(
-        ERA + i128::from(PEER_RECEIVE),
-        ERA + i128::from(PEER_TRANSMIT),
+    mapping_for_claims(
+        MappingBounds::new(
+            source.clone(),
+            validity,
+            uncertainty,
+            Duration::from_nanos(1),
+            accept_limit,
+        ),
+        history_clock()?,
+        crossing,
+        receive_limit,
+        [PEER_RECEIVE, PEER_TRANSMIT],
     )
-    .map_err(|_| Failure::Control)?;
+}
+
+/// Create a distinct controlled chart even when all declared labels agree.
+/// # Errors
+/// Refuse invalid profile or generation before issuing any mapping.
+pub(super) fn history_clock() -> Result<Arc<HistoryClock>, Failure> {
+    Ok(Arc::new(HistoryClock {
+        profile: profile()?,
+        generation: label(CLOCK_GENERATION)?,
+    }))
+}
+
+/// Bind an independently selected claim interval before joining the worker.
+/// # Errors
+/// Refuse invalid calendar, date and numerical declarations.
+pub(super) fn mapping_for_claims(
+    bounds: MappingBounds,
+    clock: Arc<HistoryClock>,
+    crossing: bool,
+    receive_limit: Duration,
+    [earliest, latest]: [u64; 2],
+) -> Result<HistoryMapping, Failure> {
+    let span: EraWindow = clock.profile.dates();
+    let scope: LeapDateScope = LeapDateScope::new(span).map_err(|_| Failure::Control)?;
+    let claim: EraWindow = EraWindow::new(ERA + i128::from(earliest), ERA + i128::from(latest))
+        .map_err(|_| Failure::Control)?;
     // A controlled month boundary on 1 January 2077 lies strictly between T2 and T3.
     let baseline: [(u64, i32); 1] = [(2_272_060_800, 10)];
     let changed: [(u64, i32); 2] = [(2_272_060_800, 10), (5_585_673_600, 11)];
@@ -182,21 +213,14 @@ pub(super) fn controlled_mapping(
     let calendar: ReceiptCalendar =
         ReceiptCalendar::new(&knowledge, scope, claim, span, None).map_err(|_| Failure::Control)?;
     HistoryMapping::controlled(
-        MappingBounds::new(
-            source.clone(),
-            validity,
-            uncertainty,
-            Duration::from_nanos(1),
-            accept_limit,
-        ),
+        bounds,
         calendar,
         HistoryDeclaration {
-            profile,
+            clock,
             quality: assumptions()?,
             precision: PRECISION,
             skew: SKEW,
             receive_limit,
-            clock_generation: label(CLOCK_GENERATION)?,
             path_generation: label(PATH_GENERATION)?,
         },
     )
@@ -350,7 +374,7 @@ enum LateAction {
 /// Preserve failures from the actual policy binding, request or restriction.
 /// # Panics
 /// Fail if the completed restriction leaves either record eligible.
-fn restrict_at_publication(
+pub(super) fn restrict_at_publication(
     source: &crate::SourceHandle,
     remote: SocketAddr,
 ) -> Result<(), SourcePolicyError> {
@@ -373,7 +397,7 @@ fn restrict_at_publication(
 /// Keep a later real worker from preceding the greatest controlled observation.
 /// # Errors
 /// Refuse a wait longer than the fixture's original time allowance.
-fn await_processing_floor(at: Instant) -> Result<(), Failure> {
+pub(super) fn await_processing_floor(at: Instant) -> Result<(), Failure> {
     let delay: Duration = at.saturating_duration_since(Instant::now());
     if delay > WAIT {
         return Err(Failure::Deadline);

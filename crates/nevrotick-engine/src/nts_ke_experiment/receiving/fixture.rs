@@ -475,25 +475,12 @@ impl FixtureMapping {
         members: [&'a JoinedRead; 3],
     ) -> Result<FixtureHistory<'a>, ProtectedReceiptAdmission> {
         let [first, middle, last]: [&JoinedRead; 3] = members;
-        let terminal: &ProtectedHistory = last.history.history();
-        if !super::joined_reads_ordered(
-            terminal.committed_at(),
-            first.observed_at,
-            middle.observed_at,
-        ) || middle.observed_at > last.observed_at
-        {
-            return Err(ProtectedReceiptAdmission::Deadline);
-        }
+        super::check_joined_series(
+            members.map(|member: &JoinedRead| member.history.as_ref()),
+            [first.observed_at, middle.observed_at, last.observed_at],
+        )?;
         let mut ages: [Duration; 3] = [last.since_acceptance; 3];
         for (index, earlier) in [first, middle].into_iter().enumerate() {
-            let original: &ProtectedHistory = earlier.history.history();
-            if !Arc::ptr_eq(original.run_context(), terminal.run_context())
-                || members[index + 1..].iter().any(|later: &&JoinedRead| {
-                    Arc::ptr_eq(original.identity(), later.history.history().identity())
-                })
-            {
-                return Err(ProtectedReceiptAdmission::ForeignReceipt);
-            }
             context.check_current(guards, &earlier.history)?;
             let current: JoinedRead =
                 JoinedRead::at(Arc::clone(&earlier.history), last.observed_at)

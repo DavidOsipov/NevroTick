@@ -71,7 +71,7 @@ mod reached {
     use crate::nts_ke_experiment::profile::{CertificateTimeProvenance, FullAuthenticationBracket};
     use crate::nts_ke_experiment::receiving::{
         GuardedReceiving, ManagedReceiving, ManagedReceivingContext, ProtectedReceiptAdmission,
-        ReceivedOrdinaryReceipt, SourceAttempt, history::finish_terminal,
+        ReceivedOrdinaryReceipt, SourceAttempt, history::finish_originals,
     };
     use crate::nts_ke_experiment::recovery::BoundProtectedReceiver;
     use crate::nts_ke_experiment::{
@@ -152,9 +152,8 @@ mod reached {
             }
         }
 
-        /// Select three operations only at original controlled issuance.
-        /// The public worker still selects at most one successor.
-        #[cfg(test)]
+        /// Select up to three operations only at original history issuance.
+        /// The ordinary successor plan has no series entry.
         pub(in super::super) fn for_history(configuration: SourceConfigurationSnapshot) -> Self {
             Self {
                 history_start: Some(OnceLock::new()),
@@ -1058,6 +1057,28 @@ mod reached {
     }
 
     impl ReceivedManagedSuccessor {
+        /// Match the original submission even if it never reached the first send.
+        /// A third ordinary result requires both earlier committed receipts.
+        pub(in super::super) fn matches_requests(
+            &self,
+            requests: super::super::job::ProtectedRequests,
+        ) -> bool {
+            use super::super::{ManagedSuccessorEffect, job::ProtectedRequests};
+            let [first, middle]: &[Option<ReceivedOrdinaryReceipt>; 2] = &self.earlier;
+            match requests {
+                ProtectedRequests::Successor => !self.work.is_history() && middle.is_none(),
+                ProtectedRequests::History => {
+                    self.work.is_history()
+                        && (middle.is_none() || first.is_some())
+                        && (middle.is_some()
+                            || !matches!(
+                                self.terminal.result,
+                                Ok(ManagedSuccessorEffect::Ordinary(_))
+                            ))
+                }
+            }
+        }
+
         /// Move the original ordinary histories through their joined receiving decisions.
         /// Preserve the bounded work and the closed terminal effect independently.
         fn from_joined(
@@ -1137,8 +1158,8 @@ mod reached {
             self.greatest_receiving_read
         }
 
-        /// Finish one source-owned sample from the normal two-request plan's
-        /// original terminal ordinary reply before creating its historical report.
+        /// Finish the terminal sample of the normal plan or all three originals
+        /// of the explicitly selected history plan. Never promote a partial series.
         /// Preserve spent original work and each previously refused receipt.
         pub(in super::super) fn finish_source_history(
             &mut self,
@@ -1148,15 +1169,17 @@ mod reached {
         ) {
             use super::super::ManagedSuccessorEffect;
 
-            if self.work.is_history() {
-                return;
-            }
             let chronology: Result<(), ProtectedReceiptAdmission> = self
                 .greatest_receiving_read
                 .map_or(Ok(()), |read: Instant| history.observe(read));
             if let Ok(ManagedSuccessorEffect::Ordinary(original)) = &mut self.terminal.result {
                 match chronology {
-                    Ok(()) => finish_terminal(original, context, power, history),
+                    Ok(()) if self.work.is_history() => {
+                        if let [Some(first), Some(middle)] = &mut self.earlier {
+                            finish_originals([first, middle, original], context, power, history);
+                        }
+                    }
+                    Ok(()) => finish_originals([original], context, power, history),
                     Err(refusal)
                         if original.admission()
                             == ProtectedReceiptAdmission::MappingUnavailable =>
@@ -1620,7 +1643,6 @@ mod reached {
         }
 
         /// Borrow original socket identity without retaining a live resource.
-        #[cfg(test)]
         pub(in super::super) const fn identity(&self) -> &Arc<()> {
             &self.identity
         }
@@ -2773,8 +2795,8 @@ pub(super) use reached::{
     CompletionProjection, ConsumedDatagram, DriverCheckout, GuardedSender, JoinedDatagramWork,
     ManagedProtectedHistory, ManagedProtectedProjection, ObservedRetiredSuccessor,
     PendingJoinedOrdinary, ProtectedCompletion, ProtectedDatagramWork, ProtectedHistory,
-    ReceivedCompletion, ReceivedInvocation, RetiredProtectedControl, RetiredProtectedResponse,
-    RetiredReply, RetiredReplyParts, SuccessorFailure, receive_joined,
+    ReceivedCompletion, ReceivedInvocation, ReceivedManagedSuccessor, RetiredProtectedControl,
+    RetiredProtectedResponse, RetiredReply, RetiredReplyParts, SuccessorFailure, receive_joined,
 };
 
 #[cfg(test)]

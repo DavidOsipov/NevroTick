@@ -68375,3 +68375,296 @@ repeating the other 15). Both new pair identities enter the required KE
 roster. All earlier phase, 90%/95%, installed and native qualification gates
 retain their exact former scope; the next positive product admission still
 requires the qualified mapping and original withdrawal prerequisites.
+
+### C350 Publish one joined association into persistent Core history — 26 December 2026
+
+P2 S2.1/S2.2 with S1.2/S1.4 · CHECK-6/7/8/9/14/21/24/25/27.
+Base 84007ba6, existing updater and metadata work preserved. One private
+C350 packet, one offline compiler owner, four CPUs, 4 GiB memory, 4 GiB
+reserve and 45 minutes including focused repairs and review. Development
+checks use four jobs. The separate EP1 archive uses its fixed profile below.
+
+| Stage | Skills and observable exit |
+| --- | --- |
+| Scope | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint and qa-subagent-dispatch. Review a single bounded three-receipt selection on the C250 catalogue owner. Keep the two-request plan and live supplier holds. |
+| Implement | implement-rust, implement-rust-contracts, contract-enforcement, security-protocol-inputs, security-crypto-secrets and security-privacy-logging. Require original joined inputs and current authority through the real consuming append. Never splice associations. |
+| Verify | dependency-updates, qa-environment-preflight, qa-test-planning, qa-test-orchestrator, qa-regression-selection and the testing contract. Observe real stored rows and fit, retained deadlines, refusal after preparation and unchanged prior history. Exercise positive, negative, boundary, component, contract, integration, lifecycle, fault, resource, adversarial and security cases. Use qa-static-checks, qa-independent-review and qa-final-qualification for the scoped result. |
+
+**Integrated behavior.** A normally retired, explicitly selected three-reply
+job can now publish one fitted association to the same catalogue slot as
+C250. The probe and persistent receiver share the original exchange identity
+and ordering checks. The receiver prepares two rows privately, then checks
+all three lifetimes again under the original power, Stop, policy and mapping
+guards before committing the third and replacing the slot. A partial job
+retains its processing floor and spent work. No earlier association supplies
+a row to the new one.
+
+The new mandatory KE test uses 15 joined jobs on one source. It checks
+the stored phases, half-tick midpoints, peer weights, root terms, serials,
+contributor cutoffs and admission time. The era-one constant-phase case
+projects the stored fit and raw interval at the oldest inclusive cutoff.
+One nanosecond earlier precedes admission. One nanosecond later only the
+oldest contributor has expired. The previous epoch survives incomplete
+or unmapped acquisition, reversed processing or captures, an excluded middle
+timestamp, foreign issuer, withdrawal, Stop, Resume, policy restriction and
+independent receive/acceptance expiry. Duplicate delivery cannot consume
+another opportunity.
+
+**Discrimination.** Before wiring the receiver, the healthy series returned
+`MappingUnavailable` and the singleton neighbor passed. An initial test
+incorrectly called the era-zero oracle on the fixed era-one input. The
+corrected test checks the independent absolute date and preserves the
+era-zero guard. Independent review also separated the middle receive and
+acceptance cutoffs. In fresh isolated copies, substituting the first commit
+for the final processing floor wrongly admitted an early read. Omitting the
+series age recheck left Core to report a deadline refusal. Both substitutions
+failed the new test alone with the singleton neighbor passing. These are
+directed controls with no generated mutation credit.
+
+**Verification.** Frozen product 0b4a346f… (869 inputs), service 1719d12a…,
+UI 7073dc70… and Windows lane cd95bd6b… agree on shared bytes. Nine current
+policy readers admitted the 20 changed hash fields. Repeating the recipe
+produced an identical diff, and the journal campaign remained closed.
+All 16 selected binding/refusal and 13 KE accounting controls passed.
+A first expansion failed to compile on redundant paths. Subsequent lint
+failures concerned assertion style, helper length and a missing semicolon.
+After repair the focused 39 cases passed. The final freeze differs from
+that run only in the analysis mirror.
+
+With Rust 1.100.0, offline vendor 7cdfac7c… and explicit KE, GNU
+`cargo test --lib --tests` matched 811/811 discovered identities by
+executable (775 library including all 73 required KE, 13 Observe and
+23 integration). No failures, skips or filters. The Roughtime executable
+selected zero in this profile. Workspace formatting and Engine library/test
+Clippy with warnings denied passed on GNU and the Windows x64 MSVC target.
+Independent plan, source, shared-check re-review and result review covered
+the controlled change.
+
+The separate four-job optimized probe exited 101 after the compiler
+received SIGKILL under the bootstrap limits. No test started and the cause
+is unconfirmed. The configured portable EP1 archive, list and reuse commands
+then passed in 211.52 of 300 seconds with Nextest 0.9.150, six build jobs,
+128 tasks, 240 compiler CPU seconds and 8 GiB build address space under the
+same outer limits. Independent readback matched all 811 optimized JUnit
+cases to discovery and the ordinary run by executable and name, including
+all 97 required cases. The only mounted input adjustment was Nextest's
+output path. The private C350 packet retains the archive 0c54ba33…,
+JUnit b5cfafda…, candidate maps and original failures. All 15 units retired
+and the temporary build tree was removed.
+
+**Scope and next condition.** Series selection and the clock mapping remain
+controlled. The ordinary route still requests two replies. One association
+represents one operator and grants no clock effect. Production admission
+needs W11-W01 qualified full-span timing and independent observation of
+original Broker channel loss before publication under the intended tokens.
+The real consumer must preserve history and freshness on loss.
+
+The typed conversion from joined receipts into Core rows has deterministic
+fault and boundary checks here. No wire decoder changed. Structured fuzz
+qualification of this conversion still needs an admitted target with these
+seeds and the stored-row oracle. Retain the wire and AES holds, OD-22
+sanitizer cadence, native checks, 90% executable-line and 95% per-critical-file
+mutation gates. Earlier candidate-specific results remain historical.
+
+### C351 Compare the complete historical KE catalogue in Core — 26 December 2026
+
+P1 S1.2/S1.3 and P2 S2.1/S2.2 · OD-23 · CHECK-6/7/8/9/14/21/24/25/27.
+Start on the C350 working tree (84007ba6 plus product 0b4a346f…).
+Keep the earlier updater and metadata work, all live supplier holds and
+the C350 skill routes. One offline compiler owner and private packet,
+four CPUs, 4 GiB memory, 4 GiB reserve, bounded read-only reviewers and
+65 minutes through 16:33 UTC.
+
+| Stage | Action and exit |
+| --- | --- |
+| Plan | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-context-checkpoint and qa-subagent-dispatch. Trace actual joined receipts through the catalogue slots to Core comparison. Review before implementation. |
+| Integrate | implement-rust, implement-rust-contracts, evolve-data-contracts, security-protocol-inputs, security-crypto-secrets, security-privacy-logging and security-build-deployment. Add a read-only, explicitly historical comparison on the existing laboratory authority. Keep source identity, common chart, horizon and every contributor cutoff. |
+| Verify | Reuse the C350 §5 P1/P2 testing and dependency routes, including numerical/protocol truth, model, regression, failure, boundary, integration, static and independent checks. Require an actual complete worker population and distinct refusals before the frozen Engine run. |
+
+**Proposed boundary.** Take every slot on one authority without waiting.
+Compare the last committed association per position at one supplied instant
+with an explicit checked horizon and quorum. Require one common original
+clock chart issued before acquisition, independent of each source mapping
+lease. Refuse equal-number foreign charts, missing or contended slots,
+incompatible histories and an expired contributor without dropping a source
+or changing any history. Use Core's existing conditioned projections,
+threshold, complete interval comparison and guaranteed common tick.
+Report only historical counts and agreement, without clock or endpoint data.
+
+Use separate loopback positions, three sealed replies per worker, one
+common controlled chart and a deliberately dissenting source. Check a
+complete agreement and a failed higher minimum on the same population.
+Cover an incomplete roster, one late projection and restored consumption.
+Each position is a fixture label. Operator independence, current authority,
+physical accuracy and clock control remain separate.
+
+**Implementation entry.** Fresh `c351_plan` read the C350 source, OD-23,
+architecture and plan. Its assessment in the private C351 packet supports
+this historical scope. Check Core's 2–16 range against the 32-position
+catalogue, late contention and release, the actual common clock allocation
+and a rounded outer contact without an inner witness. Reuse the mandatory
+KE test route. Exercise all four positions at the first expiry boundary,
+with three supporters and one dissenter under both q=3 and q=4.
+
+**Integrated result.** The explicit KE laboratory authority now takes
+every history slot without waiting. It projects each latest committed
+association to one instant on the original clock allocation. Core checks
+the numerical generations, contributor ages, horizon and complete population.
+The summary separates outer overlap from a guaranteed common tick. The
+caller cannot select a subset or extract phase, endpoints or a live grant.
+
+Eight controlled workers committed three authenticated replies each.
+Independent packet arithmetic checked every stored phase. Four positions
+agreed, then a peer with different sealed timestamps left three supporters.
+At the oldest inclusive cutoff q=3 still had a common tick and q=4 lacked
+agreement. Both refused one nanosecond later. A 2–2 split failed at q=1.
+The checks cover 1 and 17 positions, late contention and release, missing
+history, foreign equal-generation clocks, changed configuration, zero
+horizon, earlier time, replay and an outward-only contact.
+
+Fresh source review of the twelve input changes found excess constructor
+visibility and missing boundary checks. The same reviewer checked both
+changed Rust files through the final assertion edit. Only tests can supply
+a synthetic comparison. Clippy first rejected two long helpers and two doc
+names, then a manual equality assertion. The revised assertion keeps values
+redacted. No suppression was added.
+
+**Candidate 8e6c7a2e…** Nine policy files changed only the 20 applicable
+bindings. The 869 product inputs match the service set 49e531fc… on shared
+paths. All 29 selected policy and KE execution reader checks passed. The
+unapproved journal campaign remains closed. Frozen GNU KE discovery and
+ordinary execution matched 813/813 across ten binaries, including both
+mandatory cases. Formatting and strict GNU and Windows MSVC target Clippy
+passed. In separate copies, comparing only clock numbers and accepting an
+outer witness as a common tick each failed only its intended test, with
+two passing neighbors each. Neither substitution earns mutation credit.
+
+The portable EP1 archive, discovery and optimized reuse passed 813/813 in
+200.95 of 300 seconds. Independent readback matched discovery and execution
+by binary and name in both profiles, including all 99 mandatory cases and
+the empty Roughtime binary. Cargo metadata listed both features. The 20
+actual test fingerprints selected only KE. The private C351 packet retains
+these, the archive caaaed97…, JUnit bd167d0e… and 26 source objects from
+11 variants. The 11 owned units retired.
+
+**Limits.** Controlled observations only. The typed populations extend the
+future structured-fuzz seeds. The unchanged C350 native, wire, sanitizer,
+90% line and 95% mutation obligations remain open on this candidate.
+The ordinary Windows route still requires the full-span qualified mapping
+and original Broker withdrawal evidence in §7. No production admission,
+clock effect or phase exit.
+
+### C352 Select joined history at the protected Windows caller — 26 December 2026
+
+P2 S2.2/S2.3 and P1 S1.2 · REQ-8/BND-2 · NV-DEC-001 §6.5 ·
+CHECK-6/7/8/9/11/14/19/21/24/25/27. Start from C351 8e6c7a2e… on
+84007ba6. Reuse the C351 §5 routes and frozen dependency inputs. Keep
+the unrelated work and all §7 holds. One offline compiler, four CPUs,
+4 GiB memory, 4 GiB storage reserve, bounded read-only reviewers, 80
+minutes through 17:26 UTC.
+
+**Plan for review.** Expose a separate explicit loopback laboratory series
+with an absolute caller cutoff, backed by the same Windows KE worker,
+original policy, power and history owners. Select before submission.
+Only a genuine first and then middle commit can earn another operation.
+No renewed association, allowance or deadline. Keep the old public plan
+and every existing caller limited to one successor. Separate series
+results must retain order, earlier receipts on refusal, work and observer
+cleanup. A series must never enter a pair calculation.
+
+Exercise the selection and reporting with actual joined worker histories,
+including controlled commit and comparison, missing mapping, partial work,
+wrong selection, restrictions and repeated NAKs. Check the public caller
+from the Windows target. Positive native mapping and channel continuity
+stay separately held. No live peer, clock, production service or UI change.
+
+**Implementation entry.** Fresh c352_plan accepted this scope. Apply the
+C351 implementation and test skills with security-windows-privileges and
+the Rust Windows boundary reference. Preserve the unprivileged caller.
+Check abnormal middle custody and spent work. A resolved middle NAK must
+not classify a later read failure. The first preparation stopped on a
+missing private resource limit file. The unit retired before extraction.
+After matching the limits the offline vendor readback passed 29,772 files.
+
+**Integrated caller.** The explicit Windows laboratory entry
+`invoke_nts_protected_series_before` selects history on the original
+submission. A first ordinary commit earns the second operation and a
+second earns the third. One job retains its initial cutoff, work and
+provider. The separate report carries the first and middle receipts,
+terminal disposition, work, first NAK and observer outcome. The previous
+plan still ends after one successor. Neither report accepts the other
+submission, even before the first send.
+
+The new mandatory caller test first commits a controlled epoch to Core.
+It checks that every original row, cutoff and admission time survives
+contention, expiry, crossed selection, failed establishment, completion
+without a mapping, failed third read, worker unwind and authenticated
+DENY. Both prior receipts and charged work survive the unwind. A resolved
+middle NAK cannot relabel a later read failure. An observer close error
+stays separate. This caller test uses fresh slots. The controlled positive
+mapping and catalogue checks enter through the joined receiver.
+
+The first build rejected two redundant test qualifications. Applied
+rust-compiler-errors and removed them. Fresh c352_caller review found
+that missing Windows clock observations precede the missing mapping
+refusal, and that two constructors and the general submitter needed
+narrower visibility. Trial 3 passed re-review with private production
+kernels and test-only forwarding. All 42 focused cases, formatting and
+strict GNU and Windows-target Clippy passed. No native execution claimed.
+
+**Candidate 3e01b26b…** All 869 product inputs match the shared paths
+in the 1,021-input service set 2a06f39e…. The nine policies changed only
+20 binding values. Repeating the binding recipe produced the same result.
+All 29 selected Python checks passed. The unapproved journal campaign
+remains closed.
+The external Windows-target Rust consumer compiled, as did its restored
+copy. Returning a series as the original single-job
+`ManagedProtectedReport` failed with E0308. Calling a pair age
+method on a series or reading a middle receipt on a pair failed with
+E0599. Windows-target Rustdoc passed with warnings denied.
+
+Ordinary GNU KE and optimized EP1 each passed 814/814. Both included
+all 100 optimized requirements, including the 99 ordinary requirements
+and 76 KE cases. Discovery matched execution by binary and name.
+The feature-disabled `roughtime_verification` binary listed zero tests.
+Nextest JUnit recorded nine nonempty suites. The 20 actual test fingerprints
+select KE alone. EP1 used 221.52 of 300 monotonic seconds. In separate
+copies accepting a crossed empty pair and substituting the first receipt
+for the abnormal middle each failed only the new caller test alongside
+two passing neighbors.
+No generated mutation credit. The private C352 packet retains the EP1
+archive 12bfe620…, JUnit 27faa5ca…, and 19 source objects across 12
+variants. All 13 owned invocations retired, including the setup stop.
+
+Independent results review matched the raw executions, compiler controls,
+archive and 12 variants. The fast-forward to 544f8e56 changed only DNS
+documentation. All 1,039 combined inputs still matched. On the staged
+inputs qa-pre-commit repeated formatting, 42 focused cases, both Clippy
+targets and 29 binding checks. The offline updater replay reproduced
+all 203 C349 inputs. Native timing, original Broker withdrawal and
+production continuity remain open.
+
+### C353 Collect a whole protected catalogue under one acquisition owner — 26 December 2026
+
+P2 S2.2/S2.3 · P1 S1.2 · REQ-8/BND-2 · OD-23 · NV-DEC-001 §6.5 ·
+CHECK-6/7/8/9/11/14/19/21/24/25/27. Plan only. On entry recheck the
+C352 inputs 3e01b26b…, §5 skills, frozen dependencies and resource
+limits for one serial offline compiler. Keep the §7 holds and unrelated
+work. No installed or live service effects.
+
+**Reviewed plan.** Give the Windows loopback caller one explicit ordered
+pass over all 2–16 original catalogue positions. One worker, provider,
+power subscription and absolute cutoff cover the pass. Retain separate
+controls and spent work per job. Check the complete requested population
+before effects and recheck each current source at use. Require genuine
+joined originals before advancing. Carry the latest processing observation
+and terminal decision into the next activation. Refuse an intervening power
+loss before submitting another job. On interruption retain completed jobs and the actual refusal.
+Retire the observer once. No subset, retry or authority renewal.
+
+Compare only the original terminal allocations committed by this pass
+under the existing Core comparison's slot guards. Exercise three fitted
+histories and a dissenter, unavailable evidence, contention, late
+withdrawal, replaced history, idle power loss and expiry. Preserve earlier
+history on a failed append. The result is historical geometry only.
+No inferred operator independence, production timing or clock write.
