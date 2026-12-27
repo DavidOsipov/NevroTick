@@ -45,6 +45,17 @@ blocks implementation claims; retain separate useful read-only analysis. A ledge
 not legal clearance. Watch upstream fixes affecting retained behavior; record last
 checked revision/local owner. Never silently advance pin.
 
+For a claimed improvement over [the existing baseline](../../../../../docs/supporting-reviews/chrony-core-engine-deviations.md),
+choose the relevant outcome and unacceptable regression before comparing.
+Replay the same inputs through the pinned caller and current Rust consumer
+where comparable. For feedback loops use the same external disturbances
+and let each controller drive its own modeled clock. Check independent truth.
+Include refused intervals, time to recover and relevant resource costs
+alongside error on accepted observations. Report which side was modeled.
+Where Windows has no equivalent upstream behavior, use a simpler compliant
+local alternative or a contract-derived control. Leave unmeasured gains open.
+This comparison adds no routine benchmark or permission to change V1 policy.
+
 ## Extract the algorithm and its contract
 
 Architecture's chrony **4.9 reference** pins commit

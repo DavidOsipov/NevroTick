@@ -1615,10 +1615,34 @@ measured series arrives. [C392](../../tasks/engine-transport-pilot.md#c392-keep-
 keeps the local reason for a missing timestamp refusal even when the
 catalogue later fails.
 
-Next, distinguish too few working groups from unknown availability.
-Exercise an otherwise short population when a remaining source fails
-its own time, chart or distance check. Keep the configured quorum,
-original receipt facts and refusal on late loss.
+**Next · S1.3 working population.** Separate capacity checks from the
+working quorum decision. At the joined report compare two valid independent
+groups with a third absent at `q=3` against the same case with a remaining
+source failing its time, chart or distance check. Expect insufficient groups
+in the first case and unknown availability in the second. Neither earns a
+fresh vote from the absent source. Keep a healthy three-group agreement,
+original receipt facts, dissent, saved quorum and refusal on late loss.
+
+**Then · S1.3 to S1.4, CHECK-7/8/14.** Prioritize one checked selection
+through to its consumer over another catalogue mode. At
+[`ae99efd`](https://github.com/DavidOsipov/NevroTick/commit/ae99efdb149a1fe53af13d5cb79349c59b357e35)
+the [Engine report](../../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+exposes a conditioned estimate while the [phase planner](../../crates/time-core/src/reference_input/rate_delivery/phase_plan.rs)
+advances a separate chart-based producer. Reconcile their reference time,
+chart identity, observation age, generations, distinct uncertainties and
+emission credit at the existing Core owner. Preserve S1.3 prerequisites.
+When ready, exercise the same selection through reference admission with
+controlled inputs. Observe one earned update, no second credit on replay
+and no new proposal on expired or withdrawn input. Keep achieved correction
+feedback and all effect guards. This is a portable check with no clock write.
+
+For [polling and feedback](../../tasks/engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026),
+show which existing decision needs a forecast before expanding it. Compare
+the actual next poll or recovery behavior with a simpler allowed baseline.
+A forecast discrepancy alone grants no vote, earlier send or correction.
+Use [bounded experiments](../windows-time-architecture.md#experiments-and-product-decisions)
+for Windows questions that can change the design. Keep alternative estimator
+research under [post-V1 MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments).
 
 Positive production admission requires both independent re-entry conditions.
 

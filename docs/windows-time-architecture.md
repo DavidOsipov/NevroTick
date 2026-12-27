@@ -410,6 +410,28 @@ inspect the result. Test inputs must remain unavailable to live callers.
 See the [Engine handoff](../tasks/engine-transport-pilot.md#shared-engine-to-core-publication)
 for implementation status and prerequisites.
 
+#### Experiments and product decisions
+
+Prefer the simplest design that meets the same requirements. A Windows
+clock, power or privilege boundary may require work absent from Chrony.
+Keep a necessary safeguard when its contract and failure case justify it.
+An optional claim of better accuracy, availability or efficiency needs
+evidence at the affected consumer.
+
+Use the existing task and work budget when a platform assumption is open.
+Name the decision, the simplest viable baseline and the observation that
+would distinguish the alternatives. For example, model a slew interrupted by
+sleep and compare requested correction with independently observed delivery.
+A model can expose a bookkeeping error. Only qualified native observations
+can settle what Windows delivered. Keep the native question open if held.
+
+At the agreed stop, integrate the supported behavior through its existing
+owner, simplify it, or park the experiment with the missing observation and
+re-entry condition. Keep negative results. Expose only the interface needed
+by a current caller. Before retiring a parallel path, migrate its consumers
+and preserve independent oracles, fault controls and compatibility obligations.
+Apply this at the affected boundary without adding a separate review gate.
+
 ### 3.3 Trust boundaries
 
 | ID | Crossing | Admission and authority | Failure result |

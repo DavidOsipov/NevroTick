@@ -85,6 +85,12 @@ as the other reviewers without repeating their campaigns.
    with no current use.
    Identify the requirement each layer protects. Keep distinct trust boundaries,
    typed units and fresh checks at each effect.
+   For parallel paths, check whether the consumer uses the producer's decision
+   or computes a second one. Distinguish wrappers over shared logic, independent
+   oracles and temporary migration work from competing decision owners.
+   For [platform experiments](../../../../docs/windows-time-architecture.md#experiments-and-product-decisions),
+   credit a resolved uncertainty even when the design was rejected. Identify
+   the question still open before recommending expansion or removal.
 2. **What did the test actually exercise?** Compare ordinary and controlled
    paths through publication. Distinguish injected inputs and independent
    oracles from rewritten source or fixtures that implement the decision
@@ -102,6 +108,9 @@ as the other reviewers without repeating their campaigns.
    parallel work and account for guidance arriving during execution. Flag drift
    only with evidence of displaced work or a conflicting instruction. File
    counts, test totals and silence about other work cannot establish drift.
+   Code size relative to Chrony alone establishes neither a defect nor a
+   benefit. Check claimed gains against the baseline and the cost of
+   refusals or recovery at the same consumer.
 
 For each concern cite the decision, concrete cost or failure mode and
 strongest justification. Before recommending simplification, name the

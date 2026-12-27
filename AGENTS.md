@@ -102,7 +102,13 @@ DEC, THR, CHECK and acceptance IDs. Route unresolved material choices through
 - Give each state one authoritative writer and each transition one
   implementation within its trust boundary. Prefer existing owners, concrete
   types and direct calls. Add an abstraction only for a current requirement
-  or a specific error it prevents. Follow [architecture §3.2](docs/windows-time-architecture.md#32-suggested-project-boundaries).
+  or a specific error it prevents. Keep complexity that protects a required
+  guarantee or earns a demonstrated benefit at the consumer.
+- When a Windows design decision depends on missing evidence, use a
+  [bounded experiment](docs/windows-time-architecture.md#experiments-and-product-decisions)
+  within existing permissions and holds. Name the decision its result can
+  change. Keep the experiment isolated until the evidence supports integration.
+  Chrony is a behavioral reference, never a code-size target.
 - Exercise the same decision and effect in tests. Control inputs at the edge
   and check results independently. Avoid parallel fixture logic and source
   rewriting to connect components. Keep deliberate fault injection isolated.

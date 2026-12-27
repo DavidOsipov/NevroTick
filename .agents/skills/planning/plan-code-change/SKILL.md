@@ -25,6 +25,12 @@ the user requests it or the selected guarantee needs it. Preserve focused
 RED→GREEN and plan formatting before final candidate freeze; reuse existing
 recipes instead of adding process layers without a concrete enforcement need.
 
+If the next step would add another implementation, public mode or diagnostic,
+identify the decision it changes and check whether an existing owner can
+serve it. Prefer connecting the waiting consumer. A concrete Windows unknown
+can justify a [bounded experiment](../../../../docs/windows-time-architecture.md#experiments-and-product-decisions)
+before that consumer is available. Keep unrelated ready work moving.
+
 When a material external or native prerequisite is unresolved, use the existing
 task for one bounded feasibility pass: identify the required guarantee, actual method,
 equipment or available evidence, responsible owner, qualified operating
