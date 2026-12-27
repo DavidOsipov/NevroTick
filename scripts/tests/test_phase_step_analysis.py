@@ -3589,16 +3589,49 @@ def equivalence_source_bytes(name: str) -> bytes:
     admission. Other inputs keep their existing checkout or fixture owners.
     """
     # The four-review owner independently supplies its earlier regression root.
-    retained: dict[str, str] = {
-        "crates/time-core/src/regression.rs": "regression-79a86b00.rs.txt",
-        "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs": "phase_plan-06e86faf.rs.txt",
-        "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs": "automatic-541bab83.rs.txt",
-        "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs": "step-48121db9.rs.txt",
+    fixtures: Path = ROOT / "scripts/tests/fixtures"
+    phase: Path = fixtures / "phase-step-equivalences"
+    retained: dict[str, Path] = {
+        "crates/time-core/src/regression.rs": phase / "regression-79a86b00.rs.txt",
+        "crates/time-core/src/regression/projection.rs": phase / "projection-cb5af00a.rs.txt",
+        "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs":
+            phase / "roundoff-frequency_prior-9bef563f.rs.txt",
+        "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs":
+            fixtures / "baseline-feedback/crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs.txt",
+        "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs": phase / "phase_plan-06e86faf.rs.txt",
+        "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs": phase / "automatic-541bab83.rs.txt",
+        "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs": phase / "step-48121db9.rs.txt",
     }
-    if name in retained:
-        path: Path = ROOT / "scripts/tests/fixtures/phase-step-equivalences" / retained[name]
-        return MODULE.COMMON.read_analysis_bytes(path, maximum=256 * 1024)
-    return (ROOT / name).read_bytes()
+    path: Path = retained.get(name, ROOT / name)
+    return MODULE.COMMON.read_analysis_bytes(path, maximum=256 * 1024)
+
+
+def assert_live_input_refused(
+    case: AutomaticEquivalenceAdmissionTests | CurrentNineEquivalenceAdmissionTests,
+    name: str,
+    cause: str,
+) -> None:
+    """Rebind the candidate around one live input, then restore and re-admit the reviewed bytes."""
+    target: Path = case.root / name
+    retained: bytes = target.read_bytes()
+    live: bytes = case.common.read_analysis_bytes(ROOT / name, maximum=256 * 1024)
+    case.assertNotEqual(retained, live)
+    case.assertEqual(case.admit(case.policy), case.policy["mutation_equivalences"])
+    try:
+        target.write_bytes(live)
+        changed: dict = copy.deepcopy(case.policy)
+        candidate: str = case.common.canonical_sha256(case.identity())
+        case.assertNotEqual(candidate, case.policy["candidate_sha256"])
+        changed["candidate_sha256"] = candidate
+        entry: dict
+        for entry in changed["mutation_equivalences"]:
+            entry["candidate_sha256"] = candidate
+        case.assertTrue(case.common.phase_step_equivalences_valid(changed))
+        with case.assertRaisesRegex(case.common.Incomplete, cause):
+            case.admit(changed)
+    finally:
+        target.write_bytes(retained)
+    case.assertEqual(case.admit(case.policy), case.policy["mutation_equivalences"])
 
 
 class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
@@ -3769,6 +3802,10 @@ class AutomaticEquivalenceAdmissionTests(unittest.TestCase):
                         self.common.Incomplete, "exact rendered inventory diff"):
                     self.common.admit_reviewed_mutation_inventories(
                         ROLE.scope, self.policy, unvalidated_inventories)
+
+    def test_live_projection_cannot_inherit_retained_equivalences(self) -> None:
+        assert_live_input_refused(self, "crates/time-core/src/regression/projection.rs",
+                                  "dependency differs from its current product bytes")
 
     def test_changed_source_or_dependency_cannot_be_approved_by_rebinding_candidate(self) -> None:
         name: str
@@ -6142,20 +6179,14 @@ class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
 
     def test_live_regression_cannot_inherit_retained_equivalences(self) -> None:
         """Changing only the candidate labels cannot transfer the old dependency review."""
-        name: str = "crates/time-core/src/regression.rs"
-        target: Path = self.root / name
-        live: bytes = (ROOT / name).read_bytes()
-        self.assertNotEqual(target.read_bytes(), live)
-        self.assertEqual(self.admit(self.policy), self.policy["mutation_equivalences"])
-        target.write_bytes(live)
-        changed: dict = copy.deepcopy(self.policy)
-        candidate: str = self.common.canonical_sha256(self.identity())
-        changed["candidate_sha256"] = candidate
-        for entry in changed["mutation_equivalences"]:
-            entry["candidate_sha256"] = candidate
-        self.assertTrue(self.common.phase_step_equivalences_valid(changed))
-        with self.assertRaisesRegex(self.common.Incomplete, "dependency differs from its current product bytes"):
-            self.admit(changed)
+        name: str
+        for name in ("crates/time-core/src/regression.rs",
+                     "crates/time-core/src/regression/projection.rs",
+                     "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs"):
+            with self.subTest(dependency=name):
+                assert_live_input_refused(self, name, "dependency differs from its current product bytes")
+        assert_live_input_refused(self, "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
+                                  "source or complete candidate differs")
 
     def test_changed_product_source_or_dependency_cannot_be_rebound_into_approval(self) -> None:
         subjects: set[str] = {item["mutant"]["file"] for item in self.specimens.values()}

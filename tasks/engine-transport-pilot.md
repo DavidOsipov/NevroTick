@@ -69258,3 +69258,19 @@ No native, line or mutation credit follows.
 **Next.** Account for every configured position before freezing the
 working cohort. Preserve dissent, the saved minimum and the original
 authority checks through consumption.
+
+#### C374-R1 Preserve the original Phase/Step review inputs — 27 December 2026
+
+[Rust product checks](https://github.com/DavidOsipov/NevroTick/actions/runs/52074509015/job/161016660469)
+failed during setup of 16 historical reader tests on `fb7df004`.
+The local workflow step reproduced those failures. Substituting the parent
+projection cleared seven. The remaining nine required both frequency
+modules. All 126 layout and reader cases passed with those three substitutions.
+
+Failure triage, fixture comparison and independent review traced the
+[original bytes](../scripts/tests/fixtures/phase-step-equivalences/README.md#projection-and-frequency-inputs)
+to `fb197861`. Two inert copies and one existing baseline fixture supply
+them. All 17 focused tests passed, including refusal of each changed live
+input after recomputing the candidate hashes and successful readmission
+after restoration. Only the reader test digest changed in the Phase/Step
+policy. No equivalence or qualification result transfers to current Core.

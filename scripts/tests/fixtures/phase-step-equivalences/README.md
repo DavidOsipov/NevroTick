@@ -61,3 +61,20 @@ either live file require fresh review before any exclusions can apply.
 `automatic-541bab83.rs.txt` retains `crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs`
 from `c8e7f38456e5ef430de7cdb0577cce47f66abf1a` for the exact historical reader controls.
 SHA-256 `541bab83496bd5cb36378766228b324e0a9f7bf35d865447960b16d47b535faf`.
+
+## Projection and frequency inputs
+
+These inert files preserve the exact Core sources from
+`fb197861e47150907f26be006fa254216eb370ef`. Both automatic and nine-owner
+reviews use the projection. The nine-owner reviews also use the rate
+delivery module as a dependency and the roundoff module as a mutation subject.
+
+| Source under `crates/time-core/src/` | Fixture | SHA-256 |
+| --- | --- | --- |
+| `regression/projection.rs` | `projection-cb5af00a.rs.txt` | `cb5af00a9dfb731b5d2b95fd2cd69f6e08b856097948e5b1c3719a6ee9b23dc5` |
+| `reference_input/rate_delivery/frequency_prior.rs` | [Existing baseline feedback fixture](../baseline-feedback/crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs.txt) | `81810b88c2e856e8bcd861a53b775deee2d479f7ed494281659ed70dffd536c7` |
+| `regression/chart/roundoff/frequency_prior.rs` | `roundoff-frequency_prior-9bef563f.rs.txt` | `9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8` |
+
+Each reader must refuse a substitution of the changed live input even
+after the candidate hashes are recomputed. Restoring the reviewed bytes
+must restore admission in the synthetic case.
