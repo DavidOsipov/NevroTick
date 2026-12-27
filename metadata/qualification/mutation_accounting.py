@@ -9,9 +9,17 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
+import hashlib
+import json
 import math
 import re
 from typing import Literal, NamedTuple, TypedDict, assert_never
+
+
+CRITICAL_FILES: frozenset[str] = frozenset(
+    "metadata/pipeline/" + name for name in
+    ("__main__.py", "contract.py", "delivery.py", "fields.py", "generate.py", "text_policy.py")
+)
 
 
 class Outcome(StrEnum):
@@ -19,6 +27,7 @@ class Outcome(StrEnum):
 
     ASSERTION = "killed-assertion"
     ERROR = "killed-behavior-error"
+    UNATTRIBUTED = "incomplete-unattributed-error"
     SURVIVED = "survived"
     FIXTURE = "incomplete-fixture-anchor"
     TIMEOUT = "timed-out"
@@ -79,6 +88,27 @@ def _anchor(failure: Failure) -> bool:
                 and "self.assertEqual(text.count(marker), 1)" in trace))
 
 
+def _product_error(origin: object, command: object, failure: Failure) -> bool:
+    """Require the runner's live origin and a matching terminal frame under its root."""
+    if type(origin) is not dict or type(command) is not list:
+        return False
+    fields: dict[str, object] = origin
+    arguments: list[object] = command
+    source: object = fields.get("source")
+    line: object = fields.get("line")
+    function: object = fields.get("function")
+    if (len(fields) != 4 or fields.get("test") != failure["test"]
+            or type(source) is not str or source not in CRITICAL_FILES
+            or type(line) is not int or line < 1 or type(function) is not str or not function.isidentifier()
+            or len(arguments) < 6 or arguments[4] != "--root"):
+        return False
+    root: object = arguments[5]
+    if type(root) is not str or not root.startswith("/"):
+        return False
+    terminal: str = failure["traceback"].rpartition('\n  File "')[2]
+    return terminal.startswith(f'{root}/{source}", line {line}, in {function}\n')
+
+
 def inspect_execution(result: object, expected: list[str] | None = None) -> Observation:
     """Bind a runner exit to its exact roster and fail-fast execution prefix."""
     invalid: Observation = Observation(Outcome.REPORT)
@@ -120,6 +150,8 @@ def inspect_execution(result: object, expected: list[str] | None = None) -> Obse
         return invalid if successful else Observation(Outcome.TEST_SETUP)
     assertions: list[object] = failures
     exceptions: list[object] = errors
+    if ("error_origin" in report and not exceptions) or ("failure_phase" in report and not (assertions or exceptions)):
+        return invalid
     if successful:
         if (run != count or (expected is not None and roster != expected) or assertions or exceptions
                 or report["skipped"] or report["expected_failures"] or report["unexpected_successes"]):
@@ -135,7 +167,7 @@ def inspect_execution(result: object, expected: list[str] | None = None) -> Obse
     if failure is None:
         return invalid
     test: str = failure["test"]
-    if exceptions and "_FailedTest" in test:
+    if exceptions and test == actual[-1] and test.startswith("unittest.loader._FailedTest."):
         return Observation(Outcome.TEST_IMPORT)
     # unittest reports subtests with a bracketed message or parenthesized parameters.
     if ((expected is not None and roster != expected)
@@ -144,15 +176,27 @@ def inspect_execution(result: object, expected: list[str] | None = None) -> Obse
     trace: str = failure["traceback"]
     if "subprocess.TimeoutExpired:" in trace or "TimeoutError:" in trace:
         return Observation(Outcome.CHILD_TIMEOUT)
-    # unittest starts counting before setUp and attributes teardown and cleanup
-    # to the same ID. Require the selected method's leading frame for a kill.
-    method: str = actual[-1].rpartition(".")[2]
-    frame: re.Match[str] | None = re.match(
-        r'Traceback \(most recent call last\):\n  File "[^"\n]+", line [1-9][0-9]*, in ', trace)
-    if frame is None or not trace.startswith(method + "\n", frame.end()):
-        return Observation(Outcome.TEST_SETUP)
+    # A chained cause may print first. Only the runner observes which unittest
+    # phase was executing when the actual exception escaped.
+    if "failure_phase" in report:
+        if report["failure_phase"] == "fixture":
+            return invalid if "error_origin" in report else Observation(Outcome.TEST_SETUP)
+        if report["failure_phase"] != "body":
+            return invalid
+    elif exceptions:
+        return Observation(Outcome.UNATTRIBUTED)
+    if assertions:
+        # Keep the exact method check for both current and historical assertions.
+        method: str = actual[-1].rpartition(".")[2]
+        frame: re.Match[str] | None = re.match(
+            r'Traceback \(most recent call last\):\n  File "[^"\n]+", line [1-9][0-9]*, in ', trace)
+        if frame is None or not trace.startswith(method + "\n", frame.end()):
+            return invalid
     if assertions and not re.search(r"\nAssertionError(?::|\n|$)", trace):
         return invalid
+    # A fixture path or subtest label may itself quote import diagnostics.
+    if exceptions and not _product_error(report.get("error_origin"), execution.get("command"), failure):
+        return Observation(Outcome.UNATTRIBUTED)
     # CLI assertions may quote an import failure from the child. Only the
     # exact selected assertion can support a separately reviewed startup kill.
     assertion: Failure | None = failure if assertions and test == actual[-1] else None
@@ -160,7 +204,9 @@ def inspect_execution(result: object, expected: list[str] | None = None) -> Obse
         return Observation(Outcome.STARTUP, assertion)
     if assertions and _anchor(failure):
         return Observation(Outcome.FIXTURE, failure, run)
-    return Observation(Outcome.ASSERTION if assertions else Outcome.ERROR, assertion)
+    if assertions:
+        return Observation(Outcome.ASSERTION, assertion)
+    return Observation(Outcome.ERROR)
 
 
 class PassingBaseline(NamedTuple):
@@ -218,14 +264,81 @@ def _outcome(value: object) -> Outcome:
     return Outcome.INVALID
 
 
-def _disposition(record: Mapping[str, object], raw: Outcome) -> Outcome:
-    """Accept only the two source-bound transitions produced by apply_reviews."""
+def _matches_selection(plan: Mapping[str, object] | None, record: Mapping[str, object],
+                       admitted: set[str]) -> bool:
+    """Bind the ordered selection, including full-suite fallback, before any credit."""
+    if plan is None or plan["file"] != record["file"]:
+        return False
+    if "tests" not in plan:
+        return "tests" not in record and "executions" not in record
+    if not admitted or "tests" not in record or record["tests"] != plan["tests"]:
+        return False
+    selected: object = plan["tests"]
+    if selected is None:
+        return True
+    if type(selected) is not list or not selected:
+        return False
+    names: list[object] = selected
+    return all(type(name) is str and name in admitted for name in names) and len(set(names)) == len(names)
+
+
+def _matches_runs(record: Mapping[str, object], raw: Outcome, baseline: list[str] | None) -> bool:
+    """Recheck retained errors and any supplied execution chain, including anchor retries."""
+    runs: object = record.get("executions")
+    anchors: object = record.get("fixture_anchor_failures", [])
+    selection: object = record.get("tests")
+    if (type(runs) is not list or type(anchors) is not list or len(runs) != len(anchors) + 1
+            or "tests" not in record or (selection is not None and type(selection) is not list)):
+        return False
+    executions: list[object] = runs
+    refusals: list[object] = anchors
+    remaining: list[str] | None = baseline if selection is None else selection
+    if not remaining:
+        return False
+    for index, refusal in enumerate(refusals):
+        observed: Observation = inspect_execution(executions[index], remaining)
+        if observed.outcome is not Outcome.FIXTURE or observed.failure != refusal:
+            return False
+        remaining = remaining[observed.consumed:]
+    return inspect_execution(executions[-1], remaining).outcome is raw
+
+
+class ReviewDecision(NamedTuple):
+    """An in-process disposition issued after both original and current evidence checks."""
+
+    id: str
+    decision: Outcome
+    review: str
+    review_sha256: str
+    argument: str
+    result_sha256: str
+
+
+def result_digest(record: Mapping[str, object]) -> str:
+    """Bind the entire reviewed row, including the current failure or startup probe."""
+    encoded: str = json.dumps(record, sort_keys=True, allow_nan=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _disposition(record: Mapping[str, object], raw: Outcome, review: ReviewDecision | None,
+                 baseline: list[str] | None) -> Outcome:
+    """Accept only the two source-bound transitions issued by apply_reviews for this row."""
     if fixture_outcome_unresolved(record):
         return Outcome.FIXTURE
-    if "reviewed_outcome" in record:
-        reviewed: Outcome = _outcome(record["reviewed_outcome"])
-        if ((raw is Outcome.STARTUP and reviewed is Outcome.STARTUP_KILL)
-                or (raw is Outcome.SURVIVED and reviewed is Outcome.EQUIVALENT)):
+    if (raw is Outcome.ERROR or (raw in (Outcome.ASSERTION, Outcome.SURVIVED) and "tests" in record)
+            or (raw in (Outcome.ASSERTION, Outcome.SURVIVED, Outcome.STARTUP)
+                and ("executions" in record or record.get("fixture_anchor_failures")))):
+        if not _matches_runs(record, raw, baseline):
+            return Outcome.REPORT
+    if "reviewed_outcome" in record or review is not None:
+        reviewed: Outcome = _outcome(record.get("reviewed_outcome"))
+        if review is None or review.decision is not reviewed or review.result_sha256 != result_digest(record):
+            return Outcome.INVALID_REVIEW
+        if raw is Outcome.STARTUP and reviewed is Outcome.STARTUP_KILL:
+            probe: Failure | None = inspect_execution(record.get("startup_cli_positive")).failure
+            if probe is not None and (baseline is None or probe["test"] in baseline):
+                return reviewed
+        if raw is Outcome.SURVIVED and reviewed is Outcome.EQUIVALENT:
             return reviewed
         return Outcome.INVALID_REVIEW
     if raw in (Outcome.STARTUP_KILL, Outcome.EQUIVALENT):
@@ -244,7 +357,8 @@ def _credit(outcome: Outcome) -> Literal["kill", "survivor", "equivalent", "nonv
             return "equivalent"
         case Outcome.SYNTAX | Outcome.UNCHANGED:
             return "nonviable"
-        case (Outcome.FIXTURE | Outcome.TIMEOUT | Outcome.CHILD_TIMEOUT | Outcome.EXIT | Outcome.REPORT
+        case (Outcome.UNATTRIBUTED | Outcome.FIXTURE | Outcome.TIMEOUT | Outcome.CHILD_TIMEOUT
+              | Outcome.EXIT | Outcome.REPORT
               | Outcome.SKIPPED | Outcome.EXPECTATION | Outcome.TEST_SETUP | Outcome.TEST_IMPORT
               | Outcome.STARTUP | Outcome.SETUP | Outcome.IMPORT_TIMEOUT | Outcome.DRIVER | Outcome.CACHE
               | Outcome.MISSING_REVIEW | Outcome.INVALID_REVIEW | Outcome.INVALID):
@@ -262,6 +376,8 @@ class FileScore(TypedDict):
     raw_percent: float | None
     adjusted_percent: float | None
     excluded_equivalent: int
+    unreviewed_survivors: int
+    score_threshold_met: bool
 
 
 class CampaignScore(TypedDict):
@@ -281,17 +397,27 @@ def _identity(row: Mapping[str, object]) -> tuple[str, str]:
 
 
 def campaign_scores(rows: Sequence[Mapping[str, object]], results: Sequence[Mapping[str, object]],
-                    critical_files: list[str], minimum: int) -> CampaignScore:
-    """Require a complete unique inventory and an exact integer threshold per file."""
+                    critical_files: list[str], minimum: int, reviews: Sequence[ReviewDecision] = (),
+                    *, baseline: list[str] | None = None) -> CampaignScore:
+    """Require the per-file integer threshold and independent closure of every survivor."""
     if type(minimum) is not int or minimum > 100:
         raise ValueError("Invalid mutation minimum")
     minimum = max(95, minimum)
-    planned: dict[str, str] = dict(_identity(row) for row in rows)
+    planned: dict[str, Mapping[str, object]] = {_identity(row)[0]: row for row in rows}
     completed: dict[str, str] = dict(_identity(item) for item in results)
     complete: bool = (bool(rows) and len(planned) == len(rows) == len(results) == len(completed)
-                      and planned == completed and set(planned.values()) <= set(critical_files)
+                      and all(completed.get(key) == row["file"] for key, row in planned.items())
+                      and set(completed.values()) <= set(critical_files)
                       and len(set(critical_files)) == len(critical_files))
-    passed: bool = complete
+    admitted: set[str] = set()
+    if type(baseline) is list and all(type(name) is str and name for name in baseline):
+        admitted = set(baseline)
+        if len(admitted) != len(baseline):
+            admitted.clear()
+    decisions: dict[str, ReviewDecision] = {review.id: review for review in reviews
+                                           if type(review) is ReviewDecision}
+    passed: bool = (complete and (baseline is None or bool(admitted))
+                    and len(decisions) == len(reviews) and decisions.keys() <= completed.keys())
     per_file: dict[str, FileScore] = {}
     for name in critical_files:
         counts: Counter[str] = Counter()
@@ -301,22 +427,27 @@ def campaign_scores(rows: Sequence[Mapping[str, object]], results: Sequence[Mapp
             if item["file"] != name:
                 continue
             raw: Outcome = _outcome(item.get("outcome"))
-            outcome: Outcome = _disposition(item, raw)
+            identity: str = _identity(item)[0]
+            outcome: Outcome = (_disposition(item, raw, decisions.get(identity), baseline)
+                                if _matches_selection(planned.get(identity), item, admitted) else Outcome.REPORT)
             counts[raw.value] += 1
             reviewed[outcome.value] += 1
             credits[_credit(outcome)] += 1
         killed: int = credits["kill"]
         unresolved: int = credits["unresolved"]
         excluded: int = credits["equivalent"]
-        adjusted: int = killed + credits["survivor"] + unresolved
+        survivors: int = credits["survivor"]
+        adjusted: int = killed + survivors + unresolved
         viable: int = adjusted + excluded
+        threshold_met: bool = adjusted > 0 and 100 * killed >= minimum * adjusted
         per_file[name] = {"generated": sum(row["file"] == name for row in rows),
                           "outcomes": dict(counts), "reviewed_outcomes": dict(reviewed),
                           "viable": viable, "killed": killed, "unresolved": unresolved,
                           "raw_percent": 100 * killed / viable if viable else None,
                           "adjusted_percent": 100 * killed / adjusted if adjusted else None,
-                          "excluded_equivalent": excluded}
-        if unresolved or not adjusted or 100 * killed < minimum * adjusted:
+                          "excluded_equivalent": excluded, "unreviewed_survivors": survivors,
+                          "score_threshold_met": threshold_met}
+        if unresolved or survivors or not threshold_met:
             passed = False
     return {"complete_inventory_executed": complete, "per_file": per_file,
             "minimum_per_file_percent": minimum, "gate_satisfied": passed}

@@ -63,7 +63,7 @@ enum Failure {
     Io(std::io::ErrorKind),
     /// The selected packet could not be admitted or sealed.
     Datagram(protected_packet::PacketFailure),
-    /// The receive-only phase consumed a third datagram, regardless of content.
+    /// The receive-only phase consumed an extra datagram, regardless of content.
     UnexpectedDatagram,
     /// The controller acknowledgement already existed or failed admission.
     ExitAcknowledgement,
@@ -226,6 +226,12 @@ impl Config {
                     && arguments.next().is_none() =>
             {
                 Mode::ProtectedSuccessorObserveExit(SuccessorReply::Ordinary)
+            }
+            Some(flag)
+                if flag == "--protected-series-ordinary-observe-exit"
+                    && arguments.next().is_none() =>
+            {
+                Mode::ProtectedSuccessorObserveExit(SuccessorReply::Series)
             }
             Some(flag)
                 if flag == "--protected-successor-nak-ordinary-observe-exit"
@@ -459,6 +465,9 @@ fn completion_line(mode: Mode) -> &'static str {
         }
         Mode::ProtectedSuccessorObserveExit(SuccessorReply::Ordinary) => {
             "scope=laboratory-ke-peer-protected-successor-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=2 udp_sent=2 client_exited=1 extra_udp_received=0"
+        }
+        Mode::ProtectedSuccessorObserveExit(SuccessorReply::Series) => {
+            "scope=laboratory-ke-peer-protected-series-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=3 udp_sent=3 client_exited=1 extra_udp_received=0"
         }
         Mode::ProtectedSuccessorObserveExit(SuccessorReply::OrdinaryTiming) => {
             "scope=laboratory-ke-peer-protected-successor-ordinary-timing-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=2 udp_sent=2 client_exited=1 extra_udp_received=0"

@@ -33,7 +33,7 @@ pub(super) use history::mapping::{
     HistoryClock, HistoryDeclaration, HistoryMapping, HistoryMappingLease, HistoryMappingOwner,
     MappingBounds, ReceiptCalendar,
 };
-pub(crate) use history::{SourceAttempt, SourceHistory};
+pub(crate) use history::{CatalogueBinding, SourceAttempt, SourceHistory};
 
 #[cfg(test)]
 mod fixture;

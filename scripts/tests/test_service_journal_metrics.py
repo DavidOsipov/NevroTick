@@ -116,6 +116,7 @@ HISTORICAL_REVIEWED_INPUTS: dict[str, str] = {
 C168_REVIEWED_FIXTURES: dict[str, str] = {
     "Cargo.lock": "service-journal-c168-root.lock",
     JOURNAL_SOURCE: "service-journal-c168-owner.rs.txt",
+    "policy/verification-manifest.toml": "service-journal-c168-verification-manifest.toml.txt",
 }
 REVIEWED_INPUTS: dict[str, str] = {
     **HISTORICAL_REVIEWED_INPUTS,
@@ -679,6 +680,22 @@ class JournalMetricEquivalenceControls(unittest.TestCase):
                 with self.assertRaisesRegex(COMMON.Incomplete, "exact reviewed bytes"):
                     COMMON.admit_mutation_equivalences(root, self.scope, self.policy)
                 product.assert_not_called()
+
+    def test_current_manifest_cannot_substitute_for_the_c168_inventory(self) -> None:
+        """Read both genuine manifests with the same historical candidate collaborator."""
+        root: Path = self.reviewed_root()
+        name: str = "policy/verification-manifest.toml"
+        reviewed: bytes = (root / name).read_bytes()
+        current: bytes = (ROOT / name).read_bytes()
+        self.assertNotEqual(reviewed, current)
+        with patch.object(COMMON.PRODUCT, "admit_product", return_value=({}, self.identity)) as product:
+            (root / name).write_bytes(current)
+            with self.assertRaisesRegex(COMMON.Incomplete, "exact reviewed bytes"):
+                COMMON.admit_mutation_equivalences(root, self.scope, self.policy)
+            product.assert_not_called()
+            (root / name).write_bytes(reviewed)
+            self.assertEqual(COMMON.admit_mutation_equivalences(root, self.scope, self.policy), self.entries)
+            product.assert_called_once()
 
     def test_changed_current_product_cannot_reuse_the_bound_candidate(self) -> None:
         root: Path = self.reviewed_root()

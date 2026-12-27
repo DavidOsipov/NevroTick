@@ -5,8 +5,8 @@ use aes_siv::{KeyInit, Tag, siv::Aes128Siv};
 use zeroize::Zeroizing;
 
 use super::{
-    Correlation, PacketFailure, SuccessorCorrelation, admit_and_seal, admit_successor,
-    correlated_nak, seal_ordinary_successor,
+    Correlation, IssuedSuccessor, PacketFailure, SuccessorCorrelation, admit_and_seal,
+    admit_successor, correlated_nak, seal_ordinary_successor,
 };
 
 /// Public test-only inputs, distinct in every cryptographic role.
@@ -222,14 +222,18 @@ fn request_authentication_refuses_wrong_direction_and_tampering() -> Result<(), 
 /// Fail if a reauthenticated old cookie or reused correlation is admitted.
 #[test]
 fn successor_requires_issued_cookie_and_both_fresh_coordinates() -> Result<(), &'static str> {
-    let mut successor: [u8; 252] = request()?;
-    let (initial, _reply): (Correlation, Zeroizing<[u8; 140]>) =
-        admit_and_seal(&successor, &C2S, &S2C, &SERVER_NONCE).map_err(|_| "initial")?;
+    let first: [u8; 252] = request()?;
+    let initial = || -> Result<Correlation, &'static str> {
+        admit_and_seal(&first, &C2S, &S2C, &SERVER_NONCE)
+            .map(|(correlation, _): (Correlation, Zeroizing<[u8; 140]>)| correlation)
+            .map_err(|_| "initial")
+    };
+    let mut successor: [u8; 252] = first;
     successor[47] = 0x91;
     successor[52] = 0x53;
     stamp(&mut successor)?;
     assert_eq!(
-        admit_successor(&successor, &C2S, &initial).err(),
+        admit_successor(&successor, &C2S, initial()?).err(),
         Some(PacketFailure::Shape)
     );
     successor[88..100].copy_from_slice(&[
@@ -237,9 +241,9 @@ fn successor_requires_issued_cookie_and_both_fresh_coordinates() -> Result<(), &
     ]);
     stamp(&mut successor)?;
     let _current: SuccessorCorrelation =
-        admit_successor(&successor, &C2S, &initial).map_err(|_| "successor")?;
+        admit_successor(&successor, &C2S, initial()?).map_err(|_| "successor")?;
     assert_eq!(
-        admit_successor(&successor, &S2C, &initial).err(),
+        admit_successor(&successor, &S2C, initial()?).err(),
         Some(PacketFailure::Authentication)
     );
     for (index, old_value) in [(47, WIRE[7]), (52, UID[0])] {
@@ -247,10 +251,91 @@ fn successor_requires_issued_cookie_and_both_fresh_coordinates() -> Result<(), &
         replay[index] = old_value;
         stamp(&mut replay)?;
         assert_eq!(
-            admit_successor(&replay, &C2S, &initial).err(),
+            admit_successor(&replay, &C2S, initial()?).err(),
             Some(PacketFailure::Replay)
         );
     }
+    Ok(())
+}
+
+/// Open two actual replies, then vary only the input to the last admission.
+///
+/// # Errors
+/// Preserve any unexpected construction, opening or admission failure.
+/// # Panics
+/// Fail on stale cookies, either reused coordinate, invalid authentication,
+/// incorrect origin or a terminal cookie different from the fixture contract.
+#[test]
+fn series_requires_two_distinct_predecessors_and_the_last_cookie() -> Result<(), &'static str> {
+    let mut second: [u8; 252] = request()?;
+    let (_, first_reply): (Correlation, Zeroizing<[u8; 140]>) =
+        admit_and_seal(&second, &C2S, &S2C, &SERVER_NONCE).map_err(|_| "initial")?;
+    let first_cookie: Zeroizing<[u8; 16]> = open_reply(&first_reply, &S2C)?;
+    second[40..48].fill(0x51);
+    second[52..84].fill(0x52);
+    second[88..100].copy_from_slice(&first_cookie[4..]);
+    second[220..236].fill(0x53);
+    stamp(&mut second)?;
+    let issued = || -> Result<(IssuedSuccessor, Zeroizing<[u8; 140]>), &'static str> {
+        let (first, _): (Correlation, Zeroizing<[u8; 140]>) =
+            admit_and_seal(&request()?, &C2S, &S2C, &SERVER_NONCE).map_err(|_| "first")?;
+        let admitted: SuccessorCorrelation =
+            admit_successor(&second, &C2S, first).map_err(|_| "second")?;
+        seal_ordinary_successor(admitted, &S2C, &[0x54; 16]).map_err(|_| "second reply")
+    };
+    let (original, reply): (IssuedSuccessor, Zeroizing<[u8; 140]>) = issued()?;
+    let cookie: Zeroizing<[u8; 16]> = open_reply(&reply, &S2C)?;
+    let mut third: [u8; 252] = second;
+    third[40..48].fill(0x61);
+    third[52..84].fill(0x62);
+    third[220..236].fill(0x63);
+    stamp(&mut third)?;
+    let nonce: [u8; 16] = [0x64; 16];
+    assert_eq!(
+        original.seal_third(&third, &C2S, &S2C, &nonce).err(),
+        Some(PacketFailure::Shape)
+    );
+    third[88..100].copy_from_slice(&cookie[4..]);
+    stamp(&mut third)?;
+    for (origin, uid) in [
+        (WIRE, [0x62; 32]),
+        ([0x51; 8], [0x62; 32]),
+        ([0x61; 8], UID),
+        ([0x61; 8], [0x52; 32]),
+    ] {
+        let mut stale: [u8; 252] = third;
+        stale[40..48].copy_from_slice(&origin);
+        stale[52..84].copy_from_slice(&uid);
+        stamp(&mut stale)?;
+        assert_eq!(
+            issued()?.0.seal_third(&stale, &C2S, &S2C, &nonce).err(),
+            Some(PacketFailure::Replay)
+        );
+    }
+    assert_eq!(
+        issued()?.0.seal_third(&third, &S2C, &S2C, &nonce).err(),
+        Some(PacketFailure::Authentication)
+    );
+    assert_eq!(
+        issued()?
+            .0
+            .seal_third(&third[..251], &C2S, &S2C, &nonce)
+            .err(),
+        Some(PacketFailure::Length)
+    );
+    let last: Zeroizing<[u8; 140]> = issued()?
+        .0
+        .seal_third(&third, &C2S, &S2C, &nonce)
+        .map_err(|_| "third")?;
+    assert_eq!(&last[24..32], &[0x61; 8]);
+    assert_eq!(&last[52..84], &[0x62; 32]);
+    assert_eq!(&last[92..108], &nonce);
+    assert_eq!(
+        *open_reply(&last, &S2C)?,
+        [
+            2, 4, 0, 16, 0x35, 0x46, 0x57, 0x68, 0x79, 0x8a, 0x9b, 0xac, 0xbd, 0xce, 0xdf, 0xe0
+        ]
+    );
     Ok(())
 }
 
@@ -273,7 +358,7 @@ fn ordinary_successor_seals_its_correlation_and_a_distinct_cookie() -> Result<()
     input[52..84].copy_from_slice(&uid);
     stamp(&mut input)?;
     let successor: SuccessorCorrelation =
-        admit_successor(&input, &C2S, &initial).map_err(|_| "successor")?;
+        admit_successor(&input, &C2S, initial).map_err(|_| "successor")?;
     let nak: [u8; 84] = correlated_nak(&successor);
     assert_eq!(
         nak,
@@ -286,7 +371,7 @@ fn ordinary_successor_seals_its_correlation_and_a_distinct_cookie() -> Result<()
         ]
     );
     let nonce: [u8; 16] = [0x55; 16];
-    let reply: Zeroizing<[u8; 140]> =
+    let (_, reply): (IssuedSuccessor, Zeroizing<[u8; 140]>) =
         seal_ordinary_successor(successor, &S2C, &nonce).map_err(|_| "successor-reply")?;
     assert_eq!(&reply[..2], &[0x24, 2]);
     assert_eq!(&reply[24..32], &transmit);

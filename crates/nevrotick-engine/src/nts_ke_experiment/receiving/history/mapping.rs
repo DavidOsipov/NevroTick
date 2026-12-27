@@ -192,35 +192,31 @@ impl ReceiptCalendar {
         })
     }
 
-    /// Require both original peer stamps in the independent support and the
-    /// transmit stamp in its narrower claim-time hypothesis.
-    fn covers_peer(&self, header: RawHeader) -> bool {
-        let [receive, transmit]: [NtpTimestamp; 2] =
-            [header.receive_timestamp(), header.transmit_timestamp()];
-        let exchange: EraWindow = self.exchange.dates();
-        let Ok(received): Result<UtcCoordinateQ32, DomainError> =
-            unfold_ntp(receive.seconds(), receive.fraction(), &exchange)
-        else {
-            return false;
-        };
-        let Ok(transmitted): Result<UtcCoordinateQ32, DomainError> =
-            unfold_ntp(transmit.seconds(), transmit.fraction(), &exchange)
-        else {
-            return false;
-        };
-        received <= transmitted
-            && self.claim_time.earliest() <= transmitted
-            && transmitted <= self.claim_time.latest()
+    /// A zero sentinel provides no coordinate. A present peer stamp must
+    /// unfold uniquely inside this exchange's independent support.
+    /// # Errors
+    /// Refuse an unsupported stamp instead of treating it as absent.
+    fn peer_time(&self, stamp: NtpTimestamp) -> Result<Option<UtcCoordinateQ32>, CalendarRefusal> {
+        if stamp.bits() == 0 {
+            return Ok(None);
+        }
+        unfold_ntp(stamp.seconds(), stamp.fraction(), &self.exchange.dates())
+            .map(Some)
+            .map_err(|_: DomainError| CalendarRefusal::PeerTime)
     }
 
-    /// Apply the independent calendar to the authenticated peer's original fields.
+    /// Check every available time. A surviving receive must allow at least
+    /// one transmit in the original claim window, even if no transmit arrived.
     /// # Errors
-    /// Refuse incompatible claims, possible crossings and inclusive guard overlap.
-    pub(in crate::nts_ke_experiment::receiving) fn check(
-        &self,
-        header: RawHeader,
-    ) -> Result<CalendarWarning, CalendarRefusal> {
-        if !self.covers_peer(header) {
+    /// Refuse incompatible peer dates, possible crossings and inclusive guard overlap.
+    fn check_dates(&self, header: RawHeader) -> Result<(), CalendarRefusal> {
+        let received: Option<UtcCoordinateQ32> = self.peer_time(header.receive_timestamp())?;
+        let sent: Option<UtcCoordinateQ32> = self.peer_time(header.transmit_timestamp())?;
+        if sent.is_some_and(|time: UtcCoordinateQ32| {
+            time < self.claim_time.earliest() || time > self.claim_time.latest()
+        }) || received
+            .is_some_and(|time: UtcCoordinateQ32| time > sent.unwrap_or(self.claim_time.latest()))
+        {
             return Err(CalendarRefusal::PeerTime);
         }
         if self.exchange.crosses_leap_boundary() {
@@ -229,6 +225,20 @@ impl ReceiptCalendar {
         if self.guard_overlap {
             return Err(CalendarRefusal::Guard);
         }
+        Ok(())
+    }
+
+    /// Apply the independent calendar to both authenticated peer stamps.
+    /// # Errors
+    /// Refuse missing or incompatible claims, crossings and inclusive guard overlap.
+    pub(in crate::nts_ke_experiment::receiving) fn check(
+        &self,
+        header: RawHeader,
+    ) -> Result<CalendarWarning, CalendarRefusal> {
+        if peer_timestamp_refusal(header).is_some() {
+            return Err(CalendarRefusal::PeerTime);
+        }
+        self.check_dates(header)?;
         match (header.leap_indicator(), self.day_end) {
             (0, _) => Ok(CalendarWarning::Silent),
             (1, LeapAtDayEnd::Positive) | (2, LeapAtDayEnd::Negative) => {
@@ -302,6 +312,9 @@ impl HistoryMapping {
         if !declaration.precision.is_finite()
             || declaration.precision <= 0.0
             || !declaration.skew.is_finite()
+            // Core projection terms require a normal skew or either zero.
+            // This also applies when no row can be constructed.
+            || declaration.skew.is_subnormal()
             || declaration.skew < 0.0
         {
             return Err(ProtectedReceiptAdmission::HistoryNumerics);
@@ -313,6 +326,19 @@ impl HistoryMapping {
         })
     }
 
+    /// Replace one controlled declaration before issue and run the same
+    /// admission again. A refused change leaves no usable replacement.
+    /// # Errors
+    /// Preserve any declaration refusal from the original constructor.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn redeclare(
+        mut self,
+        adjust: impl FnOnce(&mut HistoryDeclaration),
+    ) -> Result<Self, ProtectedReceiptAdmission> {
+        adjust(&mut self.declaration);
+        Self::controlled(self.bounds, self.calendar, self.declaration)
+    }
+
     /// Recheck full original evidence at this read and obtain the absolute
     /// inclusive eligibility end. The mapping guard remains with the caller.
     /// # Errors
@@ -321,17 +347,43 @@ impl HistoryMapping {
         &self,
         read: &JoinedRead,
         deadline: Instant,
+        original: ProtectedReceiptAdmission,
     ) -> Result<Instant, ProtectedReceiptAdmission> {
         self.bounds.check(read)?;
         let header: RawHeader = read.history.history().receipt().fields().header();
-        if let Some(refusal) = source_scale_refusal(read.history.configuration().declared_scale())
-            .or_else(|| peer_timestamp_refusal(header))
-        {
+        if let Some(refusal) = source_scale_refusal(read.history.configuration().declared_scale()) {
             return Err(refusal);
         }
-        self.calendar
-            .check(header)
-            .map_err(|_: CalendarRefusal| ProtectedReceiptAdmission::HistoryCalendar)?;
+        match (original, peer_timestamp_refusal(header)) {
+            (ProtectedReceiptAdmission::MappingUnavailable, None) => {
+                self.calendar
+                    .check(header)
+                    .map_err(|_: CalendarRefusal| ProtectedReceiptAdmission::HistoryCalendar)?;
+            }
+            (
+                ProtectedReceiptAdmission::PeerTimestampUnavailable,
+                Some(ProtectedReceiptAdmission::PeerTimestampUnavailable),
+            ) => {
+                // No numerical claim or leap warning can be carried across
+                // a missing timestamp. Keep every independent local check.
+                if header.leap_indicator() != 0 {
+                    return Err(ProtectedReceiptAdmission::HistoryCalendar);
+                }
+                self.calendar
+                    .check_dates(header)
+                    .map_err(|_: CalendarRefusal| ProtectedReceiptAdmission::HistoryCalendar)?;
+                let local: crate::measurement::CheckedLocal = crate::measurement::check_local(
+                    self.declaration.clock.profile,
+                    read.history.history().captures(),
+                    read.history.history().receipt().accepted_at(),
+                )
+                .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
+                crate::quality::check_unmeasured_claims(header, local, &self.declaration.quality)
+                    .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
+            }
+            (_, Some(reason)) => return Err(reason),
+            (_, None) => return Err(ProtectedReceiptAdmission::ForeignReceipt),
+        }
         let remaining: Duration =
             self.bounds
                 .remaining(read, deadline, self.declaration.receive_limit)?;
@@ -534,6 +586,11 @@ impl HistoryMappingLease {
 }
 
 impl HistoryMappingRevision {
+    /// Return the checked generation without reacquiring or extending custody.
+    pub(super) const fn revision(&self) -> NonZeroU64 {
+        self.revision
+    }
+
     /// Retain the exact current mapping revision for a bounded decision.
     /// # Errors
     /// Reject unavailable or withdrawn evidence before invoking any operation.

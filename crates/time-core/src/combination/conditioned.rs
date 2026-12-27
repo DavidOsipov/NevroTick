@@ -118,7 +118,8 @@ pub enum FixtureConditionedCombinationError {
     Displacement(FixtureEnclosureError),
     /// The actual scoring or original projected distance failed.
     Principal(FixturePrincipalError),
-    /// A refresh lacks the original whole catalogue, saved quorum or ceiling.
+    /// Catalogue positions do not match, or a refresh lacks its original
+    /// whole catalogue, saved quorum or ceiling.
     Catalogue,
     /// A position is missing its declared group or complete three-row input.
     Series {
@@ -181,7 +182,7 @@ impl fmt::Display for Failure {
             Self::Support(_) => "conditioned operator support refused",
             Self::Displacement(_) => "conditioned displacement refused",
             Self::Principal(_) => "conditioned combination principal refused",
-            Self::Catalogue => "conditioned refresh population refused",
+            Self::Catalogue => "conditioned catalogue population refused",
             Self::Series { .. } => "conditioned refresh series refused",
             Self::Changed { .. } => "conditioned retained series changed",
             Self::Renewal { .. } => "conditioned replacement refused",
@@ -395,7 +396,8 @@ impl FixtureConditionedCombination {
         }
     }
 
-    /// Index in the original view order, including siblings and dissenters.
+    /// Index in the status slice, including siblings and dissenters. Catalogue
+    /// estimates also count expired positions. Other estimates use view order.
     #[must_use]
     pub const fn principal_position(&self) -> usize {
         self.principal
@@ -668,6 +670,86 @@ impl FixtureConditionedAgreement<'_, '_> {
         Ok(observation.estimate)
     }
 
+    /// Combine the already compared live views of a one-based catalogue.
+    ///
+    /// `roles` covers the original positions. Each view must have the label
+    /// of its original position (one plus its index) and its original role.
+    /// Only positions marked [`FixturePositionRole::ExpiredAtProjection`] or
+    /// [`FixturePositionRole::Unmeasured`] can be absent. Supply one stratum per
+    /// live view, in order. The caller checks each exclusion and final guard.
+    /// This operation cannot remove a view or recompute agreement.
+    ///
+    /// Returned statuses and the principal index address the full catalogue.
+    /// Every absent position is outside the witness and contributes no value.
+    /// # Errors
+    /// Reject inconsistent layout even without a common tick. Propagate
+    /// [`Self::initial_combination`] failures without publishing a partial result.
+    pub fn initial_catalogue_combination(
+        &self,
+        settings: FixtureConditionedCombinationParameters,
+        strata: &[FixturePrincipalStratum],
+        roles: &[FixturePositionRole],
+    ) -> Result<Option<FixtureConditionedCombination>, FixtureConditionedCombinationError> {
+        let membership: FixtureConditionedMembership = self.membership();
+        let views: &[FixtureConditionedView<'_>] = self.views();
+        if roles.len() > MAX_SUPPORTERS || membership.roles().len() != views.len() {
+            return Err(Failure::Catalogue);
+        }
+        if strata.len() != views.len() {
+            return Err(Failure::Principal(
+                FixturePrincipalError::MetadataCountMismatch,
+            ));
+        }
+        let mut positions: [usize; MAX_SUPPORTERS] = [0; MAX_SUPPORTERS];
+        let mut live =
+            roles
+                .iter()
+                .enumerate()
+                .filter(|(_, role): &(usize, &FixturePositionRole)| {
+                    !matches!(
+                        role,
+                        FixturePositionRole::ExpiredAtProjection | FixturePositionRole::Unmeasured
+                    )
+                });
+        let order: &mut [usize] = positions.get_mut(..views.len()).ok_or(Failure::Invariant)?;
+        for ((slot, stratum), (view, actual)) in order
+            .iter_mut()
+            .zip(strata)
+            .zip(views.iter().zip(membership.roles()))
+        {
+            let (index, supplied): (usize, &FixturePositionRole) =
+                live.next().ok_or(Failure::Catalogue)?;
+            let label: usize =
+                usize::try_from(view.interval().label().get()).map_err(|_| Failure::Catalogue)?;
+            if label.checked_sub(1) != Some(index)
+                || actual != supplied
+                || stratum.source_id() != view.interval().label()
+            {
+                return Err(Failure::Catalogue);
+            }
+            *slot = index;
+        }
+        if live.next().is_some() {
+            return Err(Failure::Catalogue);
+        }
+        let Some(mut estimate): Option<FixtureConditionedCombination> =
+            self.initial_combination(settings, strata)?
+        else {
+            return Ok(None);
+        };
+        if order.len() != estimate.statuses().len() {
+            return Err(Failure::Invariant);
+        }
+        let mut statuses: [Status; MAX_SUPPORTERS] = [Status::OutsideWitness; MAX_SUPPORTERS];
+        for (&index, &status) in order.iter().zip(estimate.statuses()) {
+            *statuses.get_mut(index).ok_or(Failure::Invariant)? = status;
+        }
+        estimate.principal = *order.get(estimate.principal).ok_or(Failure::Invariant)?;
+        estimate.statuses = statuses;
+        estimate.population = roles.len();
+        Ok(Some(estimate))
+    }
+
     /// Stage exactly one ranking and reduce only a newly earned reference.
     /// # Errors
     /// Preserve the original support, selection and reduction failures.
@@ -720,8 +802,9 @@ impl FixtureConditionedAgreement<'_, '_> {
     /// the sequence. The caller must check original ownership and closing time
     /// before retaining the result of each step, including this one. With
     /// a frequency profile, keep the monotonic chart unchanged and also
-    /// call [`FixtureConditionedRefresh::check_frequency_at_close`] using
-    /// that same closing observation. Inspect model admission separately.
+    /// call [`FixtureConditionedRefresh::frequency_at_close`] or its
+    /// check-only counterpart using that same closing observation.
+    /// Inspect model admission separately.
     /// # Errors
     /// Refuse missing declarations, incompatible histories or a failed initial
     /// computation. No observation, score or pending credit escapes on error.
@@ -1010,14 +1093,16 @@ impl LearnedRate {
             profile.predict_at(&self.prior, &self.anchor, self.received, self.epoch, at)?;
         Ok(FixtureConditionedForecast {
             model: self,
-            prediction,
-            at,
-            age,
+            point: ForecastPoint {
+                prediction,
+                at,
+                age,
+            },
         })
     }
 }
 
-/// One conditional prediction at the common comparison time. This is a
+/// One conditional prediction at projection or checked close. This is a
 /// historical observation only. It cannot provide a vote, a fresh sample,
 /// physical calibration, holdover eligibility or correction authority.
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -1025,9 +1110,17 @@ impl LearnedRate {
 pub struct FixtureConditionedForecast {
     /// Immutable measurement provenance and learned model.
     model: LearnedRate,
+    /// Prediction and timing at the requested evaluation.
+    point: ForecastPoint,
+}
+
+/// Keep the evaluation together without storing a second learned model.
+/// Only the model's checked prediction step constructs these values.
+#[derive(Clone, Copy, Eq, PartialEq)]
+struct ForecastPoint {
     /// Predicted phase, deterministic error and separate model growth.
     prediction: FrequencyPrediction,
-    /// Common projection time of this comparison.
+    /// Common projection or closing instant.
     at: MonotonicNs,
     /// Exact elapsed time since the original selected receive.
     age: MonotonicDurationNs,
@@ -1069,12 +1162,12 @@ impl FixtureConditionedForecast {
     /// Common instant of the current prediction.
     #[must_use]
     pub const fn evaluated_at(&self) -> MonotonicNs {
-        self.at
+        self.point.at
     }
     /// Exact age since receipt at the common prediction instant.
     #[must_use]
     pub const fn evidence_age(&self) -> MonotonicDurationNs {
-        self.age
+        self.point.age
     }
     /// Learned positive-behind phase rate.
     #[must_use]
@@ -1129,27 +1222,28 @@ impl FixtureConditionedForecast {
     /// Conditional positive-behind phase at the common evaluation instant.
     #[must_use]
     pub const fn nominal_phase_seconds(&self) -> f64 {
-        self.prediction.phase()
+        self.point.prediction.phase()
     }
     /// Deterministic phase error at that instant.
     #[must_use]
     pub const fn phase_roundoff_seconds(&self) -> f64 {
-        self.prediction.phase_error()
+        self.point.prediction.phase_error()
     }
     /// Added conditional growth since the original projection.
     #[must_use]
     pub const fn added_growth_seconds(&self) -> f64 {
-        self.prediction.growth()
+        self.point.prediction.growth()
     }
     /// Outward upper bound on added growth used at the exclusive cap.
     #[must_use]
     pub const fn added_growth_upper_seconds(&self) -> f64 {
-        self.prediction.growth_upper()
+        self.point.prediction.growth_upper()
     }
 }
 
 /// Model decision paired with the conditional prediction still available
 /// at one historical comparison. A refused update may retain an older model.
+/// Equality includes any retained closing point, even at the projection time.
 #[derive(Clone, Copy, Eq, PartialEq)]
 #[must_use = "check both admission and prediction status"]
 pub struct FixtureConditionedFrequency {
@@ -1157,6 +1251,8 @@ pub struct FixtureConditionedFrequency {
     admission: FixtureFrequencyAdmission,
     /// Supported model at the common evaluation or its original unavailability.
     forecast: Result<FixtureConditionedForecast, FixtureFrequencyError>,
+    /// Present only on the checked copy of a supported forecast.
+    closing: Option<ForecastPoint>,
 }
 
 impl fmt::Debug for FixtureConditionedFrequency {
@@ -1180,6 +1276,17 @@ impl FixtureConditionedFrequency {
         self.forecast
             .as_ref()
             .map_err(|reason: &FixtureFrequencyError| -> FixtureFrequencyError { *reason })
+    }
+
+    /// Read the same model evaluated at the checked close. Absent on the
+    /// original projection and when [`Self::forecast`] gives a refusal.
+    /// This does not sample a clock or renew any evidence.
+    #[must_use]
+    pub fn closing_forecast(&self) -> Option<FixtureConditionedForecast> {
+        Some(FixtureConditionedForecast {
+            model: self.forecast.as_ref().ok()?.model,
+            point: self.closing?,
+        })
     }
 }
 
@@ -1217,6 +1324,7 @@ impl FixtureConditionedRefresh {
                 emitted_round: Some(round),
             },
             forecast: retained,
+            closing: None,
         };
         if let Some(estimate) = self.observation.estimate() {
             let chosen: &FixtureConditionedView<'_> = agreement
@@ -1259,34 +1367,50 @@ impl FixtureConditionedRefresh {
         self.frequency.as_ref()
     }
 
-    /// Recheck the current forecast and any prior used to learn it. This
-    /// does not relearn, reproject the reported value or replace the caller's
-    /// complete agreement and authority checks at the same closing instant.
+    /// Check the learning operand and the active model at the same closing
+    /// instant as the caller's complete agreement and authority checks.
+    /// Return a historical copy with both predictions when supported.
+    /// Preserve any original refusal and return `None` for a disabled profile.
+    /// Neither admission, scores nor model state change on this read.
     /// # Errors
-    /// Reject time reversal or loss of support for either operand.
-    pub fn check_frequency_at_close(
+    /// Reject reversal or loss of support for either operand.
+    pub fn frequency_at_close(
         &self,
         closing: MonotonicNs,
-    ) -> Result<(), FixtureConditionedCombinationError> {
+    ) -> Result<Option<FixtureConditionedFrequency>, FixtureConditionedCombinationError> {
         let Some(profile): Option<FixtureFrequencyProfile> = self.settings.frequency else {
-            return Ok(());
+            return Ok(None);
         };
         if closing < self.scores.evaluated_at() {
             return Err(Failure::Frequency(
                 FixtureFrequencyError::QueryBeforeReference,
             ));
         }
-        let current: &FixtureConditionedFrequency = self.frequency().ok_or(Failure::Invariant)?;
-        let active: Option<LearnedRate> = current
-            .forecast
-            .ok()
-            .map(|forecast: FixtureConditionedForecast| -> LearnedRate { forecast.model });
-        for operand in [self.predecessor, active].into_iter().flatten() {
-            operand
+        let mut current: FixtureConditionedFrequency = self.frequency.ok_or(Failure::Invariant)?;
+        if let Some(previous) = self.predecessor {
+            previous
                 .forecast(profile, closing)
                 .map(|_: FixtureConditionedForecast| -> () {})
                 .map_err(Failure::Frequency)?;
         }
-        Ok(())
+        if let Ok(original) = current.forecast {
+            let closed: FixtureConditionedForecast = original
+                .model
+                .forecast(profile, closing)
+                .map_err(Failure::Frequency)?;
+            current.closing = Some(closed.point);
+        }
+        Ok(Some(current))
+    }
+
+    /// Perform [`Self::frequency_at_close`] without retaining its observation.
+    /// # Errors
+    /// Reject time reversal or loss of support for either operand.
+    pub fn check_frequency_at_close(
+        &self,
+        closing: MonotonicNs,
+    ) -> Result<(), FixtureConditionedCombinationError> {
+        self.frequency_at_close(closing)
+            .map(|_: Option<FixtureConditionedFrequency>| -> () {})
     }
 }

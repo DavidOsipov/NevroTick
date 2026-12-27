@@ -37,7 +37,7 @@ mod profile;
 #[cfg(any(windows, test))]
 mod receiving;
 #[cfg(any(windows, test))]
-pub(crate) use receiving::{SourceAttempt, SourceHistory};
+pub(crate) use receiving::{CatalogueBinding, SourceAttempt, SourceHistory};
 #[cfg(any(windows, test))]
 mod recovery;
 

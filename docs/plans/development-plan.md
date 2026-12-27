@@ -1585,11 +1585,26 @@ carry scores, pending observations and drift through ordered replacements.
 Prediction preserves age and grants no fresh agreement or clock authority.
 [C373–C374](../../tasks/engine-transport-pilot.md#c374-explain-the-original-grouped-quorum-decision--27-december-2026)
 retain witness identities, generations and the earliest input deadline.
-Each returned grouped pass explains its quorum decision. Next, account
-for every configured position before freezing the working population under
+Each returned grouped pass explains its quorum decision.
+[C376–C380](../../tasks/engine-transport-pilot.md#c380-verify-a-missing-peer-timestamp-before-grouping--27-december-2026)
+keep each original position through a single comparison. Prior expiry
+and an authenticated missing timestamp have distinct evidence under
 [§7.2.2](../windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026).
-Keep dissent, the requested minimum and every original age, revision and
-withdrawal check. Never recompute a smaller majority after a late refusal.
+[C381](../../tasks/engine-transport-pilot.md#c381-reacquire-an-unmeasured-group-under-one-owner--27-december-2026)
+repeats independent acquisition under one owner, counting a returning
+group only on fresh evidence. It preserves the original quorum, cutoff
+and first decision. A late loss cannot yield a smaller majority.
+[C382](../../tasks/engine-transport-pilot.md#c382-pair-the-three-reply-peer-and-catalogue-client--27-december-2026)
+links the controlled peer and Windows catalogue client separately.
+Keep the C278 prerequisites before guest execution.
+[C383](../../tasks/engine-transport-pilot.md#c383-refresh-support-after-each-ordered-replacement--27-december-2026)
+recomputes support after each ordered replacement, including a returning
+group. Carrying scores still requires a complete set.
+[C384](../../tasks/engine-transport-pilot.md#c384-retain-the-prediction-at-the-checked-close--27-december-2026)
+retains the prediction at projection and at the checked close. Next, compare
+the prior prediction with newly earned operator support at the same
+projection instant. Preserve age, uncertainty, dissent and refusal. A
+discrepancy alone grants no correction authority.
 
 Positive production admission requires both independent re-entry conditions.
 
@@ -1660,9 +1675,9 @@ with four unresolved and 31 survivors. [C341](../../tasks/windows11-integration.
 records the exact type-contract witnesses and directed bounded input cases.
 [C345](../../tasks/development-backlog.md#c345-reject-metadata-text-impersonation-before-dispatch--23-december-2026)
 strengthens the existing type checks.
-[C356](../../tasks/windows11-integration.md#c356-validate-metadata-mutation-outcomes-before-scoring--26-december-2026)
-checks runner evidence and retained baseline identity. Re-admit affected
-tests and helpers before reusing earlier qualification results.
+[C377](../../tasks/windows11-integration.md#c377-bind-metadata-detections-to-actual-tests-and-inputs--27-december-2026)
+requires behavioral evidence, exact baseline bindings and independent
+survivor review. Re-admit affected tests and helpers before reusing results.
 [C372](../../tasks/windows11-integration.md#c372-check-cpu-attribution-on-the-current-wsl-host--27-december-2026)
 leaves resource attribution open. Group the maintained controls and
 remaining dispositions before a new freeze. All four other metadata critical-file gates remain due.
@@ -1681,10 +1696,12 @@ lock passes source and advisory checks. Licence and build-script rules still
 refuse product linkage. Retain
 [OD-05 §7.14](../nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026).
 [C365/C368](../../tasks/development-backlog.md#c365-and-c368-check-the-isolated-publisher-before-use--27-december-2026)
-stopped the separate publisher before compilation. Require a reviewed
-producer, its original signed output and the actual role graphs before
-linkage. Maintenance time, protected history and native effects keep their
-own entry conditions.
+stopped the separate publisher before compilation.
+[C375](../../tasks/development-backlog.md#c375-read-an-independent-signed-tuf-sample--27-december-2026)
+reads an independent signed sample. Require a reviewed running producer,
+its original signed output and the actual role graphs before linkage.
+Maintenance time, protected history and native effects keep their own
+entry conditions.
 
 Each task owner records its current candidate, exact retained results, holds,
 next action and outstanding gates. Rebind only affected current evidence

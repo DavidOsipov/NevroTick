@@ -2093,6 +2093,10 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         "ke_preview_target": "crates/nevrotick-engine/src/ke_preview_target.rs",
         "ke_managed_preview": "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs",
         "ke_receiving": "crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs",
+        "ke_catalogue": "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs",
+        "ke_history": "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs",
+        "ke_source_history": "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs",
+        "ke_mapping": "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/mapping.rs",
     }
     PROBE_CALLER = "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs"
     MANAGED_PROTECTED_CASES = (
@@ -2374,8 +2378,81 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         self.args.lane = "coverage"
         self.args.subject = "ke_managed_preview"
         self.invoke(accepted=True)
-        self.args.subject = "ke_receiving"
-        self.invoke(accepted=True)
+        for name in ("ke_receiving", "ke_catalogue", "ke_history", "ke_source_history", "ke_mapping"):
+            with self.subTest(subject=name):
+                self.args.subject = name
+                self.invoke(accepted=True)
+
+    def test_history_owners_and_pins_cannot_cross_the_receipt_boundary(self) -> None:
+        """Exercise both valid lineages and reject an owner or pin transplant."""
+        prior: dict = json.loads((ROOT / MODULE.ENGINE_KE_POLICY).read_text())
+        current: dict = self.policy
+        expected: dict[str, str] = dict(self.HOST)
+        later: set[str] = {expected.pop(name) for name in (
+            "ke_catalogue", "ke_history", "ke_source_history", "ke_mapping")}
+        later.update((
+            "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs",
+            "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs",
+        ))
+        self.assertEqual(MODULE.engine_ke_policy_scope(prior).select("all"), expected)
+        self.assertEqual(MODULE.engine_ke_policy_scope(current).select("all"), self.HOST)
+        self.assertTrue(later.isdisjoint(prior["binding"]["inputs_sha256"]))
+        for role, foreign in ((prior, current), (current, prior)):
+            with self.subTest(paths=len(role["subjects"])):
+                MODULE.validate_engine_ke_policy(role)
+                with self.assertRaisesRegex(MODULE.Incomplete, "exact role"):
+                    MODULE.validate_engine_ke_policy(
+                        {**role, "subjects": foreign["subjects"], "critical_files": foreign["critical_files"]})
+        for path in sorted(later):
+            bad: dict = copy.deepcopy(current)
+            del bad["binding"]["inputs_sha256"][path]
+            with self.subTest(missing=path), self.assertRaisesRegex(MODULE.Incomplete, "source/helper inputs"):
+                MODULE.validate_engine_ke_policy(bad)
+        MODULE.validate_engine_ke_policy(current)
+
+    def test_history_files_reach_coverage_and_mutation_after_session_admission(self) -> None:
+        """Stop at the analyzer calls. Each new denominator must control real dispatch."""
+        later: tuple[str, ...] = ("ke_catalogue", "ke_history", "ke_source_history", "ke_mapping")
+        self.args.lane = "all"
+        self.policy["campaigns_admitted"] = True
+        self.policy["mutation_inventories"] = {
+            name: {"count": 1, "sha256": "a" * 64} for name in self.HOST}
+        (self.root / MODULE.ENGINE_KE_POLICY).write_text(json.dumps(self.policy))
+        session: MagicMock = MagicMock(source=self.root, work=self.base, tools=self.base,
+                                       product_identity=self.identity)
+        session.run.return_value = self.execution(self.policy["binding"]["test_inventory"])
+        dependency: dict = {"engine_ke_association": {"rows": {}}}
+        with patch.object(MODULE, "ROOT", self.root), \
+                patch.object(MODULE.PRODUCT, "admit_product", return_value=(dependency, self.identity)), \
+                patch.object(MODULE.shutil, "disk_usage", return_value=SimpleNamespace(free=7 * 1024**3)), \
+                patch.object(MODULE.COMMON, "Session", return_value=session), \
+                patch.object(MODULE, "address_storage_checkpoint"), \
+                patch.object(MODULE.COMMON, "run_analysis_lanes") as mutation:
+            for target in (*later, None):
+                for covered in ((None, 89) if target else (90,)):
+                    with self.subTest(owner=target, covered=covered):
+                        files: list[dict] = [
+                            {"filename": "/work/source/" + path,
+                             "summary": {"lines": {"count": 100, "covered": covered if name == target else 90}}}
+                            for name, path in self.HOST.items() if name != target or covered is not None]
+                        (self.base / "coverage.json").write_text(json.dumps({"data": [{"files": files}]}))
+                        report: dict = {}
+                        session.reset_mock()
+                        if target is None:
+                            MODULE.execute_engine_ke_profile(self.args, report)
+                            self.assertEqual({name: item["file"] for name, item in report["coverage"].items()},
+                                             self.HOST)
+                            mutation.assert_called_once()
+                            self.assertEqual(mutation.call_args.args[:2], (MODULE.ENGINE_KE_SCOPE, self.HOST))
+                            self.assertTrue(report["selected_host_metrics_passed"])
+                        else:
+                            reason: str = "exact selected" if covered is None else "below 90"
+                            with self.assertRaisesRegex(MODULE.Incomplete, reason):
+                                MODULE.execute_engine_ke_profile(self.args, report)
+                            mutation.assert_not_called()
+                            self.assertFalse(report.get("selected_lane_passed", False))
+                        self.assertFalse(report["qualification_passed"])
+                        session.finish.assert_called_once()
 
     def test_joined_receiving_requires_both_unique_manifest_registrations(self) -> None:
         self.args.lane = "coverage"
@@ -2514,7 +2591,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         self.assertEqual(policy["mutation_equivalences"], [])
         self.assertTrue(MODULE.COMMON.engine_ke_equivalences_valid(policy))
         self.assertEqual(
-            MODULE.COMMON.admit_mutation_equivalences(ROOT, MODULE.ENGINE_KE_SCOPE, policy),
+            MODULE.COMMON.admit_mutation_equivalences(ROOT, MODULE.engine_ke_policy_scope(policy), policy),
             [],
         )
         # The historical E9 fixture retains its original binding and proof.
@@ -3298,7 +3375,12 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
                 with self.assertRaises(MODULE.Incomplete):
                     MODULE.validate_joined_receiving_boundary_delta(current, previous)
 
-    def test_historical_ke_predecessor_chain_preserves_required_cases_and_input_closure(self):
+    def pre_history_owners(self) -> dict[str, object]:
+        """Recover just the pre-history selection from the retained policy."""
+        retained: dict = json.loads((ROOT / MODULE.ENGINE_KE_POLICY).read_text())
+        return {key: retained[key] for key in ("subjects", "critical_files")}
+
+    def test_historical_ke_predecessor_chain_preserves_required_cases_and_input_closure(self) -> None:
         baseline = self.policy["binding"]
         scale = sorted([
             *baseline["test_inventory"], MODULE.ENGINE_SCALE_CONFLICT_TEST,
@@ -3339,12 +3421,16 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
             fixture = "crates/nevrotick-engine/src/nts_ke_experiment/transport/managed_close_fixture.rs"
             self.assertNotIn(fixture, MODULE.engine_ke_bound_inputs(MODULE.ENGINE_REVIEW_CANDIDATE))
             old = copy.deepcopy(self.policy)
+            old.update(self.pre_history_owners())
             binding = old["binding"]
             binding.update(candidate_sha256=MODULE.ENGINE_STALE_DEBIT_CANDIDATE, source_file_count=620,
                            test_inventory=stale, doctest_inventory=docs)
             for path in ("crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs",
                          "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs",
-                         "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs"):
+                         "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs",
+                         "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs",
+                         "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs",
+                         *(self.HOST[key] for key in ("ke_catalogue", "ke_history", "ke_source_history", "ke_mapping"))):
                 del binding["inputs_sha256"][path]
             binding["inputs_sha256"][fixture] = "b" * 64
             self.assertEqual(MODULE.validate_engine_ke_policy(old), binding)
@@ -3520,7 +3606,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         binding["root_graph_evidence"]["sha256"] = pin
         self.write_ep1_reference(optimized=True)
         cases = sorted(("unittests src/lib.rs", name) for name in binding["test_inventory"])
-        with patch.multiple(
+        with patch.dict(self.policy, self.pre_history_owners()), patch.multiple(
                 MODULE, ENGINE_KE_SOURCE_SCALE_CANDIDATE=independent_digest(self.identity),
                 ENGINE_KE_SOURCE_SCALE_TERMINAL_SHA256=binding["ordinary_evidence"]["sha256"],
                 ENGINE_KE_SOURCE_SCALE_DOCTEST_DIGEST=independent_digest(docs),
@@ -7709,7 +7795,7 @@ class CurrentStock19MetricBindingTests(unittest.TestCase):
                     root_graph_evidence={"path": str(root / "combined-plan.json"), "sha256": plan})
                 self.assertEqual(len(MODULE.validate_engine_ke_policy(historical, campaign=True)["test_inventory"]), count)
                 self.assertEqual(sum(counts.values()), 1339)
-                self.assertEqual(set(counts), set(MODULE.ENGINE_KE_HOST_SUBJECTS))
+                self.assertEqual(set(counts), set(MODULE.engine_ke_scope(candidate).select("all")))
                 self.assertEqual(MODULE.engine_review_terminal_pin(candidate), terminal)
                 sentinel: dict[str, str] = {"historical-route": candidate}
                 admit: MagicMock

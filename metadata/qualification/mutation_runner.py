@@ -7,28 +7,94 @@ handler calls and the tests' isolated command-line subprocesses remain intact.
 from __future__ import annotations
 
 import argparse
+from functools import partial
 import json
 from pathlib import Path
 import sys
 import time
+from types import FrameType, ModuleType, TracebackType
+from typing import Literal, TextIO
 import unittest
+
+
+ErrorInfo = tuple[type[BaseException], BaseException, TracebackType | None]
+FailurePhase = Literal["body", "fixture", "unknown"]
+
+
+def _failure_phase(test: unittest.TestCase, trace: TracebackType | None) -> FailurePhase:
+    """Identify CPython unittest's actual dispatch for this case before formatting."""
+    if trace is None:
+        return "unknown"
+    # A subtest catches the exception inside the dispatch. Follow the first
+    # user frame's callers so both ordinary and subtest failures see that call.
+    while trace.tb_next is not None and trace.tb_frame.f_globals is vars(unittest.case):
+        trace = trace.tb_next
+    frame: FrameType | None = trace.tb_frame
+    while frame is not None:
+        if frame.f_globals is vars(unittest.case) and frame.f_locals.get("self") is test:
+            if frame.f_code is unittest.TestCase._callTestMethod.__code__:
+                return "body"
+            if frame.f_code in (unittest.TestCase._callSetUp.__code__, unittest.TestCase._callTearDown.__code__,
+                                unittest.TestCase._callCleanup.__code__):
+                return "fixture"
+        frame = frame.f_back
+    return "unknown"
 
 
 class RecordingResult(unittest.TextTestResult):
     """Retain the actual test IDs and durations for selection admission."""
 
-    def __init__(self, *arguments, **keywords):
-        super().__init__(*arguments, **keywords)
-        self.executed_ids = []
-        self.durations = {}
+    def __init__(self, stream: TextIO, descriptions: bool, verbosity: int, *,
+                 root: Path | None = None, **keywords: int | None) -> None:
+        super().__init__(stream, descriptions, verbosity, **keywords)
+        self.root: Path | None = root
+        self.failure_phase: FailurePhase | None = None
+        self.error_origin: dict[str, object] | None = None
+        self.executed_ids: list[str] = []
+        self.test_durations: dict[str, float] = {}
 
-    def startTest(self, test):
+    def _record_failure(self, test: unittest.TestCase, err: ErrorInfo,
+                        subtest: unittest.TestCase | None = None) -> None:
+        """Keep phase separate from the raising frame in a loaded module of this worker."""
+        trace: TracebackType | None = err[2]
+        self.failure_phase = _failure_phase(test, trace)
+        if (self.failure_phase != "body" or self.root is None or trace is None
+                or issubclass(err[0], test.failureException)):
+            return
+        while trace.tb_next is not None:
+            trace = trace.tb_next
+        source: Path = Path(trace.tb_frame.f_code.co_filename)
+        if source.parent != self.root / "metadata/pipeline" or source.suffix != ".py":
+            return
+        module: ModuleType | None = sys.modules.get("metadata.pipeline." + source.stem)
+        if (module is not None and vars(module) is trace.tb_frame.f_globals
+                and module.__file__ == str(source) and trace.tb_frame.f_code.co_name != "<module>"):
+            failed: unittest.TestCase = test if subtest is None else subtest
+            self.error_origin = {"test": failed.id(), "source": source.relative_to(self.root).as_posix(),
+                                 "line": trace.tb_lineno, "function": trace.tb_frame.f_code.co_name}
+
+    def addError(self, test: unittest.TestCase, err: ErrorInfo) -> None:
+        """Inspect the live traceback before unittest formats it into diagnostic text."""
+        self._record_failure(test, err)
+        super().addError(test, err)
+
+    def addFailure(self, test: unittest.TestCase, err: ErrorInfo) -> None:
+        self._record_failure(test, err)
+        super().addFailure(test, err)
+
+    def addSubTest(self, test: unittest.TestCase, subtest: unittest.TestCase, err: ErrorInfo | None) -> None:
+        """Subtest errors bypass addError and carry the subtest's own identity."""
+        if err is not None:
+            self._record_failure(test, err, subtest)
+        super().addSubTest(test, subtest, err)
+
+    def startTest(self, test: unittest.TestCase) -> None:
         super().startTest(test)
         self.executed_ids.append(test.id())
-        self.started = time.monotonic()
+        self.started: float = time.monotonic()
 
-    def stopTest(self, test):
-        self.durations[test.id()] = time.monotonic() - self.started
+    def stopTest(self, test: unittest.TestCase) -> None:
+        self.test_durations[test.id()] = time.monotonic() - self.started
         super().stopTest(test)
 
 
@@ -65,12 +131,16 @@ def main() -> int:
     if args.selection and discovered != len(names):
         raise ValueError("Each selected test ID must resolve to exactly one test")
     started = time.monotonic()
-    result = unittest.TextTestRunner(verbosity=2, failfast=True, resultclass=RecordingResult).run(suite)
-    report = {
+    runner: unittest.TextTestRunner = unittest.TextTestRunner(
+        verbosity=2, failfast=True, resultclass=partial(RecordingResult, root=root))
+    result: unittest.TestResult = runner.run(suite)
+    if not isinstance(result, RecordingResult):
+        raise RuntimeError("Missing runner observations")
+    report: dict[str, object] = {
         "discovered": discovered,
         "discovered_ids": discovered_ids,
         "executed_ids": result.executed_ids,
-        "test_durations": result.durations,
+        "test_durations": result.test_durations,
         "run": result.testsRun,
         "failures": [{"test": test.id(), "traceback": trace} for test, trace in result.failures],
         "errors": [{"test": test.id(), "traceback": trace} for test, trace in result.errors],
@@ -83,6 +153,10 @@ def main() -> int:
                        and result.testsRun == discovered and not result.skipped
                        and not result.expectedFailures and not result.unexpectedSuccesses),
     }
+    if result.failure_phase is not None:
+        report["failure_phase"] = result.failure_phase
+    if result.error_origin is not None:
+        report["error_origin"] = result.error_origin
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return 0 if report["successful"] else 1
 

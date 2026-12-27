@@ -176,7 +176,8 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
         self.assertEqual(role.scope.select("all"), {
             "conditioned_fit": "crates/time-core/src/conditioned_fit.rs",
             "conditioned_arithmetic": "crates/time-core/src/conditioned_fit/arithmetic.rs",
-            "conditioned_history": "crates/time-core/src/conditioned_fit/history.rs"})
+            "conditioned_history": "crates/time-core/src/conditioned_fit/history.rs",
+            "conditioned_combination": "crates/time-core/src/combination/conditioned.rs"})
         self.assertEqual(role.coverage_tests, ("integration",))
         self.assertNotEqual(role.scope.policy, MODULE.CONDITIONED_WINDOW_SCOPE.policy)
         self.assertEqual(set(MODULE.CONDITIONED_WINDOW_SCOPE.select("all")),
@@ -209,13 +210,16 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
              self.assertRaises(MODULE.Incomplete):
             MODULE._conditioned_window_role()
 
-    def test_mutant_bindings_require_all_three_owners_and_combined_cap(self):
+    def test_mutant_bindings_require_all_owners_and_combined_cap(self) -> None:
         healthy = self.policy()
         role = MODULE._conditioned_fit_role()
         self.assertEqual(set(MODULE._conditioned_inventory_bindings(healthy, role, required=True)),
                          set(MODULE.CONDITIONED_FIT_SUBJECTS))
         for bindings in ({}, {k: v for k, v in healthy["mutation_inventories"].items()
-                              if k != "conditioned_history"}, {"conditioned_fit": {"count": 1, "sha256": "b" * 64}},
+                              if k != "conditioned_history"},
+                         {k: v for k, v in healthy["mutation_inventories"].items()
+                          if k != "conditioned_combination"},
+                         {"conditioned_fit": {"count": 1, "sha256": "b" * 64}},
                          {name: {"count": 1, "sha256": "b" * 64}
                           for name in MODULE.CONDITIONED_WINDOW_SUBJECTS},
                          {name: {"count": 300, "sha256": "b" * 64}
@@ -255,7 +259,8 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
                         MODULE._conditioned_baseline(work, policy, subject, role)
 
     def test_each_owner_coverage_and_finalization_failure_prevent_pass(self):
-        for failure in (None, "conditioned_fit", "conditioned_arithmetic", "conditioned_history", "finish"):
+        for failure in (None, "conditioned_fit", "conditioned_arithmetic", "conditioned_history",
+                        "conditioned_combination", "finish"):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temporary:
                 work = Path(temporary)
                 role, policy, report, events = MODULE._conditioned_fit_role(), self.policy(), {}, []

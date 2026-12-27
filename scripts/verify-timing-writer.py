@@ -21,6 +21,8 @@ READER: str = "tools/windows-sandbox/timing_reference_trial.py"
 CONTROL: str = "scripts/tests/test_timing_reference_trial.py"
 CASES: set[str] = {
     "timing_rows::tests::accepted_joined_pair_writes_all_six_timing_rows",
+    "timing_rows::tests::catalogue_interruption_preserves_independent_cleanup",
+    "timing_rows::tests::catalogue_reads_require_their_own_unmapped_intervals",
     "timing_rows::tests::filetime_refusals_report_the_original_cause_without_timing_rows",
     "timing_rows::tests::unclassified_pairs_write_no_timing_rows",
 }
@@ -115,7 +117,7 @@ def main() -> int:
             output: str = run("writer", [binary, "--test-threads=1", "--color=never"])
             passed: list[str] = re.findall(r"(?m)^test (\S+) \.\.\. ok$", output)
             if (len(passed) != len(CASES) or set(passed) != CASES
-                    or "3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;" not in output):
+                    or f"{len(CASES)} passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;" not in output):
                 raise ValueError("Rust execution differs from the exact writer test roster.")
             rows: bytes = read_file(work / "timing-writer-stdout.txt", 4096)
             fixture.check_portable_writer_output(rows)

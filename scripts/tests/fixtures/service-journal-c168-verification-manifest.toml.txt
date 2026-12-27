@@ -1,0 +1,924 @@
+# UI-M0, pure wire/domain/exchange/core owners and the bounded loopback engine pilot.
+# This inventory records scope, not completed coverage or mutation qualification.
+schema_version = 1
+status = "eight-member-scope-recorded-qualification-candidate-specific"
+security_module_minimum_executable_line_percent = 90
+critical_file_minimum_mutation_percent = 95
+security_modules = [
+    { name = "windows-native-certificate-verification", package = "rustls-platform-verifier", files = ["tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/src/verification/windows.rs"], scope = "Whole-file controlled Windows native certificate chain/SSL policy, certificate-time conversion, signature verifier, handle/store/chain ownership and observation callback integration; exact Windows source/toolgraph/native and per-file qualification pending under tasks/s0.1-crypto-feasibility.md OPEN-8/R-05 and tasks/windows11-integration.md W11 section 4.30; no ordinary current-trust grant, production eligibility or native pass" },
+    { name = "windows-native-original-acceptance-observation", package = "rustls-platform-verifier", files = ["tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/src/verification/windows/observation.rs"], scope = "Whole-file bounded original native connected-context copier, opaque complete-or-unavailable history, consume-once staging, exact leaf/typed-name binding and destruction; exact Windows source/unit-graph, 90 percent executable-line, 95 percent per-file mutation and native memory/lifetime qualification pending under tasks/s0.1-crypto-feasibility.md OPEN-8/R-05; historical evidence only, no current grant or TLS acceptance relaxation" },
+    { name = "broker-clock-journal-ordering", package = "windows-platform", files = ["crates/windows-platform/src/clock_journal.rs"], scope = "S3.3 portable reservation, current-guard recheck, one-shot simulated effect, durable outcome and exact historical replay; source preparation only, compiler/behavioral/90% coverage/95% per-file mutation qualification pending in tasks/development-backlog.md; no production broker, protected filesystem or native clock authority" },
+    { name = "fixture-broker-clock-journal-file", package = "nevrotick-windows-service-fixture", files = ["tools/windows-service-fixture/src/clock_journal_fixture/codec.rs", "tools/windows-service-fixture/src/clock_journal_fixture/storage.rs"], scope = "test-only bounded strict versioned JSON and exclusive fixed-file adapter consumed by the S3.3 simulated-effect caller; source preparation only, compiler/behavioral/per-file qualification pending; no production storage admission, Windows ACL, power-loss durability or rollback-resistance claim" },
+    { name = "windows-resume-observation", package = "windows-platform-native", files = ["crates/windows-platform-native/src/resume_slot.rs", "crates/windows-platform-native/src/windows_resume.rs"], scope = "one process registration with one-shot or persistent suspend and automatic-resume delivery; serialize disarm before PowrProf retirement; runtime delivery, calibrated mapping, services and clock authority require separate exact evidence" },
+    { name = "windows-adjustment-observation", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_adjustment.rs"], scope = "read-only precise Windows adjustment words, mode and original native error for the observe CLI; native, coverage and mutation qualification remain open; no calibration or clock effects" },
+    { name = "windows-clock-coordinates", package = "windows-platform-native", files = ["crates/windows-platform-native/src/clock_coordinates.rs", "crates/windows-platform-native/src/windows_clock.rs"], scope = "read-only precise Windows FILETIME enclosed by signed QPC readings and paired with positive boot frequency; raw-only checked sample brackets, staged original errors, and selected broker fixture transfer; calibration, mapping lifecycle and per-file qualification remain separate" },
+    { name = "windows-leap-presentation", package = "windows-platform-native", files = ["crates/windows-platform-native/src/leap_presentation.rs", "crates/windows-platform-native/src/windows_leap_presentation.rs"], scope = "read-only current-process leap presentation, checked flags and original failure; event knowledge, clock mapping, installed behavior and per-file qualification remain separate" },
+    { name = "windows-dns-address-query", package = "windows-platform-native", files = ["crates/windows-platform-native/src/dns_address.rs", "crates/windows-platform-native/src/windows_dns.rs"], scope = "bounded system DNS address result and original callback storage custody; native execution, cancellation, routing and per-file qualification remain separate" },
+    { name = "windows-peer-process-custody", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_peer_process.rs", "crates/windows-platform-native/src/package_full_name.rs", "crates/windows-platform-native/src/process_image_name.rs", "crates/windows-platform-native/src/service_role_sid.rs"], scope = "noninherited limited process query and wait, connected-pipe server PID, query-only primary token retention with bounded individual service SID group and restricting-list observations, and bounded package and executable image readback; peer authorization, installed authority and per-file qualification remain separate" },
+    { name = "windows-service-status", package = "windows-platform-native", files = ["crates/windows-platform-native/src/service_status.rs", "crates/windows-platform-native/src/windows_service_status.rs", "crates/windows-platform-native/src/service_peer.rs"], scope = "query-only local SCM status, pipe PID agreement before the single limited process open, and reobservation on retained pipe, service, process and token; effective token profile, installed role identity and per-file qualification remain separate" },
+    { name = "windows-service-configuration", package = "windows-platform-native", files = ["crates/windows-platform-native/src/service_configuration.rs", "crates/windows-platform-native/src/windows_service_configuration.rs"], scope = "read-only configured startup, type, error-control, image and start name plus bounded separate queries for required privileges and service SID type; installed image, effective token and per-file qualification remain separate" },
+    { name = "windows-service-security", package = "windows-platform-native", files = ["crates/windows-platform-native/src/service_security.rs", "crates/windows-platform-native/src/windows_service_security.rs"], scope = "bounded native local SCM owner and raw discretionary ACL observation with a separate read-control right; effective access, installed provisioning and per-file qualification remain separate" },
+    { name = "windows-service-image-load-policy", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_image_load_policy.rs"], scope = "System32-only default DLL search plus current-process image-load and legacy extension-point mitigations with effective readback before both fixed-role service entries connect to SCM; earlier imports, native denial, installed compatibility and per-file qualification remain separate" },
+    { name = "windows-service-dynamic-code-policy", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_image_load_policy/dynamic_code.rs"], scope = "Fixed current-process dynamic-code prohibition before both laboratory service roles connect to SCM; rejects opt-out and downgrade, preserves inherited audit and verifies effective state; native compatibility and per-file qualification remain open" },
+    { name = "windows-service-error-mode", package = "windows-platform-native", files = ["crates/windows-platform-native/src/windows_service_error_mode.rs"], scope = "critical-error dialog handling for the original fixed service process before SCM connection; preserve inherited mode, refuse unconfirmed readback, and retain installed thread behavior and per-file qualification separately" },
+    { name = "fixture-broker-endpoint", package = "nevrotick-windows-service-fixture", files = ["tools/windows-service-fixture/src/broker_endpoint.rs", "tools/windows-service-fixture/src/native_broker_endpoint.rs", "tools/windows-service-fixture/src/native_broker_wait.rs"], scope = "fixed local first-instance laboratory reservation, one accept under Running, bounded owner wake and original completion custody through Stop with confirmed release; no client data grant; native, coverage and mutation qualification tracked separately from installed admission" },
+    { name = "fixture-private-broker-status", package = "nevrotick-windows-service-fixture", files = ["tools/windows-service-fixture/src/private_clock_wire.rs", "tools/windows-service-fixture/src/private_clock_status.rs"], scope = "bounded private status framing and one exact reply fragment under current owner and connection guards in the test fixture; coverage, mutation and installed role admission remain open" },
+    { name = "fixture-broker-clock-power-generation", package = "nevrotick-windows-service-fixture", files = ["tools/windows-service-fixture/src/broker_observation.rs", "tools/windows-service-fixture/src/broker_power.rs"], scope = "one selected broker observation fenced by the original subscribed power generation; exact failed getter attribution and immutable history; per-file portable and Windows target qualification open; no recurring power coverage, calibrated mapping or clock authority" },
+    { name = "fixture-broker-clock-change-receiver", package = "nevrotick-windows-service-fixture", files = ["tools/windows-service-fixture/src/broker_clock_change.rs", "tools/windows-service-fixture/src/broker_clock_continuity.rs"], scope = "fixed broker SCM clock and power callbacks, acknowledged Running observation owner, bounded revision sampling and raw contradiction invalidation; per-file qualification open; forward-step envelope, physical delivery and current mapped authority remain separate" },
+    { name = "engine-ke-preview-target", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/ke_preview_target.rs"], scope = "checked numeric loopback TLS destination and literal verification identity for diagnostic and source-owned KE Preview; candidate-specific EP1 metrics belong to tasks/engine-transport-pilot.md" },
+    { name = "engine-source-owned-ke-preview", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs"], scope = "source-owned KE Preview without protected transmission, and explicit revision-checked protected loopback probe and bounded successor modes; reports retain normal-joined history or the original failure; candidate-specific EP1 qualification belongs to tasks/engine-transport-pilot.md" },
+    { name = "engine-managed-source-policy", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/source_policy.rs"], scope = "bounded same-process laboratory source and canonical endpoint KoD ownership, irreversible send allowance, current-revision re-enable and actual plain and protected loopback UDP send/receive guards; candidate-specific qualification belongs to tasks/engine-transport-pilot.md; production configuration, persistence, calibrated freshness, native qualification and clock authority remain separate" },
+    { name = "engine-ke-association-prototype", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/nts_ke_experiment/mod.rs", "crates/nevrotick-engine/src/nts_ke_experiment/association.rs", "crates/nevrotick-engine/src/nts_ke_experiment/association/ledger.rs", "crates/nevrotick-engine/src/nts_ke_experiment/association/ledger/retirement.rs", "crates/nevrotick-engine/src/nts_ke_experiment/response.rs", "crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs", "crates/nevrotick-engine/src/clock_capture.rs", "crates/nevrotick-engine/src/nts_ke_experiment/process.rs", "crates/nevrotick-engine/src/nts_ke_experiment/handoff.rs", "crates/nevrotick-engine/src/nts_ke_experiment/request.rs", "crates/nevrotick-engine/src/nts_ke_experiment/transport_fault.rs", "crates/nevrotick-engine/src/nts_ke_experiment/profile.rs", "crates/nevrotick-engine/src/nts_ke_experiment/transport.rs", "crates/nevrotick-engine/src/nts_ke_experiment/recovery.rs", "crates/nevrotick-engine/src/nts_ke_experiment/job.rs", "crates/nevrotick-engine/src/nts_ke_experiment/power_target.rs"], scope = "Default-off NTS association and connected invocation source ownership; one-shot and bounded two-job Windows facades with one retained provider and observer, with candidate-specific GNU metrics and Windows/native guarantees remaining separate and open" },
+    { name = "engine-ke-actual-probe-caller", package = "nevrotick-crypto-cng-lifecycle", files = ["tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs"], scope = "Actual standalone delegating caller; two host refusal cases do not establish instrumented per-file metrics or Windows behavior" },
+    { name = "engine-joined-protected-receiving", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs"], scope = "consume-once admission of original joined ordinary receipts under their original invocation, scope, source and endpoint epochs, checked receipt time and deadline. Candidate-specific coverage and mutation evidence is tracked in tasks/engine-transport-pilot.md. Production mapping, Core admission and native Windows qualification remain open." },
+    { name = "fixture-frequency-prior", package = "time-core", files = ["crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs", "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs"], scope = "genuine same-owner frequency assimilation, checked declared coordinate/active-time map, requested baseline and matched modeled achieved chart/frequency feedback, complete prior/anchor/statistics custody and conditional numerical enclosures; ordinary host checks passed, current five-owner contract/coverage/mutation qualification pending in tasks/s1.3-source-selection-readiness.md; no physical UTC/root uncertainty, native actuator acknowledgement, service readiness or clock authority" },
+    { name = "fixture-finite-phase-plan", package = "time-core", files = ["crates/time-core/src/reference_input/rate_delivery/phase_plan.rs", "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs", "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs", "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs", "crates/time-core/src/regression/chart/roundoff/phase_plan.rs", "crates/time-core/src/regression/chart/roundoff/automatic.rs", "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs"], scope = "exclusive fixture producer lease, checked controller clock map and post-settlement rebound, finite baseline-relative phase obligation, explicit matched constant-step requests, opt-in automatic selection with separate finite intent and conditional physical prediction, actual step/rate custody, matching modeled terminal custody and carried numerical debt/proposal enclosures; current candidate qualification pending in tasks/s1.3-source-selection-readiness.md; no physical oscillator estimate, source eligibility, broker durability, native or clock authority" },
+    { name = "persistent-acquisition-session", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/session.rs"], scope = "bounded checked-configuration session ownership, pre-acquisition chart provenance, exclusive prepared/executing lifetime, terminal retirement, report-owned exact reference view and rejection-only within-series observed-coherence veto; qualification belongs to tasks/engine-transport-pilot.md; no administrator-approved source, clock/mapping/date/calibration authority, history insertion or native completion qualification" },
+    { name = "shared-diagnostic-catalogue-and-admission", package = "windows-platform", files = ["crates/windows-platform/src/diagnostics.rs"], scope = "bounded portable event catalogue, private checked construction and strict record decoding for W11-W08; candidate-specific 90% line and 95% per-file mutation qualification pending in tasks/windows11-integration.md; no production sink, native delivery, installed resource, UI state or clock authority" },
+    { name = "service-privilege-observation", package = "windows-platform", files = ["crates/windows-platform/src/privilege_observation.rs"], scope = "bounded complete privilege-capture representation, preserved named facts and exact engine/broker startup-profile comparison; candidate-specific portable qualification belongs to tasks/windows11-integration.md; no native token provenance, lasting authority, full process isolation, configured SCM enforcement or installed-service admission" },
+    { name = "service-scm-projection-and-controls", package = "windows-platform", files = ["crates/windows-platform/src/scm.rs"], scope = "pure own-process seven-field SCM status projection, fixed stop/interrogate decoding and coalesced atomic stop notification; candidate-specific qualification belongs to W11-W05 in tasks/windows11-integration.md; no native callback/FFI, SCM acknowledgement, account, provisioning, effect or installed-service authority" },
+    { name = "service-lifecycle-owner", package = "windows-platform", files = ["crates/windows-platform/src/service.rs"], scope = "pure shared engine/broker service lifecycle, acknowledged status transitions and finite modeled startup/stop custody; candidate-specific qualification belongs to W11-W05 in tasks/windows11-integration.md; no SCM adapter, installed service, native completion, account, clock or package authority" },
+    { name = "conditioned-history", package = "time-core", files = ["crates/time-core/src/conditioned_fit/history.rs"], scope = "exclusive numerical preparation and commit of at most 64 combined observations, including original input access, bounded replacement, failure preservation, same-fit diagnostics and common-instant projection of the committed line with its exact phase anchor and arithmetic enclosure, contributor timing through pruning, raw-anchor Q33 geometry and declared-cohort selection under the saved quorum. Current qualification remains open in tasks/engine-transport-pilot.md. No production source or clock authority." },
+    { name = "conditioned-affine-fit", package = "time-core", files = ["crates/time-core/src/conditioned_fit.rs", "crates/time-core/src/conditioned_fit/arithmetic.rs"], scope = "borrowed actual-N1 chart suffixes, original-divisor geometry-first affine fitting, exact-original-rational enclosures, atomic unit-safe lifting and optional same-fit residual scale over fitted degrees of freedom with both coefficient standard errors on the original geometry, plus single-fit computed runs and bounded suffix selection with a decision-only history prefix, configured or effective floor, current weights, combined failure positions and terminal statistics. Current qualification remains open in tasks/engine-transport-pilot.md, no history insertion, physical uncertainty, source authority, native or clock effects" },
+    { name = "exact-conditioned-window", package = "time-core", files = ["crates/time-core/src/conditioned_window.rs"], scope = "checked immutable declared-context rows, exact half-tick/phase anchoring, once-rounded ratios and bounds, exact dyadic conditioning, original current-row divisors, and checked earlier decision coordinates on the same chart; N1b qualified within its retained two-owner Linux candidate in tasks/engine-transport-pilot.md; current N2 fitting has separate unfinished qualification; no genuine provenance, physical accuracy, production admission, history or clock authority" },
+    { name = "exact-rational-seconds", package = "time-domain", files = ["crates/time-domain/src/rational_seconds.rs"], scope = "pure signed-u128/nonzero-u64 exact seconds ratio retained with one nearest-ties-even binary64 conversion and arithmetic rounding bound; current development/coverage/mutation qualification pending under tasks/s1.2-regression-readiness.md; no physical accuracy, sample eligibility, conditioned fit or clock authority" },
+    { name = "fixture-reference-input-readiness", package = "time-core", files = ["crates/time-core/src/reference_input.rs"], scope = "exact-instance fixture chart admission and borrowed reference-input lifetime; monotone feedback invalidation with unknown dominance and modeled achieved-phase receiving; candidate-specific evidence in tasks/s1.3-source-selection-readiness.md; no installed mapping, native acknowledgement or clock authority" },
+    { name = "fixture-settled-active-time-rate-delivery", package = "time-core", files = ["crates/time-core/src/reference_input/rate_delivery.rs"], scope = "checked independent active/monotonic spans, local non-replay settlement cursor and consume-before-arithmetic delivery of stored applied rate into a counterfactual complete-domain chart; portable authoring passed, selected current contract/coverage/mutation and validation-mechanism qualification pending; no native job completion, broker journal, physical ramp or clock authority" },
+    { name = "engine-loopback-runtime-owner", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/lib.rs"], scope = "bounded two-peer loopback transport experiment; entropy/socket/runtime lifetime and current-generation admission; final contract, coverage, mutation, resource and native Windows qualification pending; no eligible sample, authentication or clock authority" },
+    { name = "engine-observe-cli-admission", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/bin/nevrotick-observe.rs", "crates/nevrotick-engine/src/bin/nevrotick_observe/adjustment_observation.rs", "crates/nevrotick-engine/src/bin/nevrotick_observe/leap_presentation.rs"], scope = "explicit loopback peer/timeout admission, bounded unauthenticated ineligible transport diagnostics and opt-in read-only adjustment and own-process leap presentation; final contract, coverage, mutation and native Windows qualification pending; no production defaults or protected effects" },
+    { name = "engine-experimental-measurement", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/measurement.rs"], scope = "conditional nominal software-clock conversion, explicit date/era scope, checked phase/raw-RTT arithmetic and bounded fixed-baseline series consistency assessment; declared model and observed consistency remain distinct; current contract, coverage and mutation qualification belong to tasks/engine-transport-pilot.md; no qualified UTC/wire accuracy, estimator eligibility, authentication or clock authority" },
+    { name = "engine-experimental-relative-measurement", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/relative.rs"], scope = "borrowed same-run terminal observations, actual shared-origin identity, checked exact half-nanosecond midpoint and self-minus-anchor phase/reference conversion; candidate-specific evidence belongs to the existing engine task; no production history, physical accuracy, current freshness, authentication or clock authority" },
+    { name = "engine-same-source-series-receiver", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/series.rs"], scope = "N3a fixed three-attempt sequential controlled-loopback acquisition, actual shared origin and unique request ownership, consume-once terminal delivery and retained partial results; implementation and candidate-specific contract, coverage, mutation and lifecycle checks pending in tasks/engine-transport-pilot.md; no production sample/history admission, physical quality, authentication, Windows or clock authority" },
+    { name = "engine-fixed-address-round", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/address_round.rs"], scope = "bounded sequential laboratory acquisition across one immutable loopback candidate set, current setup/send guards and historical completion; selected qualification pending in tasks/engine-transport-pilot.md; no production DNS/path, authentication, source vote, clock or native completion authority" },
+    { name = "engine-address-progress-owner", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/address_round/progress.rs"], scope = "private consume-once claim and completion ownership across one fixed laboratory address set and original deadline; selected qualification pending in tasks/engine-transport-pilot.md; no socket/native completion, retry, source or clock authority" },
+    { name = "engine-address-refresh-owner", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/address_round/refresh.rs", "crates/nevrotick-engine/src/address_round/refresh/native_job.rs", "crates/nevrotick-engine/src/address_round/refresh/windows.rs"], scope = "one optional source-owned resolver, actual worker custody and joined membership adoption across a precredited loopback successor under the original deadline; coverage, mutation and native DNS completion qualification pending in tasks/engine-transport-pilot.md" },
+    { name = "engine-native-network-worker", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/native_network_job.rs"], scope = "one shared DNS and controlled TCP worker lane, exact dispatch and retirement, original one-result custody through join and disposal; native exit and per-file qualification remain open" },
+    { name = "engine-conditional-source-quality", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/quality.rs"], scope = "Q1 borrowed actual transport and explicit checked numeric assumptions, corrected exact interval conversion and conditional basic-client quality; source authoring and candidate-specific behavioral, contract, coverage and mutation qualification pending in tasks/engine-transport-pilot.md; no calibrated physical quality, current authority, production admission, history, authentication or clock effects" },
+    { name = "preview-admission", package = "nevrotick-ui", files = ["crates/nevrotick-ui/src/model.rs"], scope = "local prototype fields only; no production authority" },
+    { name = "desktop-image-load-admission", package = "nevrotick-ui", files = ["crates/nevrotick-ui/src/slint_host/startup_image_policy.rs"], scope = "effective remote-image, low-integrity-image and System32-preference readback before native backend startup; native load behavior and file-level qualification remain separate" },
+    { name = "desktop-restricted-execution-admission", package = "nevrotick-ui", files = ["crates/nevrotick-ui/src/slint_host/startup_image_policy/restricted_execution.rs"], scope = "fixed dynamic-code prohibition without opt-out or remote downgrade, inherited audit retention and legacy extension-point disable readback; native compatibility and per-file qualification remain open" },
+    { name = "desktop-required-startup-sequencing", package = "nevrotick-ui", files = ["crates/nevrotick-ui/src/slint_host/startup_image_policy/admission.rs"], scope = "first-refusal propagation across five mandatory process guards before the actual native backend factory; no native compatibility or complete role qualification" },
+    { name = "ntp-fixed-header", package = "ntp-wire", files = ["crates/ntp-wire/src/header.rs"], scope = "inert fixed binary header only; no exchange, authentication, time or clock authority" },
+    { name = "ntp-outer-framing", package = "ntp-wire", files = ["crates/ntp-wire/src/datagram.rs"], scope = "bounded complete no-legacy-MAC outer framing only; no exchange, authentication, era or sample admission" },
+    { name = "nts-ke-raw-framing", package = "ntp-wire", files = ["crates/ntp-wire/src/nts_ke.rs"], scope = "bounded complete-buffer record/EOM representation only; no semantic receiver, TLS, authentication, EOF or association admission" },
+    { name = "nts-ke-ntpv4-negotiation", package = "ntp-wire", files = ["crates/ntp-wire/src/nts_negotiation.rs"], scope = "bounded request-bound NTPv4 offer and pending response negotiation; contract, coverage and mutation qualification pending; no TLS identity, exporter keys, approved endpoint, authentication or usable association" },
+    { name = "nts-authenticator-envelope", package = "ntp-wire", files = ["crates/ntp-wire/src/nts_packet.rs"], scope = "bounded inert NTS authenticator envelope projection; candidate-specific host evidence in tasks/s0.1-protocol-comparison.md; no authentication, keys, NAK policy, source or sample authority" },
+    { name = "nts-plaintext-framing", package = "ntp-wire", files = ["crates/ntp-wire/src/nts_plaintext.rs"], scope = "bounded inert plaintext extension framing; candidate-specific host and Windows-target compiler evidence in tasks/s0.1-protocol-comparison.md; no decryption, authentication, cookie or sample authority" },
+    { name = "nts-client-request-formatting", package = "ntp-wire", files = ["crates/ntp-wire/src/nts_request.rs"], scope = "bounded inert two-stage client request serialization, exclusive prepared storage, immutable AAD and consume-once finalization; qualification pending; no AEAD provider, authentication, cookie reservation, sending or association authority" },
+    { name = "roughtime-v1-frame-decoding", package = "ntp-wire", files = ["crates/ntp-wire/src/roughtime.rs"], scope = "bounded inert RFC 10049 request and response decoding with original frame and signed byte retention" },
+    { name = "roughtime-v1-request-bound-verification", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime.rs"], scope = "default-off roughtime-verification feature; selected-root signature and complete original request commitment verification; candidate-specific coverage and per-file mutation pending in tasks/time-assurance-integration.md; current round, source admission and clock authority remain separate" },
+    { name = "roughtime-v1-controlled-exchange", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/exchange.rs", "crates/nevrotick-engine/src/roughtime/request.rs"], scope = "controlled loopback request encoding, fresh nonce, one charged native send and guarded single-peer receipt transfer; source catalogue admission, real round generation issuers, dependent policy effects and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-controlled-stream", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/exchange/tcp.rs"], scope = "one transferred or retry-bound loopback stream, scheduled native connect and guarded adoption after join, bounded frame I/O and authenticated receipt publication; production issuers, native and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-controlled-retry", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/exchange/retry.rs"], scope = "controlled endpoint/transport and root binding with a retry floor shared by selected UDP and TCP routes, exact growth and cap, original attempt retirement, provisional legs and complete-date reset; live catalogue, production scheduling, restart continuity and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-controlled-round", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/round.rs"], scope = "fixed three-peer three-traversal sequence, controlled UDP or selected TCP route, original deadline, guarded receipt acceptance, uninterrupted complete-frame nonce chaining, delay and signed causal conflict; catalogue and policy integration, independent support and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-controlled-selection", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/round/selection.rs"], scope = "bounded complete enumeration of retry-ready independent trios, unbiased ordered rank and original binding transfer; live issuer provenance and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-controlled-recovery", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/round/recovery.rs"], scope = "controlled initial and follow-up round under one-use invocation deadline, fixed date and bound retry inputs, retained signed conflict, and a withdrawal-aware wait for the same retry floor before fresh-chain admission on the selected TCP route; live issuers, transport dispatch, clearance and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-local-clock-observation", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/round/recovery/clock_observation.rs"], scope = "read-only Windows coordinates bounded by the original signed recovery enclosure, date and age checks; native capture, current scale and continuity, and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-conflict-reconstruction", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/round/recovery/proof.rs"], scope = "bounded historical reconstruction of the retained first contradiction using exact frames, original selected roots and complete nonce ancestry; export authority, persistence, clearance and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-controlled-disclosure", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/round/recovery/disclosure.rs"], scope = "bounded controlled local report of the original signed conflict with revocable confirmation and single-recipient custody; production authorization, privacy projections, persistence and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "roughtime-v1-controlled-interval-admission", package = "nevrotick-engine", files = ["crates/nevrotick-engine/src/roughtime/interval.rs"], scope = "exact common-instant Unix interval transport and three declared groups, original age and evidence retention, strict overlap and per-observation width; live provenance, date/era authorization and per-file qualification remain open in tasks/time-assurance-integration.md" },
+    { name = "time-coordinate-construction", package = "time-domain", files = ["crates/time-domain/src/coordinate.rs"], scope = "private checked Q32 coordinate envelope; caller-supplied values establish no UTC truth" },
+    { name = "time-era-resolution", package = "time-domain", files = ["crates/time-domain/src/era.rs"], scope = "mandatory garde window construction and exact unique-era resolution; no trusted-anchor acquisition" },
+    { name = "time-exchange-arithmetic", package = "time-domain", files = ["crates/time-domain/src/exchange.rs"], scope = "exact offset and signed RTT arithmetic; no live exchange, authentication or sample admission" },
+    { name = "time-clock-domains", package = "time-domain", files = ["crates/time-domain/src/clock.rs"], scope = "distinct monotonic and active-awake units with checked same-domain elapsed results; no native clock readings" },
+    { name = "time-nanosecond-rounding", package = "time-domain", files = ["crates/time-domain/src/rounding.rs"], scope = "checked ties-even signed nanosecond conversion and exact residuals; no FILETIME or clock correction" },
+    { name = "leap-checked-knowledge-construction", package = "time-domain", files = ["crates/time-domain/src/leap.rs"], scope = "LP-C01-C03 private checked history, finite coverage, separate continuous rule, identity and finite caller scope; qualification pending; no current date or clock authority" },
+    { name = "leap-bounded-record-and-scope-validation", package = "time-domain", files = ["crates/time-domain/src/leap/validation.rs"], scope = "LP-C01-C03 complete bounded baseline/monthly signed-change/order/coverage admission and scope rules; qualification pending; no sorting, replacement publication or clock effects" },
+    { name = "leap-whole-interval-interpretation", package = "time-domain", files = ["crates/time-domain/src/leap/interpretation.rs"], scope = "LP-C01-C03 whole inclusive possible-date interval, interior transitions, known/varying/unknown offset and separate event knowledge; qualification pending; no narrowing, date authentication or synthetic impulse" },
+    { name = "leap-compiled-bundle-checked-admission", package = "time-domain", files = ["crates/time-domain/src/leap/bundled.rs"], scope = "LP-C01-C03 generated local constants re-enter checked constructors without fallback; qualification pending; generated.rs is a constant-only product input outside executable coverage and mutation denominators" },
+    { name = "exchange-context-construction", package = "ntp-exchange", files = ["crates/ntp-exchange/src/context.rs"], scope = "private checked fixture identities, generations, token and timing context; no native identity or entropy claims" },
+    { name = "exchange-current-request-admission", package = "ntp-exchange", files = ["crates/ntp-exchange/src/association.rs"], scope = "single-slot current binding and request guards, receive completion and private result construction; no authentication, eligible sample or clock authority" },
+    { name = "source-quality-window-variance-divisors", package = "time-core", files = ["crates/time-core/src/window_variance.rs"], scope = "bounded whole-window peer-distance/precision-derived numerical variance divisors; source-order checked arithmetic and borrowed original-order inputs; qualification pending; no physical confidence, production observation/history admission, authentication or clock authority" },
+    { name = "regression-checked-construction-and-fit", package = "time-core", files = ["crates/time-core/src/regression.rs"], scope = "synthetic point/batch/private result construction and bounded coefficient fit; no eligible samples, history, confidence, selection or clock authority" },
+    { name = "residual-statistic-construction-and-publication", package = "time-core", files = ["crates/time-core/src/regression/residuals.rs"], scope = "fresh associated line plus checked weighted SSE, residual scale and normalized data variance; mandatory scalar validation and exact typed errors; no uncertainty, history, eligibility or clock authority" },
+    { name = "fixture-observation-normalization", package = "time-core", files = ["crates/time-core/src/regression/normalization.rs"], scope = "checked fixture context/Q33 admission and exact newest-reference normalization to a fresh owned FitInput; bounded read-only point observation; no history, eligible sample, native clock or authenticated provenance" },
+    { name = "fixture-history-atomic-append-and-report", package = "time-core", files = ["crates/time-core/src/regression/history.rs"], scope = "exclusive bounded fixture append, context/order admission, staged oldest-only replacement and failure-atomic same-input report commit; no production retention, prune/reset/freshness, provenance, native clock or correction authority" },
+    { name = "fixture-adaptive-history-atomic-pruning", package = "time-core", files = ["crates/time-core/src/regression/adaptive_history.rs"], scope = "combined-64 fitted and auxiliary history, context/order admission, staged oldest eviction, whole-window normalization, retained-prefix selection and failure-atomic same-fit pruning/report commit; S148 line/mutation/contracts pending; no production source quality, freshness, correction feedback or clock authority" },
+    { name = "fixture-residual-runs-and-suffix-selection", package = "time-core", files = ["crates/time-core/src/regression/runs.rs"], scope = "bounded immutable fixture suffix search, extended residual runs, shared conditioned-fit sign counts and critical thresholds, checked stage/position errors and associated same-fit diagnostics; no history pruning, source selection, physical uncertainty or clock authority" },
+    { name = "fixture-closed-real-interval-majority", package = "time-core", files = ["crates/time-core/src/selection.rs"], scope = "checked synthetic labels and closed-real interval-majority fixture, independent minimum, complete common witness and fixed-capacity results; no source eligibility, identity, trust, principal, freshness or clock authority" },
+    { name = "static-nts-quorum-policy", package = "time-core", files = ["crates/time-core/src/quorum_policy.rs"], scope = "checked OD-23 saved quorum 1..15/default three, caller-asserted working count 0..16, W at least two, q at most W and majority threshold; candidate-specific 90% line and 95% mutation qualification pending in tasks/s1.3-source-selection-readiness.md; no current operator-group identity, source admission, accepted vote, Apply acknowledgement, Engine integration or clock authority" },
+    { name = "fixture-same-history-anchor-projection", package = "time-core", files = ["crates/time-core/src/regression/projection.rs"], scope = "source-authored same-history anchor/rate projection, exact elapsed clocks and separate asserted uncertainty/growth; final source inventory/cohort binding and execution pending; no confidence, new observation, production eligibility or clock authority" },
+    { name = "fixture-mathematical-chart-admission-and-projection", package = "time-core", files = ["crates/time-core/src/regression/chart.rs"], scope = "borrowed whole-history common-reference affine chart, same-domain mathematical composition, distinct asserted mapping labels, original producer provenance and retained coefficient/projection roundoff bounds; S1.4b authoring and selected per-file qualification pending; no actual correction acknowledgement, source credit, generation-state migration or clock authority" },
+    { name = "fixture-chart-checked-arithmetic-and-roundoff", package = "time-core", files = ["crates/time-core/src/regression/chart/roundoff.rs"], scope = "separate normal-or-zero coefficient/coordinate primitives, inherited composition error and conservative outward projection bounds relative to stored binary64 inputs; S1.4b authoring and selected per-file qualification pending; no old-fit, achieved-effect or physical UTC uncertainty claim" },
+    { name = "fixture-chart-bound-consuming-q33-enclosure", package = "time-core", files = ["crates/time-core/src/chart_enclosure.rs"], scope = "outward radius-plus-arithmetic-bound admission, existing exact Q33 endpoint reuse and complete chart/provenance retention; selected per-file qualification pending; no legacy bound-dropping conversion, eligibility or physical UTC enclosure" },
+    { name = "fixture-chart-batch-context-and-bound-selection", package = "time-core", files = ["crates/time-core/src/chart_batch.rs"], scope = "complete original chart wrappers, full descriptor-bit admission including coefficient-error bits, common-instant admission, actual interval-batch/majority delegation and result-to-batch borrow; candidate-specific evidence in tasks/s1.3-source-selection-readiness.md and S1.4b qualification pending; no refit, fresh observation, implicit legacy conversion, production eligibility or clock authority" },
+    { name = "fixture-projection-q33-enclosure", package = "time-core", files = ["crates/time-core/src/projection_enclosure.rs"], scope = "exact outward Q33 enclosure of the computed binary64 projection operands with immutable original projection and source-derived label; source inventory/cohort binding and execution pending; no physical confidence, source eligibility, common-frame batch admission or clock authority" },
+    { name = "fixture-projected-batch-context-admission", package = "time-core", files = ["crates/time-core/src/projected_batch.rs"], scope = "borrowed immutable projected entries with declared common frame, mapping generation and exact evaluation instant; ordered mandatory contextual validation and actual checked-batch/selector delegation; source, inventory, budgets and execution pending; no genuine mapping, physical confidence, production source eligibility or clock authority" },
+    { name = "fixture-principal-state-and-hysteresis", package = "time-core", files = ["crates/time-core/src/principal.rs"], scope = "mandatory fixed-roster/context/event admission, atomic same-batch source scoring and bounded observation credit; initial focused RED/GREEN only, expanded contracts and per-file analysis pending; no production eligibility, freshness, reference update or clock authority" },
+    { name = "fixture-retained-owner-chart-principal", package = "time-core", files = ["crates/time-core/src/principal/chart.rs"], scope = "expected full chart descriptor, retained raw-source identity and observation credit, actual fixed-minimum chart selection and original batch/entry provenance; S157 portable authoring passed, per-file qualification pending; no installed generation transition, achieved correction, freshness or clock authority" },
+    { name = "fixture-supporter-combination-kernel", package = "time-core", files = ["crates/time-core/src/combination.rs"], scope = "mandatory same-instant uncertainty construction, actual witnessed-supporter association, exact singleton and checked ordered phase/rate/uncertainty reduction; per-file analysis pending; no compatibility penalties, calibrated confidence, production eligibility, reference credit or clock authority" },
+    { name = "fixture-combination-full-metadata-and-contributor-admission", package = "time-core", files = ["crates/time-core/src/combination/admission.rs"], scope = "complete original witnessed metadata admission before filtering, mandatory private contributor mask and original-cardinality reduction dispatch; qualification pending; no fabricated agreement, calibrated confidence, source eligibility or clock authority" },
+    { name = "fixture-combination-atomic-lifecycle", package = "time-core", files = ["crates/time-core/src/combination/lifecycle.rs"], scope = "fixed-roster ordered reachability, startup/mature compatibility penalties, actual staged principal credit, ready-only emission and full failure atomicity; qualification pending; no production acquisition, freshness, trust, policy defaults or clock authority" },
+    { name = "fixture-chart-combination-error-companions", package = "time-core", files = ["crates/time-core/src/combination/chart/roundoff.rs"], scope = "mandatory checked point/error construction, separately rounded point operations and outward arithmetic with a proved positive denominator margin; S158 portable authoring passed, dependent qualification pending; no statistical or physical uncertainty claim" },
+    { name = "fixture-chart-combination-complete-receiving", package = "time-core", files = ["crates/time-core/src/combination/chart/receiving.rs"], scope = "genuine chart decision, actual wrapper and same-entry tracking identity, complete original-witness metadata before filtering and original raw context retention; S158 portable authoring passed, dependent qualification pending; no detached selection or fabricated source credit" },
+    { name = "fixture-chart-combination-ordered-reduction", package = "time-core", files = ["crates/time-core/src/combination/chart/reduction.rs"], scope = "ordered chart fitted phase/rate means with original source weights and separate propagated mean-roundoff bounds; guarded original-population singleton and transactional local sums; S158 portable authoring passed, dependent qualification pending" },
+    { name = "fixture-chart-combination-shared-lifecycle", package = "time-core", files = ["crates/time-core/src/combination/lifecycle/chart.rs"], scope = "actual chart decision/batch lifetime, original-versus-target context separation, complete receiving before shared filtering and one validated staged-state commit; S158 portable authoring passed, dependent qualification pending; no installed generation, production eligibility or clock authority" },
+]
+critical_files = [
+    "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/src/verification/windows.rs",
+    "tools/crypto-cng-lifecycle/vendor/rustls-platform-verifier/src/verification/windows/observation.rs",
+    "crates/windows-platform/src/clock_journal.rs",
+    "tools/windows-service-fixture/src/clock_journal_fixture/codec.rs",
+    "tools/windows-service-fixture/src/clock_journal_fixture/storage.rs",
+    "crates/nevrotick-engine/src/ke_preview_target.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/mod.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/association.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/association/ledger.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/association/ledger/retirement.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/response.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs",
+    "crates/nevrotick-engine/src/clock_capture.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/process.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/handoff.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/request.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/transport_fault.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/profile.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/transport.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/recovery.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/job.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/power_target.rs",
+    "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs",
+    "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs",
+    "crates/time-core/src/regression/chart/roundoff/frequency_prior.rs",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan/adaptive.rs",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs",
+    "crates/time-core/src/regression/chart/roundoff/phase_plan.rs",
+    "crates/time-core/src/regression/chart/roundoff/automatic.rs",
+    "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs",
+    "crates/windows-platform/src/diagnostics.rs",
+    "crates/windows-platform/src/privilege_observation.rs",
+    "crates/windows-platform/src/scm.rs",
+    "crates/windows-platform/src/service.rs",
+    "crates/windows-platform-native/src/resume_slot.rs",
+    "crates/windows-platform-native/src/windows_resume.rs",
+    "crates/windows-platform-native/src/windows_adjustment.rs",
+    "crates/windows-platform-native/src/clock_coordinates.rs",
+    "crates/windows-platform-native/src/windows_clock.rs",
+    "crates/windows-platform-native/src/leap_presentation.rs",
+    "crates/windows-platform-native/src/windows_leap_presentation.rs",
+    "crates/windows-platform-native/src/dns_address.rs",
+    "crates/windows-platform-native/src/windows_dns.rs",
+    "crates/windows-platform-native/src/windows_peer_process.rs",
+    "crates/windows-platform-native/src/package_full_name.rs",
+    "crates/windows-platform-native/src/process_image_name.rs",
+    "crates/windows-platform-native/src/service_role_sid.rs",
+    "crates/windows-platform-native/src/service_status.rs",
+    "crates/windows-platform-native/src/windows_service_status.rs",
+    "crates/windows-platform-native/src/service_peer.rs",
+    "crates/windows-platform-native/src/service_configuration.rs",
+    "crates/windows-platform-native/src/windows_service_configuration.rs",
+    "crates/windows-platform-native/src/service_security.rs",
+    "crates/windows-platform-native/src/windows_service_security.rs",
+    "crates/windows-platform-native/src/windows_image_load_policy.rs",
+    "crates/windows-platform-native/src/windows_image_load_policy/dynamic_code.rs",
+    "crates/windows-platform-native/src/windows_service_error_mode.rs",
+    "tools/windows-service-fixture/src/broker_endpoint.rs",
+    "tools/windows-service-fixture/src/native_broker_endpoint.rs",
+    "tools/windows-service-fixture/src/native_broker_wait.rs",
+    "tools/windows-service-fixture/src/private_clock_wire.rs",
+    "tools/windows-service-fixture/src/private_clock_status.rs",
+    "tools/windows-service-fixture/src/broker_observation.rs",
+    "tools/windows-service-fixture/src/broker_power.rs",
+    "tools/windows-service-fixture/src/broker_clock_change.rs",
+    "tools/windows-service-fixture/src/broker_clock_continuity.rs",
+    "crates/time-core/src/conditioned_fit.rs",
+    "crates/time-core/src/conditioned_fit/arithmetic.rs",
+    "crates/time-core/src/conditioned_fit/history.rs",
+    "crates/time-core/src/conditioned_window.rs",
+    "crates/time-domain/src/rational_seconds.rs",
+    "crates/time-core/src/reference_input.rs",
+    "crates/time-core/src/reference_input/rate_delivery.rs",
+    "crates/nevrotick-engine/src/lib.rs",
+    "crates/nevrotick-engine/src/source_policy.rs",
+    "crates/nevrotick-engine/src/bin/nevrotick-observe.rs",
+    "crates/nevrotick-engine/src/bin/nevrotick_observe/adjustment_observation.rs",
+    "crates/nevrotick-engine/src/bin/nevrotick_observe/leap_presentation.rs",
+    "crates/nevrotick-engine/src/measurement.rs",
+    "crates/nevrotick-engine/src/relative.rs",
+    "crates/nevrotick-engine/src/series.rs",
+    "crates/nevrotick-engine/src/address_round.rs",
+    "crates/nevrotick-engine/src/address_round/progress.rs",
+    "crates/nevrotick-engine/src/address_round/refresh.rs",
+    "crates/nevrotick-engine/src/address_round/refresh/native_job.rs",
+    "crates/nevrotick-engine/src/native_network_job.rs",
+    "crates/nevrotick-engine/src/address_round/refresh/windows.rs",
+    "crates/nevrotick-engine/src/quality.rs",
+    "crates/nevrotick-engine/src/roughtime.rs",
+    "crates/nevrotick-engine/src/roughtime/exchange.rs",
+    "crates/nevrotick-engine/src/roughtime/exchange/tcp.rs",
+    "crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+    "crates/nevrotick-engine/src/roughtime/request.rs",
+    "crates/nevrotick-engine/src/roughtime/round.rs",
+    "crates/nevrotick-engine/src/roughtime/round/recovery.rs",
+    "crates/nevrotick-engine/src/roughtime/round/recovery/clock_observation.rs",
+    "crates/nevrotick-engine/src/roughtime/round/recovery/proof.rs",
+    "crates/nevrotick-engine/src/roughtime/round/recovery/disclosure.rs",
+    "crates/nevrotick-engine/src/roughtime/round/selection.rs",
+    "crates/nevrotick-engine/src/roughtime/interval.rs",
+    "crates/nevrotick-engine/src/session.rs",
+    "crates/nevrotick-ui/src/model.rs",
+    "crates/nevrotick-ui/src/slint_host/startup_image_policy.rs",
+    "crates/nevrotick-ui/src/slint_host/startup_image_policy/restricted_execution.rs",
+    "crates/nevrotick-ui/src/slint_host/startup_image_policy/admission.rs",
+    "crates/nevrotick-ui/src/native.rs",
+    "crates/nevrotick-ui/src/native/controls.rs",
+    "crates/nevrotick-ui/src/native/view.rs",
+    "crates/ntp-wire/src/header.rs",
+    "crates/ntp-wire/src/datagram.rs",
+    "crates/ntp-wire/src/nts_ke.rs",
+    "crates/ntp-wire/src/nts_negotiation.rs",
+    "crates/ntp-wire/src/nts_packet.rs",
+    "crates/ntp-wire/src/nts_plaintext.rs",
+    "crates/ntp-wire/src/nts_request.rs",
+    "crates/ntp-wire/src/roughtime.rs",
+    "crates/time-domain/src/coordinate.rs",
+    "crates/time-domain/src/era.rs",
+    "crates/time-domain/src/exchange.rs",
+    "crates/time-domain/src/clock.rs",
+    "crates/time-domain/src/rounding.rs",
+    "crates/time-domain/src/leap.rs",
+    "crates/time-domain/src/leap/validation.rs",
+    "crates/time-domain/src/leap/interpretation.rs",
+    "crates/time-domain/src/leap/bundled.rs",
+    "crates/ntp-exchange/src/context.rs",
+    "crates/ntp-exchange/src/association.rs",
+    "crates/time-core/src/window_variance.rs",
+    "crates/time-core/src/regression.rs",
+    "crates/time-core/src/regression/residuals.rs",
+    "crates/time-core/src/regression/normalization.rs",
+    "crates/time-core/src/regression/history.rs",
+    "crates/time-core/src/regression/adaptive_history.rs",
+    "crates/time-core/src/regression/runs.rs",
+    "crates/time-core/src/selection.rs",
+    "crates/time-core/src/quorum_policy.rs",
+    "crates/time-core/src/regression/projection.rs",
+    "crates/time-core/src/regression/chart.rs",
+    "crates/time-core/src/regression/chart/roundoff.rs",
+    "crates/time-core/src/chart_enclosure.rs",
+    "crates/time-core/src/chart_batch.rs",
+    "crates/time-core/src/projection_enclosure.rs",
+    "crates/time-core/src/projected_batch.rs",
+    "crates/time-core/src/principal.rs",
+    "crates/time-core/src/principal/chart.rs",
+    "crates/time-core/src/combination.rs",
+    "crates/time-core/src/combination/admission.rs",
+    "crates/time-core/src/combination/lifecycle.rs",
+    "crates/time-core/src/combination/chart/roundoff.rs",
+    "crates/time-core/src/combination/chart/receiving.rs",
+    "crates/time-core/src/combination/chart/reduction.rs",
+    "crates/time-core/src/combination/lifecycle/chart.rs",
+]
+feature_matrix = [
+    { package = "windows-platform-native", target = "x86_64-unknown-linux-gnu", scope = "portable resume slot, coordinate bracket and leap presentation construction; compile-fail checks for Windows-only observers", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "windows-platform-native", target = "x86_64-pc-windows-msvc", scope = "native resume, adjustment and leap presentation observers and bracketed QPC/FILETIME receiver; delivery, teardown and clock calibration require separate evidence", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "windows-platform", target = "x86_64-unknown-linux-gnu", scope = "portable shared service lifecycle model, integration contracts and doctests; actual SCM and service qualification remain open", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "windows-platform", target = "x86_64-pc-windows-msvc", scope = "shared pure service lifecycle library/test-consumer compilation; no SCM adapter, native execution, provisioning or installed lifecycle qualification", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "nevrotick-engine", target = "x86_64-unknown-linux-gnu", scope = "laboratory loopback engine library and observe CLI, runtime-boundary tests, doctests and separate real entrypoint observations; no production acquisition qualification", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "nevrotick-engine", target = "x86_64-pc-windows-msvc", scope = "engine library/test-consumer compilation and observe CLI link; actual Windows AFD, entropy, teardown, resources and runtime qualification remain separate", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "nevrotick-ui", target = "x86_64-unknown-linux-gnu", scope = "portable preview contracts and doctests", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "nevrotick-ui", target = "x86_64-pc-windows-msvc", scope = "fixture native UI; native observations separate", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "ntp-wire", target = "x86_64-unknown-linux-gnu", scope = "pure NTP header and datagram, inert NTS packet and NTS-KE, and inert Roughtime v1 request and response decoding, tests and doctests", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "ntp-wire", target = "x86_64-pc-windows-msvc", scope = "pure library and test-consumer compilation; native authority evidence separate", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "time-domain", target = "x86_64-unknown-linux-gnu", scope = "checked scalar/era/exchange/clock/rounding and pure local leap knowledge/whole-interval interpretation; ordinary and release tests plus separate doctests", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "time-domain", target = "x86_64-pc-windows-msvc", scope = "pure domain library and test-consumer compilation; native mappings and clock effects remain separate", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "ntp-exchange", target = "x86_64-unknown-linux-gnu", scope = "pure fixture association and test-only time-core composition; ordinary and release tests plus separate doctests", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "ntp-exchange", target = "x86_64-pc-windows-msvc", scope = "pure association library and test-only time-core consumer compilation; no native transport or clock qualification", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "time-core", target = "x86_64-unknown-linux-gnu", scope = "checked fixture history/normalization, coefficient, residual-statistics, runs, mathematical charts and closed-real interval-majority owners; ordinary and optimized tests plus independently audited doctests; exact-candidate per-file qualification separate", dependency_owner = "policy/ui-m0-dependencies.json" },
+    { package = "time-core", target = "x86_64-pc-windows-msvc", scope = "nineteen pure fixture core owners and external test-consumer compilation; current adaptive/combination/chart cross-target qualification pending and Windows product execution held outside separately admitted Sandbox scope; no native clock, physical confidence, production source eligibility or statistical qualification", dependency_owner = "policy/ui-m0-dependencies.json" },
+]
+
+# B1 first source child: bind only the existing verify.py release export pair.
+# Remaining image classes, module closure and complete runtime schema stay open.
+# These rows supply no effective-policy, native, package or release qualification.
+[windows_release_roles]
+schema_version = 1
+scope = "workspace-release-export-pair-source-binding"
+
+[[windows_release_roles.roles]]
+role = "ui"
+artifact = "nevrotick-ui.exe"
+package = "nevrotick-ui"
+cargo_manifest = "crates/nevrotick-ui/Cargo.toml"
+entry_source = "crates/nevrotick-ui/src/main.rs"
+cargo_target = "package-default-main"
+required_features = []
+subsystem = "gui"
+source_state = "fixture"
+activation_owner = "entrypoint"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "scripts/verify.py:compile_ui_entry"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_release_roles.roles]]
+role = "observer"
+artifact = "nevrotick-observe.exe"
+package = "nevrotick-engine"
+cargo_manifest = "crates/nevrotick-engine/Cargo.toml"
+entry_source = "crates/nevrotick-engine/src/bin/nevrotick-observe.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "experiment"
+activation_owner = "entrypoint"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+# Standalone laboratory service attribution; no production/runtime qualification.
+# The cross-link recipe separately records its selected preentry route.
+[windows_lab_service_roles]
+schema_version = 1
+scope = "standalone-laboratory-service-source-binding"
+
+[[windows_lab_service_roles.roles]]
+role = "lab-engine"
+artifact = "nevrotick-lab-s02-engine.exe"
+package = "nevrotick-windows-service-fixture"
+cargo_manifest = "tools/windows-service-fixture/Cargo.toml"
+entry_source = "tools/windows-service-fixture/src/bin/engine.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "SCM-laboratory-controller"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "scripts/cross-link-service-fixture.py:run"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_lab_service_roles.roles]]
+role = "lab-broker"
+artifact = "nevrotick-lab-s02-broker.exe"
+package = "nevrotick-windows-service-fixture"
+cargo_manifest = "tools/windows-service-fixture/Cargo.toml"
+entry_source = "tools/windows-service-fixture/src/bin/broker.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "SCM-laboratory-controller"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "scripts/cross-link-service-fixture.py:run"
+runtime_policy = "pending-complete-role-qualification"
+
+# The first-helper compiler owner is a distinct diagnostic target in the same
+# standalone crate. This row binds source only; it is not an SCM service image,
+# cross-built image admission, effective native policy or permission to run.
+[windows_prestart_compiler_role]
+schema_version = 1
+scope = "standalone-prestart-compiler-diagnostic-source-binding"
+
+[[windows_prestart_compiler_role.roles]]
+role = "prestart-compiler-owner"
+artifact = "prestart-compiler-owner.exe"
+package = "nevrotick-windows-service-fixture"
+cargo_manifest = "tools/windows-service-fixture/Cargo.toml"
+entry_source = "tools/windows-service-fixture/src/bin/prestart_compiler_owner.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "ordinary-user-sandbox-controller"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "scripts/cross-link-service-fixture.py:run/prestart-link"
+runtime_policy = "pending-complete-role-qualification"
+
+# The Cargo library-test image is a separate diagnostic executable, never a
+# third SCM service. Its private hash is the same in both output path components.
+# The normal service graph and this development test graph have separate owners;
+# emitted/loaded modules and effective native policy remain pending.
+[windows_service_libtest_role]
+schema_version = 1
+scope = "standalone-service-libtest-source-binding"
+role = "lab-service-libtest"
+artifact_pattern = "/work/target/x86_64-pc-windows-msvc/release/build/nevrotick-windows-service-fixture/{hash}/out/nevrotick_windows_service_fixture-{hash}.exe"
+image_class = "cargo-libtest-exe"
+package = "nevrotick-windows-service-fixture"
+cargo_manifest = "tools/windows-service-fixture/Cargo.toml"
+entry_source = "tools/windows-service-fixture/src/lib.rs"
+producer = "scripts/cross-link-service-fixture.py::run/libtest-link"
+receiver = "scripts/cross-link-service-fixture.py::libtest_artifact"
+target = "x86_64-pc-windows-msvc"
+profile = "release-test"
+features = []
+dependency_scope = "standalone-normal-build-plus-separate-dev-tests"
+module_build_inputs_to_reconcile = ["tools/windows-service-fixture/Cargo.toml", "tools/windows-service-fixture/Cargo.lock", "windows-platform-normal", "windows-platform-native-windows-normal", "windows-sys-windows-normal-and-dev", "nevrotick-engine-dev-only", "garde-serde-serde_json-dev-only", "prebuilt-rust-std", "prebuilt-msvc-crt", "os-provider-dlls"]
+source_state = "fixture"
+activation_owner = "owned-fixture-test-harness"
+preentry_owner = "toolchain-Cargo-libtest"
+observed_evidence = "source-attribution-only"
+required_evidence = "emitted-and-loaded-modules-plus-effective-native-policy-pending"
+
+# ScmFixture's hidden direct-launch application is a separate C image, not a
+# third service. The historical private build-r4.sh is unavailable. The current
+# WSL static recipe requires the pinned CRT type-server PDB and fatal linker
+# warnings. This row binds current source and package routes.
+[windows_msix_inert_role]
+schema_version = 1
+scope = "scmfixture-inert-application-source-binding"
+role = "lab-msix-inert"
+artifact = "Inert.exe"
+image_class = "c-source-laboratory-exe"
+target = "x86_64-pc-windows-msvc"
+entry_source = "tools/windows-service-fixture/msix/inert.c"
+entry_symbol = "inert_entry"
+baseline_inputs = ["tools/windows-service-fixture/msix/inert.c", "tools/windows-service-fixture/msix/baseline_native_cpuid.h", "tools/windows-service-fixture/msix/inert_admission.h"]
+v3_source = "tools/windows-service-fixture/msix/inert_v3.c"
+v3_symbol = "inert_v3_payload"
+intended_baseline_cpu = "x86-64"
+intended_v3_cpu = "x86-64-v3"
+build_recipe_source = "tools/windows-service-fixture/msix/build_inert.py"
+build_recipe_state = "wsl-static-feasibility-warning-fatal-final-build-pending"
+manifest_source = "tools/windows-service-fixture/msix/AppxManifest.xml"
+payload_producer = "tools/windows-service-fixture/msix/prepare_payload.py::main"
+package_consumer = "tools/windows-service-fixture/msix/check_package.py::read_fixture_package"
+source_state = "fixture"
+activation_owner = "ScmFixture-Application-Inert-direct-launch"
+observed_evidence = "source-attribution-only"
+required_evidence = "role-import-profile-final-emitted-image-identity-package-membership-installed-activation-native-policy-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/inert.c", sha256 = "a971cb8858f4525966d469e24ef9c93d4245e36425ae6bc98fd9b1929fb18e61" },
+    { path = "tools/windows-service-fixture/msix/baseline_native_cpuid.h", sha256 = "a0109bb1a3a3a64e150b41bd88cd4eb19135eb9eb0e8dd323a7afe43acb77384" },
+    { path = "tools/windows-service-fixture/msix/inert_admission.h", sha256 = "91ee558b6f4b8de80a1f339461437a4a0c84b93fa599c07c25f6344e51f93a47" },
+    { path = "tools/windows-service-fixture/msix/inert_v3.c", sha256 = "e3dc8af8e931437fb825e8e5b1c916a0b7b7ca5ae61e8bdbf66b772f2234050d" },
+    { path = "tools/windows-service-fixture/msix/AppxManifest.xml", sha256 = "76f52cde2c3fc40b39a2150f3529df0bcab76d99886293fef81e71e33881b41c" },
+    { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "e5fe36dd189e430b4f26cc300e2ef0dcff43c59a46f52f88992586128391f49e" },
+    { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "b8f9b239a3dd019b4643f643204b086c8824f5fd3feb58c648f90394590e7739" },
+    { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "4049ddcfdebf3fe03d488a5f7e77c76f0b76c225248c244da8099bcdf7806fe9" },
+]
+
+# The W11 pre-start observer launches an OS-owned System32 Windows PowerShell
+# child. This row binds the selected current source path and sibling names only;
+# the helper DLL is precompiled, with no current compiler/source-to-DLL proof.
+[windows_prestart_identity_role]
+schema_version = 1
+scope = "w11-prestart-installed-identity-source-binding"
+role = "lab-prestart-installed-identity"
+host_image = "Environment.SystemDirectory\\WindowsPowerShell\\v1.0\\powershell.exe"
+host_owner = "Windows-System32"
+launch_source = "tools/windows-service-fixture/msix/prestart_observer_child.cs"
+entry_script = "tools/windows-service-fixture/msix/observe_installed_identity.ps1"
+imported_module = "tools/windows-service-fixture/msix/installed_identity.psm1"
+helper_artifact = "prestart_image_path.dll"
+intended_helper_source = "tools/windows-service-fixture/msix/prestart_image_path.cs"
+source_state = "fixture"
+build_recipe_state = "current-helper-compiler-argv-and-source-to-dll-attribution-unavailable"
+observed_evidence = "source-attribution-only"
+required_evidence = "emitted-helper-dll-loaded-modules-effective-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/observe_installed_identity.ps1", sha256 = "fd40c68fddf45eec359a50dca4cbba240847418bf22643fcd7a0562aa34775d2" },
+    { path = "tools/windows-service-fixture/msix/installed_identity.psm1", sha256 = "4bcddd0bc825e55dc460eaf1c0b597f099f4b9249fb64287a9663732cc1825a0" },
+    { path = "tools/windows-service-fixture/msix/prestart_image_path.cs", sha256 = "631a9be9ad47afdf0d148c634bd5ea483bb6baa1cfa3852d54099fd799b21f06" },
+]
+
+# The full-mode W11 pre-start deployment owner is a candidate rendered
+# PowerShell entry. Host sources, imported modules and the fixed four-source
+# helper compiler plan have a test-composed path only. No concrete guest owner,
+# independently observed compiler/tool/reference inputs, emitted helper DLL,
+# installed activation, rendered/staged script identity or native policy is qualified.
+[windows_prestart_deployment_owner_role]
+schema_version = 1
+scope = "w11-prestart-rendered-deployment-owner-source-binding"
+role = "lab-prestart-deployment-owner-entry"
+image_class = "rendered-powershell-script-source"
+intended_entry_name = "prestart_deployment_owner.ps1"
+renderer_source = "tools/windows-service-fixture/msix/prestart_deployment_owner.py"
+template_source = "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in"
+mapped_attempt_source = "tools/windows-service-fixture/msix/prestart_mapped_deployment.py"
+activation_publisher_source = "tools/windows-service-fixture/msix/prestart_deployment_activation.py"
+declared_session_module = "prestart_deployment_session.psm1"
+session_module_source = "tools/windows-service-fixture/msix/prestart_deployment_session.psm1"
+child_module_source = "tools/windows-service-fixture/msix/prestart_child.psm1"
+helper_recipe_source = "tools/windows-service-fixture/msix/prestart_helper_build.py"
+helper_actor_source = "tools/windows-service-fixture/msix/prestart_actor_token.cs"
+helper_observer_source = "tools/windows-service-fixture/msix/prestart_observer_child.cs"
+helper_archive_source = "tools/windows-service-fixture/msix/prestart_archive_facts.cs"
+helper_scm_source = "tools/windows-service-fixture/msix/prestart_scm_window.cs"
+helper_build_state = "fixed-command-plan-and-output-admission-source-only"
+guest_activation_state = "test-composed-host-attempt-concrete-guest-and-installed-activation-pending"
+downstream_module_state = "session-child-source-bound-helper-emission-and-loaded-module-closure-pending"
+source_state = "fixture"
+observed_evidence = "source-attribution-only"
+required_evidence = "guest-receiver-helper-source-to-dll-rendered-staged-bytes-loaded-modules-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.py", sha256 = "036df0f4af4bee333f3dc35c62f4ada675b74f44adfaf9c386a1f7e03ab59280" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in", sha256 = "2268c4513cf6101d3765133e025dbd8fb26fa0aa333bd81b4de13fa2606f0956" },
+    { path = "tools/windows-service-fixture/msix/prestart_mapped_deployment.py", sha256 = "bdf70d86f98eb5fbf8f59f112c4e8664f9ae30f98cb176c2199d8da7493c217e" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_activation.py", sha256 = "6381836c19917e1bdbac2a3cecb01dc3cfb1556f844eccf52cc6af4a97b0d324" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_session.psm1", sha256 = "695fc5df5fb60fd13be067246a17974511dc7181dba67854e8bce41ddd8d6676" },
+    { path = "tools/windows-service-fixture/msix/prestart_child.psm1", sha256 = "69de289a6f9e80c9674771e57ad63a00b7ac6e3d76da111fb6b44751b4afe7d9" },
+    { path = "tools/windows-service-fixture/msix/prestart_helper_build.py", sha256 = "6a139d24f7b243934ddf6e05dc1aa45f0a71022ccc36935d4a29635dea667f62" },
+    { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
+    { path = "tools/windows-service-fixture/msix/prestart_scm_window.cs", sha256 = "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b" },
+]
+
+# The guardian has its own runtime Add-Type source route: the four named helper
+# inputs plus prestart_deployment_job.cs, compiled in memory by PowerShell.
+# The upstream activation/relay is test-composed; no emitted CLR image, staged
+# script, concrete guest receiver or installed/native protection is admitted.
+[windows_prestart_guardian_role]
+schema_version = 1
+scope = "w11-prestart-guardian-runtime-add-type-source-binding"
+role = "lab-prestart-guardian-add-type"
+image_class = "powershell-hosted-in-memory-clr-source"
+host_image = "Environment.SystemDirectory\\WindowsPowerShell\\v1.0\\powershell.exe"
+guardian_script_source = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1"
+actor_source = "tools/windows-service-fixture/msix/prestart_actor_token.cs"
+archive_source = "tools/windows-service-fixture/msix/prestart_archive_facts.cs"
+observer_source = "tools/windows-service-fixture/msix/prestart_observer_child.cs"
+scm_source = "tools/windows-service-fixture/msix/prestart_scm_window.cs"
+job_source = "tools/windows-service-fixture/msix/prestart_deployment_job.cs"
+assembly_state = "in-memory-add-type-no-outputassembly-source-only"
+launch_state = "guardian-entry-test-composed-activation-and-relay-only"
+source_state = "fixture"
+observed_evidence = "source-attribution-only"
+required_evidence = "guardian-clr-assembly-watchdog-image-staged-scripts-loaded-modules-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
+    { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/prestart_scm_window.cs", sha256 = "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_job.cs", sha256 = "5c079094f0a47e6742918f8c738258d2595faf2c1fb014b07af17538b52cb532" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1", sha256 = "eec2f92476d52ba925a598cc5d7e6b7e48f06dde9a7da371dfc13e891aba1853" },
+]
+
+# A separate intended C# EXE and its fixture-generated PowerShell relay/activation
+# chain. The six-source compiler command is a source-only plan; compiler/reference
+# bytes, legal compile, emitted image, actual staged relay entry, loaded CLR
+# module, effective policy and installed package remain unadmitted.
+[windows_prestart_watchdog_relay_role]
+schema_version = 1
+scope = "w11-prestart-watchdog-relay-source-binding"
+role = "lab-prestart-watchdog-relay"
+artifact = "prestart_deployment_watchdog.exe"
+image_class = "managed-csharp-exe-source"
+intended_csharp_sources = [
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs",
+    "tools/windows-service-fixture/msix/prestart_archive_facts.cs",
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs",
+    "tools/windows-service-fixture/msix/prestart_scm_window.cs",
+    "tools/windows-service-fixture/msix/prestart_deployment_job.cs",
+    "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs",
+]
+watchdog_source = "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs"
+watchdog_recipe_source = "tools/windows-service-fixture/msix/prestart_watchdog_build.py"
+guardian_source = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1"
+relay_module_source = "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1"
+activation_module_source = "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1"
+relay_entry_producer_source = "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1"
+managed_host = "managed-CLR-host-unselected"
+build_state = "fixed-six-source-x64-command-plan-no-compiler-or-image"
+launch_state = "test-composed-relay-entry-producer-bound-no-concrete-guest"
+source_state = "fixture"
+observed_evidence = "source-attribution-only"
+required_evidence = "compiler-reference-pins-legal-compile-emitted-image-staged-relay-loaded-modules-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
+    { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/prestart_scm_window.cs", sha256 = "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_job.cs", sha256 = "5c079094f0a47e6742918f8c738258d2595faf2c1fb014b07af17538b52cb532" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_guardian.ps1", sha256 = "eec2f92476d52ba925a598cc5d7e6b7e48f06dde9a7da371dfc13e891aba1853" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_watchdog.cs", sha256 = "51fb7521965a51f9a47caef99fefc83c1a854f6d41136326143cc7fbf9cfdc95" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_relay.psm1", sha256 = "57ca2a6eefd753d97850b0185c417332dbc22584acbb1ca0c37eae1b2714fdf5" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_activation.psm1", sha256 = "dded1c5d9aa30b151f4d6b10c3786c58af43dd544caac4bb085b1027d2048999" },
+    { path = "tools/windows-service-fixture/msix/test_prestart_mapped_deployment.ps1", sha256 = "a26536fb60a3e9429091b719ce37e83b6b6154938b47ff53e31f76766aee07ea" },
+    { path = "tools/windows-service-fixture/msix/prestart_watchdog_build.py", sha256 = "56a7d771d4385236c87b05dc01267734dc7082d9c88b861b1f1286952111e8da" },
+]
+
+# Distinct fixture-generated C# EXE. Its embedded here-string is written as
+# observer.cs and passed to csc; the external C# files below are launcher-host
+# Add-Type inputs, not explicitly passed to that EXE compilation. The SCM source is loaded
+# conditionally when present; this roster pins its present bytes. Fixture cases
+# use both the PowerShell wrapper and a direct C# Start branch. A staged observer
+# path may instead select a separate Cargo libtest image. The fixture disables
+# csc.rsp and the implicit standard library, naming two Framework64 references.
+# Actual compiler/reference bytes and emitted/loaded/native/package facts remain open.
+[windows_prestart_observer_fixture_role]
+schema_version = 1
+scope = "w11-prestart-observer-fixture-csharp-source-binding"
+role = "lab-prestart-observer-fixture-exe"
+artifact = "nevrotick-prestart-observer.exe"
+image_class = "fixture-generated-csharp-exe"
+producer_source = "tools/windows-service-fixture/msix/test_prestart_observer.ps1"
+launcher_host_sources = [
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs",
+    "tools/windows-service-fixture/msix/prestart_observer_child.cs",
+    "tools/windows-service-fixture/msix/prestart_archive_facts.cs",
+    "tools/windows-service-fixture/msix/prestart_scm_window.cs",
+]
+consumer_module_source = "tools/windows-service-fixture/msix/prestart_child.psm1"
+launcher_source = "tools/windows-service-fixture/msix/prestart_observer_child.cs"
+compiler_flags = ["/nologo", "/noconfig", "/target:exe", "/platform:x64", "/warnaserror+", "/debug-", "/nostdlib+"]
+compiler_references = ["mscorlib.dll", "System.dll"]
+compiler_state = "runtime-csc-explicit-command-source-bound-input-bytes-unverified"
+host_state = "fixture-requires-x64-windows-powershell-5.1-desktop-not-observed"
+launch_state = "fixture-wrapper-and-direct-csharp-start-branches-source-only"
+source_state = "fixture"
+observed_evidence = "source-attribution-only"
+required_evidence = "compiler-and-reference-byte-identity-emitted-image-staged-name-native-policy-installed-package-pending"
+source_sha256 = [
+    { path = "tools/windows-service-fixture/msix/test_prestart_observer.ps1", sha256 = "c5e243dc0ddd7501779b0c6bed1150155e7a5b1f21632340e82569bf3405d66a" },
+    { path = "tools/windows-service-fixture/msix/prestart_child.psm1", sha256 = "69de289a6f9e80c9674771e57ad63a00b7ac6e3d76da111fb6b44751b4afe7d9" },
+    { path = "tools/windows-service-fixture/msix/prestart_actor_token.cs", sha256 = "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1" },
+    { path = "tools/windows-service-fixture/msix/prestart_observer_child.cs", sha256 = "f53b93efd6bedab83d755552d4b58ca041de57ba77ec52663d81d786ad3f9581" },
+    { path = "tools/windows-service-fixture/msix/prestart_archive_facts.cs", sha256 = "59d22b378eca578e10f5c62a407c44571212d1b95fe41c23ab0bdfa52d4e5411" },
+    { path = "tools/windows-service-fixture/msix/prestart_scm_window.cs", sha256 = "7e1ea7a721f45796ef6f176115029f16c7bdf9f99fb1e097aef9f4e96427629b" },
+]
+
+# The standalone CNG/TLS binaries are diagnostic fixtures, outside the product
+# workspace and package. These rows bind Rust entry sources only; module closure,
+# emitted PE/PDB identity, startup policy and native behavior remain unqualified.
+[windows_cng_fixture_roles]
+schema_version = 1
+scope = "standalone-cng-diagnostic-source-binding"
+
+[[windows_cng_fixture_roles.roles]]
+role = "cng-public-api"
+artifact = "nevrotick-crypto-cng-lifecycle.exe"
+package = "nevrotick-crypto-cng-lifecycle"
+cargo_manifest = "tools/crypto-cng-lifecycle/Cargo.toml"
+entry_source = "tools/crypto-cng-lifecycle/src/main.rs"
+cargo_target = "package-default-main"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "tools/windows-sandbox/cng-lab-launch.ps1"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_cng_fixture_roles.roles]]
+role = "cng-init-probe"
+artifact = "nevrotick-cng-init-probe.exe"
+package = "nevrotick-crypto-cng-lifecycle"
+cargo_manifest = "tools/crypto-cng-lifecycle/Cargo.toml"
+entry_source = "tools/crypto-cng-lifecycle/src/bin/init-probe.rs"
+cargo_target = "declared-bin"
+required_features = ["init-probe"]
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "tools/windows-sandbox/cng-lab-launch.ps1"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_cng_fixture_roles.roles]]
+role = "nts-ke-probe"
+artifact = "nevrotick-nts-ke-probe.exe"
+package = "nevrotick-crypto-cng-lifecycle"
+cargo_manifest = "tools/crypto-cng-lifecycle/Cargo.toml"
+entry_source = "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "Windows-Sandbox-KE-laboratory-controller"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_cng_fixture_roles.roles]]
+role = "nts-ke-peer"
+artifact = "nevrotick-nts-ke-peer.exe"
+package = "nevrotick-crypto-cng-lifecycle"
+cargo_manifest = "tools/crypto-cng-lifecycle/Cargo.toml"
+entry_source = "tools/crypto-cng-lifecycle/src/bin/nts-ke-peer.rs"
+cargo_target = "declared-bin"
+required_features = []
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "Windows-Sandbox-KE-laboratory-controller"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+# Three Engine native-test helpers are direct rustc console diagnostics. The
+# checked build uses release profile with x86-64 only for these helpers; the
+# Engine product/facade path retains x86-64-v3. These rows grant no native,
+# complete-module, product, installed or effective-policy qualification.
+[windows_engine_diagnostic_roles]
+schema_version = 1
+scope = "direct-rustc-engine-diagnostic-source-binding"
+product_target_cpu = "x86-64-v3"
+
+[[windows_engine_diagnostic_roles.roles]]
+role = "gated-launcher"
+artifact = "gated-launcher.exe"
+image_class = "direct-rustc-diagnostic-exe"
+entry_source = "tools/windows-sandbox/gated-console-launcher.rs"
+producer = "scripts/verify-engine-native.py::build"
+exporter = "scripts/verify-engine-native.py::export_build_artifacts"
+receiver = "scripts/verify-engine-native.py::native/launcher"
+target = "x86_64-pc-windows-msvc"
+profile = "release"
+target_cpu = "x86-64"
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "ordinary-user-native-supervisor"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_engine_diagnostic_roles.roles]]
+role = "cpu-v3-probe"
+artifact = "cpu-v3-probe.exe"
+image_class = "direct-rustc-diagnostic-exe"
+entry_source = "tools/windows-sandbox/cpu-os-v3-admission.rs"
+producer = "scripts/verify-engine-native.py::build"
+exporter = "scripts/verify-engine-native.py::export_build_artifacts"
+receiver = "scripts/verify-engine-native.py::native/fixed-child"
+target = "x86_64-pc-windows-msvc"
+profile = "release"
+target_cpu = "x86-64"
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "ordinary-user-native-supervisor"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+[[windows_engine_diagnostic_roles.roles]]
+role = "gate-control"
+artifact = "gate-control.exe"
+image_class = "direct-rustc-diagnostic-exe"
+entry_source = "scripts/verify-engine-native.py::CONTROL_SOURCE"
+producer = "scripts/verify-engine-native.py::build"
+exporter = "scripts/verify-engine-native.py::export_build_artifacts"
+receiver = "scripts/verify-engine-native.py::native/fixed-child"
+target = "x86_64-pc-windows-msvc"
+profile = "release"
+target_cpu = "x86-64"
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "ordinary-user-native-supervisor"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+# Alternative fourth Engine native diagnostic images and the separately owned
+# managed observer. These are source owners and module/build inputs to reconcile,
+# including prebuilt and OS candidates whose actual link/load is not yet proved.
+# They are not a resolved emitted or loaded module graph. The OS host and code DLL do
+# not inherit the Rust child's CPU flags or mitigation evidence.
+[windows_engine_selected_roles]
+schema_version = 1
+scope = "engine-native-selected-image-and-managed-observer-source-binding"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-tests"
+artifact = "engine-tests.exe"
+image_class = "cargo-libtest-exe"
+source_owner = "crates/nevrotick-engine/src/lib.rs"
+producer = "scripts/verify-engine-native.py::build"
+receiver = "scripts/verify-engine-native.py::native/fixed-child"
+target_cpu = "x86-64-v3"
+feature_profiles = ["no-default-features", "ke-association-prototype"]
+module_build_inputs_to_reconcile = ["Cargo.toml", "Cargo.lock", "crates/nevrotick-engine/Cargo.toml", "ntp-wire", "time-domain", "windows-platform-native", "optional-rustls-cng-crypto", "optional-rustls-platform-verifier", "prebuilt-rust-std", "prebuilt-msvc-crt", "os-provider-dlls"]
+source_state = "fixture"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-emitted-and-loaded-modules-plus-effective-native-policy-pending"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-facade-consumer"
+artifact = "engine-facade-consumer.exe"
+image_class = "direct-rustc-cargo-linked-exe"
+source_owner = "tools/windows-sandbox/engine-facade-consumer.rs"
+producer = "scripts/verify-engine-native.py::build"
+receiver = "scripts/verify-engine-native.py::native/fixed-child"
+target_cpu = "x86-64-v3"
+feature_profiles = ["ke-association-prototype"]
+module_build_inputs_to_reconcile = ["Cargo.toml", "Cargo.lock", "crates/nevrotick-engine/Cargo.toml", "tools/windows-sandbox/engine-facade-consumer.rs", "linked-nevrotick-engine-library", "prebuilt-rust-std", "prebuilt-msvc-crt", "os-provider-dlls"]
+source_state = "fixture"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-emitted-and-loaded-modules-plus-effective-native-policy-pending"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-powershell-host"
+artifact = "powershell.exe"
+image_class = "os-managed-host-exe"
+source_owner = "os-installed-WindowsPowerShell"
+producer = "os-installed-WindowsPowerShell"
+receiver = "scripts/verify-engine-native.py::native"
+target_cpu = "os-owned"
+feature_profiles = []
+module_build_inputs_to_reconcile = ["os-WindowsPowerShell", "os-CLR"]
+source_state = "os-owned"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-host-clr-and-emitted-adapter-native-policy-pending"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-supervisor-script"
+artifact = "supervise.ps1"
+image_class = "generated-powershell-source"
+source_owner = "scripts/verify-engine-native.py::native_supervisor"
+producer = "scripts/verify-engine-native.py::native"
+receiver = "WindowsPowerShell::-File"
+target_cpu = "os-owned"
+feature_profiles = []
+module_build_inputs_to_reconcile = ["scripts/verify-engine-native.py", "scripts/verify-time-domain-windows-allocation.py", "os-WindowsPowerShell", "os-CLR"]
+source_state = "generated-fixture"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-host-clr-and-emitted-adapter-native-policy-pending"
+
+[[windows_engine_selected_roles.roles]]
+role = "engine-supervisor-adapter"
+artifact = "native-supervisor-adapter.dll"
+image_class = "generated-clr-code-dll"
+source_owner = "scripts/verify-engine-native.py::native_supervisor"
+producer = "NATIVE_SUPERVISOR::Add-Type-OutputAssembly"
+receiver = "NATIVE_SUPERVISOR::Add-Type-Path"
+target_cpu = "clr-generated-unknown"
+feature_profiles = []
+module_build_inputs_to_reconcile = ["scripts/verify-engine-native.py", "scripts/verify-time-domain-windows-allocation.py", "os-WindowsPowerShell", "os-CLR", "os-csharp-compiler"]
+source_state = "generated-fixture"
+activation_owner = "ordinary-user-native-supervisor"
+observed_evidence = "source-attribution-only"
+required_evidence = "exact-host-clr-and-emitted-adapter-native-policy-pending"
+
+# One generated direct-rustc diagnostic pair. This is separate from Cargo
+# binary roles and supplies no native/runtime/product qualification.
+[windows_allocation_observer_role]
+schema_version = 1
+scope = "direct-rustc-allocation-diagnostic-source-binding"
+role = "time-domain-allocation-observer"
+image_pattern = "NevroTick-[0-9a-f]{32}\\.exe"
+symbols_pattern = "NevroTick-[0-9a-f]{32}\\.pdb"
+entry_source = "policy/time-domain-windows-allocation-observer.rs"
+producer = "scripts/verify-time-domain-windows-allocation.py::build"
+receiver = "scripts/verify-time-domain-windows-allocation.py::native"
+library_owner = "time-domain"
+target = "x86_64-pc-windows-msvc"
+profiles = ["debug", "release", "verify-release"]
+subsystem = "console"
+source_state = "fixture"
+activation_owner = "ordinary-user-supervisor"
+entry_scope = "rust-entry-source-only"
+preentry_owner = "toolchain"
+runtime_policy = "pending-complete-role-qualification"
+
+# Generated PowerShell and C# source roles are separate from the direct-rustc
+# child above. The OS PowerShell host is observed separately at native entry;
+# these declarations qualify neither emitted DLL bytes nor CLR/JIT mitigations.
+[windows_allocation_managed_roles]
+schema_version = 1
+scope = "generated-allocation-managed-source-binding"
+
+[windows_allocation_managed_roles.host]
+role = "time-domain-allocation-powershell-host"
+artifact = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+producer = "os-installed-WindowsPowerShell"
+receiver = "scripts/verify-time-domain-windows-allocation.py::native"
+source_state = "os-owned-native-hash-only"
+runtime_policy = "pending-host-and-CLR-qualification"
+
+[[windows_allocation_managed_roles.roles]]
+role = "time-domain-allocation-supervisor"
+artifact = "native-supervisor.ps1"
+source_owner = "scripts/verify-time-domain-windows-allocation.py::NATIVE_SUPERVISOR"
+producer = "scripts/verify-time-domain-windows-allocation.py::native"
+receiver = "WindowsPowerShell::-File"
+execution_host = "os-owned-WindowsPowerShell-native-hash-only"
+source_state = "generated-fixture"
+entry_scope = "literal-powershell-source-only"
+runtime_policy = "pending-managed-host-native-qualification"
+
+[[windows_allocation_managed_roles.roles]]
+role = "time-domain-allocation-adapter"
+artifact = "native-supervisor-adapter.dll"
+source_owner = "scripts/verify-time-domain-windows-allocation.py::NATIVE_SUPERVISOR::Add-Type-TypeDefinition"
+producer = "NATIVE_SUPERVISOR::Add-Type-OutputAssembly"
+receiver = "NATIVE_SUPERVISOR::Add-Type-Path"
+execution_host = "os-owned-WindowsPowerShell-native-hash-only"
+source_state = "generated-fixture"
+entry_scope = "literal-csharp-source-only"
+runtime_policy = "pending-emitted-dll-and-clr-qualification"
+
+# Optional ScmFixture event resource. It has no executable role or CFG/CET
+# credit; the default product metadata still leaves the provider unselected.
+[windows_event_resource_role]
+schema_version = 1
+scope = "optional-laboratory-event-resource-source-binding"
+role = "lab-event-resource"
+artifact = "nevrotick-test-events.dll"
+image_class = "resource-only-dll"
+target = "x86_64-pc-windows-msvc"
+producer = "metadata/build_event_resource.py::build_event_resource"
+reader = "metadata/event_resource_pe.py::read_resource_dll"
+payload_consumer = "tools/windows-service-fixture/msix/prepare_payload.py::event_resource_image"
+package_consumer = "tools/windows-service-fixture/msix/check_package.py::--include-event-resource"
+selection = "explicit-laboratory-profile-only"
+source_state = "fixture"
+activation_owner = "W11-W08/W11-W10-resource-consumer"
+entry_scope = "unsigned-no-code-resource-source-only"
+runtime_policy = "pending-signed-installed-resource-qualification"

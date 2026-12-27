@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! One or two ordered laboratory acquisitions over the installed catalogue.
-//! Each comparison uses the exact latest original for every configured position.
+//! Each comparison accounts for the latest original at every configured position.
 
 use std::fmt;
 use std::num::NonZeroU32;
@@ -24,8 +24,8 @@ use super::{
     SourcePolicyAuthority, SourcePolicyError, SourceProtectedProbeFailure, job, run_member,
 };
 use crate::nts_ke_experiment::receiving::ProtectedReceiptAdmission;
-use crate::nts_ke_experiment::receiving::history::{HistoryMappingGuard, HistoryMappingRevision};
-use crate::nts_ke_experiment::{self as ke, power_target::PowerTarget};
+use crate::nts_ke_experiment::receiving::history::HistoryMappingGuard;
+use crate::nts_ke_experiment::{self as ke, CatalogueBinding, power_target::PowerTarget};
 use crate::source_policy::{
     CatalogueOriginals, HistorySelection, PolicyGuard, ProtectedReceiptPolicy,
 };
@@ -39,7 +39,7 @@ const MAX_POSITIONS: usize = 16;
 /// # Errors
 /// Reject incomplete custody, contention, withdrawal or a changed revision.
 fn lock_mappings(
-    mappings: &[Option<HistoryMappingRevision>],
+    mappings: &[Option<CatalogueBinding>],
     population: usize,
 ) -> Result<[Option<HistoryMappingGuard<'_>>; MAX_POSITIONS], ProtectedHistoryError> {
     let mut held: [Option<HistoryMappingGuard<'_>>; MAX_POSITIONS] =
@@ -49,11 +49,12 @@ fn lock_mappings(
         .filter(|slots: &&mut [Option<HistoryMappingGuard<'_>>]| slots.len() == mappings.len())
         .ok_or(ProtectedHistoryError::MappingWithdrawn)?;
     for (slot, binding) in slots.iter_mut().zip(mappings) {
-        let mapping: &HistoryMappingRevision = binding
+        let retained: &CatalogueBinding = binding
             .as_ref()
             .ok_or(ProtectedHistoryError::MappingWithdrawn)?;
         *slot = Some(
-            mapping
+            retained
+                .mapping()
                 .lock()
                 .map_err(|_: ProtectedReceiptAdmission| ProtectedHistoryError::MappingWithdrawn)?,
         );
@@ -106,21 +107,20 @@ struct ReferenceStep<'pass> {
 
 impl ReferenceStep<'_> {
     /// Consume this ordered step only after the complete agreement closes
-    /// under the original power, policy and mapping guards. A support-only
-    /// request has no scores or frequency state to retain.
+    /// under the original power, policy and mapping guards.
     /// # Errors
-    /// Publish neither the step nor its prediction if a model loses support.
+    /// Reject a missing score update or a model losing support.
     fn close(
         self,
         staged: Option<FixtureConditionedRefresh>,
         closing: MonotonicNs,
     ) -> Result<Option<FixtureConditionedFrequency>, ProtectedHistoryError> {
-        let Some(next): Option<FixtureConditionedRefresh> = staged else {
-            return Ok(None);
-        };
-        next.check_frequency_at_close(closing)
+        let next: FixtureConditionedRefresh = staged.ok_or(ProtectedHistoryError::Principal(
+            FixturePrincipalError::Invariant,
+        ))?;
+        let frequency: Option<FixtureConditionedFrequency> = next
+            .frequency_at_close(closing)
             .map_err(ProtectedHistoryError::Combination)?;
-        let frequency: Option<FixtureConditionedFrequency> = next.frequency().copied();
         *self.current = Some(next);
         Ok(frequency)
     }
@@ -161,14 +161,37 @@ impl OperatorCalculation {
             .map_err(ProtectedHistoryError::Principal)
     }
 
+    /// Visit the already matched live series without renumbering them.
+    /// The caller checks the original width and projected count.
+    fn projected_members<'pass>(
+        members: CatalogueOriginals<'pass>,
+        roles: &'pass [FixturePositionRole],
+    ) -> impl Iterator<Item = (usize, &'pass ManagedProtectedSeriesReport)> {
+        members.iter().enumerate().filter(
+            |(index, _): &(usize, &ManagedProtectedSeriesReport)| -> bool {
+                roles
+                    .get(*index)
+                    .is_some_and(|role: &FixturePositionRole| -> bool {
+                        !matches!(
+                            role,
+                            FixturePositionRole::ExpiredAtProjection
+                                | FixturePositionRole::Unmeasured
+                        )
+                    })
+            },
+        )
+    }
+
     /// Evaluate the chosen request on the original locked views once.
-    /// Keep even nonvoting positions aligned and borrow only the actual winner.
+    /// Keep every projected position aligned, including nonvoters. Carrying
+    /// scores between comparisons requires all the original views.
     /// # Errors
     /// Refuse mismatched inputs, unsupported arithmetic or lost original identity.
     fn choose(
         choice: Option<CatalogueChoice>,
         members: CatalogueOriginals<'_>,
         agreement: &FixtureConditionedAgreement<'_, '_>,
+        roles: &[FixturePositionRole],
         step: Option<&mut ReferenceStep<'_>>,
         staged: &mut Option<FixtureConditionedRefresh>,
     ) -> Result<Self, ProtectedHistoryError> {
@@ -178,21 +201,27 @@ impl OperatorCalculation {
         let views: &[FixtureConditionedView<'_>] = agreement.views();
         let invalid: ProtectedHistoryError =
             ProtectedHistoryError::Principal(FixturePrincipalError::Invariant);
-        if views.len() != members.len() {
+        if roles.len() != members.len() || (step.is_some() && views.len() != members.len()) {
             return Err(invalid);
         }
-        // Support uses the whole declared population without ranking it.
+        if Self::projected_members(members, roles).count() != views.len() {
+            return Err(invalid);
+        }
+        // Support uses the full working population without ranking it.
         let strata =
             || -> Result<[FixturePrincipalStratum; MAX_POSITIONS], ProtectedHistoryError> {
-                let mut originals = members.iter();
-                let first: &ManagedProtectedSeriesReport = originals.next().ok_or(invalid)?;
+                let mut originals = Self::projected_members(members, roles);
+                let (_, first): (usize, &ManagedProtectedSeriesReport) =
+                    originals.next().ok_or(invalid)?;
                 let (view, others): (&FixtureConditionedView<'_>, &[FixtureConditionedView<'_>]) =
                     views.split_first().ok_or(invalid)?;
                 let mut strata: [FixturePrincipalStratum; MAX_POSITIONS] =
                     [Self::stratum(first, view)?; MAX_POSITIONS];
                 let remaining: &mut [FixturePrincipalStratum] =
-                    strata.get_mut(1..members.len()).ok_or(invalid)?;
-                for (slot, (member, original)) in remaining.iter_mut().zip(originals.zip(others)) {
+                    strata.get_mut(1..views.len()).ok_or(invalid)?;
+                for (slot, ((_, member), original)) in
+                    remaining.iter_mut().zip(originals.zip(others))
+                {
                     *slot = Self::stratum(member, original)?;
                 }
                 Ok(strata)
@@ -208,7 +237,7 @@ impl OperatorCalculation {
             CatalogueChoice::Combine(settings, _) => {
                 let declarations: [FixturePrincipalStratum; MAX_POSITIONS] = strata()?;
                 let original: &[FixturePrincipalStratum] =
-                    declarations.get(..members.len()).ok_or(invalid)?;
+                    declarations.get(..views.len()).ok_or(invalid)?;
                 let result: Self = if let Some(refresh) = step {
                     let next: FixtureConditionedRefresh =
                         match (refresh.current.take(), refresh.replacement) {
@@ -229,7 +258,7 @@ impl OperatorCalculation {
                     Self::Updated(observation)
                 } else {
                     agreement
-                        .initial_combination(settings, original)
+                        .initial_catalogue_combination(settings, original, roles)
                         .map_err(ProtectedHistoryError::Combination)?
                         .map_or(Self::NoCommonTick { combination: true }, Self::Combined)
                 };
@@ -246,16 +275,17 @@ impl OperatorCalculation {
             }
         };
         let Some(chosen): Option<&FixtureConditionedView<'_>> = agreement
-            .initial_principal(parameters, strata()?.get(..members.len()).ok_or(invalid)?)
+            .initial_principal(parameters, strata()?.get(..views.len()).ok_or(invalid)?)
             .map_err(ProtectedHistoryError::Principal)?
         else {
             return Ok(Self::NoCommonTick { combination: false });
         };
-        views
-            .iter()
-            .position(|original: &FixtureConditionedView<'_>| std::ptr::eq(original, chosen))
-            .map(Self::Selected)
-            .ok_or(invalid)
+        for ((index, _), original) in Self::projected_members(members, roles).zip(views) {
+            if std::ptr::eq(original, chosen) {
+                return Ok(Self::Selected(index));
+            }
+        }
+        Err(invalid)
     }
 }
 
@@ -317,12 +347,14 @@ pub struct ProtectedOperatorObservation {
     projection: MonotonicNs,
     /// The coordinate checked under the original guards before publication.
     closing: MonotonicNs,
-    /// First inclusive input cutoff across all positions, including nonvoters.
+    /// First inclusive input cutoff across all projected positions, including nonvoters.
     input_cutoff: MonotonicNs,
     /// Geometry of the original projection, including complete disagreement.
     comparison: ProtectedHistoryComparison,
-    /// Paired only by the report that owns the original series.
-    membership: FixtureConditionedMembership,
+    /// Original catalogue order, including positions already expired at projection.
+    roles: [FixturePositionRole; MAX_POSITIONS],
+    /// Only the original checked population may be paired with these roles.
+    population: usize,
     /// Historical calculation over the exact original series.
     calculation: OperatorCalculation,
     /// Optional, conditional oscillator history checked at this same close.
@@ -342,7 +374,8 @@ impl ProtectedOperatorObservation {
         self.projected
     }
 
-    /// Closing time at which the original bounds and policy were still valid.
+    /// Closing time at which every projected input was still valid. The
+    /// policy and mapping checks cover all original positions, even expired ones.
     #[must_use]
     pub const fn checked_at(&self) -> Instant {
         self.checked
@@ -354,14 +387,14 @@ impl ProtectedOperatorObservation {
         self.projection
     }
 
-    /// Read the closing coordinate checked against all original contributions.
+    /// Read the closing coordinate checked against the projected inputs.
     #[must_use]
     pub const fn closing_coordinate(&self) -> MonotonicNs {
         self.closing
     }
 
-    /// Earliest inclusive input end in this comparison, including dissenters
-    /// and nonvoting siblings. A horizon, distance limit or withdrawal can
+    /// Earliest inclusive end of the projected inputs and any checked absence,
+    /// including dissenters and nonvoting siblings. A horizon, distance limit or withdrawal can
     /// refuse earlier. This does not extend any original forecast or authorize
     /// use after the guarded check.
     #[must_use]
@@ -419,8 +452,9 @@ impl ProtectedOperatorObservation {
         }
     }
 
-    /// Inspect drift admission and historical prediction when requested.
-    /// An older prediction cannot supply fresh agreement or clock authority.
+    /// Inspect drift admission and the historical predictions at projection
+    /// and checked close when requested. Neither grants a fresh vote or clock
+    /// authority. A retained model keeps its original receive and epoch.
     #[must_use]
     pub const fn frequency(&self) -> Option<&FixtureConditionedFrequency> {
         self.frequency.as_ref()
@@ -456,19 +490,52 @@ pub(in crate::nts_ke_experiment) enum CataloguePasses {
 }
 
 impl CataloguePasses {
-    /// Only an ordered refresh may carry scores between decisions. Bind the
-    /// actual replacement position before the numerical callback runs.
-    fn step(
+    /// An ordered combination carries the complete prior score population.
+    /// Standalone support starts from current evidence on every close.
+    const fn working(self, request: Option<&CatalogueComparison>) -> bool {
+        match (self, request) {
+            (_, None) => false,
+            (Self::One | Self::Pair, Some(_)) => true,
+            (Self::Refresh, Some(comparison)) => {
+                matches!(comparison.choice, Some(CatalogueChoice::Support(..)))
+            }
+        }
+    }
+
+    /// Preflight admits only standalone support and combination for ordered
+    /// replacement. Bind the score owner only for the latter.
+    fn step<'pass>(
         self,
-        current: &mut Option<FixtureConditionedRefresh>,
+        comparison: &CatalogueComparison,
+        current: &'pass mut Option<FixtureConditionedRefresh>,
         replacement: Option<usize>,
-    ) -> Option<ReferenceStep<'_>> {
-        match self {
-            Self::One | Self::Pair => None,
-            Self::Refresh => Some(ReferenceStep {
-                current,
-                replacement,
-            }),
+    ) -> Option<ReferenceStep<'pass>> {
+        (!self.working(Some(comparison))).then_some(ReferenceStep {
+            current,
+            replacement,
+        })
+    }
+}
+
+impl CatalogueComparison {
+    /// Use the actual score obligation selected before submission. Apply
+    /// the original distance ceiling to every projected position.
+    fn selection<'pass>(
+        &self,
+        members: CatalogueOriginals<'pass>,
+        step: Option<&ReferenceStep<'_>>,
+        bindings: &'pass [Option<CatalogueBinding>],
+    ) -> HistorySelection<'pass> {
+        let limit: Option<FixtureRootDistanceLimit> = match self.choice {
+            Some(CatalogueChoice::Combine(_, limit) | CatalogueChoice::Support(_, limit)) => {
+                Some(limit)
+            }
+            None | Some(CatalogueChoice::Rank(_)) => None,
+        };
+        if step.is_some() {
+            HistorySelection::Operators(members, limit)
+        } else {
+            HistorySelection::Working(members, limit, bindings)
         }
     }
 }
@@ -597,7 +664,7 @@ impl ManagedProtectedCataloguePairReport {
             self.second()?.series().get(..replaced)?,
             self.first().complete_series().ok()?,
         )?;
-        let roles: &[FixturePositionRole] = decision.membership.roles();
+        let roles: &[FixturePositionRole] = decision.roles.get(..decision.population)?;
         (roles.len() == members.len()).then(|| members.iter().zip(roles.iter().copied()))
     }
 
@@ -614,25 +681,37 @@ impl ManagedProtectedCataloguePairReport {
     /// discard the old mappings. A refresh replaces them in catalogue order.
     /// # Errors
     /// Reject an unsupported width before any reservation or registration.
+    /// # Panics
+    /// In tests, require a requested transposition to change a retained gap.
     fn collect(
         &mut self,
+        #[cfg(test)] transpose_absence: Option<usize>,
         mut acquire: impl FnMut(
             &mut ManagedProtectedCatalogueReport,
             Option<&ManagedProtectedCatalogueReport>,
-            &mut [Option<HistoryMappingRevision>],
+            &mut [Option<CatalogueBinding>],
         ),
     ) -> Result<(), SourceProtectedProbeFailure> {
-        let mut bindings: [Option<HistoryMappingRevision>; MAX_POSITIONS] =
+        let mut bindings: [Option<CatalogueBinding>; MAX_POSITIONS] =
             [const { None }; MAX_POSITIONS];
-        let mappings: &mut [Option<HistoryMappingRevision>] =
+        let mappings: &mut [Option<CatalogueBinding>] =
             bindings.get_mut(..self.first.population).ok_or_else(|| {
                 SourceProtectedProbeFailure::from_source_policy(SourcePolicyError::InvalidSelection)
             })?;
         acquire(&mut self.first, None, mappings);
         if let Some(next) = &mut self.second {
-            if self.first.permits_successor() {
+            if self.first.permits_successor(mappings) {
                 if next.intermediate.is_none() {
                     mappings.fill_with(|| None);
+                }
+                #[cfg(test)]
+                if let Some(position) = transpose_absence {
+                    assert!(
+                        mappings
+                            .get_mut(position)
+                            .and_then(Option::as_mut)
+                            .is_some_and(CatalogueBinding::transpose_absence)
+                    );
                 }
                 acquire(next, Some(&self.first), mappings);
             } else {
@@ -708,12 +787,30 @@ impl ManagedProtectedCatalogueReport {
         })
     }
 
-    /// A collection can run on a laboratory host without a mapping supplier.
-    /// Never continue a mixed population or a refused grouped decision.
-    fn permits_successor(&self) -> bool {
+    /// A completed comparison may include checked absences or disagreement.
+    /// Match each absence to its original binding before releasing the pass.
+    /// A bare collection still requires uniform receipt admissions.
+    fn permits_successor(&self, bindings: &[Option<CatalogueBinding>]) -> bool {
         let Ok(members) = self.complete_series() else {
             return false;
         };
+        if self.quorum.is_some() {
+            let Some(roles) = self.operator_members() else {
+                return false;
+            };
+            if roles.len() != bindings.len() {
+                return false;
+            }
+            for ((member, role), binding) in roles.zip(bindings) {
+                let Some(original): Option<&CatalogueBinding> = binding.as_ref() else {
+                    return false;
+                };
+                if !original.matches_member(member, role) {
+                    return false;
+                }
+            }
+            return true;
+        }
         let Some(first) = members
             .first()
             .and_then(ManagedProtectedSeriesReport::first)
@@ -721,19 +818,25 @@ impl ManagedProtectedCatalogueReport {
             return false;
         };
         let expected: ProtectedReceiptAdmission = first.admission();
-        match (self.decision, expected) {
-            (Some(Ok(_)) | None, ProtectedReceiptAdmission::HistoryCommitted)
-            | (None, ProtectedReceiptAdmission::MappingUnavailable) => {}
-            _ => return false,
+        if self.decision.is_some()
+            || !matches!(
+                expected,
+                ProtectedReceiptAdmission::HistoryCommitted
+                    | ProtectedReceiptAdmission::MappingUnavailable
+            )
+        {
+            return false;
         }
         members.iter().all(|member: &ManagedProtectedSeriesReport| {
-            member
-                .completed_series()
-                .is_some_and(|originals: [&ManagedProtectedReceipt; 3]| {
+            member.completed_series().is_some_and(
+                |originals: [&ManagedProtectedReceipt; 3]| -> bool {
                     originals
                         .into_iter()
-                        .all(|receipt: &ManagedProtectedReceipt| receipt.admission() == expected)
-                })
+                        .all(|receipt: &ManagedProtectedReceipt| -> bool {
+                            receipt.admission() == expected
+                        })
+                },
+            )
         })
     }
 
@@ -920,6 +1023,8 @@ impl ManagedProtectedCatalogueReport {
 
     /// Borrow every original series with its role at the grouped decision.
     /// Completed disagreement still lists representatives and siblings.
+    /// Each independent pass distinguishes a checked missing peer stamp from a
+    /// measured history whose original inputs expired before grouping.
     /// For collection alone or a refusal, inspect [`Self::operator_decision`].
     /// An outer supporter need not share a guaranteed common tick.
     #[must_use = "inspect the original series and their comparison roles"]
@@ -929,7 +1034,7 @@ impl ManagedProtectedCatalogueReport {
         impl ExactSizeIterator<Item = (&ManagedProtectedSeriesReport, FixturePositionRole)> + '_,
     > {
         let observation: &ProtectedOperatorObservation = self.decision.as_ref()?.as_ref().ok()?;
-        let roles: &[FixturePositionRole] = observation.membership.roles();
+        let roles: &[FixturePositionRole] = observation.roles.get(..observation.population)?;
         if roles.len() != self.series.len() {
             return None;
         }
@@ -1032,6 +1137,8 @@ pub(in crate::nts_ke_experiment) struct CatalogueInputs<'a> {
     pub(in crate::nts_ke_experiment) read: Option<&'a mut dyn FnMut(CatalogueRead) -> Instant>,
     /// Observe staging before a test changes authority.
     pub(in crate::nts_ke_experiment) before_close: Option<&'a mut StagingObserver<'a>>,
+    /// Change only this retained nonvoter's receipt order after the first pass.
+    pub(in crate::nts_ke_experiment) transpose_absence: Option<usize>,
 }
 
 #[cfg(test)]
@@ -1114,9 +1221,13 @@ impl SourcePolicyAuthority {
         self.invoke_single_catalogue(expected, cutoff, None)
     }
 
-    /// Collect the entire declared loopback catalogue and compare it in this
-    /// pass under the original mapping revisions, quorum and extrapolation limit. No retry,
-    /// operator-independence check, production mapping or clock effect follows.
+    /// Collect the entire declared loopback catalogue. Compare the first
+    /// still-current position per declared operator at one common instant.
+    /// Only original expiry at projection or a verified missing peer timestamp
+    /// on an empty history can exclude a position from the working groups.
+    /// The requested quorum stays fixed. All original revisions must remain
+    /// current and every included input must survive the final check.
+    /// No retry, operator-independence check, production mapping or clock effect follows.
     /// # Errors
     /// Preserve collection failures and refuse missing declarations before
     /// starting. Inspect the report for later interruption, a refused decision,
@@ -1140,9 +1251,10 @@ impl SourcePolicyAuthority {
         )
     }
 
-    /// Collect the declared laboratory catalogue, compare its representatives
-    /// and request the first principal from this same pass. All inputs close
-    /// under the original cutoff, power observer, policy and mapping revisions. No repeated vote,
+    /// Compare the first still-current position per declared operator and
+    /// rank its witnesses at the same instant. Keep the same expiry and
+    /// missing-timestamp rules as the quorum comparison. All revisions and the
+    /// working inputs must survive the closing gates. No repeated vote,
     /// persistent score, production eligibility or clock correction follows.
     /// # Errors
     /// Preserve the original acquisition refusals. Inspect the returned report
@@ -1169,12 +1281,14 @@ impl SourcePolicyAuthority {
 
     /// Acquire one declared laboratory catalogue, score and combine compatible
     /// representatives under the original observer, policy and mapping revisions.
-    /// Bound each original position's aged root distance both before voting
-    /// and at the closing observation, including nonvoters and dissenters.
+    /// Apply the quorum comparison's expiry and missing-timestamp rules.
+    /// Check aged root distance before voting and at closing for every
+    /// projected position, including nonvoters and dissenters. Retain every
+    /// original position and check all revisions.
     /// Request conditional displacement with
     /// [`FixtureConditionedCombinationParameters::with_operator_support`]
     /// before acquisition. Only a completed estimate can carry that result.
-    /// Each original lifetime still applies. Laboratory settings establish
+    /// Every working lifetime still applies. Laboratory settings establish
     /// no calibration, authority or production trust.
     /// # Errors
     /// A frequency profile requires ordered refresh and refuses before reservation.
@@ -1204,7 +1318,9 @@ impl SourcePolicyAuthority {
 
     /// Acquire one declared laboratory catalogue and bound the offsets
     /// supported under a fault assumption fixed before the first submission.
-    /// The distance limit applies to every source at projection and closing.
+    /// Apply the quorum comparison's expiry and missing-timestamp rules.
+    /// Check every original revision and enforce the distance limit on every
+    /// projected source at both projection and closing.
     /// Disagreement can still yield support. Shared failures can affect more
     /// groups than assumed. This supplies no UTC, trust or clock authority.
     /// # Errors
@@ -1235,7 +1351,10 @@ impl SourcePolicyAuthority {
     /// Compare one complete laboratory catalogue, then replace each position
     /// once in order. After each replacement evaluate all original positions
     /// under the same fault assumption, distance limit and exclusive cutoff.
-    /// Untouched sources keep their original ages and mapping revisions.
+    /// A checked missing stamp on an empty slot or a fit already expired at
+    /// projection contributes no vote. A returning group needs new evidence.
+    /// Retain untouched positions' original ages, identities and mappings.
+    /// Loss at closing refuses that comparison without reducing its population.
     /// Inspect intermediate decisions on the pair and both endpoint reports.
     /// Disagreement can still yield support. This confers no time authority.
     /// # Errors
@@ -1269,7 +1388,7 @@ impl SourcePolicyAuthority {
     /// entire roster under one cutoff. Inspect each reference update for
     /// pending, retained or newly earned results. An optional frequency
     /// profile learns once per earned reference. Check the independent
-    /// admission outcome and prediction age on each historical observation.
+    /// admission outcome and prediction ages at projection and close.
     /// An older prediction does not renew a vote or confer clock authority.
     /// # Errors
     /// Preserve setup and acquisition failures. A refused comparison stops
@@ -1316,8 +1435,11 @@ impl SourcePolicyAuthority {
     /// owner. Both passes use the same settings and exclusive absolute cutoff.
     /// An optional fault assumption applies to both. Each estimate includes
     /// only its own pass's observations and arithmetic.
-    /// A complete disagreement permits another pass. Each pass must supply
-    /// its own originals and close under their current mapping revisions.
+    /// Each pass determines its own working groups from fresh evidence.
+    /// A verified absence on an empty history or a completed disagreement
+    /// can permit reacquisition. A missing timestamp cannot replace an old
+    /// fit. Every original mapping must remain current through that pass's
+    /// close. A refused first decision ends the request.
     /// # Errors
     /// A frequency profile requires ordered refresh and refuses before reservation.
     /// Preserve failures before the first collected job. Inspect both passes
@@ -1382,6 +1504,7 @@ impl SourcePolicyAuthority {
                 capture: ke::unmodified_receiving,
                 read: None,
                 before_close: None,
+                transpose_absence: None,
             },
         )
     }
@@ -1447,9 +1570,7 @@ impl SourcePolicyAuthority {
     {
         let mut reports: ManagedProtectedCataloguePairReport =
             ManagedProtectedCataloguePairReport::prepare(self, expected, request.as_ref(), passes)?;
-        let chart: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart {
-            origin: Instant::now(),
-        });
+        let chart: Arc<ProtectedPairChart> = ProtectedPairChart::start();
         let worker: job::ManagedWorker = job::ManagedWorker::new(slot);
         let target: Arc<PowerTarget> = Arc::new(PowerTarget::new());
         let mut register: Option<Subscribe> = Some(subscribe);
@@ -1457,9 +1578,11 @@ impl SourcePolicyAuthority {
         let mut history_floor: Option<Instant> = None;
         let mut scores: Option<FixtureConditionedRefresh> = None;
         reports.collect(
+            #[cfg(test)]
+            inputs.transpose_absence,
             |report: &mut ManagedProtectedCatalogueReport,
              previous: Option<&ManagedProtectedCatalogueReport>,
-             mappings: &mut [Option<HistoryMappingRevision>]| {
+             mappings: &mut [Option<CatalogueBinding>]| {
                 for (position, source) in expected.iter().enumerate() {
                     let handoff: Option<&ManagedProtectedCatalogueReport> =
                         if position == 0 { previous } else { None };
@@ -1492,6 +1615,9 @@ impl SourcePolicyAuthority {
                                             )
                                         })?);
                                 }
+                                if passes.working(request.as_ref()) {
+                                    attempt.request_working_pass();
+                                }
                                 let observed: ke::ObservedInvocation = run_member(
                                     job,
                                     |reservation: job::SubmissionReservation| {
@@ -1509,7 +1635,7 @@ impl SourcePolicyAuthority {
                                 if request.is_some() {
                                     // Preflight and collect bound both slices to
                                     // exactly the same installed population.
-                                    mappings[position] = attempt.take_published_mapping();
+                                    mappings[position] = attempt.take_binding();
                                 }
                                 Ok(member_report)
                             },
@@ -1522,7 +1648,7 @@ impl SourcePolicyAuthority {
                             &mut history_floor,
                             |members: CatalogueOriginals<'_>| -> Result<ProtectedOperatorObservation, ProtectedHistoryError> {
                                 let step: Option<ReferenceStep<'_>> =
-                                    passes.step(&mut scores, previous.is_some().then_some(position));
+                                    passes.step(comparison, &mut scores, previous.is_some().then_some(position));
                                 self.observe_catalogue(
                                     members,
                                     &target,
@@ -1558,7 +1684,7 @@ impl SourcePolicyAuthority {
         target: &PowerTarget,
         cutoff: Instant,
         (request, mut step): (&CatalogueComparison, Option<ReferenceStep<'_>>),
-        mappings: &[Option<HistoryMappingRevision>],
+        mappings: &[Option<CatalogueBinding>],
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
     ) -> Result<ProtectedOperatorObservation, ProtectedHistoryError> {
         #[cfg(not(test))]
@@ -1568,37 +1694,33 @@ impl SourcePolicyAuthority {
         if projected >= cutoff {
             return Err(ProtectedHistoryError::Deadline);
         }
-        let ceiling: Option<FixtureRootDistanceLimit> = match request.choice {
-            Some(CatalogueChoice::Combine(_, limit) | CatalogueChoice::Support(_, limit)) => {
-                Some(limit)
-            }
-            None | Some(CatalogueChoice::Rank(_)) => None,
-        };
         self.with_compared_history(
             projected,
             request.horizon,
             request.quorum,
-            HistorySelection::Operators(members, ceiling),
+            request.selection(members, step.as_ref(), mappings),
             |slots: &[MutexGuard<'_, ke::SourceHistory>],
+             excluded: &[Option<FixturePositionRole>],
              agreement: &FixtureConditionedAgreement<'_, '_>,
              comparison: ProtectedHistoryComparison|
              -> Result<ProtectedOperatorObservation, ProtectedHistoryError> {
                 let first: &ke::SourceHistory = slots.first().ok_or(
                     ProtectedHistoryError::Policy(SourcePolicyError::UnknownSource),
                 )?;
-                let membership: FixtureConditionedMembership = agreement.membership();
-                if membership.roles().len() != members.len() {
-                    return Err(ProtectedHistoryError::Core(
-                        FixtureConditionedError::Invariant,
-                    ));
-                }
+                let roles: [FixturePositionRole; MAX_POSITIONS] =
+                    catalogue_roles(slots, excluded, agreement)?;
                 let projection: MonotonicNs = checked_projection(slots, projected, agreement)?;
-                let input_cutoff: MonotonicNs = first_input_cutoff(agreement)?;
+                let input_cutoff: MonotonicNs = first_input_cutoff(agreement, mappings)?;
                 let mut staged: Option<FixtureConditionedRefresh> = None;
                 let calculation: OperatorCalculation = OperatorCalculation::choose(
                     request.choice,
                     members,
                     agreement,
+                    roles
+                        .get(..members.len())
+                        .ok_or(ProtectedHistoryError::Core(
+                            FixtureConditionedError::Invariant,
+                        ))?,
                     step.as_mut(),
                     &mut staged,
                 )?;
@@ -1644,6 +1766,13 @@ impl SourcePolicyAuthority {
                 agreement
                     .check_closing_time(closing)
                     .map_err(ProtectedHistoryError::Core)?;
+                // The Core agreement has no contributor for an unmeasured
+                // position. Its original evidence must still be current.
+                if closing > input_cutoff {
+                    return Err(ProtectedHistoryError::Core(
+                        FixtureConditionedError::Expired,
+                    ));
+                }
                 let frequency: Option<FixtureConditionedFrequency> = match step {
                     Some(progress) => progress.close(staged, closing)?,
                     None => None,
@@ -1655,13 +1784,51 @@ impl SourcePolicyAuthority {
                     closing,
                     input_cutoff,
                     comparison,
-                    membership,
+                    roles,
+                    population: members.len(),
                     calculation,
                     frequency,
                 })
             },
         )
     }
+}
+
+/// Restore the exact catalogue order without assigning a skipped position
+/// the role of its next live neighbor. No position is regrouped here.
+/// # Errors
+/// Refuse a missing, surplus or crossed view or role before the final gates.
+fn catalogue_roles(
+    slots: &[MutexGuard<'_, ke::SourceHistory>],
+    exclusions: &[Option<FixturePositionRole>],
+    agreement: &FixtureConditionedAgreement<'_, '_>,
+) -> Result<[FixturePositionRole; MAX_POSITIONS], ProtectedHistoryError> {
+    let invalid: ProtectedHistoryError =
+        ProtectedHistoryError::Core(FixtureConditionedError::Invariant);
+    let membership: FixtureConditionedMembership = agreement.membership();
+    if slots.len() != exclusions.len() || membership.roles().len() != agreement.views().len() {
+        return Err(invalid);
+    }
+    let mut roles: [FixturePositionRole; MAX_POSITIONS] =
+        [FixturePositionRole::ExpiredAtProjection; MAX_POSITIONS];
+    let active: &mut [FixturePositionRole] = roles.get_mut(..slots.len()).ok_or(invalid)?;
+    let mut projected = agreement.views().iter().zip(membership.roles());
+    for ((slot, excluded), role) in slots.iter().zip(exclusions).zip(active) {
+        if let Some(reason) = excluded {
+            *role = *reason;
+        } else {
+            let (view, original): (&FixtureConditionedView<'_>, &FixturePositionRole) =
+                projected.next().ok_or(invalid)?;
+            if view.interval().label() != slot.logical_source() {
+                return Err(invalid);
+            }
+            *role = *original;
+        }
+    }
+    if projected.next().is_some() {
+        return Err(invalid);
+    }
+    Ok(roles)
 }
 
 /// Recover Core's common projection after checking the latest processing floor
@@ -1690,11 +1857,12 @@ fn checked_projection(
     Ok(first.fit().projected_at())
 }
 
-/// Bound the comparison by every original input, including both warmup rows.
+/// Bound each projected position and checked absence by all three inputs.
 /// # Errors
 /// Refuse an agreement with no original input instead of inventing a deadline.
 fn first_input_cutoff(
     agreement: &FixtureConditionedAgreement<'_, '_>,
+    bindings: &[Option<CatalogueBinding>],
 ) -> Result<MonotonicNs, ProtectedHistoryError> {
     agreement
         .views()
@@ -1702,6 +1870,12 @@ fn first_input_cutoff(
         .flat_map(FixtureConditionedView::contributors)
         .copied()
         .map(FixtureContributor::valid_through)
+        .chain(
+            bindings
+                .iter()
+                .flatten()
+                .filter_map(CatalogueBinding::absence_through),
+        )
         .min()
         .ok_or(ProtectedHistoryError::Core(
             FixtureConditionedError::Invariant,

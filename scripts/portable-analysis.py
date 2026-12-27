@@ -97,7 +97,7 @@ ENGINE_CONTRACT_SUBJECTS = (("library", "crates/nevrotick-engine/src/lib.rs"),)
 # Historical coverage/mutation/fuzz candidates and their closed gates stay fixed.
 CONTRACT_PRODUCT_BINDING = {
     "source_file_count": 871,
-    "candidate_sha256": "6b6628451f3a1aac77829ae011e87bcc5722c40c98ce3671054e9f2c662210b1",
+    "candidate_sha256": "e9b5f59d7aa2db62120b31bdbfac0902a420e9cd17faac7b13d3669279532039",
 }
 SERVICE_LIFECYCLE_SUBJECTS = (("lifecycle", "crates/windows-platform/src/service.rs"),)
 SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-platform/src/scm.rs"))
@@ -380,6 +380,28 @@ def read_analysis_json(path: Path, *, maximum: int = ANALYSIS_JSON_MAX_BYTES) ->
     return value
 
 
+def exact_critical_owner(manifest: dict[str, object], filename: str, package: str) -> bool:
+    """Require one file entry and one matching package occurrence across all security rows."""
+    critical: object = manifest.get("critical_files")
+    modules: object = manifest.get("security_modules")
+    if type(critical) is not list or critical.count(filename) != 1 or type(modules) is not list:
+        return False
+    seen: bool = False
+    row: object
+    for row in modules:
+        if type(row) is not dict:
+            return False
+        files: object = row.get("files")
+        if type(files) is not list:
+            return False
+        occurrences: int = files.count(filename)
+        if occurrences:
+            if seen or occurrences != 1 or row.get("package") != package:
+                return False
+            seen = True
+    return seen
+
+
 class Scope(NamedTuple):
     """Immutable exact package/file scope, supplied by a reviewed wrapper."""
     package: str
@@ -583,7 +605,7 @@ ENGINE_SOURCE_POLICY_SUBJECTS = (
     ("address_round", "crates/nevrotick-engine/src/address_round.rs"),
 )
 ENGINE_KE_JOINED_RECEIVING_SOURCE = "crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs"
-ENGINE_KE_SUBJECTS = (
+ENGINE_KE_PRE_HISTORY_SUBJECTS: tuple[tuple[str, str], ...] = (
     ("ke_core", "crates/nevrotick-engine/src/nts_ke_experiment/mod.rs"),
     ("ke_association", "crates/nevrotick-engine/src/nts_ke_experiment/association.rs"),
     ("ke_process", "crates/nevrotick-engine/src/nts_ke_experiment/process.rs"),
@@ -600,13 +622,28 @@ ENGINE_KE_SUBJECTS = (
     ("ke_managed_preview", "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs"),
     ("ke_receiving", ENGINE_KE_JOINED_RECEIVING_SOURCE),
 )
-ENGINE_KE_CRITICAL = (
-    "crates/nevrotick-engine/src/lib.rs",
-    *(path for _name, path in ENGINE_KE_SUBJECTS),
+ENGINE_KE_HISTORY_SUBJECTS: tuple[tuple[str, str], ...] = (
+    ("ke_catalogue", "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs"),
+    ("ke_history", "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs"),
+    ("ke_source_history", "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs"),
+    ("ke_mapping", "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/mapping.rs"),
+)
+ENGINE_KE_SUBJECTS: tuple[tuple[str, str], ...] = ENGINE_KE_PRE_HISTORY_SUBJECTS + ENGINE_KE_HISTORY_SUBJECTS
+ENGINE_KE_OTHER_CRITICAL: tuple[str, ...] = (
     "crates/nevrotick-engine/src/nts_ke_experiment/profile.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/transport.rs",
     "tools/crypto-cng-lifecycle/src/bin/nts-ke-probe.rs",
     "crates/nevrotick-engine/src/source_policy.rs",
+)
+ENGINE_KE_CRITICAL: tuple[str, ...] = (
+    "crates/nevrotick-engine/src/lib.rs",
+    *(path for _name, path in ENGINE_KE_SUBJECTS),
+    *ENGINE_KE_OTHER_CRITICAL,
+)
+ENGINE_KE_PRE_HISTORY_CRITICAL: tuple[str, ...] = (
+    "crates/nevrotick-engine/src/lib.rs",
+    *(path for _name, path in ENGINE_KE_PRE_HISTORY_SUBJECTS),
+    *ENGINE_KE_OTHER_CRITICAL,
 )
 
 # Exact current source, complete typed descriptors and independently challenged
@@ -745,20 +782,22 @@ def engine_ke_equivalences_valid(policy: dict) -> bool:
 
 def engine_ke_features(scope: Scope) -> tuple[str, ...]:
     """Grant the feature only to its exact package, policy and closed owner set."""
-    if scope.policy != ENGINE_KE_POLICY and scope.subjects != ENGINE_KE_SUBJECTS:
+    registered: bool = scope.subjects in (ENGINE_KE_SUBJECTS, ENGINE_KE_PRE_HISTORY_SUBJECTS)
+    if scope.policy != ENGINE_KE_POLICY and not registered:
         return ()
     if (type(scope) is not Scope or scope.package != "nevrotick-engine"
-            or scope.policy != ENGINE_KE_POLICY or scope.subjects != ENGINE_KE_SUBJECTS):
+            or scope.policy != ENGINE_KE_POLICY or not registered):
         raise Incomplete("Engine KE feature requires its exact closed analysis scope.")
     return ("ke-association-prototype",)
 
 
-def engine_ke_role_facts() -> dict:
+def engine_ke_role_facts(*, historical: bool = False) -> dict[str, object]:
     """Keep the full critical inventory separate from the reached GNU selection."""
     return {
         "schema_version": 1, "package": "nevrotick-engine",
         "admission_status": "admitted-engine-ke-source-analysis",
-        "subjects": dict(ENGINE_KE_SUBJECTS), "critical_files": list(ENGINE_KE_CRITICAL),
+        "subjects": dict(ENGINE_KE_PRE_HISTORY_SUBJECTS if historical else ENGINE_KE_SUBJECTS),
+        "critical_files": list(ENGINE_KE_PRE_HISTORY_CRITICAL if historical else ENGINE_KE_CRITICAL),
         "features": ["ke-association-prototype"], "test_workspace": False,
         "tool_admission_profile": "stable-core",
         "coverage_minimum_line_percent": 90, "mutation_minimum_viable_killed_percent": 95,
@@ -777,9 +816,10 @@ def engine_ke_role_facts() -> dict:
 
 def require_engine_ke_role(scope: Scope, policy: dict) -> None:
     """Refuse a renamed scope, weaker gate, foreign feature or premature campaign."""
-    engine_ke_features(scope)
-    facts = engine_ke_role_facts()
-    if (not engine_ke_features(scope) or type(policy) is not dict
+    if not engine_ke_features(scope):
+        raise Incomplete("Engine KE analysis requires its exact role, feature and unchanged gates.")
+    facts: dict[str, object] = engine_ke_role_facts(historical=scope.subjects == ENGINE_KE_PRE_HISTORY_SUBJECTS)
+    if (type(policy) is not dict
             or set(policy) != set(facts) | {"binding", "mutation_inventories", "campaigns_admitted"}
             or any(type(policy.get(key)) is not type(value) or policy[key] != value
                    for key, value in facts.items() if key != "mutation_equivalences")
@@ -787,7 +827,7 @@ def require_engine_ke_role(scope: Scope, policy: dict) -> None:
             or type(policy["campaigns_admitted"]) is not bool):
         raise Incomplete("Engine KE analysis requires its exact role, feature and unchanged gates.")
     reviewed = policy["mutation_inventories"]
-    if type(reviewed) is not dict or (reviewed and set(reviewed) != set(dict(ENGINE_KE_SUBJECTS))):
+    if type(reviewed) is not dict or (reviewed and set(reviewed) != set(scope.select("all"))):
         raise Incomplete("Engine KE reviewed inventory must cover all selected host owners.")
     if any(type(spec) is not dict or set(spec) != {"count", "sha256"}
            or type(spec["count"]) is not int or not 0 < spec["count"] <= facts["maximum_listed_per_file"]
@@ -1678,6 +1718,7 @@ CONDITIONED_GROUPS: tuple[Scope, ...] = (
         ("conditioned_fit", "crates/time-core/src/conditioned_fit.rs"),
         ("conditioned_arithmetic", "crates/time-core/src/conditioned_fit/arithmetic.rs"),
         ("conditioned_history", "crates/time-core/src/conditioned_fit/history.rs"),
+        ("conditioned_combination", "crates/time-core/src/combination/conditioned.rs"),
     ), "policy/conditioned-fit-analysis.json"),
 )
 
@@ -2582,6 +2623,8 @@ def mutation_listing_prefix(scope: Scope, filename: str, policy: dict, tools: Pa
     """Build the shared file listing prefix with only its selected features."""
     workers: int = mutation_jobs(policy)
     tokens: int = mutation_jobserver_tasks(scope, policy, workers=workers)
+    if engine_ke_features(scope) and filename not in scope.select("all").values():
+        raise Incomplete("Engine KE listing needs an exact selected owner.")
     if _conditioned_group(scope, policy) and filename not in scope.select("all").values():
         raise Incomplete("Grouped Core listing needs an exact selected owner.")
     if _journal_metric_equivalence_role(scope, policy) and filename not in scope.select("all").values():

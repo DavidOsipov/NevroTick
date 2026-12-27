@@ -69274,3 +69274,270 @@ them. All 17 focused tests passed, including refusal of each changed live
 input after recomputing the candidate hashes and successful readmission
 after restoration. Only the reader test digest changed in the Phase/Step
 policy. No equivalence or qualification result transfers to current Core.
+
+The signed correction [8e915868](https://github.com/DavidOsipov/NevroTick/commit/8e915868569569cebe4457ea5b2e97d2105fc23d)
+passed the hosted [product](https://github.com/DavidOsipov/NevroTick/actions/runs/52076925179)
+and [correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/52076925212)
+workflows, repository security and automatic CodeQL. The manual service
+job was skipped. Keep the original 16 failed reader cases and separate
+900-second evaluation timeout on `fb7df004` with that attempt.
+
+### C376 Freeze the working groups before disagreement — 27 December 2026
+
+P2 / P1, OD-23, AC-03/04, CHECK-19/24/25/26/27. The managed single
+pass now accounts for every configured position at projection. A
+previously measured history whose original inputs have already expired
+keeps its position and cannot vote. In a controlled five-group pass
+with one expired position, three supporters and one dissenter, Core
+reports four working groups. Three witnesses satisfy a requested three.
+A request for four returns `BelowMinimum`. One live group cannot qualify
+even with a minimum of one. No later loss creates a smaller majority.
+
+The opening check retains chart compatibility and the closing decision
+checks every original mapping. Independent review required a same-chart
+guard even for expired entries. Removing only that guard lost the
+index-four refusal with eleven neighbors passing. Restoring the exact
+input passed all twelve. NT-16 combines first submission failure with
+unregistration error 87, checks both causes and a single close with the
+slot released, and repeats the healthy cleanup.
+
+§5 planning, Rust contracts, security, lifecycle and fault recovery
+used the original worker through the Engine and Core decisions. Private
+C376 results `ef80ab6f…` include the initial setup refusal, two
+non-exhaustive matches, 50 focused GNU passes, GNU and MSVC-target
+lint, the isolated change and restoration. Independent source and
+execution review passed within this scope. All eight groups retired.
+
+### C379 Keep original positions through a working-group estimate — 27 December 2026
+
+The same one-pass consumer can now select a principal, combine supporters
+and bound displacement after expiry at projection. A seven-position
+case excludes indexes 0, 4 and 6. Index 2 still represents the group
+shared with 0. Index 3 dissents. The decision keeps four groups and
+three witnesses. Ordered refresh and paired passes still require
+complete histories. General missing or unmeasured acquisition remains due.
+
+§5 Rust and protocol contracts, integration and independent review
+required original one-based positions and matching terminal strata on
+every live input. Moving an excluded position or permuting valid strata
+fails even without a witness. Earlier runs exposed the missing estimate,
+four lint failures and the no-witness ordering defect. An isolated
+ordinal-check omission failed the intended case. The first diagnostic
+matcher expected the wrong redacted text. Raw readback and restoration
+established the failure and healthy neighbor. Private results
+`80e75ecd…` bind source `69e5cf34…` and the focused 51 Engine and two
+Core cases.
+
+On [C378 inputs](s1.2-regression-readiness.md#c378-register-catalogue-and-history-decisions--27-december-2026),
+the offline GNU ordinary and optimized KE rosters matched by binary,
+823 each including the required 109 with 85 KE. A first offline check
+confused the mandatory subset with full discovery. Separate comparisons
+verified both and all 819 retained cases. Core passed 729 each way,
+plus 154 doctests. Default Engine passed 353. Engine doctests passed
+102 default and 103 KE. Format, GNU lint and Engine MSVC-target lint
+and docs passed. Windows-target compiler probes accepted two legal
+callers and rejected 114 at the expected expressions. The old assignment
+to the removed membership field reports E0609. New probes check the
+actual private fields and mandatory role handling.
+
+Private C379 integrated record `e2237197…` retains the commands,
+specimens and JUnit. Eleven groups retired in 1,083.7 monotonic seconds.
+Independent review confirmed 144 final command records. There were
+32 backward wall readings. Minimum available bytes were 5,478,060,032
+for source and vendor, 5,478,084,608 for work and 6,653,153,280 on
+durable storage. [C378-R1](s1.2-regression-readiness.md#c378-r1-reconcile-the-core-example-locations)
+records the separate final roster check. These controlled histories supply
+no operator-independence, physical mapping, Broker withdrawal, installed
+Windows or clock-adjustment authority. Keep the per-file gates separate.
+
+### C380 Verify a missing peer timestamp before grouping — 27 December 2026
+
+**P2 S2.1/S2.2, Core S1.2/S1.4, AC-03/04 and OD-23.** The managed
+single-pass comparison can keep an operator's place without granting
+it a vote or a partial history. An empty slot needs a complete authenticated
+triplet, a missing receive or transmit timestamp and positive checks of
+the remaining dates, local bounds, chronology and quality. Each absence
+stays tied to its original receipts, invocation, mapping and inclusive
+cutoff through closing. Unknown acquisition, an existing model or loss of
+any original check refuses comparison. The controlled supplier remains
+test-only. An ordinary Windows caller cannot currently supply that mapping.
+
+**CHECK-19/24/25/26/27.** Five declared groups with one unmeasured,
+three agreeing and one dissenting produced four working groups. Quorum
+three passed and four fell short. The joined tests distinguish prior
+expiry from absence, retain the first measured alias at its original
+position and check the principal, contributors, bound and original work.
+Withdrawal and late expiry of the nonvoter prevented publication. The first
+directed test exposed the missing role. Review added independent local
+dispersion bounds and first and all-reply absences. A wrong fixture response
+on the middle exchange failed the latter case before correction.
+
+Private C380 record `33c72cdf…` binds product `4173533c…` (871 paths)
+and service `ca4998f4…` (1,023). GNU Engine passed 825 ordinary and 825
+optimized KE cases, retaining all 823 and both additions. Default passed
+353. Core passed 729 in each profile and 154 doctests. Engine doctests
+passed 102 default and 103 KE with 22 location changes per profile and
+identical examples. Format, GNU and MSVC-target lint and docs passed.
+Two legal Windows-target callers compiled and 115 failed as required,
+including E0004 for omitting the new role. Python readers passed 939
+distinct cases after correcting the outer file limit for a size fixture.
+
+Independent §5 review reconciled 145 final command records and all
+eleven retired units in 1,065.52 monotonic seconds. Thirty backward
+wall samples left monotonic limits controlling. Minimum free space was
+4,962,988,032 bytes for work, source and vendor and 6,574,264,320 for
+durable records. The earlier stale-slot error precedence is source-checked.
+No parser changed. These directed packet controls supply no fuzz,
+coverage or mutation result. Retain native Windows, physical timing,
+production mapping and original Broker withdrawal requirements.
+
+### C381 Reacquire an unmeasured group under one owner — 27 December 2026
+
+**P2 S2.1/S2.2, Core S1.2/S1.4, AC-03/04 and OD-23.** Two independent
+catalogue passes can now count a returning group on its new authenticated
+triplet. A successful first comparison, including a decision below the
+saved minimum, retains the original positions, quorum and closing time.
+Each new attempt must establish its own evidence under the original
+worker, observer and cutoff. An existing fit cannot stand in for missing
+evidence. Ordered refresh still requires the complete set for score carry.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/26/27.** Five declared groups,
+one initially unmeasured and one dissenting, gave three agreeing out
+of four working. On return, four agreed out of five. Quorum four passed
+only on the second comparison. Quorum five stopped before a second job
+set. Eleven cases check the two populations, original work and attempts,
+missing inputs, measured expiry, withdrawal, closing equality and one
+nanosecond late. The first focused run failed only the new case. All
+sixteen passed after the handoff change. First-pass measured expiry
+followed by handoff was traced in source. Second-pass expiry ran directly.
+
+**Evidence.** Private record `d868baec…` binds product `99527492…`
+and service `135a9556…`. GNU KE passed all 826 cases per profile,
+retaining every previous identity. EP1 took 205.24 of 300 seconds.
+Default Engine passed 353, Core 729 in both profiles, doctests
+154/102/103. Formatting, GNU and Windows-target Clippy, docs, two legal
+and 115 rejected Windows-target callers and 939 distinct Python tests
+passed. A missing guard reference stopped one launch. A separate missing
+caller stopped the first compiler group before the specimens. Both original
+inputs were restored and checked before fresh runs.
+
+**Review and limits.** Independent §5 plan, source and result reviews
+accepted this controlled P2 scope. The reviewer reconciled all 145
+final command records. Nine attempts took at most 883.25 monotonic
+seconds. The 851 samples include 25 wall-clock reversals. Two C380
+scratch inventories for retired Engine and Core build outputs were
+overwritten during C381 cleanup. Their per-path entries are unavailable.
+Original checks, retirement logs, archive and JUnit survive. Keep separate
+write-once inventories. No native, coverage, mutation or production
+admission follows. Physical timing and original Broker withdrawal stay
+open. Next, check the three-reply laboratory peer against the existing
+catalogue client without a time or quorum claim.
+
+### C382 Pair the three-reply peer and catalogue client — 27 December 2026
+
+**P2 S2.1/S2.2, PEER-01 and W11-W01.** The controlled peer now answers
+three protected requests on one association. It checks fresh request
+identities and transmit times, retains the original deadline and rejects
+queued traffic after client retirement. The Windows fixture now calls the
+existing catalogue operation once for two jobs under one 45-second cutoff.
+It declares unsmeared UTC only on these laboratory inputs. It requires
+all six authenticated receipts to reach `MappingUnavailable`, with native
+spans, original order, debits and retirement. Stop and observer-close
+failures remain separately visible.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/26/27.** P2 plan, contract and
+independent reviews corrected the scale declaration, socket controls,
+header checks and cleanup reporting. On the 2,773-file projection
+`0c9a2cae`, the frozen 114-package peer passed both dependency policy
+checks, both target Clippy checks and the 35 GNU tests in each profile.
+The loopback tests include a short third request, reordering, replay,
+an extra datagram and the original deadline. The separate portable
+timing checks passed 34 Python and five Rust tests. They exercised the
+formatter, without running the Windows dispatch.
+
+The first peer link stopped before dispatch during process startup.
+After a bounded check of the same process and group through activation,
+the peer linked and passed static readback (`8faa2804`). All 20 client
+lanes passed, including 107 runner controls and four executable and
+PDB pairs (`848935ef`). The client used the ordinary Engine and Tokio
+libraries. The pair shares 871 product inputs (`99527492`) and all
+529 SDK and runtime library files. Three wall-clock reversals in each
+link monitor preclude wall-time conclusions. Monotonic limits and
+retirement checks held. Independent readback and the 32-member client
+archive bind the pair to these inputs (`97a7408a`, `f8a4e6ec`).
+
+**Still open.** Run the two peers with the client only after the
+[C278](#c278-link-the-current-engine-facade-and-match-its-standalone-peer--22-december-2026)
+guest, loader, held-file and temporary trust prerequisites and an
+admitted controller. No live Windows exchange, UTC, coverage, mutation
+or production admission follows. Next, refresh support in order when
+an initially unmeasured group returns.
+
+### C383 Refresh support after each ordered replacement — 27 December 2026
+
+**Outcome.** P2 S2.1/S2.2 with S1.2/S1.4, OD-23 and AC-03/04.
+One worker now updates support in catalogue order even when one of five
+operators initially lacks a measured timestamp. Three of four working
+groups agree. With a configured minimum of four supporters, the first
+two replacements still fall short. Fresh evidence from the third position
+gives four of five at that close. A minimum of five working groups stops
+the initial pass before renewal. Carrying scores still needs a complete
+population. Neither a gap nor a late withdrawal licenses a smaller quorum.
+
+**Checks.** The §5 P1/P2 plan, Rust contract, lifecycle, integration and
+independent reviews covered CHECK-6/7/8/9/11/14/17/19/21/24/25/26/27.
+The new mandatory test first stopped at five jobs instead of ten.
+An interrupted preparation still spends its invocation. The expectation
+and lint failures were corrected. Thirteen cases now check actual jobs,
+mapping identity, debit, close and retained state. Removing the invocation
+check alone failed two cases. Removing the original missing-receipt
+identity check alone failed the transposition case. These were isolated
+sensitivity checks.
+
+**Evidence.** On product `6508bb2a`, service `1afae3fa`, GNU KE passed
+827 cases in each profile including all 826 predecessors. Core passed
+729 in each profile. Default Engine passed 353 ordinary tests. Core,
+default and KE doctests passed 154, 102 and 103. MSVC-target controls
+accepted the same caller before and after 115 intended refusals.
+All 939 Python checks passed. Independent readback reconciled 145 final
+commands, the 1,041-file union, both fault controls and retirement.
+The 12 isolated groups took 1,139.650 monotonic seconds. The separate
+reader used a wall timer. The monitors recorded 33 backward wall samples.
+Private index `34eef8a8` and retained nextest archive `38b117df` identify
+this run. Qualification of changed files, native execution, original
+Broker withdrawal and production mapping remain open. Next, retain the
+prediction at the actual close.
+
+### C384 Retain the prediction at the checked close — 27 December 2026
+
+**Outcome.** P2 S2.1/S2.2 with P1 S1.2–S1.4, OD-23 and AC-03/04.
+An ordered catalogue report now keeps the original prediction and
+the value Core checked at the closing instant. Both use the same learned
+model. Age runs from the original receipt. Growth runs from the earned
+projection. The Engine checks the learning inputs before it advances
+scores. No fresh observation or clock authority follows from prediction.
+
+**Checks.** The §5 Rust, numerical, lifecycle and independent reviews
+covered CHECK-6/7/8/9/11/14/17/19/21/24/25/26/27. The first Core test lacked
+its closing prediction. Engine returned a generic control failure.
+A separate substitution kept the closing check and returned only the
+projection. The ordered Engine test caught the missing prediction
+and all 16 neighbors passed. Core checks
+both rate signs, reversal, declined learning and the two model expiries.
+The Engine distinguishes an older operand aged 499,999,999 ns from one
+at the exclusive 500,000,000 ns limit.
+
+**Evidence.** Product `e9b5f59d` and service `62b995c6` bind this scope.
+GNU KE passed 827 tests per profile and Core 729 per profile. Default
+Engine passed 353 ordinary tests. Core, default Engine and KE doctests
+passed 154, 102 and 103. Formatting, Clippy and 939 Python checks passed.
+The MSVC-target compiler accepted four callers and rejected 119. The
+old field access now fails with E0609. A separate specimen reaches
+the private point and fails with E0616. Static layout grew by 48 bytes
+per observation.
+Independent readback reconciled 152 final commands and all 12 groups
+in 1,323.053 monotonic seconds. Eleven unit monitors recorded 36 backward
+wall samples. Private index `df9bfa7a` and optimized archive `bd12c5d3`
+retain the run. Native execution, physical mapping, original Broker
+withdrawal, coverage and mutation remain open. Next, compare a fresh
+support range with the previous prediction at projection.

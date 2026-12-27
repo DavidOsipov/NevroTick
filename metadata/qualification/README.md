@@ -83,14 +83,17 @@ alone is not tool admission.
    inventory. The measurement and complete mutation baseline must discover the
    same tests.
 
-   Keep `mutation_accounting.py` alongside the driver. The candidate records
-   its digest. It checks the actual exit, executed prefix and failing test
-   before assigning an outcome. Fixture setup and cleanup failures provide
-   no detection credit. An import diagnostic quoted by a CLI assertion still
-   needs independent startup review of the same role in both executions.
-   With `--baseline-from`, the driver checks the original candidate and
-   complete run, then binds the reuse receipt to the exact bytes read.
-   A passing baseline alone grants no mutation credit.
+   Keep `mutation_accounting.py` beside the driver. It checks the planned
+   selection against the baseline, execution order, exit and failing test.
+   Fixture failures earn no credit. A behavioral error needs a live test-body
+   traceback ending in the worker’s pipeline code and a matching report.
+   A CLI assertion quoting an import failure needs independent startup review
+   of the same role in both executions.
+
+   Keep `baseline-binding.json` with the exact `candidate.json` and passing
+   `baseline.json` it binds. The candidate records the accounting digest and
+   worker Python path and digest. `--baseline-from` refuses mixed or unbound
+   records. A passing baseline alone grants no mutation credit.
 
    For the reviewed `_forbidden` fast guards, select the independent ASCII/C1
    consumer test only for the admitted operator and target positions. Other
@@ -105,9 +108,10 @@ alone is not tool admission.
    and unresolved work block the full gate. A fixture-anchor refusal followed
    only by healthy remaining tests is unresolved, including legacy flagged
    records, unless an actual later detection establishes the mutant kill.
-   Review every survivor; an equivalent exclusion needs a source-bound domain,
-   output/error/effect argument and independent review. A favorable average or
-   unexamined survivor cannot close a critical file.
+   Each file reports `score_threshold_met` and `unreviewed_survivors`.
+   Every survivor needs independent review even at 95%. An equivalent
+   exclusion requires a domain, output, error and effect argument bound to
+   the same source, mutant and observed result.
 
 Freeze sources, tests, inputs, tools, configuration and qualification helpers
 before the final checkpoint. Preserve first failures and actual consumption.

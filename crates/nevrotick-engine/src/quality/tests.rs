@@ -684,6 +684,49 @@ fn finite_input_overflow_is_refused_at_the_first_computed_stage() -> Result<(), 
         evaluate_conditional_quality(&two_seconds, &addition),
         Err(QualityRefusal::NonFinite(QualityStage::PeerDispersion))
     ));
+    #[cfg(feature = "ke-association-prototype")]
+    for (original, invalid, stage) in [
+        (&ordinary, &frequency_width, QualityStage::FrequencyWidth),
+        (&long, &product, QualityStage::FrequencyDispersion),
+        (&two_seconds, &addition, QualityStage::PeerDispersion),
+    ] {
+        check_unmeasured_overflow(original, invalid, stage)?;
+    }
+    Ok(())
+}
+
+/// Independently remove both peer stamps. Keep the same actual local
+/// endpoints for a healthy declaration and the indicated overflow.
+/// # Errors
+/// Propagate a refused header, local evidence or healthy declaration.
+/// # Panics
+/// Detect a skipped operation or an unrelated negative control.
+#[cfg(feature = "ke-association-prototype")]
+fn check_unmeasured_overflow(
+    original: &TransportFacts,
+    invalid: &DeclaredQualityAssumptions,
+    stage: QualityStage,
+) -> Result<(), Box<dyn Error>> {
+    let mut bytes: [u8; 48] = [0; 48];
+    bytes[..4].copy_from_slice(&[0x24, 2, 0, 0xf6]);
+    let header: RawHeader = decode_fixed_header(&bytes).map_err(|_| "missing stamp fixture")?;
+    let captures = || -> Result<crate::measurement::CheckedLocal, Box<dyn Error>> {
+        crate::measurement::check_local(
+            original.profile.ok_or("missing profile")?,
+            [
+                original.send_before,
+                original.send_after,
+                original.read_return,
+            ],
+            original.processing,
+        )
+        .map_err(|_| "local fixture".into())
+    };
+    check_unmeasured_claims(header, captures()?, &assumptions([1.0; 3])?)?;
+    assert_eq!(
+        check_unmeasured_claims(header, captures()?, invalid),
+        Err(QualityRefusal::NonFinite(stage))
+    );
     Ok(())
 }
 

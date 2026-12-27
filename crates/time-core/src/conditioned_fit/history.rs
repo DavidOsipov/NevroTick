@@ -1966,10 +1966,16 @@ pub(crate) mod agreement {
     /// The selection fixture admits at most this many original positions.
     const MAX_POSITIONS: usize = 16;
 
-    /// One original position's role in the comparison of outward intervals.
+    /// One original position's role at the common projection instant.
     /// No role establishes a tracking contributor or a physical time bound.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     pub enum FixturePositionRole {
+        /// The acquisition owner checked a complete authenticated series with
+        /// a missing peer timestamp. There was no measured interval to project.
+        Unmeasured,
+        /// The acquisition owner proved that an original input had already
+        /// expired. This position supplied no interval to the comparison.
+        ExpiredAtProjection,
         /// Another position represented this declared operator.
         Sibling,
         /// The position was compared but is outside the witness, or none exists.
@@ -2259,7 +2265,9 @@ pub(crate) mod agreement {
                 )|
                  -> Option<&'views FixtureInterval> {
                     match role {
-                        FixturePositionRole::Sibling => None,
+                        FixturePositionRole::Sibling
+                        | FixturePositionRole::ExpiredAtProjection
+                        | FixturePositionRole::Unmeasured => None,
                         FixturePositionRole::OuterSupporter | FixturePositionRole::ComparedOnly => {
                             Some(view.interval())
                         }
@@ -2410,11 +2418,7 @@ pub(crate) mod agreement {
         let mut intervals: [FixtureInterval; MAX_POSITIONS] = [*first.interval(); MAX_POSITIONS];
         for (slot, view) in intervals.iter_mut().zip(views) {
             let context: DeclaredObservationContext = view.fit.newest_row().context();
-            if view.fit.projected_at() != at
-                || chart.configuration_generation() != context.configuration_generation()
-                || chart.mapping_generation() != context.mapping_generation()
-                || chart.clock_generation() != context.clock_generation()
-            {
+            if view.fit.projected_at() != at || !chart.shares_projection_chart(context) {
                 return Err(FixtureConditionedError::Chart);
             }
             view.times.check_at(at)?;

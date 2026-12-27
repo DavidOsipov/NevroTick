@@ -5865,6 +5865,7 @@ fn conditioned_agreement_keeps_population() -> TestResult {
     check_distance_ceiling()?;
     check_initial_principal(at, limit)?;
     check_combination(limit)?;
+    check_catalogue_positions(at, limit)?;
     check_reference_updates()?;
     check_tiny_correction(limit)?;
     check_inner_contact()
@@ -6099,6 +6100,10 @@ fn check_reference_updates() -> TestResult {
         };
         let initial: FixtureConditionedRefresh = refresh_event(None, &[a, start], 3, 2, 1.0)??;
         assert!(initial.frequency().is_none());
+        assert_eq!(
+            initial.frequency_at_close(MonotonicNs::new(3 * SECOND_NS))?,
+            None
+        );
         let seed: FixtureReferenceUpdate = initial.observation();
         let first: FixtureConditionedRefresh =
             refresh_event(Some(initial), &[new_a, start], 5, 2, 1.0)??;
@@ -6366,6 +6371,60 @@ fn check_earned_rate(
     }
     assert_eq!(format!("{actual:?}"), "FixtureConditionedFrequency { .. }");
     assert_eq!(format!("{learned:#?}"), "FixtureConditionedForecast { .. }");
+    check_closing_rate(&last, &actual, rate)?;
+    Ok(())
+}
+
+/// Evaluate the same learned model at its origin and one second later.
+/// # Errors
+/// Reject a missing model, a missing close or a clock conversion failure.
+/// # Panics
+/// Require a new evaluation with the earned row, rate and original clock.
+fn check_closing_rate(
+    state: &FixtureConditionedRefresh,
+    original: &FixtureConditionedFrequency,
+    rate: f64,
+) -> TestResult {
+    let learned: &FixtureConditionedForecast = original.forecast()?;
+    assert!(original.closing_forecast().is_none());
+    let coincident: FixtureConditionedFrequency = state
+        .frequency_at_close(learned.evaluated_at())?
+        .ok_or("profile")?;
+    assert_eq!(coincident.closing_forecast().as_ref(), Some(learned));
+    assert_ne!(&coincident, original);
+    let closing: MonotonicNs = MonotonicNs::new(8 * SECOND_NS);
+    let checked: FixtureConditionedFrequency =
+        state.frequency_at_close(closing)?.ok_or("profile")?;
+    let point: FixtureConditionedForecast = checked.closing_forecast().ok_or("closing point")?;
+    assert_eq!(checked.admission(), original.admission());
+    assert_eq!(checked.forecast()?, learned);
+    assert_eq!(point.evaluated_at(), closing);
+    assert_eq!(point.evidence_age(), horizon(3 * SECOND_NS)?);
+    assert_eq!(point.received_at(), learned.received_at());
+    assert_eq!(point.projected_at(), learned.projected_at());
+    assert_eq!(point.emitted_round(), learned.emitted_round());
+    assert_eq!(point.newest_row().context(), learned.newest_row().context());
+    assert_eq!(
+        point.newest_row().observation_key(),
+        learned.newest_row().observation_key()
+    );
+    assert_eq!(
+        point.mean_seconds_per_second().to_bits(),
+        (0.75 * rate).to_bits()
+    );
+    let phase: f64 = PULSE_SECONDS + 4.75 * rate;
+    check_mean(
+        point.nominal_phase_seconds(),
+        point.phase_roundoff_seconds(),
+        [phase; 2],
+        4.0 * f64::EPSILON,
+    );
+    let growth: f64 = 1.125 + (3.0_f64.sqrt() + 1.0) * rate.abs() / 4.0;
+    assert!((point.added_growth_seconds() - growth).abs() <= 4.0 * f64::EPSILON);
+    assert!(point.added_growth_upper_seconds() >= growth);
+    // These nonzero rates contribute additional arithmetic error over one second.
+    assert!(point.phase_roundoff_seconds() > learned.phase_roundoff_seconds());
+    assert_eq!(&frequency_of(state)?, original);
     Ok(())
 }
 
@@ -6407,12 +6466,21 @@ fn check_frequency_limits(a: RefreshSeries, b: RefreshSeries, next: RefreshSerie
             assert_eq!(new.residual_seconds_per_second().to_bits(), 0);
             assert_eq!(new.emitted_round(), ordinal);
             assert_eq!(
+                last.frequency_at_close(MonotonicNs::new(final_time + 1)),
+                Err(CombineError::Frequency(Expired))
+            );
+            assert_eq!(
                 last.check_frequency_at_close(MonotonicNs::new(final_time + 1)),
                 Err(CombineError::Frequency(Expired))
             );
         } else {
             assert_eq!(pending.forecast().err(), Some(Expired));
             assert_eq!(status.forecast().err(), Some(Expired));
+            let closed: FixtureConditionedFrequency = last
+                .frequency_at_close(MonotonicNs::new(final_time))?
+                .ok_or("profile")?;
+            assert_eq!(closed, status);
+            assert!(closed.closing_forecast().is_none());
         }
     }
     let (_, pending, last): FrequencySequence =
@@ -6426,10 +6494,18 @@ fn check_frequency_limits(a: RefreshSeries, b: RefreshSeries, next: RefreshSerie
         (3.0_f64 / 2048.0).to_bits()
     );
     assert_eq!(
+        last.frequency_at_close(MonotonicNs::new(final_time - 1)),
+        Err(CombineError::Frequency(QueryBeforeReference))
+    );
+    assert_eq!(
         last.check_frequency_at_close(MonotonicNs::new(final_time - 1)),
         Err(CombineError::Frequency(QueryBeforeReference))
     );
     for closing in [final_time + 1, final_time + 2] {
+        assert_eq!(
+            last.frequency_at_close(MonotonicNs::new(closing)),
+            Err(CombineError::Frequency(Expired))
+        );
         assert_eq!(
             last.check_frequency_at_close(MonotonicNs::new(closing)),
             Err(CombineError::Frequency(Expired))
@@ -6521,6 +6597,27 @@ fn check_refresh_frequency(a: RefreshSeries, b: RefreshSeries) -> TestResult {
                 original.skew_seconds_per_second().to_bits()
             );
             assert_eq!(retained.projected_at(), original.projected_at());
+            // Reject the new skew and keep aging the first model through close.
+            let at: MonotonicNs = MonotonicNs::new(8 * SECOND_NS);
+            let closed: FixtureConditionedFrequency =
+                last.frequency_at_close(at)?.ok_or("profile")?;
+            assert_eq!(closed.admission(), current.admission());
+            assert_eq!(closed.forecast()?, retained);
+            let point: FixtureConditionedForecast =
+                closed.closing_forecast().ok_or("retained closing point")?;
+            assert_eq!(point.emitted_round(), NonZeroU64::MIN);
+            assert_eq!(point.principal_position(), 1);
+            assert_eq!(
+                point.newest_row().context(),
+                original.newest_row().context()
+            );
+            assert_eq!(point.received_at(), MonotonicNs::new(3 * SECOND_NS));
+            assert_eq!(point.projected_at(), MonotonicNs::new(3 * SECOND_NS));
+            assert_eq!(point.evaluated_at(), at);
+            assert_eq!(point.evidence_age(), horizon(5 * SECOND_NS)?);
+            let growth: f64 = 5.0 * (std::f64::consts::FRAC_1_SQRT_2 + 0.125);
+            assert!((point.added_growth_seconds() - growth).abs() <= 8.0 * f64::EPSILON);
+            assert_eq!(frequency_of(&last)?, current);
         } else {
             assert_eq!(
                 current.admission(),
@@ -6788,6 +6885,7 @@ fn check_refresh_roster(a: RefreshSeries, b: RefreshSeries, fresh: RefreshSeries
 /// # Panics
 /// A subset with a better intersection must never yield a principal.
 fn check_no_principal(result: &FixtureConditionedAgreement<'_, '_>, labels: &[u64]) -> TestResult {
+    use FixturePositionRole::{ComparedOnly, ExpiredAtProjection};
     let mut strata: Vec<FixturePrincipalStratum> = Vec::with_capacity(labels.len());
     for &label in labels {
         strata.push(FixturePrincipalStratum::new(
@@ -6805,7 +6903,121 @@ fn check_no_principal(result: &FixtureConditionedAgreement<'_, '_>, labels: &[u6
             .initial_combination(settings(1.0, 1.0, 1.0)?, &strata)?
             .is_none()
     );
+    // These four consecutive catalogue labels have no witness. That outcome
+    // must still distinguish a missing last position from a missing first one.
+    if labels == [1, 2, 3, 4] {
+        let parameters: CombineSettings = settings(1.0, 1.0, 1.0)?;
+        let mut roles: [FixturePositionRole; 5] = [ComparedOnly; 5];
+        roles[4] = ExpiredAtProjection;
+        assert!(
+            result
+                .initial_catalogue_combination(parameters, &strata, &roles)?
+                .is_none()
+        );
+        roles.swap(0, 4);
+        assert_eq!(
+            result
+                .initial_catalogue_combination(parameters, &strata, &roles)
+                .err(),
+            Some(CombineError::Catalogue)
+        );
+        roles.swap(0, 4);
+        strata.swap(1, 2);
+        assert_eq!(
+            result
+                .initial_catalogue_combination(parameters, &strata, &roles)
+                .err(),
+            Some(CombineError::Catalogue)
+        );
+    }
     Ok(())
+}
+
+/// Place the two live sources at catalogue positions two and four.
+/// # Errors
+/// Preserve any failed setup, ranking or reduction, including a missing result.
+/// # Panics
+/// Require the original principal, contributor and moments even at full width.
+/// A change of ordinal, role or live population must fail before publication.
+fn check_catalogue_positions(at: MonotonicNs, limit: MonotonicDurationNs) -> TestResult {
+    use Contribution::{Contributor, OutsideWitness, Principal};
+    use FixturePositionRole::{ExpiredAtProjection as Expired, OuterSupporter as Voter, Sibling};
+    const U: i128 = DENOMINATOR / 1024;
+    with_agreement(
+        &[
+            (2, [U, -2 * U, U], 1.0, 7),
+            (4, [-15 * U, -11 * U, 5 * U], 2.0, 2),
+        ],
+        at,
+        limit,
+        |agreement: &FixtureConditionedAgreement<'_, '_>,
+         strata: &[FixturePrincipalStratum]|
+         -> TestResult {
+            let parameters: CombineSettings = settings(1.0, 1.0, 5.0 * PULSE_SECONDS)?;
+            let dense: FixtureConditionedCombination = agreement
+                .initial_combination(parameters, strata)?
+                .ok_or("missing two-source estimate")?;
+            assert_eq!(dense.statuses(), [Contributor, Principal]);
+            assert_eq!(dense.principal_position(), 1);
+            let mut roles: [FixturePositionRole; 17] = [Expired; 17];
+            roles[1] = Voter;
+            roles[3] = Voter;
+            // The dense API accepts a label-keyed set. The catalogue also
+            // requires the terminal strata in original live order.
+            let reversed: [FixturePrincipalStratum; 2] = [strata[1], strata[0]];
+            assert_eq!(
+                agreement.initial_combination(parameters, &reversed)?,
+                Some(dense)
+            );
+            assert_eq!(
+                agreement
+                    .initial_catalogue_combination(parameters, &reversed, &roles[..4])
+                    .err(),
+                Some(CombineError::Catalogue)
+            );
+            for invalid in [
+                &[Voter, Expired, Expired, Voter][..], // Same live roles, wrong ordinal.
+                &[Expired, Sibling, Expired, Voter],
+                &[Expired, Voter, Expired, Expired],
+                &[Expired, Voter, Expired, Voter, Voter],
+                &roles[..],
+            ] {
+                assert_eq!(
+                    agreement
+                        .initial_catalogue_combination(parameters, strata, invalid)
+                        .err(),
+                    Some(CombineError::Catalogue)
+                );
+            }
+            assert_eq!(
+                agreement
+                    .initial_catalogue_combination(parameters, &strata[..1], &roles[..4])
+                    .err(),
+                Some(CombineError::Principal(
+                    FixturePrincipalError::MetadataCountMismatch
+                ))
+            );
+            let mut expected: [Contribution; 16] = [OutsideWitness; 16];
+            expected[1] = Contributor;
+            expected[3] = Principal;
+            for width in [4, 16] {
+                let mapped: FixtureConditionedCombination = agreement
+                    .initial_catalogue_combination(parameters, strata, &roles[..width])?
+                    .ok_or("missing catalogue estimate")?;
+                assert_eq!(mapped.principal_position(), 3);
+                assert_eq!(mapped.statuses(), &expected[..width]);
+                assert_eq!(
+                    mapped.phase_seconds().to_bits(),
+                    dense.phase_seconds().to_bits()
+                );
+                assert_eq!(
+                    mapped.phase_rate_seconds_per_second().to_bits(),
+                    dense.phase_rate_seconds_per_second().to_bits()
+                );
+            }
+            Ok(())
+        },
+    )
 }
 
 /// Keep four ordinary rows and two very low-weight observations in one fit.

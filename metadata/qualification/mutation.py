@@ -29,12 +29,13 @@ from pathlib import Path
 import queue
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
 import tokenize
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Never
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Never, TypeGuard
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,9 +50,6 @@ ASCII_GUARD_TEST = (
     "test_text_policy.TextPolicyTests."
     "test_ascii_guard_partitions_through_both_admission_paths"
 )
-CRITICAL_FILES = {"metadata/pipeline/" + name for name in
-                  ("__main__.py", "contract.py", "delivery.py", "fields.py", "generate.py", "text_policy.py")}
-SOURCE_MODULES = CRITICAL_FILES | {"metadata/__init__.py", "metadata/pipeline/__init__.py"}
 INPUT_FILES = {"metadata/product.toml", "Cargo.toml", "crates/nevrotick-ui/Cargo.toml",
                "crates/nevrotick-engine/Cargo.toml"}
 TEST_SUPPORT_FILES = {"metadata/check_signed_event_resource.py", "metadata/event_resource_pe.py"}
@@ -102,13 +100,18 @@ else:
         raise ValueError("Mutation accounting source changed during import")
 
 
+CRITICAL_FILES: set[str] = set(accounting.CRITICAL_FILES)
+SOURCE_MODULES: set[str] = CRITICAL_FILES | {"metadata/__init__.py", "metadata/pipeline/__init__.py"}
 INCOMPLETE_FIXTURE_ANCHOR: accounting.Outcome = accounting.Outcome.FIXTURE
 campaign_scores = accounting.campaign_scores
 fixture_outcome_unresolved = accounting.fixture_outcome_unresolved
 
 
-def write_json(path: Path, value: object) -> None:
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+def write_json(path: Path, value: object) -> bytes:
+    """Return the emitted bytes so a binding never reopens a replaceable pathname."""
+    data: bytes = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    path.write_bytes(data)
+    return data
 
 
 def snapshot(root: Path, names: list[str]) -> dict[str, bytes]:
@@ -368,10 +371,11 @@ def qualification_record(data: bytes) -> dict[str, object]:
 
 
 def read_context_bytes(path: Path) -> bytes:
-    """Bound each context, runner and review read without reserving the full cap."""
-    with path.open("rb") as stream:
-        size: int = os.fstat(stream.fileno()).st_size
-        if not 0 <= size <= MAX_CONTEXT_REPORT_BYTES:
+    """Bound each regular-file read, including a worker path replaced before open."""
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK), "rb") as stream:
+        state: os.stat_result = os.fstat(stream.fileno())
+        size: int = state.st_size
+        if not stat.S_ISREG(state.st_mode) or not 0 <= size <= MAX_CONTEXT_REPORT_BYTES:
             raise ValueError("Qualification report byte budget")
         data: bytes = stream.read(size + 1)
     if len(data) != size:
@@ -379,19 +383,46 @@ def read_context_bytes(path: Path) -> bytes:
     return data
 
 
+def worker_stamp(python: Path) -> tuple[int, int, int, int, int]:
+    """Detect executable replacement within this run without hashing it for every variant."""
+    state: os.stat_result = python.stat()
+    if (not stat.S_ISREG(state.st_mode) or not 0 < state.st_size <= MAX_CONTEXT_REPORT_BYTES
+            or not os.access(python, os.X_OK)):
+        raise ValueError("Worker Python must be a bounded regular executable")
+    return state.st_dev, state.st_ino, state.st_size, state.st_mtime_ns, state.st_ctime_ns
+
+
+def require_baseline_worker(execution: dict[str, object], candidate: dict[str, object]) -> None:
+    """Require this candidate's worker invocation in the observed baseline command."""
+    command: object = execution.get("command")
+    python: object = candidate.get("worker_python")
+    if type(python) is not str or not python or type(command) is not list or not command or command[0] != python:
+        raise ValueError("Baseline command differs from worker Python")
+
+
 def retained_baseline(location: Path, current: dict[str, object]) -> tuple[dict[str, object], dict[str, str]]:
     """Bind a prior execution to its original bytes before the shared pass and roster checks."""
     candidate_bytes: bytes = read_context_bytes(location / "candidate.json")
     previous: dict[str, object] = qualification_record(candidate_bytes)
-    for key in ("sources", "manifest_sha256", "runner_sha256", "cosmic_ray", "python"):
+    for key in ("sources", "manifest_sha256", "runner_sha256", "cosmic_ray", "python",
+                "worker_python", "worker_python_sha256"):
         # The current values are locally computed strings or a path-to-digest map.
-        if previous.get(key) != current[key]:
+        if key not in current or key not in previous or previous[key] != current[key]:
             raise ValueError("Passing baseline identity no longer matches " + key)
+    if previous != current:
+        raise ValueError("Passing baseline identity no longer matches the candidate")
     baseline_bytes: bytes = read_context_bytes(location / "baseline.json")
-    return qualification_record(baseline_bytes), {
-        "from": str(location), "candidate_sha256": digest(candidate_bytes),
-        "baseline_sha256": digest(baseline_bytes),
-    }
+    baseline: dict[str, object] = qualification_record(baseline_bytes)
+    hashes: dict[str, str] = {"candidate_sha256": digest(candidate_bytes),
+                              "baseline_sha256": digest(baseline_bytes)}
+    try:
+        binding: dict[str, object] = qualification_record(read_context_bytes(location / "baseline-binding.json"))
+    except FileNotFoundError as error:
+        raise ValueError("Completed baseline binding is required") from error
+    if type(binding.get("schema_version")) is not int or binding != {"schema_version": 1, **hashes}:
+        raise ValueError("Completed baseline binding differs from the retained pair")
+    require_baseline_worker(baseline, current)
+    return baseline, {"from": str(location), **hashes}
 
 
 def admit_context_binding(raw: bytes, sources: dict[str, bytes], contexts: bytes,
@@ -695,13 +726,13 @@ def require_startup_failure(record: dict[str, object], test_name: str) -> str:
     return observation.failure["traceback"]
 
 
-def review_text(value: object) -> bool:
+def review_text(value: object) -> TypeGuard[str]:
     """Require a nonblank textual review claim before applying a disposition."""
     return type(value) is str and bool(value.strip())
 
 
 def apply_reviews(results: list[dict[str, object]], sources: dict[str, bytes],
-                  paths: list[Path]) -> list[dict[str, object]]:
+                  paths: list[Path]) -> list[accounting.ReviewDecision]:
     """Apply only independently reviewed, exact-source/exact-mutant evidence.
 
     Review supplies the semantic argument. This reader checks custody and never
@@ -709,7 +740,7 @@ def apply_reviews(results: list[dict[str, object]], sources: dict[str, bytes],
     survivors kill credit.
     """
     by_id: dict[object, dict[str, object]] = {item["id"]: item for item in results}
-    accepted: list[dict[str, object]] = []
+    accepted: list[accounting.ReviewDecision] = []
     seen: set[str] = set()
     for path in paths:
         review_bytes: bytes = read_context_bytes(path)
@@ -749,12 +780,13 @@ def apply_reviews(results: list[dict[str, object]], sources: dict[str, bytes],
                     raise ValueError("Independent outcome identity mismatch")
                 if fixture_outcome_unresolved(observed) or fixture_outcome_unresolved(prior):
                     raise ValueError("Unresolved fixture-anchor outcome cannot receive review credit")
+                argument: object = entry.get("argument")
                 if (review["source_sha256"] != digest(sources[source])
                         or entry["mutant_sha256"] != observed["mutant_sha256"]
                         or prior["mutant_sha256"] != observed["mutant_sha256"]
                         or observed["outcome"] != entry["raw_outcome"]
                         or prior["outcome"] != entry["raw_outcome"]
-                        or not review_text(entry.get("argument"))):
+                        or not review_text(argument)):
                     raise ValueError("Reviewed disposition does not match actual source/mutant/outcome")
                 if target is accounting.Outcome.EQUIVALENT:
                     if (observed["outcome"] != accounting.Outcome.SURVIVED
@@ -772,8 +804,8 @@ def apply_reviews(results: list[dict[str, object]], sources: dict[str, bytes],
                         if len(previous_roles) != 1 or previous_roles != current_roles:
                             raise ValueError("The reviewed and replayed CLI startup failure roles differ")
                 observed["reviewed_outcome"] = target
-                accepted.append({"id": identity, "decision": target, "review": str(path),
-                                 "review_sha256": digest(review_bytes), "argument": entry["argument"]})
+                accepted.append(accounting.ReviewDecision(
+                    identity, target, str(path), digest(review_bytes), argument, accounting.result_digest(observed)))
                 seen.add(identity)
     return accepted
 
@@ -840,8 +872,20 @@ def main() -> int:
         parser.error("Workers must be 1..10 and timeout must be 0..600 seconds")
     if shutil.disk_usage(args.output.parent).free < 1024 ** 3:
         parser.error("At least 1GiB free disk is required")
+    selected_python: str | None = shutil.which(str(args.python))
+    if selected_python is None:
+        parser.error("Worker Python is unavailable")
+    # Resolving the final symlink would silently leave a selected virtual environment.
+    python: Path = Path(selected_python).absolute()
+    admitted_worker: tuple[int, int, int, int, int] = worker_stamp(python)
+
+    def current_python() -> Path:
+        if worker_stamp(python) != admitted_worker:
+            raise ValueError("Worker Python changed during qualification")
+        return python
+
     args.output.mkdir()
-    self_controls(args.python, args.output)
+    self_controls(current_python(), args.output)
     if args.controls_only:
         print(json.dumps({"controls": "passed", "output": str(args.output)}))
         return 0
@@ -879,8 +923,9 @@ def main() -> int:
         "coverage_scope_sha256": digest(Path(__file__).with_name("coverage.py").read_bytes()),
         "runner_sha256": digest(RUNNER.read_bytes()),
         "cosmic_ray": TOOL_VERSION, "python": sys.version,
+        "worker_python": str(python), "worker_python_sha256": digest(read_context_bytes(current_python())),
     }
-    write_json(args.output / "candidate.json", candidate)
+    candidate_sha256: str = digest(write_json(args.output / "candidate.json", candidate))
     frozen = args.output / "frozen"
     copy_source(frozen, sources)
     started = time.monotonic()
@@ -924,10 +969,11 @@ def main() -> int:
     healthy: dict[str, object]
     reuse: dict[str, str] | None = None
     if args.baseline_from:
+        current_python()
         healthy, reuse = retained_baseline(args.baseline_from, candidate)
     else:
-        healthy = execute_tests(args.python, frozen, None, args.output / "baseline", args.timeout)
-    write_json(args.output / "baseline.json", healthy)
+        healthy = execute_tests(current_python(), frozen, None, args.output / "baseline", args.timeout)
+    baseline_sha256: str = digest(write_json(args.output / "baseline.json", healthy))
     try:
         baseline: accounting.PassingBaseline = accounting.passing_baseline(healthy)
     except ValueError as error:
@@ -935,8 +981,14 @@ def main() -> int:
     healthy_ids: set[str] = set(baseline.tests)
     if measured_ids is not None and measured_ids != healthy_ids:
         raise ValueError("Coverage measurement and passing baseline discover different tests")
+    current_python()
     if reuse is not None:
         write_json(args.output / "baseline-reuse.json", reuse)
+    else:
+        require_baseline_worker(healthy, candidate)
+    write_json(args.output / "baseline-binding.json", {
+        "schema_version": 1, "candidate_sha256": candidate_sha256, "baseline_sha256": baseline_sha256,
+    })
     if args.baseline_only:
         print(json.dumps({"baseline": {"discovered": len(baseline.tests), "run": len(baseline.tests),
                                       "successful": True, "elapsed": baseline.elapsed},
@@ -966,6 +1018,7 @@ def main() -> int:
         row["selection_reason"] = reason
         selected.append(row)
     write_json(args.output / "selected.json", selected)
+    current_python()
     workers: queue.Queue[Path] = queue.Queue()
     for index in range(args.workers):
         worker = args.output / f"worker-{index}"
@@ -1011,7 +1064,7 @@ def main() -> int:
             path.write_text(mutated, encoding="utf-8")
             import_code = ("import sys,importlib;sys.path.insert(0," + repr(str(worker))
                            + ");importlib.import_module(" + repr(row["file"][:-3].replace("/", ".")) + ")")
-            imported = process([str(args.python), "-I", "-B", "-c", import_code],
+            imported = process([str(current_python()), "-I", "-B", "-c", import_code],
                                worker, min(args.timeout, 15), directory / "import.log")
             record["import"] = imported
             if imported["timeout"]:
@@ -1022,14 +1075,14 @@ def main() -> int:
                 # Exercise the actual startup role using a known valid source.
                 # The causal source/diff/trace needs independent disposition.
                 record["outcome"] = accounting.Outcome.STARTUP
-                record_startup_probe(record, args.python, worker, directory, args.timeout)
+                record_startup_probe(record, current_python(), worker, directory, args.timeout)
                 return record
             test_started: float = time.monotonic()
             outcome: accounting.Outcome
             executions: list[dict[str, object]]
             fixture_failures: list[accounting.Failure]
             outcome, executions, fixture_failures = execute_variant_tests(
-                args.python, worker, row["tests"], baseline.tests,
+                current_python(), worker, row["tests"], baseline.tests,
                 directory, args.timeout, test_started)
             record["outcome"] = outcome
             record["executions"] = executions
@@ -1039,10 +1092,10 @@ def main() -> int:
                 if startup_budget > 0:
                     # A successful package import can coexist with a broken
                     # isolated script bootstrap. Preserve the original result.
-                    record_startup_probe(record, args.python, worker, directory, startup_budget)
+                    record_startup_probe(record, current_python(), worker, directory, startup_budget)
             if outcome in (accounting.Outcome.TEST_SETUP, accounting.Outcome.TEST_IMPORT):
                 record["setup_cli_positive"] = execute_tests(
-                    args.python, worker, [SOURCE_STAGE_TEST],
+                    current_python(), worker, [SOURCE_STAGE_TEST],
                     directory / "setup-cli-positive", args.timeout)
                 record["outcome"] = accounting.Outcome.SETUP
             return record
@@ -1069,10 +1122,12 @@ def main() -> int:
             if len(results) % 100 == 0:
                 print(json.dumps({"completed": len(results), "selected": len(selected),
                                   "outcomes": dict(Counter(item["outcome"] for item in results))}), flush=True)
-    reviews: list[dict[str, object]] = apply_reviews(results, sources, args.reviewed_dispositions)
+    current_python()
+    decisions: list[accounting.ReviewDecision] = apply_reviews(results, sources, args.reviewed_dispositions)
+    reviews: list[dict[str, object]] = [decision._asdict() for decision in decisions]
     write_json(args.output / "reviewed-dispositions.json", reviews)
     scores: accounting.CampaignScore = campaign_scores(
-        rows, results, inputs.critical, inputs.minimum)
+        rows, results, inputs.critical, inputs.minimum, decisions, baseline=baseline.tests)
     summary: dict[str, object] = {
         "selected": len(selected), "completed": len(results), "generated": len(rows),
         "elapsed": time.monotonic() - started, "equivalence_dispositions": reviews, **scores,

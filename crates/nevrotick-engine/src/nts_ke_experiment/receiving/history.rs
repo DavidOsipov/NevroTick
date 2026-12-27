@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! The bounded ordinary joined receipt to persistent Core publication path.
 
-use std::num::NonZeroU64;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -15,11 +14,12 @@ use crate::{ConditionalQuality, quality::evaluate_protected_quality};
 
 pub(super) mod mapping;
 mod source;
+pub(in crate::nts_ke_experiment) use mapping::HistoryMappingGuard;
+use mapping::HistoryMappingRevision;
 use mapping::{HistoryDeclaration, HistoryMapping, HistoryMappingLease};
-pub(in crate::nts_ke_experiment) use mapping::{HistoryMappingGuard, HistoryMappingRevision};
+pub(crate) use source::{CatalogueBinding, SourceAttempt, SourceHistory};
 use source::{HistoryDraft, HistorySample, PreparedSourceAppend};
 pub use source::{ProtectedSeriesEvidence, ProtectedSeriesInput};
-pub(crate) use source::{SourceAttempt, SourceHistory};
 
 /// The two fresh observations on the original publication path.
 #[derive(Clone, Copy)]
@@ -60,6 +60,8 @@ fn read_under_guards(
 
 /// The original, immutable numerical inputs from the preparation decision.
 struct Preparation<const N: usize> {
+    /// Original policy and exchange allocations held through the final check.
+    originals: [Arc<ManagedProtectedHistory>; N],
     /// Original monotonic observation used for preparation.
     at: Instant,
     /// Inclusive end of the original sample's eligibility.
@@ -67,7 +69,7 @@ struct Preparation<const N: usize> {
     /// Numerical assumptions retained from the original mapping.
     declaration: HistoryDeclaration,
     /// Revision of the very lease which supplied all originals.
-    revision: NonZeroU64,
+    mapping: HistoryMappingRevision,
 }
 
 /// Observe the four actual original mutexes at the controlled Core and source
@@ -104,16 +106,16 @@ fn assert_publication_custody(
 /// # Errors
 /// Preserve any original deadline, calendar, capture, mapping or age refusal.
 fn cutoffs<const N: usize>(
-    originals: &[Arc<ManagedProtectedHistory>; N],
+    receipts: &[&ReceivedOrdinaryReceipt; N],
     mapping: &HistoryMapping,
     now: Instant,
     deadline: Instant,
 ) -> Result<[Instant; N], ProtectedReceiptAdmission> {
     let mut through: [Instant; N] = [now; N];
-    for (original, end) in originals.iter().zip(&mut through) {
+    for (receipt, end) in receipts.iter().zip(&mut through) {
         let read: JoinedRead =
-            JoinedRead::at(Arc::clone(original), now).map_err(|(_, refusal)| refusal)?;
-        *end = mapping.valid_through(&read, deadline)?;
+            JoinedRead::at(Arc::clone(&receipt.history), now).map_err(|(_, refusal)| refusal)?;
+        *end = mapping.valid_through(&read, deadline, receipt.admission())?;
     }
     Ok(through)
 }
@@ -126,25 +128,42 @@ fn prepare_inputs<const N: usize>(
     context: &ManagedReceivingContext,
     power: &ActivePower<'_>,
     attempt: &mut SourceAttempt<'_>,
-    originals: &[Arc<ManagedProtectedHistory>; N],
+    receipts: &[&ReceivedOrdinaryReceipt; N],
     lease: &HistoryMappingLease,
 ) -> Result<Preparation<N>, ProtectedReceiptAdmission> {
+    let terminal: &ReceivedOrdinaryReceipt = match receipts.as_slice() {
+        [single] => single,
+        [first, middle, last] => {
+            check_series([first, middle, last])?;
+            last
+        }
+        _ => return Err(ProtectedReceiptAdmission::ForeignReceipt),
+    };
+    attempt.observe(
+        terminal
+            .observed_at
+            .ok_or(ProtectedReceiptAdmission::Deadline)?,
+    )?;
+    let originals: [Arc<ManagedProtectedHistory>; N] =
+        receipts.map(|r: &ReceivedOrdinaryReceipt| Arc::clone(&r.history));
     let power_guard: PowerObservationGuard<'_> = power.lock_observed(&context.scope);
     check_receiving_power(power_guard.observation())?;
     let guards: ReceivingGuards<'_> = context.lock_for_originals(&originals[0], &originals[1..])?;
     let mapping_guard: HistoryMappingGuard<'_> = lease.lock()?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
     let at: Instant = read_under_guards(context, attempt, PublicationRead::Preparation)?;
-    let through: [Instant; N] = cutoffs(originals, mapping, at, context.deadline)?;
+    let through: [Instant; N] = cutoffs(receipts, mapping, at, context.deadline)?;
     let declaration: HistoryDeclaration = mapping.declaration().clone();
+    let binding: HistoryMappingRevision = mapping_guard.retain_revision();
     drop(mapping_guard);
     drop(guards);
     drop(power_guard);
     Ok(Preparation {
+        originals,
         at,
         through,
         declaration,
-        revision: lease.revision(),
+        mapping: binding,
     })
 }
 
@@ -217,36 +236,24 @@ fn check_series(receipts: [&ReceivedOrdinaryReceipt; 3]) -> Result<(), Protected
     Ok(())
 }
 
-/// Stage a new association privately. Only the terminal append and source swap
-/// run under the closing gates. A refused series never installs its warmup.
+/// Publish a complete numerical association under the closing gates and
+/// never install just its warmup. Every input must still be measurable.
 /// # Errors
 /// Preserve all earlier refusals and retain the previous epoch on any failure.
 /// # Panics
 /// The controlled observer refuses publication outside the original guards.
 fn commit_originals<const N: usize>(
-    receipts: [&ReceivedOrdinaryReceipt; N],
+    receipts: &[&ReceivedOrdinaryReceipt; N],
+    inputs: &Preparation<N>,
     context: &ManagedReceivingContext,
     power: &ActivePower<'_>,
     attempt: &mut SourceAttempt<'_>,
     lease: &HistoryMappingLease,
 ) -> Result<(), ProtectedReceiptAdmission> {
-    let terminal: &ReceivedOrdinaryReceipt = match receipts.as_slice() {
-        [single] => single,
-        [first, middle, last] => {
-            check_series([first, middle, last])?;
-            last
-        }
-        _ => return Err(ProtectedReceiptAdmission::ForeignReceipt),
+    let Some((terminal, _)) = inputs.originals.split_last() else {
+        return Err(ProtectedReceiptAdmission::ForeignReceipt);
     };
-    attempt.observe(
-        terminal
-            .observed_at
-            .ok_or(ProtectedReceiptAdmission::Deadline)?,
-    )?;
-    let originals: [Arc<ManagedProtectedHistory>; N] =
-        receipts.map(|r: &ReceivedOrdinaryReceipt| Arc::clone(&r.history));
-    let inputs: Preparation<N> = prepare_inputs(context, power, attempt, &originals, lease)?;
-    let mut draft: HistoryDraft<N> = attempt.prepare(&receipts, &inputs)?;
+    let mut draft: HistoryDraft<N> = attempt.prepare(receipts, inputs)?;
     let pending: PreparedSourceAppend<'_> = draft.stage()?;
 
     #[cfg(test)]
@@ -259,7 +266,8 @@ fn commit_originals<const N: usize>(
 
     let power_guard: PowerObservationGuard<'_> = power.lock_observed(&context.scope);
     check_receiving_power(power_guard.observation())?;
-    let guards: ReceivingGuards<'_> = context.lock_for_originals(&originals[0], &originals[1..])?;
+    let guards: ReceivingGuards<'_> =
+        context.lock_for_originals(&inputs.originals[0], &inputs.originals[1..])?;
     if !lease.same_issuer(closing_lease) {
         return Err(ProtectedReceiptAdmission::ForeignMapping);
     }
@@ -269,7 +277,7 @@ fn commit_originals<const N: usize>(
     let mapping_guard: HistoryMappingGuard<'_> = closing_lease.lock()?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
     let closing: Instant = read_under_guards(context, attempt, PublicationRead::Closing)?;
-    if cutoffs(&originals, mapping, closing, context.deadline)? != inputs.through {
+    if cutoffs(receipts, mapping, closing, context.deadline)? != inputs.through {
         return Err(ProtectedReceiptAdmission::MappingValidity);
     }
     pending.commit_at(
@@ -280,7 +288,7 @@ fn commit_originals<const N: usize>(
     )?;
     attempt.publish(
         draft,
-        &terminal.history,
+        terminal,
         closing,
         &mapping_guard,
         #[cfg(all(test, any(windows, target_os = "linux")))]
@@ -300,23 +308,40 @@ pub(in crate::nts_ke_experiment) fn finish_originals<const N: usize>(
     power: &ActivePower<'_>,
     attempt: &mut SourceAttempt<'_>,
 ) {
-    if receipts
-        .iter()
-        .any(|receipt| receipt.admission() != ProtectedReceiptAdmission::MappingUnavailable)
-    {
-        return;
-    }
     let Some(lease): Option<&HistoryMappingLease> = context.history_mapping.as_ref() else {
         return;
     };
+    let mut missing: bool = false;
+    for original in &receipts {
+        match original.admission() {
+            ProtectedReceiptAdmission::MappingUnavailable => {}
+            ProtectedReceiptAdmission::PeerTimestampUnavailable
+                if N == 3 && attempt.can_record_absence() =>
+            {
+                missing = true;
+            }
+            _ => return,
+        }
+    }
     let borrowed: [&ReceivedOrdinaryReceipt; N] = receipts
         .each_ref()
         .map(|receipt: &&mut ReceivedOrdinaryReceipt| &**receipt);
-    let admission: ProtectedReceiptAdmission =
-        match commit_originals(borrowed, context, power, attempt, lease) {
-            Ok(()) => ProtectedReceiptAdmission::HistoryCommitted,
-            Err(refusal) => refusal,
-        };
+    let prepared: Result<Preparation<N>, ProtectedReceiptAdmission> =
+        prepare_inputs(context, power, attempt, &borrowed, lease);
+    if missing {
+        // A refused absence leaves the binding empty. The pass must then
+        // refuse comparison. Neither outcome changes any original admission.
+        if let Ok(inputs) = prepared {
+            attempt.record_unmeasured(&borrowed, inputs);
+        }
+        return;
+    }
+    let admission: ProtectedReceiptAdmission = match prepared.and_then(|inputs: Preparation<N>| {
+        commit_originals(&borrowed, &inputs, context, power, attempt, lease)
+    }) {
+        Ok(()) => ProtectedReceiptAdmission::HistoryCommitted,
+        Err(reason) => reason,
+    };
     for receipt in receipts {
         receipt.set_history_admission(admission);
     }

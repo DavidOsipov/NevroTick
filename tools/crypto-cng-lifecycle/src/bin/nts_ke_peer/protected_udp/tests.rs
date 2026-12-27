@@ -576,6 +576,251 @@ fn protected_udp_ordinary_successors_observe_exact_expected_replies() -> TestRes
     Ok(())
 }
 
+/// Obtain both successor cookies from the wire and move to a new port each time.
+///
+/// # Errors
+/// Preserve socket, packet, observer and scoped worker failures.
+/// # Panics
+/// Fail on wrong sender, cookie, correlation, nonce, completion or retained keys.
+#[test]
+fn protected_udp_series_follows_three_senders_until_acknowledged() -> TestResult {
+    let start: Instant = Instant::now();
+    let mut budget: Budget = Budget::new(start).map_err(|_| "fixture-budget")?;
+    budget.deadline = start
+        .checked_add(Duration::from_secs(5))
+        .ok_or("deadline")?;
+    let server: ProtectedUdp = ProtectedUdp::bind(&budget).map_err(|_| "server-bind")?;
+    let endpoint: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, server.port().get());
+    let clients: [UdpSocket; 3] = [client()?, client()?, client()?];
+    for socket in &clients {
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .map_err(|_| "timeout")?;
+    }
+    let [first, second, third]: &[UdpSocket; 3] = &clients;
+    let (signal, acknowledgement): (mpsc::SyncSender<()>, mpsc::Receiver<()>) =
+        mpsc::sync_channel(1);
+    std::thread::scope(move |scope| -> TestResult {
+        let peer: std::thread::ScopedJoinHandle<'_, TestResult> = scope.spawn(move || {
+            let mut c2s: Zeroizing<[u8; 32]> = Zeroizing::new(C2S);
+            let mut s2c: Zeroizing<[u8; 32]> = Zeroizing::new(S2C);
+            let mut nonces: std::array::IntoIter<[u8; 16], 3> =
+                [SERVER_NONCE, [0x77; 16], [0x78; 16]].into_iter();
+            let completed: super::CompletedExchange = server
+                .exchange_successor_observe_exit(
+                    &budget,
+                    &mut c2s,
+                    &mut s2c,
+                    |nonce: &mut [u8; 16]| -> Result<(), Failure> {
+                        *nonce = nonces.next().ok_or(Failure::Entropy)?;
+                        Ok(())
+                    },
+                    || -> Result<Option<ClientExit>, Failure> {
+                        match acknowledgement.try_recv() {
+                            Ok(()) => ClientExit::admit(b"client-exited=1\n").map(Some),
+                            Err(mpsc::TryRecvError::Empty) => Ok(None),
+                            Err(mpsc::TryRecvError::Disconnected) => {
+                                Err(Failure::ExitAcknowledgement)
+                            }
+                        }
+                    },
+                    SuccessorReply::Series,
+                )
+                .map_err(|_| "peer-exchange")?;
+            assert!(matches!(completed, super::CompletedExchange::Untimed));
+            assert_eq!(nonces.next(), None);
+            assert_eq!(*c2s, [0; 32]);
+            assert_eq!(*s2c, [0; 32]);
+            Ok(())
+        });
+        send(first, &request()?, endpoint)?;
+        let mut cookie: [u8; 12] = check_reply(&receive_reply(first, endpoint)?)?;
+        for (socket, token, uid, nonce, expected) in [
+            (
+                second,
+                0x21,
+                0x31,
+                0x77,
+                [
+                    0x12, 0x24, 0x36, 0x48, 0x5a, 0x6c, 0x7e, 0x90, 0xa2, 0xb4, 0xc6, 0xd8,
+                ],
+            ),
+            (
+                third,
+                0x22,
+                0x32,
+                0x78,
+                [
+                    0x35, 0x46, 0x57, 0x68, 0x79, 0x8a, 0x9b, 0xac, 0xbd, 0xce, 0xdf, 0xe0,
+                ],
+            ),
+        ] {
+            let packet: [u8; 252] = request_with([token; 8], &[uid; 32], &cookie, &[uid; 16])?;
+            send(socket, &packet, endpoint)?;
+            let reply: [u8; 140] = receive_reply(socket, endpoint)?;
+            cookie = open_ordinary(&reply, [token; 8], &[uid; 32], &[nonce; 16])?;
+            assert_eq!(cookie, expected);
+        }
+        signal.send(()).map_err(|_| "client-acknowledgement")?;
+        peer.join().map_err(|_| "peer-panic")??;
+        Ok(())
+    })?;
+    for socket in &clients {
+        socket
+            .set_read_timeout(Some(Duration::from_millis(100)))
+            .map_err(|_| "timeout")?;
+        assert_no_reply(socket);
+    }
+    Ok(())
+}
+
+/// Prepare three known encodings independently of socket order, varying the last UID.
+///
+/// # Errors
+/// Preserve each encoding failure.
+fn series_packets(last_uid: &[u8; 32]) -> TestResult<[[u8; 252]; 3]> {
+    let first: [u8; 12] = [
+        0x83, 0x73, 0x63, 0x53, 0x43, 0x33, 0x23, 0x13, 0x91, 0x92, 0x93, 0x94,
+    ];
+    let second: [u8; 12] = [
+        0x12, 0x24, 0x36, 0x48, 0x5a, 0x6c, 0x7e, 0x90, 0xa2, 0xb4, 0xc6, 0xd8,
+    ];
+    Ok([
+        request()?,
+        request_with([0x21; 8], &[0x31; 32], &first, &[0x41; 16])?,
+        request_with([0x22; 8], last_uid, &second, &[0x42; 16])?,
+    ])
+}
+
+/// Reordering stops at one reply. A short or replayed final request stops at two.
+/// A fourth datagram during acknowledgement prevents success after three replies.
+///
+/// # Errors
+/// Preserve socket, packet and submission failures.
+/// # Panics
+/// Fail on wrong refusal stage, residual key material or extra replies.
+#[test]
+fn protected_udp_series_refuses_replay_and_post_exit_datagram() -> TestResult {
+    let [first, second, third]: [[u8; 252]; 3] = series_packets(&[0x32; 32])?;
+    let [_, _, replay]: [[u8; 252]; 3] = series_packets(&UID)?;
+    let initial: &[u8] = &first;
+    for (packets, expected, replies, reads) in [
+        (
+            [initial, &third, &second],
+            Failure::Datagram(PacketFailure::Shape),
+            1,
+            0,
+        ),
+        (
+            [initial, &second, &third[..251]],
+            Failure::Datagram(PacketFailure::Length),
+            2,
+            0,
+        ),
+        (
+            [initial, &second, &replay],
+            Failure::Datagram(PacketFailure::Replay),
+            2,
+            0,
+        ),
+        (
+            [initial, &second, &third],
+            Failure::UnexpectedDatagram,
+            3,
+            1,
+        ),
+    ] {
+        let budget: Budget = Budget::new(Instant::now()).map_err(|_| "fixture-budget")?;
+        let server: ProtectedUdp = ProtectedUdp::bind(&budget).map_err(|_| "server-bind")?;
+        let endpoint: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, server.port().get());
+        let socket: UdpSocket = client()?;
+        for packet in packets {
+            send(&socket, packet, endpoint)?;
+        }
+        let mut c2s: Zeroizing<[u8; 32]> = Zeroizing::new(C2S);
+        let mut s2c: Zeroizing<[u8; 32]> = Zeroizing::new(S2C);
+        let mut nonces: std::array::IntoIter<[u8; 16], 3> =
+            [SERVER_NONCE, [0x77; 16], [0x78; 16]].into_iter();
+        let mut observed: u8 = 0;
+        let result: Option<Failure> = server
+            .exchange_successor_observe_exit(
+                &budget,
+                &mut c2s,
+                &mut s2c,
+                |nonce: &mut [u8; 16]| -> Result<(), Failure> {
+                    *nonce = nonces.next().ok_or(Failure::Entropy)?;
+                    Ok(())
+                },
+                || -> Result<Option<ClientExit>, Failure> {
+                    observed += 1;
+                    send(&socket, &[], endpoint).map_err(|_| Failure::Io(ErrorKind::WriteZero))?;
+                    ClientExit::admit(b"client-exited=1\n").map(Some)
+                },
+                SuccessorReply::Series,
+            )
+            .err();
+        assert_eq!(result, Some(expected));
+        assert_eq!(observed, reads);
+        assert_eq!(*c2s, [0; 32]);
+        assert_eq!(*s2c, [0; 32]);
+        for _ in 0..replies {
+            let _: [u8; 140] = receive_reply(&socket, endpoint)?;
+        }
+        assert_no_reply(&socket);
+    }
+    Ok(())
+}
+
+/// Spend the final nanosecond during the third nonce acquisition.
+///
+/// # Errors
+/// Preserve setup and packet failures.
+/// # Panics
+/// Require the third request to reach the clock boundary and only send before it.
+#[test]
+fn protected_udp_series_keeps_the_original_deadline_on_the_third_leg() -> TestResult {
+    for (advance, refusal, replies) in [(1, None, 3), (0, Some(Failure::Deadline), 2)] {
+        let start: Instant = Instant::now();
+        let budget: Budget = Budget::new(start).map_err(|_| "fixture-budget")?;
+        let server: ProtectedUdp = ProtectedUdp::bind(&budget).map_err(|_| "server-bind")?;
+        let endpoint: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, server.port().get());
+        let socket: UdpSocket = client()?;
+        for packet in series_packets(&[0x32; 32])? {
+            send(&socket, &packet, endpoint)?;
+        }
+        let clock: Cell<Instant> = Cell::new(start);
+        let last: Instant = budget
+            .deadline
+            .checked_sub(Duration::from_nanos(advance))
+            .ok_or("fixture-deadline")?;
+        let mut nonces: std::array::IntoIter<[u8; 16], 3> =
+            [SERVER_NONCE, [0x77; 16], [0x78; 16]].into_iter();
+        let result: Option<Failure> = server
+            .reply_to_successor(
+                &budget,
+                &C2S,
+                &S2C,
+                |nonce: &mut [u8; 16]| -> Result<(), Failure> {
+                    *nonce = nonces.next().ok_or(Failure::Entropy)?;
+                    if nonces.len() == 0 {
+                        clock.set(last);
+                    }
+                    Ok(())
+                },
+                SuccessorReply::Series,
+                &|| clock.get().max(Instant::now()),
+            )
+            .err();
+        assert_eq!(clock.get(), last);
+        assert_eq!(result, refusal);
+        for _ in 0..replies {
+            let _: [u8; 140] = receive_reply(&socket, endpoint)?;
+        }
+        assert_no_reply(&socket);
+    }
+    Ok(())
+}
+
 /// Read and independently attribute one complete loopback reply of the expected extent.
 ///
 /// # Errors

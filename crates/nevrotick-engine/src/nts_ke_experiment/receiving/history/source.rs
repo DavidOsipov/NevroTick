@@ -9,12 +9,13 @@ use std::time::{Duration, Instant};
 
 use time_core::{
     DeclaredObservationContext, ExactObservationRow, FixtureConditionedError,
-    FixtureConditionedSource, FixtureConditionedView, FixtureContributor, FixtureProjectionTerms,
-    PreparedFixtureConditionedAppend,
+    FixtureConditionedSource, FixtureConditionedView, FixtureContributor, FixturePositionRole,
+    FixtureProjectionTerms, PreparedFixtureConditionedAppend,
 };
 use time_domain::{MonotonicDurationNs, MonotonicNs};
 
 use crate::nts_ke_experiment::datagram::ManagedProtectedHistory;
+use crate::nts_ke_experiment::managed_preview::ManagedProtectedSeriesReport;
 use crate::relative::reference_from_instants;
 use crate::{
     ExperimentalReferenceNs, NominalPhaseNs, SoftwareClock, SourceConfigurationSnapshot,
@@ -167,8 +168,15 @@ impl SourceHistory {
             invocation,
             association: None,
             opportunity: Some(invocation),
-            published_mapping: None,
+            working_pass: false,
+            binding: None,
         })
+    }
+
+    /// Identify this installed slot independently of which views still project.
+    #[must_use]
+    pub(crate) const fn logical_source(&self) -> NonZeroU64 {
+        self.logical
     }
 
     /// Measure the comparison instant on the catalogue's immutable origin.
@@ -226,7 +234,16 @@ impl SourceHistory {
             .committed
             .as_ref()
             .ok_or(FixtureConditionedError::Anchor)?;
-        if self.origin != first.origin || !Arc::ptr_eq(&epoch.clock, &anchor.clock) {
+        // A position that expires at projection will not reach the subsequent
+        // comparison of live views. It must still belong to the same chart.
+        if self.origin != first.origin
+            || !Arc::ptr_eq(&epoch.clock, &anchor.clock)
+            || !epoch
+                .core
+                .history()
+                .context()
+                .shares_projection_chart(anchor.core.history().context())
+        {
             return Err(FixtureConditionedError::Chart);
         }
         let newest: &ExactObservationRow = epoch
@@ -248,8 +265,7 @@ impl SourceHistory {
             .map(|epoch: &CommittedSource| Arc::downgrade(&epoch.original))
     }
 
-    /// Borrow the actual committed numerical owner for independent historical assertions.
-    #[cfg(test)]
+    /// Borrow the actual committed numerical owner, if any.
     #[must_use]
     pub(crate) fn committed(&self) -> Option<&FixtureConditionedSource> {
         self.committed
@@ -261,6 +277,13 @@ impl SourceHistory {
     #[must_use]
     pub(crate) const fn floor(&self) -> Option<Instant> {
         self.greatest
+    }
+
+    /// Observe the unspent association identity without beginning another job.
+    #[cfg(test)]
+    #[must_use]
+    pub(in crate::nts_ke_experiment) const fn next_invocation(&self) -> Option<NonZeroU64> {
+        self.next
     }
 }
 
@@ -278,8 +301,111 @@ pub(crate) struct SourceAttempt<'owner> {
     association: Option<Arc<()>>,
     /// The only opportunity to prepare received numerics for this invocation.
     opportunity: Option<NonZeroU64>,
-    /// Pass-local identity of the mapping used at the actual source effect.
-    published_mapping: Option<HistoryMappingRevision>,
+    /// Only a grouped comparison without score carry can request an absence check.
+    working_pass: bool,
+    /// Pass-local evidence of this publication or a checked missing stamp.
+    binding: Option<CatalogueBinding>,
+}
+
+/// A checked absence grants no vote and installs no persistent history.
+/// The catalogue may recheck it until replacement or the first input expiry.
+struct UnmeasuredSeries {
+    /// The exact three joined receipts, in exchange order.
+    originals: [Arc<ManagedProtectedHistory>; 3],
+    /// Source, invocation and clock generations spent by this attempt.
+    chart: DeclaredObservationContext,
+    /// Original clock allocation, including when this is position zero.
+    clock: Arc<HistoryClock>,
+    /// Inclusive minimum of all three original eligibility ends.
+    through: MonotonicNs,
+}
+
+/// Revocable custody for the original position. Ordered replacements retain
+/// untouched bindings. No binding escapes on a historical report.
+pub(crate) struct CatalogueBinding {
+    /// Retained even for a position which has no vote.
+    mapping: HistoryMappingRevision,
+    /// A measured binding must instead match the exact committed series.
+    missing: Option<UnmeasuredSeries>,
+}
+
+impl CatalogueBinding {
+    /// Reconcile the sealed decision with the original series before handoff.
+    /// This never renews authority. Even a measured position that expired
+    /// before projection must still identify its committed triplet.
+    pub(in crate::nts_ke_experiment) fn matches_member(
+        &self,
+        report: &ManagedProtectedSeriesReport,
+        role: FixturePositionRole,
+    ) -> bool {
+        match role {
+            FixturePositionRole::Unmeasured => {
+                self.missing
+                    .as_ref()
+                    .is_some_and(|gap: &UnmeasuredSeries| -> bool {
+                        report.matches_unmeasured(&gap.originals)
+                    })
+            }
+            FixturePositionRole::ExpiredAtProjection
+            | FixturePositionRole::Sibling
+            | FixturePositionRole::ComparedOnly
+            | FixturePositionRole::OuterSupporter => {
+                self.missing.is_none() && report.committed_terminal().is_some()
+            }
+        }
+    }
+
+    /// Borrow the original revision for the all-position closing check.
+    pub(in crate::nts_ke_experiment) const fn mapping(&self) -> &HistoryMappingRevision {
+        &self.mapping
+    }
+
+    /// Return the independent cutoff only for a checked absence.
+    #[must_use]
+    pub(crate) fn absence_through(&self) -> Option<MonotonicNs> {
+        self.missing
+            .as_ref()
+            .map(|gap: &UnmeasuredSeries| gap.through)
+    }
+
+    /// Exchange only the first two original allocations for a controlled
+    /// handoff. Refuse a measured slot or an indistinguishable substitution.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn transpose_absence(&mut self) -> bool {
+        let Some(gap) = &mut self.missing else {
+            return false;
+        };
+        if Arc::ptr_eq(&gap.originals[0], &gap.originals[1]) {
+            return false;
+        }
+        gap.originals.swap(0, 1);
+        true
+    }
+
+    /// Reconcile a nonvoting position under the locked original slots.
+    /// A later abandoned invocation also consumes the old opportunity.
+    pub(crate) fn matches_absence(
+        &self,
+        report: &ManagedProtectedSeriesReport,
+        slot: &SourceHistory,
+        first: &SourceHistory,
+    ) -> bool {
+        let (Some(gap), Some(anchor)) = (&self.missing, &first.committed) else {
+            return false;
+        };
+        slot.committed.is_none()
+            && slot
+                .source
+                .same_source(report.configuration().source_identity())
+            && slot.logical == gap.chart.logical_source()
+            && slot.next == gap.chart.association_generation().checked_add(1)
+            && slot.origin == first.origin
+            && Arc::ptr_eq(&gap.clock, &anchor.clock)
+            && gap
+                .chart
+                .shares_projection_chart(anchor.core.history().context())
+            && report.matches_unmeasured(&gap.originals)
+    }
 }
 
 /// Checked receipt-derived numerics and independent mapping declarations supplied
@@ -301,17 +427,26 @@ impl SourceAttempt<'_> {
         &self,
         terminal: &Arc<ManagedProtectedHistory>,
     ) -> Option<ProtectedSeriesEvidence> {
-        self.published_mapping.as_ref()?;
+        if self.binding.as_ref()?.missing.is_some() {
+            return None;
+        }
         let evidence: ProtectedSeriesEvidence = self.owner.series_for(terminal)?;
         (evidence.context.association_generation() == self.invocation).then_some(evidence)
     }
 
-    /// Transfer the published revision once. Refused or unconsumed attempts
-    /// cannot supply one, even if the source holds a previous fit.
-    pub(in crate::nts_ke_experiment) fn take_published_mapping(
-        &mut self,
-    ) -> Option<HistoryMappingRevision> {
-        self.published_mapping.take()
+    /// Select working-group comparison before the worker receives the job.
+    pub(in crate::nts_ke_experiment) fn request_working_pass(&mut self) {
+        self.working_pass = true;
+    }
+
+    /// Never skip a position on the basis of an earlier stored fit.
+    pub(super) fn can_record_absence(&self) -> bool {
+        self.working_pass && self.owner.committed.is_none() && self.opportunity.is_some()
+    }
+
+    /// Transfer this invocation's checked disposition to its catalogue once.
+    pub(in crate::nts_ke_experiment) fn take_binding(&mut self) -> Option<CatalogueBinding> {
+        self.binding.take()
     }
 
     /// Bind this exclusive attempt to its one actual original prepared job.
@@ -391,20 +526,19 @@ impl SourceAttempt<'_> {
         Ok(())
     }
 
-    /// Spend the invocation's numerical opportunity and construct a private new epoch.
-    /// A later association never relabels any previous row, including on equal configuration.
+    /// Spend this invocation once on its original receipts and chart.
     /// # Errors
     /// Refuse repeated preparation, foreign receipt, chronology or invalid Core numeric input.
-    pub(super) fn prepare<const N: usize>(
+    fn take_chart<const N: usize>(
         &mut self,
         receipts: &[&ReceivedOrdinaryReceipt; N],
         prepared: &Preparation<N>,
-    ) -> Result<HistoryDraft<N>, ProtectedReceiptAdmission> {
+    ) -> Result<DeclaredObservationContext, ProtectedReceiptAdmission> {
         let invocation: NonZeroU64 = self
             .opportunity
             .take()
             .ok_or(ProtectedReceiptAdmission::HistoryDuplicate)?;
-        let Some((terminal, earlier)) = receipts.split_last() else {
+        let Some(terminal) = receipts.last() else {
             return Err(ProtectedReceiptAdmission::ForeignReceipt);
         };
         if !matches!(N, 1 | 3)
@@ -416,14 +550,84 @@ impl SourceAttempt<'_> {
         }
         self.observe(prepared.at)?;
         self.check_replacement(&terminal.history, prepared.at)?;
-        let chart: DeclaredObservationContext = DeclaredObservationContext::new(
+        Ok(DeclaredObservationContext::new(
             self.owner.logical,
             self.expected.generation(),
             invocation,
             prepared.declaration.clock.generation,
-            prepared.revision,
+            prepared.mapping.revision(),
             prepared.declaration.path_generation,
-        );
+        ))
+    }
+
+    /// A failed check leaves no binding, so this pass cannot use the slot.
+    /// Preserve the reason on each original instead of reclassifying it.
+    pub(super) fn record_unmeasured<const N: usize>(
+        &mut self,
+        receipts: &[&ReceivedOrdinaryReceipt; N],
+        prepared: Preparation<N>,
+    ) {
+        self.binding = self.check_unmeasured(receipts, prepared).ok();
+    }
+
+    /// Bind the unmeasured triplet to the original catalogue. Check complete
+    /// neighbors through Core input construction without appending them.
+    /// # Errors
+    /// Reject earlier history, foreign custody, a different failure, a bad
+    /// neighboring measurement or a cutoff outside the original chart.
+    fn check_unmeasured<const N: usize>(
+        &mut self,
+        receipts: &[&ReceivedOrdinaryReceipt; N],
+        prepared: Preparation<N>,
+    ) -> Result<CatalogueBinding, ProtectedReceiptAdmission> {
+        if !self.can_record_absence() {
+            return Err(ProtectedReceiptAdmission::HistoryDuplicate);
+        }
+        let chart: DeclaredObservationContext = self.take_chart(receipts, &prepared)?;
+        let mut missing: bool = false;
+        for (index, receipt) in receipts.iter().enumerate() {
+            match receipt.admission() {
+                ProtectedReceiptAdmission::PeerTimestampUnavailable => missing = true,
+                ProtectedReceiptAdmission::MappingUnavailable => {
+                    HistoryInput::new(self.owner.origin, chart, receipt, &prepared, index)?;
+                }
+                refusal => return Err(refusal),
+            }
+        }
+        if !missing {
+            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        }
+        let through: Instant = prepared
+            .through
+            .into_iter()
+            .min()
+            .ok_or(ProtectedReceiptAdmission::Deadline)?;
+        let [first, middle, last] = prepared.originals.as_slice() else {
+            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        };
+        Ok(CatalogueBinding {
+            mapping: prepared.mapping,
+            missing: Some(UnmeasuredSeries {
+                originals: [first, middle, last].map(Arc::clone),
+                chart,
+                clock: prepared.declaration.clock,
+                through: coordinate(self.owner.origin, through)?,
+            }),
+        })
+    }
+
+    /// Prepare a private new epoch without relabeling any previous row.
+    /// # Errors
+    /// Refuse duplicate or foreign inputs, chronology or invalid Core numerics.
+    pub(super) fn prepare<const N: usize>(
+        &mut self,
+        receipts: &[&ReceivedOrdinaryReceipt; N],
+        prepared: &Preparation<N>,
+    ) -> Result<HistoryDraft<N>, ProtectedReceiptAdmission> {
+        let chart: DeclaredObservationContext = self.take_chart(receipts, prepared)?;
+        let Some((terminal, earlier)) = receipts.split_last() else {
+            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        };
         let origin: Instant = self.owner.origin;
         let last: HistoryInput =
             HistoryInput::new(origin, chart, terminal, prepared, earlier.len())?;
@@ -474,7 +678,10 @@ impl SourceAttempt<'_> {
             original: draft.original,
             core: draft.core,
         });
-        self.published_mapping = Some(mapping.retain_revision());
+        self.binding = Some(CatalogueBinding {
+            mapping: mapping.retain_revision(),
+            missing: None,
+        });
         Ok(())
     }
 }

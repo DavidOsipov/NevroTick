@@ -463,6 +463,58 @@ pub(super) fn application_elapsed_durations(
     check_capture_order(send_before, send_after, read, committed_at)?.elapsed_durations()
 }
 
+/// Local evidence available independently of either peer stamp. Only this
+/// module can turn the admitted coordinates into a numerical measurement.
+pub(super) struct CheckedLocal {
+    /// Original local send, return and read coordinates, in that order.
+    walls: [ConvertedWall; 3],
+    /// Larger original local coherence residual in nanoseconds.
+    observed_residual_ns: u64,
+}
+
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+impl CheckedLocal {
+    /// Preserve the original T1/T4 floors and fractional remainders for
+    /// one local interval check. No peer or exchange time is inferred.
+    pub(super) fn endpoints(self) -> [(UtcCoordinateQ32, u32); 2] {
+        let [send, _, read]: [ConvertedWall; 3] = self.walls;
+        [
+            (send.coordinate, send.remainder),
+            (read.coordinate, read.remainder),
+        ]
+    }
+}
+
+/// Check every local bracket, wall value and coherence limit without
+/// interpreting any peer timestamp, reading a clock or changing state.
+/// # Errors
+/// Preserve the first capture, conversion, continuity or date refusal.
+pub(super) fn check_local(
+    profile: ExperimentalProfile,
+    [send_before, send_after, read]: [SoftwareClock; 3],
+    processing: Instant,
+) -> Result<CheckedLocal, MeasurementRefusal> {
+    let capture_span: ApplicationCaptureSpan =
+        check_capture_order(send_before, send_after, read, processing)?;
+    let t1: ConvertedWall = convert_wall(capture_span.first.utc)?;
+    let after: ConvertedWall = convert_wall(send_after.utc)?;
+    let t4: ConvertedWall = convert_wall(capture_span.last.utc)?;
+    let after_residual: u64 = coherence_residual(capture_span.first, send_after, t1, after)?;
+    let read_residual: u64 = capture_span.coherence_residual(t1, t4)?;
+    let observed_residual_ns: u64 = after_residual.max(read_residual);
+    if observed_residual_ns > profile.maximum_residual_ns {
+        return Err(MeasurementRefusal::MappingDiscontinuity);
+    }
+    require_in_scope(
+        profile.dates,
+        &[t1.coordinate, after.coordinate, t4.coordinate],
+    )?;
+    Ok(CheckedLocal {
+        walls: [t1, after, t4],
+        observed_residual_ns,
+    })
+}
+
 /// Stage a fixed-size conditional measurement, without effects or clock reads.
 ///
 /// The producer supplies only the configuration originally bound to this exchange.
@@ -489,21 +541,10 @@ pub(crate) fn measure_for_source(
     if configuration.is_some_and(|original| original.declared_scale() == SourceScale::Smeared) {
         return Err(MeasurementRefusal::SourceScaleConflict);
     }
-    let capture_span: ApplicationCaptureSpan =
-        check_capture_order(send_before, send_after, read, processing)?;
-    let t1 = convert_wall(capture_span.first.utc)?;
-    let after = convert_wall(send_after.utc)?;
-    let t4 = convert_wall(capture_span.last.utc)?;
-    let after_residual = coherence_residual(capture_span.first, send_after, t1, after)?;
-    let read_residual: u64 = capture_span.coherence_residual(t1, t4)?;
-    let observed_residual_ns = after_residual.max(read_residual);
-    if observed_residual_ns > profile.maximum_residual_ns {
-        return Err(MeasurementRefusal::MappingDiscontinuity);
-    }
-    require_in_scope(
-        profile.dates,
-        &[t1.coordinate, after.coordinate, t4.coordinate],
-    )?;
+    let CheckedLocal {
+        walls: [t1, after, t4],
+        observed_residual_ns,
+    }: CheckedLocal = check_local(profile, [send_before, send_after, read], processing)?;
     let receive = header.receive_timestamp();
     let transmit = header.transmit_timestamp();
     let t2 =
@@ -528,8 +569,8 @@ pub(crate) fn measure_for_source(
         .max(t4.coordinate);
     let software_window = EraWindow::new(earliest.ticks(), latest.ticks())
         .map_err(|_| MeasurementRefusal::Arithmetic)?;
-    let acquisition_age = processing
-        .checked_duration_since(capture_span.last.mono_after)
+    let acquisition_age: Duration = processing
+        .checked_duration_since(read.mono_after)
         .ok_or(MeasurementRefusal::CaptureOrder)?;
     Ok(ExperimentalMeasurement {
         coordinates: [t1.coordinate, t2, t3, t4.coordinate],

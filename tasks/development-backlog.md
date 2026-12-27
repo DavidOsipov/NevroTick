@@ -6401,3 +6401,24 @@ C365 groups with backward wall samples. The C368 reader verified all 301
 registry entries and 13 additions, without inferring enabled features
 from the lock. Publisher interoperability, independent maintenance UTC,
 protected history, actual linked components and Windows remain due.
+
+### C375 Read an independent signed TUF sample — 27 December 2026
+
+P6 / W11-W10, OD-05 §§7.10–14. The isolated client can reopen the
+[original Python TUF sample](../tools/tough-clock-patch/README.md#cross-check-the-signed-python-tuf-sample)
+after a failed update. Two signed repositories share keys and versions.
+Crossing their 515- and 556-byte snapshots in each direction caused the
+expected refusal. Restoring only the served snapshot let a fresh client
+use its retained timestamp. Both directions check the target bytes. The
+suite also rejects corrupt bytes and expiry at the root boundary.
+
+§5 dependency, build, crypto, Rust and integration reviews checked the
+eight original input digests, both URLs, failure sites and restart state.
+The first review corrected the loader argument and the test oracle.
+On 212 pinned paths (`00c01d5b…`), 14 offline commands included 17 unit
+and two integration passes on GNU, lint and MSVC-target checks.
+Independent readback verified private C375 results `8ffcadcc…` and
+retention `2028c462…`. The unit retired. Two backward wall samples leave
+monotonic limits controlling. A running publisher, product linkage,
+trusted maintenance time, protected persistence, native deployment and
+package verification remain open under C365/C368.

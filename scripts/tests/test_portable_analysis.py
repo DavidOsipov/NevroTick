@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import tomllib
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -3233,6 +3234,7 @@ class GroupedCoreSchedulingTests(unittest.TestCase):
             ("conditioned_fit", "crates/time-core/src/conditioned_fit.rs"),
             ("conditioned_arithmetic", "crates/time-core/src/conditioned_fit/arithmetic.rs"),
             ("conditioned_history", "crates/time-core/src/conditioned_fit/history.rs"),
+            ("conditioned_combination", "crates/time-core/src/combination/conditioned.rs"),
         ), "policy/conditioned-fit-analysis.json"),
     )
 
@@ -5132,6 +5134,10 @@ class EngineKeEquivalenceAdmissionTests(unittest.TestCase):
             ("ke_preview_target", "crates/nevrotick-engine/src/ke_preview_target.rs"),
             ("ke_managed_preview", "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs"),
             ("ke_receiving", "crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs"),
+            ("ke_catalogue", "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs"),
+            ("ke_history", "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs"),
+            ("ke_source_history", "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs"),
+            ("ke_mapping", "crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/mapping.rs"),
         )
         expected_critical = (
             "crates/nevrotick-engine/src/lib.rs",
@@ -5143,10 +5149,11 @@ class EngineKeEquivalenceAdmissionTests(unittest.TestCase):
         )
         self.assertEqual(MODULE.ENGINE_KE_SUBJECTS, expected_subjects)
         self.assertEqual(MODULE.ENGINE_KE_CRITICAL, expected_critical)
-        self.assertEqual(len(expected_subjects), 15)
-        self.assertEqual(len(set(expected_critical)), 20)
-        self.assertEqual(self.scope.select("ke_managed_preview"), dict(expected_subjects[-2:-1]))
-        self.assertEqual(self.scope.select("ke_receiving"), dict(expected_subjects[-1:]))
+        self.assertEqual(len(expected_subjects), 19)
+        self.assertEqual(len(set(expected_critical)), 24)
+        for name, path in expected_subjects:
+            with self.subTest(subject=name):
+                self.assertEqual(self.scope.select(name), {name: path})
         policy = {**self.policy, "mutation_equivalences": []}
         MODULE.require_engine_ke_role(self.scope, policy)
         self.assertFalse(policy["campaigns_admitted"])
@@ -5166,6 +5173,57 @@ class EngineKeEquivalenceAdmissionTests(unittest.TestCase):
                          tuple(reversed(expected_critical)), (*expected_critical, expected_critical[-1])):
             with self.subTest(changed_critical=critical), self.assertRaises(MODULE.Incomplete):
                 MODULE.require_engine_ke_role(self.scope, {**policy, "critical_files": list(critical)})
+
+    def test_history_and_combination_need_unique_owners_and_separate_thresholds(self) -> None:
+        """Trace each new file from its actual manifest to the metric commands and result."""
+        manifest: dict = tomllib.loads((ROOT / "policy/verification-manifest.toml").read_text())
+        fit: MODULE.Scope = next(role for role in MODULE.CONDITIONED_GROUPS
+                                 if role.policy == "policy/conditioned-fit-analysis.json")
+        policy: dict
+        for scope, names in (
+                (self.scope, ("ke_catalogue", "ke_history", "ke_source_history", "ke_mapping")),
+                (fit, ("conditioned_combination",))):
+            if scope == fit:
+                policy = json.loads((ROOT / fit.policy).read_text())
+            else:
+                policy = {**self.policy, "mutation_equivalences": []}
+            for name in names:
+                with self.subTest(owner=name):
+                    path: str = scope.select(name)[name]
+                    self.assertIn(path, policy["critical_files"])
+                    self.assertTrue(MODULE.exact_critical_owner(manifest, path, scope.package))
+                    for defect in ("in-row", "second-owner", "wrong-package", "absent", "duplicate-critical"):
+                        changed: dict = copy.deepcopy(manifest)
+                        row: dict = next(r for r in changed["security_modules"] if path in r["files"])
+                        if defect == "in-row":
+                            row["files"].append(path)
+                        elif defect == "second-owner":
+                            changed["security_modules"].append({"package": "foreign", "files": [path]})
+                        elif defect == "wrong-package":
+                            row["package"] = "foreign"
+                        elif defect == "absent":
+                            row["files"].remove(path)
+                        else:
+                            changed["critical_files"].append(path)
+                        self.assertFalse(MODULE.exact_critical_owner(changed, path, scope.package), defect)
+                    full: str = "/work/source/" + path
+                    lines: dict[str, int] = {"count": 100, "covered": 90}
+                    report: dict = {"data": [{"files": [{"filename": full, "summary": {"lines": lines}}]}]}
+                    self.assertEqual(MODULE.coverage_counts(scope, report, full)["file"], path)
+                    lines["covered"] = 89
+                    with self.assertRaisesRegex(MODULE.Incomplete, "below 90"):
+                        MODULE.coverage_counts(scope, report, full)
+                    lines.update(count=0, covered=0)
+                    with self.assertRaisesRegex(MODULE.Incomplete, "denominator"):
+                        MODULE.coverage_counts(scope, report, full)
+                    command: list[str] = MODULE.mutation_listing_prefix(scope, path, policy, self.root)
+                    self.assertEqual(command[command.index("--file") + 1], path)
+                    if scope == fit:
+                        self.assertNotIn("--features", command)
+                    else:
+                        self.assertEqual(command[command.index("--features") + 1], "ke-association-prototype")
+                    with self.assertRaisesRegex(MODULE.Incomplete, "exact selected owner"):
+                        MODULE.mutation_listing_prefix(scope, path + ".other", policy, self.root)
 
     def test_preparatory_catalog_refuses_nonempty_and_preserves_empty_default(self):
         self.assertFalse(MODULE.engine_ke_equivalences_valid(self.policy))

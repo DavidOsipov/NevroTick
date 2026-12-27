@@ -48584,3 +48584,29 @@ Healthy neighbors exited zero. All four probes and the unit retired.
 manifest `839afdc1…`. The probes used empty mounts and a different output
 bound. No generator or mutant ran. Retain all four unresolved outcomes.
 Resume with independent evidence identifying the cause or a qualified host.
+
+### C377 Bind metadata detections to actual tests and inputs — 27 December 2026
+
+P6 MD-P3 / NT-14. The [runner and scorer](../metadata/qualification/README.md)
+distinguish test-body failures from fixture and setup errors. A failed
+fixture write that never reaches the reader earns zero detections.
+Reusing a baseline requires its exact passing report, candidate, worker
+path and executable bytes. The driver checks the selected tests against
+the baseline and the recorded execution order. Nineteen detections and
+one unreviewed survivor reach 95% numerically and leave the file open.
+
+§5 evidence typing, failure recovery, mutation and independent review
+required additional checks for chained exceptions, stale test phases,
+interpreter changes, altered selection and startup evidence. Early
+controls exposed each gap. The repaired CPython 3.12 path passed
+34 maintained tests, seven self-checks, 55 focused challenges, six
+consistency and seven drift checks. Twelve synthetic driver cases
+exercise accounting only. A separate missing-import attempt earns no
+credit. Strict accounting type checks passed and an extra outcome
+required explicit handling.
+
+Private C377 correction inputs `86248081…`, results `0cc29b43…` and
+typing `21e6f905…` retain the commands, first failures and restored
+controls. No campaign or older score transfers. Keep C340 and C372 open.
+Resume after current candidate and environment admission, including
+reliable attribution, before reviewing each remaining survivor.

@@ -5645,6 +5645,8 @@ def execute_address_profile(args, report: dict) -> None:
 ENGINE_KE_POLICY = COMMON.ENGINE_KE_POLICY
 ENGINE_KE_HOST_SUBJECTS = dict(COMMON.ENGINE_KE_SUBJECTS)
 ENGINE_KE_SCOPE = COMMON.Scope("nevrotick-engine", COMMON.ENGINE_KE_SUBJECTS, ENGINE_KE_POLICY)
+ENGINE_KE_PRE_HISTORY_SCOPE: COMMON.Scope = COMMON.Scope(
+    "nevrotick-engine", COMMON.ENGINE_KE_PRE_HISTORY_SUBJECTS, ENGINE_KE_POLICY)
 ENGINE_KE_ORDINARY_COUNT = 576
 ENGINE_KE_CASE_COUNT = 292
 ENGINE_KE_DOCTEST_COUNT = 90
@@ -6065,6 +6067,10 @@ ENGINE_KE_JOINED_RECEIVING_TEST_SOURCES = (
     "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs",
 )
+ENGINE_KE_HISTORY_TEST_SOURCES: tuple[str, ...] = (
+    "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs",
+)
 ENGINE_KE_TEST_SOURCES = (
     "crates/nevrotick-engine/src/nts_ke_experiment/tests.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/association/tests.rs",
@@ -6080,6 +6086,7 @@ ENGINE_KE_TEST_SOURCES = (
     "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/recovery/numerics_tests.rs",
     *ENGINE_KE_JOINED_RECEIVING_TEST_SOURCES,
+    *ENGINE_KE_HISTORY_TEST_SOURCES,
     "crates/nevrotick-engine/src/nts_ke_experiment/job_tests.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/managed_preview_tests.rs",
     "crates/nevrotick-engine/tests/private/source_configuration.rs",
@@ -6210,7 +6217,8 @@ def execute_engine_ke_fixtures(args, report: dict) -> None:
             or args.subject != "all" or args.tool_admission_profile != "stable-core"):
         raise Incomplete("Public fixtures require their exact Engine KE role, stable tools and all selection.")
     policy = read_json(ROOT / ENGINE_KE_POLICY)
-    COMMON.require_engine_ke_role(ENGINE_KE_SCOPE, policy)
+    scope: COMMON.Scope = engine_ke_policy_scope(policy)
+    COMMON.require_engine_ke_role(scope, policy)
     if policy["campaigns_admitted"] or policy["mutation_inventories"]:
         raise Incomplete("Public fixture preparation requires closed mutation campaign admission.")
     if shutil.disk_usage(args.output_dir.parent).free < policy["minimum_free_bytes"]:
@@ -6230,7 +6238,7 @@ def execute_engine_ke_fixtures(args, report: dict) -> None:
         fixture_generation={"generated": False}, fixture_graph=graph, qualification_passed=False,
         selected_host_metrics_passed=False, selected_host_qualification_passed=False,
         native_windows_qualification="not performed")
-    session = COMMON.Session(ROOT, selected, report, ENGINE_KE_SCOPE, policy, inputs)
+    session = COMMON.Session(ROOT, selected, report, scope, policy, inputs)
     try:
         if (session.product_identity != identity or read_json(session.source / ENGINE_KE_POLICY) != policy
                 or any(PRODUCT.sha256(session.source / name) != value for name, value in current.items())):
@@ -6307,12 +6315,32 @@ def engine_review_terminal_pin(candidate: object) -> str:
     return ENGINE_REVIEW_TERMINAL
 
 
+def engine_ke_scope(candidate: object) -> COMMON.Scope:
+    """Use the smaller selection only for named receipts preceding persistent history."""
+    if type(candidate) is str and (candidate == ENGINE_KE_SOURCE_SCALE_CANDIDATE
+                                   or engine_review_input_count(candidate) is not None):
+        return ENGINE_KE_PRE_HISTORY_SCOPE
+    return ENGINE_KE_SCOPE
+
+
+def engine_ke_policy_scope(policy: object) -> COMMON.Scope:
+    """Select by bound candidate, never by an untrusted list of requested files."""
+    binding: object = policy.get("binding") if type(policy) is dict else None
+    if type(binding) is not dict:
+        raise Incomplete("Engine KE source/evidence binding is incomplete.")
+    return engine_ke_scope(binding.get("candidate_sha256"))
+
+
 def engine_ke_bound_inputs(candidate: object) -> tuple[str, ...]:
     """Bind the joined receiving owner and controls for current candidates.
 
     Retain the exact helper closure of the named predecessor evidence.
     """
     inputs: tuple[str, ...] = ENGINE_KE_BOUND_INPUTS
+    if engine_ke_scope(candidate) == ENGINE_KE_PRE_HISTORY_SCOPE:
+        later_history: tuple[str, ...] = (
+            *(path for _, path in COMMON.ENGINE_KE_HISTORY_SUBJECTS), *ENGINE_KE_HISTORY_TEST_SOURCES)
+        inputs = tuple(name for name in inputs if name not in later_history)
     if candidate in (ENGINE_KE_SOURCE_SCALE_CANDIDATE, ENGINE_REVIEW_CANDIDATE,
                      ENGINE_SCALE_CONFLICT_CANDIDATE, ENGINE_PLACEMENT_CANDIDATE,
                      ENGINE_PROTECTED_DEBIT_CANDIDATE, ENGINE_FINAL_FRAME_CANDIDATE,
@@ -6456,7 +6484,7 @@ def validate_engine_ke_doctest_inventory(names: object, *, candidate: object = N
 
 def validate_engine_ke_policy(policy: dict, *, campaign: bool = False) -> dict:
     """Bind the exact current source/helper set, ordinary tests and Rustdoc names."""
-    COMMON.require_engine_ke_role(ENGINE_KE_SCOPE, policy)
+    COMMON.require_engine_ke_role(engine_ke_policy_scope(policy), policy)
     binding = policy["binding"]
     fields = {"candidate_sha256", "source_file_count", "inputs_sha256", "test_inventory",
               "doctest_inventory", "source_context_sha256", "ordinary_evidence", "root_graph_evidence"}
@@ -7578,7 +7606,10 @@ def execute_engine_ke_profile(args, report: dict) -> None:
     binding = validate_engine_ke_policy(policy, campaign=args.lane in {"mutation", "all"})
     if shutil.disk_usage(args.output_dir.parent).free < policy["minimum_free_bytes"]:
         raise Incomplete("Engine KE metrics require seven GiB before admission.")
-    subjects = ENGINE_KE_SCOPE.select(args.subject)
+    scope: COMMON.Scope = engine_ke_scope(binding["candidate_sha256"])
+    all_subjects: dict[str, str] = scope.select("all")
+    subjects: dict[str, str] = scope.select(args.subject)
+    critical: list[str] = policy["critical_files"]
     dependency, identity = PRODUCT.admit_product(ROOT)
     try:
         PRODUCT.SLINT.profile_rows(dependency, PRODUCT.SLINT.EP1_PROFILE)
@@ -7589,21 +7620,16 @@ def execute_engine_ke_profile(args, report: dict) -> None:
             or any(PRODUCT.sha256(ROOT / name) != value for name, value in binding["inputs_sha256"].items())):
         raise Incomplete("Engine KE actual Root source/helper/graph candidate differs.")
     manifest = tomllib.loads((ROOT / "policy/verification-manifest.toml").read_text())
-    for filename in COMMON.ENGINE_KE_CRITICAL:
+    for filename in critical:
         package = "nevrotick-crypto-cng-lifecycle" if filename.startswith("tools/") else "nevrotick-engine"
-        owners: list[str | None] = [
-            row.get("package") for row in manifest.get("security_modules", [])
-            for member in row.get("files", []) if member == filename
-        ]
-        if (manifest.get("critical_files", []).count(filename) != 1
-                or owners != [package]):
+        if not COMMON.exact_critical_owner(manifest, filename, package):
             raise Incomplete("Engine KE requires the complete current critical/security inventory.")
     evidence_before = admit_engine_ke_evidence(binding)
     selected = argparse.Namespace(**vars(args))
     if args.lane == "enumerate":
         selected.lane = "mutation"
     report.update(profile="ke_association", subjects=subjects, qualification_passed=False,
-                  full_critical_files=list(COMMON.ENGINE_KE_CRITICAL),
+                  full_critical_files=list(critical),
                   scope="Selected registered GNU KE owners; remaining file and Windows-arm evidence stays open",
                   source_context_sha256=binding["source_context_sha256"],
                   source_context_scope=(
@@ -7641,13 +7667,13 @@ def execute_engine_ke_profile(args, report: dict) -> None:
                           ENGINE_SCALE_CONFLICT_CANDIDATE, ENGINE_PLACEMENT_CANDIDATE,
                           ENGINE_PROTECTED_DEBIT_CANDIDATE, ENGINE_FINAL_FRAME_CANDIDATE, ENGINE_STALE_DEBIT_CANDIDATE) else
                       "Exact current development receipt and physical EP1 ordinary/Rustdoc rosters; metrics require their own actual execution."),
-                  pending_metric_owners=[name for name in COMMON.ENGINE_KE_CRITICAL if name not in ENGINE_KE_HOST_SUBJECTS.values()],
+                  pending_metric_owners=[name for name in critical if name not in all_subjects.values()],
                   pending_windows="StrictProfile::capture, transport, provider shutdown and Windows-only control/error arms",
                   generation_gap_policy="Reconcile every constructor, generic helper, Garde expansion and atomic guard against actual descriptors; no manual-control kill credit.")
     if args.lane == "contracts":
         report.update(contracts_qualification_passed=False, provider_claim_contracts_passed=False,
                       protected_history_contracts_passed=False)
-    session = COMMON.Session(ROOT, selected, report, ENGINE_KE_SCOPE, policy,
+    session = COMMON.Session(ROOT, selected, report, scope, policy,
                              engine_ke_bound_inputs(binding["candidate_sha256"]))
     try:
         if (COMMON.canonical_sha256(session.product_identity) != binding["candidate_sha256"]
@@ -7711,7 +7737,7 @@ def execute_engine_ke_profile(args, report: dict) -> None:
                 "--features", "ke-association-prototype", "--all-targets", "--target", "x86_64-pc-windows-msvc",
                 "--frozen", "--jobs", "6", "--", "-D", "warnings"], policy["baseline_wall_seconds"])
         if args.lane == "enumerate":
-            listing = COMMON.enumerate_mutation_inventories(ENGINE_KE_SCOPE, subjects, policy, session.tools,
+            listing = COMMON.enumerate_mutation_inventories(scope, subjects, policy, session.tools,
                 run, report, deadline=time.monotonic() + policy["enumeration_wall_seconds"],
                 maximum_per_file=512, maximum_total=min(3072, 512 * len(subjects)))
             report.update(listed_inventories=listing.inventories,
@@ -7733,17 +7759,17 @@ def execute_engine_ke_profile(args, report: dict) -> None:
                 "--fail-under-file-lines", "90", "--", "--test-threads=1"], policy["coverage_wall_seconds"])
             report["coverage_execution"] = validate_engine_ke_execution(raw, binding)
             coverage = COMMON.read_analysis_json(session.work / "coverage.json")
-            report["coverage"] = {name: COMMON.coverage_counts(ENGINE_KE_SCOPE, coverage,
+            report["coverage"] = {name: COMMON.coverage_counts(scope, coverage,
                 "/work/source/" + filename) for name, filename in subjects.items()}
         if args.lane in {"mutation", "all"}:
-            COMMON.run_analysis_lanes(ENGINE_KE_SCOPE, subjects, policy, session.work, session.tools,
+            COMMON.run_analysis_lanes(scope, subjects, policy, session.work, session.tools,
                                       run, report, "mutation")
     finally:
         session.finish()
         if admit_engine_ke_evidence(binding) != evidence_before:
             raise Incomplete("Engine KE reference evidence changed during the job.")
     report["selected_lane_passed"] = args.lane != "enumerate"
-    report["selected_host_metrics_passed"] = args.lane == "all" and subjects == ENGINE_KE_HOST_SUBJECTS
+    report["selected_host_metrics_passed"] = args.lane == "all" and subjects == all_subjects
     report["selected_host_qualification_passed"] = False
     if args.lane == "contracts":
         report["provider_claim_contracts_passed" if args.subject == "ke_process" else "protected_history_contracts_passed"] = True

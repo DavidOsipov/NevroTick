@@ -13,9 +13,9 @@ use zeroize::{Zeroize, Zeroizing};
 use super::{
     Budget, ClientExit, Failure,
     protected_packet::{
-        Correlation, DENY_BYTES, NAK_BYTES, PacketFailure, REPLY_BYTES, REQUEST_BYTES,
-        SuccessorCorrelation, admit_and_seal, admit_and_seal_initial_deny, admit_successor,
-        correlated_nak, seal_deny, seal_ordinary_successor,
+        Correlation, DENY_BYTES, IssuedSuccessor, NAK_BYTES, PacketFailure, REPLY_BYTES,
+        REQUEST_BYTES, SuccessorCorrelation, admit_and_seal, admit_and_seal_initial_deny,
+        admit_successor, correlated_nak, seal_deny, seal_ordinary_successor,
     },
 };
 
@@ -23,13 +23,15 @@ use super::{
 #[cfg(windows)]
 const WSAEMSGSIZE: i32 = 10_040;
 
-/// The selected reply sequence for the sole authenticated successor request.
+/// Fixed reply sequence after the authenticated initial request.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum SuccessorReply {
     /// One authenticated DENY.
     Deny,
     /// One authenticated ordinary reply with a fresh replacement cookie.
     Ordinary,
+    /// Two further ordinary replies, each bound to the preceding issued cookie.
+    Series,
     /// The ordinary reply sequence with raw local captures on both legs.
     OrdinaryTiming,
     /// One NTSN immediately followed by the authenticated ordinary reply.
@@ -334,10 +336,7 @@ impl ProtectedUdp {
         }
         let (request, sender): (Zeroizing<[u8; REQUEST_BYTES + 1]>, SocketAddrV4) =
             self.receive(budget, &Instant::now, &mut LegTiming::Disabled)?;
-        let mut nonce: Zeroizing<[u8; 16]> = Zeroizing::new([0; 16]);
-        budget.poll(Instant::now())?;
-        fill(&mut nonce)?;
-        budget.poll(Instant::now())?;
+        let nonce: Zeroizing<[u8; 16]> = Self::reply_nonce(budget, &Instant::now, fill)?;
         let reply: Zeroizing<[u8; DENY_BYTES]> =
             admit_and_seal_initial_deny(&request[..REQUEST_BYTES], c2s, s2c, &nonce)
                 .map_err(Failure::Datagram)?;
@@ -366,11 +365,11 @@ impl ProtectedUdp {
         s2c: &[u8; 32],
         fill: impl FnMut(&mut [u8; 16]) -> Result<(), Failure>,
     ) -> Result<(), Failure> {
-        self.reply_to_successor(budget, c2s, s2c, fill, SuccessorReply::Deny)
+        self.reply_to_successor(budget, c2s, s2c, fill, SuccessorReply::Deny, &Instant::now)
             .map(|_: [LegTiming; 2]| ())
     }
 
-    /// Complete the selected two exchanges, erase the exporters, then observe the socket.
+    /// Complete the selected exchanges, erase the exporters, then observe the socket.
     ///
     /// All reply sends and exit observation share the original budget and endpoint.
     ///
@@ -386,7 +385,7 @@ impl ProtectedUdp {
         successor_reply: SuccessorReply,
     ) -> Result<CompletedExchange, Failure> {
         let replies: Result<[LegTiming; 2], Failure> =
-            self.reply_to_successor(budget, c2s, s2c, fill, successor_reply);
+            self.reply_to_successor(budget, c2s, s2c, fill, successor_reply, &Instant::now);
         c2s.zeroize();
         s2c.zeroize();
         let [first, successor]: [LegTiming; 2] = replies?;
@@ -405,10 +404,12 @@ impl ProtectedUdp {
         }
     }
 
-    /// Complete the initial and successor legs before any observation.
+    /// Complete the initial and all selected successor legs before observing exit.
     ///
     /// Authenticate exactly one request per leg. Both successor responses in
     /// the NTSN sequence use the second request's checked correlation and sender.
+    /// Only the untimed series consumes a third request. The timing mode
+    /// always returns the original two brackets.
     ///
     /// # Errors
     /// Preserve the first deadline, I/O, entropy or packet refusal.
@@ -419,71 +420,90 @@ impl ProtectedUdp {
         s2c: &[u8; 32],
         mut fill: impl FnMut(&mut [u8; 16]) -> Result<(), Failure>,
         successor_reply: SuccessorReply,
+        now: &impl Fn() -> Instant,
     ) -> Result<[LegTiming; 2], Failure> {
         if self.deadline != budget.deadline {
             return Err(Failure::Deadline);
         }
         let mut first_timing: LegTiming = LegTiming::for_reply(successor_reply);
         let mut successor_timing: LegTiming = LegTiming::for_reply(successor_reply);
-        let initial: Correlation = self.initial_exchange(
-            budget,
-            c2s,
-            s2c,
-            &mut fill,
-            &Instant::now,
-            &mut first_timing,
-        )?;
-        budget.poll(Instant::now())?;
-        self.socket
-            .set_nonblocking(false)
-            .map_err(|error| Failure::Io(error.kind()))?;
+        let initial: Correlation =
+            self.initial_exchange(budget, c2s, s2c, &mut fill, now, &mut first_timing)?;
         let (request, sender): (Zeroizing<[u8; REQUEST_BYTES + 1]>, SocketAddrV4) =
-            self.receive(budget, &Instant::now, &mut successor_timing)?;
+            self.receive_next(budget, now, &mut successor_timing)?;
         let successor: SuccessorCorrelation =
-            admit_successor(&request[..REQUEST_BYTES], c2s, &initial).map_err(Failure::Datagram)?;
-        let mut nonce: Zeroizing<[u8; 16]> = Zeroizing::new([0; 16]);
-        budget.poll(Instant::now())?;
-        fill(&mut nonce)?;
-        budget.poll(Instant::now())?;
+            admit_successor(&request[..REQUEST_BYTES], c2s, initial).map_err(Failure::Datagram)?;
+        let nonce: Zeroizing<[u8; 16]> = Self::reply_nonce(budget, now, &mut fill)?;
         match successor_reply {
             SuccessorReply::Deny => {
                 let reply: Zeroizing<[u8; DENY_BYTES]> =
                     seal_deny(successor, s2c, &nonce).map_err(Failure::Datagram)?;
-                self.send_reply(
-                    budget,
-                    &Instant::now,
-                    sender,
-                    &reply[..],
-                    &mut successor_timing,
-                )?;
+                self.send_reply(budget, now, sender, &reply[..], &mut successor_timing)?;
             }
             SuccessorReply::Ordinary
+            | SuccessorReply::Series
             | SuccessorReply::OrdinaryTiming
             | SuccessorReply::NakThenOrdinary => {
                 let nak: Option<[u8; NAK_BYTES]> = (successor_reply
                     == SuccessorReply::NakThenOrdinary)
                     .then(|| correlated_nak(&successor));
-                let reply: Zeroizing<[u8; REPLY_BYTES]> =
+                let (issued, reply): (IssuedSuccessor, Zeroizing<[u8; REPLY_BYTES]>) =
                     seal_ordinary_successor(successor, s2c, &nonce).map_err(Failure::Datagram)?;
                 if let Some(nak) = nak {
+                    self.send_reply(budget, now, sender, &nak, &mut LegTiming::Disabled)?;
+                }
+                self.send_reply(budget, now, sender, &reply[..], &mut successor_timing)?;
+                if successor_reply == SuccessorReply::Series {
+                    let (third, last_sender): (Zeroizing<[u8; REQUEST_BYTES + 1]>, SocketAddrV4) =
+                        self.receive_next(budget, now, &mut LegTiming::Disabled)?;
+                    let last_nonce: Zeroizing<[u8; 16]> = Self::reply_nonce(budget, now, fill)?;
+                    let final_reply: Zeroizing<[u8; REPLY_BYTES]> = issued
+                        .seal_third(&third[..REQUEST_BYTES], c2s, s2c, &last_nonce)
+                        .map_err(Failure::Datagram)?;
                     self.send_reply(
                         budget,
-                        &Instant::now,
-                        sender,
-                        &nak,
+                        now,
+                        last_sender,
+                        &final_reply[..],
                         &mut LegTiming::Disabled,
                     )?;
                 }
-                self.send_reply(
-                    budget,
-                    &Instant::now,
-                    sender,
-                    &reply[..],
-                    &mut successor_timing,
-                )?;
             }
         }
         Ok([first_timing, successor_timing])
+    }
+
+    /// Restore bounded blocking receives on the original socket after a reply.
+    ///
+    /// # Errors
+    /// Preserve a failed transition, expired budget or receive refusal.
+    fn receive_next(
+        &self,
+        budget: &Budget,
+        now: &impl Fn() -> Instant,
+        timing: &mut LegTiming,
+    ) -> Result<(Zeroizing<[u8; REQUEST_BYTES + 1]>, SocketAddrV4), Failure> {
+        budget.poll(now())?;
+        self.socket
+            .set_nonblocking(false)
+            .map_err(|error| Failure::Io(error.kind()))?;
+        self.receive(budget, now, timing)
+    }
+
+    /// Obtain a fresh response nonce inside the original exclusive time budget.
+    ///
+    /// # Errors
+    /// Erase the buffer and preserve any deadline or entropy failure.
+    fn reply_nonce(
+        budget: &Budget,
+        now: &impl Fn() -> Instant,
+        fill: impl FnOnce(&mut [u8; 16]) -> Result<(), Failure>,
+    ) -> Result<Zeroizing<[u8; 16]>, Failure> {
+        let mut nonce: Zeroizing<[u8; 16]> = Zeroizing::new([0; 16]);
+        budget.poll(now())?;
+        fill(&mut nonce)?;
+        budget.poll(now())?;
+        Ok(nonce)
     }
 
     /// Hold the existing nonblocking socket until the exact exit acknowledgement.
@@ -546,10 +566,7 @@ impl ProtectedUdp {
     ) -> Result<Correlation, Failure> {
         let (request, sender): (Zeroizing<[u8; REQUEST_BYTES + 1]>, SocketAddrV4) =
             self.receive(budget, now, timing)?;
-        let mut nonce: Zeroizing<[u8; 16]> = Zeroizing::new([0; 16]);
-        budget.poll(now())?;
-        fill(&mut nonce)?;
-        budget.poll(now())?;
+        let nonce: Zeroizing<[u8; 16]> = Self::reply_nonce(budget, now, fill)?;
         let (initial, reply): (Correlation, Zeroizing<[u8; REPLY_BYTES]>) =
             admit_and_seal(&request[..REQUEST_BYTES], c2s, s2c, &nonce)
                 .map_err(Failure::Datagram)?;

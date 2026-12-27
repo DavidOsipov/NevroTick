@@ -2140,8 +2140,8 @@ mod comparison {
 
     use time_core::{
         ConfiguredQuorum, FixtureConditionedAgreement, FixtureConditionedError,
-        FixtureConditionedView, FixtureOutcomeKind, FixtureRootDistanceLimit, QuorumThreshold,
-        compare_conditioned,
+        FixtureConditionedView, FixtureOutcomeKind, FixturePositionRole, FixtureRootDistanceLimit,
+        QuorumThreshold, compare_conditioned,
     };
     use time_domain::{MonotonicDurationNs, MonotonicNs};
 
@@ -2150,7 +2150,7 @@ mod comparison {
         configuration,
     };
     use crate::ManagedProtectedSeriesReport;
-    use crate::nts_ke_experiment::SourceHistory;
+    use crate::nts_ke_experiment::{CatalogueBinding, SourceHistory};
 
     /// The exact joined reports for one evaluation in installed order.
     /// A replacement displaces the old report even if no new history was
@@ -2208,6 +2208,82 @@ mod comparison {
         /// One representative per declared operator of this complete population.
         /// A requested distance limit applies to every original position.
         Operators(CatalogueOriginals<'pass>, Option<FixtureRootDistanceLimit>),
+        /// Freeze the still-current positions before grouping for this decision.
+        /// A distance limit covers every live view, including nonvoters.
+        /// Historical replay and ordered score updates need every view.
+        Working(
+            CatalogueOriginals<'pass>,
+            Option<FixtureRootDistanceLimit>,
+            &'pass [Option<CatalogueBinding>],
+        ),
+    }
+
+    impl HistorySelection<'_> {
+        /// Match the entire ordered pass to the locked histories before
+        /// projection. A checked absence binds the entire original triplet,
+        /// its empty slot and the same clock as the measured positions.
+        /// # Errors
+        /// Refuse partial or replaced inputs without changing a history.
+        fn check_originals<'slots>(
+            self,
+            slots: &'slots [MutexGuard<'_, SourceHistory>],
+            at: Instant,
+            excluded: &mut [Option<FixturePositionRole>],
+        ) -> Result<(&'slots SourceHistory, MonotonicNs), ProtectedHistoryError> {
+            let original: &SourceHistory = slots.first().ok_or(ProtectedHistoryError::Policy(
+                SourcePolicyError::UnknownSource,
+            ))?;
+            // Only an explicit working pass can have an empty first slot.
+            // Every absence must match a measured chart, even at position zero.
+            let anchor: &SourceHistory = match self {
+                Self::Working(..) => slots
+                    .iter()
+                    .find(|slot: &&MutexGuard<'_, SourceHistory>| slot.committed().is_some())
+                    .map_or(original, |slot: &MutexGuard<'_, SourceHistory>| &**slot),
+                _ => original,
+            };
+            // Keep the original report mismatch ahead of a bad comparison
+            // coordinate. Only a matched absence needs this time early.
+            let point: Result<MonotonicNs, ProtectedHistoryError> = anchor
+                .comparison_time(at)
+                .map_err(ProtectedHistoryError::Core);
+            let originals: CatalogueOriginals<'_> = match self {
+                Self::Installed => return Ok((anchor, point?)),
+                Self::Positions(series) => CatalogueOriginals::whole(series),
+                Self::Operators(series, _) | Self::Working(series, ..) => series,
+            };
+            if originals.len() != slots.len()
+                || excluded.len() != slots.len()
+                || matches!(self, Self::Working(_, _, bindings) if bindings.len() != slots.len())
+            {
+                return Err(ProtectedHistoryError::Policy(
+                    SourcePolicyError::InvalidSelection,
+                ));
+            }
+            for (index, ((report, slot), role)) in
+                originals.iter().zip(slots).zip(excluded).enumerate()
+            {
+                if let Self::Working(_, _, bindings) = self
+                    && let Some(binding) = bindings.get(index).and_then(Option::as_ref)
+                    && let Some(through) = binding.absence_through()
+                {
+                    if !binding.matches_absence(report, slot, anchor) {
+                        return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
+                    }
+                    if point? > through {
+                        return Err(ProtectedHistoryError::Core(
+                            FixtureConditionedError::Expired,
+                        ));
+                    }
+                    *role = Some(FixturePositionRole::Unmeasured);
+                    continue;
+                }
+                if !report.supplied_history(slot) {
+                    return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
+                }
+            }
+            Ok((anchor, point?))
+        }
     }
 
     /// Historical laboratory geometry. Inspect the population basis before using
@@ -2386,12 +2462,18 @@ mod comparison {
             quorum: ConfiguredQuorum,
             selection: HistorySelection<'_>,
         ) -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
+            if matches!(selection, HistorySelection::Working(..)) {
+                return Err(ProtectedHistoryError::Policy(
+                    SourcePolicyError::InvalidSelection,
+                ));
+            }
             self.with_compared_history(
                 at,
                 horizon,
                 quorum,
                 selection,
                 |_: &[MutexGuard<'_, SourceHistory>],
+                 _: &[Option<FixturePositionRole>],
                  _: &FixtureConditionedAgreement<'_, '_>,
                  comparison: ProtectedHistoryComparison|
                  -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
@@ -2412,7 +2494,9 @@ mod comparison {
         }
 
         /// Give the synchronous consumer the exact locked histories and the
-        /// complete borrowed population, including dissenters and siblings.
+        /// original expiry flags and the complete borrowed working population,
+        /// including dissenters and siblings. A pre-expired position still
+        /// requires its own declaration, chart and original history.
         /// Numerical preparation does not hold the power or policy gates.
         /// # Errors
         /// Refuse incomplete provenance or a failed projection before invoking
@@ -2425,6 +2509,7 @@ mod comparison {
             selection: HistorySelection<'_>,
             consume: impl FnOnce(
                 &[MutexGuard<'_, SourceHistory>],
+                &[Option<FixturePositionRole>],
                 &FixtureConditionedAgreement<'_, '_>,
                 ProtectedHistoryComparison,
             ) -> Result<T, ProtectedHistoryError>,
@@ -2450,61 +2535,72 @@ mod comparison {
                         .map_err(ProtectedHistoryError::Policy)?,
                 );
             }
-            let originals: Option<CatalogueOriginals<'_>> = match selection {
-                HistorySelection::Installed => None,
-                HistorySelection::Positions(series) => Some(CatalogueOriginals::whole(series)),
-                HistorySelection::Operators(series, _) => Some(series),
-            };
-            if let Some(series) = originals {
-                if series.len() != count {
-                    return Err(ProtectedHistoryError::Policy(
-                        SourcePolicyError::InvalidSelection,
-                    ));
-                }
-                for (report, slot) in series.iter().zip(&slots) {
-                    if !report.supplied_history(slot) {
-                        return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
-                    }
-                }
-            }
-            let first: &SourceHistory = slots.first().ok_or(ProtectedHistoryError::Policy(
-                SourcePolicyError::UnknownSource,
-            ))?;
-            let point: MonotonicNs = first
-                .comparison_time(at)
-                .map_err(ProtectedHistoryError::Core)?;
+            let mut exclusions: [Option<FixturePositionRole>; super::MAX_SOURCES] =
+                [None; super::MAX_SOURCES];
+            let opening: &mut [Option<FixturePositionRole>] =
+                exclusions
+                    .get_mut(..count)
+                    .ok_or(ProtectedHistoryError::Policy(
+                        SourcePolicyError::InvalidLimits,
+                    ))?;
+            let (first, point): (&SourceHistory, MonotonicNs) =
+                selection.check_originals(&slots, at, opening)?;
             let mut operators = match selection {
-                HistorySelection::Operators(series, _) => Some(series.iter()),
+                HistorySelection::Operators(series, _) | HistorySelection::Working(series, ..) => {
+                    Some(series.iter())
+                }
                 HistorySelection::Installed | HistorySelection::Positions(_) => None,
             };
-            for slot in &slots {
-                let view: FixtureConditionedView<'_> = slot
-                    .project_on(first, point, horizon)
-                    .map_err(ProtectedHistoryError::Core)?;
-                views.push(if let Some(reports) = &mut operators {
-                    // Use exactly the declarations whose receipts matched the
-                    // slots above. Never regroup using a new definition.
-                    let source: &SourceConfigurationSnapshot = reports
-                        .next()
-                        .ok_or(ProtectedHistoryError::Policy(
-                            SourcePolicyError::InvalidSelection,
-                        ))?
-                        .configuration();
-                    let operator: time_core::DeclaredOperator =
-                        source
-                            .declared_operator()
+            for (slot, excluded) in slots.iter().zip(opening.iter_mut()) {
+                let operator: Option<time_core::DeclaredOperator> =
+                    if let Some(reports) = &mut operators {
+                        // Use exactly the declarations whose receipts matched the
+                        // slots above. Never regroup using a new definition.
+                        let source: &SourceConfigurationSnapshot = reports
+                            .next()
                             .ok_or(ProtectedHistoryError::Policy(
                                 SourcePolicyError::InvalidSelection,
-                            ))?;
-                    view.for_operator(operator)
-                } else {
-                    view
+                            ))?
+                            .configuration();
+                        Some(
+                            source
+                                .declared_operator()
+                                .ok_or(ProtectedHistoryError::Policy(
+                                    SourcePolicyError::InvalidSelection,
+                                ))?,
+                        )
+                    } else {
+                        None
+                    };
+                if *excluded == Some(FixturePositionRole::Unmeasured) {
+                    continue;
+                }
+                let view: FixtureConditionedView<'_> = match slot.project_on(first, point, horizon)
+                {
+                    Ok(view) => view,
+                    // Only Core's original input cutoff at this one instant
+                    // can remove a vote. Do not retry a failed comparison.
+                    Err(FixtureConditionedError::Expired)
+                        if matches!(selection, HistorySelection::Working(..)) =>
+                    {
+                        *excluded = Some(FixturePositionRole::ExpiredAtProjection);
+                        continue;
+                    }
+                    Err(reason) => return Err(ProtectedHistoryError::Core(reason)),
+                };
+                views.push(match operator {
+                    Some(group) => view.for_operator(group),
+                    None => view,
                 });
             }
             let agreement: FixtureConditionedAgreement<'_, '_> = match selection {
-                HistorySelection::Operators(_, Some(limit)) => limit.compare(&views, point, quorum),
+                HistorySelection::Operators(_, Some(limit))
+                | HistorySelection::Working(_, Some(limit), _) => {
+                    limit.compare(&views, point, quorum)
+                }
                 HistorySelection::Installed
                 | HistorySelection::Positions(_)
+                | HistorySelection::Working(_, None, _)
                 | HistorySelection::Operators(_, None) => {
                     compare_conditioned(&views, point, quorum)
                 }
@@ -2512,6 +2608,7 @@ mod comparison {
             .map_err(ProtectedHistoryError::Core)?;
             consume(
                 &slots,
+                opening,
                 &agreement,
                 ProtectedHistoryComparison::from_agreement(&agreement),
             )

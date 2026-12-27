@@ -267,6 +267,37 @@ product integration. Files saved by this exercise stay in a temporary tree.
 The installer must independently enforce exact length and final-byte custody, and
 renew current effect authority before deployment.
 
+### Cross-check the signed Python TUF sample
+
+Use the isolated client above and a separately pinned data checkout. Set
+`sample` to `tests/repository_data/repository` at
+[Python TUF revision 3720b235](https://github.com/theupdateframework/python-tuf/tree/3720b2358e3f263d20d3452080bab9edabd6b573/tests/repository_data/repository).
+Keep its licence notices with the fixture. Copy only the seven listed
+metadata files and one target into a fresh test directory. Check the
+original bytes with the [eight digests](client/python-tuf.sha256)
+before running the [integration test](client/tests/publisher.rs).
+The current tree can carry a different delegated role.
+
+```sh
+set -eu
+mkdir python-tuf python-tuf/metadata python-tuf/targets tests
+for name in 1.root root timestamp snapshot targets role1 role2
+do
+    cp "$sample/metadata/$name.json" python-tuf/metadata/
+done
+cp "$sample/targets/file1.txt" python-tuf/targets/
+(cd python-tuf && sha256sum --strict --check "$bundle/client/python-tuf.sha256")
+cp "$bundle/client/tests/publisher.rs" tests/
+cargo test --test publisher --offline --frozen --target x86_64-unknown-linux-gnu --jobs 4 -- --test-threads=1
+cargo check --tests --offline --frozen --target x86_64-pc-windows-msvc --jobs 4
+```
+
+Both signed histories share the same keys and version numbers. Swapping
+only the snapshots must fail at the signed length or digest. After repairing just the remote
+snapshot, a fresh loader reopens the same datastore.
+The two integration cases also check the direct file and the root expiry boundary. This sample
+does not qualify a running publisher, the actual MSIX or its trust chain.
+
 ## Integration and maintenance
 
 The [item 7 record](../../tasks/development-backlog.md#c347-freeze-the-isolated-updater-client-graph--26-december-2026) and

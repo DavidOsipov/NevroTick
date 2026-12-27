@@ -393,6 +393,11 @@ fn observed_ordinary_modes_require_exact_arguments_and_witnesses() -> Result<(),
             "scope=laboratory-ke-peer-protected-successor-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=2 udp_sent=2 client_exited=1 extra_udp_received=0",
         ),
         (
+            "--protected-series-ordinary-observe-exit",
+            SuccessorReply::Series,
+            "scope=laboratory-ke-peer-protected-series-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=3 udp_sent=3 client_exited=1 extra_udp_received=0",
+        ),
+        (
             "--protected-successor-ordinary-timing-observe-exit",
             SuccessorReply::OrdinaryTiming,
             "scope=laboratory-ke-peer-protected-successor-ordinary-timing-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=2 udp_sent=2 client_exited=1 extra_udp_received=0",

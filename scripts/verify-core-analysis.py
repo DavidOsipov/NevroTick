@@ -7958,7 +7958,7 @@ CONDITIONED_WINDOW_FIXED: dict[str, object] = {
 # separate minimum for the selected owners when renewing the full roster.
 CONDITIONED_GROUPED_ROSTERS = {
     "coverage": (729, "e72b8640033cdd3e38e7b3763aa6fb9f793bc1c22818615fab0ee126103f2554"),
-    "baseline": (883, "03b82d45ea66db7e1cbf55a119f679c88b564f29fcc96e5ff27276523bdd0953"),
+    "baseline": (883, "7f38c16a7a4b9cafe4a19e30c6ed8854e22182bbf8aa76640874eba64a90880c"),
 }
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
     "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",
@@ -7999,13 +7999,14 @@ CONDITIONED_WINDOW_REQUIRED_DOCTESTS = (
 )
 
 
-# The fit, arithmetic and history files have separate denominators. No N1 scores transfer.
+# The fit, arithmetic, history and combination files have separate denominators.
 CONDITIONED_FIT_SUBJECT = "conditioned_fit"
 CONDITIONED_FIT_POLICY = "policy/conditioned-fit-analysis.json"
 CONDITIONED_FIT_SUBJECTS = {
     CONDITIONED_FIT_SUBJECT: "crates/time-core/src/conditioned_fit.rs",
     "conditioned_arithmetic": "crates/time-core/src/conditioned_fit/arithmetic.rs",
     "conditioned_history": "crates/time-core/src/conditioned_fit/history.rs",
+    "conditioned_combination": "crates/time-core/src/combination/conditioned.rs",
 }
 CONDITIONED_FIT_SCOPE = COMMON.Scope(
     "time-core", tuple(CONDITIONED_FIT_SUBJECTS.items()), CONDITIONED_FIT_POLICY)
@@ -8856,9 +8857,7 @@ def _read_conditioned_policy(root, role, *, allow_pending_rosters=False):
         raise Incomplete(f"{role.label} protected source/helper bindings changed.")
     manifest = tomllib.loads((root / "policy/verification-manifest.toml").read_text())
     for filename in role.scope.select("all").values():
-        if (manifest.get("critical_files", []).count(filename) != 1
-                or sum(row.get("package") == "time-core" and filename in row.get("files", [])
-                       for row in manifest.get("security_modules", [])) != 1):
+        if not COMMON.exact_critical_owner(manifest, filename, "time-core"):
             raise Incomplete(f"{role.label} needs one exact critical/security entry per owner.")
         if re.search(r"#\s*\[\s*test\s*\]", (root / filename).read_text()):
             raise Incomplete(f"{role.label} production coverage cannot contain inline test bodies.")

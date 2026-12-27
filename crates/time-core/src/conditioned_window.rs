@@ -247,6 +247,24 @@ impl DeclaredObservationContext {
         self.path_generation
     }
 
+    /// Compare only the declarations shared by different sources at one
+    /// projection. Source, association and path are local to each history.
+    /// Equal declarations do not establish the identity of a clock or grant.
+    #[must_use]
+    pub fn shares_projection_chart(self, other: Self) -> bool {
+        let Self {
+            logical_source: _,
+            configuration_generation,
+            association_generation: _,
+            clock_generation,
+            mapping_generation,
+            path_generation: _,
+        } = self;
+        configuration_generation == other.configuration_generation
+            && clock_generation == other.clock_generation
+            && mapping_generation == other.mapping_generation
+    }
+
     /// Require a strictly newer path and preserve every other identity.
     pub(crate) fn advances_path_of(self, current: Self) -> bool {
         self.path_generation > current.path_generation

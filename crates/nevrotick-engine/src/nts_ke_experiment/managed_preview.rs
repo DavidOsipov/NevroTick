@@ -1767,15 +1767,43 @@ impl ManagedProtectedSeriesReport {
         .then_some(originals)
     }
 
+    /// Reconcile a pass-local absence with all three actual joined allocations.
+    /// A report from a different invocation or a committed series cannot match.
+    pub(super) fn matches_unmeasured(&self, expected: &[Arc<ManagedProtectedHistory>; 3]) -> bool {
+        self.evidence.is_none()
+            && self
+                .completed_series()
+                .is_some_and(|originals: [&ManagedProtectedReceipt; 3]| {
+                    originals.into_iter().zip(expected).all(
+                        |(receipt, original): (
+                            &ManagedProtectedReceipt,
+                            &Arc<ManagedProtectedHistory>,
+                        )| Arc::ptr_eq(&receipt.history, original),
+                    )
+                })
+    }
+
+    /// Require the retained evidence and every original admission together.
+    pub(super) fn committed_terminal(
+        &self,
+    ) -> Option<(&ManagedProtectedReceipt, &ProtectedSeriesEvidence)> {
+        let receipts: [&ManagedProtectedReceipt; 3] = self.completed_series()?;
+        let evidence: &ProtectedSeriesEvidence = self.evidence()?;
+        receipts
+            .into_iter()
+            .all(|receipt: &ManagedProtectedReceipt| -> bool {
+                receipt.admission() == ProtectedReceiptAdmission::HistoryCommitted
+            })
+            .then_some((receipts[2], evidence))
+    }
+
     /// Bind a successful whole-series admission to the exact slot guarded by
     /// the comparison. An older fit cannot stand in for a refused publication.
     pub(crate) fn supplied_history(&self, slot: &SourceHistory) -> bool {
-        let (Some(originals), Some(evidence)) = (self.completed_series(), self.evidence()) else {
+        let Some((last, evidence)) = self.committed_terminal() else {
             return false;
         };
-        originals.iter().all(|receipt: &&ManagedProtectedReceipt| {
-            receipt.admission() == ProtectedReceiptAdmission::HistoryCommitted
-        }) && slot.series_for(&originals[2].history).as_ref() == Some(evidence)
+        slot.series_for(&last.history).as_ref() == Some(evidence)
     }
 
     /// Borrow this series' original Core inputs and admission, if committed.
@@ -2152,6 +2180,16 @@ enum Preceding<'a> {
     Series(&'a ManagedProtectedSeriesReport),
 }
 
+impl ProtectedPairChart {
+    /// Sample once before the first preparation. Each invocation owns a
+    /// distinct chart, even when two readings of the monotonic clock agree.
+    fn start() -> Arc<Self> {
+        Arc::new(Self {
+            origin: Instant::now(),
+        })
+    }
+}
+
 /// Borrow the original chart and, after the first job, the preceding joined report.
 /// Only the dormant preparation consumes these bounds. No report enters the worker.
 pub(super) struct PairPreparation<'a> {
@@ -2288,9 +2326,7 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
     #[cfg(windows)] mut read_clock: Option<&mut super::ManagedClockReader<'_>>,
 ) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
     let (slot, history): (&'static job::WorkerSlot, PairHistory<'_>) = owners;
-    let chart: Arc<ProtectedPairChart> = Arc::new(ProtectedPairChart {
-        origin: Instant::now(),
-    });
+    let chart: Arc<ProtectedPairChart> = ProtectedPairChart::start();
     let worker: job::ManagedWorker = job::ManagedWorker::new(slot);
     let target: Arc<super::power_target::PowerTarget> =
         Arc::new(super::power_target::PowerTarget::new());

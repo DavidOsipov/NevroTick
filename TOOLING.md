@@ -2028,7 +2028,7 @@ results are required.
 | Subject | Files measured independently |
 | --- | --- |
 | [`conditioned_window`](policy/conditioned-window-analysis.json) | Window preparation and variance divisors |
-| [`conditioned_fit`](policy/conditioned-fit-analysis.json) | Fit, arithmetic and exclusive history |
+| [`conditioned_fit`](policy/conditioned-fit-analysis.json) | Fit, arithmetic, exclusive history and conditioned combination |
 
 The [Core manifest](crates/time-core/Cargo.toml) declares one integration
 target. Coverage uses `--lib --test integration`. Both subjects check all
@@ -2124,6 +2124,14 @@ A generated value cannot approve itself or transfer a result. Keep the
 existing procedure where independence or complete scope is uncertain.
 
 ### Engine analysis profiles and historical receipts
+
+For a new `ke_association` policy, include `ke_catalogue`, `ke_history`,
+`ke_source_history` and `ke_mapping` in the 19 GNU owners. Check each
+file separately. The five additional registered owners keep their own
+platform requirements. The [retained policy](policy/engine-ke-association-analysis.json)
+uses its historical 15-owner roster. [C378](tasks/s1.2-regression-readiness.md#c378-register-catalogue-and-history-decisions--27-december-2026)
+records how the verifier distinguishes these inputs. A current campaign
+requires its own reviewed policy, inventory and execution evidence.
 
 The historical qualified [N3a series checkpoint](tasks/engine-transport-pilot.md#n3a-final-qualification--two-selected-engine-owners)
 uses `verify-engine-analysis.py --profile series --subject all`, with the separate

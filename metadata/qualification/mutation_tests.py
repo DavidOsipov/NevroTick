@@ -10,12 +10,13 @@ from importlib.util import module_from_spec, spec_from_file_location
 from io import StringIO
 from itertools import product
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 import unittest
 
 
@@ -74,6 +75,71 @@ def fixture_entry(value: object) -> dict[str, object]:
 
 
 class MutationCampaignAccountingTests(unittest.TestCase):
+    def test_driver_binds_only_the_original_passing_cohort(self) -> None:
+        """Keep the real manifest, baseline runner and reuse reader around a tiny test suite."""
+        directory: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="metadata-cohorts-")))
+        root: Path = directory / "source"
+        paths: set[str] = (mutation.SOURCE_MODULES | mutation.INPUT_FILES
+                           | mutation.TEST_SUPPORT_FILES | {mutation.CATALOGUE})
+        mutation.copy_source(root, {name: b"" for name in paths} | {
+            "metadata/qualification/manifest.json": (QUALIFICATION / "manifest.json").read_bytes(),
+            "metadata/tests/test_probe.py": (
+                b"import unittest\nfrom metadata.pipeline.__main__ import VALUE\n"
+                b"class Probe(unittest.TestCase):\n def test_ok(self): self.assertTrue(VALUE)\n"),
+        })
+
+        def baseline(label: str, value: int, worker: Path = Path(sys.executable), prior: Path | None = None) -> Path:
+            output: Path = directory / label
+            (root / ENTRYPOINT).write_text(f"VALUE = {value}\n")
+            argv: list[str] = ["mutation.py", "--baseline-only", "--output", str(output),
+                               "--timeout", "10", "--python", str(worker)]
+            if prior is not None:
+                argv += ["--baseline-from", str(prior)]
+            plugins: SimpleNamespace = SimpleNamespace(get_operator=None, operator_names=tuple)
+            with (patch.object(mutation, "ROOT", root), patch.object(sys, "argv", argv),
+                  patch.object(sys, "stdout", StringIO()), patch.dict(sys.modules, {"cosmic_ray.plugins": plugins}),
+                  patch.object(mutation.importlib.metadata, "version", return_value="8.7.0"),
+                  patch.object(mutation, "self_controls"),
+                  patch.object(mutation, "enumerate_mutants", return_value=([], []))):
+                self.assertEqual(mutation.main(), 0)
+            return output
+
+        first: Path = baseline("first", 1)
+        second: Path = baseline("second", 2)
+        candidate: dict[str, object] = json.loads((first / "candidate.json").read_bytes())
+        self.assertNotEqual(candidate["sources"], json.loads((second / "candidate.json").read_bytes())["sources"])
+        worker: Path = directory / "worker"
+        worker.symlink_to(sys.executable)
+        bound: Path = baseline("linked", 1, worker)
+        linked: dict[str, object] = json.loads((bound / "candidate.json").read_bytes())
+        self.assertEqual(linked["worker_python"], str(worker))
+        self.assertEqual(linked["worker_python_sha256"], sha256(worker.read_bytes()).hexdigest())
+        with patch.object(mutation, "execute_tests") as execute:
+            baseline("reused", 1, worker, bound)
+            with self.assertRaisesRegex(ValueError, "worker_python"):
+                baseline("different-worker", 1, worker, first)
+            worker.unlink()
+            worker.write_text(f"#!{sys.executable}\nraise SystemExit(7)\n")
+            worker.chmod(0o700)
+            with self.assertRaisesRegex(ValueError, "worker_python_sha256"):
+                baseline("changed-worker", 1, worker, bound)
+            worker.unlink()
+            os.mkfifo(worker, 0o700)
+            with self.assertRaisesRegex(ValueError, "regular executable"):
+                baseline("invalid-worker", 1, worker)
+            execute.assert_not_called()
+        original: dict[str, object] = mutation.retained_baseline(first, candidate)[0]
+        other: bytes = (second / "baseline.json").read_bytes()
+        self.assertEqual(mutation.accounting.passing_baseline(original).tests,
+                         mutation.accounting.passing_baseline(json.loads(other)).tests)
+        (first / "baseline.json").write_bytes(other)
+        with self.assertRaisesRegex(ValueError, "baseline binding"):
+            mutation.retained_baseline(first, candidate)
+        with self.assertRaisesRegex(SystemExit, "complete suite did not pass"):
+            baseline("failed", 0)
+        self.assertTrue((directory / "failed/baseline.json").is_file())
+        self.assertFalse((directory / "failed/baseline-binding.json").exists())
+
     def test_retained_baseline_binds_the_exact_admitted_bytes(self) -> None:
         directory: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="metadata-reuse-")))
         tests: Path = directory / "metadata/tests"
@@ -85,12 +151,17 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         candidate: dict[str, object] = {
             "sources": {"test_probe.py": sha256((tests / "test_probe.py").read_bytes()).hexdigest()},
             "manifest_sha256": "a" * 64, "runner_sha256": "b" * 64,
-            "cosmic_ray": "8.7.0", "python": sys.version,
+            "cosmic_ray": "8.7.0", "python": sys.version, "worker_python": sys.executable,
+            "worker_python_sha256": sha256(Path(sys.executable).read_bytes()).hexdigest(),
         }
         original: bytes = json.dumps(candidate).encode()
         healthy: bytes = json.dumps(execution).encode()
         identity: Path = directory / "candidate.json"
         baseline: Path = directory / "baseline.json"
+        binding: Path = directory / "baseline-binding.json"
+        pair: dict[str, object] = {"schema_version": 1, "candidate_sha256": sha256(original).hexdigest(),
+                                   "baseline_sha256": sha256(healthy).hexdigest()}
+        binding.write_text(json.dumps(pair))
         for label, left, right, refusal in (
             ("original", original, healthy, None),
             ("duplicate candidate", b'{"python": "wrong",' + original[1:], healthy, "Duplicate key"),
@@ -98,6 +169,8 @@ class MutationCampaignAccountingTests(unittest.TestCase):
             ("nonfinite", original, b'{"extra": 1e999,' + healthy[1:], "Non-finite"),
             ("wrong shape", original, b'[]', "Expected a qualification record"),
             ("different runner", original.replace(b"b" * 64, b"c" * 64), healthy, "matches runner_sha256"),
+            ("changed candidate bytes", original + b" ", healthy, "baseline binding"),
+            ("changed baseline bytes", original, healthy + b" ", "baseline binding"),
             ("restored", original, healthy, None),
         ):
             with self.subTest(label=label):
@@ -111,7 +184,7 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                     result: dict[str, object]
                     receipt: dict[str, str]
                     result, receipt = mutation.retained_baseline(directory, candidate)
-                self.assertEqual([call.args for call in read.call_args_list], [(identity,), (baseline,)])
+                self.assertEqual([call.args for call in read.call_args_list], [(identity,), (baseline,), (binding,)])
                 self.assertEqual(result, execution)
                 observation: mutation.accounting.PassingBaseline = mutation.accounting.passing_baseline(result)
                 self.assertEqual(observation.tests, ["test_probe.Probe.test_ok"])
@@ -119,6 +192,24 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                 self.assertEqual(receipt, {"from": str(directory),
                                            "candidate_sha256": sha256(left).hexdigest(),
                                            "baseline_sha256": sha256(right).hexdigest()})
+        wrong_command: bytes = json.dumps(execution | {"command": ["/other/python"]}).encode()
+        baseline.write_bytes(wrong_command)
+        binding.write_text(json.dumps(pair | {"baseline_sha256": sha256(wrong_command).hexdigest()}))
+        with self.assertRaisesRegex(ValueError, "Baseline command"):
+            mutation.retained_baseline(directory, candidate)
+        baseline.write_bytes(healthy)
+        for invalid_binding in (pair | {"schema_version": True}, pair | {"schema_version": 2},
+                                pair | {"extra": False}, pair | {"candidate_sha256": None},
+                                {"schema_version": 1}):
+            with self.subTest(binding=invalid_binding), self.assertRaisesRegex(ValueError, "baseline binding"):
+                binding.write_text(json.dumps(invalid_binding))
+                mutation.retained_baseline(directory, candidate)
+        binding.write_bytes(b'{"schema_version":2,' + json.dumps(pair).encode()[1:])
+        with self.assertRaisesRegex(ValueError, "Duplicate key"):
+            mutation.retained_baseline(directory, candidate)
+        binding.unlink()
+        with self.assertRaisesRegex(ValueError, "baseline binding"):
+            mutation.retained_baseline(directory, candidate)
         with patch.object(mutation, "MAX_CONTEXT_REPORT_BYTES", len(healthy) - 1):
             with self.assertRaisesRegex(ValueError, "byte budget"):
                 mutation.retained_baseline(directory, candidate)
@@ -178,8 +269,9 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         detected: list[dict[str, str]] = [row | {"outcome": "killed-assertion"} for row in rows]
         extra: dict[str, str] = {"id": "extra", "file": files[0]}
         # With a single other detection, survival falls below the threshold.
-        passing: set[str] = {"killed-assertion", "killed-behavior-error", "unviable-syntax", "unviable-no-change"}
+        passing: set[str] = {"killed-assertion", "unviable-syntax", "unviable-no-change"}
         blocked: set[str] = {
+            "killed-behavior-error", "incomplete-unattributed-error",
             "survived", "killed-application-startup", "equivalent-reviewed", "unviable-driver-exception",
             "timed-out", "timed-out-test-child", "timed-out-import", "incomplete-runner-report",
             "incomplete-runner-exit", "incomplete-expected-failure-or-unexpected-success",
@@ -195,11 +287,14 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                 summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
                     rows + [extra], detected + [extra | {"outcome": status}], files, 95)
                 self.assertIs(summary["gate_satisfied"], gate)
-        reviewed: mutation.accounting.CampaignScore = mutation.campaign_scores(
-            rows + [extra], detected + [extra | {"outcome": "survived", "reviewed_outcome": "equivalent-reviewed"}],
-            files, 95)
-        self.assertIs(reviewed["gate_satisfied"], True)
-        self.assertEqual(reviewed["per_file"][files[0]]["excluded_equivalent"], 1)
+        for raw, label in (("survived", "equivalent-reviewed"), (RAW_OUTCOME, STARTUP_KILL)):
+            with self.subTest(carried=label):
+                carried: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                    rows + [extra], detected + [extra | {"outcome": raw, "reviewed_outcome": label}],
+                    files, 95)
+                self.assertFalse(carried["gate_satisfied"])
+                self.assertEqual(carried["per_file"][files[0]]["excluded_equivalent"], 0)
+                self.assertEqual(carried["per_file"][files[0]]["unresolved"], 1)
         mismatched: mutation.accounting.CampaignScore = mutation.campaign_scores(
             rows + [extra], detected + [extra | {"outcome": "unviable-runner", "reviewed_outcome": "equivalent-reviewed"}],
             files, 95)
@@ -219,7 +314,7 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         anchor: list[dict[str, str]] = [{"test": "test_lifecycle.PublicationFaultTests.test_anchor",
                                        "traceback": "AssertionError: fixture anchor"}]
         cases: tuple[tuple[str, dict[str, object], str, bool, float], ...] = (
-            ("ordinary survivor", {"outcome": "survived"}, "survived", True, 95.0),
+            ("ordinary survivor", {"outcome": "survived"}, "survived", False, 95.0),
             ("timeout", {"outcome": "timed-out"}, "timed-out", False, 95.0),
             ("current unresolved", {"outcome": "incomplete-fixture-anchor"},
              "incomplete-fixture-anchor", False, 95.0),
@@ -241,10 +336,10 @@ class MutationCampaignAccountingTests(unittest.TestCase):
              "incomplete-fixture-anchor", False, 95.0),
             ("no change before tests", {"outcome": "unviable-no-change", "fixture_anchor_failures": anchor},
              "incomplete-fixture-anchor", False, 95.0),
-            ("actual later kill", {"outcome": "killed-assertion", "fixture_anchor_failures": anchor},
-             "killed-assertion", True, 100.0),
+            ("no evidence of later kill", {"outcome": "killed-assertion", "fixture_anchor_failures": anchor},
+             "incomplete-runner-report", False, 95.0),
             ("healthy legacy fields", {"outcome": "survived", "fixture_only_unresolved": False,
-                                       "fixture_anchor_failures": []}, "survived", True, 95.0),
+                                       "fixture_anchor_failures": []}, "survived", False, 95.0),
         )
         for label, result, classification, gate, adjusted in cases:
             with self.subTest(label=label):
@@ -255,7 +350,9 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                 self.assertEqual(field["adjusted_percent"], adjusted)
                 self.assertEqual(field["viable"], 20)
                 self.assertEqual(field["excluded_equivalent"], 0)
-                self.assertEqual(field["unresolved"], 0 if gate else 1)
+                self.assertTrue(field["score_threshold_met"])
+                self.assertEqual(field["unreviewed_survivors"], int(classification == "survived"))
+                self.assertEqual(field["unresolved"], int(not gate and classification != "survived"))
                 self.assertIn(classification, field["reviewed_outcomes"])
                 self.assertIs(summary["gate_satisfied"], gate)
 
@@ -295,6 +392,9 @@ class MutationCampaignAccountingTests(unittest.TestCase):
             def setUp(self) -> None:
                 if phase == "setup":
                     raise OSError("fixture")
+                if phase == "setup-subtest":
+                    with self.subTest("fixture"):
+                        raise OSError("fixture")
                 if phase == "cleanup":
                     self.addCleanup(self.release)
                 if phase == "builtin":
@@ -320,9 +420,10 @@ class MutationCampaignAccountingTests(unittest.TestCase):
 
         for phase, expected in (
             ("setup", "unviable-test-setup"), ("teardown", "unviable-test-setup"),
+            ("setup-subtest", "unviable-test-setup"),
             ("cleanup", "unviable-test-setup"), ("builtin", "unviable-test-setup"),
-            ("assertion", "killed-assertion"), ("error", "killed-behavior-error"),
-            ("subtest", "killed-assertion"), ("suberror", "killed-behavior-error"),
+            ("assertion", "killed-assertion"), ("error", "incomplete-unattributed-error"),
+            ("subtest", "killed-assertion"), ("suberror", "incomplete-unattributed-error"),
         ):
             with self.subTest(phase=phase):
                 case: Probe = Probe("test_body")
@@ -334,10 +435,108 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                 execution: dict[str, object] = startup_record(test=case.id())["startup_cli_positive"]
                 fixture_object(execution["report"]).update(
                     run=result.testsRun, executed_ids=result.executed_ids, successful=result.wasSuccessful(),
+                    failure_phase=result.failure_phase,
                     failures=[{"test": test.id(), "traceback": trace} for test, trace in result.failures],
                     errors=[{"test": test.id(), "traceback": trace} for test, trace in result.errors],
                 )
+                self.assertEqual(result.failure_phase, "fixture" if expected == "unviable-test-setup" else "body")
                 self.assertEqual(mutation.classify(execution), expected)
+
+    def test_body_errors_need_live_product_origin_including_retained_rows(self) -> None:
+        """Observe file creation and reader calls independently of the failed runner label."""
+        directory: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="metadata-error-origin-")))
+        worker: Path = directory / "source"
+        source: dict[str, bytes] = mutation.snapshot(QUALIFICATION.parents[1], sorted(mutation.SOURCE_MODULES))
+        source["metadata/tests/test_probe.py"] = (
+            "import os, unittest\n"
+            "from pathlib import Path\n"
+            "from unittest.mock import patch\n"
+            "from metadata.pipeline import contract\n"
+            "def cause():\n"
+            " try: raise ValueError('earlier helper failure')\n"
+            " except ValueError as error: return error\n"
+            "class Probe(unittest.TestCase):\n"
+            " def test_other(self): self.assertTrue(True)\n"
+            " def test_body(self):\n"
+            "  case = Path('case').read_text()\n"
+            "  with patch.object(contract, '_read', wraps=contract._read) as reader:\n"
+            "   try:\n"
+            "    if case == 'chained-fixture':\n"
+            "     try: Path('absent/data').write_bytes(b'x')\n"
+            "     except OSError as error: raise error from cause()\n"
+            "    with self.subTest(case=case):\n"
+            "     if case in ('fixture', '_FailedTest', 'ImportError:'):\n"
+            "      Path('absent', case).write_bytes(b'x')\n"
+            "     if case == 'fake': raise ValueError('metadata/pipeline/contract.py, in _read')\n"
+            "     Path('data').write_bytes(b'x' * (262145 if case == 'product' else 1))\n"
+            "     root = os.open('.', os.O_RDONLY | os.O_DIRECTORY)\n"
+            "     try: self.assertEqual(reader(root, 'missing' if case == 'chained' else 'data'), b'x')\n"
+            "     finally: os.close(root)\n"
+            "     if case == 'after': Path('absent/data').write_bytes(b'x')\n"
+            "   finally: Path('calls').write_text(str(reader.call_count))\n"
+        ).encode()
+        mutation.copy_source(worker, source)
+        tests: list[str] = ["test_probe.Probe.test_body"]
+        other: list[str] = ["test_probe.Probe.test_other"]
+        baseline: list[str] = tests + other
+        row: dict[str, object] = {"id": "reader", "file": "metadata/pipeline/contract.py", "tests": tests}
+        for case, calls, expected in (("healthy", 1, "survived"), ("fixture", 0, "incomplete-unattributed-error"),
+                                      ("_FailedTest", 0, "incomplete-unattributed-error"),
+                                      ("ImportError:", 0, "incomplete-unattributed-error"),
+                                      ("fake", 0, "incomplete-unattributed-error"),
+                                      ("after", 1, "incomplete-unattributed-error"),
+                                      ("chained-fixture", 0, "incomplete-unattributed-error"),
+                                      ("chained", 1, "killed-behavior-error"),
+                                      ("product", 1, "killed-behavior-error"), ("restored", 1, "survived")):
+            with self.subTest(case=case):
+                (worker / "case").write_text(case)
+                (worker / "calls").unlink(missing_ok=True)
+                output: Path = directory / case
+                output.mkdir()
+                outcome, runs, anchors = mutation.execute_variant_tests(
+                    Path(sys.executable), worker, tests, tests, output, 10.0, time.monotonic())
+                self.assertEqual(int((worker / "calls").read_text()), calls)
+                self.assertEqual((len(runs), anchors), (1, []))
+                self.assertEqual(runs[0]["report"]["executed_ids"], tests)
+                self.assertEqual(outcome, expected)
+                record: dict[str, object] = row | {"outcome": "killed-behavior-error", "executions": runs}
+                score: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                    [row], [record], ["metadata/pipeline/contract.py"], 95, baseline=baseline)
+                self.assertIs(score["gate_satisfied"], expected == "killed-behavior-error")
+                if case in ("product", "chained"):
+                    report: dict[str, object] = fixture_object(runs[0]["report"])
+                    self.assertEqual(report["failure_phase"], "body")
+                    message: str = ("requires a bounded single-linked regular file" if case == "product"
+                                    else "input could not be safely read")
+                    self.assertIn(message, str(fixture_entry(report["errors"])["traceback"]))
+                    for planned, roster in ((other, baseline), (None, baseline), (tests, other),
+                                            (tests, []), (tests, tests + tests), (tests, None)):
+                        with self.subTest(planned=planned, roster=roster):
+                            rejected: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                                [row | {"tests": planned}], [record], ["metadata/pipeline/contract.py"], 95,
+                                baseline=roster)
+                            self.assertFalse(rejected["gate_satisfied"])
+                            self.assertEqual(rejected["per_file"]["metadata/pipeline/contract.py"]["killed"], 0)
+                    for fault in ("missing", "mismatch", "wrong test", "false prefix", "no phase", "wrong phase"):
+                        with self.subTest(origin=fault):
+                            altered: dict[str, object] = deepcopy(runs[0])
+                            error: dict[str, object] = fixture_object(altered["report"])
+                            if fault == "missing":
+                                del error["error_origin"]
+                            elif fault == "mismatch":
+                                fixture_object(error["error_origin"])["line"] = 1
+                            elif fault == "wrong test":
+                                fixture_object(error["error_origin"])["test"] = "unrelated"
+                            elif fault == "no phase":
+                                del error["failure_phase"]
+                            elif fault == "wrong phase":
+                                error["failure_phase"] = "fixture"
+                            else:
+                                error["executed_ids"] = []
+                            self.assertNotEqual(mutation.classify(altered), "killed-behavior-error")
+                            self.assertFalse(mutation.campaign_scores(
+                                [row], [record | {"executions": [altered]}],
+                                ["metadata/pipeline/contract.py"], 95, baseline=baseline)["gate_satisfied"])
 
     def test_retry_observes_requested_test_and_original_deadline(self) -> None:
         anchor: str = "test_lifecycle.PublicationFaultTests.test_anchor"
@@ -376,11 +575,15 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         rows: list[dict[str, str]] = [{"file": ENTRYPOINT, "id": str(i)} for i in range(21)]
         results: list[dict[str, str]] = [row | {"outcome": "killed-assertion"} for row in rows[:-1]]
         summary: mutation.accounting.CampaignScore
-        for killed, gate in ((18, False), (19, True), (20, True)):
+        for killed, threshold in ((18, False), (19, True), (20, True)):
             with self.subTest(killed=killed):
                 summary = mutation.campaign_scores(
                     rows[:killed + 1], results[:killed] + [rows[killed] | {"outcome": "survived"}], [ENTRYPOINT], 95)
-                self.assertIs(summary["gate_satisfied"], gate)
+                field: mutation.accounting.FileScore = summary["per_file"][ENTRYPOINT]
+                self.assertIs(field["score_threshold_met"], threshold)
+                self.assertEqual(field["unreviewed_survivors"], 1)
+                self.assertEqual(field["adjusted_percent"], 100 * killed / (killed + 1))
+                self.assertFalse(summary["gate_satisfied"])
         for change in ({}, {"outcome": None}, {"outcome": []},
                        {"outcome": "killed-assertion", "fixture_anchor_failures": [None]},
                        {"outcome": "survived", "reviewed_outcome": []},
@@ -435,10 +638,24 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                     self.assertIn("self.assertEqual(text.count(marker), 1)", failures[0]["traceback"])
                 if len(runs) == 2:
                     self.assertFalse(mutation.fixture_anchor_failure(runs[1]))
-                score: mutation.accounting.CampaignScore = mutation.campaign_scores(rows, kills + [rows[-1] | {
-                    "outcome": outcome, "fixture_anchor_failures": failures,
-                }], [ENTRYPOINT], 95)
-                self.assertIs(score["gate_satisfied"], expected != "incomplete-fixture-anchor")
+                planned: list[dict[str, object]] = [*rows[:-1], rows[-1] | {"tests": names}]
+                records: list[dict[str, object]] = [*kills, rows[-1] | {
+                    "outcome": outcome, "fixture_anchor_failures": failures, "tests": names, "executions": runs,
+                }]
+                score: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                    planned, records, [ENTRYPOINT], 95, baseline=[anchor, healthy, detected])
+                field: mutation.accounting.FileScore = score["per_file"][ENTRYPOINT]
+                self.assertEqual(field["killed"], 19 + int(expected == "killed-assertion"))
+                self.assertEqual(field["unreviewed_survivors"], int(expected == "survived"))
+                self.assertTrue(field["score_threshold_met"])
+                self.assertIs(score["gate_satisfied"], expected == "killed-assertion")
+                if expected == "killed-assertion":
+                    for roster in ([healthy, detected], [anchor, healthy]):
+                        with self.subTest(missing_identity=roster):
+                            crossed: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                                planned, records, [ENTRYPOINT], 95, baseline=roster)
+                            self.assertFalse(crossed["gate_satisfied"])
+                            self.assertEqual(crossed["per_file"][ENTRYPOINT]["killed"], 19)
 
 
 def startup_record(file: str = ENTRYPOINT, test: str = CLI_TEST,
@@ -481,7 +698,7 @@ class StartupReviewTests(unittest.TestCase):
         self.prior_path.parent.mkdir(parents=True)
         self.review_path = self.directory / "review.json"
 
-    def apply_review(self, observed: dict[str, Any], prior: dict[str, Any]) -> list[dict[str, Any]]:
+    def apply_review(self, observed: dict[str, Any], prior: dict[str, Any]) -> list[mutation.accounting.ReviewDecision]:
         source = b"reviewed fixture source\n"
         evidence = json.dumps(prior).encode()
         self.prior_path.write_bytes(evidence)
@@ -518,15 +735,42 @@ class StartupReviewTests(unittest.TestCase):
                 self.assertEqual(observed["startup_cli_positive"], probe)
                 self.assertEqual(observed["startup_probe_classification"], "killed-assertion")
                 accepted = self.apply_review(observed, prior)
-                self.assertEqual([(entry["id"], entry["decision"]) for entry in accepted],
+                self.assertEqual([(entry.id, entry.decision) for entry in accepted],
                                  [(prior["id"], STARTUP_KILL)])
                 self.assertEqual(observed["outcome"], RAW_OUTCOME)
                 self.assertEqual(observed["reviewed_outcome"], STARTUP_KILL)
                 summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
-                    [{"file": file, "id": prior["id"]}], [observed], [file], 95)
+                    [{"file": file, "id": prior["id"]}], [observed], [file], 95, accepted)
                 self.assertTrue(summary["gate_satisfied"])
                 self.assertEqual(summary["per_file"][file]["outcomes"], {RAW_OUTCOME: 1})
                 self.assertEqual(summary["per_file"][file]["reviewed_outcomes"], {STARTUP_KILL: 1})
+
+    def test_review_decision_requires_unchanged_current_evidence_at_score(self) -> None:
+        """Only apply_reviews can attach an eligible transition to this exact execution."""
+        observed: dict[str, object] = startup_record() | {"tests": [STAGE_TEST]}
+        decisions: list[mutation.accounting.ReviewDecision] = self.apply_review(observed, deepcopy(observed))
+        for fault in ("none", "no decision", "wrong row", "changed mutant", "changed probe", "changed label",
+                      "wrong plan", "wrong baseline", "unmeasured probe"):
+            with self.subTest(fault=fault):
+                record: dict[str, object] = deepcopy(observed)
+                if fault == "wrong row":
+                    record["id"] = "another"
+                elif fault == "changed mutant":
+                    record["mutant_sha256"] = "a" * 64
+                elif fault == "changed probe":
+                    fixture_object(record["startup_cli_positive"])["timeout"] = True
+                elif fault == "changed label":
+                    record["reviewed_outcome"] = "equivalent-reviewed"
+                plan: dict[str, object] = record | {"tests": [CLI_TEST if fault == "wrong plan" else STAGE_TEST]}
+                baseline: list[str] = [CLI_TEST, STAGE_TEST]
+                if fault == "wrong baseline":
+                    baseline.remove(STAGE_TEST)
+                if fault == "unmeasured probe":
+                    baseline.remove(CLI_TEST)
+                score: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                    [plan], [record], [ENTRYPOINT], 95, [] if fault == "no decision" else decisions, baseline=baseline)
+                self.assertIs(score["gate_satisfied"], fault == "none")
+                self.assertEqual(score["per_file"][ENTRYPOINT]["killed"], int(fault == "none"))
 
     def test_embedded_import_diagnostic_needs_the_exact_paired_cli_assertion(self) -> None:
         for role, diagnostic in ((SCRIPT_ROLE, "ModuleNotFoundError: No module named 'metadata'"),
@@ -557,7 +801,7 @@ class StartupReviewTests(unittest.TestCase):
                         failure["traceback"] = trace.replace("AssertionError:", "ImportError:")
                         if fault == "error":
                             report["errors"], report["failures"] = [failure], []
-                            self.assertEqual(mutation.classify(probe), RAW_OUTCOME)
+                            self.assertEqual(mutation.classify(probe), "incomplete-unattributed-error")
                             self.assertIsNone(mutation.accounting.inspect_execution(probe).failure)
                     elif fault == "subtest":
                         self.assertEqual(failure["test"], CLI_TEST)
@@ -574,7 +818,7 @@ class StartupReviewTests(unittest.TestCase):
 
     def test_source_stage_requires_the_prior_selected_assertion(self) -> None:
         baseline: dict[str, object] = startup_record("metadata/pipeline/fields.py", STAGE_TEST, "source stage")
-        for fault in ("missing", "wrong test", "fixture", "error"):
+        for fault in ("missing", "wrong test", "fixture", "conflicting phase", "error"):
             with self.subTest(fault=fault):
                 prior: dict[str, object]
                 observed: dict[str, object]
@@ -585,7 +829,9 @@ class StartupReviewTests(unittest.TestCase):
                     del prior["startup_cli_positive"]
                 elif fault == "wrong test":
                     prior["startup_cli_positive"] = startup_record()["startup_cli_positive"]
-                elif fault == "fixture":
+                elif fault in ("fixture", "conflicting phase"):
+                    if fault == "conflicting phase":
+                        report["failure_phase"] = "body"
                     failure: dict[str, object] = fixture_entry(report["failures"])
                     trace: object = failure["traceback"]
                     if type(trace) is not str:
@@ -649,10 +895,20 @@ class StartupReviewTests(unittest.TestCase):
                                     mutation.apply_reviews([observed], {ENTRYPOINT: source}, [self.review_path])
                                 self.assertNotIn("reviewed_outcome", observed)
                     elif side == "ordinary":
-                        accepted: list[dict[str, Any]] = mutation.apply_reviews(
+                        accepted: list[mutation.accounting.ReviewDecision] = mutation.apply_reviews(
                             [observed], {ENTRYPOINT: source}, [self.review_path])
                         self.assertEqual(len(accepted), 1)
                         self.assertEqual(observed["reviewed_outcome"], "equivalent-reviewed")
+                        detection: dict[str, object] = {
+                            "id": "detected", "file": ENTRYPOINT, "outcome": "killed-assertion"}
+                        rows: list[dict[str, object]] = [detection, observed]
+                        summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                            rows, rows, [ENTRYPOINT], 95, accepted)
+                        self.assertTrue(summary["gate_satisfied"])
+                        self.assertEqual(summary["per_file"][ENTRYPOINT]["excluded_equivalent"], 1)
+                        self.assertEqual(summary["per_file"][ENTRYPOINT]["killed"], 1)
+                        self.assertEqual(summary["per_file"][ENTRYPOINT]["raw_percent"], 50.0)
+                        self.assertEqual(summary["per_file"][ENTRYPOINT]["adjusted_percent"], 100.0)
                     else:
                         with self.assertRaisesRegex(ValueError, "Unresolved fixture-anchor outcome"):
                             mutation.apply_reviews([observed], {ENTRYPOINT: source}, [self.review_path])

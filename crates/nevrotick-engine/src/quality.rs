@@ -574,6 +574,21 @@ fn interval_seconds(
         .map_err(|source| QualityRefusal::Rational { interval, source })
 }
 
+/// Compose the local T4−T1 interval, keeping both original nanosecond
+/// remainders. This difference does not depend on the peer clock.
+/// # Errors
+/// Refuse an unrepresentable numerator in the original operation order.
+fn local_numerator(
+    [(t1, r1), (t4, r4)]: [(time_domain::UtcCoordinateQ32, u32); 2],
+) -> Result<i128, QualityRefusal> {
+    t4.ticks()
+        .checked_sub(t1.ticks())
+        .and_then(|ticks: i128| ticks.checked_mul(NANOS_PER_SECOND))
+        .and_then(|value: i128| value.checked_add(i128::from(r4)))
+        .and_then(|value: i128| value.checked_sub(i128::from(r1)))
+        .ok_or(QualityRefusal::ExactArithmetic(QualityInterval::Local))
+}
+
 /// Derive exact differences exclusively from a successful exchange measurement.
 /// # Errors
 /// Preserve the checked exact arithmetic failure or actual conversion cause.
@@ -581,14 +596,8 @@ fn exact_intervals(
     measurement: &ExperimentalMeasurement,
 ) -> Result<ExactQualityIntervals, QualityRefusal> {
     let [t1, t2, t3, t4]: [time_domain::UtcCoordinateQ32; 4] = measurement.coordinates();
-    let [r1, r4]: [i128; 2] = measurement.local_fractional_remainders().map(i128::from);
-    let local: i128 = t4
-        .ticks()
-        .checked_sub(t1.ticks())
-        .and_then(|ticks| ticks.checked_mul(NANOS_PER_SECOND))
-        .and_then(|value| value.checked_add(r4))
-        .and_then(|value| value.checked_sub(r1))
-        .ok_or(QualityRefusal::ExactArithmetic(QualityInterval::Local))?;
+    let [r1, r4]: [u32; 2] = measurement.local_fractional_remainders();
+    let local: i128 = local_numerator([(t1, r1), (t4, r4)])?;
     let server: i128 = t3
         .ticks()
         .checked_sub(t2.ticks())
@@ -718,6 +727,111 @@ impl QualityClaims {
     }
 }
 
+/// Derive the peer and combined precisions in seconds without using timestamps.
+/// # Errors
+/// Preserve the checked exponent conversion and the finite-sum requirement.
+fn precisions(
+    claims: QualityClaims,
+    assumptions: &DeclaredQualityAssumptions,
+) -> Result<[f64; 2], QualityRefusal> {
+    let exponent: i32 = i32::from(claims.precision).clamp(-31, 31);
+    let biased: u64 =
+        u64::try_from(exponent + 1023).map_err(|_| QualityRefusal::OutputInvariant)?;
+    let peer_precision: f64 = f64::from_bits(biased << 52);
+    let combined_precision: f64 = finite(
+        QualityStage::CombinedPrecision,
+        assumptions.local_quantum + peer_precision,
+    )?;
+    Ok([peer_precision, combined_precision])
+}
+
+/// Decode delay, dispersion and their distance in seconds, without a local
+/// measurement. Only the authenticated header supplies the advertised terms.
+/// # Errors
+/// Preserve the first nonfinite conversion, division or addition.
+fn advertised_terms(claims: QualityClaims) -> Result<[f64; 3], QualityRefusal> {
+    let delay: f64 = finite(
+        QualityStage::AdvertisedRootDelay,
+        f64::from(claims.root_delay) / 65_536.0,
+    )?;
+    let dispersion: f64 = finite(
+        QualityStage::AdvertisedRootDispersion,
+        f64::from(claims.root_dispersion) / 65_536.0,
+    )?;
+    let half: f64 = finite(QualityStage::AdvertisedDistance, delay / 2.0)?;
+    let distance: f64 = finite(QualityStage::AdvertisedDistance, half + dispersion)?;
+    Ok([delay, dispersion, distance])
+}
+
+/// Enforce the two quality limits independent of the exchange intervals.
+/// # Errors
+/// Refuse equality at the distance limit, or excess precision delay.
+fn check_claim_limits(
+    limits: &DeclaredQualityLimits,
+    advertised_distance: f64,
+    combined_precision: f64,
+) -> Result<(), QualityRefusal> {
+    if advertised_distance >= limits.advertised_distance {
+        return Err(QualityRefusal::AdvertisedDistance);
+    }
+    if combined_precision > limits.delay {
+        return Err(QualityRefusal::PrecisionDelay);
+    }
+    Ok(())
+}
+
+/// Check the original local interval and the ordinary header when a peer
+/// stamp is missing. Success supplies no delay, phase or processing interval.
+/// # Errors
+/// Preserve independent arithmetic and declaration refusals.
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+pub(super) fn check_unmeasured_claims(
+    header: RawHeader,
+    captures: crate::measurement::CheckedLocal,
+    assumptions: &DeclaredQualityAssumptions,
+) -> Result<(), QualityRefusal> {
+    let local: RoundedRationalSeconds = interval_seconds(
+        local_numerator(captures.endpoints())?,
+        CORRECTED_SECONDS_DENOMINATOR,
+        QualityInterval::Local,
+    )?;
+    let claims: QualityClaims = QualityClaims::from_header(header);
+    let [_, precision]: [f64; 2] = precisions(claims, assumptions)?;
+    local_dispersion(assumptions, precision, local)?;
+    let [_, _, distance]: [f64; 3] = advertised_terms(claims)?;
+    check_claim_limits(&assumptions.limits, distance, precision)
+}
+
+/// Derive the frequency half-width and peer dispersion from checked local
+/// captures, prior and precision. No peer timestamp contributes to either.
+/// # Errors
+/// Reject the first nonfinite difference, scaling or accumulation.
+fn local_dispersion(
+    assumptions: &DeclaredQualityAssumptions,
+    combined_precision: f64,
+    local: RoundedRationalSeconds,
+) -> Result<(f64, f64), QualityRefusal> {
+    let width: f64 = finite(
+        QualityStage::FrequencyWidth,
+        assumptions.frequency.upper() - assumptions.frequency.lower(),
+    )?;
+    let frequency_half_width: f64 = finite(QualityStage::FrequencyHalfWidth, width / 2.0)?;
+    let frequency_dispersion: f64 = finite(
+        QualityStage::FrequencyDispersion,
+        frequency_half_width * local.seconds().abs(),
+    )?;
+    let capture_floor: f64 = combined_precision.max(
+        assumptions
+            .transmit_allowance
+            .max(assumptions.receive_allowance),
+    );
+    let peer_dispersion: f64 = finite(
+        QualityStage::PeerDispersion,
+        capture_floor + frequency_dispersion,
+    )?;
+    Ok((frequency_half_width, peer_dispersion))
+}
+
 /// Evaluate separate binary64 primitives only after exact conversions/admission.
 /// # Errors
 /// Reject the first nonfinite intermediate or final transformed-output invariant.
@@ -726,49 +840,16 @@ fn compute_quality(
     assumptions: &DeclaredQualityAssumptions,
     intervals: &ExactQualityIntervals,
 ) -> Result<ComputedQuality, QualityRefusal> {
-    let exponent: i32 = i32::from(claims.precision).clamp(-31, 31);
-    let biased = u64::try_from(exponent + 1023).map_err(|_| QualityRefusal::OutputInvariant)?;
-    let peer_precision = f64::from_bits(biased << 52);
-    let combined_precision = finite(
-        QualityStage::CombinedPrecision,
-        assumptions.local_quantum + peer_precision,
-    )?;
+    let [peer_precision, combined_precision]: [f64; 2] = precisions(claims, assumptions)?;
     // All max operands are admitted finite values; no NaN-suppressing max occurs.
-    let adjusted_delay = intervals.round_trip.seconds().abs().max(combined_precision);
-    let width = finite(
-        QualityStage::FrequencyWidth,
-        assumptions.frequency.upper() - assumptions.frequency.lower(),
-    )?;
-    let frequency_half_width = finite(QualityStage::FrequencyHalfWidth, width / 2.0)?;
-    let frequency_dispersion = finite(
-        QualityStage::FrequencyDispersion,
-        frequency_half_width * intervals.local.seconds().abs(),
-    )?;
-    let capture_floor = combined_precision.max(
-        assumptions
-            .transmit_allowance
-            .max(assumptions.receive_allowance),
-    );
-    let peer_dispersion = finite(
-        QualityStage::PeerDispersion,
-        capture_floor + frequency_dispersion,
-    )?;
-    let advertised_root_delay = finite(
-        QualityStage::AdvertisedRootDelay,
-        f64::from(claims.root_delay) / 65_536.0,
-    )?;
-    let advertised_root_dispersion = finite(
-        QualityStage::AdvertisedRootDispersion,
-        f64::from(claims.root_dispersion) / 65_536.0,
-    )?;
-    let advertised_half_delay = finite(
-        QualityStage::AdvertisedDistance,
-        advertised_root_delay / 2.0,
-    )?;
-    let advertised_distance = finite(
-        QualityStage::AdvertisedDistance,
-        advertised_half_delay + advertised_root_dispersion,
-    )?;
+    let adjusted_delay: f64 = intervals.round_trip.seconds().abs().max(combined_precision);
+    let (frequency_half_width, peer_dispersion): (f64, f64) =
+        local_dispersion(assumptions, combined_precision, intervals.local)?;
+    let [
+        advertised_root_delay,
+        advertised_root_dispersion,
+        advertised_distance,
+    ]: [f64; 3] = advertised_terms(claims)?;
     let root_delay = finite(
         QualityStage::RootDelay,
         advertised_root_delay + adjusted_delay,
@@ -1089,12 +1170,11 @@ fn evaluate_quality<'a, Facts>(
 ) -> Result<ConditionalQuality<'a, Facts>, QualityRefusal> {
     let intervals: ExactQualityIntervals = exact_intervals(measurement)?;
     let computed: ComputedQuality = compute_quality(claims, assumptions, &intervals)?;
-    if computed.advertised_distance >= assumptions.limits.advertised_distance {
-        return Err(QualityRefusal::AdvertisedDistance);
-    }
-    if computed.combined_precision > assumptions.limits.delay {
-        return Err(QualityRefusal::PrecisionDelay);
-    }
+    check_claim_limits(
+        &assumptions.limits,
+        computed.advertised_distance,
+        computed.combined_precision,
+    )?;
     if computed.delay_minus_dispersion > assumptions.limits.delay {
         return Err(QualityRefusal::AdjustedDelay);
     }

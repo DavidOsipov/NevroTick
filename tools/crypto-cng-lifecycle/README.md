@@ -232,16 +232,30 @@ dispatch on insufficient host memory at that checkpoint. The
 peer links and certificate-free guest checks under their exact source pins;
 current product, native and installed-role gates remain open.
 
-The authored peer CLI is `nevrotick-nts-ke-peer LEAF_DER LEAF_PKCS8_DER READY_PATH`.
+The default peer CLI is `nevrotick-nts-ke-peer LEAF_DER LEAF_PKCS8_DER READY_PATH`.
 All three paths belong to the owned guest's private NTFS directory. It accepts
 one loopback connection, requires the literal 16-byte offer, replies with the
-literal 24-byte one-cookie response and checks TLS close-notify. Readiness is
-only `port=<number>\n`; the final stdout reports fixed counts. No certificate,
+literal 32-byte one-cookie response and checks TLS close-notify. Readiness is
+`port=<number>\n`. The final stdout reports fixed counts. No certificate,
 cookie, exporter or signing-key bytes are logged. The original key read buffer
 is wiping-owned; the DER copy consumed by the provider and native copies remain
 unqualified. The original source-only fixture description does not by itself
 admit a current runnable peer; later linked-image and guest observations retain
 their own exact-candidate scope.
+
+The catalogue fixture appends `--protected-series-ordinary-observe-exit` to
+each of two independent peers in separate private directories. Each writes
+`port=<number> udp_port=<number>\n` to a new `peer.ready`. The controlled
+Windows facade mode `managed-protected-catalogue` takes the two distinct
+loopback endpoint pairs in the same four
+environment fields as `managed-protected-pair`. Each peer returns a
+38-byte KE response and serves three ordinary protected exchanges on
+that association within its original 60 seconds. The client has a single
+45-second cutoff and requires six unmapped receipts and observer retirement.
+The controller must reap the client before recording `client-exited=1\n`
+in each new `peer.client-exited`. An extra queued datagram fails the peer.
+Keep the guest, controller, trust and clock admission gates separate.
+
 The separately [reviewed guest controller](../windows-sandbox/nts-ke-healthy-peer.ps1)
 owns the fixed untrusted → missing-status → healthy → wrong-identity sequence,
 bounded child outputs and exact temporary-store restoration. It remains

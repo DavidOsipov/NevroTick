@@ -3,6 +3,9 @@
 //!
 //! The caller owns the bounded exchanges and supplies the same-session directional
 //! exporters. This codec supplies no socket, deadline, entropy or cookie store.
+//! The request profile fixes the extent, v4 client mode, nonzero transmit token
+//! and ordered extensions. Other header bits are authenticated but do not select
+//! the fixture. Public cookie literals alone cannot establish client custody.
 
 use aes_siv::{KeyInit, siv::Aes128Siv};
 use nevrotick_s115_aes_siv_fixture::staged::with_decrypted_frame;
@@ -26,9 +29,13 @@ pub(super) const NAK_BYTES: usize = REPLY_PREFIX_BYTES;
 const REPLACEMENT_COOKIE: [u8; 12] = [
     0x83, 0x73, 0x63, 0x53, 0x43, 0x33, 0x23, 0x13, 0x91, 0x92, 0x93, 0x94,
 ];
-/// Public terminal cookie, distinct from both earlier cookies in the exchange.
+/// Public cookie in the second ordinary reply. Only a series continues with it.
 const SUCCESSOR_COOKIE: [u8; 12] = [
     0x12, 0x24, 0x36, 0x48, 0x5a, 0x6c, 0x7e, 0x90, 0xa2, 0xb4, 0xc6, 0xd8,
+];
+/// Public terminal replacement for the series. No fourth request is admitted.
+const SERIES_COOKIE: [u8; 12] = [
+    0x35, 0x46, 0x57, 0x68, 0x79, 0x8a, 0x9b, 0xac, 0xbd, 0xce, 0xdf, 0xe0,
 ];
 
 /// Redacted packet outcomes, containing no rejected input or secret bytes.
@@ -42,7 +49,7 @@ pub(super) enum PacketFailure {
     Shape,
     /// The bounded request did not authenticate with the original C2S exporter.
     Authentication,
-    /// An authenticated successor reused either initial correlation value.
+    /// An authenticated request reused an earlier UID or transmit token.
     Replay,
     /// The maintained provider refused to seal the reply.
     Seal,
@@ -56,10 +63,44 @@ pub(super) struct Correlation {
     uid: [u8; 32],
 }
 
+impl Correlation {
+    /// Compare the two authenticated coordinates independently on one association.
+    fn repeats(&self, earlier: &Self) -> bool {
+        self.wire_transmit == earlier.wire_transmit || self.uid == earlier.uid
+    }
+}
+
 /// Correlation authenticated with the issued cookie and checked against the first leg.
 pub(super) struct SuccessorCorrelation {
+    /// The first authenticated request on this association.
+    initial: Correlation,
     /// The current request's UID and transmit token.
     current: Correlation,
+}
+
+/// Both originals after sealing the second ordinary reply with its replacement.
+pub(super) struct IssuedSuccessor(SuccessorCorrelation);
+
+impl IssuedSuccessor {
+    /// Consume both originals once for a final ordinary reply on the same exporters.
+    /// The caller must have sent the second reply and must supply a fresh nonce.
+    ///
+    /// # Errors
+    /// Preserve a packet, authentication, replay or sealing refusal without output.
+    pub(super) fn seal_third(
+        self,
+        request: &[u8],
+        c2s_key: &[u8; 32],
+        s2c_key: &[u8; 32],
+        nonce: &[u8; 16],
+    ) -> Result<Zeroizing<[u8; REPLY_BYTES]>, PacketFailure> {
+        let SuccessorCorrelation { initial, current } = self.0;
+        let third: Correlation = authenticate(request, c2s_key, &SUCCESSOR_COOKIE)?;
+        if third.repeats(&initial) || third.repeats(&current) {
+            return Err(PacketFailure::Replay);
+        }
+        seal_reply(&third, s2c_key, nonce, &SERIES_COOKIE)
+    }
 }
 
 /// Authenticate the fixed C2S request and seal one correlated S2C reply.
@@ -115,13 +156,16 @@ fn authenticate_initial(request: &[u8], c2s_key: &[u8; 32]) -> Result<Correlatio
 pub(super) fn admit_successor(
     request: &[u8],
     c2s_key: &[u8; 32],
-    initial: &Correlation,
+    initial: Correlation,
 ) -> Result<SuccessorCorrelation, PacketFailure> {
     let successor: Correlation = authenticate(request, c2s_key, &REPLACEMENT_COOKIE)?;
-    if successor.wire_transmit == initial.wire_transmit || successor.uid == initial.uid {
+    if successor.repeats(&initial) {
         return Err(PacketFailure::Replay);
     }
-    Ok(SuccessorCorrelation { current: successor })
+    Ok(SuccessorCorrelation {
+        initial,
+        current: successor,
+    })
 }
 
 /// Authenticate a complete fixed-profile request and own its correlation.
@@ -254,7 +298,7 @@ pub(super) fn correlated_nak(correlation: &SuccessorCorrelation) -> [u8; NAK_BYT
     reply
 }
 
-/// Consume the authenticated successor correlation to seal a reply with a new cookie.
+/// Seal the second reply and return both originals for the optional final leg.
 ///
 /// # Errors
 /// Refuse a provider failure without returning reply bytes.
@@ -262,9 +306,10 @@ pub(super) fn seal_ordinary_successor(
     correlation: SuccessorCorrelation,
     s2c_key: &[u8; 32],
     nonce: &[u8; 16],
-) -> Result<Zeroizing<[u8; REPLY_BYTES]>, PacketFailure> {
-    let SuccessorCorrelation { current } = correlation;
-    seal_reply(&current, s2c_key, nonce, &SUCCESSOR_COOKIE)
+) -> Result<(IssuedSuccessor, Zeroizing<[u8; REPLY_BYTES]>), PacketFailure> {
+    let reply: Zeroizing<[u8; REPLY_BYTES]> =
+        seal_reply(&correlation.current, s2c_key, nonce, &SUCCESSOR_COOKIE)?;
+    Ok((IssuedSuccessor(correlation), reply))
 }
 
 /// Consume the authenticated successor correlation to seal a DENY with no cookies.
@@ -276,7 +321,10 @@ pub(super) fn seal_deny(
     s2c_key: &[u8; 32],
     nonce: &[u8; 16],
 ) -> Result<Zeroizing<[u8; DENY_BYTES]>, PacketFailure> {
-    let SuccessorCorrelation { current } = correlation;
+    let SuccessorCorrelation {
+        initial: _,
+        current,
+    } = correlation;
     seal_correlated_deny(&current, s2c_key, nonce)
 }
 
