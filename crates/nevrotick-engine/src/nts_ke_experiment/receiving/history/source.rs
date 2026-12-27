@@ -23,8 +23,10 @@ use crate::{
 };
 
 use super::super::{ProtectedReceiptAdmission, ReceivedOrdinaryReceipt};
-use super::mapping::{HistoryClock, HistoryMappingGuard, HistoryMappingRevision};
-use super::{Preparation, prepare_sample};
+use super::mapping::{
+    HistoryClock, HistoryMappingGuard, HistoryMappingLease, HistoryMappingRevision,
+};
+use super::{ActivePower, ManagedReceivingContext, Preparation, prepare_inputs, prepare_sample};
 
 /// The bounded committed epoch, retaining the exact original receipt without worker custody.
 struct CommittedSource {
@@ -301,10 +303,11 @@ pub(crate) struct SourceAttempt<'owner> {
     association: Option<Arc<()>>,
     /// The only opportunity to prepare received numerics for this invocation.
     opportunity: Option<NonZeroU64>,
-    /// Only a grouped comparison without score carry can request an absence check.
+    /// Requested only for an independent comparison or the first scored pass.
     working_pass: bool,
-    /// Pass-local evidence of this publication or a checked missing stamp.
-    binding: Option<CatalogueBinding>,
+    /// Pass-local publication or absence. A refused absence retains just
+    /// the original cause and cannot transfer a binding.
+    binding: Option<Result<CatalogueBinding, ProtectedReceiptAdmission>>,
 }
 
 /// A checked absence grants no vote and installs no persistent history.
@@ -368,6 +371,23 @@ impl CatalogueBinding {
             .map(|gap: &UnmeasuredSeries| gap.through)
     }
 
+    /// Carry the original triplet's identity and earliest cutoff to Core.
+    /// The catalogue has matched the locked slot and its operator declaration.
+    #[must_use]
+    pub(in crate::nts_ke_experiment) fn absence_declaration(
+        &self,
+        operator: time_core::DeclaredOperator,
+        horizon: MonotonicDurationNs,
+    ) -> Option<time_core::FixtureSeriesDeclaration> {
+        let gap: &UnmeasuredSeries = self.missing.as_ref()?;
+        Some(time_core::FixtureSeriesDeclaration::new(
+            gap.chart,
+            operator,
+            horizon,
+            gap.through,
+        ))
+    }
+
     /// Exchange only the first two original allocations for a controlled
     /// handoff. Refuse a measured slot or an indistinguishable substitution.
     #[cfg(test)]
@@ -427,7 +447,7 @@ impl SourceAttempt<'_> {
         &self,
         terminal: &Arc<ManagedProtectedHistory>,
     ) -> Option<ProtectedSeriesEvidence> {
-        if self.binding.as_ref()?.missing.is_some() {
+        if self.binding.as_ref()?.as_ref().ok()?.missing.is_some() {
             return None;
         }
         let evidence: ProtectedSeriesEvidence = self.owner.series_for(terminal)?;
@@ -439,14 +459,21 @@ impl SourceAttempt<'_> {
         self.working_pass = true;
     }
 
-    /// Never skip a position on the basis of an earlier stored fit.
-    pub(super) fn can_record_absence(&self) -> bool {
-        self.working_pass && self.owner.committed.is_none() && self.opportunity.is_some()
+    /// Snapshot only the local missing-stamp decision before transferring
+    /// the binding. A measured publication has no such decision.
+    pub(in crate::nts_ke_experiment) fn unmeasured_admission(
+        &self,
+    ) -> Option<Result<(), ProtectedReceiptAdmission>> {
+        match self.binding.as_ref()? {
+            Err(refusal) => Some(Err(*refusal)),
+            Ok(binding) if binding.missing.is_some() => Some(Ok(())),
+            Ok(_) => None,
+        }
     }
 
     /// Transfer this invocation's checked disposition to its catalogue once.
     pub(in crate::nts_ke_experiment) fn take_binding(&mut self) -> Option<CatalogueBinding> {
-        self.binding.take()
+        self.binding.take()?.ok()
     }
 
     /// Bind this exclusive attempt to its one actual original prepared job.
@@ -560,29 +587,41 @@ impl SourceAttempt<'_> {
         ))
     }
 
-    /// A failed check leaves no binding, so this pass cannot use the slot.
-    /// Preserve the reason on each original instead of reclassifying it.
+    /// Only the requested working pass may check an ordinary triplet
+    /// with a missing stamp. Keep the first decision and all packet facts.
     pub(super) fn record_unmeasured<const N: usize>(
         &mut self,
         receipts: &[&ReceivedOrdinaryReceipt; N],
-        prepared: Preparation<N>,
+        context: &ManagedReceivingContext,
+        power: &ActivePower<'_>,
     ) {
-        self.binding = self.check_unmeasured(receipts, prepared).ok();
+        if self.working_pass && self.binding.is_none() {
+            self.binding = Some(self.check_unmeasured(receipts, context, power));
+        }
     }
 
     /// Bind the unmeasured triplet to the original catalogue. Check complete
     /// neighbors through Core input construction without appending them.
     /// # Errors
-    /// Reject earlier history, foreign custody, a different failure, a bad
-    /// neighboring measurement or a cutoff outside the original chart.
+    /// Preserve the first refusal from the lease, slot, original guarded
+    /// preparation, neighboring measurement or cutoff conversion.
     fn check_unmeasured<const N: usize>(
         &mut self,
         receipts: &[&ReceivedOrdinaryReceipt; N],
-        prepared: Preparation<N>,
+        context: &ManagedReceivingContext,
+        power: &ActivePower<'_>,
     ) -> Result<CatalogueBinding, ProtectedReceiptAdmission> {
-        if !self.can_record_absence() {
+        let lease: &HistoryMappingLease = context
+            .history_mapping
+            .as_ref()
+            .ok_or(ProtectedReceiptAdmission::MappingUnavailable)?;
+        if self.owner.committed.is_some() {
+            return Err(ProtectedReceiptAdmission::HistoryPresent);
+        }
+        if self.opportunity.is_none() {
             return Err(ProtectedReceiptAdmission::HistoryDuplicate);
         }
+        let prepared: Preparation<N> = prepare_inputs(context, power, self, receipts, lease)?;
         let chart: DeclaredObservationContext = self.take_chart(receipts, &prepared)?;
         let mut missing: bool = false;
         for (index, receipt) in receipts.iter().enumerate() {
@@ -678,10 +717,10 @@ impl SourceAttempt<'_> {
             original: draft.original,
             core: draft.core,
         });
-        self.binding = Some(CatalogueBinding {
+        self.binding = Some(Ok(CatalogueBinding {
             mapping: mapping.retain_revision(),
             missing: None,
-        });
+        }));
         Ok(())
     }
 }

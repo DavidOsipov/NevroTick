@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import ast
+from collections.abc import Callable, Mapping
 from copy import deepcopy
 from hashlib import sha256
 from importlib.machinery import ModuleSpec
@@ -33,11 +34,6 @@ try:
     assert spec is not None and spec.loader is not None
     mutation: ModuleType = module_from_spec(spec)
     spec.loader.exec_module(mutation)
-
-    spec = spec_from_file_location("metadata_runner", QUALIFICATION / "mutation_runner.py")
-    assert spec is not None and spec.loader is not None
-    mutation_runner: ModuleType = module_from_spec(spec)
-    spec.loader.exec_module(mutation_runner)
 
     spec = spec_from_file_location("metadata_coverage_policy", QUALIFICATION / "coverage.py")
     assert spec is not None and spec.loader is not None
@@ -72,6 +68,19 @@ def fixture_entry(value: object) -> dict[str, object]:
     if type(value) is not list or len(value) != 1:
         raise AssertionError("Expected exactly one fixture entry")
     return fixture_object(value[0])
+
+
+def scored_control(row: Mapping[str, object], test: str = CLI_TEST, *, passed: bool = False) -> dict[str, object]:
+    """Supply the complete single-test report for a synthetic scoring neighbor."""
+    execution: dict[str, object] = startup_record(test=test)["startup_cli_positive"]
+    if passed:
+        execution["exit"] = 0
+        report: dict[str, object] = fixture_object(execution["report"])
+        report.pop("failure_phase")
+        report.update(successful=True, failures=[])
+    return {**row, "tests": [test], "executions": [execution],
+            "import": {"exit": 0, "timeout": False},
+            "outcome": "survived" if passed else "killed-assertion"}
 
 
 class MutationCampaignAccountingTests(unittest.TestCase):
@@ -242,7 +251,7 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         files: list[str] = sorted(mutation.CRITICAL_FILES)
         rows: list[dict[str, str]] = [{"id": str(index), "file": name}
                                       for index, name in enumerate(files)]
-        detected: list[dict[str, str]] = [row | {"outcome": "killed-assertion"} for row in rows]
+        detected: list[dict[str, object]] = [scored_control(row) for row in rows]
         extra: dict[str, str] = {"id": "extra", "file": files[0]}
         for label, python, method, exit_code, outcome, gate, adjusted in (
             ("assertion", Path(sys.executable), "test_fault", 1, "killed-assertion", True, 100.0),
@@ -257,8 +266,12 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                 self.assertEqual(mutation.classify(execution), outcome)
                 if label == "failed-runner":
                     self.assertIs(execution["report"]["successful"], True)
+                selected: str = "test_runner_fixture.RunnerFixture." + method
+                plan: dict[str, object] = extra | {"tests": [selected]}
+                observed: dict[str, object] = plan | {
+                    "outcome": outcome, "executions": [execution], "import": {"exit": 0, "timeout": False}}
                 summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
-                    rows + [extra], detected + [extra | {"outcome": outcome}], files, 95)
+                    [*detected, plan], [*detected, observed], files, 95, baseline=[CLI_TEST, selected])
                 self.assertIs(summary["gate_satisfied"], gate)
                 self.assertEqual(summary["per_file"][files[0]]["adjusted_percent"], adjusted)
 
@@ -266,8 +279,8 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         files: list[str] = sorted(mutation.CRITICAL_FILES)
         rows: list[dict[str, str]] = [{"id": str(index), "file": name}
                                       for index, name in enumerate(files)]
-        detected: list[dict[str, str]] = [row | {"outcome": "killed-assertion"} for row in rows]
-        extra: dict[str, str] = {"id": "extra", "file": files[0]}
+        detected: list[dict[str, object]] = [scored_control(row) for row in rows]
+        extra: dict[str, object] = {"id": "extra", "file": files[0], "tests": [CLI_TEST]}
         # With a single other detection, survival falls below the threshold.
         passing: set[str] = {"killed-assertion", "unviable-syntax", "unviable-no-change"}
         blocked: set[str] = {
@@ -284,22 +297,25 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         for status in sorted(passing | blocked | {"unviable-runner", "killed-future-status"}):
             gate: bool = status in passing
             with self.subTest(status=status):
+                record: dict[str, object] = extra | {"outcome": status}
+                if status in ("killed-assertion", "survived"):
+                    record = scored_control(extra, passed=status == "survived")
                 summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
-                    rows + [extra], detected + [extra | {"outcome": status}], files, 95)
+                    [*detected, extra], [*detected, record], files, 95, baseline=[CLI_TEST])
                 self.assertIs(summary["gate_satisfied"], gate)
         for raw, label in (("survived", "equivalent-reviewed"), (RAW_OUTCOME, STARTUP_KILL)):
             with self.subTest(carried=label):
                 carried: mutation.accounting.CampaignScore = mutation.campaign_scores(
-                    rows + [extra], detected + [extra | {"outcome": raw, "reviewed_outcome": label}],
-                    files, 95)
+                    [*detected, extra], detected + [extra | {"outcome": raw, "reviewed_outcome": label}],
+                    files, 95, baseline=[CLI_TEST])
                 self.assertFalse(carried["gate_satisfied"])
                 self.assertEqual(carried["per_file"][files[0]]["excluded_equivalent"], 0)
                 self.assertEqual(carried["per_file"][files[0]]["unresolved"], 1)
         mismatched: mutation.accounting.CampaignScore = mutation.campaign_scores(
-            rows + [extra], detected + [extra | {"outcome": "unviable-runner", "reviewed_outcome": "equivalent-reviewed"}],
-            files, 95)
+            [*detected, extra], detected + [extra | {"outcome": "unviable-runner", "reviewed_outcome": "equivalent-reviewed"}],
+            files, 95, baseline=[CLI_TEST])
         self.assertIs(mismatched["gate_satisfied"], False)
-        self.assertIs(mutation.campaign_scores(rows, detected[:-1] + [detected[0]], files, 95)
+        self.assertIs(mutation.campaign_scores(detected, detected[:-1] + [detected[0]], files, 95, baseline=[CLI_TEST])
                       ["gate_satisfied"], False)
 
     def test_unresolved_fixture_outcomes_block_gate_at_exact_minimum(self) -> None:
@@ -309,12 +325,15 @@ class MutationCampaignAccountingTests(unittest.TestCase):
             {"id": f"{name}-{index}", "file": name}
             for name in files for index in range(19 if name == target else 1)
         ]
-        detected: list[dict[str, str]] = [row | {"outcome": "killed-assertion"} for row in rows]
-        extra: dict[str, str] = {"id": "extra", "file": target}
+        detected: list[dict[str, object]] = [scored_control(row) for row in rows]
+        extra: dict[str, object] = {"id": "extra", "file": target, "tests": [CLI_TEST]}
+        survivor: dict[str, object] = scored_control(extra, passed=True)
         anchor: list[dict[str, str]] = [{"test": "test_lifecycle.PublicationFaultTests.test_anchor",
                                        "traceback": "AssertionError: fixture anchor"}]
         cases: tuple[tuple[str, dict[str, object], str, bool, float], ...] = (
-            ("ordinary survivor", {"outcome": "survived"}, "survived", False, 95.0),
+            ("ordinary survivor", survivor, "survived", False, 95.0),
+            ("bare detection", {"outcome": "killed-assertion"}, "incomplete-runner-report", False, 95.0),
+            ("bare survivor", {"outcome": "survived"}, "incomplete-runner-report", False, 95.0),
             ("timeout", {"outcome": "timed-out"}, "timed-out", False, 95.0),
             ("current unresolved", {"outcome": "incomplete-fixture-anchor"},
              "incomplete-fixture-anchor", False, 95.0),
@@ -338,13 +357,13 @@ class MutationCampaignAccountingTests(unittest.TestCase):
              "incomplete-fixture-anchor", False, 95.0),
             ("no evidence of later kill", {"outcome": "killed-assertion", "fixture_anchor_failures": anchor},
              "incomplete-runner-report", False, 95.0),
-            ("healthy legacy fields", {"outcome": "survived", "fixture_only_unresolved": False,
+            ("healthy legacy fields", survivor | {"fixture_only_unresolved": False,
                                        "fixture_anchor_failures": []}, "survived", False, 95.0),
         )
         for label, result, classification, gate, adjusted in cases:
             with self.subTest(label=label):
                 summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
-                    rows + [extra], detected + [extra | result], files, 95)
+                    [*detected, extra], detected + [extra | result], files, 95, baseline=[CLI_TEST])
                 field: mutation.accounting.FileScore = summary["per_file"][target]
                 self.assertTrue(summary["complete_inventory_executed"])
                 self.assertEqual(field["adjusted_percent"], adjusted)
@@ -388,36 +407,43 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         self.assertEqual(mutation.classify(execution), "killed-assertion")
 
     def test_recorded_instance_fixtures_do_not_count_as_test_body_detections(self) -> None:
-        class Probe(unittest.TestCase):
-            def setUp(self) -> None:
-                if phase == "setup":
-                    raise OSError("fixture")
-                if phase == "setup-subtest":
-                    with self.subTest("fixture"):
-                        raise OSError("fixture")
-                if phase == "cleanup":
-                    self.addCleanup(self.release)
-                if phase == "builtin":
-                    self.addCleanup(int, "invalid")
+        """Exercise real runner dispatch and require the assertion's original worker."""
+        directory: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="metadata-phases-")))
+        test: str = "test_phase.Probe.test_body"
+        source: str = """import unittest
 
-            def tearDown(self) -> None:
-                if phase == "teardown":
-                    self.fail("fixture")
+class Probe(unittest.TestCase):
+    def setUp(self) -> None:
+        if phase == "setup":
+            raise OSError("fixture")
+        if phase == "setup-subtest":
+            with self.subTest("fixture"):
+                raise OSError("fixture")
+        if phase == "cleanup":
+            self.addCleanup(self.release)
+        if phase == "builtin":
+            self.addCleanup(int, "invalid")
 
-            def release(self) -> None:
-                raise OSError("cleanup")
+    def tearDown(self) -> None:
+        if phase == "teardown":
+            self.fail("fixture")
 
-            def test_body(self) -> None:
-                if phase == "assertion":
-                    self.fail("setUp text in an ordinary assertion")
-                if phase == "error":
+    def release(self) -> None:
+        raise OSError("cleanup")
+
+    def test_body(self) -> None:
+        if phase == "assertion":
+            self.fail("setUp text in an ordinary assertion")
+        if phase == "error":
+            raise ValueError("changed behavior")
+        if phase in ("subtest", "suberror"):
+            with self.subTest("label", phase=phase):
+                if phase == "suberror":
                     raise ValueError("changed behavior")
-                if phase in ("subtest", "suberror"):
-                    with self.subTest("label", phase=phase):
-                        if phase == "suberror":
-                            raise ValueError("changed behavior")
-                        self.fail("changed behavior")
-
+                self.fail("changed behavior")
+"""
+        phase: str
+        expected: str
         for phase, expected in (
             ("setup", "unviable-test-setup"), ("teardown", "unviable-test-setup"),
             ("setup-subtest", "unviable-test-setup"),
@@ -426,21 +452,31 @@ class MutationCampaignAccountingTests(unittest.TestCase):
             ("subtest", "killed-assertion"), ("suberror", "incomplete-unattributed-error"),
         ):
             with self.subTest(phase=phase):
-                case: Probe = Probe("test_body")
-                result: mutation_runner.RecordingResult = unittest.TextTestRunner(
-                    stream=StringIO(), verbosity=2, failfast=True, resultclass=mutation_runner.RecordingResult).run(case)
-                self.assertEqual(result.testsRun, 1)
-                self.assertEqual(result.executed_ids, [case.id()])
-                self.assertEqual(len(result.errors) + len(result.failures), 1)
-                execution: dict[str, object] = startup_record(test=case.id())["startup_cli_positive"]
-                fixture_object(execution["report"]).update(
-                    run=result.testsRun, executed_ids=result.executed_ids, successful=result.wasSuccessful(),
-                    failure_phase=result.failure_phase,
-                    failures=[{"test": test.id(), "traceback": trace} for test, trace in result.failures],
-                    errors=[{"test": test.id(), "traceback": trace} for test, trace in result.errors],
-                )
-                self.assertEqual(result.failure_phase, "fixture" if expected == "unviable-test-setup" else "body")
+                worker: Path = directory / phase
+                mutation.copy_source(worker, {"metadata/tests/test_phase.py": (
+                    f"phase: str = {phase!r}\n" + source).encode()})
+                execution: dict[str, object] = mutation.execute_tests(
+                    Path(sys.executable), worker, [test], directory / (phase + "-result"), 10.0)
+                report: dict[str, object] = fixture_object(execution["report"])
+                self.assertEqual(report["run"], 1)
+                self.assertEqual(report["executed_ids"], [test])
+                errors: object = report["errors"]
+                failures: object = report["failures"]
+                if type(errors) is not list or type(failures) is not list:
+                    self.fail("Missing outcome records")
+                self.assertEqual(len(errors) + len(failures), 1)
+                phases: dict[str, str] = {"unviable-test-setup": "fixture", "killed-assertion": "assertion",
+                                          "incomplete-unattributed-error": "body"}
+                self.assertEqual(report["failure_phase"], phases[expected])
                 self.assertEqual(mutation.classify(execution), expected)
+                if expected == "killed-assertion":
+                    crossed: dict[str, object] = deepcopy(execution)
+                    arguments: object = crossed["command"]
+                    if type(arguments) is not list or arguments[5] != str(worker):
+                        self.fail("Missing worker operand")
+                    arguments[5] = str(directory / "other")
+                    self.assertEqual(mutation.classify(crossed), "incomplete-runner-report")
+                    self.assertEqual(mutation.classify(execution), expected)
 
     def test_body_errors_need_live_product_origin_including_retained_rows(self) -> None:
         """Observe file creation and reader calls independently of the failed runner label."""
@@ -499,7 +535,8 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                 self.assertEqual((len(runs), anchors), (1, []))
                 self.assertEqual(runs[0]["report"]["executed_ids"], tests)
                 self.assertEqual(outcome, expected)
-                record: dict[str, object] = row | {"outcome": "killed-behavior-error", "executions": runs}
+                record: dict[str, object] = row | {
+                    "outcome": "killed-behavior-error", "executions": runs, "import": {"exit": 0, "timeout": False}}
                 score: mutation.accounting.CampaignScore = mutation.campaign_scores(
                     [row], [record], ["metadata/pipeline/contract.py"], 95, baseline=baseline)
                 self.assertIs(score["gate_satisfied"], expected == "killed-behavior-error")
@@ -538,16 +575,99 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                                 [row], [record | {"executions": [altered]}],
                                 ["metadata/pipeline/contract.py"], 95, baseline=baseline)["gate_satisfied"])
 
+    def test_unavailable_edits_are_not_product_detections(self) -> None:
+        """Challenge the real source and byte injectors without breaking their product."""
+        directory: Path = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="metadata-injection-")))
+        sources: dict[str, bytes] = mutation.qualification_snapshot(
+            QUALIFICATION.parents[1], json.loads((QUALIFICATION / "manifest.json").read_bytes()))
+        producer: str = "test_delivery.ProducerDeliveryCliTests."
+        route: bytes = b'"distribution_route": "direct-msix", "complete_manifest": False,'
+        spaced: bytes = route.replace(b'", "', b'",  "')
+        route_test: str = producer + "test_wrong_msix_route_is_refused_before_publication"
+        encoding_test: str = "test_delivery.DeliveryObservationTests.test_xml_encoding_declaration_matches_the_actual_byte_contract"
+        cases: tuple[tuple[str, str, str, bytes, bytes], ...] = (
+            ("msix", "generate", route_test, route, spaced),
+            ("json-name", "generate", "test_pipeline.MetadataCliTests.test_check_detects_changed_value_without_repair",
+             b'"metadata.json": _json(descriptor),',
+             br'"metadata.json": _json(descriptor).replace(b"NevroTick", br"\u004eevroTick"),'),
+            ("xml-level", "generate", "test_pipeline.GeneratedFactTests.test_event_provider_reaches_compile_only_manifest",
+             b'level="win:Informational"', b'level="win:Informatio&#110;al"'),
+            ("comment", "generate", route_test, route, spaced + b"  # " + route),
+            ("docstring", "generate", route_test, route, spaced),
+            ("encoding", "generate", encoding_test, b'encoding="utf-8", xml_declaration=True',
+             b'encoding="UTF-8", xml_declaration=True'),
+            ("event", "generate", producer + "test_wrong_event_mapping_is_refused_before_publication",
+             b'value="2" version="1"', br'value="\x32" version="1"'),
+            ("fields", "fields", mutation.REGISTRY_TEST, b"\nFIELD_SPECS = ", b"\nFIELD_SPECS  = "),
+            ("driver", "__main__", "test_lifecycle.CodeIdentityLifecycleTests."
+             "test_code_change_during_generation_refuses_publication",
+             b'\nif __name__ == "__main__":', b"\nif __name__ == '__main__':"),
+        )
+        for label, stem, test, old, new in cases:
+            with self.subTest(label=label):
+                name: str = f"metadata/pipeline/{stem}.py"
+                original: bytes = sources[name]
+                self.assertEqual(original.count(old), 1)
+                changed: bytes = original.replace(old, new)
+                self.assertNotEqual(original, changed)
+                if label not in ("encoding", "json-name", "xml-level"):
+                    self.assertEqual(ast.dump(ast.parse(changed)), ast.dump(ast.parse(original)))
+                if label == "docstring":
+                    changed = changed.replace(b'"""', b'"""\n' + route + b'\n', 1)
+                    self.assertEqual(changed.count(route), 1)
+                    self.assertIn(route.decode(), ast.get_docstring(ast.parse(changed)) or "")
+                worker: Path = directory / label
+                mutation.copy_source(worker, sources | {name: changed})
+                execution: dict[str, object] = mutation.execute_tests(
+                    Path(sys.executable), worker, [test], directory / (label + "-observation"), 15.0)
+                self.assertEqual(mutation.classify(execution), "incomplete-fixture-anchor")
+                report: dict[str, object] = fixture_object(execution["report"])
+                self.assertEqual(report["failure_phase"], "fixture-selection")
+                self.assertEqual(report["executed_ids"], [test])
+                origin: dict[str, object] = fixture_object(report["error_origin"])
+                self.assertEqual(origin["source"], "metadata/tests/fixture_edits.py")
+                self.assertEqual(origin["function"], "inject_source" if label in ("comment", "docstring")
+                                 else "require_selector")
+                self.assertEqual(origin["test"], fixture_entry(report["errors"])["test"])
+                if label == "event":
+                    self.assertNotEqual(origin["test"], test)  # The exact subtest refused.
+                for wrong in ({"test": "neighbor"}, {"source": name}, {"line": 1}, {"function": "replace_once"}):
+                    forged: dict[str, object] = report | {"error_origin": origin | wrong}
+                    self.assertEqual(mutation.classify(execution | {"report": forged}), "incomplete-runner-report")
+
+    def test_unmarked_and_unbacked_assertions_cannot_be_replayed_as_kills(self) -> None:
+        row: dict[str, object] = {"file": ENTRYPOINT, "id": "control", "tests": [CLI_TEST]}
+        detection: dict[str, object] = scored_control(row)
+        for phase in (None, "body", "fixture-selection", "assertion"):
+            with self.subTest(phase=phase):
+                record: dict[str, object] = deepcopy(detection)
+                report: dict[str, object] = fixture_object(fixture_entry(record["executions"])["report"])
+                if phase is None:
+                    del report["failure_phase"]
+                else:
+                    report["failure_phase"] = phase
+                score: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                    [row], [record], [ENTRYPOINT], 95, baseline=[CLI_TEST])
+                self.assertIs(score["gate_satisfied"], phase == "assertion")
+                self.assertEqual(score["per_file"][ENTRYPOINT]["killed"], int(phase == "assertion"))
+        bare: dict[str, object] = {"file": ENTRYPOINT, "id": "control", "outcome": "killed-assertion"}
+        self.assertFalse(mutation.campaign_scores([bare], [bare], [ENTRYPOINT], 95)["gate_satisfied"])
+
     def test_retry_observes_requested_test_and_original_deadline(self) -> None:
         anchor: str = "test_lifecycle.PublicationFaultTests.test_anchor"
         refusal: dict[str, object] = startup_record(test=anchor)["startup_cli_positive"]
         report: dict[str, object] = fixture_object(refusal["report"])
-        report.update(discovered=2, discovered_ids=[anchor, CLI_TEST])
-        assertion: dict[str, object] = fixture_entry(report["failures"])
-        trace: object = assertion["traceback"]
-        if type(trace) is not str:
-            self.fail("Missing fixture traceback")
-        assertion["traceback"] = trace + "self.assertEqual(text.count(marker), 1)"
+        refusal["command"] = ["python", "-I", "-B", "runner", "--root", "/worker"]
+        report.update(
+            discovered=2, discovered_ids=[anchor, CLI_TEST], failure_phase="fixture-selection",
+            error_origin={"test": anchor, "function": "require_selector", "line": 15,
+                          "source": "metadata/tests/fixture_edits.py"},
+            errors=[{"test": anchor, "traceback": (
+                'Traceback (most recent call last):\n'
+                '  File "/worker/metadata/tests/fixture_edits.py", line 15, in require_selector\n'
+                'fixture_edits.FixtureUnavailable: Missing selector\n')}],
+            failures=[],
+        )
         for name, now, expected in (
             (CLI_TEST, 9.0, "killed-assertion"),
             (STAGE_TEST, 9.0, "incomplete-runner-report"),
@@ -565,7 +685,7 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                 self.assertEqual(result, expected)
                 self.assertEqual(json.loads(json.dumps(result)), expected)
                 self.assertEqual(runs, [refusal, detection] if now < 10 else [refusal])
-                self.assertEqual(anchors, report["failures"])
+                self.assertEqual(anchors, report["errors"])
                 self.assertEqual([(call.args[2], call.args[4]) for call in execute.call_args_list],
                                  [(None, 9.0), ([CLI_TEST], 1.0)] if now < 10 else [(None, 9.0)])
 
@@ -573,12 +693,14 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         with self.subTest(case="empty"):
             self.assertFalse(mutation.campaign_scores([], [], [], 95)["gate_satisfied"])
         rows: list[dict[str, str]] = [{"file": ENTRYPOINT, "id": str(i)} for i in range(21)]
-        results: list[dict[str, str]] = [row | {"outcome": "killed-assertion"} for row in rows[:-1]]
+        plans: list[dict[str, object]] = [row | {"tests": [CLI_TEST]} for row in rows]
+        results: list[dict[str, object]] = [scored_control(row) for row in rows[:-1]]
         summary: mutation.accounting.CampaignScore
         for killed, threshold in ((18, False), (19, True), (20, True)):
             with self.subTest(killed=killed):
                 summary = mutation.campaign_scores(
-                    rows[:killed + 1], results[:killed] + [rows[killed] | {"outcome": "survived"}], [ENTRYPOINT], 95)
+                    plans[:killed + 1], results[:killed] + [scored_control(rows[killed], passed=True)],
+                    [ENTRYPOINT], 95, baseline=[CLI_TEST])
                 field: mutation.accounting.FileScore = summary["per_file"][ENTRYPOINT]
                 self.assertIs(field["score_threshold_met"], threshold)
                 self.assertEqual(field["unreviewed_survivors"], 1)
@@ -589,7 +711,8 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                        {"outcome": "survived", "reviewed_outcome": []},
                        {"outcome": "killed-application-startup"}, {"outcome": "equivalent-reviewed"}):
             with self.subTest(change=change):
-                summary = mutation.campaign_scores(rows, results + [rows[-1] | change], [ENTRYPOINT], 95)
+                summary = mutation.campaign_scores(plans, results + [plans[-1] | change], [ENTRYPOINT], 95,
+                                                   baseline=[CLI_TEST])
                 self.assertFalse(summary["gate_satisfied"])
                 self.assertEqual(summary["per_file"][ENTRYPOINT]["unresolved"], 1)
                 self.assertEqual(summary["per_file"][ENTRYPOINT]["viable"], 21)
@@ -599,26 +722,33 @@ class MutationCampaignAccountingTests(unittest.TestCase):
         worker: Path = directory / "source"
         tests: Path = worker / "metadata/tests"
         tests.mkdir(parents=True)
+        (tests / "fixture_edits.py").write_bytes((QUALIFICATION.parent / "tests/fixture_edits.py").read_bytes())
         (tests / "test_lifecycle.py").write_text(
-            "import unittest\nclass PublicationFaultTests(unittest.TestCase):\n"
+            "import unittest\nfrom fixture_edits import inject_source\n"
+            "class PublicationFaultTests(unittest.TestCase):\n"
             " def test_anchor(self):\n"
-            "  text = ''\n  marker = 'expected'\n"
-            "  self.assertEqual(text.count(marker), 1)\n"
+            "  inject_source('', 'expected', 'changed')\n"
+            " def test_bad_injection(self):\n"
+            "  inject_source('flag = 1', 'flag = 1', 'flag = (')\n"
             " def test_healthy(self): self.assertTrue(True)\n"
-            " def test_real_detection(self): self.assertEqual(1, 2)\n", encoding="utf-8")
+            " def test_real_detection(self):\n"
+            "  text = 'actual result'\n  marker = 'expected'\n"
+            "  self.assertEqual(text.count(marker), 1)\n", encoding="utf-8")
         prefix: str = "test_lifecycle.PublicationFaultTests."
         anchor: str = prefix + "test_anchor"
+        syntax: str = prefix + "test_bad_injection"
         healthy: str = prefix + "test_healthy"
         detected: str = prefix + "test_real_detection"
         cases: tuple[tuple[str, list[str] | None, str, list[list[str]], int], ...] = (
             ("ordinary", [healthy], "survived", [[healthy]], 0),
             ("anchor-only", [anchor], "incomplete-fixture-anchor", [[anchor]], 1),
+            ("syntax-then-detected", [syntax, detected], "killed-assertion", [[syntax], [detected]], 1),
             ("anchor-then-healthy", [anchor, healthy], "incomplete-fixture-anchor", [[anchor], [healthy]], 1),
             ("anchor-then-detected", [anchor, detected], "killed-assertion", [[anchor], [detected]], 1),
-            ("whole-suite", None, "killed-assertion", [[anchor], [healthy, detected]], 1),
+            ("whole-suite", None, "killed-assertion", [[anchor], [syntax], [healthy, detected]], 2),
         )
         rows: list[dict[str, str]] = [{"id": str(index), "file": ENTRYPOINT} for index in range(20)]
-        kills: list[dict[str, str]] = [row | {"outcome": "killed-assertion"} for row in rows[:-1]]
+        kills: list[dict[str, object]] = [scored_control(row, healthy) for row in rows[:-1]]
         for label, names, expected, executed, anchor_count in cases:
             with self.subTest(label=label):
                 output: Path = directory / label
@@ -627,29 +757,49 @@ class MutationCampaignAccountingTests(unittest.TestCase):
                 runs: list[dict[str, Any]]
                 failures: list[mutation.accounting.Failure]
                 outcome, runs, failures = mutation.execute_variant_tests(
-                    Path(sys.executable), worker, names, [anchor, healthy, detected],
+                    Path(sys.executable), worker, names, [anchor, syntax, healthy, detected],
                     output, 10.0, time.monotonic())
                 self.assertEqual(outcome, expected)
                 self.assertEqual([run["report"]["executed_ids"] for run in runs], executed)
                 self.assertEqual(len(failures), anchor_count)
                 if anchor_count:
                     self.assertTrue(mutation.fixture_anchor_failure(runs[0]))
-                    self.assertEqual(failures[0]["test"], anchor)
-                    self.assertIn("self.assertEqual(text.count(marker), 1)", failures[0]["traceback"])
-                if len(runs) == 2:
-                    self.assertFalse(mutation.fixture_anchor_failure(runs[1]))
-                planned: list[dict[str, object]] = [*rows[:-1], rows[-1] | {"tests": names}]
+                    self.assertEqual(failures[0]["test"], executed[0][0])
+                    self.assertIn("fixture_edits.FixtureUnavailable", failures[0]["traceback"])
+                    if executed[0][0] == syntax:
+                        self.assertIn("SyntaxError:", failures[0]["traceback"])
+                if len(runs) > 1:
+                    self.assertFalse(mutation.fixture_anchor_failure(runs[-1]))
+                planned: list[dict[str, object]] = [*kills, rows[-1] | {"tests": names}]
                 records: list[dict[str, object]] = [*kills, rows[-1] | {
                     "outcome": outcome, "fixture_anchor_failures": failures, "tests": names, "executions": runs,
+                    "import": {"exit": 0, "timeout": False},
                 }]
                 score: mutation.accounting.CampaignScore = mutation.campaign_scores(
-                    planned, records, [ENTRYPOINT], 95, baseline=[anchor, healthy, detected])
+                    planned, records, [ENTRYPOINT], 95, baseline=[anchor, syntax, healthy, detected])
                 field: mutation.accounting.FileScore = score["per_file"][ENTRYPOINT]
                 self.assertEqual(field["killed"], 19 + int(expected == "killed-assertion"))
                 self.assertEqual(field["unreviewed_survivors"], int(expected == "survived"))
                 self.assertTrue(field["score_threshold_met"])
                 self.assertIs(score["gate_satisfied"], expected == "killed-assertion")
                 if expected == "killed-assertion":
+                    self.assertIn("self.assertEqual(text.count(marker), 1)",
+                                  runs[-1]["report"]["failures"][0]["traceback"])
+                    changed: list[dict[str, object]] = deepcopy(records)
+                    retry: dict[str, object] = changed[-1]
+                    executions: object = retry["executions"]
+                    self.assertIs(type(executions), list)
+                    assert isinstance(executions, list)
+                    first: dict[str, object] = fixture_object(executions[0])
+                    failure: dict[str, object] = fixture_entry(fixture_object(first["report"])["errors"])
+                    wrong: str = failures[0]["traceback"].replace("fixture_edits.FixtureUnavailable:", "ValueError:")
+                    self.assertNotEqual(wrong, failures[0]["traceback"])
+                    failure["traceback"] = wrong
+                    retry["fixture_anchor_failures"] = [failure, *failures[1:]]
+                    forged: mutation.accounting.CampaignScore = mutation.campaign_scores(
+                        planned, changed, [ENTRYPOINT], 95, baseline=[anchor, syntax, healthy, detected])
+                    self.assertFalse(forged["gate_satisfied"])
+                    self.assertEqual(forged["per_file"][ENTRYPOINT]["killed"], 19)
                     for roster in ([healthy, detected], [anchor, healthy]):
                         with self.subTest(missing_identity=roster):
                             crossed: mutation.accounting.CampaignScore = mutation.campaign_scores(
@@ -667,17 +817,21 @@ def startup_record(file: str = ENTRYPOINT, test: str = CLI_TEST,
         "mutant_sha256": sha256(b"fixture mutant").hexdigest(),
         "outcome": RAW_OUTCOME,
         "import": {"exit": 1, "timeout": False, "elapsed": 0.1},
+        "startup_probe_classification": (RAW_OUTCOME if "ImportError:" in role or "ModuleNotFoundError:" in role
+                                         else "killed-assertion"),
         "startup_cli_positive": {
             "timeout": False,
             "exit": 1,
+            "command": ["python", "-I", "-B", "runner", "--root", "/worker"],
             "report": {
                 "discovered": 1,
                 "discovered_ids": [test],
                 "run": 1,
                 "executed_ids": [test],
+                "failure_phase": "assertion",
                 "failures": [{"test": test, "traceback": (
                     'Traceback (most recent call last):\n'
-                    f'  File "{test.partition(".")[0]}.py", line 36, in {test.rpartition(".")[2]}\n'
+                    f'  File "/worker/metadata/tests/{test.partition(".")[0]}.py", line 36, in {test.rpartition(".")[2]}\n'
                     f"AssertionError: 1 != 0 : {role}\n"
                 )}],
                 "errors": [],
@@ -714,7 +868,8 @@ class StartupReviewTests(unittest.TestCase):
                 "argument": "The selected startup role failed its actual assertion.",
             }],
         }), encoding="utf-8")
-        return mutation.apply_reviews([observed], {observed["file"]: source}, [self.review_path])
+        return mutation.apply_reviews([observed], {observed["file"]: source}, [self.review_path],
+                                      baseline=[CLI_TEST, STAGE_TEST])
 
     def test_matching_startup_role_and_source_stage_receive_credit(self) -> None:
         for file, test, role in (
@@ -725,6 +880,7 @@ class StartupReviewTests(unittest.TestCase):
             with self.subTest(file=file, role=role):
                 prior = startup_record(file, test, role)
                 observed = deepcopy(prior)
+                observed["tests"] = [test]
                 probe = observed.pop("startup_cli_positive")
                 with patch.object(mutation, "execute_tests", return_value=probe) as execute:
                     mutation.record_startup_probe(observed, Path(sys.executable), self.worker,
@@ -740,10 +896,93 @@ class StartupReviewTests(unittest.TestCase):
                 self.assertEqual(observed["outcome"], RAW_OUTCOME)
                 self.assertEqual(observed["reviewed_outcome"], STARTUP_KILL)
                 summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
-                    [{"file": file, "id": prior["id"]}], [observed], [file], 95, accepted)
+                    [{"file": file, "id": prior["id"], "tests": [test]}], [observed], [file], 95,
+                    accepted, baseline=[test])
                 self.assertTrue(summary["gate_satisfied"])
                 self.assertEqual(summary["per_file"][file]["outcomes"], {RAW_OUTCOME: 1})
                 self.assertEqual(summary["per_file"][file]["reviewed_outcomes"], {STARTUP_KILL: 1})
+
+    def test_startup_probe_cannot_replace_missing_anchor_execution(self) -> None:
+        for side in ("prior", "observed"):
+            with self.subTest(side=side):
+                prior: dict[str, object] = startup_record()
+                observed: dict[str, object] = deepcopy(prior)
+                record: dict[str, object] = prior if side == "prior" else observed
+                record["fixture_anchor_failures"] = [{"test": CLI_TEST, "traceback": "FixtureUnavailable"}]
+                with self.assertRaisesRegex(ValueError, "Unresolved fixture-anchor"):
+                    self.apply_review(observed, prior)
+                self.assertNotIn("reviewed_outcome", observed)
+
+    def test_startup_credit_requires_consistent_original_and_supplemental_evidence(self) -> None:
+        """Even a passing review comparison cannot repair a conflicting execution."""
+        foreign: str = "test_foreign.Other.test_ghost"
+        probe: dict[str, object] = startup_record(
+            test=foreign, role=SCRIPT_ROLE + " ImportError: missing dependency")["startup_cli_positive"]
+        self.assertEqual(mutation.classify(probe), RAW_OUTCOME)
+        for side, fault in product(("prior", "observed"),
+                                   ("foreign", "failure", "classification", "module", "signal", "setup", "worker")):
+            with self.subTest(side=side, fault=fault):
+                observed: dict[str, object] = startup_record()
+                prior: dict[str, object] = deepcopy(observed)
+                row: dict[str, object] = prior if side == "prior" else observed
+                if fault == "foreign":
+                    row["import"] = {"exit": 0, "timeout": False}
+                    row.update(tests=[foreign], executions=[probe])
+                elif fault == "failure":
+                    row["startup_probe_failure"] = "supplemental execution failed"
+                elif fault == "classification":
+                    row["startup_probe_classification"] = "timed-out"
+                elif fault == "setup":
+                    row["setup_cli_positive"] = probe
+                elif fault == "signal":
+                    row["import"] = {"exit": -9, "timeout": False}
+                else:
+                    supplemental: dict[str, object] = fixture_object(row["startup_cli_positive"])
+                    error: dict[str, object] = fixture_entry(fixture_object(supplemental["report"])["failures"])
+                    trace: object = error["traceback"]
+                    if type(trace) is not str:
+                        self.fail("Missing assertion trace")
+                    self.assertIn("test_cli_contracts.py", trace)
+                    error["traceback"] = (trace.replace("/worker/", "/another/") if fault == "worker"
+                                          else trace.replace("test_cli_contracts.py", "test_foreign.py"))
+                    self.assertNotEqual(error["traceback"], trace)
+                with self.assertRaisesRegex(ValueError, "missing original startup|actual CLI positive assertion"):
+                    self.apply_review(observed, prior)
+                self.assertNotIn("reviewed_outcome", observed)
+
+    def test_only_successful_import_can_precede_a_test_execution(self) -> None:
+        """A later CLI refusal cannot erase the worker's terminal import result."""
+        observed: dict[str, object] = startup_record(role=SCRIPT_ROLE + " ImportError: missing dependency")
+        probe: dict[str, object] = fixture_object(observed["startup_cli_positive"])
+        self.assertEqual(mutation.classify(probe), RAW_OUTCOME)
+        observed.update(tests=[CLI_TEST], executions=[deepcopy(probe)])
+        observed["import"] = {"exit": 0, "timeout": False}
+        control: dict[str, object] = deepcopy(observed)
+        decisions: list[mutation.accounting.ReviewDecision] = self.apply_review(control, deepcopy(control))
+        score: mutation.accounting.CampaignScore = mutation.campaign_scores(
+            [observed], [control], [ENTRYPOINT], 95, decisions, baseline=[CLI_TEST])
+        self.assertTrue(score["gate_satisfied"])
+        for imported in (None, {"exit": -9, "timeout": True}, {"exit": 1, "timeout": False},
+                         {"exit": False, "timeout": False}, {"exit": 0, "timeout": 0}):
+            for side in ("prior", "observed", "ordinary"):
+                with self.subTest(side=side, imported=imported):
+                    altered: dict[str, object] = deepcopy(observed)
+                    if imported is None:
+                        del altered["import"]
+                    else:
+                        altered["import"] = imported
+                    if side == "ordinary":
+                        row: dict[str, object] = scored_control({"id": "ordinary", "file": ENTRYPOINT})
+                        row["import"] = imported
+                        score = mutation.campaign_scores([row], [row], [ENTRYPOINT], 95, baseline=[CLI_TEST])
+                        self.assertFalse(score["gate_satisfied"])
+                        self.assertEqual(score["per_file"][ENTRYPOINT]["killed"], 0)
+                    else:
+                        current: dict[str, object] = altered if side == "observed" else deepcopy(observed)
+                        prior: dict[str, object] = altered if side == "prior" else deepcopy(observed)
+                        with self.assertRaisesRegex(ValueError, "missing original startup"):
+                            self.apply_review(current, prior)
+                        self.assertNotIn("reviewed_outcome", current)
 
     def test_review_decision_requires_unchanged_current_evidence_at_score(self) -> None:
         """Only apply_reviews can attach an eligible transition to this exact execution."""
@@ -801,6 +1040,8 @@ class StartupReviewTests(unittest.TestCase):
                         failure["traceback"] = trace.replace("AssertionError:", "ImportError:")
                         if fault == "error":
                             report["errors"], report["failures"] = [failure], []
+                            self.assertEqual(mutation.classify(probe), "incomplete-runner-report")
+                            report["failure_phase"] = "body"
                             self.assertEqual(mutation.classify(probe), "incomplete-unattributed-error")
                             self.assertIsNone(mutation.accounting.inspect_execution(probe).failure)
                     elif fault == "subtest":
@@ -856,63 +1097,78 @@ class StartupReviewTests(unittest.TestCase):
                 target[key] = value
                 self.review_path.write_text(json.dumps(changed))
                 with self.assertRaises(ValueError):
-                    mutation.apply_reviews([observed], {ENTRYPOINT: b"reviewed fixture source\n"}, [self.review_path])
+                    mutation.apply_reviews([observed], {ENTRYPOINT: b"reviewed fixture source\n"}, [self.review_path],
+                                           baseline=[CLI_TEST])
                 self.assertNotIn("reviewed_outcome", observed)
 
-    def test_unresolved_fixture_survivor_cannot_be_reviewed_as_equivalent(self) -> None:
+    def review_survivor(self, observed: dict[str, object], prior: dict[str, object], *,
+                        invalidation: object = "A changed source requires review.") -> list[mutation.accounting.ReviewDecision]:
+        """Rebind the original row, so only the evidence under test can refuse it."""
         source: bytes = b"reviewed fixture source\n"
-        base: dict[str, Any] = {
+        evidence: bytes = json.dumps(prior).encode()
+        self.prior_path.write_bytes(evidence)
+        self.review_path.write_text(json.dumps({
+            "independent_review": "fixture reviewer",
+            "evidence": str(self.directory),
+            "source_sha256": sha256(source).hexdigest(),
+            "equivalent_survivors": [{
+                "id": prior["id"], "mutant_sha256": prior["mutant_sha256"],
+                "outcome_sha256": sha256(evidence).hexdigest(), "raw_outcome": "survived",
+                "argument": "Independent comparison establishes equivalent behavior.",
+                "invalidation": invalidation,
+            }],
+        }), encoding="utf-8")
+        return mutation.apply_reviews([observed], {ENTRYPOINT: source}, [self.review_path], baseline=[CLI_TEST])
+
+    def test_unresolved_fixture_survivor_cannot_be_reviewed_as_equivalent(self) -> None:
+        base: dict[str, object] = scored_control({
             "id": "startup-mutant", "file": ENTRYPOINT,
-            "mutant_sha256": sha256(b"fixture mutant").hexdigest(), "outcome": "survived",
-        }
+            "mutant_sha256": sha256(b"fixture mutant").hexdigest(),
+        }, passed=True)
         anchors: list[dict[str, str]] = [{"test": "test_lifecycle.PublicationFaultTests.test_anchor",
                                          "traceback": "AssertionError: fixture anchor"}]
-        for change in ({"fixture_only_unresolved": True}, {"fixture_anchor_failures": anchors}):
-            for side in ("observed", "prior", "ordinary", "invalid rationale"):
-                with self.subTest(change=change, side=side):
-                    observed: dict[str, Any] = base | (change if side == "observed" else {})
-                    prior: dict[str, Any] = base | (change if side == "prior" else {})
-                    evidence: bytes = json.dumps(prior).encode()
-                    self.prior_path.write_bytes(evidence)
-                    self.review_path.write_text(json.dumps({
-                        "independent_review": "fixture reviewer",
-                        "evidence": str(self.directory),
-                        "source_sha256": sha256(source).hexdigest(),
-                        "equivalent_survivors": [{
-                            "id": prior["id"], "mutant_sha256": prior["mutant_sha256"],
-                            "outcome_sha256": sha256(evidence).hexdigest(), "raw_outcome": "survived",
-                            "argument": "Independent comparison establishes equivalent behavior.",
-                            "invalidation": "A changed source requires review.",
-                        }],
-                    }), encoding="utf-8")
-                    if side == "invalid rationale":
-                        review: dict[str, object] = fixture_object(json.loads(self.review_path.read_bytes()))
-                        for value in (True, {"claim": True}, " \t"):
-                            with self.subTest(invalidation=value):
-                                fixture_entry(review["equivalent_survivors"])["invalidation"] = value
-                                self.review_path.write_text(json.dumps(review))
-                                with self.assertRaises(ValueError):
-                                    mutation.apply_reviews([observed], {ENTRYPOINT: source}, [self.review_path])
-                                self.assertNotIn("reviewed_outcome", observed)
-                    elif side == "ordinary":
-                        accepted: list[mutation.accounting.ReviewDecision] = mutation.apply_reviews(
-                            [observed], {ENTRYPOINT: source}, [self.review_path])
-                        self.assertEqual(len(accepted), 1)
-                        self.assertEqual(observed["reviewed_outcome"], "equivalent-reviewed")
-                        detection: dict[str, object] = {
-                            "id": "detected", "file": ENTRYPOINT, "outcome": "killed-assertion"}
-                        rows: list[dict[str, object]] = [detection, observed]
-                        summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
-                            rows, rows, [ENTRYPOINT], 95, accepted)
-                        self.assertTrue(summary["gate_satisfied"])
-                        self.assertEqual(summary["per_file"][ENTRYPOINT]["excluded_equivalent"], 1)
-                        self.assertEqual(summary["per_file"][ENTRYPOINT]["killed"], 1)
-                        self.assertEqual(summary["per_file"][ENTRYPOINT]["raw_percent"], 50.0)
-                        self.assertEqual(summary["per_file"][ENTRYPOINT]["adjusted_percent"], 100.0)
-                    else:
-                        with self.assertRaisesRegex(ValueError, "Unresolved fixture-anchor outcome"):
-                            mutation.apply_reviews([observed], {ENTRYPOINT: source}, [self.review_path])
-                        self.assertNotIn("reviewed_outcome", observed)
+        for side, fault in product(("prior", "observed"),
+                                   ("legacy", "anchors", "missing", "timeout", "import", "conflict", "foreign")):
+            with self.subTest(side=side, fault=fault):
+                prior: dict[str, object] = deepcopy(base)
+                observed: dict[str, object] = deepcopy(base)
+                row: dict[str, object] = prior if side == "prior" else observed
+                if fault == "legacy":
+                    row["fixture_only_unresolved"] = True
+                elif fault == "anchors":
+                    row["fixture_anchor_failures"] = anchors
+                elif fault == "missing":
+                    del row["executions"]
+                elif fault == "timeout":
+                    fixture_entry(row["executions"])["timeout"] = True
+                elif fault == "import":
+                    row["import"] = {"exit": 1, "timeout": False}
+                elif fault == "conflict":
+                    row["startup_probe_failure"] = "supplemental execution failed"
+                else:
+                    row.update(scored_control(base, STAGE_TEST, passed=True))
+                message: str = ("Unresolved fixture-anchor outcome" if fault in ("legacy", "anchors")
+                                else "reviewed survivor")
+                with self.assertRaisesRegex(ValueError, message):
+                    self.review_survivor(observed, prior)
+                self.assertNotIn("reviewed_outcome", observed)
+        for value in (True, {"claim": True}, " \t"):
+            with self.subTest(invalidation=value):
+                with self.assertRaisesRegex(ValueError, "reviewed survivor"):
+                    self.review_survivor(base, deepcopy(base), invalidation=value)
+                self.assertNotIn("reviewed_outcome", base)
+        accepted: list[mutation.accounting.ReviewDecision] = self.review_survivor(base, deepcopy(base))
+        self.assertEqual(len(accepted), 1)
+        self.assertEqual(base["reviewed_outcome"], "equivalent-reviewed")
+        detection: dict[str, object] = scored_control({"id": "detected", "file": ENTRYPOINT})
+        rows: list[dict[str, object]] = [detection, base]
+        summary: mutation.accounting.CampaignScore = mutation.campaign_scores(
+            rows, rows, [ENTRYPOINT], 95, accepted, baseline=[CLI_TEST])
+        self.assertTrue(summary["gate_satisfied"])
+        self.assertEqual(summary["per_file"][ENTRYPOINT]["excluded_equivalent"], 1)
+        self.assertEqual(summary["per_file"][ENTRYPOINT]["killed"], 1)
+        self.assertEqual(summary["per_file"][ENTRYPOINT]["raw_percent"], 50.0)
+        self.assertEqual(summary["per_file"][ENTRYPOINT]["adjusted_percent"], 100.0)
 
     def test_only_exact_unambiguous_retained_evidence_can_support_review(self) -> None:
         observed: dict[str, object] = startup_record()
@@ -926,7 +1182,8 @@ class StartupReviewTests(unittest.TestCase):
         fixture_entry(review["startup_semantic_kills"])["outcome_sha256"] = sha256(duplicate).hexdigest()
         self.review_path.write_text(json.dumps(review))
         with self.assertRaisesRegex(ValueError, "Duplicate key"):
-            mutation.apply_reviews([observed], {ENTRYPOINT: b"reviewed fixture source\n"}, [self.review_path])
+            mutation.apply_reviews([observed], {ENTRYPOINT: b"reviewed fixture source\n"}, [self.review_path],
+                                   baseline=[CLI_TEST])
         self.assertNotIn("reviewed_outcome", observed)
         with patch.object(mutation, "MAX_CONTEXT_REPORT_BYTES", len(duplicate)):
             self.assertEqual(mutation.read_context_bytes(self.prior_path), duplicate)

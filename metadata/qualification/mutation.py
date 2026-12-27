@@ -720,6 +720,8 @@ def require_startup_failure(record: dict[str, object], test_name: str) -> str:
     observation: accounting.Observation = accounting.inspect_execution(
         record.get("startup_cli_positive"), [test_name])
     if (record.get("outcome") != accounting.Outcome.STARTUP
+            or "startup_probe_failure" in record or "setup_cli_positive" in record
+            or record.get("startup_probe_classification") != observation.outcome
             or observation.outcome not in (accounting.Outcome.ASSERTION, accounting.Outcome.STARTUP)
             or observation.failure is None or observation.failure["test"] != test_name):
         raise ValueError("A semantic startup kill needs its actual CLI positive assertion")
@@ -732,7 +734,7 @@ def review_text(value: object) -> TypeGuard[str]:
 
 
 def apply_reviews(results: list[dict[str, object]], sources: dict[str, bytes],
-                  paths: list[Path]) -> list[accounting.ReviewDecision]:
+                  paths: list[Path], *, baseline: list[str]) -> list[accounting.ReviewDecision]:
     """Apply only independently reviewed, exact-source/exact-mutant evidence.
 
     Review supplies the semantic argument. This reader checks custody and never
@@ -790,10 +792,16 @@ def apply_reviews(results: list[dict[str, object]], sources: dict[str, bytes],
                     raise ValueError("Reviewed disposition does not match actual source/mutant/outcome")
                 if target is accounting.Outcome.EQUIVALENT:
                     if (observed["outcome"] != accounting.Outcome.SURVIVED
+                            or not all(accounting.matches_runs(row, accounting.Outcome.SURVIVED, baseline)
+                                       for row in (prior, observed))
                             or not review_text(entry.get("invalidation"))):
                         raise ValueError("Only a source-bound reviewed survivor can be equivalent")
                 else:
+                    if not all(accounting.startup_observed(row, baseline) for row in (prior, observed)):
+                        raise ValueError("Unresolved fixture-anchor or missing original startup failure")
                     test_name: str = startup_test_name(source)
+                    if test_name not in baseline:
+                        raise ValueError("The startup observer is absent from the measured baseline")
                     current_trace: str = require_startup_failure(observed, test_name)
                     previous_trace: str = require_startup_failure(prior, test_name)
                     if source == CLI_ENTRYPOINT:
@@ -1123,7 +1131,8 @@ def main() -> int:
                 print(json.dumps({"completed": len(results), "selected": len(selected),
                                   "outcomes": dict(Counter(item["outcome"] for item in results))}), flush=True)
     current_python()
-    decisions: list[accounting.ReviewDecision] = apply_reviews(results, sources, args.reviewed_dispositions)
+    decisions: list[accounting.ReviewDecision] = apply_reviews(
+        results, sources, args.reviewed_dispositions, baseline=baseline.tests)
     reviews: list[dict[str, object]] = [decision._asdict() for decision in decisions]
     write_json(args.output / "reviewed-dispositions.json", reviews)
     scores: accounting.CampaignScore = campaign_scores(

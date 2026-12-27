@@ -2094,6 +2094,7 @@ fn catalogue_receipts<'a>(
         || expected.declared_scale() != SourceScale::UnsmearedUtc
         || job.power_observation() != Some(ManagedPowerObservation::NoEventObserved)
         || job.evidence().is_some()
+        || job.unmeasured_admission().is_some()
         || job.first_nak_at().is_some()
         || !matches!(job.driver_work(), (3, 3, 0..=55))
         || job.remaining_association_work() != Some((29, 29, 130_652))

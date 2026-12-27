@@ -72,7 +72,8 @@ pub use conditioned_fit::history::agreement::{
     DeclaredOperator, FixtureConditionedAgreement, FixtureConditionedError,
     FixtureConditionedMembership, FixtureConditionedSource, FixtureConditionedView,
     FixtureContributor, FixtureOperatorFaultBudget, FixtureOperatorSupport, FixturePositionRole,
-    FixtureRootDistanceLimit, PreparedFixtureConditionedAppend, compare_conditioned,
+    FixtureRootDistanceLimit, FixtureSeriesDeclaration, PreparedFixtureConditionedAppend,
+    compare_conditioned,
 };
 
 pub use conditioned_fit::history::{
@@ -114,8 +115,9 @@ pub use combination::{
     FixtureCombinationParameters, FixtureCombinationSourceState, FixtureCombinationSourceStatus,
     FixtureCombinationState, FixtureConditionedCombination, FixtureConditionedCombinationError,
     FixtureConditionedCombinationParameters, FixtureConditionedForecast,
-    FixtureConditionedFrequency, FixtureConditionedRefresh, FixtureReachabilityUpdate,
-    FixtureReferenceUpdate, FixtureTrackingLifecycleError,
+    FixtureConditionedFrequency, FixtureConditionedRefresh, FixtureForecastDifference,
+    FixtureForecastWitness, FixtureReachabilityUpdate, FixtureReferenceUpdate,
+    FixtureTrackingLifecycleError,
 };
 
 pub use principal::{

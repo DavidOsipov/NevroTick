@@ -1683,6 +1683,8 @@ pub struct ManagedProtectedSeriesReport {
     terminal: ManagedProtectedTerminal,
     /// What this exact job committed to the source, independent of pass closure.
     evidence: Option<ProtectedSeriesEvidence>,
+    /// The original local gap check carries no mapping or vote.
+    unmeasured: Option<Result<(), ProtectedReceiptAdmission>>,
     /// First admitted NAK, including when its own request later succeeded.
     first_nak_at: Option<Instant>,
     /// Local attempts, complete submissions and remaining driver allowance.
@@ -1742,11 +1744,26 @@ impl ManagedProtectedSeriesReport {
             }),
             terminal: outcome,
             evidence,
+            unmeasured: attempt.unmeasured_admission(),
             first_nak_at: terminal.first_nak_at,
             work,
             remaining_association_work: terminal.remaining_association_work,
             cleanup,
         })
+    }
+
+    /// Historical local check of an authenticated triplet with a missing
+    /// peer timestamp. `None` means no gap check was attempted, including
+    /// collection only, a required measurement or an earlier receipt failure.
+    /// Success sealed a nonvoting position. The catalogue can still refuse
+    /// it at projection or closing. No current authority follows.
+    ///
+    /// # Errors
+    /// A refused check keeps its first cause alongside the original receipt
+    /// admissions. A missing lease cannot reveal why its supplier withheld it.
+    #[must_use]
+    pub const fn unmeasured_admission(&self) -> Option<Result<(), ProtectedReceiptAdmission>> {
+        self.unmeasured
     }
 
     /// Require all three ordinary commits from this job and its original power epoch.

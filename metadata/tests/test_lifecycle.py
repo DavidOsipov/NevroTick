@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 import unittest
 from unittest import mock
 
+from fixture_edits import inject_source
 from test_pipeline import CLI_RUNTIME_FLAGS, EXPECTED_FILES, REJECTED_SENTINEL, REPOSITORY, SourceFixture, snapshot
 
 if TYPE_CHECKING:
@@ -40,13 +41,14 @@ class LifecycleFixture(SourceFixture):
         (self.root / "metadata/__init__.py").write_bytes((REPOSITORY / "metadata/__init__.py").read_bytes())
         shutil.copytree(REPOSITORY / "metadata/pipeline", self.root / "metadata/pipeline")
         self.entrypoint = self.root / "metadata/pipeline/__main__.py"
-        text = self.entrypoint.read_text(encoding="utf-8")
-        marker = '\nif __name__ == "__main__":'
-        self.assertEqual(text.count(marker), 1)
-        prefix = ("\nimport importlib as _qa_importlib\n"
-                  "_qa_generator = _qa_importlib.import_module('metadata.pipeline.generate')\n"
-                  "_qa_trigger = Path(__file__).absolute().parents[2] / 'qa-trigger'\n")
-        self.entrypoint.write_text(text.replace(marker, prefix + driver + marker), encoding="utf-8")
+        text: str = self.entrypoint.read_text(encoding="utf-8")
+        marker: str = '\nif __name__ == "__main__":'
+        prefix: str = (
+            "\nimport importlib as _qa_importlib\n"
+            "_qa_generator = _qa_importlib.import_module('metadata.pipeline.generate')\n"
+            "_qa_trigger = Path(__file__).absolute().parents[2] / 'qa-trigger'\n"
+        )
+        self.entrypoint.write_text(inject_source(text, marker, prefix + driver + marker), encoding="utf-8")
 
     def trigger(self) -> None:
         (self.root / "qa-trigger").write_text("owned deterministic test trigger", encoding="ascii")

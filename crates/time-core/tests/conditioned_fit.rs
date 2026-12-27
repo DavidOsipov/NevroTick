@@ -47,13 +47,13 @@ use time_core::{
     FixtureConditionedCombinationParameters as CombineSettings, FixtureConditionedError,
     FixtureConditionedForecast, FixtureConditionedFrequency, FixtureConditionedRefresh,
     FixtureConditionedSource, FixtureConditionedView, FixtureEnclosureError,
-    FixtureFrequencyAdmission, FixtureFrequencyError, FixtureFrequencyProfile,
-    FixtureOperatorFaultBudget, FixtureOperatorSupport, FixtureOutcomeKind, FixturePositionRole,
-    FixturePrincipalError, FixturePrincipalParameters, FixturePrincipalStep,
-    FixturePrincipalStratum, FixtureProjectionTerms, FixtureReferenceUpdate,
-    FixtureRootDistanceLimit, FixtureWitness, PreparedConditionedBatch, PreparedConditionedPoint,
-    QuorumError, compare_conditioned, fit_conditioned_suffix, prepare_conditioned_batch,
-    prepare_conditioned_history, prepare_conditioned_suffix,
+    FixtureForecastDifference, FixtureFrequencyAdmission, FixtureFrequencyError,
+    FixtureFrequencyProfile, FixtureOperatorFaultBudget, FixtureOperatorSupport,
+    FixtureOutcomeKind, FixturePositionRole, FixturePrincipalError, FixturePrincipalParameters,
+    FixturePrincipalStep, FixturePrincipalStratum, FixtureProjectionTerms, FixtureReferenceUpdate,
+    FixtureRootDistanceLimit, FixtureSeriesDeclaration, FixtureWitness, PreparedConditionedBatch,
+    PreparedConditionedPoint, QuorumError, compare_conditioned, fit_conditioned_suffix,
+    prepare_conditioned_batch, prepare_conditioned_history, prepare_conditioned_suffix,
 };
 use time_domain::{
     ExchangeArithmetic, MonotonicDurationNs, MonotonicNs, RationalSign, UtcCoordinateQ32,
@@ -5982,23 +5982,28 @@ fn refresh_event(
     minimum: u8,
     ceiling: f64,
 ) -> TestResult<Result<FixtureConditionedRefresh, CombineError>> {
-    refresh_with_profile(previous, series, at_seconds, minimum, ceiling, None)
+    let support: Option<FixtureOperatorFaultBudget> = previous
+        .is_none()
+        .then_some(FixtureOperatorFaultBudget::NoFaults);
+    refresh_with_profile(
+        previous, series, at_seconds, minimum, ceiling, None, support,
+    )
 }
 
-/// Select drift only at the first complete agreement. Subsequent comparisons
-/// cannot replace the profile or inject external rate observations.
+/// Build the exact views once for the ordinary and catalogue admission
+/// paths. A caller can vary the roster without changing any fitted inputs.
 /// # Errors
-/// Preserve all acquisition failures separately from admission.
-/// # Panics
-/// Require the same profile to be refused on standalone combination.
-fn refresh_with_profile(
-    previous: Option<FixtureConditionedRefresh>,
+/// Propagate projection or observer failures with no replacement series.
+fn with_refresh_views<T>(
     series: &[RefreshSeries],
     at_seconds: u64,
     minimum: u8,
     ceiling: f64,
-    profile: Option<FixtureFrequencyProfile>,
-) -> TestResult<Result<FixtureConditionedRefresh, CombineError>> {
+    inspect: impl FnOnce(
+        &FixtureConditionedAgreement<'_, '_>,
+        &[FixturePrincipalStratum],
+    ) -> TestResult<T>,
+) -> TestResult<T> {
     let at: MonotonicNs = MonotonicNs::new(at_seconds * SECOND_NS);
     let mut histories: Vec<(FixtureConditionedSource, ExactObservationRow)> = Vec::new();
     let mut strata: Vec<FixturePrincipalStratum> = Vec::new();
@@ -6021,29 +6026,60 @@ fn refresh_with_profile(
     }
     let agreement: FixtureConditionedAgreement<'_, '_> = FixtureRootDistanceLimit::new(ceiling)?
         .compare(&views, at, ConfiguredQuorum::new(minimum)?)?;
-    if let Some(state) = previous {
-        assert!(profile.is_none());
-        return Ok(state.advance(&agreement, &strata));
-    }
-    let settings: CombineSettings = CombineSettings::new(
-        FixturePrincipalParameters::new(1.0 / 32.0, 0.0)?,
-        FixtureCombinationParameters::new(1.0, 0.0)?,
-        1.0,
-    )?
-    .with_operator_support(FixtureOperatorFaultBudget::NoFaults);
-    let settings: CombineSettings = if let Some(request) = profile {
-        let enabled: CombineSettings = settings.with_frequency_profile(request);
-        assert!(enabled.frequency_requested());
-        assert_eq!(
-            agreement.initial_combination(enabled, &strata).err(),
-            Some(CombineError::FrequencyRequiresRefresh)
-        );
-        enabled
-    } else {
-        assert!(!settings.frequency_requested());
-        settings
-    };
-    Ok(agreement.begin_refresh(settings, &strata))
+    inspect(&agreement, &strata)
+}
+
+/// Select drift only at the first complete agreement. Subsequent comparisons
+/// cannot replace the profile or inject external rate observations.
+/// # Errors
+/// Preserve all acquisition failures separately from admission.
+/// # Panics
+/// Require the same profile to be refused on standalone combination.
+fn refresh_with_profile(
+    previous: Option<FixtureConditionedRefresh>,
+    series: &[RefreshSeries],
+    at_seconds: u64,
+    minimum: u8,
+    ceiling: f64,
+    profile: Option<FixtureFrequencyProfile>,
+    support: Option<FixtureOperatorFaultBudget>,
+) -> TestResult<Result<FixtureConditionedRefresh, CombineError>> {
+    with_refresh_views(
+        series,
+        at_seconds,
+        minimum,
+        ceiling,
+        |agreement: &FixtureConditionedAgreement<'_, '_>,
+         strata: &[FixturePrincipalStratum]|
+         -> TestResult<Result<FixtureConditionedRefresh, CombineError>> {
+            if let Some(state) = previous {
+                assert!(profile.is_none() && support.is_none());
+                return Ok(state.advance(agreement, strata));
+            }
+            let settings: CombineSettings = CombineSettings::new(
+                FixturePrincipalParameters::new(1.0 / 32.0, 0.0)?,
+                FixtureCombinationParameters::new(1.0, 0.0)?,
+                1.0,
+            )?;
+            let settings: CombineSettings = match support {
+                Some(budget) => settings.with_operator_support(budget),
+                None => settings,
+            };
+            let settings: CombineSettings = if let Some(request) = profile {
+                let enabled: CombineSettings = settings.with_frequency_profile(request);
+                assert!(enabled.frequency_requested());
+                assert_eq!(
+                    agreement.initial_combination(enabled, strata).err(),
+                    Some(CombineError::FrequencyRequiresRefresh)
+                );
+                enabled
+            } else {
+                assert!(!settings.frequency_requested());
+                settings
+            };
+            Ok(agreement.begin_refresh(settings, strata))
+        },
+    )
 }
 
 /// Source B wins on the initial distance. One new A multiplies A's score
@@ -6104,6 +6140,12 @@ fn check_reference_updates() -> TestResult {
             initial.frequency_at_close(MonotonicNs::new(3 * SECOND_NS))?,
             None
         );
+        assert_eq!(
+            initial.frequency_at_close(MonotonicNs::new(3 * SECOND_NS - 1)),
+            Err(CombineError::Frequency(
+                FixtureFrequencyError::QueryBeforeReference
+            ))
+        );
         let seed: FixtureReferenceUpdate = initial.observation();
         let first: FixtureConditionedRefresh =
             refresh_event(Some(initial), &[new_a, start], 5, 2, 1.0)??;
@@ -6145,6 +6187,7 @@ fn check_reference_updates() -> TestResult {
     }
     check_refresh_refusals(a, b)?;
     check_refresh_frequency(a, b)?;
+    check_forecast_difference(a, b)?;
     check_lost_reference()
 }
 
@@ -6188,6 +6231,7 @@ fn check_rate_initialization(state: &FixtureConditionedRefresh) -> TestResult {
     let update: FixtureReferenceUpdate = state.observation();
     let estimate: &FixtureConditionedCombination = update.estimate().ok_or("initial estimate")?;
     let status: FixtureConditionedFrequency = frequency_of(state)?;
+    assert_eq!(status.forecast_difference(), None);
     let model: &FixtureConditionedForecast = status.forecast()?;
     let inherited: f64 = estimate.rate_roundoff_seconds_per_second();
     assert!(inherited > 0.0);
@@ -6212,8 +6256,15 @@ fn frequency_sequence(
     replacement: RefreshSeries,
     profile: FixtureFrequencyProfile,
 ) -> TestResult<FrequencySequence> {
-    let first: FixtureConditionedRefresh =
-        refresh_with_profile(None, &[a, b], 3, 2, 1.0, Some(profile))??;
+    let first: FixtureConditionedRefresh = refresh_with_profile(
+        None,
+        &[a, b],
+        3,
+        2,
+        1.0,
+        Some(profile),
+        Some(FixtureOperatorFaultBudget::NoFaults),
+    )??;
     first.check_frequency_at_close(MonotonicNs::new(3 * SECOND_NS))?;
     check_rate_initialization(&first)?;
     let initial: FixtureConditionedFrequency = frequency_of(&first)?;
@@ -6241,6 +6292,8 @@ fn check_seed_prediction(
     initial: &FixtureConditionedFrequency,
     pending: &FixtureConditionedFrequency,
 ) -> TestResult {
+    assert_eq!(initial.forecast_difference(), None);
+    assert_eq!(pending.forecast_difference(), None);
     assert_eq!(
         initial.admission(),
         FixtureFrequencyAdmission::Accepted {
@@ -6581,6 +6634,7 @@ fn check_refresh_frequency(a: RefreshSeries, b: RefreshSeries) -> TestResult {
         let current: FixtureConditionedFrequency = frequency_of(&last)?;
         assert!(last.observation().estimate().is_some());
         if cap < 1.0 {
+            assert_eq!(current.forecast_difference(), None);
             assert_eq!(
                 current.admission(),
                 FixtureFrequencyAdmission::Refused {
@@ -6674,6 +6728,7 @@ fn check_frequency_origin(
         }
     );
     let replacement: FixtureConditionedFrequency = frequency_of(&last)?;
+    assert_eq!(replacement.forecast_difference(), None);
     assert!(last.observation().estimate().is_none());
     assert_eq!(
         replacement.admission(),
@@ -6686,6 +6741,1060 @@ fn check_frequency_origin(
         horizon(4 * SECOND_NS)?
     );
     assert_eq!(replacement.forecast()?.emitted_round(), NonZeroU64::MIN);
+    Ok(())
+}
+
+/// B alone contributes to the initial fit, with slope 1/512 and the mean
+/// pulse 1/1024. At three seconds its fitted center is 2/512 + 1/1024,
+/// whereas its raw center is 2/512. Replace both sources at a common offset.
+/// The first renewal loses agreement and the second earns a new fit.
+/// # Errors
+/// Preserve construction, admission and missing observation failures.
+/// # Panics
+/// Require exact signed ticks in both directions and across zero, and the
+/// same comparison on a delayed close with a different forecast.
+fn check_forecast_difference(a: RefreshSeries, b: RefreshSeries) -> TestResult {
+    const Q: i128 = 1 << 33;
+    let profile: FixtureFrequencyProfile = frequency_profile(1.0, 12.0, 10 * SECOND_NS)?;
+    for shift in [-8_i128, 2, 8] {
+        let state: FixtureConditionedRefresh = shifted_reference(a, b, shift, profile)?;
+        let status: FixtureConditionedFrequency = frequency_of(&state)?;
+        let value: FixtureForecastDifference = status
+            .forecast_difference()
+            .ok_or("missing forecast comparison")??;
+        // At seven seconds the former rate has run for six seconds since
+        // the first row. Growth is 4 × (1 + 1/8). The old displacement
+        // contains the pulse. Rounding the old displacement, projected
+        // phase and added growth outward costs one tick apiece.
+        let center: i128 = shift * Q - 6 * (Q / 512) - Q / 1024;
+        let radius: i128 = Q / 4 + 5 * (Q / 8) + Q / 1024 + 9 * (Q / 2) + 3;
+        assert_eq!(value.bounds_q33(), (center - radius, center + radius));
+        assert_eq!(value.prior_round(), NonZeroU64::MIN);
+        assert_eq!(format!("{value:?}"), "FixtureForecastDifference { .. }");
+        let closed: FixtureConditionedFrequency = state
+            .frequency_at_close(MonotonicNs::new(8 * SECOND_NS))?
+            .ok_or("profile")?;
+        let closing: FixtureConditionedForecast = closed.closing_forecast().ok_or("close")?;
+        assert_ne!(&closing, status.forecast()?);
+        assert_eq!(closed.forecast_difference(), Some(Ok(value)));
+    }
+    check_latest_earned_prediction(profile)?;
+    check_witness_renewals(profile)?;
+    check_retained_dissenter_joins(profile)?;
+    check_expired_prefix(profile)?;
+    check_expired_representative(profile)?;
+    check_credit_across_expiry()?;
+    check_initial_gap(profile)?;
+    check_gap_layout()?;
+    check_expired_principal(profile)?;
+    check_prediction_phase_limit(profile)?;
+    check_support_required(a, b, profile)?;
+    check_difference_limits(a, b)
+}
+
+/// Earn three consecutive estimates. A's first renewal changes its
+/// distance. B's renewal then clears the switching score of ten.
+/// # Errors
+/// Preserve the first failure to construct, select or learn.
+/// # Panics
+/// Require the last comparison to use A's second model and its own radius.
+fn check_latest_earned_prediction(profile: FixtureFrequencyProfile) -> TestResult {
+    use time_core::FixtureForecastWitness::{Renewed, Retained};
+
+    const Q: i128 = 1 << 33;
+    let a: RefreshSeries = RefreshSeries::initial(41, 0.5);
+    let b: RefreshSeries = RefreshSeries::initial(17, 0.75);
+    let second: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        distance: 5.0 / 8.0,
+        ..a
+    };
+    let third: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 5,
+        distance: 1.0 / 64.0,
+        ..b
+    };
+    let seed: FixtureConditionedRefresh = refresh_with_profile(
+        None,
+        &[a, b],
+        3,
+        2,
+        1.0,
+        Some(profile),
+        Some(FixtureOperatorFaultBudget::NoFaults),
+    )??;
+    check_rate_initialization(&seed)?;
+    let renewed: FixtureConditionedRefresh = refresh_event(Some(seed), &[second, b], 5, 2, 1.0)??;
+    let middle: FixtureConditionedFrequency = frequency_of(&renewed)?;
+    assert_eq!(middle.forecast()?.emitted_round().get(), 2);
+    assert_eq!(middle.forecast()?.principal_position(), 0);
+    let first: FixtureForecastDifference =
+        middle.forecast_difference().ok_or("first comparison")??;
+    assert_eq!(first.prior_round(), NonZeroU64::MIN);
+    assert_eq!(first.witness(0), Some(Renewed));
+    assert_eq!(first.witness(1), Some(Retained));
+    assert_eq!(first.witness(2), None);
+    let last: FixtureConditionedRefresh =
+        refresh_event(Some(renewed), &[second, third], 7, 2, 1.0)??;
+    let status: FixtureConditionedFrequency = frequency_of(&last)?;
+    assert_eq!(status.forecast()?.emitted_round().get(), 3);
+    assert_eq!(status.forecast()?.principal_position(), 1);
+    let difference: FixtureForecastDifference =
+        status.forecast_difference().ok_or("second comparison")??;
+    // Two equal unit skews and zero slopes preserve unit skew. At t=7
+    // only two seconds of growth apply. Each fitted center is one pulse
+    // above the raw center, while the new support uses the raw radius.
+    let center: i128 = -Q / 1024;
+    let radius: i128 = Q / 64 + 5 * (Q / 8) + Q / 1024 + 9 * (Q / 4) + 3;
+    assert_eq!(difference.prior_round().get(), 2);
+    assert_eq!(difference.bounds_q33(), (center - radius, center + radius));
+    assert_eq!(difference.witness(0), Some(Retained));
+    assert_eq!(difference.witness(1), Some(Renewed));
+    assert_eq!(difference.witness(usize::MAX), None);
+    assert_eq!(first.witness(0), Some(Renewed));
+    Ok(())
+}
+
+/// Renew the dissenting group and its sibling before the winning group.
+/// # Errors
+/// Preserve the first failure to construct, project, select or learn.
+/// # Panics
+/// Count replacements since the seed, even across unearned events.
+/// Both distant witnesses still vote. Only one has a new series.
+fn check_witness_renewals(profile: FixtureFrequencyProfile) -> TestResult {
+    use time_core::FixtureForecastWitness::{Renewed, Retained};
+
+    let mut series: [RefreshSeries; 5] = [
+        RefreshSeries::initial(41, 0.75),
+        RefreshSeries {
+            group: 41,
+            ..RefreshSeries::initial(7, 0.75)
+        },
+        RefreshSeries::initial(53, 0.875),
+        RefreshSeries::initial(17, 0.625),
+        RefreshSeries::initial(23, 0.875),
+    ];
+    let mut state: FixtureConditionedRefresh = refresh_with_profile(
+        None,
+        &series,
+        3,
+        3,
+        1.0,
+        Some(profile),
+        Some(FixtureOperatorFaultBudget::OneFault),
+    )??;
+    // Position three stays principal. Only its own replacement earns the
+    // next estimate. Position zero moves two seconds outside the cluster.
+    for (position, start) in [(0_usize, 3_u64), (1, 5), (2, 7), (3, 9)] {
+        let held: FixtureConditionedFrequency = frequency_of(&state)?;
+        assert_eq!(held.forecast()?.principal_position(), 3);
+        assert_eq!(held.forecast()?.emitted_round(), NonZeroU64::MIN);
+        assert_eq!(held.forecast_difference(), None);
+        series[position].generation = 2;
+        series[position].start = start;
+        if position == 0 {
+            series[position].center = 2 * DENOMINATOR;
+        }
+        state = refresh_event(Some(state), &series, start + 2, 3, 1.0)??;
+    }
+    let update: FixtureReferenceUpdate = state.observation();
+    let fresh: &FixtureConditionedCombination = update.estimate().ok_or("fourth renewal")?;
+    assert_eq!(
+        fresh
+            .operator_support()
+            .ok_or("operator support")?
+            .working(),
+        4
+    );
+    assert_eq!(
+        fresh.statuses(),
+        [
+            Contribution::OutsideWitness,
+            Contribution::OutsideWitness,
+            Contribution::DistanceExcluded,
+            Contribution::Principal,
+            Contribution::DistanceExcluded,
+        ]
+    );
+    let status: FixtureConditionedFrequency = frequency_of(&state)?;
+    assert_eq!(status.forecast()?.emitted_round().get(), 5);
+    let difference: FixtureForecastDifference =
+        status.forecast_difference().ok_or("missing comparison")??;
+    assert_eq!(difference.prior_round(), NonZeroU64::MIN);
+    assert_eq!(difference.witness(0), None);
+    assert_eq!(difference.witness(1), None);
+    assert_eq!(difference.witness(2), Some(Renewed));
+    assert_eq!(difference.witness(3), Some(Renewed));
+    assert_eq!(difference.witness(4), Some(Retained));
+    assert_eq!(difference.witness(5), None);
+    Ok(())
+}
+
+/// Change the winning interval by renewing only the principal. A previously
+/// dissenting series enters the new majority without another observation.
+/// # Errors
+/// Preserve collection, comparison and learning failures.
+/// # Panics
+/// The vote changes from A+B to A+C. Only A supplied a replacement.
+fn check_retained_dissenter_joins(profile: FixtureFrequencyProfile) -> TestResult {
+    use time_core::FixtureForecastWitness::{Renewed, Retained};
+
+    let a: RefreshSeries = RefreshSeries::initial(41, 0.25);
+    let b: RefreshSeries = RefreshSeries::initial(17, 0.625);
+    let c: RefreshSeries = RefreshSeries {
+        center: 2 * DENOMINATOR,
+        ..RefreshSeries::initial(23, 0.875)
+    };
+    let seed: FixtureConditionedRefresh = refresh_with_profile(
+        None,
+        &[a, b, c],
+        3,
+        2,
+        1.0,
+        Some(profile),
+        Some(FixtureOperatorFaultBudget::OneFault),
+    )??;
+    assert_eq!(
+        seed.observation().estimate().ok_or("seed")?.statuses(),
+        [
+            Contribution::Principal,
+            Contribution::DistanceExcluded,
+            Contribution::OutsideWitness,
+        ]
+    );
+    let moved: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        center: 2 * DENOMINATOR,
+        ..a
+    };
+    let next: FixtureConditionedRefresh = refresh_event(Some(seed), &[moved, b, c], 5, 2, 1.0)??;
+    assert_eq!(
+        next.observation().estimate().ok_or("renewal")?.statuses(),
+        [
+            Contribution::Principal,
+            Contribution::OutsideWitness,
+            Contribution::DistanceExcluded,
+        ]
+    );
+    let difference: FixtureForecastDifference = frequency_of(&next)?
+        .forecast_difference()
+        .ok_or("comparison")??;
+    assert_eq!(difference.prior_round(), NonZeroU64::MIN);
+    assert_eq!(difference.witness(0), Some(Renewed));
+    assert_eq!(difference.witness(1), None);
+    assert_eq!(difference.witness(2), Some(Retained));
+    Ok(())
+}
+
+/// A's replacement expires before B renews. The same two agreeing groups
+/// outvote D in a population of three. Neither dropping D too nor skipping
+/// a still-valid A is a legal comparison. B is now first in the live slice.
+/// # Errors
+/// Preserve the first unexpected construction or reference failure.
+/// # Panics
+/// Require the original ordinals, actual arrival and saved quorum.
+fn check_expired_prefix(profile: FixtureFrequencyProfile) -> TestResult {
+    use time_core::FixtureForecastWitness::{Renewed, Retained};
+    use time_core::FixturePrincipalOutcomeKind::RetainedWithoutNewEstimate;
+
+    let a: RefreshSeries = RefreshSeries::initial(41, 0.625);
+    let b: RefreshSeries = RefreshSeries::initial(17, 0.25);
+    let c: RefreshSeries = RefreshSeries::initial(23, 0.875);
+    let d: RefreshSeries = RefreshSeries {
+        center: 4 * DENOMINATOR,
+        ..RefreshSeries::initial(5, 0.75)
+    };
+    let first = |end: u64| -> TestResult<FixtureConditionedRefresh> {
+        let seed: FixtureConditionedRefresh = refresh_with_profile(
+            None,
+            &[a, b, c, d],
+            3,
+            2,
+            1.0,
+            Some(profile),
+            Some(FixtureOperatorFaultBudget::OneFault),
+        )??;
+        let fresh: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 3,
+            middle_end: end,
+            ..a
+        };
+        let state: FixtureConditionedRefresh =
+            refresh_event(Some(seed), &[fresh, b, c, d], 5, 2, 1.0)??;
+        assert_eq!(state.observation().kind(), RetainedWithoutNewEstimate);
+        assert_eq!(state.observation().principal_position(), Some(1));
+        Ok(state)
+    };
+    let next: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 5,
+        ..b
+    };
+    let live: [RefreshSeries; 3] = [next, c, d];
+    let state: FixtureConditionedRefresh = refresh_event(Some(first(6)?), &live, 7, 2, 1.0)??;
+    for (end, views, minimum) in [(7, &live[..], 2), (6, &live[..2], 2), (6, &live[..], 3)] {
+        assert_eq!(
+            refresh_event(Some(first(end)?), views, 7, minimum, 1.0)?.err(),
+            Some(CombineError::Catalogue)
+        );
+    }
+    assert_eq!(
+        refresh_event(Some(first(6)?), &[next, d, c], 7, 2, 1.0)?.err(),
+        Some(CombineError::Changed { index: 2 })
+    );
+    assert_eq!(
+        refresh_event(Some(first(6)?), &[b, c, d], 7, 2, 1.0)?.err(),
+        Some(CombineError::Renewal { index: 1 })
+    );
+    let update: FixtureReferenceUpdate = state.observation();
+    assert_eq!(update.updated_position(), Some(1));
+    assert_eq!(update.principal_position(), Some(1));
+    let estimate: &FixtureConditionedCombination = update.estimate().ok_or("B not updated")?;
+    assert_eq!(estimate.principal_position(), 1);
+    assert_eq!(
+        estimate.operator_support().ok_or("no support")?.working(),
+        3
+    );
+    assert_eq!(
+        estimate.statuses(),
+        [
+            Contribution::OutsideWitness,
+            Contribution::Principal,
+            Contribution::DistanceExcluded,
+            Contribution::OutsideWitness,
+        ]
+    );
+    let status: FixtureConditionedFrequency = frequency_of(&state)?;
+    let point: &FixtureConditionedForecast = status.forecast()?;
+    assert_eq!(point.principal_position(), 1);
+    assert_eq!(point.emitted_round().get(), 3);
+    assert_eq!(point.newest_row().context().logical_source().get(), 17);
+    assert_eq!(point.received_at(), MonotonicNs::new(7 * SECOND_NS));
+    let difference: FixtureForecastDifference =
+        status.forecast_difference().ok_or("missing comparison")??;
+    assert_eq!(difference.prior_round(), NonZeroU64::MIN);
+    assert_eq!(difference.witness(0), None);
+    assert_eq!(difference.witness(1), Some(Renewed));
+    assert_eq!(difference.witness(2), Some(Retained));
+    assert_eq!(difference.witness(3), None);
+    let fresh: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 7,
+        ..c
+    };
+    let held: FixtureConditionedRefresh =
+        refresh_event(Some(state), &[next, fresh, d], 9, 2, 1.0)??;
+    assert_eq!(held.observation().updated_position(), Some(2));
+    assert_eq!(held.observation().principal_position(), Some(1));
+    assert_eq!(held.observation().kind(), RetainedWithoutNewEstimate);
+    let retained: FixtureConditionedFrequency = frequency_of(&held)?;
+    assert_eq!(retained.forecast()?.received_at(), point.received_at());
+    assert_eq!(retained.forecast()?.evidence_age(), horizon(2 * SECOND_NS)?);
+    assert!(retained.forecast_difference().is_none());
+    Ok(())
+}
+
+/// B expires and its sibling C becomes the sole representative. B can
+/// displace C again only with a new association at B's own ordinal.
+/// # Errors
+/// Preserve the first unexpected acquisition or comparison failure.
+/// # Panics
+/// Inspect the actual estimate and supporter identities at both events.
+fn check_expired_representative(profile: FixtureFrequencyProfile) -> TestResult {
+    use time_core::FixtureForecastWitness::{Renewed, Retained};
+    let a: RefreshSeries = RefreshSeries::initial(49, 0.25);
+    let b: RefreshSeries = RefreshSeries {
+        middle_end: 4,
+        ..RefreshSeries::initial(3, 0.75)
+    };
+    let c: RefreshSeries = RefreshSeries {
+        group: b.group,
+        ..RefreshSeries::initial(76, 0.625)
+    };
+    let restored: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 5,
+        distance: 1.0 / 64.0,
+        middle_end: 16,
+        ..b
+    };
+    // Returning B competes with A at A's distance divided by 3/64.
+    // A vote is restored even when the score cannot displace A.
+    let rejoin = |distance: f64| -> TestResult<FixtureConditionedRefresh> {
+        let seed: FixtureConditionedRefresh = refresh_with_profile(
+            None,
+            &[a, b, c],
+            3,
+            2,
+            1.0,
+            Some(profile),
+            Some(FixtureOperatorFaultBudget::NoFaults),
+        )??;
+        let current: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 3,
+            distance,
+            ..a
+        };
+        let state: FixtureConditionedRefresh =
+            refresh_event(Some(seed), &[current, c], 5, 2, 1.0)??;
+        let promoted: FixtureForecastDifference = frequency_of(&state)?
+            .forecast_difference()
+            .ok_or("no sibling")??;
+        assert_eq!(promoted.witness(0), Some(Renewed));
+        assert_eq!(promoted.witness(1), None);
+        assert_eq!(promoted.witness(2), Some(Retained));
+        Ok(refresh_event(
+            Some(state),
+            &[current, restored, c],
+            7,
+            2,
+            1.0,
+        )??)
+    };
+    let tie: f64 = 30.0 / 64.0;
+    for distance in [a.distance, tie] {
+        let retained: FixtureConditionedRefresh = rejoin(distance)?;
+        assert_eq!(retained.observation().updated_position(), Some(1));
+        assert_eq!(retained.observation().principal_position(), Some(0));
+        assert!(retained.observation().estimate().is_none());
+        let prior: FixtureConditionedFrequency = frequency_of(&retained)?;
+        assert!(prior.forecast_difference().is_none());
+        assert_eq!(prior.forecast()?.emitted_round().get(), 2);
+        assert_eq!(prior.forecast()?.evidence_age(), horizon(2 * SECOND_NS)?);
+    }
+    let returned: FixtureConditionedRefresh = rejoin(tie.next_up())?;
+    let difference: FixtureForecastDifference = frequency_of(&returned)?
+        .forecast_difference()
+        .ok_or("no return")??;
+    assert_eq!(returned.observation().principal_position(), Some(1));
+    assert_eq!(difference.prior_round().get(), 2);
+    assert_eq!(difference.witness(0), Some(Retained));
+    assert_eq!(difference.witness(1), Some(Renewed));
+    assert_eq!(difference.witness(2), None);
+    Ok(())
+}
+
+/// Declare a missing label on the controlled chart, with no invented rows.
+/// # Errors
+/// Keep the source, operator and timing inputs independently checked.
+fn absent_position(label: u64, end: u64) -> TestResult<FixtureSeriesDeclaration> {
+    let id: NonZeroU64 = NonZeroU64::new(label).ok_or("gap label")?;
+    let one: NonZeroU64 = NonZeroU64::MIN;
+    Ok(FixtureSeriesDeclaration::new(
+        DeclaredObservationContext::new(id, one, one, one, one, one),
+        time_core::DeclaredOperator::new(id),
+        horizon(12 * SECOND_NS)?,
+        MonotonicNs::new(end),
+    ))
+}
+
+/// Verify positions, working votes, model input and the original deadline
+/// before returning the absent source to the measured population.
+/// # Errors
+/// Require the expected estimates and frequency observations.
+/// # Panics
+/// Detect an invented vote, a compacted ordinal or an extended cutoff.
+fn check_gap_seed(initial: &FixtureConditionedRefresh, cutoff: u64) -> TestResult {
+    let first: FixtureReferenceUpdate = initial.observation();
+    let estimate: &FixtureConditionedCombination = first.estimate().ok_or("two live positions")?;
+    assert_eq!(estimate.principal_position(), 1);
+    assert_eq!(estimate.statuses().len(), 3);
+    assert_eq!(estimate.statuses()[0], Contribution::OutsideWitness);
+    assert_eq!(estimate.statuses()[1], Contribution::Principal);
+    assert_eq!(
+        estimate.operator_support().ok_or("seed support")?.working(),
+        2
+    );
+    let status: FixtureConditionedFrequency = initial
+        .frequency_at_close(MonotonicNs::new(cutoff))?
+        .ok_or("seed frequency")?;
+    assert_eq!(status.forecast()?.principal_position(), 1);
+    assert_eq!(
+        status
+            .forecast()?
+            .newest_row()
+            .context()
+            .logical_source()
+            .get(),
+        2
+    );
+    assert_eq!(
+        initial.check_frequency_at_close(MonotonicNs::new(cutoff + 1)),
+        Err(CombineError::Catalogue)
+    );
+    Ok(())
+}
+
+/// A has no timestamp, B is principal and C retains its original position.
+/// A returns with ratio 0.625/(1/32+1/32) = 10. B's next update multiplies
+/// that score by four. Only a retained pending A can earn the next estimate.
+/// # Errors
+/// Preserve projection, selection and frequency failures.
+/// # Panics
+/// Check ordinals, score, closure and the first two ordered updates.
+fn check_initial_gap(profile: FixtureFrequencyProfile) -> TestResult {
+    use time_core::FixtureForecastWitness::{Renewed, Retained};
+    use time_core::FixturePrincipalOutcomeKind::{ReferenceReady, RetainedWithoutNewEstimate};
+    let a: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        ..RefreshSeries::initial(1, 1.0 / 32.0)
+    };
+    let b: RefreshSeries = RefreshSeries::initial(2, 0.625);
+    let c: RefreshSeries = RefreshSeries::initial(3, 0.875);
+    let cutoff: u64 = 3 * SECOND_NS;
+    let seed = || -> TestResult<FixtureConditionedRefresh> {
+        with_refresh_views(
+            &[b, c],
+            3,
+            2,
+            1.0,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<FixtureConditionedRefresh> {
+                let settings: CombineSettings = CombineSettings::new(
+                    FixturePrincipalParameters::new(1.0 / 32.0, 0.0)?,
+                    FixtureCombinationParameters::new(1.0, 0.0)?,
+                    1.0,
+                )?
+                .with_operator_support(FixtureOperatorFaultBudget::NoFaults)
+                .with_frequency_profile(profile);
+                Ok(agreement.begin_catalogue_refresh(
+                    settings,
+                    strata,
+                    &[Some(absent_position(1, cutoff)?), None, None],
+                )?)
+            },
+        )
+    };
+    let initial: FixtureConditionedRefresh = seed()?;
+    check_gap_seed(&initial, cutoff)?;
+    for refused in [
+        RefreshSeries { generation: 1, ..a },
+        RefreshSeries { label: 4, ..a },
+        RefreshSeries { group: 2, ..a },
+        RefreshSeries {
+            horizon_ns: a.horizon_ns + 1,
+            ..a
+        },
+        RefreshSeries {
+            half_early: true,
+            ..a
+        },
+    ] {
+        assert_eq!(
+            refresh_event(Some(seed()?), &[refused, b, c], 5, 2, 1.0)?.err(),
+            Some(CombineError::Renewal { index: 0 })
+        );
+    }
+    let pending: FixtureConditionedRefresh = refresh_event(Some(initial), &[a, b, c], 5, 2, 1.0)??;
+    assert_eq!(pending.observation().updated_position(), Some(0));
+    assert_eq!(pending.observation().principal_position(), Some(1));
+    assert_eq!(pending.observation().kind(), RetainedWithoutNewEstimate);
+    assert!(pending.observation().estimate().is_none());
+    let updated: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 5,
+        distance: 0.25,
+        ..b
+    };
+    let earned: FixtureConditionedRefresh =
+        refresh_event(Some(pending), &[a, updated, c], 7, 2, 1.0)??;
+    assert_eq!(earned.observation().kind(), ReferenceReady);
+    assert_eq!(earned.observation().principal_position(), Some(0));
+    assert_eq!(earned.observation().updated_position(), Some(1));
+    let status: FixtureConditionedFrequency = frequency_of(&earned)?;
+    let difference: FixtureForecastDifference = status
+        .forecast_difference()
+        .ok_or("missing earlier forecast")??;
+    assert_eq!(status.forecast()?.principal_position(), 0);
+    assert_eq!(difference.prior_round(), NonZeroU64::MIN);
+    assert_eq!(difference.witness(0), Some(Renewed));
+    assert_eq!(difference.witness(1), Some(Renewed));
+    assert_eq!(difference.witness(2), Some(Retained));
+    Ok(())
+}
+
+/// Reject a seed inconsistent with the original A and C measurements.
+/// # Errors
+/// Preserve failures on the neighboring generic, unordered API.
+/// # Panics
+/// Detect stale evidence, a different clock or horizon, and extra strata.
+fn check_gap_seed_layout(
+    a: RefreshSeries,
+    c: RefreshSeries,
+    settings: CombineSettings,
+    extra: FixturePrincipalStratum,
+    live: u64,
+) -> TestResult {
+    let one: NonZeroU64 = NonZeroU64::MIN;
+    let two: NonZeroU64 = NonZeroU64::new(2).ok_or("gap")?;
+    let gap = |clock: NonZeroU64, span: u64| -> TestResult<Option<FixtureSeriesDeclaration>> {
+        Ok(Some(FixtureSeriesDeclaration::new(
+            DeclaredObservationContext::new(two, one, one, clock, one, one),
+            time_core::DeclaredOperator::new(two),
+            horizon(span)?,
+            MonotonicNs::new(live),
+        )))
+    };
+    let gaps: [Option<FixtureSeriesDeclaration>; 3] = [None, Some(absent_position(2, live)?), None];
+    with_refresh_views(
+        &[a, c],
+        3,
+        2,
+        1.0,
+        |agreement: &FixtureConditionedAgreement<'_, '_>,
+         strata: &[FixturePrincipalStratum]|
+         -> TestResult {
+            for invalid in [
+                [None; 3],
+                [None, Some(absent_position(2, 3 * SECOND_NS - 1)?), None],
+                [None, Some(absent_position(3, live)?), None],
+                [gaps[1], None, None],
+                [None, gap(two, 12 * SECOND_NS)?, None],
+                [None, gap(one, 12 * SECOND_NS - 1)?, None],
+            ] {
+                assert_eq!(
+                    agreement
+                        .begin_catalogue_refresh(settings, strata, &invalid)
+                        .err(),
+                    Some(CombineError::Catalogue)
+                );
+            }
+            let crossed: [FixturePrincipalStratum; 2] = [strata[1], strata[0]];
+            let surplus: [FixturePrincipalStratum; 3] = [strata[0], extra, strata[1]];
+            for invalid in [&crossed[..], &surplus[..], &strata[..1]] {
+                assert_eq!(
+                    agreement
+                        .begin_catalogue_refresh(settings, invalid, &gaps)
+                        .err(),
+                    Some(CombineError::Catalogue)
+                );
+            }
+            let both: FixtureConditionedRefresh = agreement.begin_catalogue_refresh(
+                settings,
+                strata,
+                &[None, gaps[1], None, Some(absent_position(4, live - 1)?)],
+            )?;
+            both.check_frequency_at_close(MonotonicNs::new(live - 1))?;
+            assert_eq!(
+                both.check_frequency_at_close(MonotonicNs::new(live)),
+                Err(CombineError::Catalogue)
+            );
+            let generic: FixtureConditionedRefresh = agreement.begin_refresh(settings, &crossed)?;
+            assert_eq!(generic.observation().principal_position(), Some(0));
+            Ok(())
+        },
+    )
+}
+
+/// A gap in the middle has no stratum. Its evidence must survive every
+/// comparison before replacement, even when no model was requested.
+/// # Errors
+/// Require healthy neighbors from both generic and catalogue consumers.
+/// # Panics
+/// Refuse missing, expired, crossed and surplus declarations and strata.
+fn check_gap_layout() -> TestResult {
+    let a: RefreshSeries = RefreshSeries::initial(1, 0.25);
+    let c: RefreshSeries = RefreshSeries::initial(3, 0.5);
+    let next: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        ..a
+    };
+    let settings: CombineSettings = CombineSettings::new(
+        FixturePrincipalParameters::new(1.0 / 32.0, 0.0)?,
+        FixtureCombinationParameters::new(1.0, 0.0)?,
+        1.0,
+    )?;
+    let live: u64 = 5 * SECOND_NS;
+    let seed = |end: u64| -> TestResult<FixtureConditionedRefresh> {
+        with_refresh_views(
+            &[a, c],
+            3,
+            2,
+            1.0,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<FixtureConditionedRefresh> {
+                Ok(agreement.begin_catalogue_refresh(
+                    settings,
+                    strata,
+                    &[None, Some(absent_position(2, end)?), None],
+                )?)
+            },
+        )
+    };
+    let extra: FixturePrincipalStratum =
+        FixturePrincipalStratum::new(NonZeroU64::new(2).ok_or("gap")?, 2)?;
+    check_gap_seed_layout(a, c, settings, extra, live)?;
+    with_refresh_views(
+        &[next, c],
+        5,
+        2,
+        1.0,
+        |agreement: &FixtureConditionedAgreement<'_, '_>,
+         strata: &[FixturePrincipalStratum]|
+         -> TestResult {
+            let crossed: [FixturePrincipalStratum; 2] = [strata[1], strata[0]];
+            let surplus: [FixturePrincipalStratum; 3] = [strata[0], extra, strata[1]];
+            for invalid in [&crossed[..], &surplus[..], &strata[..1]] {
+                assert_eq!(
+                    seed(live)?.advance(agreement, invalid).err(),
+                    Some(CombineError::Catalogue)
+                );
+            }
+            assert_eq!(
+                seed(live - 1)?.advance(agreement, strata).err(),
+                Some(CombineError::Catalogue)
+            );
+            let renewed: FixtureConditionedRefresh = seed(live)?.advance(agreement, strata)?;
+            assert_eq!(
+                renewed.check_frequency_at_close(MonotonicNs::new(live - 1)),
+                Err(CombineError::Frequency(
+                    FixtureFrequencyError::QueryBeforeReference
+                ))
+            );
+            assert!(
+                renewed
+                    .frequency_at_close(MonotonicNs::new(live))?
+                    .is_none()
+            );
+            assert_eq!(
+                renewed.check_frequency_at_close(MonotonicNs::new(live + 1)),
+                Err(CombineError::Catalogue)
+            );
+            Ok(())
+        },
+    )
+}
+
+/// The updated A earns exactly ten against B before C expires. B's
+/// replacement multiplies it by four. Resetting scores on a smaller
+/// population loses the switch, and losing pending A loses the estimate.
+/// # Errors
+/// Propagate input and refresh refusals at their original step.
+/// # Panics
+/// Check the retained principal, earned reference and original positions.
+fn check_credit_across_expiry() -> TestResult {
+    use time_core::FixturePrincipalOutcomeKind::{ReferenceReady, RetainedWithoutNewEstimate};
+    let a: RefreshSeries = RefreshSeries::initial(41, 0.75);
+    let b: RefreshSeries = RefreshSeries::initial(17, 0.625);
+    let c: RefreshSeries = RefreshSeries {
+        middle_end: 6,
+        ..RefreshSeries::initial(23, 0.875)
+    };
+    let seed: FixtureConditionedRefresh = refresh_event(None, &[a, b, c], 3, 2, 1.0)??;
+    assert_eq!(seed.observation().principal_position(), Some(1));
+    let first: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        distance: 1.0 / 32.0,
+        ..a
+    };
+    let pending: FixtureConditionedRefresh = refresh_event(Some(seed), &[first, b, c], 5, 2, 1.0)??;
+    assert_eq!(pending.observation().kind(), RetainedWithoutNewEstimate);
+    assert_eq!(pending.observation().principal_position(), Some(1));
+    let second: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 5,
+        distance: 0.25,
+        ..b
+    };
+    let received: FixtureConditionedRefresh =
+        refresh_event(Some(pending), &[first, second], 7, 2, 1.0)??;
+    let earned: FixtureReferenceUpdate = received.observation();
+    assert_eq!(earned.updated_position(), Some(1));
+    assert_eq!(earned.principal_position(), Some(0));
+    assert_eq!(earned.kind(), ReferenceReady);
+    let estimate: &FixtureConditionedCombination = earned.estimate().ok_or("pending A lost")?;
+    assert_eq!(estimate.statuses().len(), 3);
+    assert_eq!(estimate.statuses()[2], Contribution::OutsideWitness);
+    Ok(())
+}
+
+/// B leads at the seed, then expires before A's replacement. A's updated
+/// score is floored at one and ties C, whose earlier credit was consumed.
+/// Original order favors pending A. A fresh ranking would instead pick C.
+/// # Errors
+/// Preserve fixture, selection and model refusals.
+/// # Panics
+/// Check both origins, the live vote and the earlier model's ordinal.
+fn check_expired_principal(profile: FixtureFrequencyProfile) -> TestResult {
+    use time_core::FixtureForecastWitness::{Renewed, Retained};
+    let a: RefreshSeries = RefreshSeries::initial(41, 0.875);
+    let b: RefreshSeries = RefreshSeries {
+        middle_end: 4,
+        ..RefreshSeries::initial(17, 0.25)
+    };
+    let c: RefreshSeries = RefreshSeries::initial(23, 0.625);
+    let seed: FixtureConditionedRefresh = refresh_with_profile(
+        None,
+        &[a, b, c],
+        3,
+        2,
+        1.0,
+        Some(profile),
+        Some(FixtureOperatorFaultBudget::NoFaults),
+    )??;
+    assert_eq!(seed.observation().principal_position(), Some(1));
+    assert_eq!(frequency_of(&seed)?.forecast()?.principal_position(), 1);
+    let first: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        ..a
+    };
+    let independent: FixtureConditionedRefresh = refresh_event(None, &[first, c], 5, 2, 1.0)??;
+    assert_eq!(independent.observation().principal_position(), Some(1));
+    let advanced: FixtureConditionedRefresh = refresh_event(Some(seed), &[first, c], 5, 2, 1.0)??;
+    let earned: FixtureReferenceUpdate = advanced.observation();
+    assert_eq!(earned.updated_position(), Some(0));
+    assert_eq!(earned.principal_position(), Some(0));
+    let estimate: &FixtureConditionedCombination = earned.estimate().ok_or("missing A")?;
+    assert_eq!(estimate.statuses()[1], Contribution::OutsideWitness);
+    let next: FixtureConditionedFrequency = frequency_of(&advanced)?;
+    let forecast: &FixtureConditionedForecast = next.forecast()?;
+    assert_eq!(forecast.principal_position(), 0);
+    assert_eq!(
+        forecast.newest_row().context().logical_source().get(),
+        a.label
+    );
+    assert_eq!(forecast.emitted_round().get(), 2);
+    let difference: FixtureForecastDifference =
+        next.forecast_difference().ok_or("missing predecessor")??;
+    assert_eq!(difference.prior_round(), NonZeroU64::MIN);
+    assert_eq!(difference.witness(0), Some(Renewed));
+    assert_eq!(difference.witness(1), None);
+    assert_eq!(difference.witness(2), Some(Retained));
+    Ok(())
+}
+
+/// At t=7 the retained slope projects B to half a second below or above
+/// 2^30 seconds, plus the fitted pulse. Both new records are near zero.
+/// # Errors
+/// Preserve unexpected setup, projection and learning failures.
+/// # Panics
+/// Distinguish a prior phase refusal from failed growth or a lost update.
+fn check_prediction_phase_limit(profile: FixtureFrequencyProfile) -> TestResult {
+    for (halves, fits) in [(7_i128, true), (5, false)] {
+        let start: RefreshSeries = RefreshSeries {
+            center: (DENOMINATOR << 30) - halves * (DENOMINATOR / 2),
+            increment: DENOMINATOR / 2,
+            ..RefreshSeries::initial(41, 0.75)
+        };
+        let b: RefreshSeries = RefreshSeries {
+            center: start.center,
+            increment: start.increment,
+            ..RefreshSeries::initial(17, 0.25)
+        };
+        let new_a: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 3,
+            ..RefreshSeries::initial(41, 0.75)
+        };
+        let new_b: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 5,
+            ..RefreshSeries::initial(17, 0.25)
+        };
+        let seed: FixtureConditionedRefresh = refresh_with_profile(
+            None,
+            &[start, b],
+            3,
+            2,
+            1.0,
+            Some(profile),
+            Some(FixtureOperatorFaultBudget::NoFaults),
+        )??;
+        let pending: FixtureConditionedRefresh =
+            refresh_event(Some(seed), &[new_a, b], 5, 2, 1.0)??;
+        assert!(pending.observation().estimate().is_none());
+        let old: FixtureConditionedFrequency = pending
+            .frequency_at_close(MonotonicNs::new(7 * SECOND_NS))?
+            .ok_or("profile")?;
+        let point: FixtureConditionedForecast = old.closing_forecast().ok_or("old model")?;
+        assert_eq!(point.emitted_round(), NonZeroU64::MIN);
+        assert!(point.added_growth_upper_seconds() < 5.0);
+        assert_eq!(point.nominal_phase_seconds() < 1_073_741_824.0, fits);
+        let last: FixtureConditionedRefresh =
+            refresh_event(Some(pending), &[new_a, new_b], 7, 2, 1.0)??;
+        let current: FixtureConditionedFrequency = frequency_of(&last)?;
+        assert_eq!(current.forecast()?.emitted_round().get(), 3);
+        let result: Result<FixtureForecastDifference, FixtureEnclosureError> =
+            current.forecast_difference().ok_or("comparison")?;
+        if fits {
+            assert!(result?.bounds_q33().1 < 0);
+        } else {
+            assert_eq!(result, Err(FixtureEnclosureError::Unrepresentable));
+        }
+    }
+    Ok(())
+}
+
+/// Prepare two accepted references with an intervening loss of agreement.
+/// # Errors
+/// Preserve each projection or scoring refusal independently.
+/// # Panics
+/// Isolate which model supplied the forecast and which earned the new support.
+fn shifted_reference(
+    a: RefreshSeries,
+    b: RefreshSeries,
+    shift: i128,
+    profile: FixtureFrequencyProfile,
+) -> TestResult<FixtureConditionedRefresh> {
+    let seed: RefreshSeries = RefreshSeries {
+        increment: DENOMINATOR / 512,
+        ..b
+    };
+    let first: FixtureConditionedRefresh = refresh_with_profile(
+        None,
+        &[a, seed],
+        3,
+        2,
+        1.0,
+        Some(profile),
+        Some(FixtureOperatorFaultBudget::NoFaults),
+    )??;
+    check_rate_initialization(&first)?;
+    let initial: FixtureReferenceUpdate = first.observation();
+    let original: &FixtureConditionedCombination = initial.estimate().ok_or("missing seed")?;
+    assert_eq!(original.principal_position(), 1);
+    assert_eq!(
+        original.maximum_displacement_q33(),
+        Some((5 << 30) + (1 << 23) + 1)
+    );
+    let center: i128 = shift * DENOMINATOR;
+    let next: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        center,
+        ..a
+    };
+    let middle: FixtureConditionedRefresh = refresh_event(Some(first), &[next, seed], 5, 2, 1.0)??;
+    let pending: FixtureConditionedFrequency = frequency_of(&middle)?;
+    assert!(middle.observation().estimate().is_none());
+    assert_eq!(pending.forecast_difference(), None);
+    assert_eq!(pending.forecast()?.emitted_round(), NonZeroU64::MIN);
+    let latest: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 5,
+        center,
+        distance: 0.25,
+        ..b
+    };
+    let last: FixtureConditionedRefresh = refresh_event(Some(middle), &[next, latest], 7, 2, 1.0)??;
+    let update: FixtureReferenceUpdate = last.observation();
+    let fresh: &FixtureConditionedCombination = update.estimate().ok_or("missing replacement")?;
+    let offset: i64 = i64::try_from(shift)? << 33;
+    assert_eq!(
+        fresh.operator_support().ok_or("no support")?.bounds_q33(),
+        Some((offset - (1 << 31), offset + (1 << 31)))
+    );
+    assert_eq!(frequency_of(&last)?.forecast()?.emitted_round().get(), 3);
+    Ok(last)
+}
+
+/// A and its replacement may dissent independently. B and C still agree.
+/// The fresh B always earns an update, but under a no-fault assumption
+/// all three sources have to overlap on each side of the comparison.
+/// # Errors
+/// Require the original seed and the new estimate on every branch.
+/// # Panics
+/// Distinguish missing support from failed learning and ordinary overlap.
+fn check_support_required(
+    a: RefreshSeries,
+    b: RefreshSeries,
+    profile: FixtureFrequencyProfile,
+) -> TestResult {
+    let c: RefreshSeries = RefreshSeries::initial(23, 7.0 / 8.0);
+    let requested: Option<FixtureOperatorFaultBudget> = Some(FixtureOperatorFaultBudget::NoFaults);
+    for (budget, before, after) in [
+        (None, 0, 0),
+        (requested, 2, 0),
+        (requested, 0, 2),
+        (requested, 0, 0),
+    ] {
+        let seed: RefreshSeries = RefreshSeries {
+            center: before * DENOMINATOR,
+            ..a
+        };
+        let first: FixtureConditionedRefresh =
+            refresh_with_profile(None, &[seed, b, c], 3, 2, 1.0, Some(profile), budget)??;
+        let old: FixtureReferenceUpdate = first.observation();
+        let start: &FixtureConditionedCombination = old.estimate().ok_or("initial estimate")?;
+        assert_eq!(start.operator_support().is_some(), budget.is_some());
+        assert_eq!(
+            start.maximum_displacement_q33().is_some(),
+            budget.is_some() && before == 0
+        );
+        let next: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 3,
+            center: after * DENOMINATOR,
+            ..a
+        };
+        let pending: FixtureConditionedRefresh =
+            refresh_event(Some(first), &[next, b, c], 5, 2, 1.0)??;
+        assert_eq!(
+            frequency_of(&pending)?.forecast()?.emitted_round(),
+            NonZeroU64::MIN
+        );
+        let latest: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 5,
+            ..b
+        };
+        let last: FixtureConditionedRefresh =
+            refresh_event(Some(pending), &[next, latest, c], 7, 2, 1.0)??;
+        let update: FixtureReferenceUpdate = last.observation();
+        let new: &FixtureConditionedCombination = update.estimate().ok_or("fresh estimate")?;
+        assert_eq!(new.operator_support().is_some(), budget.is_some());
+        assert_eq!(
+            new.maximum_displacement_q33().is_some(),
+            budget.is_some() && after == 0
+        );
+        let status: FixtureConditionedFrequency = frequency_of(&last)?;
+        assert_eq!(status.forecast()?.emitted_round().get(), 3);
+        assert_eq!(
+            status.forecast_difference().transpose()?.is_some(),
+            budget.is_some() && before == 0 && after == 0
+        );
+    }
+    Ok(())
+}
+
+/// Four seconds of growth at 2^28 − 1/2 s/s fit the signed Q33
+/// lattice. An extra eight seconds of phase pushes the upper difference
+/// beyond i64. Doubling the rate instead loses the growth enclosure.
+/// # Errors
+/// Preserve unexpected reference or profile failures.
+/// # Panics
+/// Check widening and numerical refusal without losing an earned reference.
+fn check_difference_limits(a: RefreshSeries, b: RefreshSeries) -> TestResult {
+    for (rate, fits) in [(268_435_456.0 - 1.5, true), (536_870_912.0, false)] {
+        let profile: FixtureFrequencyProfile =
+            FixtureFrequencyProfile::new(1.0, rate, 8_589_934_592.0, horizon(10 * SECOND_NS)?)?;
+        let state: FixtureConditionedRefresh = shifted_reference(a, b, 8, profile)?;
+        let status: FixtureConditionedFrequency = state
+            .frequency_at_close(MonotonicNs::new(7 * SECOND_NS))?
+            .ok_or("profile")?;
+        let model: FixtureConditionedForecast = status.closing_forecast().ok_or("close")?;
+        assert_eq!(model.emitted_round().get(), 3);
+        let comparison: Result<FixtureForecastDifference, FixtureEnclosureError> =
+            status.forecast_difference().ok_or("missing comparison")?;
+        if fits {
+            let (lower, upper): (i128, i128) = comparison?.bounds_q33();
+            assert!(lower > i128::from(i64::MIN) && lower < 0);
+            assert!(upper > i128::from(i64::MAX));
+        } else {
+            assert_eq!(comparison, Err(FixtureEnclosureError::Unrepresentable));
+        }
+    }
     Ok(())
 }
 

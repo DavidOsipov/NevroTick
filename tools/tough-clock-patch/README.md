@@ -232,6 +232,12 @@ Use a fresh bounded directory outside every Git worktree. Set `repo` to the
 absolute path to this checkout. Put the upstream revision below in `upstream/`.
 Keep the test data intact and check the [manifest](UPSTREAM-SOURCE.json).
 
+To reproduce the [C375 input inventory](#reproduce-the-c375-input-digest),
+use a clean export without Git administration files. Prepare the signed
+sample below and check the combined inputs before running either Cargo
+command. Keep build output and the separately supplied Python TUF notices
+outside that tree. Retain the upstream licence and notice files in the export.
+
 `98d8eb8b2ce63515d9b4981c938ef6453c5b5771`.
 
 Apply all three patches in order. Keep the upstream lock outside the
@@ -297,6 +303,51 @@ only the snapshots must fail at the signed length or digest. After repairing jus
 snapshot, a fresh loader reopens the same datastore.
 The two integration cases also check the direct file and the root expiry boundary. This sample
 does not qualify a running publisher, the actual MSIX or its trust chain.
+
+### Reproduce the C375 input digest
+
+The [212-path manifest](client/c375-inputs.sha256) lists the 199 patched
+upstream files including dotfiles, the outer Cargo config, manifest, lock
+and client, the eight sample files and `tests/publisher.rs`. The inner
+`upstream/Cargo.lock` is absent. Keep this inventory outside the measured
+directory. Use relative POSIX paths and lowercase SHA-256 of each file's
+original bytes. The manifest uses the same two-space checksum format
+as `python-tuf.sha256`. From the fresh, owned directory, compare the
+**entire** inventory and reconstruct the recorded JSON digest.
+
+```sh
+python3 -IB - "$bundle/client/c375-inputs.sha256" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+files: dict[str, str] = {}
+for index, path in enumerate(Path(".").rglob("*")):
+    if index >= 512 or path.stat(follow_symlinks=False).st_size > 262144:
+        raise SystemExit("Unexpected C375 input size")
+    if path.is_symlink() or not (path.is_file() or path.is_dir()):
+        raise SystemExit("Unexpected file type")
+    if path.is_file():
+        files[path.as_posix()] = digest(path.read_bytes())
+encoded: bytes = (json.dumps(files, sort_keys=True, indent=1) + "\n").encode("utf-8")
+lines: bytes = "".join(f"{files[name]}  {name}\n" for name in sorted(files)).encode("utf-8")
+if (len(files) != 212 or lines != Path(sys.argv[1]).read_bytes()
+        or digest(lines) != "c5cabd37919928d75d5c9f8abda2ff5f2bb7f499a652a929d591839d9c59ccf9"
+        or digest(encoded) != "00c01d5bb829e95b4934031fed66c982b24426f015f598b14fa60f1cc55e90b6"):
+    raise SystemExit("C375 input inventory differs")
+print("C375 JSON", len(encoded), digest(encoded))
+print("C355 line format on the same files", len(lines), digest(lines))
+PY
+```
+
+The JSON with its final LF is 24,534 bytes and hashes to
+`00c01d5bb829e95b4934031fed66c982b24426f015f598b14fa60f1cc55e90b6`.
+The same 212 entries in sorted two-space lines occupy 23,259 bytes and
+hash to `c5cabd37919928d75d5c9f8abda2ff5f2bb7f499a652a929d591839d9c59ccf9`.
+The original C355 line digest covers the 203 inputs before adding the
+integration test and the eight signed sample inputs.
 
 ## Integration and maintenance
 

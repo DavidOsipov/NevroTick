@@ -48610,3 +48610,30 @@ typing `21e6f905…` retain the commands, first failures and restored
 controls. No campaign or older score transfers. Keep C340 and C372 open.
 Resume after current candidate and environment admission, including
 reliable attribution, before reviewing each remaining survivor.
+
+### C386 Separate fixture selection from mutation detections — 27 December 2026
+
+NT-14 follow-up to [C377](#c377-bind-metadata-detections-to-actual-tests-and-inputs--27-december-2026).
+An unavailable source edit now raises a distinct
+[fixture error](../metadata/tests/fixture_edits.py). The runner and
+[accountant](../metadata/qualification/mutation_accounting.py) check
+the phase, original worker, failing test and traceback. A failed edit
+can advance only to the remaining selected tests under the same
+deadline. Without an observed detection the result stays unresolved.
+
+§5 P6 contract, mutation, data-flow, recovery and independent checks
+used real worker copies. Three syntax-preserving changes to the MSIX,
+event and field fixtures had earned credit before the repair. The
+lifecycle control was already unresolved. All four now earn zero credit
+and all eight original and restored runs pass. Independent review
+also exposed four wrong-worker admissions, now refused.
+
+On source list `2d508f6b…`, 44 qualification tests, seven runner controls
+and strict typing passed. An extra outcome failed the exhaustiveness
+check. The 319 ordinary and ten event controls ran on earlier revisions
+with unchanged inputs to those tests. Private results `33c0c735…` retain
+the first failures and independent readback. C386–C388 shared 31
+retired groups over 1,197.868 monotonic seconds with 39 backward wall
+samples. [C372](#c372-check-cpu-attribution-on-the-current-wsl-host--27-december-2026)
+and the four unresolved outcomes and 31 survivors from C340 remain open.
+No new campaign or transferred score.

@@ -20,7 +20,7 @@ import stat
 import sys
 import time
 import tomllib
-from typing import NoReturn
+from typing import Literal, NamedTuple, NoReturn
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -5647,9 +5647,27 @@ ENGINE_KE_HOST_SUBJECTS = dict(COMMON.ENGINE_KE_SUBJECTS)
 ENGINE_KE_SCOPE = COMMON.Scope("nevrotick-engine", COMMON.ENGINE_KE_SUBJECTS, ENGINE_KE_POLICY)
 ENGINE_KE_PRE_HISTORY_SCOPE: COMMON.Scope = COMMON.Scope(
     "nevrotick-engine", COMMON.ENGINE_KE_PRE_HISTORY_SUBJECTS, ENGINE_KE_POLICY)
-ENGINE_KE_ORDINARY_COUNT = 576
-ENGINE_KE_CASE_COUNT = 292
-ENGINE_KE_DOCTEST_COUNT = 90
+
+
+class EngineKeRoster(NamedTuple):
+    """Reviewed GNU identities for the catalogue role, independent of a supplied receipt."""
+
+    ordinary: int
+    protected: int
+    doctests: int
+    names_sha256: str
+    docs_sha256: str
+    binaries_sha256: str
+
+
+# C384/C385 launches and C391 Rustdoc. Include binaries without ordinary tests.
+# A new roster needs an independent readback before this expectation changes.
+ENGINE_KE_CATALOGUE_ROSTER: EngineKeRoster = EngineKeRoster(
+    827, 461, 103,
+    "fad0d4b91db66bfefadba26093488d373dc7923340c75476d13fbb560e7adf46",
+    "88f94bf03fa0ca6ea650596e14b12b3851ec0308aa2dda1e8eceac9fc215e0f1",
+    "f031911d188189717271b0f5e535fa5dfee0e5ad2662b5424d28e82693b22714",
+)
 ENGINE_REVIEW_CANDIDATE = "eb0468583ee1c6a08e045296beec8d7fdf181c7a5154fbb36868cc4665422195"
 ENGINE_REVIEW_INPUT_COUNT = 619
 ENGINE_SCALE_CONFLICT_CANDIDATE = "9787ca8da2b8c768edc89e116568c71a9243bb7cfd4d1a85cf00001651989a89"
@@ -6354,6 +6372,8 @@ def engine_ke_bound_inputs(candidate: object) -> tuple[str, ...]:
 
 def engine_ke_case_counts(candidate: object) -> tuple[int, int]:
     """Keep historical rosters distinct from the exact review candidate."""
+    if engine_ke_scope(candidate) is ENGINE_KE_SCOPE:
+        return ENGINE_KE_CATALOGUE_ROSTER.ordinary, ENGINE_KE_CATALOGUE_ROSTER.protected
     if candidate in (ENGINE_STOCK19_DDDD_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE):
         return 699, 373
     if candidate == ENGINE_STOCK19_566_CANDIDATE:
@@ -6376,8 +6396,11 @@ def engine_ke_case_counts(candidate: object) -> tuple[int, int]:
         return 586, 294
     if candidate == ENGINE_SCALE_CONFLICT_CANDIDATE:
         return 585, 293
-    return (584, 293) if candidate == ENGINE_REVIEW_CANDIDATE else (
-        ENGINE_KE_ORDINARY_COUNT, ENGINE_KE_CASE_COUNT)
+    if candidate == ENGINE_REVIEW_CANDIDATE:
+        return 584, 293
+    if candidate == ENGINE_KE_SOURCE_SCALE_CANDIDATE:
+        return 576, 292
+    raise Incomplete("Engine KE historical candidate has no admitted test inventory.")
 
 
 def validate_engine_ke_inventory(names: object, *, candidate: object = None) -> list[str]:
@@ -6392,6 +6415,8 @@ def validate_engine_ke_inventory(names: object, *, candidate: object = None) -> 
             or any(type(name) is not str or not 0 < len(name) <= 4096 for name in names)
             or names != sorted(set(names))
             or sum(name.startswith("nts_ke_experiment::") for name in names) != ke_count
+            or (engine_ke_scope(candidate) is ENGINE_KE_SCOPE
+                and COMMON.canonical_sha256(names) != ENGINE_KE_CATALOGUE_ROSTER.names_sha256)
             or ENGINE_KE_SEND_AFTER_TEST not in names
             or not ENGINE_KE_MANAGED_PROTECTED_TESTS.issubset(names)
             or not ENGINE_FINAL_REPLY_CUTOFF_TESTS.issubset(names)
@@ -6449,11 +6474,12 @@ def validate_engine_ke_inventory(names: object, *, candidate: object = None) -> 
 
 def validate_engine_ke_doctest_inventory(names: object, *, candidate: object = None) -> list[str]:
     """Require the candidate's complete Rustdoc roster with original annotations."""
-    exact_doctests = (candidate == ENGINE_KE_SOURCE_SCALE_CANDIDATE
-                      or engine_review_input_count(candidate) is not None)
-    count = 91 if exact_doctests else ENGINE_KE_DOCTEST_COUNT
-    digest = ENGINE_KE_SOURCE_SCALE_DOCTEST_DIGEST
-    if candidate in (ENGINE_STOCK19_DDDD_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE):
+    count: int = 91
+    digest: str = ENGINE_KE_SOURCE_SCALE_DOCTEST_DIGEST
+    if engine_ke_scope(candidate) is ENGINE_KE_SCOPE:
+        count = ENGINE_KE_CATALOGUE_ROSTER.doctests
+        digest = ENGINE_KE_CATALOGUE_ROSTER.docs_sha256
+    elif candidate in (ENGINE_STOCK19_DDDD_CANDIDATE, ENGINE_STOCK19_88_CANDIDATE):
         digest = ENGINE_STOCK19_DDDD_ROSTER["ep1-doctests"][1]
     elif candidate == ENGINE_STOCK19_566_CANDIDATE:
         digest = ENGINE_STOCK19_566_ROSTER["ep1-doctests"][1]
@@ -6477,7 +6503,7 @@ def validate_engine_ke_doctest_inventory(names: object, *, candidate: object = N
             or any(type(name) is not str or len(name) > 4096 or ENGINE_KE_DOCTEST_NAME.fullmatch(name) is None
                    for name in names)
             or names != sorted(set(names))
-            or (exact_doctests and COMMON.canonical_sha256(names) != digest)):
+            or COMMON.canonical_sha256(names) != digest):
         raise Incomplete("Engine KE requires its complete exact annotated Rustdoc inventory.")
     return names
 
@@ -6516,7 +6542,36 @@ def validate_engine_ke_policy(policy: dict, *, campaign: bool = False) -> dict:
     return binding
 
 
-def validate_engine_ke_execution(text: str, binding: dict, *, include_doctests: bool = False) -> dict:
+def catalogue_cases(text: str, profile: Literal["debug", "release"]) -> list[dict[str, str]]:
+    """Bind successful libtest blocks to their Cargo launches and return cases in execution order."""
+    blocks: list[re.Match[str]] = session_execution_blocks(text)
+    headers: list[re.Match[str]] = list(re.finditer(
+        r"(?m)^[ \t]*Running (unittests src/lib\.rs|unittests src/bin/nevrotick-observe\.rs|tests/[a-z0-9_]+\.rs) "
+        rf"\(/work/target/{profile}/build/nevrotick-engine/([0-9a-f]{{16}})/out/([a-z0-9_]+)-\2\)$", text))
+    if (len(headers) != len(blocks)
+            or len(headers) != len(re.findall(r"(?m)^[ \t]*Running ", text))):
+        raise Incomplete("Engine KE binary launches differ from the selected profile and test blocks.")
+    binaries: dict[str, list[str]] = {}
+    cases: list[dict[str, str]] = []
+    previous_end: int = 0
+    for header, block in zip(headers, blocks, strict=True):
+        binary: str = header[1]
+        stem: str = {"unittests src/lib.rs": "nevrotick_engine",
+                     "unittests src/bin/nevrotick-observe.rs": "nevrotick_observe"}.get(binary, Path(binary).stem)
+        if (header[3] != stem or binary in binaries
+                or not previous_end <= header.start() < header.end() <= block.start()):
+            raise Incomplete("Engine KE requires a unique matching launch before each test block.")
+        names: list[str] = re.findall(r"(?m)^test ([^\r\n]+?) \.\.\. ok$", block[2])
+        binaries[binary] = sorted(names)
+        cases.extend({"package": "nevrotick-engine", "binary": binary, "name": name} for name in names)
+        previous_end = block.end()
+    if COMMON.canonical_sha256(binaries) != ENGINE_KE_CATALOGUE_ROSTER.binaries_sha256:
+        raise Incomplete("Engine KE catalogue binary and case identities differ.")
+    return cases
+
+
+def validate_engine_ke_execution(text: str, binding: dict, *, include_doctests: bool = False,
+                                 profile: Literal["debug", "release"] | None = None) -> dict:
     """Verify exact ordinary execution, including the complete Rustdoc roster for mutation."""
     candidate = binding.get("candidate_sha256")
     ordinary = validate_engine_ke_inventory(binding["test_inventory"], candidate=candidate)
@@ -6526,6 +6581,8 @@ def validate_engine_ke_execution(text: str, binding: dict, *, include_doctests: 
     records = read_successful_address_records(text)
     if sorted(records) != sorted([*ordinary, *docs]):
         raise Incomplete("Engine KE execution differs from the exact admitted ordinary and selected Rustdoc identities.")
+    if profile is not None and engine_ke_scope(candidate) is ENGINE_KE_SCOPE:
+        catalogue_cases(text, profile)
     result = {"tests_executed": len(records), "ke_tests_executed": engine_ke_case_counts(candidate)[1],
               "test_names": records, "inventory_sha256": COMMON.canonical_sha256(sorted(records))}
     if include_doctests:
@@ -7004,13 +7061,12 @@ def admit_engine_ke_evidence(binding: dict) -> dict:
     result = {"ordinary_evidence": evidence["sha256"]}
     cargo = ["cargo", "test", "--package", "nevrotick-engine", "--frozen", "--jobs", "6",
              "--features", "ke-association-prototype"]
-    required = [
-        ("ep1-ordinary", ["--lib", "--tests"], validate_engine_ke_execution),
-        ("ep1-doctests", ["--doc"], validate_engine_ke_current_doctests),
-    ]
-    if source_scale or review:
-        required.append(("ep1-optimized", ["--release", "--lib", "--tests"], validate_engine_ke_execution))
-    for lane, selectors, validate in required:
+    required: tuple[tuple[str, list[str], Literal["debug", "release"] | None], ...] = (
+        ("ep1-ordinary", ["--lib", "--tests"], "debug"),
+        ("ep1-doctests", ["--doc"], None),
+        ("ep1-optimized", ["--release", "--lib", "--tests"], "release"),
+    )
+    for lane, selectors, profile in required:
         rows = [row for row in lanes if row.get("lane") == lane]
         if len(rows) != 1:
             raise Incomplete("Engine KE development reference requires one physical row per selected EP1 lane.")
@@ -7026,9 +7082,13 @@ def admit_engine_ke_evidence(binding: dict) -> dict:
         if (raw.get("command") != command or type(raw.get("exit_code")) is not int or raw["exit_code"] != 0
                 or "failure" not in raw or raw["failure"] is not None or type(raw.get("output")) is not str):
             raise Incomplete("Engine KE development raw lane differs from its fixed successful EP1 command.")
-        execution = validate(raw["output"], binding)
-        cases = (execution["test_names"] if lane == "ep1-doctests"
-                 else engine_ke_development_ordinary_cases(raw["output"]))
+        if profile is None:
+            execution = validate_engine_ke_current_doctests(raw["output"], binding)
+            cases = execution["test_names"]
+        else:
+            execution = validate_engine_ke_execution(raw["output"], binding)
+            cases = (engine_ke_development_ordinary_cases(raw["output"]) if source_scale or review
+                     else catalogue_cases(raw["output"], profile))
         if row["tests_executed"] != execution["tests_executed"] or row["cases"] != cases:
             raise Incomplete("Engine KE development EP1 row differs from the physical executed identities.")
         if (source_scale or review) and lane != "ep1-doctests":
@@ -7719,7 +7779,7 @@ def execute_engine_ke_profile(args, report: dict) -> None:
             raw = run("ke-baseline", ["cargo", "test", "--package", "nevrotick-engine",
                 "--features", "ke-association-prototype", "--frozen", "--jobs", "6", "--lib", "--tests",
                 "--", "--test-threads=1"], policy["baseline_wall_seconds"])
-            report["baseline_execution"] = validate_engine_ke_execution(raw, binding)
+            report["baseline_execution"] = validate_engine_ke_execution(raw, binding, profile="debug")
             run("ke-clippy", ["cargo", "clippy", "--package", "nevrotick-engine",
                 "--features", "ke-association-prototype", "--all-targets", "--frozen", "--jobs", "6",
                 "--", "-D", "warnings"], policy["baseline_wall_seconds"])
@@ -7727,7 +7787,7 @@ def execute_engine_ke_profile(args, report: dict) -> None:
             raw = run("ke-release", ["cargo", "test", "--package", "nevrotick-engine",
                 "--features", "ke-association-prototype", "--release", "--frozen", "--jobs", "6", "--lib", "--tests",
                 "--", "--test-threads=1"], policy["baseline_wall_seconds"])
-            report["release_execution"] = validate_engine_ke_execution(raw, binding)
+            report["release_execution"] = validate_engine_ke_execution(raw, binding, profile="release")
             retire_engine_ke_release_target(session, policy, report)
             raw = run("ke-doctests", ["cargo", "test", "--package", "nevrotick-engine",
                 "--features", "ke-association-prototype", "--frozen", "--jobs", "6", "--doc",

@@ -1599,12 +1599,26 @@ links the controlled peer and Windows catalogue client separately.
 Keep the C278 prerequisites before guest execution.
 [C383](../../tasks/engine-transport-pilot.md#c383-refresh-support-after-each-ordered-replacement--27-december-2026)
 recomputes support after each ordered replacement, including a returning
-group. Carrying scores still requires a complete set.
+group.
 [C384](../../tasks/engine-transport-pilot.md#c384-retain-the-prediction-at-the-checked-close--27-december-2026)
-retains the prediction at projection and at the checked close. Next, compare
-the prior prediction with newly earned operator support at the same
-projection instant. Preserve age, uncertainty, dissent and refusal. A
-discrepancy alone grants no correction authority.
+retains the prediction at projection and at the checked close.
+[C385](../../tasks/engine-transport-pilot.md#c385-compare-support-with-the-preceding-forecast--27-december-2026)
+compares support at the same instant as the prior forecast before learning.
+[C389](../../tasks/engine-transport-pilot.md#c389-distinguish-renewed-support-from-retained-votes--27-december-2026)
+distinguishes current supporters with renewed series from those still using
+earlier observations. A discrepancy alone grants no correction authority.
+[C390](../../tasks/engine-transport-pilot.md#c390-preserve-scores-when-a-retained-operator-expires--27-december-2026)
+preserves scores when a measured position expires before projection.
+[C391](../../tasks/engine-transport-pilot.md#c391-score-a-measured-return-after-an-initial-absence--27-december-2026)
+keeps an initially unmeasured position without credit until a fresh
+measured series arrives. [C392](../../tasks/engine-transport-pilot.md#c392-keep-the-first-missing-timestamp-decision--28-december-2026)
+keeps the local reason for a missing timestamp refusal even when the
+catalogue later fails.
+
+Next, distinguish too few working groups from unknown availability.
+Exercise an otherwise short population when a remaining source fails
+its own time, chart or distance check. Keep the configured quorum,
+original receipt facts and refusal on late loss.
 
 Positive production admission requires both independent re-entry conditions.
 
@@ -1677,7 +1691,9 @@ records the exact type-contract witnesses and directed bounded input cases.
 strengthens the existing type checks.
 [C377](../../tasks/windows11-integration.md#c377-bind-metadata-detections-to-actual-tests-and-inputs--27-december-2026)
 requires behavioral evidence, exact baseline bindings and independent
-survivor review. Re-admit affected tests and helpers before reusing results.
+survivor review. [C386](../../tasks/windows11-integration.md#c386-separate-fixture-selection-from-mutation-detections--27-december-2026)
+separates fixture failures from detections. Re-admit affected tests
+and helpers before reusing results.
 [C372](../../tasks/windows11-integration.md#c372-check-cpu-attribution-on-the-current-wsl-host--27-december-2026)
 leaves resource attribution open. Group the maintained controls and
 remaining dispositions before a new freeze. All four other metadata critical-file gates remain due.
@@ -1698,7 +1714,9 @@ refuse product linkage. Retain
 [C365/C368](../../tasks/development-backlog.md#c365-and-c368-check-the-isolated-publisher-before-use--27-december-2026)
 stopped the separate publisher before compilation.
 [C375](../../tasks/development-backlog.md#c375-read-an-independent-signed-tuf-sample--27-december-2026)
-reads an independent signed sample. Require a reviewed running producer,
+reads an independent signed sample.
+[C388](../../tasks/development-backlog.md#c388-reproduce-the-c375-input-digest--27-december-2026)
+binds its exact file inventory. Require a reviewed running producer,
 its original signed output and the actual role graphs before linkage.
 Maintenance time, protected history and native effects keep their own
 entry conditions.

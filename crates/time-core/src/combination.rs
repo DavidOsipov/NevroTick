@@ -1385,7 +1385,8 @@ mod conditioned;
 pub use conditioned::{
     FixtureConditionedCombination, FixtureConditionedCombinationError,
     FixtureConditionedCombinationParameters, FixtureConditionedForecast,
-    FixtureConditionedFrequency, FixtureConditionedRefresh, FixtureReferenceUpdate,
+    FixtureConditionedFrequency, FixtureConditionedRefresh, FixtureForecastDifference,
+    FixtureForecastWitness, FixtureReferenceUpdate,
 };
 
 pub use lifecycle::{

@@ -302,40 +302,33 @@ fn commit_originals<const N: usize>(
 
 /// Publish either a selected terminal receipt or a complete original series.
 /// A missing lease or prior individual refusal preserves all receiving facts.
+/// Report a checked gap separately, without rewriting packet dispositions.
 pub(in crate::nts_ke_experiment) fn finish_originals<const N: usize>(
     receipts: [&mut ReceivedOrdinaryReceipt; N],
     context: &ManagedReceivingContext,
     power: &ActivePower<'_>,
     attempt: &mut SourceAttempt<'_>,
 ) {
-    let Some(lease): Option<&HistoryMappingLease> = context.history_mapping.as_ref() else {
-        return;
-    };
     let mut missing: bool = false;
     for original in &receipts {
         match original.admission() {
             ProtectedReceiptAdmission::MappingUnavailable => {}
-            ProtectedReceiptAdmission::PeerTimestampUnavailable
-                if N == 3 && attempt.can_record_absence() =>
-            {
-                missing = true;
-            }
+            ProtectedReceiptAdmission::PeerTimestampUnavailable if N == 3 => missing = true,
             _ => return,
         }
     }
     let borrowed: [&ReceivedOrdinaryReceipt; N] = receipts
         .each_ref()
         .map(|receipt: &&mut ReceivedOrdinaryReceipt| &**receipt);
-    let prepared: Result<Preparation<N>, ProtectedReceiptAdmission> =
-        prepare_inputs(context, power, attempt, &borrowed, lease);
     if missing {
-        // A refused absence leaves the binding empty. The pass must then
-        // refuse comparison. Neither outcome changes any original admission.
-        if let Ok(inputs) = prepared {
-            attempt.record_unmeasured(&borrowed, inputs);
-        }
+        attempt.record_unmeasured(&borrowed, context, power);
         return;
     }
+    let Some(lease): Option<&HistoryMappingLease> = context.history_mapping.as_ref() else {
+        return;
+    };
+    let prepared: Result<Preparation<N>, ProtectedReceiptAdmission> =
+        prepare_inputs(context, power, attempt, &borrowed, lease);
     let admission: ProtectedReceiptAdmission = match prepared.and_then(|inputs: Preparation<N>| {
         commit_originals(&borrowed, &inputs, context, power, attempt, lease)
     }) {

@@ -2208,9 +2208,17 @@ mod comparison {
         /// One representative per declared operator of this complete population.
         /// A requested distance limit applies to every original position.
         Operators(CatalogueOriginals<'pass>, Option<FixtureRootDistanceLimit>),
+        /// A scored seed accepts a bound absence but requires every measured
+        /// report to project. At renewal only other measured series may
+        /// expire. The updated position must supply a live replacement.
+        Renewal(
+            CatalogueOriginals<'pass>,
+            FixtureRootDistanceLimit,
+            &'pass [Option<CatalogueBinding>],
+            Option<usize>,
+        ),
         /// Freeze the still-current positions before grouping for this decision.
         /// A distance limit covers every live view, including nonvoters.
-        /// Historical replay and ordered score updates need every view.
         Working(
             CatalogueOriginals<'pass>,
             Option<FixtureRootDistanceLimit>,
@@ -2233,14 +2241,18 @@ mod comparison {
             let original: &SourceHistory = slots.first().ok_or(ProtectedHistoryError::Policy(
                 SourcePolicyError::UnknownSource,
             ))?;
-            // Only an explicit working pass can have an empty first slot.
             // Every absence must match a measured chart, even at position zero.
-            let anchor: &SourceHistory = match self {
-                Self::Working(..) => slots
+            let bindings: Option<&[Option<CatalogueBinding>]> = match self {
+                Self::Working(_, _, records) | Self::Renewal(_, _, records, _) => Some(records),
+                Self::Installed | Self::Positions(_) | Self::Operators(..) => None,
+            };
+            let anchor: &SourceHistory = if bindings.is_some() {
+                slots
                     .iter()
                     .find(|slot: &&MutexGuard<'_, SourceHistory>| slot.committed().is_some())
-                    .map_or(original, |slot: &MutexGuard<'_, SourceHistory>| &**slot),
-                _ => original,
+                    .map_or(original, |slot: &MutexGuard<'_, SourceHistory>| &**slot)
+            } else {
+                original
             };
             // Keep the original report mismatch ahead of a bad comparison
             // coordinate. Only a matched absence needs this time early.
@@ -2250,11 +2262,16 @@ mod comparison {
             let originals: CatalogueOriginals<'_> = match self {
                 Self::Installed => return Ok((anchor, point?)),
                 Self::Positions(series) => CatalogueOriginals::whole(series),
-                Self::Operators(series, _) | Self::Working(series, ..) => series,
+                Self::Operators(series, _)
+                | Self::Renewal(series, ..)
+                | Self::Working(series, ..) => series,
             };
             if originals.len() != slots.len()
                 || excluded.len() != slots.len()
-                || matches!(self, Self::Working(_, _, bindings) if bindings.len() != slots.len())
+                || matches!(self, Self::Renewal(_, _, _, Some(index)) if index >= slots.len())
+                || bindings.is_some_and(|records: &[Option<CatalogueBinding>]| {
+                    records.len() != slots.len()
+                })
             {
                 return Err(ProtectedHistoryError::Policy(
                     SourcePolicyError::InvalidSelection,
@@ -2263,11 +2280,13 @@ mod comparison {
             for (index, ((report, slot), role)) in
                 originals.iter().zip(slots).zip(excluded).enumerate()
             {
-                if let Self::Working(_, _, bindings) = self
-                    && let Some(binding) = bindings.get(index).and_then(Option::as_ref)
+                if let Some(records) = bindings
+                    && let Some(binding) = records.get(index).and_then(Option::as_ref)
                     && let Some(through) = binding.absence_through()
                 {
-                    if !binding.matches_absence(report, slot, anchor) {
+                    if matches!(self, Self::Renewal(_, _, _, Some(updated)) if updated == index)
+                        || !binding.matches_absence(report, slot, anchor)
+                    {
                         return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
                     }
                     if point? > through {
@@ -2462,7 +2481,10 @@ mod comparison {
             quorum: ConfiguredQuorum,
             selection: HistorySelection<'_>,
         ) -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
-            if matches!(selection, HistorySelection::Working(..)) {
+            if matches!(
+                selection,
+                HistorySelection::Working(..) | HistorySelection::Renewal(..)
+            ) {
                 return Err(ProtectedHistoryError::Policy(
                     SourcePolicyError::InvalidSelection,
                 ));
@@ -2546,12 +2568,12 @@ mod comparison {
             let (first, point): (&SourceHistory, MonotonicNs) =
                 selection.check_originals(&slots, at, opening)?;
             let mut operators = match selection {
-                HistorySelection::Operators(series, _) | HistorySelection::Working(series, ..) => {
-                    Some(series.iter())
-                }
+                HistorySelection::Operators(series, _)
+                | HistorySelection::Renewal(series, ..)
+                | HistorySelection::Working(series, ..) => Some(series.iter()),
                 HistorySelection::Installed | HistorySelection::Positions(_) => None,
             };
-            for (slot, excluded) in slots.iter().zip(opening.iter_mut()) {
+            for (index, (slot, excluded)) in slots.iter().zip(opening.iter_mut()).enumerate() {
                 let operator: Option<time_core::DeclaredOperator> =
                     if let Some(reports) = &mut operators {
                         // Use exactly the declarations whose receipts matched the
@@ -2581,7 +2603,8 @@ mod comparison {
                     // Only Core's original input cutoff at this one instant
                     // can remove a vote. Do not retry a failed comparison.
                     Err(FixtureConditionedError::Expired)
-                        if matches!(selection, HistorySelection::Working(..)) =>
+                        if matches!(selection, HistorySelection::Working(..))
+                            || matches!(selection, HistorySelection::Renewal(_, _, _, Some(updated)) if updated != index) =>
                     {
                         *excluded = Some(FixturePositionRole::ExpiredAtProjection);
                         continue;
@@ -2595,6 +2618,7 @@ mod comparison {
             }
             let agreement: FixtureConditionedAgreement<'_, '_> = match selection {
                 HistorySelection::Operators(_, Some(limit))
+                | HistorySelection::Renewal(_, limit, ..)
                 | HistorySelection::Working(_, Some(limit), _) => {
                     limit.compare(&views, point, quorum)
                 }

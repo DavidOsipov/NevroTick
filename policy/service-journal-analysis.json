@@ -25,8 +25,8 @@
   "maximum_mutants": 512,
   "mutation_equivalences": [],
   "binding": {
-    "source_file_count": 871,
-    "candidate_sha256": "e9b5f59d7aa2db62120b31bdbfac0902a420e9cd17faac7b13d3669279532039",
+    "source_file_count": 873,
+    "candidate_sha256": "6ffee962d4b60a7275a0c28ff52f061a0ab00a6db6ce0dddcbbb881fe8bf9e6c",
     "inputs_sha256": {
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
       "Cargo.lock": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
@@ -44,7 +44,7 @@
       "scripts/verify-service-analysis.py": "58bfc2f9535f653e4d87d71706435d5ba61bc84a961177a86ea6a48e52d41db4",
       "scripts/tests/test_verify_service_analysis.py": "abc980dbe88a4988d55dc2299e2f8c83bf100d8503d04da8861a659fd3f23ab7",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
-      "scripts/portable-analysis.py": "707c8b5cd70ba11b510ec14d72ccd02cbf4155781336d7ee8c9e13c8eaba760e",
+      "scripts/portable-analysis.py": "3847b0a5aaa188accd03669f7048dae1bdcfdd4c1fa9a7162f97dc3ed3e77ed1",
       "scripts/tests/test_portable_analysis.py": "b84dbd783a81aafdaf3496fde394b793ff329792e2ae813b39fc005a9621f85f",
       "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",

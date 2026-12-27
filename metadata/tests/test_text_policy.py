@@ -12,6 +12,11 @@ import tempfile
 import tomllib
 import unittest
 
+if __package__:
+    from .fixture_edits import require_selector
+else:
+    from fixture_edits import require_selector
+
 ROOT = Path(__file__).absolute().parents[2]
 sys.path.insert(0, str(ROOT))
 from metadata.pipeline import text_policy as POLICY
@@ -276,10 +281,10 @@ class ProductAdmissionIntegrationTests(unittest.TestCase):
              'validate', '--root', str(self.root)], capture_output=True, text=True,
             timeout=15, check=False)
 
-    def changed_description(self, literal):
-        original = self.source.read_text(encoding='utf-8')
-        selector = 'description = "A Windows time synchronization client under development."'
-        self.assertEqual(original.count(selector), 1)
+    def changed_description(self, literal: str) -> bytes:
+        original: str = self.source.read_text(encoding='utf-8')
+        selector: str = 'description = "A Windows time synchronization client under development."'
+        require_selector(original.count(selector))
         return original.replace(selector, 'description = ' + literal, 1).encode('utf-8')
 
     def test_ordinary_international_description_is_a_healthy_control(self):

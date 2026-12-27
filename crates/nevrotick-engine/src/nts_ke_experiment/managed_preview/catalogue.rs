@@ -13,7 +13,8 @@ use time_core::{
     FixtureConditionedMembership, FixtureConditionedRefresh, FixtureConditionedView,
     FixtureContributor, FixtureOperatorFaultBudget, FixtureOperatorSupport, FixtureOutcomeKind,
     FixturePositionRole, FixturePrincipalError, FixturePrincipalParameters,
-    FixturePrincipalStratum, FixtureReferenceUpdate, FixtureRootDistanceLimit, QuorumError,
+    FixturePrincipalStratum, FixtureReferenceUpdate, FixtureRootDistanceLimit,
+    FixtureSeriesDeclaration, QuorumError,
 };
 use time_domain::{MonotonicDurationNs, MonotonicNs};
 
@@ -182,50 +183,103 @@ impl OperatorCalculation {
         )
     }
 
+    /// Supply declarations only for original checked gaps. The measured
+    /// series, including dissenters, enter Core through the agreement.
+    /// # Errors
+    /// Refuse a missing binding or a gap without an original declaration.
+    fn seed_declarations(
+        members: CatalogueOriginals<'_>,
+        mappings: &[Option<CatalogueBinding>],
+        roles: &[FixturePositionRole],
+        horizon: MonotonicDurationNs,
+    ) -> Result<[Option<FixtureSeriesDeclaration>; MAX_POSITIONS], ProtectedHistoryError> {
+        let stale: ProtectedHistoryError = ProtectedHistoryError::Policy(SourcePolicyError::Stale);
+        let mut gaps: [Option<FixtureSeriesDeclaration>; MAX_POSITIONS] = [None; MAX_POSITIONS];
+        if mappings.len() != members.len()
+            || roles.len() != members.len()
+            || roles.len() > gaps.len()
+        {
+            return Err(stale);
+        }
+        for (index, ((member, binding), role)) in
+            members.iter().zip(mappings).zip(roles).enumerate()
+        {
+            let original: &CatalogueBinding = binding.as_ref().ok_or(stale)?;
+            match role {
+                FixturePositionRole::Unmeasured => {
+                    let operator: time_core::DeclaredOperator =
+                        member.configuration().declared_operator().ok_or(stale)?;
+                    gaps[index] = Some(
+                        original
+                            .absence_declaration(operator, horizon)
+                            .ok_or(stale)?,
+                    );
+                }
+                FixturePositionRole::ExpiredAtProjection => return Err(stale),
+                FixturePositionRole::Sibling
+                | FixturePositionRole::ComparedOnly
+                | FixturePositionRole::OuterSupporter => {
+                    if original.absence_through().is_some() {
+                        return Err(stale);
+                    }
+                }
+            }
+        }
+        Ok(gaps)
+    }
+
+    /// Bind the terminal strata to the live views in catalogue order.
+    /// Width and live membership are checked before this step.
+    /// # Errors
+    /// Reject an empty projection, lost receipt or invalid stratum.
+    fn projected_strata(
+        members: CatalogueOriginals<'_>,
+        roles: &[FixturePositionRole],
+        views: &[FixtureConditionedView<'_>],
+    ) -> Result<[FixturePrincipalStratum; MAX_POSITIONS], ProtectedHistoryError> {
+        let invalid: ProtectedHistoryError =
+            ProtectedHistoryError::Principal(FixturePrincipalError::Invariant);
+        let mut originals = Self::projected_members(members, roles);
+        let (_, first): (usize, &ManagedProtectedSeriesReport) = originals.next().ok_or(invalid)?;
+        let (view, others): (&FixtureConditionedView<'_>, &[FixtureConditionedView<'_>]) =
+            views.split_first().ok_or(invalid)?;
+        let mut strata: [FixturePrincipalStratum; MAX_POSITIONS] =
+            [Self::stratum(first, view)?; MAX_POSITIONS];
+        let remaining: &mut [FixturePrincipalStratum] =
+            strata.get_mut(1..views.len()).ok_or(invalid)?;
+        for (slot, ((_, member), original)) in remaining.iter_mut().zip(originals.zip(others)) {
+            *slot = Self::stratum(member, original)?;
+        }
+        Ok(strata)
+    }
+
     /// Evaluate the chosen request on the original locked views once.
-    /// Keep every projected position aligned, including nonvoters. Carrying
-    /// scores between comparisons requires all the original views.
+    /// Keep every projected position aligned, including nonvoters. Core
+    /// checks each live subset against that roster and its retained cutoffs.
     /// # Errors
     /// Refuse mismatched inputs, unsupported arithmetic or lost original identity.
     fn choose(
-        choice: Option<CatalogueChoice>,
+        request: &CatalogueComparison,
         members: CatalogueOriginals<'_>,
+        mappings: &[Option<CatalogueBinding>],
         agreement: &FixtureConditionedAgreement<'_, '_>,
         roles: &[FixturePositionRole],
         step: Option<&mut ReferenceStep<'_>>,
         staged: &mut Option<FixtureConditionedRefresh>,
     ) -> Result<Self, ProtectedHistoryError> {
-        let Some(choice): Option<CatalogueChoice> = choice else {
+        let Some(choice): Option<CatalogueChoice> = request.choice else {
             return Ok(Self::NotRequested);
         };
         let views: &[FixtureConditionedView<'_>] = agreement.views();
         let invalid: ProtectedHistoryError =
             ProtectedHistoryError::Principal(FixturePrincipalError::Invariant);
-        if roles.len() != members.len() || (step.is_some() && views.len() != members.len()) {
+        if roles.len() != members.len() {
             return Err(invalid);
         }
         if Self::projected_members(members, roles).count() != views.len() {
             return Err(invalid);
         }
         // Support uses the full working population without ranking it.
-        let strata =
-            || -> Result<[FixturePrincipalStratum; MAX_POSITIONS], ProtectedHistoryError> {
-                let mut originals = Self::projected_members(members, roles);
-                let (_, first): (usize, &ManagedProtectedSeriesReport) =
-                    originals.next().ok_or(invalid)?;
-                let (view, others): (&FixtureConditionedView<'_>, &[FixtureConditionedView<'_>]) =
-                    views.split_first().ok_or(invalid)?;
-                let mut strata: [FixturePrincipalStratum; MAX_POSITIONS] =
-                    [Self::stratum(first, view)?; MAX_POSITIONS];
-                let remaining: &mut [FixturePrincipalStratum] =
-                    strata.get_mut(1..views.len()).ok_or(invalid)?;
-                for (slot, ((_, member), original)) in
-                    remaining.iter_mut().zip(originals.zip(others))
-                {
-                    *slot = Self::stratum(member, original)?;
-                }
-                Ok(strata)
-            };
         let parameters: FixturePrincipalParameters = match choice {
             CatalogueChoice::Support(budget, _) => {
                 return agreement
@@ -235,13 +289,27 @@ impl OperatorCalculation {
             }
             CatalogueChoice::Rank(parameters) => parameters,
             CatalogueChoice::Combine(settings, _) => {
-                let declarations: [FixturePrincipalStratum; MAX_POSITIONS] = strata()?;
+                let declarations: [FixturePrincipalStratum; MAX_POSITIONS] =
+                    Self::projected_strata(members, roles, views)?;
                 let original: &[FixturePrincipalStratum] =
                     declarations.get(..views.len()).ok_or(invalid)?;
                 let result: Self = if let Some(refresh) = step {
                     let next: FixtureConditionedRefresh =
                         match (refresh.current.take(), refresh.replacement) {
-                            (None, None) => agreement.begin_refresh(settings, original),
+                            (None, None) => {
+                                let gaps: [Option<FixtureSeriesDeclaration>; MAX_POSITIONS] =
+                                    Self::seed_declarations(
+                                        members,
+                                        mappings,
+                                        roles,
+                                        request.horizon,
+                                    )?;
+                                agreement.begin_catalogue_refresh(
+                                    settings,
+                                    original,
+                                    gaps.get(..members.len()).ok_or(invalid)?,
+                                )
+                            }
                             (Some(previous), Some(_)) => previous.advance(agreement, original),
                             _ => return Err(invalid),
                         }
@@ -275,7 +343,12 @@ impl OperatorCalculation {
             }
         };
         let Some(chosen): Option<&FixtureConditionedView<'_>> = agreement
-            .initial_principal(parameters, strata()?.get(..views.len()).ok_or(invalid)?)
+            .initial_principal(
+                parameters,
+                Self::projected_strata(members, roles, views)?
+                    .get(..views.len())
+                    .ok_or(invalid)?,
+            )
             .map_err(ProtectedHistoryError::Principal)?
         else {
             return Ok(Self::NoCommonTick { combination: false });
@@ -453,7 +526,11 @@ impl ProtectedOperatorObservation {
     }
 
     /// Inspect drift admission and the historical predictions at projection
-    /// and checked close when requested. Neither grants a fresh vote or clock
+    /// and checked close when requested. A newly learned reference may also
+    /// compare operator support and the preceding forecast at projection.
+    /// Its difference distinguishes renewed and retained outer supporters
+    /// at the same original positions as this decision.
+    /// Neither prediction nor difference grants a fresh vote or clock
     /// authority. A retained model keeps its original receive and epoch.
     #[must_use]
     pub const fn frequency(&self) -> Option<&FixtureConditionedFrequency> {
@@ -490,16 +567,18 @@ pub(in crate::nts_ke_experiment) enum CataloguePasses {
 }
 
 impl CataloguePasses {
-    /// An ordered combination carries the complete prior score population.
-    /// Standalone support starts from current evidence on every close.
-    const fn working(self, request: Option<&CatalogueComparison>) -> bool {
-        match (self, request) {
-            (_, None) => false,
-            (Self::One | Self::Pair, Some(_)) => true,
-            (Self::Refresh, Some(comparison)) => {
-                matches!(comparison.choice, Some(CatalogueChoice::Support(..)))
-            }
-        }
+    /// Only ordered combination carries scores from one comparison to the next.
+    const fn carries_scores(self, comparison: &CatalogueComparison) -> bool {
+        matches!(self, Self::Refresh)
+            && matches!(comparison.choice, Some(CatalogueChoice::Combine(..)))
+    }
+
+    /// Only a comparison can use a checked absence. Scored replacement
+    /// requires a fresh fit at every position of the entire second pass.
+    fn allows_absence(self, request: Option<&CatalogueComparison>, second_pass: bool) -> bool {
+        request.is_some_and(|comparison: &CatalogueComparison| -> bool {
+            !second_pass || !self.carries_scores(comparison)
+        })
     }
 
     /// Preflight admits only standalone support and combination for ordered
@@ -510,7 +589,7 @@ impl CataloguePasses {
         current: &'pass mut Option<FixtureConditionedRefresh>,
         replacement: Option<usize>,
     ) -> Option<ReferenceStep<'pass>> {
-        (!self.working(Some(comparison))).then_some(ReferenceStep {
+        self.carries_scores(comparison).then_some(ReferenceStep {
             current,
             replacement,
         })
@@ -532,7 +611,10 @@ impl CatalogueComparison {
             }
             None | Some(CatalogueChoice::Rank(_)) => None,
         };
-        if step.is_some() {
+        if let Some(progress) = step {
+            if let Some(ceiling) = limit {
+                return HistorySelection::Renewal(members, ceiling, bindings, progress.replacement);
+            }
             HistorySelection::Operators(members, limit)
         } else {
             HistorySelection::Working(members, limit, bindings)
@@ -1383,9 +1465,12 @@ impl SourcePolicyAuthority {
     }
 
     /// Track the chosen reference across one ordered laboratory refresh.
-    /// Each position supplies three authenticated observations, then one
-    /// replacement series in the same order. Every comparison checks the
-    /// entire roster under one cutoff. Inspect each reference update for
+    /// Each position supplies three authenticated receipts, then one measured
+    /// replacement series in the same order. A checked missing timestamp on
+    /// an empty initial position earns no credit. Its evidence must remain
+    /// current until replacement. A retained fit can leave the vote only
+    /// after its original cutoff at projection. Every comparison checks the entire roster and requires
+    /// the current replacement through close. Inspect each reference update for
     /// pending, retained or newly earned results. An optional frequency
     /// profile learns once per earned reference. Check the independent
     /// admission outcome and prediction ages at projection and close.
@@ -1615,7 +1700,7 @@ impl SourcePolicyAuthority {
                                             )
                                         })?);
                                 }
-                                if passes.working(request.as_ref()) {
+                                if passes.allows_absence(request.as_ref(), previous.is_some()) {
                                     attempt.request_working_pass();
                                 }
                                 let observed: ke::ObservedInvocation = run_member(
@@ -1713,8 +1798,9 @@ impl SourcePolicyAuthority {
                 let input_cutoff: MonotonicNs = first_input_cutoff(agreement, mappings)?;
                 let mut staged: Option<FixtureConditionedRefresh> = None;
                 let calculation: OperatorCalculation = OperatorCalculation::choose(
-                    request.choice,
+                    request,
                     members,
+                    mappings,
                     agreement,
                     roles
                         .get(..members.len())

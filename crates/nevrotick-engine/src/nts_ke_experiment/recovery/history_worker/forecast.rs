@@ -1,0 +1,563 @@
+// SPDX-License-Identifier: GPL-2.0-only
+//! Exercise earned and retained forecasts on the actual ordered worker.
+//! Check the original series under guard, then read only historical results.
+//! The controlled clock and declarations confer no authority to synchronize.
+
+use std::num::NonZeroU64;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use time_core::FixtureForecastWitness::{Renewed, Retained};
+use time_core::{FixtureConditionedCombination, FixtureOperatorSupport, FixturePositionRole};
+
+use crate::nts_ke_experiment::managed_preview::CatalogueRead;
+use crate::{
+    ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport,
+    ManagedProtectedSeriesReport, ProtectedHistoryError, ProtectedOperatorObservation,
+};
+
+use super::{
+    Failure, HistoryClock, HistoryMappingLease, HistoryMappingOwner, PassCalculation, PassDecision,
+    PassProbe, PassTrial, ProcessAdmission, RefreshSample, RefreshTrial, ReturnTrial,
+    SourceConfigurationSnapshot, SourcePolicyAuthority, WorkerSlot, check_collected_series,
+    check_fresh_jobs, check_pass_jobs, check_refresh_gates, check_renewal_slots,
+    operator_catalogue, pass_leases, read_refresh, run_refresh,
+};
+
+/// The original gap prevents the fourth agreeing vote until job six
+/// or eight, depending on its position in the acquired population.
+/// # Errors
+/// Require a scored observation and support on every newly earned estimate.
+/// # Panics
+/// Distinguish an unavailable choice from a retained or newly earned one.
+pub(super) fn check_seed_gap(
+    decision: &ProtectedOperatorObservation,
+    replaced: usize,
+    staged: Option<FixtureOperatorSupport>,
+    bounds: (i64, i64),
+    restored: usize,
+    learn: bool,
+) -> Result<(), Failure> {
+    use time_core::FixturePrincipalOutcomeKind::{
+        ReferenceReady, RetainedWithoutNewEstimate, Unavailable,
+    };
+    assert!(decision.combination_requested() && decision.principal_requested());
+    assert!(decision.operator_support().is_none());
+    assert_eq!(decision.frequency().is_some(), learn);
+    if let Some(model) = decision.frequency() {
+        if replaced < restored {
+            assert_eq!(
+                model.forecast().err(),
+                Some(time_core::FixtureFrequencyError::NoModel)
+            );
+            assert!(model.closing_forecast().is_none());
+        } else {
+            let closed: time_core::FixtureConditionedForecast =
+                model.closing_forecast().ok_or(Failure::Control)?;
+            assert_eq!(closed.evaluated_at(), decision.closing_coordinate());
+            if replaced == restored {
+                assert_eq!(
+                    closed.emitted_round().get(),
+                    if restored == 1 { 2 } else { 4 }
+                );
+                assert!(model.forecast_difference().is_none());
+            }
+        }
+    }
+    let update: &time_core::FixtureReferenceUpdate =
+        decision.reference_update().ok_or(Failure::Control)?;
+    assert_eq!(update.updated_position(), replaced.checked_sub(1));
+    if replaced < restored {
+        assert_eq!(update.kind(), Unavailable);
+        assert!(
+            update.principal_position().is_none()
+                && update.estimate().is_none()
+                && staged.is_none()
+        );
+        return Ok(());
+    }
+    let principal: usize = update.principal_position().ok_or(Failure::Control)?;
+    assert!(matches!(principal, 0 | 1 | 2 | 4));
+    if let Some(estimate) = update.estimate() {
+        assert_eq!(update.kind(), ReferenceReady);
+        assert_eq!(estimate.principal_position(), principal);
+        assert_eq!(estimate.statuses().len(), 5);
+        let support: FixtureOperatorSupport =
+            estimate.operator_support().ok_or(Failure::Control)?;
+        assert_eq!(Some(support), staged);
+        assert_eq!(support.working(), 5);
+        assert_eq!(
+            support.budget(),
+            time_core::FixtureOperatorFaultBudget::OneFault
+        );
+        assert!(
+            support.bounds_q33() == Some(bounds),
+            "scored return changed support"
+        );
+    } else {
+        assert!(replaced > restored && staged.is_none());
+        assert_eq!(update.kind(), RetainedWithoutNewEstimate);
+    }
+    Ok(())
+}
+
+/// Give a third operator a vote during replacement of the first two.
+/// Its untouched series still supports agreement when position one earns
+/// a model. Replacing position two afterwards must not repeat that credit.
+/// # Errors
+/// Preserve fixture, collection, closing and report failures.
+/// # Panics
+/// Require the same worker, historical series and renewal order throughout.
+pub(super) fn retained_supporter() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static CLAIM: ProcessAdmission = ProcessAdmission::new();
+    trio(None, (&SLOT, &CLAIM))
+}
+
+/// Each edge has a separate worker and admission. Only the untouched
+/// third series may expire before B's replacement is projected.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Expiry {
+    Return,
+    RequireThree,
+    WithdrawExpired,
+    LateClose,
+    Replacement(u8),
+}
+
+/// Exercise projection expiry on the scored consumer, including the
+/// original policy, mapping, worker, debit and retirement observations.
+/// # Errors
+/// Preserve the first missed setup, invocation or readback.
+pub(super) fn scored_expiry() -> Result<(), Failure> {
+    const CASES: [Expiry; 6] = [
+        Expiry::Return,
+        Expiry::RequireThree,
+        Expiry::WithdrawExpired,
+        Expiry::LateClose,
+        Expiry::Replacement(2),
+        Expiry::Replacement(3),
+    ];
+    static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
+    static CLAIMS: [ProcessAdmission; CASES.len()] =
+        [const { ProcessAdmission::new() }; CASES.len()];
+    for (case, owners) in CASES.into_iter().zip(SLOTS.iter().zip(&CLAIMS)) {
+        trio(Some(case), owners)?;
+    }
+    Ok(())
+}
+
+/// Bind the same three original groups and six authenticated pulse
+/// series. Change only the nominated mapping end and the tested edge.
+/// # Errors
+/// Preserve failures before any scored outcome.
+fn trio(
+    case: Option<Expiry>,
+    owners: (&'static WorkerSlot, &'static ProcessAdmission),
+) -> Result<(), Failure> {
+    let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+        operator_catalogue([44, 22, 33])?;
+    let clock: Arc<HistoryClock> = super::super::persistent_source::history_clock()?;
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start
+        .checked_add(super::super::WAIT)
+        .ok_or(Failure::Deadline)?;
+    // The three pulse packets set strata seven, two and seven. This
+    // keeps a positive rate deviation on each contributor.
+    let request: PassTrial = PassTrial::Ranked {
+        preferred: 1,
+        end: None,
+        calculation: PassCalculation::Supported(time_core::FixtureOperatorFaultBudget::NoFaults),
+    };
+    let end: Instant = start.checked_add(super::AGE / 4).ok_or(Failure::Deadline)?;
+    let mut leases: Vec<Option<HistoryMappingLease>> =
+        pass_leases(&positions, &clock, start..cutoff, request)?;
+    let mut next: Vec<Option<HistoryMappingLease>> =
+        pass_leases(&positions, &clock, start..cutoff, request)?;
+    // The mapping for position zero or two has the same forward
+    // calendar. Position one's backward-pulse declaration stays intact.
+    if let Some(edge) = case {
+        let index: usize = if matches!(edge, Expiry::Replacement(_)) {
+            0
+        } else {
+            2
+        };
+        let original: &SourceConfigurationSnapshot = &positions[index];
+        let lease: Option<HistoryMappingLease> =
+            pass_leases(std::slice::from_ref(original), &clock, start..end, request)?
+                .pop()
+                .ok_or(Failure::Control)?;
+        if index == 0 {
+            next[index] = lease;
+        } else {
+            leases[index] = lease;
+        }
+    }
+    let issuers: Vec<Arc<HistoryMappingOwner>> = leases
+        .iter()
+        .flatten()
+        .map(HistoryMappingLease::original_issuer)
+        .collect();
+    let later: Vec<Arc<HistoryMappingOwner>> = next
+        .iter()
+        .flatten()
+        .map(HistoryMappingLease::original_issuer)
+        .collect();
+    leases.extend(next);
+    let mut probe: PassProbe<'_> = PassProbe::new(
+        &authority,
+        &positions,
+        &issuers,
+        request,
+        PassDecision::Compare(match case {
+            Some(Expiry::RequireThree) => 3,
+            Some(Expiry::Replacement(q)) => q,
+            _ => 2,
+        }),
+        cutoff,
+    );
+    probe.frequency = true;
+    match case {
+        None => run_refresh(&probe, RefreshTrial::ThirdWitness, leases, &later, owners),
+        Some(edge) => edge.run(&probe, leases, &later, end, owners),
+    }
+}
+
+impl Expiry {
+    /// Run the measured seed, then change one projection or closing edge.
+    /// Only the return case continues after the controlled instant. Wait
+    /// there before taking the locks so the next real job can honor its floor.
+    /// # Errors
+    /// Propagate a missing original history or a failed submission.
+    /// # Panics
+    /// Require the expected inputs, guarded effect and complete retirement.
+    fn run(
+        self,
+        probe: &PassProbe<'_>,
+        leases: Vec<Option<HistoryMappingLease>>,
+        later: &[Arc<HistoryMappingOwner>],
+        end: Instant,
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    ) -> Result<(), Failure> {
+        let last: Instant = end
+            .checked_sub(Duration::from_nanos(1))
+            .ok_or(Failure::Deadline)?;
+        let mut projected: usize = 0;
+        let mut closed: usize = 0;
+        let mut staged: Vec<Option<FixtureConditionedCombination>> = Vec::new();
+        let (pair, sent): (ManagedProtectedCataloguePairReport, usize) = probe.run(
+            owners,
+            Some(ReturnTrial::Refresh(RefreshTrial::ThirdWitness)),
+            leases,
+            &mut |read: CatalogueRead| -> Instant {
+                let closing: bool = read == CatalogueRead::Closing;
+                assert_eq!(projected, closed + usize::from(closing));
+                check_refresh_gates(probe, later, closed, closing);
+                let at: Instant = match (self, closed, closing) {
+                    (Self::Replacement(_), 1, _)
+                    | (Self::LateClose, 2, true)
+                    | (Self::RequireThree | Self::WithdrawExpired, 2, _) => end,
+                    (Self::LateClose, 2, false) => last,
+                    (Self::Return, 2, false) => {
+                        std::thread::sleep(end.saturating_duration_since(Instant::now()));
+                        let now: Instant = Instant::now();
+                        assert!(now >= end);
+                        now
+                    }
+                    _ => Instant::now(),
+                };
+                assert!(at < probe.cutoff);
+                if closing {
+                    assert!(probe.prepared.replace(false));
+                    probe.checked.set(Some(at));
+                    closed += 1;
+                } else {
+                    assert!(!probe.prepared.get());
+                    probe.projected.set(Some(at));
+                    projected += 1;
+                }
+                at
+            },
+            &mut |estimate: Option<&FixtureConditionedCombination>,
+                  support: Option<&FixtureOperatorSupport>| {
+                assert!(!probe.prepared.replace(true));
+                assert!(support.is_none());
+                assert_eq!(estimate.is_some(), matches!(staged.len(), 0 | 2));
+                if self == Self::WithdrawExpired && staged.len() == 2 {
+                    assert_eq!(probe.issuers[2].replace(None), Ok(()));
+                }
+                staged.push(estimate.copied());
+            },
+        )?;
+        for owner in probe.issuers.iter().chain(later) {
+            assert_eq!(Arc::strong_count(owner), 1);
+            assert!(!owner.gate_is_held());
+        }
+        assert!(
+            probe
+                .observer
+                .get()
+                .is_some_and(|target: &Arc<super::PowerTarget>| -> bool {
+                    target.prepare().is_ok()
+                })
+        );
+        self.verify(
+            probe,
+            &pair,
+            (sent, projected, staged.len(), closed),
+            &staged,
+        )?;
+        check_renewal_slots(None, probe, &pair)
+    }
+
+    /// Verify the exact stopping transition, even when losing the renewed
+    /// position would also put the remaining groups below quorum.
+    /// # Errors
+    /// Reject absent or internally inconsistent member evidence.
+    /// # Panics
+    /// Refuse smaller replacement batches, hidden re-evaluation or new credit.
+    fn verify(
+        self,
+        probe: &PassProbe<'_>,
+        pair: &ManagedProtectedCataloguePairReport,
+        progress: (usize, usize, usize, usize),
+        staged: &[Option<FixtureConditionedCombination>],
+    ) -> Result<(), Failure> {
+        use crate::ProtectedHistoryError::{Core, MappingWithdrawn};
+        use time_core::FixtureConditionedError::{Expired, Quorum};
+
+        let second: &ManagedProtectedCatalogueReport = pair.second().ok_or(Failure::Control)?;
+        let (expected, refusal): ((usize, usize, usize, usize), Option<ProtectedHistoryError>) =
+            match self {
+                Self::Return => ((6, 4, 4, 4), None),
+                Self::RequireThree => (
+                    (5, 3, 2, 2),
+                    Some(Core(Quorum(
+                        time_core::QuorumError::InsufficientWorkingGroups,
+                    ))),
+                ),
+                Self::WithdrawExpired => ((5, 3, 3, 2), Some(MappingWithdrawn)),
+                Self::LateClose => ((5, 3, 3, 3), Some(Core(Expired))),
+                Self::Replacement(_) => ((4, 2, 1, 1), Some(Core(Expired))),
+            };
+        assert_eq!(
+            progress,
+            expected,
+            "{self:?} refusal {:?}",
+            second.operator_decision().and_then(Result::err)
+        );
+        check_pass_jobs(pair.first(), probe.positions, probe.trial, 3, None, None)?;
+        assert_eq!(second.series().len(), expected.0 - 3);
+        assert!(second.interruption().is_none() && second.idle_interruption().is_none());
+        assert_eq!(second.power_unregistration_error(), None);
+        check_collected_series(second, probe.positions, probe.trial, None, None)?;
+        check_fresh_jobs(pair.first(), second)?;
+        if let Some(reason) = refusal {
+            assert_eq!(second.operator_decision(), Some(Err(reason)));
+            assert!(second.operator_members().is_none() && second.combined_estimate().is_none());
+            assert!(pair.intermediate_decision(expected.0 - 3).is_none());
+        }
+        for (prefix, prepared) in staged
+            .iter()
+            .take(if refusal.is_some() { expected.0 - 3 } else { 4 })
+            .enumerate()
+        {
+            self.check_decision(pair, prefix, prepared.as_ref())?;
+        }
+        Ok(())
+    }
+
+    /// The principal B earns only the first and third observations.
+    /// Re-admission of C must not repeat that learning.
+    /// # Errors
+    /// Preserve missing decisions, forecasts and arithmetic refusals.
+    /// # Panics
+    /// Require renewed A and B alone at the gap and the original age on return.
+    fn check_decision(
+        self,
+        pair: &ManagedProtectedCataloguePairReport,
+        prefix: usize,
+        prepared: Option<&FixtureConditionedCombination>,
+    ) -> Result<(), Failure> {
+        use time_core::FixturePositionRole::{ExpiredAtProjection, OuterSupporter};
+        let gap: bool = prefix == 2;
+        let event: ProtectedOperatorObservation = read_refresh(
+            pair,
+            prefix,
+            |index: usize,
+             member: &ManagedProtectedSeriesReport,
+             role: FixturePositionRole|
+             -> Result<(), Failure> {
+                assert!(member.evidence().is_some());
+                assert_eq!(
+                    role,
+                    if gap && index == 2 {
+                        ExpiredAtProjection
+                    } else {
+                        OuterSupporter
+                    }
+                );
+                Ok(())
+            },
+        )?;
+        let q: u8 = match self {
+            Self::RequireThree | Self::Replacement(3) => 3,
+            _ => 2,
+        };
+        assert_eq!(event.comparison().threshold().configured(), q);
+        assert_eq!(
+            event.comparison().threshold().working(),
+            if gap { 2 } else { 3 }
+        );
+        assert_eq!(event.comparison().threshold().required(), q);
+        let update: &time_core::FixtureReferenceUpdate =
+            event.reference_update().ok_or(Failure::Control)?;
+        assert_eq!(update.updated_position(), prefix.checked_sub(1));
+        assert_eq!(update.principal_position(), Some(1));
+        assert_eq!(update.estimate(), prepared);
+        let frequency: &time_core::FixtureConditionedFrequency =
+            event.frequency().ok_or(Failure::Control)?;
+        let model: time_core::FixtureConditionedForecast =
+            frequency.closing_forecast().ok_or(Failure::Control)?;
+        assert_eq!(model.emitted_round().get(), if prefix < 2 { 1 } else { 3 });
+        assert_eq!(model.principal_position(), 1);
+        assert_eq!(model.evaluated_at(), event.closing_coordinate());
+        if gap {
+            let difference: time_core::FixtureForecastDifference = frequency
+                .forecast_difference()
+                .ok_or(Failure::Control)?
+                .map_err(|_: time_core::FixtureEnclosureError| -> Failure { Failure::Control })?;
+            assert_eq!(difference.prior_round(), NonZeroU64::MIN);
+            assert_eq!(difference.witness(0), Some(Renewed));
+            assert_eq!(difference.witness(1), Some(Renewed));
+            assert_eq!(difference.witness(2), None);
+        } else {
+            assert!(frequency.forecast_difference().is_none());
+        }
+        if prefix == 3 {
+            let previous: time_core::FixtureConditionedForecast = pair
+                .intermediate_decision(2)
+                .and_then(ProtectedOperatorObservation::frequency)
+                .and_then(time_core::FixtureConditionedFrequency::closing_forecast)
+                .ok_or(Failure::Control)?;
+            assert_eq!(model.received_at(), previous.received_at());
+            assert_eq!(model.projected_at(), previous.projected_at());
+            assert!(model.evidence_age() >= previous.evidence_age());
+        }
+        Ok(())
+    }
+}
+
+/// Only the second earned estimate can consume a forecast here. A
+/// carried prediction must not repeat that comparison at a later event.
+/// # Errors
+/// Refuse a missing operand or an unexpected numerical refusal.
+/// # Panics
+/// Require the original round, fresh range and both sides of the seed
+/// displacement and growth, without printing any local phase values.
+pub(super) fn check_forecast_difference(
+    status: &time_core::FixtureConditionedFrequency,
+    old: &FixtureConditionedCombination,
+    fresh: &FixtureConditionedCombination,
+    samples: &[RefreshSample],
+    earned_again: bool,
+) -> Result<(), Failure> {
+    if !earned_again {
+        assert!(status.forecast_difference().is_none());
+        return Ok(());
+    }
+    let difference: time_core::FixtureForecastDifference = status
+        .forecast_difference()
+        .ok_or(Failure::Control)?
+        .map_err(|_: time_core::FixtureEnclosureError| -> Failure { Failure::Control })?;
+    assert_eq!(difference.prior_round(), NonZeroU64::MIN);
+    // The stratum-two series has just arrived. Its predecessor in
+    // catalogue order changed at the earlier, unearned comparison.
+    assert_eq!(difference.witness(0), Some(Renewed));
+    assert_eq!(difference.witness(1), Some(Renewed));
+    match fresh.statuses().len() {
+        2 => assert_eq!(difference.witness(2), None),
+        3 => {
+            assert_eq!(difference.witness(2), Some(Retained));
+            assert_eq!(difference.witness(3), None);
+        }
+        4 => {
+            // Sibling and dissenter are still outside the vote.
+            assert_eq!(difference.witness(2), None);
+            assert_eq!(difference.witness(3), None);
+        }
+        _ => return Err(Failure::Control),
+    }
+    let (low, high): (i64, i64) = fresh
+        .operator_support()
+        .ok_or(Failure::Control)?
+        .bounds_q33()
+        .ok_or(Failure::Control)?;
+    let distance: u64 = old.maximum_displacement_q33().ok_or(Failure::Control)?;
+    let (lower, upper): (i128, i128) = difference.bounds_q33();
+    // Two or three equal 2^25 skews combine to at least 2^25 / sqrt(3).
+    // With Q33 ticks this gives a strict lower bound of 2^57 ticks/s.
+    // The elapsed count is u64, so the widened product fits in i128.
+    assert!(old.tracking_skew_seconds_per_second() > 16_777_216.0);
+    let elapsed: Duration = samples[2]
+        .projected
+        .checked_duration_since(samples[0].projected)
+        .ok_or(Failure::Control)?;
+    let ns: u64 = u64::try_from(elapsed.as_nanos())
+        .map_err(|_: std::num::TryFromIntError| -> Failure { Failure::Control })?;
+    let growth: i128 = (i128::from(ns) << 57) / 1_000_000_000;
+    let span: i128 = i128::from(high) - i128::from(low);
+    assert!(upper - lower >= span + 2 * (i128::from(distance) + growth));
+    Ok(())
+}
+
+/// Recompute the rate and prediction using only the two actual earned
+/// estimates, the known equal skews and the elapsed projection interval.
+/// # Panics
+/// Detect lost roundoff, reinitialization or spurious renewal on a read.
+pub(super) fn check_frequency_points(
+    model: &time_core::FixtureConditionedForecast,
+    old: &FixtureConditionedCombination,
+    fresh: &FixtureConditionedCombination,
+    changed: bool,
+    elapsed: f64,
+) {
+    let prior: f64 = old.phase_rate_seconds_per_second();
+    let rate: f64 = fresh.phase_rate_seconds_per_second();
+    let skew: f64 = old.tracking_skew_seconds_per_second();
+    if !changed {
+        assert_eq!(
+            model.mean_roundoff_seconds_per_second().to_bits(),
+            old.rate_roundoff_seconds_per_second().to_bits()
+        );
+    }
+    assert_eq!(
+        skew.to_bits(),
+        fresh.tracking_skew_seconds_per_second().to_bits()
+    );
+    let mean: f64 = if changed {
+        prior + 0.75 * (rate - prior)
+    } else {
+        prior
+    };
+    let expected_skew: f64 = skew + (rate - prior).abs() * 3.0_f64.sqrt() / 4.0;
+    let tolerance: f64 = 16.0 * f64::EPSILON * prior.abs().max(rate.abs()).max(1.0);
+    assert!((model.mean_seconds_per_second() - mean).abs() <= tolerance);
+    assert!((model.residual_seconds_per_second() - (rate - mean)).abs() <= tolerance);
+    assert!(
+        (model.skew_seconds_per_second() - expected_skew).abs()
+            <= 16.0 * f64::EPSILON * expected_skew
+    );
+    assert_eq!(
+        model.anchor_phase_seconds().to_bits(),
+        fresh.phase_seconds().to_bits()
+    );
+    let phase: f64 = fresh.phase_seconds() + mean * elapsed;
+    let growth: f64 = (expected_skew + (rate - mean).abs() + 0.125) * elapsed;
+    assert!(
+        (model.nominal_phase_seconds() - phase).abs()
+            <= tolerance + 8.0 * f64::EPSILON * phase.abs()
+    );
+    assert!((model.added_growth_seconds() - growth).abs() <= 32.0 * f64::EPSILON * growth);
+    assert!(model.added_growth_upper_seconds() >= model.added_growth_seconds());
+}

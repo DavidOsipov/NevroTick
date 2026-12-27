@@ -85,8 +85,13 @@ alone is not tool admission.
 
    Keep `mutation_accounting.py` beside the driver. It checks the planned
    selection against the baseline, execution order, exit and failing test.
-   Fixture failures earn no credit. A behavioral error needs a live test-body
-   traceback ending in the worker’s pipeline code and a matching report.
+   Fixture failures earn no credit. Construct source challenges with
+   [fixture_edits](../tests/fixture_edits.py). An unavailable selector
+   raises `FixtureUnavailable` before the product can be tested. Only a
+   matching worker, helper, failure and test phase permit retrying the
+   remaining selected tests within the original deadline. A behavioral
+   error needs a live test-body traceback ending in that worker’s
+   pipeline code and a matching report.
    A CLI assertion quoting an import failure needs independent startup review
    of the same role in both executions.
 

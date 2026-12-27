@@ -1356,6 +1356,9 @@ fn complete_decision(
 pub(crate) enum ConditionedEvent<'state> {
     /// Initial observations are available to the original whole population.
     Seed(FixturePrincipalParameters),
+    /// Ordered roster already checked against all views and declared gaps.
+    /// Only live entries can supply an observation, stratum or pending credit.
+    Catalogue(FixturePrincipalParameters, &'state [NonZeroU64]),
     /// The serial owner has already checked every three-row history.
     Renewal(&'state FixturePrincipalState, usize),
 }
@@ -1417,7 +1420,10 @@ impl<'views, 'source> FixtureConditionedAgreement<'views, 'source> {
             frame: context.clock_generation(),
             mapping_generation: context.mapping_generation(),
             at: first.fit().projected_at(),
-            seed: matches!(event, ConditionedEvent::Seed(_)),
+            seed: matches!(
+                event,
+                ConditionedEvent::Seed(_) | ConditionedEvent::Catalogue(..)
+            ),
         };
         let selection: &FixtureSelection = self.selection();
         let minimum: FixtureMinimum = FixtureMinimum::new(selection.minimum())
@@ -1437,6 +1443,10 @@ impl<'views, 'source> FixtureConditionedAgreement<'views, 'source> {
                     None,
                 )
             }
+            ConditionedEvent::Catalogue(parameters, roster) => (
+                FixturePrincipalState::seed_entries(roster, parameters, minimum, input)?,
+                None,
+            ),
             ConditionedEvent::Renewal(previous, index) => {
                 let label: NonZeroU64 = views
                     .get(index)

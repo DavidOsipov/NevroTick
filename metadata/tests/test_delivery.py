@@ -14,6 +14,7 @@ import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
 
+from fixture_edits import inject_bytes, inject_source, require_selector
 from test_pipeline import REPOSITORY, LITERAL_SENTINEL, SourceFixture, json_data, snapshot
 
 
@@ -241,10 +242,11 @@ class ProducerDeliveryCliTests(SourceFixture):
         self.copy_pipeline()
         self.generate()
         producer = self.root / "metadata/pipeline/generate.py"
-        original = producer.read_text()
-        selected = '"distribution_route": "direct-msix", "complete_manifest": False,'
-        self.assertEqual(original.count(selected), 1)
-        producer.write_text(original.replace(selected, selected.replace("direct-msix", "microsoft-store")))
+        original: str = producer.read_text()
+        selected: str = '"distribution_route": "direct-msix", "complete_manifest": False,'
+        producer.write_text(inject_source(
+            original, selected, selected.replace("direct-msix", "microsoft-store"),
+            owner="build_outputs", statement='outputs["authoring/msix-inputs.json"] = '))
         invalid = self.base / "invalid-route"
         self.require_rejection(self.cli("generate", output=invalid))
         self.assertFalse(invalid.exists())
@@ -255,8 +257,8 @@ class ProducerDeliveryCliTests(SourceFixture):
         producer = self.root / "metadata/pipeline/generate.py"
         text = producer.read_text()
         old = '("PUBLISHER", model.product.publisher)'
-        self.assertEqual(text.count(old), 1)
-        producer.write_text(text.replace(old, '("PUBLISHER", model.product.name)'))
+        producer.write_text(inject_source(text, old, '("PUBLISHER", model.product.name)',
+                                          owner="build_outputs", statement="shared_constants = "))
         invalid = self.base / "invalid"
         self.require_rejection(self.cli("generate", output=invalid))
         self.assertFalse(invalid.exists())
@@ -271,10 +273,11 @@ class ProducerDeliveryCliTests(SourceFixture):
         producer = self.root / "metadata/pipeline/generate.py"
         text = producer.read_text()
         old = 'rendered: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)'
-        self.assertEqual(text.count(old), 1)
-        changed = ('rendered: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)'
-                   '.replace(b"encoding=\'utf-8\'", b"encoding=\'utf-16\'", 1)')
-        producer.write_text(text.replace(old, changed))
+        # Introduce the contradictory declaration directly. No second text
+        # replacement in the child can silently leave the encoding unchanged.
+        changed: str = ('rendered: bytes = b"<?xml version=\'1.0\' encoding=\'utf-16\'?>\\n" + '
+                        'ET.tostring(root, encoding="utf-8", xml_declaration=False)')
+        producer.write_text(inject_source(text, old, changed, owner="_display_xml"))
         invalid = self.base / "invalid-xml"
         self.require_rejection(self.cli("generate", output=invalid))
         self.assertFalse(invalid.exists())
@@ -310,8 +313,8 @@ class ProducerDeliveryCliTests(SourceFixture):
         )
         for old, new in faults:
             with self.subTest(old=old):
-                self.assertEqual(original.count(old), 1)
-                producer.write_text(original.replace(old, new))
+                producer.write_text(inject_source(original, old, new, owner="_service_events",
+                                                  statement='return f"""'))
                 untouched = self.base / "invalid-manifest"
                 self.require_rejection(self.cli("generate", output=untouched))
                 self.assertFalse(untouched.exists())
@@ -440,9 +443,14 @@ class DeliveryObservationTests(SourceFixture):
 
     def test_agreeing_projections_cannot_replace_source_truth(self) -> None:
         outputs = self.json_change("metadata.json", lambda data: data["product"].__setitem__("publisher", "Wrong"))
-        outputs["rust/product.rs"] = outputs["rust/product.rs"].replace(b'"David Osipov"', b'"Wrong"')
+        # Both the publisher and derived author have this value. Change
+        # each named declaration once, keeping the other projections aligned.
+        for constant in (b"PUBLISHER", b"AUTHOR_NAME"):
+            declaration: bytes = b"pub const " + constant + b": &str = "
+            outputs["rust/product.rs"] = inject_bytes(
+                outputs["rust/product.rs"], declaration + b'"David Osipov"', declaration + b'"Wrong"')
         for name in ("rc/ui.rc", "rc/observe.rc"):
-            outputs[name] = outputs[name].replace(b'"David Osipov\\0"', b'"Wrong\\0"')
+            outputs[name] = inject_bytes(outputs[name], b'"David Osipov\\0"', b'"Wrong\\0"')
         self.reject(outputs)
 
     def test_same_count_component_and_license_swaps_are_refused(self) -> None:
@@ -450,7 +458,7 @@ class DeliveryObservationTests(SourceFixture):
         outputs["rust/ui.rs"], outputs["rust/observe.rs"] = outputs["rust/observe.rs"], outputs["rust/ui.rs"]
         self.reject(outputs)
         outputs = self.outputs.copy()
-        outputs["rust/ui.rs"] = outputs["rust/ui.rs"].replace(b'"GPL-3.0-only"', b'"GPL-2.0-only"')
+        outputs["rust/ui.rs"] = inject_bytes(outputs["rust/ui.rs"], b'"GPL-3.0-only"', b'"GPL-2.0-only"')
         self.reject(outputs)
 
     def test_public_json_rejects_private_or_extra_fields(self) -> None:
@@ -469,7 +477,7 @@ class DeliveryObservationTests(SourceFixture):
         name: str = "metadata.json"
         valid_outputs: dict[str, bytes] = self.outputs.copy()
         schema_version: bytes = b'"schema_version": 1,'
-        self.assertEqual(valid_outputs[name].count(schema_version), 1)
+        require_selector(valid_outputs[name].count(schema_version))
 
         constant: bytes
         for constant in (b"NaN", b"Infinity", b"-Infinity"):
@@ -522,18 +530,17 @@ class DeliveryObservationTests(SourceFixture):
             self.reject(outputs)
 
     def test_xml_unclaimed_text_entities_comments_and_extra_components_are_refused(self) -> None:
-        original = self.outputs["authoring/display.xml"]
-        changes = [
-            original.replace(b"<product>", b"<product>PRIVATE"),
-            original.replace(b"</product>", b"</product>PRIVATE"),
-            original.replace(b"<product>", b"<!-- PRIVATE --><product>"),
-            original.replace(b"<product>", b"<?unexpected PRIVATE?><product>"),
-            original.replace(b"<product>", b'<!DOCTYPE metadata [<!ENTITY x "PRIVATE">]><product>'),
-            original.replace(b'id="ui"', b'id="observe"'),
+        original: bytes = self.outputs["authoring/display.xml"]
+        changes: list[bytes] = [
+            inject_bytes(original, b"<product>", b"<product>PRIVATE"),
+            inject_bytes(original, b"</product>", b"</product>PRIVATE"),
+            inject_bytes(original, b"<product>", b"<!-- PRIVATE --><product>"),
+            inject_bytes(original, b"<product>", b"<?unexpected PRIVATE?><product>"),
+            inject_bytes(original, b"<product>", b'<!DOCTYPE metadata [<!ENTITY x "PRIVATE">]><product>'),
+            inject_bytes(original, b'id="ui"', b'id="observe"'),
         ]
         for changed in changes:
             with self.subTest(change=changed[:100]):
-                self.assertNotEqual(changed, original)
                 outputs = self.outputs.copy(); outputs["authoring/display.xml"] = changed
                 self.reject(outputs)
 
@@ -544,22 +551,18 @@ class DeliveryObservationTests(SourceFixture):
                          "{urn:nevrotick:metadata:authoring:1}metadata")
         for encoding in (b"utf-16", b"iso-8859-1", b"unknown-private-charset"):
             with self.subTest(encoding=encoding):
-                changed = original.replace(b"encoding='utf-8'",
-                                           b"encoding='" + encoding + b"'", 1)
-                self.assertNotEqual(changed, original)
+                changed: bytes = inject_bytes(original, b"encoding='utf-8'", b"encoding='" + encoding + b"'")
                 self.reject({**self.outputs, name: changed})
 
     def test_xml_generated_utf8_declaration_neighbors_remain_readable(self) -> None:
         name = "authoring/display.xml"
         original = self.outputs[name]
         for changed in (
-            original.replace(b"encoding='utf-8'", b"encoding='UTF-8'", 1),
-            original.replace(b"version='1.0' encoding='utf-8'",
-                             b'version="1.0" encoding="UTF-8"', 1),
-            original.replace(b"?>\n", b"?>\r\n", 1),
+            inject_bytes(original, b"encoding='utf-8'", b"encoding='UTF-8'"),
+            inject_bytes(original, b"version='1.0' encoding='utf-8'", b'version="1.0" encoding="UTF-8"'),
+            inject_bytes(original, b"?>\n", b"?>\r\n"),
         ):
             with self.subTest(prefix=changed[:80]):
-                self.assertNotEqual(changed, original)
                 self.assertEqual(ET.fromstring(changed).tag,
                                  "{urn:nevrotick:metadata:authoring:1}metadata")
                 self.delivery.verify_delivery(self.model, {**self.outputs, name: changed})
@@ -567,11 +570,11 @@ class DeliveryObservationTests(SourceFixture):
     def test_xml_requires_the_declared_generated_utf8_source_form(self) -> None:
         name = "authoring/display.xml"
         original = self.outputs[name]
-        for changed in (b"\xef\xbb\xbf" + original, original.split(b"\n", 1)[1],
-                        original.replace(b"version='1.0'", b"version='1.1'", 1),
-                        original.replace(b"<product>", b"<product>\xff", 1)):
+        declaration: bytes = original.partition(b"?>\n")[0] + b"?>\n"
+        for changed in (b"\xef\xbb\xbf" + original, inject_bytes(original, declaration, b""),
+                        inject_bytes(original, b"version='1.0'", b"version='1.1'"),
+                        inject_bytes(original, b"<product>", b"<product>\xff")):
             with self.subTest(prefix=changed[:80]):
-                self.assertNotEqual(changed, original)
                 self.reject({**self.outputs, name: changed})
 
     def test_direct_msix_receiver_refuses_store_artifact_and_wrong_route(self) -> None:

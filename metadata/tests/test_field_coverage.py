@@ -10,9 +10,11 @@ import json
 import re
 import runpy
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 import unittest
 
+from fixture_edits import inject_source
 from test_pipeline import REPOSITORY, SourceFixture, json_data, rc_string, rust_string
 
 if TYPE_CHECKING:
@@ -397,12 +399,11 @@ class ExpandedModelTests(SourceFixture):
     def test_registry_rejects_duplicate_keys_at_import(self) -> None:
         """A second row with the same key must prevent publication of the index."""
         self.assertEqual(len(self.registry.FIELD_BY_KEY), 734)
-        source = (REPOSITORY / "metadata/pipeline/fields.py").read_text(encoding="utf-8")
-        construction = "\nFIELD_SPECS = "
-        self.assertEqual(source.count(construction), 1)
-        duplicate = self.base / "duplicate_registry.py"
+        source: str = (REPOSITORY / "metadata/pipeline/fields.py").read_text(encoding="utf-8")
+        construction: str = "\nFIELD_SPECS = "
+        duplicate: Path = self.base / "duplicate_registry.py"
         duplicate.write_text(
-            source.replace(construction, "\n_FIELD_ROWS += (_FIELD_ROWS[0],)" + construction, 1),
+            inject_source(source, construction, "\n_FIELD_ROWS += (_FIELD_ROWS[0],)" + construction),
             encoding="utf-8",
         )
         with self.assertRaisesRegex(RuntimeError, "^Duplicate code-owned metadata field contract$"):

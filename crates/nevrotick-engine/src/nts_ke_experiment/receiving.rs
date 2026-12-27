@@ -116,6 +116,9 @@ pub enum ProtectedReceiptAdmission {
     HistoryNumerics,
     /// The original association or invocation already consumed its history opportunity.
     HistoryDuplicate,
+    /// The slot already has committed history. Even a single row precludes
+    /// treating this position as unmeasured.
+    HistoryPresent,
     /// This original committed one historical row in the source's actual Core history.
     /// The retained report grants no current eligibility or permission to correct the clock.
     HistoryCommitted,

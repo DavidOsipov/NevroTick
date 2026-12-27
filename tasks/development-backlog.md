@@ -6422,3 +6422,20 @@ retention `2028c462…`. The unit retired. Two backward wall samples leave
 monotonic limits controlling. A running publisher, product linkage,
 trusted maintenance time, protected persistence, native deployment and
 package verification remain open under C365/C368.
+
+### C388 Reproduce the C375 input digest — 27 December 2026
+
+P6 / W11-W10, NT-18. The [manifest and replay](../tools/tough-clock-patch/README.md#reproduce-the-c375-input-digest)
+explain both digests. The 212 names and file hashes give `00c01d5b…` as
+indented JSON with final LF and `c5cabd37…` as sorted checksum lines.
+The earlier 203-path input set excludes the eight signed samples and
+their test. Independent readback reconciled the original pins and the
+available source bytes. Removing a dotfile, changing a digest or adding
+an inner lockfile each failed the inventory check. Restoration reproduced
+both digests. This checks provenance only. C375’s deployment holds stand.
+
+At publication, the pinned scanner flagged eight JSON assignments
+whose upstream filenames contain `key`. All eight values matched the
+retained files’ SHA-256 digests. The published inventory uses the
+C355 checksum format. Replay checks every line and both digests.
+The scanner rules and C375 inputs are unchanged.

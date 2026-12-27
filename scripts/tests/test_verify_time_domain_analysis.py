@@ -839,16 +839,30 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
             MODULE.execute(args, {})
         legacy.assert_not_called(); session.assert_called_once()
 
-    def test_current_role_does_not_refresh_or_depend_on_held_fuzz_inputs(self):
+    def test_current_role_does_not_refresh_or_depend_on_held_fuzz_inputs(self) -> None:
+        """Changing a held fuzz input leaves the current compiler binding intact."""
+        root: Path
+        parent: dict[str, object]
         root, parent = self.fixture()
-        healthy = MODULE.read_contract_policy(root)
-        parent["coverage_guided_fuzzing"]["inputs_sha256"]["policy/ntp-wire-analysis.json"] = "0" * 64
-        path = root / MODULE.POLICY; path.write_text(json.dumps(parent)); original = path.read_bytes()
+        healthy: dict[str, object] = MODULE.read_contract_policy(root)
+        fuzz: object = parent["coverage_guided_fuzzing"]
+        if not isinstance(fuzz, dict):
+            self.fail("missing historical fuzz role")
+        inputs: object = fuzz["inputs_sha256"]
+        if not isinstance(inputs, dict):
+            self.fail("missing historical fuzz inventory")
+        key: str = "policy/ntp-wire-analysis.json"
+        self.assertIn(key, inputs)
+        self.assertNotEqual(inputs[key], "0" * 64)
+        inputs[key] = "0" * 64
+        path: Path = root / MODULE.POLICY
+        path.write_text(json.dumps(parent))
+        original: bytes = path.read_bytes()
         self.assertEqual(MODULE.read_contract_policy(root), healthy)
         with self.assertRaisesRegex(MODULE.Incomplete, "Fuzz source"):
             MODULE.read_policy(root)
         self.assertEqual(path.read_bytes(), original)
-        self.assertEqual(healthy["source_file_count"], 871)
+        self.assertEqual(healthy["source_file_count"], 873)
         self.assertEqual(healthy["candidate_sha256"], hashlib.sha256(
             json.dumps(self.identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
         self.assertEqual(healthy["critical_files"], list(MODULE.SUBJECTS.values()))
@@ -862,7 +876,7 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
         healthy: dict[str, object] = MODULE.read_contract_policy(root)
         current: int = len(self.identity)
         self.assertEqual(healthy["source_file_count"], current)
-        historical: set[int] = {166, 595, 861, 862, 863, 864, 865, 866, 868, 869, 870}
+        historical: set[int] = {166, 595, 861, 862, 863, 864, 865, 866, 868, 869, 870, 871, 872}
         rejected: set[int] = (historical - {current}) | {current - 1, current + 1}
         for key, value in healthy.items():
             wrong: bool | None = True if type(value) is not bool else None

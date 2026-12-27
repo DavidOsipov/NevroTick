@@ -77,36 +77,48 @@ def _failure(value: object) -> Failure | None:
     return {"test": test, "traceback": trace}
 
 
-def _anchor(failure: Failure) -> bool:
-    """Recognize the reviewed source-injection preconditions, never a product kill."""
-    test: str = failure["test"]
-    trace: str = failure["traceback"]
-    return ((test.startswith("test_delivery.ProducerDeliveryCliTests.")
-             and "self.assertEqual(text.count(old), 1)" in trace)
-            or (test.startswith(("test_lifecycle.CodeIdentityLifecycleTests.",
-                                 "test_lifecycle.PublicationFaultTests."))
-                and "self.assertEqual(text.count(marker), 1)" in trace))
+def _worker_root(command: object) -> str | None:
+    """Read the single original worker path without resolving a retained path on this host."""
+    if type(command) is not list:
+        return None
+    arguments: list[object] = command
+    if len(arguments) < 6 or arguments[4] != "--root" or arguments.count("--root") != 1:
+        return None
+    root: object = arguments[5]
+    if (type(root) is not str or not root.startswith("/")
+            or any(part in ("", ".", "..") for part in root.split("/")[1:])):
+        return None
+    return root
 
 
-def _product_error(origin: object, command: object, failure: Failure) -> bool:
-    """Require the runner's live origin and a matching terminal frame under its root."""
-    if type(origin) is not dict or type(command) is not list:
+def _matches_origin(origin: object, command: object, failure: Failure, *, fixture: bool) -> bool:
+    """Bind a live exception to its selected test, role and terminal frame in this worker."""
+    root: str | None = _worker_root(command)
+    if type(origin) is not dict or root is None:
         return False
     fields: dict[str, object] = origin
-    arguments: list[object] = command
     source: object = fields.get("source")
     line: object = fields.get("line")
     function: object = fields.get("function")
     if (len(fields) != 4 or fields.get("test") != failure["test"]
-            or type(source) is not str or source not in CRITICAL_FILES
-            or type(line) is not int or line < 1 or type(function) is not str or not function.isidentifier()
-            or len(arguments) < 6 or arguments[4] != "--root"):
+            or type(source) is not str
+            or type(line) is not int or line < 1 or type(function) is not str or not function.isidentifier()):
         return False
-    root: object = arguments[5]
-    if type(root) is not str or not root.startswith("/"):
+    if fixture:
+        if source != "metadata/tests/fixture_edits.py" or function not in ("require_selector", "inject_source"):
+            return False
+    elif source not in CRITICAL_FILES:
         return False
     terminal: str = failure["traceback"].rpartition('\n  File "')[2]
-    return terminal.startswith(f'{root}/{source}", line {line}, in {function}\n')
+    if not terminal.startswith(f'{root}/{source}", line {line}, in {function}\n'):
+        return False
+    if fixture:
+        # An earlier cause may include another exception. The final frame
+        # must end with the same exception the runner actually observed.
+        lines: list[str] = terminal.splitlines()[1:]
+        return (bool(lines) and lines[-1].startswith("fixture_edits.FixtureUnavailable: ")
+                and all(part.startswith(" ") for part in lines[:-1]))
+    return True
 
 
 def inspect_execution(result: object, expected: list[str] | None = None) -> Observation:
@@ -178,32 +190,40 @@ def inspect_execution(result: object, expected: list[str] | None = None) -> Obse
         return Observation(Outcome.CHILD_TIMEOUT)
     # A chained cause may print first. Only the runner observes which unittest
     # phase was executing when the actual exception escaped.
-    if "failure_phase" in report:
-        if report["failure_phase"] == "fixture":
-            return invalid if "error_origin" in report else Observation(Outcome.TEST_SETUP)
-        if report["failure_phase"] != "body":
+    phase: object = report.get("failure_phase")
+    if phase == "fixture":
+        return invalid if "error_origin" in report else Observation(Outcome.TEST_SETUP)
+    if phase == "fixture-selection":
+        if not exceptions or not _matches_origin(
+                report.get("error_origin"), execution.get("command"), failure, fixture=True):
             return invalid
-    elif exceptions:
+        return Observation(Outcome.FIXTURE, failure, run)
+    if exceptions and phase is None:
         return Observation(Outcome.UNATTRIBUTED)
+    if phase != ("assertion" if assertions else "body"):
+        # A historical body assertion could be a failure to set up a challenge.
+        return invalid
     if assertions:
-        # Keep the exact method check for both current and historical assertions.
-        method: str = actual[-1].rpartition(".")[2]
-        frame: re.Match[str] | None = re.match(
-            r'Traceback \(most recent call last\):\n  File "[^"\n]+", line [1-9][0-9]*, in ', trace)
-        if frame is None or not trace.startswith(method + "\n", frame.end()):
+        root: str | None = _worker_root(execution.get("command"))
+        test_id: list[str] = actual[-1].rsplit(".", 2)
+        if root is None or len(test_id) != 3 or not all(part.isidentifier() for part in actual[-1].split(".")):
+            return invalid
+        # The first user frame must be the selected test in this worker.
+        source: str = root + "/metadata/tests/" + test_id[0].replace(".", "/") + ".py"
+        prefix: str = f'Traceback (most recent call last):\n  File "{source}", line '
+        if (not trace.startswith(prefix)
+                or not re.match(r"[1-9][0-9]*, in " + re.escape(test_id[-1]) + "\n", trace[len(prefix):])):
             return invalid
     if assertions and not re.search(r"\nAssertionError(?::|\n|$)", trace):
         return invalid
     # A fixture path or subtest label may itself quote import diagnostics.
-    if exceptions and not _product_error(report.get("error_origin"), execution.get("command"), failure):
+    if exceptions and not _matches_origin(report.get("error_origin"), execution.get("command"), failure, fixture=False):
         return Observation(Outcome.UNATTRIBUTED)
     # CLI assertions may quote an import failure from the child. Only the
     # exact selected assertion can support a separately reviewed startup kill.
     assertion: Failure | None = failure if assertions and test == actual[-1] else None
     if "ModuleNotFoundError:" in trace or "ImportError:" in trace:
         return Observation(Outcome.STARTUP, assertion)
-    if assertions and _anchor(failure):
-        return Observation(Outcome.FIXTURE, failure, run)
     if assertions:
         return Observation(Outcome.ASSERTION, assertion)
     return Observation(Outcome.ERROR)
@@ -264,16 +284,19 @@ def _outcome(value: object) -> Outcome:
     return Outcome.INVALID
 
 
-def _matches_selection(plan: Mapping[str, object] | None, record: Mapping[str, object],
-                       admitted: set[str]) -> bool:
-    """Bind the ordered selection, including full-suite fallback, before any credit."""
-    if plan is None or plan["file"] != record["file"]:
+def _admitted_tests(baseline: list[str] | None) -> set[str]:
+    """An absent, malformed or duplicate measured roster admits no test selection."""
+    if type(baseline) is not list or not baseline or any(type(name) is not str or not name for name in baseline):
+        return set()
+    names: set[str] = set(baseline)
+    return names if len(names) == len(baseline) else set()
+
+
+def _valid_selection(record: Mapping[str, object], admitted: set[str]) -> bool:
+    """Require an unambiguous subset of the measured roster, or an explicit full-suite fallback."""
+    if not admitted or "tests" not in record:
         return False
-    if "tests" not in plan:
-        return "tests" not in record and "executions" not in record
-    if not admitted or "tests" not in record or record["tests"] != plan["tests"]:
-        return False
-    selected: object = plan["tests"]
+    selected: object = record["tests"]
     if selected is None:
         return True
     if type(selected) is not list or not selected:
@@ -282,8 +305,23 @@ def _matches_selection(plan: Mapping[str, object] | None, record: Mapping[str, o
     return all(type(name) is str and name in admitted for name in names) and len(set(names)) == len(names)
 
 
-def _matches_runs(record: Mapping[str, object], raw: Outcome, baseline: list[str] | None) -> bool:
+def _import_exit(record: Mapping[str, object]) -> int | None:
+    """Only a completed import permits a decision about later work."""
+    imported: object = record.get("import")
+    if type(imported) is not dict:
+        return None
+    observation: dict[str, object] = imported
+    code: object = observation.get("exit")
+    return code if type(code) is int and observation.get("timeout") is False else None
+
+
+def matches_runs(record: Mapping[str, object], raw: Outcome, baseline: list[str] | None) -> bool:
     """Recheck retained errors and any supplied execution chain, including anchor retries."""
+    if (_import_exit(record) != 0 or "setup_cli_positive" in record
+            or (raw is not Outcome.STARTUP and any(
+                key in record for key in ("startup_cli_positive", "startup_probe_classification", "startup_probe_failure")))
+            or not _valid_selection(record, _admitted_tests(baseline))):
+        return False
     runs: object = record.get("executions")
     anchors: object = record.get("fixture_anchor_failures", [])
     selection: object = record.get("tests")
@@ -301,6 +339,14 @@ def _matches_runs(record: Mapping[str, object], raw: Outcome, baseline: list[str
             return False
         remaining = remaining[observed.consumed:]
     return inspect_execution(executions[-1], remaining).outcome is raw
+
+
+def startup_observed(record: Mapping[str, object], baseline: list[str] | None) -> bool:
+    """Require the original startup failure independently of any later positive probe."""
+    if "executions" in record:
+        return matches_runs(record, Outcome.STARTUP, baseline)
+    # Only a normal Python import failure can be paired with a startup probe.
+    return _import_exit(record) == 1 and not record.get("fixture_anchor_failures")
 
 
 class ReviewDecision(NamedTuple):
@@ -325,10 +371,13 @@ def _disposition(record: Mapping[str, object], raw: Outcome, review: ReviewDecis
     """Accept only the two source-bound transitions issued by apply_reviews for this row."""
     if fixture_outcome_unresolved(record):
         return Outcome.FIXTURE
-    if (raw is Outcome.ERROR or (raw in (Outcome.ASSERTION, Outcome.SURVIVED) and "tests" in record)
-            or (raw in (Outcome.ASSERTION, Outcome.SURVIVED, Outcome.STARTUP)
-                and ("executions" in record or record.get("fixture_anchor_failures")))):
-        if not _matches_runs(record, raw, baseline):
+    if raw in (Outcome.SYNTAX, Outcome.UNCHANGED) and "executions" in record:
+        return Outcome.REPORT
+    if raw is Outcome.STARTUP:
+        if not startup_observed(record, baseline):
+            return Outcome.REPORT
+    elif raw in (Outcome.ASSERTION, Outcome.ERROR, Outcome.SURVIVED):
+        if not matches_runs(record, raw, baseline):
             return Outcome.REPORT
     if "reviewed_outcome" in record or review is not None:
         reviewed: Outcome = _outcome(record.get("reviewed_outcome"))
@@ -336,7 +385,7 @@ def _disposition(record: Mapping[str, object], raw: Outcome, review: ReviewDecis
             return Outcome.INVALID_REVIEW
         if raw is Outcome.STARTUP and reviewed is Outcome.STARTUP_KILL:
             probe: Failure | None = inspect_execution(record.get("startup_cli_positive")).failure
-            if probe is not None and (baseline is None or probe["test"] in baseline):
+            if probe is not None and baseline is not None and probe["test"] in baseline:
                 return reviewed
         if raw is Outcome.SURVIVED and reviewed is Outcome.EQUIVALENT:
             return reviewed
@@ -409,11 +458,7 @@ def campaign_scores(rows: Sequence[Mapping[str, object]], results: Sequence[Mapp
                       and all(completed.get(key) == row["file"] for key, row in planned.items())
                       and set(completed.values()) <= set(critical_files)
                       and len(set(critical_files)) == len(critical_files))
-    admitted: set[str] = set()
-    if type(baseline) is list and all(type(name) is str and name for name in baseline):
-        admitted = set(baseline)
-        if len(admitted) != len(baseline):
-            admitted.clear()
+    admitted: set[str] = _admitted_tests(baseline)
     decisions: dict[str, ReviewDecision] = {review.id: review for review in reviews
                                            if type(review) is ReviewDecision}
     passed: bool = (complete and (baseline is None or bool(admitted))
@@ -428,8 +473,10 @@ def campaign_scores(rows: Sequence[Mapping[str, object]], results: Sequence[Mapp
                 continue
             raw: Outcome = _outcome(item.get("outcome"))
             identity: str = _identity(item)[0]
+            plan: Mapping[str, object] | None = planned.get(identity)
             outcome: Outcome = (_disposition(item, raw, decisions.get(identity), baseline)
-                                if _matches_selection(planned.get(identity), item, admitted) else Outcome.REPORT)
+                                if plan is not None and plan["file"] == name and _valid_selection(plan, admitted)
+                                and "tests" in item and item["tests"] == plan["tests"] else Outcome.REPORT)
             counts[raw.value] += 1
             reviewed[outcome.value] += 1
             credits[_credit(outcome)] += 1

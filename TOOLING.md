@@ -2130,8 +2130,13 @@ For a new `ke_association` policy, include `ke_catalogue`, `ke_history`,
 file separately. The five additional registered owners keep their own
 platform requirements. The [retained policy](policy/engine-ke-association-analysis.json)
 uses its historical 15-owner roster. [C378](tasks/s1.2-regression-readiness.md#c378-register-catalogue-and-history-decisions--27-december-2026)
-records how the verifier distinguishes these inputs. A current campaign
-requires its own reviewed policy, inventory and execution evidence.
+records how the verifier distinguishes these inputs.
+[C387](tasks/s1.2-regression-readiness.md#c387-bind-engine-ke-launches-to-the-catalogue-roster--27-december-2026)
+binds the catalogue roster to all ten launches, including the empty
+executable, and the annotated doctest identities. Retain both Cargo
+profiles with their original executable paths and test summaries.
+A current campaign requires its own reviewed policy, inventory and
+execution evidence.
 
 The historical qualified [N3a series checkpoint](tasks/engine-transport-pilot.md#n3a-final-qualification--two-selected-engine-owners)
 uses `verify-engine-analysis.py --profile series --subject all`, with the separate

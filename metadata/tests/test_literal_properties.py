@@ -9,6 +9,7 @@ import sys
 import unittest
 import xml.etree.ElementTree as ET
 
+from fixture_edits import require_selector
 from test_pipeline import REPOSITORY, SourceFixture, rc_string, rust_string
 
 
@@ -167,7 +168,7 @@ class LiteralPropertyTests(SourceFixture):
         )):
             with self.subTest(value=repr(value)):
                 old = 'description = "A Windows time synchronization client under development."'
-                self.assertEqual(self.original_record.count(old), 1)
+                require_selector(self.original_record.count(old))
                 # TOML uses scalar Unicode escapes; JSON's default surrogate
                 # pairs are not a valid way to author a non-BMP TOML string.
                 self.write_record(self.original_record.replace(

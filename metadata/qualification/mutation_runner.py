@@ -18,7 +18,7 @@ import unittest
 
 
 ErrorInfo = tuple[type[BaseException], BaseException, TracebackType | None]
-FailurePhase = Literal["body", "fixture", "unknown"]
+FailurePhase = Literal["body", "assertion", "fixture", "fixture-selection", "unknown"]
 
 
 def _failure_phase(test: unittest.TestCase, trace: TracebackType | None) -> FailurePhase:
@@ -58,20 +58,34 @@ class RecordingResult(unittest.TextTestResult):
         """Keep phase separate from the raising frame in a loaded module of this worker."""
         trace: TracebackType | None = err[2]
         self.failure_phase = _failure_phase(test, trace)
-        if (self.failure_phase != "body" or self.root is None or trace is None
-                or issubclass(err[0], test.failureException)):
+        if self.failure_phase != "body" or trace is None:
+            return
+        if issubclass(err[0], test.failureException):
+            # Older reports marked both prerequisite assertions and real failures as body.
+            self.failure_phase = "assertion"
+            return
+        if self.root is None:
             return
         while trace.tb_next is not None:
             trace = trace.tb_next
         source: Path = Path(trace.tb_frame.f_code.co_filename)
-        if source.parent != self.root / "metadata/pipeline" or source.suffix != ".py":
+        fixture: bool = source == self.root / "metadata/tests/fixture_edits.py"
+        if not fixture and (source.parent != self.root / "metadata/pipeline" or source.suffix != ".py"):
             return
-        module: ModuleType | None = sys.modules.get("metadata.pipeline." + source.stem)
-        if (module is not None and vars(module) is trace.tb_frame.f_globals
-                and module.__file__ == str(source) and trace.tb_frame.f_code.co_name != "<module>"):
-            failed: unittest.TestCase = test if subtest is None else subtest
-            self.error_origin = {"test": failed.id(), "source": source.relative_to(self.root).as_posix(),
-                                 "line": trace.tb_lineno, "function": trace.tb_frame.f_code.co_name}
+        module: ModuleType | None = sys.modules.get(source.stem if fixture else "metadata.pipeline." + source.stem)
+        function: str = trace.tb_frame.f_code.co_name
+        if (module is None or vars(module) is not trace.tb_frame.f_globals
+                or module.__file__ != str(source) or function == "<module>"):
+            return
+        if fixture:
+            if (err[0] is not vars(module).get("FixtureUnavailable")
+                    or function not in ("require_selector", "inject_source")
+                    or getattr(vars(module).get(function), "__code__", None) is not trace.tb_frame.f_code):
+                return
+            self.failure_phase = "fixture-selection"
+        failed: unittest.TestCase = test if subtest is None else subtest
+        self.error_origin = {"test": failed.id(), "source": source.relative_to(self.root).as_posix(),
+                             "line": trace.tb_lineno, "function": function}
 
     def addError(self, test: unittest.TestCase, err: ErrorInfo) -> None:
         """Inspect the live traceback before unittest formats it into diagnostic text."""

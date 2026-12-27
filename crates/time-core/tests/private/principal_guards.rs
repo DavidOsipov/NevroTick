@@ -118,6 +118,80 @@ fn principal_equality_keeps_checked_bits_and_independently_seeded_sources() -> T
     assert_eq!(source.distance_seconds().map(f64::to_bits), None);
     assert_eq!(source.latest_observed_at(), None);
     assert!(!source.pending());
+    check_empty_catalogue_entry(parameters)
+}
+
+/// Exercise the actual conditioned scorer before any later observation can
+/// replace the missing first entry or consume hidden credit. Two disjoint
+/// measured intervals leave both real observations pending.
+/// # Errors
+/// Propagate failed construction, comparison or score admission.
+/// # Panics
+/// A missing chart must start with score one and no observation metadata.
+fn check_empty_catalogue_entry(parameters: FixturePrincipalParameters) -> TestResult {
+    use super::{ConditionedEvent, ConditionedRank};
+    use crate::{
+        ConfiguredQuorum, DeclaredObservationContext, DeclaredOperator, ExactObservationRow,
+        FixtureConditionedAgreement, FixtureConditionedSource, FixtureConditionedView,
+        FixturePrincipalSourceState, FixtureRootDistanceLimit,
+    };
+
+    let labels: [NonZeroU64; 3] = [tag(1)?, tag(2)?, tag(3)?];
+    let at: MonotonicNs = MonotonicNs::new(3_000_000_000);
+    let mut owners: Vec<FixtureConditionedSource> = Vec::new();
+    let mut strata: Vec<FixturePrincipalStratum> = Vec::new();
+    for (id, phase) in [(labels[1], 0), (labels[2], 8_589_934_592_000_000_000_i128)] {
+        let chart: DeclaredObservationContext =
+            DeclaredObservationContext::new(id, tag(4)?, tag(5)?, tag(6)?, tag(7)?, tag(8)?);
+        let mut source: FixtureConditionedSource = FixtureConditionedSource::new(chart, 3)?;
+        for key in 1..=3 {
+            let received: MonotonicNs = MonotonicNs::new(key * 1_000_000_000);
+            let row: ExactObservationRow = ExactObservationRow::new(
+                chart,
+                tag(key)?,
+                received.nanoseconds(),
+                false,
+                phase,
+                1.0,
+            )?;
+            source.append(
+                row,
+                1.0,
+                received,
+                at,
+                received,
+                FixtureProjectionTerms::new(0.25, 0.0, 0.0)?,
+            )?;
+        }
+        owners.push(source);
+        strata.push(FixturePrincipalStratum::new(id, 2)?);
+    }
+    let mut views: Vec<FixtureConditionedView<'_>> = Vec::new();
+    for owner in &owners {
+        let newest: &ExactObservationRow = owner.history().newest_row().ok_or("missing anchor")?;
+        views.push(
+            owner
+                .project_latest(newest, at, at.duration_since(MonotonicNs::new(0))?)?
+                .for_operator(DeclaredOperator::new(newest.context().logical_source())),
+        );
+    }
+    let agreement: FixtureConditionedAgreement<'_, '_> =
+        FixtureRootDistanceLimit::new(1.0)?.compare(&views, at, ConfiguredQuorum::new(2)?)?;
+    let ranked: ConditionedRank =
+        agreement.rank_conditioned(ConditionedEvent::Catalogue(parameters, &labels), &strata)?;
+    assert_eq!(ranked.kind, FixturePrincipalOutcomeKind::Unavailable);
+    for (index, label) in labels.into_iter().enumerate() {
+        let entry: &FixturePrincipalSourceState =
+            ranked.state.source_state(label).ok_or("lost position")?;
+        assert_eq!(entry.score().to_bits(), 1.0_f64.to_bits());
+        assert_eq!(entry.pending(), index != 0);
+        assert_eq!(entry.stratum(), (index != 0).then_some(2));
+        assert_eq!(entry.latest_observed_at(), (index != 0).then_some(at));
+        assert_eq!(
+            entry.distance_seconds().map(f64::to_bits),
+            (index != 0).then_some(0.25_f64.to_bits())
+        );
+    }
     Ok(())
 }
 

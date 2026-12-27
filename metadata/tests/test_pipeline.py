@@ -17,6 +17,11 @@ import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
 
+if __package__:  # The event-resource suite imports this fixture as a package.
+    from .fixture_edits import inject_bytes, require_selector
+else:
+    from fixture_edits import inject_bytes, require_selector
+
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 ENTRYPOINT = REPOSITORY / "metadata/pipeline/__main__.py"
@@ -186,8 +191,8 @@ class SourceFixture(unittest.TestCase):
         self.record.write_text(text, encoding="utf-8")
 
     def replace_once(self, old: str, new: str) -> None:
-        text = self.record.read_text(encoding="utf-8")
-        self.assertEqual(text.count(old), 1, f"Fixture selector not unique: {old!r}")
+        text: str = self.record.read_text(encoding="utf-8")
+        require_selector(text.count(old))
         self.write_record(text.replace(old, new, 1))
 
 
@@ -239,8 +244,8 @@ class MetadataCliTests(SourceFixture):
 
     def test_check_detects_changed_value_without_repair(self) -> None:
         self.generate()
-        target = self.output / "metadata.json"
-        target.write_bytes(target.read_bytes().replace(b"NevroTick", b"WrongTick", 1))
+        target: Path = self.output / "metadata.json"
+        target.write_bytes(inject_bytes(target.read_bytes(), b'"name": "NevroTick"', b'"name": "WrongTick"'))
         before = snapshot(self.output)
         self.require_rejection(self.cli("check", output=self.output))
         self.assertEqual(snapshot(self.output), before)
@@ -740,7 +745,7 @@ class GeneratedFactTests(SourceFixture):
              ("ObservationKind", "win:UInt8"), ("ObservedElapsedNs", "win:UInt64"),
              ("Cause", "win:UInt8")],
         )
-        changed = source.read_bytes().replace(b'win:Informational', b'win:Warning')
+        changed: bytes = inject_bytes(source.read_bytes(), b'level="win:Informational"', b'level="win:Warning"')
         source.write_bytes(changed)
         self.require_rejection(self.cli("check", output=self.output))
         self.assertEqual(source.read_bytes(), changed)

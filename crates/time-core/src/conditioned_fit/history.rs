@@ -1118,6 +1118,15 @@ pub(crate) mod agreement {
         }
     }
 
+    /// All contributors must remain live through the same inclusive cutoff.
+    fn earliest_cutoff(contributors: &[FixtureContributor]) -> Option<MonotonicNs> {
+        contributors
+            .iter()
+            .copied()
+            .map(FixtureContributor::valid_through)
+            .min()
+    }
+
     /// Timing for the entire most recent successful numerical input.
     struct InputTimes {
         /// Occupied prefix includes contributors removed by this commit.
@@ -1185,10 +1194,7 @@ pub(crate) mod agreement {
             if at < self.admitted {
                 return Err(FixtureConditionedError::Chronology);
             }
-            if self.stamps[..self.len]
-                .iter()
-                .any(|stamp: &FixtureContributor| at > stamp.through)
-            {
+            if earliest_cutoff(&self.stamps[..self.len]).is_some_and(|end: MonotonicNs| at > end) {
                 return Err(FixtureConditionedError::Expired);
             }
             Ok(())
@@ -1671,9 +1677,51 @@ pub(crate) mod agreement {
         operator: Option<DeclaredOperator>,
     }
 
-    /// Fixed mathematical input for a three-row replacement. Reprojection
-    /// changes the evaluation time, bounds and fit output, never these fields.
+    /// Identity and timing of a position in an ordered laboratory acquisition.
+    /// Neither these assertions nor the absence of a timestamp grant a vote.
+    #[derive(Clone, Copy, Eq, PartialEq)]
+    #[must_use = "bind the declaration to its original catalogue position"]
+    pub struct FixtureSeriesDeclaration {
+        /// Original source, association and chart generations.
+        chart: DeclaredObservationContext,
+        /// Pre-selection operator, including nonvoting positions.
+        operator: DeclaredOperator,
+        /// Extrapolation policy to preserve on replacement.
+        horizon: MonotonicDurationNs,
+        /// Earliest inclusive end of the original triplet.
+        through: MonotonicNs,
+    }
+
+    impl FixtureSeriesDeclaration {
+        /// Declare a position without a measured series. The refresh checks
+        /// label, chart, horizon and cutoff against the compared population.
+        /// The acquisition owner must verify the original receipts and clock.
+        pub const fn new(
+            chart: DeclaredObservationContext,
+            operator: DeclaredOperator,
+            horizon: MonotonicDurationNs,
+            through: MonotonicNs,
+        ) -> Self {
+            Self {
+                chart,
+                operator,
+                horizon,
+                through,
+            }
+        }
+    }
+
+    /// Keep the original declaration even when the triplet was unmeasured.
+    /// Only an actual fit can supply numerical observations.
     pub(crate) struct OriginalSeries {
+        /// Same identity and timing checks on both kinds of predecessor.
+        declaration: FixtureSeriesDeclaration,
+        /// No substitutes for missing rows, cutoffs or measurement terms.
+        measured: Option<MeasuredSeries>,
+    }
+
+    /// Reprojection changes the evaluation time and output, never these inputs.
+    struct MeasuredSeries {
         /// Original ordered observations on one declared association.
         rows: [ExactObservationRow; 3],
         /// Aligned receive times, deadlines and individual delay terms.
@@ -1684,10 +1732,6 @@ pub(crate) mod agreement {
         admitted: MonotonicNs,
         /// Terms of the raw interval, independent of the fitted error.
         terms: FixtureProjectionTerms,
-        /// Inclusive extrapolation limit.
-        horizon: MonotonicDurationNs,
-        /// Pre-selection declaration including nonvoting positions.
-        operator: DeclaredOperator,
     }
 
     impl FixtureContributor {
@@ -1706,39 +1750,17 @@ pub(crate) mod agreement {
         }
     }
 
-    impl OriginalSeries {
-        /// Bind a complete three-row fit without fitting or projecting it again.
-        /// Refuse longer searches, discarded rows and undeclared operators.
-        pub(crate) fn capture(view: &FixtureConditionedView<'_>) -> Option<Self> {
-            let history: &ConditionedHistory = view.history;
-            if history.configured_minimum() != 3 || history.retained_prefix() != 0 {
-                return None;
-            }
-            Some(Self {
-                rows: history.original_rows().try_into().ok()?,
-                contributors: view.contributors().try_into().ok()?,
-                precision: history.current_precision_seconds()?,
-                admitted: view.admitted_at(),
-                terms: view.terms(),
-                horizon: view.horizon,
-                operator: view.declared_operator()?,
-            })
-        }
-
-        /// Verify an untouched position before taking another view of its score.
-        pub(crate) fn same_input(&self, other: &Self) -> bool {
+    impl MeasuredSeries {
+        /// Compare every original row, timestamp and precision bit.
+        fn same_input(&self, other: &Self) -> bool {
             let Self {
                 rows,
                 contributors,
                 precision,
                 admitted,
                 terms,
-                horizon,
-                operator,
             } = self;
-            *operator == other.operator
-                && *horizon == other.horizon
-                && *admitted == other.admitted
+            *admitted == other.admitted
                 && precision.to_bits() == other.precision.to_bits()
                 && terms.same_input(&other.terms)
                 && rows.iter().zip(&other.rows).all(
@@ -1748,18 +1770,85 @@ pub(crate) mod agreement {
                     |(old, new): (&FixtureContributor, &FixtureContributor)| old.same_input(new),
                 )
         }
+    }
 
-        /// Require a new exchange series on the same chart, starting no earlier
+    impl OriginalSeries {
+        /// Bind a complete three-row fit without fitting or projecting it again.
+        /// Refuse longer searches, discarded rows and undeclared operators.
+        pub(crate) fn capture(view: &FixtureConditionedView<'_>) -> Option<Self> {
+            let history: &ConditionedHistory = view.history;
+            if history.configured_minimum() != 3 || history.retained_prefix() != 0 {
+                return None;
+            }
+            Some(Self {
+                declaration: FixtureSeriesDeclaration::new(
+                    history.context(),
+                    view.declared_operator()?,
+                    view.horizon,
+                    earliest_cutoff(view.contributors())?,
+                ),
+                measured: Some(MeasuredSeries {
+                    rows: history.original_rows().try_into().ok()?,
+                    contributors: view.contributors().try_into().ok()?,
+                    precision: history.current_precision_seconds()?,
+                    admitted: view.admitted_at(),
+                    terms: view.terms(),
+                }),
+            })
+        }
+
+        /// Match a nonvoting position to the actual measured chart. A gap
+        /// with expired evidence cannot start a sequence.
+        pub(crate) fn unmeasured(
+            declaration: FixtureSeriesDeclaration,
+            label: NonZeroU64,
+            anchor: &FixtureConditionedView<'_>,
+        ) -> Option<Self> {
+            (label == declaration.chart.logical_source()
+                && declaration
+                    .chart
+                    .shares_projection_chart(anchor.history.context())
+                && declaration.horizon == anchor.horizon
+                && anchor.fit.projected_at() <= declaration.through)
+                .then_some(Self {
+                    declaration,
+                    measured: None,
+                })
+        }
+
+        /// An untouched gap has no fit, even while the declaration is current.
+        pub(crate) const fn is_unmeasured(&self) -> bool {
+            self.measured.is_none()
+        }
+
+        /// Equality at the earliest original cutoff is still live.
+        pub(crate) fn expired_at(&self, at: MonotonicNs) -> bool {
+            at > self.declaration.through
+        }
+
+        /// Only identical measurements can reappear as untouched live views.
+        pub(crate) fn same_input(&self, other: &Self) -> bool {
+            self.declaration == other.declaration
+                && matches!((&self.measured, &other.measured), (Some(a), Some(b)) if a.same_input(b))
+        }
+
+        /// Require an actual new series on the same chart, starting no earlier
         /// than the prior projection. The acquisition owner also checks its
         /// previous closing time. Both coordinates fit exactly in 65 bits.
         pub(crate) fn renews(&self, prior: &Self, floor: MonotonicNs) -> bool {
-            self.operator == prior.operator
-                && self.horizon == prior.horizon
-                && self.rows[0]
-                    .context()
-                    .advances_association_of(prior.rows[0].context())
-                && reference_ticks(&self.rows[0]) >= u128::from(floor.nanoseconds()) * 2
-                && self.contributors[2].received > prior.contributors[2].received
+            let Some(current) = &self.measured else {
+                return false;
+            };
+            self.declaration.operator == prior.declaration.operator
+                && self.declaration.horizon == prior.declaration.horizon
+                && self
+                    .declaration
+                    .chart
+                    .advances_association_of(prior.declaration.chart)
+                && reference_ticks(&current.rows[0]) >= u128::from(floor.nanoseconds()) * 2
+                && prior.measured.as_ref().is_none_or(|old: &MeasuredSeries| {
+                    current.contributors[2].received > old.contributors[2].received
+                })
         }
     }
 
@@ -2048,6 +2137,36 @@ pub(crate) mod agreement {
             })
         }
 
+        /// Restore the original ordinals after checking the full roster.
+        /// An unmeasured position cannot be a voter or an expired measurement.
+        pub(crate) fn on_roster(
+            self,
+            order: &[usize],
+            originals: &[Option<OriginalSeries>],
+        ) -> Option<Self> {
+            let len: usize = originals.len();
+            if order.len() != self.len
+                || !order.is_sorted_by(|a: &usize, b: &usize| -> bool { a < b })
+            {
+                return None;
+            }
+            let mut roles: [FixturePositionRole; MAX_POSITIONS] =
+                [FixturePositionRole::ExpiredAtProjection; MAX_POSITIONS];
+            let active: &mut [FixturePositionRole] = roles.get_mut(..len)?;
+            for (slot, role) in originals.iter().zip(active.iter_mut()) {
+                if slot.as_ref()?.is_unmeasured() {
+                    *role = FixturePositionRole::Unmeasured;
+                }
+            }
+            for (&position, &role) in order.iter().zip(self.roles()) {
+                let target: &mut FixturePositionRole = active.get_mut(position)?;
+                if *target == FixturePositionRole::Unmeasured {
+                    return None;
+                }
+                *target = role;
+            }
+            Some(Self { roles, len })
+        }
         /// Exactly one role per original position, including nonvoting siblings.
         #[must_use]
         pub fn roles(&self) -> &[FixturePositionRole] {

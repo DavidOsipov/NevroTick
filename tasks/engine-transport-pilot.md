@@ -69541,3 +69541,159 @@ wall samples. Private index `df9bfa7a` and optimized archive `bd12c5d3`
 retain the run. Native execution, physical mapping, original Broker
 withdrawal, coverage and mutation remain open. Next, compare a fresh
 support range with the previous prediction at projection.
+
+### C385 Compare support with the preceding forecast — 27 December 2026
+
+**Outcome.** P2 S2.1/S2.2, P1 S1.2–S1.4, OD-23 and AC-03/04.
+Before learning, Core advances the previous model to the new projection
+instant. It subtracts the old prediction interval from current operator
+support. The signed Q33 bounds retain the old round, phase roundoff,
+original displacement and outward growth. Only a successful replacement
+publishes the comparison. The Engine rechecks both models at close.
+Zero inside the bounds cannot establish agreement across gaps or make
+reused observations independent. No authority survives withdrawal.
+
+**Checks.** The §5 Rust, numerical, lifecycle and independent plan,
+source and result reviews covered CHECK-6/7/8/9/11/14/17/19/21/24/25/26/27.
+Omitting the result failed Core and the Engine consumer. Removing growth
+narrowed each end by 38,654,705,665 ticks and failed the exact Core
+and independent Engine width checks. Each trial retained 17 passing
+neighbors. Restoration passed. Initial lint and caller import failures
+remain in the record. The observation grew from 368 to 448 bytes.
+
+**Evidence.** On product `88a69467` and service `0dca8c5d`, GNU KE
+passed 827 and Core 729 in each profile. The optimized archive
+`06833399` matched all 827 identities, including all 113 mandatory
+cases. Default Engine passed 353 ordinary tests. Core, default Engine
+and KE doctests passed 154, 102 and 103. Formatting, Clippy and 939
+Python checks passed. MSVC-target metadata checks accepted five callers
+and rejected 126 at the intended sites, retaining 123 earlier cases.
+Independent readback reconciled 189 commands, 12 groups and index
+`c6576553`. Elapsed time was 1,376.672 monotonic seconds. Eleven monitors
+recorded 43 backward wall samples. Native operation, physical mapping,
+Broker continuity, line coverage and mutation remain open.
+
+### C389 Distinguish renewed support from retained votes — 27 December 2026
+
+**Outcome.** At the C385 comparison, Core and Engine now identify which
+outer supporters supplied replacement series since the preceding forecast
+was learned. A former dissenter can join with retained observations.
+A supporter excluded from the numerical fit still counts in the vote.
+Siblings and dissenters do not. None of these labels refreshes a timestamp
+or independently confirms the cause of a discrepancy.
+
+**Checks.** P1/P2, OD-23, AC-03/04/12/13 and CHECK-6/7/8/9/10/11/14/17/19/21/24/25/26/27.
+The §5 Rust, numerical, integration and lifecycle work included independent
+plan, source and result review. Two initial trials stopped at the seed.
+The second exposed a reduction refusal. A third authenticated pulse
+reached all six jobs. Removing retained votes failed the Core and Engine
+consumers. Always comparing with the seed failed the consecutive Core
+case. Both trials preserved their neighbors. The restored case also
+checks an unchanged former dissenter entering the current vote.
+
+**Evidence.** Product `1c3d43eb` and service `0ea16487`. Core 729 and KE 827
+passed in both profiles, with all 113 mandatory KE cases. Default Engine
+passed 353. Core, default Engine and KE passed 154, 102 and 103 doctests.
+Formatting, Clippy and 940 distinct Python checks passed. The MSVC-target
+compiler accepted six submissions including restoration and rejected 130
+at the intended sites. The frequency summary grew from 448 to 464 bytes and
+its enclosing observation from 720 to 736 on that target. Independent
+readback reconciled 188 commands in eleven groups (`20a7af08`).
+Elapsed time was 1,312.345 monotonic seconds with 41 backward
+wall samples. Native operation, physical timing, original withdrawal,
+coverage and mutation remain open.
+
+### C390 Preserve scores when a retained operator expires — 27 December 2026
+
+**Outcome.** A scored renewal can lose a retained measurement before
+projection and regain that operator on a fresh series. The closing check
+still covers every original position. The acquired series must be live.
+The previous principal can supply the forecast even after expiry removes
+its vote. Core keeps pending credit, original ordinals and the configured
+minimum across the change in working population.
+
+**Checks.** P1/P2, OD-23, AC-03/04/12/13 and CHECK-6/7/8/9/10/11/14/17/19/21/24/25/26/27.
+Independent plan, source and result reviews covered the §5 Rust, numerical
+and lifecycle work. Core and Engine initially refused the valid renewal.
+The first build stopped at a lint. One test assumed a ratio of 16/3
+would switch principal. The corrected checks distinguish below ten,
+exactly ten and just above ten. Expiring at equality failed both
+consumers. Omitting the acquired measurement failed the Engine check.
+The restored trials include a retained score choosing a different
+principal from a fresh selection.
+
+**Evidence.** Product `19db2450`, service `80044c95`. Core 729 and KE 827
+passed in both profiles, including 113 mandatory KE cases. Default Engine
+passed 353. Core, default Engine and KE passed 154, 102 and 103 doctests.
+After the C387 readers refused moved example lines, independent readback
+matched all owners and content. Nine Engine and five Core examples moved.
+KE docs now bind to `2e458806` and Core's 883 identities to `ccf4a586`.
+Formatting, Clippy and 940 Python checks passed. MSVC-target compiler
+checks accepted six submissions and rejected 130 at the intended sites.
+Index `20c5061a` covers 191 commands and 13 monitored attempts including
+a failed setup before the Python retry. Elapsed time was at most 1,410.120
+monotonic seconds with 41 backward wall samples. Physical timing, original
+Broker continuity, native execution, coverage and mutation remain open.
+
+### C391 Score a measured return after an initial absence — 27 December 2026
+
+**Outcome.** A scored catalogue can start with an authenticated missing
+timestamp. Engine verifies the original receipts and empty slot at close.
+Core keeps its position and assigns no vote or pending observation.
+The configured minimum and majority still apply before dropping dissent.
+Only a measured replacement on that operator's turn can earn credit.
+Tests cover a leading gap, a later gap, late refusal and a principal
+change after return. A closing time before projection now fails even when
+frequency learning is disabled.
+
+**Checks.** P1/P2, OD-23, AC-03/04/12/13 and CHECK-6/7/8/9/10/11/14/17/19/21/24/25/26/27.
+Independent plan, source and result reviews covered admission, scoring
+and closure. The initial refusal stopped after five jobs and one
+comparison. Later ranked cases added pulse-bearing neighbors. Against
+those same inputs a forced return refusal stopped at eight jobs and
+three closes instead of ten and six. Granting hidden credit failed
+only the private Core check. Restoration passed all 20 focused cases.
+
+**Evidence.** Product `4040cacb`, service `d7210107`, receipt index
+`260440f2`. Core 729 and KE 827 passed per profile including 113
+mandatory KE cases. Default Engine passed 353 ordinary cases.
+Core, default Engine and KE passed 154, 102 and 103 doctests.
+Formatting, Clippy and 940 Python checks passed. MSVC-target compiler
+controls accepted eight submissions and rejected 135 at the intended
+sites. Rolling state grew from 9,104 to 10,128 bytes in target IR.
+Stack high water remains unmeasured. Review reconciled 213 commands
+in 15 serial groups over 1,658.275 monotonic seconds with 50 backward
+wall samples. No new native, physical timing, Broker continuity,
+coverage or mutation evidence.
+
+### C392 Keep the first missing timestamp decision — 28 December 2026
+
+**Outcome.** A managed series now reports whether Engine checked a
+missing peer timestamp. The caller can distinguish no check, a sealed
+nonvoting position and the first local refusal. The report keeps the
+original receipt admissions. A successful local check can still be
+followed by withdrawal or a stale catalogue. The Windows collection
+client expects no attempt. Only the controlled worker supplies the
+mapping for a positive case.
+
+**Checks.** P2 S2.1/S2.2, OD-23, AC-03/04/12/13 and
+CHECK-6/7/8/9/10/11/14/17/19/21/24/25/26/27. The §5 independent
+plan, source and result reviews covered the join, owner transfer and final
+comparison. The eleven refused passes distinguish three calendar
+failures, four numerical failures, two missing leases, prior committed
+history and one failure after sealing. The tests check all three
+original serials. Dropping the status, swapping the failure category
+at either preparation step and checking an ineligible series each
+failed the intended control. Restoration passed 17 focused cases.
+
+**Evidence.** Product `6ffee962`, service `8faae31a`, receipt index
+`55fe218d`. GNU KE passed 827 cases per profile with matching executable
+and test identities. Default Engine passed 353. Default and KE doctests
+passed 102 and 103. Two Core integration cases, formatting and Clippy
+passed. MSVC-target checks accepted ten caller submissions and refused
+138 at the intended sites. The collection client compiled separately.
+The 940 policy checks and 196 Windows reader checks passed. The latter
+ran on Linux after local scratch and process limits interrupted two
+attempts. Seventeen monitored groups used 1,594.950 monotonic seconds.
+The monitors recorded 48 backward wall samples. Physical timing, native
+execution, original Broker withdrawal, coverage and mutation remain open.

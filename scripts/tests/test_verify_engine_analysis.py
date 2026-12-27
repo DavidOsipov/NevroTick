@@ -1,6 +1,7 @@
 """Independent engine analysis admission controls; no compiler/analyzer execution."""
 from __future__ import annotations
 
+from collections.abc import Callable
 import copy
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -2277,13 +2278,20 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
                 "root_graph_evidence": {"path": "/synthetic/graph.json", "sha256": "e" * 64}},
         }
 
-    def setUp(self):
+    def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.base = Path(temporary.name)
         self.root = self.base / "source"
         self.root.mkdir(mode=0o700)
         self.policy = self.policy_fixture()
+        # Keep the original synthetic 576/292/90 controls independent of any
+        # real candidate or historical receipt. Only this test owns these pins.
+        self.catalogue = MODULE.ENGINE_KE_CATALOGUE_ROSTER
+        fixture: list[str] = self.policy["binding"]["test_inventory"]
+        self.enterContext(patch.object(MODULE, "ENGINE_KE_CATALOGUE_ROSTER", MODULE.EngineKeRoster(
+            576, 292, 90, independent_digest(fixture), independent_digest(self.policy["binding"]["doctest_inventory"]),
+            independent_digest({"unittests src/lib.rs": fixture}))))
         for name in MODULE.ENGINE_KE_BOUND_INPUTS:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -2307,7 +2315,26 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         self.args = SimpleNamespace(profile="ke_association", lane="baseline", subject="all",
             tool_admission_profile="stable-core", output_dir=self.base / "new-output", vendor_dir=self.base / "vendor")
 
-    def write_ep1_reference(self, *, optimized=False):
+    def launched_tests(self, binaries: dict[str, list[str]], profile: str) -> str:
+        """Build distinct Cargo launches for synthetic current controls only."""
+        stems: dict[str, str] = {
+            "unittests src/lib.rs": "nevrotick_engine",
+            "unittests src/bin/nevrotick-observe.rs": "nevrotick_observe",
+            "tests/execute_entered.rs": "execute_entered",
+            "tests/prepare_entered.rs": "prepare_entered",
+            "tests/roughtime_verification.rs": "roughtime_verification",
+        }
+        blocks: list[str] = []
+        index: int
+        label: str
+        selected: list[str]
+        for index, (label, selected) in enumerate(binaries.items()):
+            output: str = f"/work/target/{profile}/build/nevrotick-engine/{index:016x}/out/{stems[label]}-{index:016x}"
+            blocks.append(f"     Running {label} ({output})\n" + self.execution(selected))
+        return "".join(blocks)
+
+    def write_ep1_reference(self, *, optimized: bool = True,
+                            binaries: dict[str, list[str]] | None = None) -> None:
         """Provide independently named, explicitly synthetic successful lane documents."""
         binding = self.policy["binding"]
         path = self.base / "ordinary_evidence.json"
@@ -2325,10 +2352,11 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
             output = self.execution(names)
             cases = names
             if lane != "ep1-doctests":
-                binary = "unittests src/lib.rs"
-                profile = "release" if lane == "ep1-optimized" else "debug"
-                output = f"     Running {binary} (/work/target/{profile}/synthetic-engine)\n" + output
-                cases = [{"package": "nevrotick-engine", "binary": binary, "name": name} for name in names]
+                profile: str = "release" if lane == "ep1-optimized" else "debug"
+                inventory: dict[str, list[str]] = binaries if binaries is not None else {"unittests src/lib.rs": names}
+                output = self.launched_tests(inventory, profile)
+                cases = [{"package": "nevrotick-engine", "binary": binary, "name": name}
+                         for binary, selected in inventory.items() for name in selected]
             raw.write_text(json.dumps({"command": [*prefix, *selectors, "--", "--test-threads=1"],
                                        "exit_code": 0, "failure": None, "output": output}))
             lanes.append({"lane": lane, "sha256": MODULE.PRODUCT.sha256(raw),
@@ -3222,6 +3250,104 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
                 for omitted in (*self.FINAL_REPLY_CUTOFF_CASES, *self.PLAIN_CAPTURE_CASES)},
         }
 
+    def test_catalogue_inventory_and_receipt_require_the_same_current_cohort(self) -> None:
+        """A role needs its own names and every launch before entering a measurement."""
+        binding: dict = self.policy["binding"]
+        candidate: str = binding["candidate_sha256"]
+        legacy: list[str] = binding["test_inventory"]
+        old_docs: list[str] = binding["doctest_inventory"]
+        with patch.object(MODULE, "ENGINE_KE_CATALOGUE_ROSTER", self.catalogue):
+            self.assertEqual(MODULE.engine_ke_case_counts(candidate), (827, 461))
+            self.assertEqual(self.catalogue.doctests, 103)
+            with self.assertRaisesRegex(MODULE.Incomplete, "827 actual"):
+                MODULE.validate_engine_ke_policy(self.policy)
+            with self.assertRaisesRegex(MODULE.Incomplete, "Rustdoc"):
+                MODULE.validate_engine_ke_doctest_inventory(old_docs, candidate=candidate)
+        names: list[str] = sorted([
+            *legacy, *(f"ordinary_current_{i}" for i in range(82)),
+            *(f"nts_ke_experiment::current_{i}" for i in range(169))])
+        docs: list[str] = sorted([*old_docs, *(f"src/lib.rs - Latest::case_{i} (line 12)" for i in range(13))])
+        binding.update(test_inventory=names, doctest_inventory=docs)
+        first: str = "tests/execute_entered.rs"
+        second: str = "tests/prepare_entered.rs"
+        empty: str = "tests/roughtime_verification.rs"
+        observe: str = "unittests src/bin/nevrotick-observe.rs"
+        binaries: dict[str, list[str]] = {
+            "unittests src/lib.rs": names[3:], first: [names[0]], second: [names[1]], observe: [names[2]], empty: []}
+        self.write_ep1_reference(binaries=binaries)
+        # Correct counts and shape cannot satisfy the published digests.
+        with patch.object(MODULE, "ENGINE_KE_CATALOGUE_ROSTER", self.catalogue):
+            self.invoke(refusal="827 actual")
+            with self.assertRaisesRegex(MODULE.Incomplete, "Rustdoc"):
+                MODULE.validate_engine_ke_doctest_inventory(docs, candidate=candidate)
+        synthetic = self.catalogue._replace(
+            names_sha256=independent_digest(names), docs_sha256=independent_digest(docs),
+            binaries_sha256=independent_digest(binaries))
+        with patch.object(MODULE, "ENGINE_KE_CATALOGUE_ROSTER", synthetic):
+            self.invoke(accepted=True)
+            baseline: dict = MODULE.validate_engine_ke_execution(self.execution(names), binding)
+            MODULE._admit_engine_ke_retirement_execution(self.policy, baseline)
+            combined: dict = MODULE.validate_engine_ke_execution(
+                self.execution(names) + self.execution(docs), binding, include_doctests=True)
+            self.assertEqual(combined["tests_executed"], 930)
+            for key, replacement in (
+                ("test_inventory", sorted([*names[:-1], "unrelated_fixture"])),
+                ("doctest_inventory", sorted(name.removesuffix(" fail") for name in docs)),
+            ):
+                with self.subTest(key=key), patch.dict(binding, {key: replacement}):
+                    with self.assertRaises(MODULE.Incomplete):
+                        MODULE._admit_engine_ke_retirement_execution(self.policy, baseline)
+                    self.invoke()
+            self.write_ep1_reference(binaries=binaries, optimized=False)
+            self.invoke(refusal="one physical row")
+            for lane in ("ep1-ordinary", "ep1-optimized"):
+                for fault in ("swap", "omit-empty", "extra-empty", "wrong-profile", "sibling-path",
+                              "mismatched-hash", "parent-path", "misattributed", "wrong-stem"):
+                    with self.subTest(lane=lane, fault=fault):
+                        self.write_ep1_reference(binaries=binaries)
+                        receipt: Path = Path(binding["ordinary_evidence"]["path"])
+                        path: Path = receipt.with_name(lane + ".json")
+                        document: dict = json.loads(receipt.read_bytes())
+                        row: dict = next(item for item in document["lanes"] if item["lane"] == lane)
+                        raw: dict = json.loads(path.read_bytes())
+                        output: str = raw["output"]
+                        refusal: str = "binary|launch"
+                        if fault == "swap":
+                            output = output.replace(first, "TEMP").replace(second, first).replace("TEMP", second)
+                            output = output.replace("/out/execute_entered-", "/out/TEMP-").replace(
+                                "/out/prepare_entered-", "/out/execute_entered-").replace("/out/TEMP-", "/out/prepare_entered-")
+                            for case in row["cases"]:
+                                case["binary"] = {first: second, second: first}.get(case["binary"], case["binary"])
+                        elif fault == "wrong-profile":
+                            output = output.replace("/work/target/", "/work/target/other/", 1)
+                        elif fault == "sibling-path":
+                            output = output.replace("0000000000000002/out/prepare_entered-0000000000000002",
+                                                    "0000000000000001/out/execute_entered-0000000000000001")
+                        elif fault == "wrong-stem":
+                            output = output.replace("/out/nevrotick_observe-", "/out/nevrotick_engine-")
+                        elif fault == "mismatched-hash":
+                            output = output.replace("/out/execute_entered-0000000000000001",
+                                                    "/out/execute_entered-1234567890abcdef")
+                        elif fault == "parent-path":
+                            output = output.replace("/build/nevrotick-engine/", "/build/../build/nevrotick-engine/", 1)
+                        elif fault == "misattributed":
+                            output = output.replace("     Running " + second, "Running " + second)
+                            assigned: dict = next(case for case in row["cases"] if case["binary"] == second)
+                            assigned["binary"] = first
+                            refusal = "EP1 row differs"
+                        else:
+                            marker: int = output.index("     Running " + empty)
+                            output = output[:marker] if fault == "omit-empty" else output + output[marker:]
+                        self.assertNotEqual(output, raw["output"])
+                        raw["output"] = output
+                        path.write_text(json.dumps(raw))
+                        row["sha256"] = MODULE.PRODUCT.sha256(path)
+                        receipt.write_text(json.dumps(document))
+                        binding["ordinary_evidence"]["sha256"] = MODULE.PRODUCT.sha256(receipt)
+                        self.invoke(refusal=refusal)
+            self.write_ep1_reference(binaries=binaries)
+            self.invoke(accepted=True)
+
     def test_old_or_substituted_roster_refuses_policy_and_execution(self):
         MODULE.validate_engine_ke_policy(self.policy)
         for label, names in self.stale_engine_ke_inventories().items():
@@ -3947,7 +4073,9 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
                     for path in self.keep:
                         outer.assertEqual(path.read_text(), "retained synthetic sentinel\n")
                 if label in {"ke-baseline", "ke-release"}:
-                    return outer.execution(outer.policy["binding"]["test_inventory"])
+                    profile: str = "release" if label == "ke-release" else "debug"
+                    return outer.launched_tests({"unittests src/lib.rs": outer.policy["binding"]["test_inventory"]},
+                                                profile)
                 if label == "ke-doctests":
                     return outer.execution(outer.policy["binding"]["doctest_inventory"])
                 return "Synthetic compiler result only; no product execution.\n"
@@ -4217,24 +4345,34 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
                 self.assertEqual((session.output / "raw.log").read_text(), "retained raw child output")
                 self.assertNotIn("release_target_retirement", report)
 
-    def test_failed_release_validation_or_postlane_cap_prevents_retirement_and_later_lanes(self):
+    def test_failed_release_validation_or_postlane_cap_prevents_retirement_and_later_lanes(self) -> None:
+        """Keep each live cache intact when its own command or observation fails."""
         (self.root / MODULE.ENGINE_KE_POLICY).write_text(json.dumps(self.policy))
-        for mode in ("command", "validation", "storage"):
+        mode: str
+        reason: str
+        for mode, reason in (("command", "Synthetic release child failure"),
+                             ("validation", "differs from the exact admitted ordinary"),
+                             ("debug-profile", "launches differ from the selected profile"),
+                             ("release-profile", "launches differ from the selected profile"),
+                             ("storage", "reached its allocated cap")):
             with self.subTest(mode=mode):
                 self.args.output_dir = self.base / ("negative-release-" + mode)
-                calls = []; report = {}; outer = self
-                artifact = self.args.output_dir / "work/target/release/artifact"
+                calls: list[str] = []
+                report: dict = {}
+                outer: EngineKeAnalysisRoleTests = self
+                artifact: Path = self.args.output_dir / "work/target/release/artifact"
+                debug: Path = self.args.output_dir / "work/target/debug/complete"
                 class Session:
-                    def __init__(self, root, _args, report, *_arguments):
+                    def __init__(self, root: Path, _args: object, report: dict, *_arguments: object) -> None:
                         self.product_identity = outer.identity; self.source = root
                         self.output = outer.args.output_dir; self.output.mkdir(mode=0o700)
                         self.work = self.output / "work"; self.work.mkdir(mode=0o700)
                         (self.work / "target").mkdir(mode=0o700)
                         (self.work / "target/debug").mkdir(mode=0o700)
-                        (self.work / "target/debug/complete").write_text("validated synthetic debug cache")
+                        debug.write_text("synthetic debug cache")
                         artifact.parent.mkdir(mode=0o700)
                         self.report = report; report["lanes"] = []
-                    def run(self, label, argv, timeout):
+                    def run(self, label: str, argv: list[str], timeout: int) -> str:
                         calls.append(label)
                         self.report["lanes"].append({"lane": label, "exit_code": 1 if label == "ke-release" and mode == "command" else 0,
                                                      "failure": None})
@@ -4242,16 +4380,20 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
                             artifact.write_text("completed or failed release evidence")
                             if mode == "command":
                                 raise MODULE.Incomplete("Synthetic release child failure")
-                            names = outer.policy["binding"]["test_inventory"]
-                            return outer.execution(names[:-1] if mode == "validation" else names)
+                            names: list[str] = outer.policy["binding"]["test_inventory"]
+                            return outer.launched_tests(
+                                {"unittests src/lib.rs": names[:-1] if mode == "validation" else names},
+                                "debug" if mode == "release-profile" else "release")
                         if label == "ke-baseline":
-                            return outer.execution(outer.policy["binding"]["test_inventory"])
+                            return outer.launched_tests(
+                                {"unittests src/lib.rs": outer.policy["binding"]["test_inventory"]},
+                                "release" if mode == "debug-profile" else "debug")
                         return "Synthetic compiler result only; no product execution.\n"
-                    def finish(self):
+                    def finish(self) -> None:
                         calls.append("finish")
-                original_usage = MODULE.address_storage_usage
-                def measured_usage(directory):
-                    usage = original_usage(directory)
+                original_usage: Callable[[Path], dict[str, int]] = MODULE.address_storage_usage
+                def measured_usage(directory: Path) -> dict[str, int]:
+                    usage: dict[str, int] = original_usage(directory)
                     if mode == "storage" and artifact.exists():
                         return {**usage, "allocated_bytes": 3221225472}
                     return usage
@@ -4260,11 +4402,19 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
                         patch.object(MODULE.shutil, "disk_usage", return_value=SimpleNamespace(free=7 * 1024**3)), \
                         patch.object(MODULE.COMMON, "Session", Session), \
                         patch.object(MODULE, "address_storage_usage", side_effect=measured_usage):
-                    with self.assertRaises(MODULE.Incomplete):
+                    with self.assertRaisesRegex(MODULE.Incomplete, reason):
                         MODULE.execute_engine_ke_profile(self.args, report)
-                self.assertEqual(calls, ["ke-format", "ke-windows-check", "ke-baseline", "ke-clippy", "ke-release", "finish"])
-                self.assertEqual(artifact.read_text(), "completed or failed release evidence")
                 self.assertNotIn("release_target_retirement", report)
+                if mode == "debug-profile":
+                    self.assertEqual(calls, ["ke-format", "ke-windows-check", "ke-baseline", "finish"])
+                    self.assertEqual(debug.read_text(), "synthetic debug cache")
+                    self.assertNotIn("debug_target_retirement", report)
+                    self.assertFalse(artifact.exists())
+                    continue
+                self.assertEqual(calls, ["ke-format", "ke-windows-check", "ke-baseline", "ke-clippy", "ke-release", "finish"])
+                self.assertFalse(debug.exists())
+                self.assertTrue(report["debug_target_retirement"]["removed"])
+                self.assertEqual(artifact.read_text(), "completed or failed release evidence")
                 if mode == "storage":
                     self.assertEqual((report["storage_samples"][-1]["lane"], report["storage_samples"][-1]["phase"],
                                       report["storage_samples"][-1]["allocated_bytes"]), ("ke-release", "after", 3221225472))

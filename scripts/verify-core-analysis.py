@@ -7958,7 +7958,7 @@ CONDITIONED_WINDOW_FIXED: dict[str, object] = {
 # separate minimum for the selected owners when renewing the full roster.
 CONDITIONED_GROUPED_ROSTERS = {
     "coverage": (729, "e72b8640033cdd3e38e7b3763aa6fb9f793bc1c22818615fab0ee126103f2554"),
-    "baseline": (883, "7f38c16a7a4b9cafe4a19e30c6ed8854e22182bbf8aa76640874eba64a90880c"),
+    "baseline": (883, "6fd7749fcae67fbd74f225fc4f0829a93b66f22086aca8615e7ab164f3fd3ae4"),
 }
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
     "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",
