@@ -23,6 +23,7 @@ import importlib.metadata
 import importlib.util
 import io
 import json
+import math
 import os
 from pathlib import Path
 import queue
@@ -33,7 +34,7 @@ import sys
 import time
 import tokenize
 from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Never
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,14 +74,40 @@ CLI_ENTRYPOINT = "metadata/pipeline/__main__.py"
 CLI_STARTUP_TEST = "test_cli_contracts.CliContractTests.test_script_and_import_entrypoint_roles"
 CLI_STARTUP_ROLES = ("isolated metadata script", "metadata package import")
 SOURCE_STAGE_TEST = "test_pipeline.MetadataCliTests.test_source_stage_is_the_default"
-INCOMPLETE_FIXTURE_ANCHOR = "incomplete-fixture-anchor"
+ACCOUNTING: Path = Path(__file__).resolve().with_name("mutation_accounting.py")
 
 
 def digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def write_json(path: Path, value: Any) -> None:
+if ACCOUNTING.is_symlink() or not ACCOUNTING.is_file():
+    raise ValueError("Mutation accounting source is unavailable")
+ACCOUNTING_SHA256: str = digest(ACCOUNTING.read_bytes())
+if TYPE_CHECKING:
+    from metadata.qualification import mutation_accounting as accounting
+else:
+    # -I excludes the script directory. Load only the sibling without adding
+    # the adjacent typing.py to the search path or trusting sys.modules.
+    spec: importlib.machinery.ModuleSpec | None = importlib.util.spec_from_file_location(
+        "nevrotick_mutation_accounting", ACCOUNTING)
+    if spec is None or spec.loader is None:
+        raise ValueError("Mutation accounting loader is unavailable")
+    if spec.cached and Path(spec.cached).exists():
+        # -B prevents writes but permits stale timestamp-based bytecode reads.
+        raise ValueError("Mutation accounting requires cache-free source")
+    accounting: ModuleType = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(accounting)
+    if accounting.__file__ != str(ACCOUNTING) or digest(ACCOUNTING.read_bytes()) != ACCOUNTING_SHA256:
+        raise ValueError("Mutation accounting source changed during import")
+
+
+INCOMPLETE_FIXTURE_ANCHOR: accounting.Outcome = accounting.Outcome.FIXTURE
+campaign_scores = accounting.campaign_scores
+fixture_outcome_unresolved = accounting.fixture_outcome_unresolved
+
+
+def write_json(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
@@ -97,19 +124,27 @@ def snapshot(root: Path, names: list[str]) -> dict[str, bytes]:
 
 def manifest_paths(manifest: dict[str, object], role: str, expected: set[str]) -> list[str]:
     """Require the independently specified, duplicate-free path role."""
-    names = manifest.get(role)
+    names: object = manifest.get(role)
     if (type(names) is not list or len(names) != len(expected)
             or any(type(name) is not str for name in names) or set(names) != expected):
         raise ValueError("Manifest required scope mismatch: " + role)
     return names
 
 
-def qualification_snapshot(root: Path, manifest: object) -> dict[str, bytes]:
-    """Freeze every input required by the ordinary tests and mutation copies."""
+class QualificationInputs(NamedTuple):
+    """Keep the checked scope and threshold with the files frozen under that manifest."""
+    sources: dict[str, bytes]
+    measured: list[str]
+    critical: list[str]
+    minimum: int
+
+
+def qualification_inputs(root: Path, manifest: object) -> QualificationInputs:
+    """Validate the ordinary and mutation scope before freezing the input bytes."""
     if type(manifest) is not dict:
         raise ValueError("Invalid qualification manifest")
     measured: list[str] = manifest_paths(manifest, "source_modules", SOURCE_MODULES)
-    manifest_paths(manifest, "critical_files", CRITICAL_FILES)
+    critical: list[str] = manifest_paths(manifest, "critical_files", CRITICAL_FILES)
     inputs: list[str] = manifest_paths(manifest, "input_files", INPUT_FILES)
     support: list[str] = manifest_paths(manifest, "test_support_files", TEST_SUPPORT_FILES)
     minimum: object = manifest.get("minimum_adjusted_mutation_percent")
@@ -124,7 +159,13 @@ def qualification_snapshot(root: Path, manifest: object) -> dict[str, bytes]:
     policy: ModuleType = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(policy)
     tests: list[str] = sorted(policy.ordinary_test_paths(root))
-    return snapshot(root, measured + inputs + support + tests + [CATALOGUE])
+    sources: dict[str, bytes] = snapshot(root, measured + inputs + support + tests + [CATALOGUE])
+    return QualificationInputs(sources, measured, critical, minimum)
+
+
+def qualification_snapshot(root: Path, manifest: object) -> dict[str, bytes]:
+    """Return just the frozen bytes for ordinary discovery and replay."""
+    return qualification_inputs(root, manifest).sources
 
 
 def functions(source: bytes) -> list[dict[str, Any]]:
@@ -207,7 +248,7 @@ def copy_source(destination: Path, sources: dict[str, bytes]) -> None:
         target.write_bytes(raw)
 
 
-def process(command: list[str], cwd: Path, timeout: float, log: Path) -> dict[str, Any]:
+def process(command: list[str], cwd: Path, timeout: float, log: Path) -> dict[str, object]:
     """Bound an owned process group, retaining its original output and exit."""
     started = time.monotonic()
     with log.open("wb") as output:
@@ -224,16 +265,16 @@ def process(command: list[str], cwd: Path, timeout: float, log: Path) -> dict[st
 
 
 def execute_tests(python: Path, source: Path, names: list[str] | None,
-                  directory: Path, timeout: float) -> dict[str, Any]:
+                  directory: Path, timeout: float) -> dict[str, object]:
     directory.mkdir()
-    report = directory / "tests.json"
-    command = [str(python), "-I", "-B", str(RUNNER), "--root", str(source), "--report", str(report)]
+    report: Path = directory / "tests.json"
+    command: list[str] = [str(python), "-I", "-B", str(RUNNER), "--root", str(source), "--report", str(report)]
     if names:
-        selection = directory / "selection.json"
+        selection: Path = directory / "selection.json"
         write_json(selection, names)
         command += ["--selection", str(selection)]
-    result = process(command, source, timeout, directory / "tests.log")
-    result["report"] = json.loads(report.read_text()) if report.exists() else None
+    result: dict[str, object] = process(command, source, timeout, directory / "tests.log")
+    result["report"] = qualification_record(read_context_bytes(report)) if report.exists() else None
     result["command"] = command
     return result
 
@@ -292,24 +333,65 @@ def context_selection(row: dict[str, Any], contexts: dict[str, Any],
     return sorted(reached, key=lambda test: (durations.get(test, 1e6), test)), rationale
 
 
-def unique_coverage_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    """Reject ambiguous JSON keys before a context can replace an observation."""
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("Duplicate key in coverage context report")
-    return result
+def decode_report(data: bytes, role: Literal["qualification", "coverage context"]) -> object:
+    """Reject ambiguity before shape checks. Only the caller supplies the diagnostic label."""
+    if type(role) is not str or role not in ("qualification", "coverage context"):
+        raise ValueError("Invalid report role")
+    if type(data) is not bytes or len(data) > MAX_CONTEXT_REPORT_BYTES:
+        raise ValueError("Qualification report byte budget")
+
+    def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        result: dict[str, object] = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError(f"Duplicate key in {role} report")
+        return result
+
+    def invalid_number(_token: str) -> Never:
+        raise ValueError(f"Non-finite number in {role} report")
+
+    def finite_number(token: str) -> float:
+        number: float = float(token)
+        if not math.isfinite(number):
+            invalid_number(token)
+        return number
+
+    return json.loads(data, object_pairs_hook=unique_object, parse_constant=invalid_number,
+                      parse_float=finite_number)
 
 
-def invalid_coverage_constant(value: str) -> object:
-    raise ValueError("Non-finite number in coverage context binding")
+def qualification_record(data: bytes) -> dict[str, object]:
+    """Decode one unambiguous object. Its consumer checks the specific fields."""
+    record: object = decode_report(data, "qualification")
+    if type(record) is not dict:
+        raise ValueError("Expected a qualification record")
+    return record
 
 
 def read_context_bytes(path: Path) -> bytes:
+    """Bound each context, runner and review read without reserving the full cap."""
     with path.open("rb") as stream:
-        data: bytes = stream.read(MAX_CONTEXT_REPORT_BYTES + 1)
-    if len(data) > MAX_CONTEXT_REPORT_BYTES:
-        raise ValueError("Coverage context report byte budget")
+        size: int = os.fstat(stream.fileno()).st_size
+        if not 0 <= size <= MAX_CONTEXT_REPORT_BYTES:
+            raise ValueError("Qualification report byte budget")
+        data: bytes = stream.read(size + 1)
+    if len(data) != size:
+        raise ValueError("Qualification report length changed during read")
     return data
+
+
+def retained_baseline(location: Path, current: dict[str, object]) -> tuple[dict[str, object], dict[str, str]]:
+    """Bind a prior execution to its original bytes before the shared pass and roster checks."""
+    candidate_bytes: bytes = read_context_bytes(location / "candidate.json")
+    previous: dict[str, object] = qualification_record(candidate_bytes)
+    for key in ("sources", "manifest_sha256", "runner_sha256", "cosmic_ray", "python"):
+        # The current values are locally computed strings or a path-to-digest map.
+        if previous.get(key) != current[key]:
+            raise ValueError("Passing baseline identity no longer matches " + key)
+    baseline_bytes: bytes = read_context_bytes(location / "baseline.json")
+    return qualification_record(baseline_bytes), {
+        "from": str(location), "candidate_sha256": digest(candidate_bytes),
+        "baseline_sha256": digest(baseline_bytes),
+    }
 
 
 def admit_context_binding(raw: bytes, sources: dict[str, bytes], contexts: bytes,
@@ -317,8 +399,7 @@ def admit_context_binding(raw: bytes, sources: dict[str, bytes], contexts: bytes
     """Admit the frozen inputs and the paired completed measurement bytes."""
     if len(raw) > MAX_CONTEXT_BINDING_BYTES:
         raise ValueError("Coverage context binding byte budget")
-    binding: object = json.loads(raw, object_pairs_hook=unique_coverage_object,
-                                 parse_constant=invalid_coverage_constant)
+    binding: object = decode_report(raw, "coverage context")
     if type(binding) is not dict:
         raise ValueError("Invalid coverage context binding")
     expected: dict[str, str] = {name: digest(data) for name, data in sources.items()}
@@ -351,8 +432,7 @@ def admit_context_binding(raw: bytes, sources: dict[str, bytes], contexts: bytes
         raise ValueError("Coverage context map differs from its completed measurement binding")
     if binding.get("test_result_sha256") != digest(test_result):
         raise ValueError("Coverage test result differs from its completed measurement binding")
-    result: object = json.loads(test_result, object_pairs_hook=unique_coverage_object,
-                                parse_constant=invalid_coverage_constant)
+    result: object = decode_report(test_result, "coverage context")
     if type(result) is not dict or result.get("successful") is not True:
         raise ValueError("Incomplete coverage test result")
     count: object = result.get("discovered")
@@ -490,20 +570,18 @@ def load_contexts(path: Path | None, sources: dict[str, bytes], *, report_bytes:
     """Admit the coverage snapshot and derive the unchanged fallback scope facts."""
     result: dict[str, Any] = {"files": {}, "durations": {}}
     if path is not None:
-        data = path.read_bytes() if report_bytes is None else report_bytes
-        report = json.loads(data, object_pairs_hook=unique_coverage_object,
-                            parse_constant=invalid_coverage_constant)
+        data: bytes = read_context_bytes(path) if report_bytes is None else report_bytes
+        report: object = decode_report(data, "coverage context")
         if not isinstance(report, dict):
             raise ValueError("Invalid coverage context report")
         result["files"] = coverage_files(report, sources)
-        test_result = path.with_name("test-result.json")
+        test_result: Path = path.with_name("test-result.json")
         if test_result_bytes is not None or test_result.exists():
-            data = test_result.read_bytes() if test_result_bytes is None else test_result_bytes
-            test_report = json.loads(data, object_pairs_hook=unique_coverage_object,
-                                     parse_constant=invalid_coverage_constant)
+            data = read_context_bytes(test_result) if test_result_bytes is None else test_result_bytes
+            test_report: object = decode_report(data, "coverage context")
             if not isinstance(test_report, dict):
                 raise ValueError("Invalid test result in coverage context report")
-            durations = test_report.get("test_durations", {})
+            durations: object = test_report.get("test_durations", {})
         else:
             durations = report.get("durations", {}) if "files" in report else {}
         if not isinstance(durations, dict) or any(type(value) not in (int, float) or not 0 <= value < float("inf")
@@ -544,114 +622,44 @@ def load_contexts(path: Path | None, sources: dict[str, bytes], *, report_bytes:
     return result
 
 
-def classify(result: dict[str, Any]) -> str:
-    if result.get("timeout") is True:
-        return "timed-out"
-    exit_code: object = result.get("exit")
-    if result.get("timeout") is not False or type(exit_code) is not int or exit_code not in (0, 1):
-        return "incomplete-runner-exit"
-    report: object = result.get("report")
-    if type(report) is not dict:
-        return "unviable-test-setup" if exit_code == 1 else "incomplete-runner-report"
-    successful: object = report.get("successful")
-    if type(successful) is not bool or successful != (exit_code == 0):
-        return "incomplete-runner-exit"
-    discovered: object = report.get("discovered")
-    run: object = report.get("run")
-    if (type(discovered) is not int or type(run) is not int or not 0 <= run <= discovered
-            or any(type(report.get(key)) is not list for key in
-                   ("failures", "errors", "skipped", "expected_failures", "unexpected_successes"))):
-        return "incomplete-runner-report"
-    if not run or not discovered:
-        if successful:
-            return "incomplete-runner-report"
-        return "unviable-test-setup"
-    if successful:
-        discovered_ids: object = report.get("discovered_ids")
-        if (run != discovered or type(discovered_ids) is not list or len(discovered_ids) != discovered
-                or any(type(name) is not str or not name for name in discovered_ids)
-                or len(set(discovered_ids)) != discovered or report.get("executed_ids") != discovered_ids
-                or any(report[key] for key in ("failures", "errors", "skipped",
-                                               "expected_failures", "unexpected_successes"))):
-            return "incomplete-runner-report"
-        return "survived"
-    if any("_FailedTest" in item["test"] for item in report["errors"]):
-        return "unviable-test-import"
-    if report["skipped"]:
-        return "incomplete-skipped-tests"
-    if report.get("expected_failures") or report.get("unexpected_successes"):
-        return "incomplete-expected-failure-or-unexpected-success"
-    traces = "\n".join(item["traceback"] for item in report["failures"] + report["errors"])
-    if "subprocess.TimeoutExpired:" in traces or "TimeoutError:" in traces:
-        return "timed-out-test-child"
-    if "ModuleNotFoundError:" in traces or "ImportError:" in traces:
-        return "startup-review-required"
-    if report["failures"]:
-        return "killed-assertion"
-    if report["errors"]:
-        return "killed-behavior-error"
-    return "incomplete-runner-report"
+def classify(result: object) -> accounting.Outcome:
+    """Project the validated observation for baseline and runner controls."""
+    return accounting.inspect_execution(result).outcome
 
 
-def fixture_anchor_failure(result: dict[str, Any]) -> bool:
-    """Recognize only the reviewed production-source injection preconditions.
-
-    A mutator changing the exact source text used by a different fault-injection
-    fixture is not evidence that the tested product rejected the mutant.
-    """
-    if classify(result) != "killed-assertion":
-        return False
-    report = result.get("report")
-    if not report or report["errors"] or len(report["failures"]) != 1:
-        return False
-    failure = report["failures"][0]
-    trace = failure["traceback"]
-    return ((failure["test"].startswith("test_delivery.ProducerDeliveryCliTests.")
-             and "self.assertEqual(text.count(old), 1)" in trace)
-            or (failure["test"].startswith(("test_lifecycle.CodeIdentityLifecycleTests.",
-                                           "test_lifecycle.PublicationFaultTests."))
-                and "self.assertEqual(text.count(marker), 1)" in trace))
+def fixture_anchor_failure(result: object) -> bool:
+    """Recognize only a verified source-injection refusal."""
+    return classify(result) is accounting.Outcome.FIXTURE
 
 
 def execute_variant_tests(python: Path, worker: Path, names: list[str] | None,
                           healthy_names: list[str], directory: Path, timeout: float,
-                          started: float) -> tuple[str, list[dict[str, Any]], list[dict[str, str]]]:
-    """Retain fixture refusals and retry other tests within the original mutant budget.
-
-    A skipped anchor test does not establish survival. Only a later genuine
-    detection resolves the missing discrimination in that test selection.
-    """
+                          started: float) -> tuple[accounting.Outcome, list[dict[str, object]], list[accounting.Failure]]:
+    """Retain fixture refusals and retry only the verified suffix within the original budget."""
     remaining: list[str] | None = names
-    executions: list[dict[str, Any]] = []
-    fixture_failures: list[dict[str, str]] = []
+    executions: list[dict[str, object]] = []
+    anchors: list[accounting.Failure] = []
     while True:
+        expected: list[str] = healthy_names if remaining is None else remaining
+        if not expected:
+            return accounting.Outcome.REPORT, executions, anchors
         budget: float = timeout - (time.monotonic() - started)
         if budget <= 0:
-            return "timed-out", executions, fixture_failures
-        result: dict[str, Any] = execute_tests(python, worker, remaining,
-                                                directory / f"execution-{len(executions)}", budget)
+            return accounting.Outcome.TIMEOUT, executions, anchors
+        result: dict[str, object] = execute_tests(
+            python, worker, remaining, directory / f"execution-{len(executions)}", budget)
         executions.append(result)
-        if not fixture_anchor_failure(result):
-            outcome: str = classify(result)
-            if outcome == "survived" and fixture_failures:
-                outcome = INCOMPLETE_FIXTURE_ANCHOR
-            return outcome, executions, fixture_failures
-        fixture_failures.extend(result["report"]["failures"])
-        executed: set[str] = set(result["report"]["executed_ids"])
-        remaining = [name for name in (remaining or healthy_names) if name not in executed]
+        observation: accounting.Observation = accounting.inspect_execution(result, expected)
+        if observation.outcome is not accounting.Outcome.FIXTURE:
+            if anchors and observation.outcome is accounting.Outcome.SURVIVED:
+                return accounting.Outcome.FIXTURE, executions, anchors
+            return observation.outcome, executions, anchors
+        if observation.failure is None or not 0 < observation.consumed <= len(expected):
+            return accounting.Outcome.REPORT, executions, anchors
+        anchors.append(observation.failure)
+        remaining = expected[observation.consumed:]
         if not remaining:
-            return INCOMPLETE_FIXTURE_ANCHOR, executions, fixture_failures
-
-
-def fixture_outcome_unresolved(record: dict[str, Any]) -> bool:
-    """Recognize unresolved fixture evidence, including retained survivor records."""
-    if record.get("fixture_only_unresolved", False) is not False:
-        return True
-    anchors: object = record.get("fixture_anchor_failures", [])
-    if type(anchors) is not list:
-        return True
-    return (record["outcome"] == INCOMPLETE_FIXTURE_ANCHOR
-            or (record["outcome"] == "survived" and bool(anchors)))
+            return accounting.Outcome.FIXTURE, executions, anchors
 
 
 def startup_test_name(source: str) -> str:
@@ -659,12 +667,15 @@ def startup_test_name(source: str) -> str:
     return CLI_STARTUP_TEST if source == CLI_ENTRYPOINT else SOURCE_STAGE_TEST
 
 
-def record_startup_probe(record: dict[str, Any], python: Path, worker: Path,
+def record_startup_probe(record: dict[str, object], python: Path, worker: Path,
                          directory: Path, timeout: float) -> None:
     """Keep a supplemental startup observation beside the original failure."""
     try:
-        probe: dict[str, Any] = execute_tests(
-            python, worker, [startup_test_name(record["file"])],
+        source: object = record["file"]
+        if type(source) is not str:
+            raise ValueError("Invalid startup probe source")
+        probe: dict[str, object] = execute_tests(
+            python, worker, [startup_test_name(source)],
             directory / "startup-cli-positive", timeout)
     except (OSError, ValueError) as error:
         record["startup_probe_failure"] = repr(error)
@@ -673,67 +684,87 @@ def record_startup_probe(record: dict[str, Any], python: Path, worker: Path,
         record["startup_probe_classification"] = classify(probe)
 
 
-def require_startup_failure(record: dict[str, Any], test_name: str) -> str:
+def require_startup_failure(record: dict[str, object], test_name: str) -> str:
     """Require a normally completed, selected startup assertion and retain its trace."""
-    execution: dict[str, Any] = record.get("startup_cli_positive", {})
-    probe: dict[str, Any] = execution.get("report") or {}
-    failures: list[dict[str, str]] = probe.get("failures", [])
-    if (record["outcome"] != "startup-review-required"
-            or execution.get("timeout") is not False
-            or type(execution.get("exit")) is not int or execution["exit"] != 1
-            or probe.get("run") != 1 or probe.get("executed_ids") != [test_name]
-            or [failure["test"] for failure in failures] != [test_name]
-            or probe.get("errors") or probe.get("skipped")):
+    observation: accounting.Observation = accounting.inspect_execution(
+        record.get("startup_cli_positive"), [test_name])
+    if (record.get("outcome") != accounting.Outcome.STARTUP
+            or observation.outcome not in (accounting.Outcome.ASSERTION, accounting.Outcome.STARTUP)
+            or observation.failure is None or observation.failure["test"] != test_name):
         raise ValueError("A semantic startup kill needs its actual CLI positive assertion")
-    return failures[0]["traceback"]
+    return observation.failure["traceback"]
 
 
-def apply_reviews(results: list[dict[str, Any]], sources: dict[str, bytes],
-                  paths: list[Path]) -> list[dict[str, Any]]:
+def review_text(value: object) -> bool:
+    """Require a nonblank textual review claim before applying a disposition."""
+    return type(value) is str and bool(value.strip())
+
+
+def apply_reviews(results: list[dict[str, object]], sources: dict[str, bytes],
+                  paths: list[Path]) -> list[dict[str, object]]:
     """Apply only independently reviewed, exact-source/exact-mutant evidence.
 
     Review supplies the semantic argument. This reader checks custody and never
     invents an equivalence, changes an observed outcome or gives equivalent
     survivors kill credit.
     """
-    by_id = {item["id"]: item for item in results}
-    accepted = []
-    seen = set()
+    by_id: dict[object, dict[str, object]] = {item["id"]: item for item in results}
+    accepted: list[dict[str, object]] = []
+    seen: set[str] = set()
     for path in paths:
-        review = json.loads(path.read_text())
-        if not review.get("independent_review"):
+        review_bytes: bytes = read_context_bytes(path)
+        review: dict[str, object] = qualification_record(review_bytes)
+        if not review_text(review.get("independent_review")):
             raise ValueError("An independent review identity is required")
-        evidence = Path(review["evidence"])
-        for category, target in (("startup_semantic_kills", "killed-application-startup"),
-                                 ("equivalent_survivors", "equivalent-reviewed")):
-            for entry in review.get(category, []):
-                identity = entry["id"]
+        location: object = review.get("evidence")
+        if type(location) is not str or not location:
+            raise ValueError("An independent review evidence directory is required")
+        evidence: Path = Path(location)
+        for category, target in (("startup_semantic_kills", accounting.Outcome.STARTUP_KILL),
+                                 ("equivalent_survivors", accounting.Outcome.EQUIVALENT)):
+            entries: object = review.get(category, [])
+            if type(entries) is not list:
+                raise ValueError("Invalid reviewed dispositions")
+            for candidate in entries:
+                if type(candidate) is not dict:
+                    raise ValueError("Invalid reviewed disposition")
+                entry: dict[str, object] = candidate
+                identity: object = entry.get("id")
+                if type(identity) is not str or not identity:
+                    raise ValueError("Invalid reviewed mutant identity")
                 if identity not in by_id:
                     continue  # A bounded pilot may not select this reviewed ID.
                 if identity in seen:
                     raise ValueError("Duplicate reviewed mutant")
-                observed = by_id[identity]
-                prior_path = evidence / "outcomes" / identity / "outcome.json"
-                if digest(prior_path.read_bytes()) != entry["outcome_sha256"]:
+                observed: dict[str, object] = by_id[identity]
+                source: object = observed["file"]
+                if type(source) is not str:
+                    raise ValueError("Invalid reviewed source")
+                prior_path: Path = evidence / "outcomes" / identity / "outcome.json"
+                prior_bytes: bytes = read_context_bytes(prior_path)
+                if digest(prior_bytes) != entry["outcome_sha256"]:
                     raise ValueError("Independent outcome evidence changed")
-                prior = json.loads(prior_path.read_text())
+                prior: dict[str, object] = qualification_record(prior_bytes)
+                if prior.get("id") != identity or prior.get("file") != source:
+                    raise ValueError("Independent outcome identity mismatch")
                 if fixture_outcome_unresolved(observed) or fixture_outcome_unresolved(prior):
                     raise ValueError("Unresolved fixture-anchor outcome cannot receive review credit")
-                if (review["source_sha256"] != digest(sources[observed["file"]])
+                if (review["source_sha256"] != digest(sources[source])
                         or entry["mutant_sha256"] != observed["mutant_sha256"]
                         or prior["mutant_sha256"] != observed["mutant_sha256"]
                         or observed["outcome"] != entry["raw_outcome"]
                         or prior["outcome"] != entry["raw_outcome"]
-                        or not entry.get("argument")):
+                        or not review_text(entry.get("argument"))):
                     raise ValueError("Reviewed disposition does not match actual source/mutant/outcome")
-                if target == "equivalent-reviewed":
-                    if observed["outcome"] != "survived" or not entry.get("invalidation"):
+                if target is accounting.Outcome.EQUIVALENT:
+                    if (observed["outcome"] != accounting.Outcome.SURVIVED
+                            or not review_text(entry.get("invalidation"))):
                         raise ValueError("Only a source-bound reviewed survivor can be equivalent")
                 else:
-                    test_name: str = startup_test_name(observed["file"])
+                    test_name: str = startup_test_name(source)
                     current_trace: str = require_startup_failure(observed, test_name)
-                    if observed["file"] == CLI_ENTRYPOINT:
-                        previous_trace: str = require_startup_failure(prior, test_name)
+                    previous_trace: str = require_startup_failure(prior, test_name)
+                    if source == CLI_ENTRYPOINT:
                         previous_roles: tuple[str, ...] = tuple(
                             role for role in CLI_STARTUP_ROLES if role in previous_trace)
                         current_roles: tuple[str, ...] = tuple(
@@ -742,12 +773,12 @@ def apply_reviews(results: list[dict[str, Any]], sources: dict[str, bytes],
                             raise ValueError("The reviewed and replayed CLI startup failure roles differ")
                 observed["reviewed_outcome"] = target
                 accepted.append({"id": identity, "decision": target, "review": str(path),
-                                 "review_sha256": digest(path.read_bytes()), "argument": entry["argument"]})
+                                 "review_sha256": digest(review_bytes), "argument": entry["argument"]})
                 seen.add(identity)
     return accepted
 
 
-def self_controls(python: Path, output: Path) -> dict[str, Any]:
+def self_controls(python: Path, output: Path) -> dict[str, object]:
     """Challenge runner classifications; these are tooling controls, not kills."""
     directory = output / "runner-controls"
     directory.mkdir()
@@ -763,7 +794,7 @@ def self_controls(python: Path, output: Path) -> dict[str, Any]:
         " @unittest.expectedFailure\n"
         " def test_unexpected(self): pass\n"
     ).encode(), "metadata/tests/test_import_control.py": b"raise ImportError('owned-tooling-control')\n"})
-    cases = {}
+    cases: dict[str, object] = {}
     for name, expected in (("test_runner_control.Control.test_healthy", "survived"),
                            ("test_runner_control.Control.test_assertion", "killed-assertion"),
                            ("test_runner_control.Control.test_skipped", "incomplete-skipped-tests"),
@@ -771,7 +802,7 @@ def self_controls(python: Path, output: Path) -> dict[str, Any]:
                            ("test_runner_control.Control.test_unexpected", "incomplete-expected-failure-or-unexpected-success"),
                            ("test_import_control", "unviable-test-import")):
         result = execute_tests(python, source, [name], directory / name.split(".")[-1], 10)
-        observed = classify(result)
+        observed: accounting.Outcome = classify(result)
         cases[name] = {"expected": expected, "observed": observed, "result": result}
         if observed != expected:
             raise ValueError("Runner classification control failed")
@@ -782,53 +813,6 @@ def self_controls(python: Path, output: Path) -> dict[str, Any]:
     cases["timeout"] = timeout
     write_json(directory / "results.json", cases)
     return cases
-
-
-def campaign_scores(rows: list[dict[str, Any]], results: list[dict[str, Any]],
-                    critical_files: list[str], minimum: int) -> dict[str, Any]:
-    """Count only known terminal outcomes and require the full, exact inventory."""
-    kills: set[str] = {"killed-assertion", "killed-behavior-error", "killed-application-startup"}
-    nonviable: set[str] = {"unviable-syntax", "unviable-no-change"}
-    resolved: set[str] = kills | nonviable | {"survived", "equivalent-reviewed"}
-    planned_ids: dict[str, str] = {row["id"]: row["file"] for row in rows}
-    completed_ids: dict[str, str] = {item["id"]: item["file"] for item in results}
-    complete: bool = (len(planned_ids) == len(rows) == len(results) == len(completed_ids)
-                      and planned_ids == completed_ids and set(planned_ids.values()) <= set(critical_files))
-    per_file: dict[str, Any] = {}
-    for name in critical_files:
-        counts: Counter[str] = Counter(item["outcome"] for item in results if item["file"] == name)
-        reviewed_counts: Counter[str] = Counter()
-        for item in results:
-            if item["file"] != name:
-                continue
-            raw: str = item["outcome"]
-            outcome: str = item.get("reviewed_outcome", raw)
-            if fixture_outcome_unresolved(item):
-                outcome = INCOMPLETE_FIXTURE_ANCHOR
-            elif ("reviewed_outcome" in item and (raw, outcome) not in
-                    (("startup-review-required", "killed-application-startup"), ("survived", "equivalent-reviewed"))):
-                outcome = "incomplete-invalid-reviewed-outcome"
-            elif raw == outcome and raw in {"killed-application-startup", "equivalent-reviewed"}:
-                outcome = "incomplete-missing-reviewed-disposition"
-            reviewed_counts[outcome] += 1
-        killed: int = sum(reviewed_counts[key] for key in kills)
-        unresolved: int = sum(value for key, value in reviewed_counts.items() if key not in resolved)
-        excluded: int = reviewed_counts["equivalent-reviewed"]
-        viable: int = killed + reviewed_counts["survived"] + excluded + unresolved
-        adjusted_viable: int = viable - excluded
-        per_file[name] = {"generated": sum(row["file"] == name for row in rows),
-                          "outcomes": dict(counts), "reviewed_outcomes": dict(reviewed_counts),
-                          "viable": viable, "killed": killed, "unresolved": unresolved,
-                          "raw_percent": 100 * killed / viable if viable else None,
-                          "adjusted_percent": 100 * killed / adjusted_viable if adjusted_viable else None,
-                          "excluded_equivalent": excluded}
-    minimum = max(95, minimum)
-    return {"complete_inventory_executed": complete, "per_file": per_file,
-            "minimum_per_file_percent": minimum,
-            "gate_satisfied": complete and all(item["unresolved"] == 0
-                                               and item["adjusted_percent"] is not None
-                                               and item["adjusted_percent"] >= minimum
-                                               for item in per_file.values())}
 
 
 def main() -> int:
@@ -861,9 +845,9 @@ def main() -> int:
     if args.controls_only:
         print(json.dumps({"controls": "passed", "output": str(args.output)}))
         return 0
-    manifest = json.loads((ROOT / "metadata/qualification/manifest.json").read_bytes(),
-                          object_pairs_hook=unique_coverage_object, parse_constant=invalid_coverage_constant)
-    sources = qualification_snapshot(ROOT, manifest)
+    manifest_bytes: bytes = read_context_bytes(ROOT / "metadata/qualification/manifest.json")
+    inputs: QualificationInputs = qualification_inputs(ROOT, qualification_record(manifest_bytes))
+    sources: dict[str, bytes] = inputs.sources
     report_bytes: bytes | None = None
     test_result_bytes: bytes | None = None
     measured_ids: set[str] | None = None
@@ -883,29 +867,31 @@ def main() -> int:
             "contexts": str(args.contexts), "contexts_sha256": digest(report_bytes),
             "binding": str(args.context_binding), "binding_sha256": digest(binding_bytes),
             "test_result_sha256": digest(test_result_bytes),
-            "source_hashes": {name: snapshot_hashes[name] for name in manifest["source_modules"]},
+            "source_hashes": {name: snapshot_hashes[name] for name in inputs.measured},
             "snapshot_hashes": snapshot_hashes,
         })
     contexts = load_contexts(args.contexts, sources, report_bytes=report_bytes, test_result_bytes=test_result_bytes)
-    write_json(args.output / "candidate.json", {
+    candidate: dict[str, object] = {
         "sources": {name: digest(raw) for name, raw in sources.items()},
-        "manifest_sha256": digest((ROOT / "metadata/qualification/manifest.json").read_bytes()),
+        "manifest_sha256": digest(manifest_bytes),
         "driver_sha256": digest(Path(__file__).read_bytes()),
+        "accounting_sha256": ACCOUNTING_SHA256,
         "coverage_scope_sha256": digest(Path(__file__).with_name("coverage.py").read_bytes()),
         "runner_sha256": digest(RUNNER.read_bytes()),
         "cosmic_ray": TOOL_VERSION, "python": sys.version,
-    })
+    }
+    write_json(args.output / "candidate.json", candidate)
     frozen = args.output / "frozen"
     copy_source(frozen, sources)
     started = time.monotonic()
-    rows, operators = enumerate_mutants(frozen, manifest["critical_files"])
-    for name in manifest["critical_files"]:
+    rows, operators = enumerate_mutants(frozen, inputs.critical)
+    for name in inputs.critical:
         spans = annotation_spans(sources[name])
         for row in rows:
             if row["file"] == name:
                 row["annotation_only"] = any(low <= tuple(row["start"]) and tuple(row["end"]) <= high
                                              for low, high in spans)
-    scopes = {name: functions(sources[name]) for name in manifest["critical_files"]}
+    scopes: dict[str, list[dict[str, Any]]] = {name: functions(sources[name]) for name in inputs.critical}
     reconciliation = []
     for name, functions_for_file in scopes.items():
         for function in functions_for_file:
@@ -916,7 +902,7 @@ def main() -> int:
     write_json(args.output / "inventory.json", rows)
     write_json(args.output / "functions.json", reconciliation)
     data_regions = []
-    for name in manifest["critical_files"]:
+    for name in inputs.critical:
         for region in regions(sources[name]):
             ids = [row["id"] for row in rows if row["file"] == name
                    and region["start"] <= row["start"][0] <= region["end"]]
@@ -935,33 +921,31 @@ def main() -> int:
     if args.enumerate_only:
         print(json.dumps({"generated": len(rows), "output": str(args.output)}))
         return 0
+    healthy: dict[str, object]
+    reuse: dict[str, str] | None = None
     if args.baseline_from:
-        previous = json.loads((args.baseline_from / "candidate.json").read_text())
-        current = json.loads((args.output / "candidate.json").read_text())
-        for key in ("sources", "manifest_sha256", "runner_sha256", "cosmic_ray", "python"):
-            if previous[key] != current[key]:
-                raise ValueError("Passing baseline identity no longer matches " + key)
-        healthy = json.loads((args.baseline_from / "baseline.json").read_text())
-        write_json(args.output / "baseline-reuse.json", {"from": str(args.baseline_from),
-                   "candidate_sha256": digest((args.baseline_from / "candidate.json").read_bytes()),
-                   "baseline_sha256": digest((args.baseline_from / "baseline.json").read_bytes())})
+        healthy, reuse = retained_baseline(args.baseline_from, candidate)
     else:
         healthy = execute_tests(args.python, frozen, None, args.output / "baseline", args.timeout)
     write_json(args.output / "baseline.json", healthy)
-    if classify(healthy) != "survived":
-        raise SystemExit("Unmodified complete suite did not pass; no mutants executed")
-    healthy_ids = set(healthy["report"]["discovered_ids"])
+    try:
+        baseline: accounting.PassingBaseline = accounting.passing_baseline(healthy)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    healthy_ids: set[str] = set(baseline.tests)
     if measured_ids is not None and measured_ids != healthy_ids:
         raise ValueError("Coverage measurement and passing baseline discover different tests")
+    if reuse is not None:
+        write_json(args.output / "baseline-reuse.json", reuse)
     if args.baseline_only:
-        print(json.dumps({"baseline": {key: healthy["report"][key]
-                                      for key in ("discovered", "run", "successful", "elapsed")},
+        print(json.dumps({"baseline": {"discovered": len(baseline.tests), "run": len(baseline.tests),
+                                      "successful": True, "elapsed": baseline.elapsed},
                           "output": str(args.output)}))
         return 0
     observed_ids = {test for lines in contexts["files"].values() for tests in lines.values() for test in tests if test}
     if not observed_ids.issubset(healthy_ids):
         raise ValueError("Coverage context tests are outside the passing baseline discovery")
-    contexts["durations"] = {**contexts.get("durations", {}), **healthy["report"]["test_durations"]}
+    contexts["durations"] = {**contexts.get("durations", {}), **baseline.durations}
     # Keep the original hash-bound coverage map and the selected tests. A second,
     # inverted copy repeats long test IDs for every reached line and is derived
     # from those same inputs.
@@ -995,7 +979,7 @@ def main() -> int:
     outcomes = args.output / "outcomes"
     outcomes.mkdir()
 
-    def run(row: dict[str, Any]) -> dict[str, Any]:
+    def run(row: dict[str, Any]) -> dict[str, object]:
         from cosmic_ray.mutating import mutate_code
         from cosmic_ray.plugins import get_operator
 
@@ -1005,14 +989,14 @@ def main() -> int:
         directory.mkdir()
         original = sources[row["file"]].decode("utf-8")
         begun = time.monotonic()
-        record = {"id": row["id"], "file": row["file"], "tests": row["tests"],
-                  "selection_reason": row["selection_reason"]}
+        record: dict[str, object] = {"id": row["id"], "file": row["file"], "tests": row["tests"],
+                                    "selection_reason": row["selection_reason"]}
         try:
             if list(worker.rglob("*.pyc")) or list(worker.rglob("__pycache__")):
                 raise ValueError("Unexpected Python cache in mutation source snapshot")
             mutated = mutate_code(original, get_operator(row["operator"])(**row["arguments"]), row["occurrence"])
             if mutated is None or mutated == original:
-                record["outcome"] = "unviable-no-change"
+                record["outcome"] = accounting.Outcome.UNCHANGED
                 return record
             record["mutant_sha256"] = digest(mutated.encode())
             (directory / "mutation.diff").write_text("".join(difflib.unified_diff(
@@ -1021,7 +1005,7 @@ def main() -> int:
             try:
                 compile(mutated, row["file"], "exec")
             except (SyntaxError, ValueError, TypeError) as error:
-                record["outcome"] = "unviable-syntax"
+                record["outcome"] = accounting.Outcome.SYNTAX
                 record["reason"] = repr(error)
                 return record
             path.write_text(mutated, encoding="utf-8")
@@ -1031,39 +1015,39 @@ def main() -> int:
                                worker, min(args.timeout, 15), directory / "import.log")
             record["import"] = imported
             if imported["timeout"]:
-                record["outcome"] = "timed-out-import"
+                record["outcome"] = accounting.Outcome.IMPORT_TIMEOUT
                 return record
             if imported["exit"] != 0:
                 # Collection/import failure alone supplies no behavioral kill.
                 # Exercise the actual startup role using a known valid source.
                 # The causal source/diff/trace needs independent disposition.
-                record["outcome"] = "startup-review-required"
+                record["outcome"] = accounting.Outcome.STARTUP
                 record_startup_probe(record, args.python, worker, directory, args.timeout)
                 return record
             test_started: float = time.monotonic()
-            outcome: str
-            executions: list[dict[str, Any]]
-            fixture_failures: list[dict[str, str]]
+            outcome: accounting.Outcome
+            executions: list[dict[str, object]]
+            fixture_failures: list[accounting.Failure]
             outcome, executions, fixture_failures = execute_variant_tests(
-                args.python, worker, row["tests"], healthy["report"]["discovered_ids"],
+                args.python, worker, row["tests"], baseline.tests,
                 directory, args.timeout, test_started)
             record["outcome"] = outcome
             record["executions"] = executions
             record["fixture_anchor_failures"] = fixture_failures
-            if row["file"] == CLI_ENTRYPOINT and record["outcome"] == "startup-review-required":
+            if row["file"] == CLI_ENTRYPOINT and outcome is accounting.Outcome.STARTUP:
                 startup_budget: float = args.timeout - (time.monotonic() - test_started)
                 if startup_budget > 0:
                     # A successful package import can coexist with a broken
                     # isolated script bootstrap. Preserve the original result.
                     record_startup_probe(record, args.python, worker, directory, startup_budget)
-            if record["outcome"].startswith("unviable-test-"):
+            if outcome in (accounting.Outcome.TEST_SETUP, accounting.Outcome.TEST_IMPORT):
                 record["setup_cli_positive"] = execute_tests(
                     args.python, worker, [SOURCE_STAGE_TEST],
                     directory / "setup-cli-positive", args.timeout)
-                record["outcome"] = "setup-review-required"
+                record["outcome"] = accounting.Outcome.SETUP
             return record
         except Exception as error:
-            record["outcome"] = "unviable-driver-exception"
+            record["outcome"] = accounting.Outcome.DRIVER
             record["reason"] = repr(error)
             return record
         finally:
@@ -1072,12 +1056,12 @@ def main() -> int:
                       for path in worker.rglob(pattern)]
             record["unexpected_cache_files"] = caches
             if caches:
-                record["outcome"] = "incomplete-source-cache-custody"
+                record["outcome"] = accounting.Outcome.CACHE
             record["elapsed"] = time.monotonic() - begun
             write_json(directory / "outcome.json", record)
             workers.put(worker)
 
-    results = []
+    results: list[dict[str, object]] = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures = [pool.submit(run, row) for row in selected]
         for future in as_completed(futures):
@@ -1085,15 +1069,17 @@ def main() -> int:
             if len(results) % 100 == 0:
                 print(json.dumps({"completed": len(results), "selected": len(selected),
                                   "outcomes": dict(Counter(item["outcome"] for item in results))}), flush=True)
-    reviews = apply_reviews(results, sources, args.reviewed_dispositions)
+    reviews: list[dict[str, object]] = apply_reviews(results, sources, args.reviewed_dispositions)
     write_json(args.output / "reviewed-dispositions.json", reviews)
-    summary = {"selected": len(selected), "completed": len(results), "generated": len(rows),
-               "elapsed": time.monotonic() - started, "equivalence_dispositions": reviews,
-               **campaign_scores(rows, results, manifest["critical_files"],
-                                 manifest["minimum_adjusted_mutation_percent"])}
+    scores: accounting.CampaignScore = campaign_scores(
+        rows, results, inputs.critical, inputs.minimum)
+    summary: dict[str, object] = {
+        "selected": len(selected), "completed": len(results), "generated": len(rows),
+        "elapsed": time.monotonic() - started, "equivalence_dispositions": reviews, **scores,
+    }
     write_json(args.output / "summary.json", summary)
     print(json.dumps(summary, sort_keys=True))
-    return 0 if summary["gate_satisfied"] else 1
+    return 0 if scores["gate_satisfied"] else 1
 
 
 if __name__ == "__main__":

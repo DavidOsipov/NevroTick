@@ -69,9 +69,10 @@ mod conditioned_window;
 mod conditioned_fit;
 
 pub use conditioned_fit::history::agreement::{
-    FixtureConditionedAgreement, FixtureConditionedError, FixtureConditionedSource,
-    FixtureConditionedView, FixtureContributor, PreparedFixtureConditionedAppend,
-    compare_conditioned,
+    DeclaredOperator, FixtureConditionedAgreement, FixtureConditionedError,
+    FixtureConditionedMembership, FixtureConditionedSource, FixtureConditionedView,
+    FixtureContributor, FixtureOperatorFaultBudget, FixtureOperatorSupport, FixturePositionRole,
+    FixtureRootDistanceLimit, PreparedFixtureConditionedAppend, compare_conditioned,
 };
 
 pub use conditioned_fit::history::{
@@ -111,7 +112,10 @@ pub use combination::{
     FixtureCombinationLifecycleError, FixtureCombinationLifecycleStep, FixtureCombinationOutcome,
     FixtureCombinationParameterField, FixtureCombinationParameterIssue,
     FixtureCombinationParameters, FixtureCombinationSourceState, FixtureCombinationSourceStatus,
-    FixtureCombinationState, FixtureReachabilityUpdate, FixtureTrackingLifecycleError,
+    FixtureCombinationState, FixtureConditionedCombination, FixtureConditionedCombinationError,
+    FixtureConditionedCombinationParameters, FixtureConditionedForecast,
+    FixtureConditionedFrequency, FixtureConditionedRefresh, FixtureReachabilityUpdate,
+    FixtureReferenceUpdate, FixtureTrackingLifecycleError,
 };
 
 pub use principal::{

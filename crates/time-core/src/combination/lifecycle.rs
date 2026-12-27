@@ -792,6 +792,21 @@ fn replace_source(
     Ok(())
 }
 
+/// Only the reached primitive and its role can fail during scalar comparison.
+pub(super) struct CompatibilityFailure {
+    /// Compatibility operation reached before any exclusion.
+    pub(super) step: FixtureCombinationLifecycleStep,
+    /// Original checked cause, never an input or status.
+    pub(super) source: FitError,
+}
+
+impl From<CompatibilityFailure> for FixtureCombinationLifecycleError {
+    /// Preserve the lifecycle caller's existing typed diagnostic.
+    fn from(CompatibilityFailure { step, source }: CompatibilityFailure) -> Self {
+        Self::Arithmetic { step, source }
+    }
+}
+
 /// Perform one separately checked compatibility primitive with a named cause.
 /// # Errors
 /// Retain the unchanged shared numerical failure under this compatibility step.
@@ -800,26 +815,30 @@ fn binary(
     right: f64,
     operation: ArithmeticOperation,
     step: FixtureCombinationLifecycleStep,
-) -> Result<f64, FixtureCombinationLifecycleError> {
-    arithmetic(left, right, operation, ArithmeticStage::Combination)
-        .map_err(|source| FixtureCombinationLifecycleError::Arithmetic { step, source })
+) -> Result<f64, CompatibilityFailure> {
+    arithmetic(left, right, operation, ArithmeticStage::Combination).map_err(
+        |source: FitError| -> CompatibilityFailure { CompatibilityFailure { step, source } },
+    )
 }
 
+// Modified by David Osipov with AI assistance, 27 December 2026.
+// Both consumers supply the actual aged root distance and the original settings.
 /// Freeze the original principal-based distance threshold once for this round.
 /// # Errors
 /// Preserve either reached checked add/multiply failure without a partial limit.
-fn distance_limit(
-    admitted: &AdmittedOriginals<'_, '_>,
-    inner: &Inner,
-) -> Result<f64, FixtureCombinationLifecycleError> {
-    let distance = binary(
-        admitted.principal_original().distance_seconds(),
-        inner.principal.parameters().reselect_distance_seconds(),
+pub(super) fn distance_limit(
+    principal_distance: f64,
+    principal: FixturePrincipalParameters,
+    parameters: FixtureCombinationParameters,
+) -> Result<f64, CompatibilityFailure> {
+    let distance: f64 = binary(
+        principal_distance,
+        principal.reselect_distance_seconds(),
         ArithmeticOperation::Add,
         FixtureCombinationLifecycleStep::SelectedDistance,
     )?;
     binary(
-        inner.parameters.combine_limit,
+        parameters.combine_limit,
         distance,
         ArithmeticOperation::Multiply,
         FixtureCombinationLifecycleStep::DistanceLimit,
@@ -835,35 +854,55 @@ fn incompatibility(
     limit: f64,
     parameters: FixtureCombinationParameters,
 ) -> Result<Option<FixtureCombinationSourceStatus>, FixtureCombinationLifecycleError> {
-    let record = admitted
+    let record: super::admission::OriginalRecord<'_> = admitted
         .record(label)
         .map_err(|source| FixtureCombinationLifecycleError::Combination { source })?;
     if record.original().distance_seconds() > limit {
         return Ok(Some(FixtureCombinationSourceStatus::DistanceExcluded));
     }
-    let principal_label = admitted.principal_original().context().source_id();
-    let principal = admitted
+    let principal_label: NonZeroU64 = admitted.principal_original().context().source_id();
+    let principal: super::admission::OriginalRecord<'_> = admitted
         .record(principal_label)
         .map_err(|source| FixtureCombinationLifecycleError::Combination { source })?;
-    let difference = binary(
+    Ok(rate_exclusion(
         principal.original().phase_rate_seconds_per_second(),
         record.original().phase_rate_seconds_per_second(),
+        principal.tracking_skew_seconds_per_second(),
+        record.tracking_skew_seconds_per_second(),
+        parameters,
+    )?)
+}
+
+/// Compare fitted rates in seconds per second only after distance admission.
+/// Both skews must be the checked tracking assertions of these same sources.
+/// # Errors
+/// Stop at the first unsupported primitive without a compatibility decision.
+pub(super) fn rate_exclusion(
+    principal_rate: f64,
+    other_rate: f64,
+    principal_skew: f64,
+    other_skew: f64,
+    parameters: FixtureCombinationParameters,
+) -> Result<Option<FixtureCombinationSourceStatus>, CompatibilityFailure> {
+    let difference: f64 = binary(
+        principal_rate,
+        other_rate,
         ArithmeticOperation::Subtract,
         FixtureCombinationLifecycleStep::RateDifference,
     )?;
-    let skew = binary(
-        principal.tracking_skew_seconds_per_second(),
-        record.tracking_skew_seconds_per_second(),
+    let skew: f64 = binary(
+        principal_skew,
+        other_skew,
         ArithmeticOperation::Add,
         FixtureCombinationLifecycleStep::SkewSum,
     )?;
-    let error = binary(
+    let error: f64 = binary(
         skew,
         parameters.max_clock_error_seconds_per_second,
         ArithmeticOperation::Add,
         FixtureCombinationLifecycleStep::MaxClockErrorSum,
     )?;
-    let rate_limit = binary(
+    let rate_limit: f64 = binary(
         parameters.combine_limit,
         error,
         ArithmeticOperation::Multiply,
@@ -1016,7 +1055,11 @@ fn contributor_mask(
     let limit = if singleton {
         None
     } else {
-        Some(distance_limit(admitted, inner)?)
+        Some(distance_limit(
+            admitted.principal_original().distance_seconds(),
+            inner.principal.parameters(),
+            inner.parameters,
+        )?)
     };
     for (position, label) in admitted.labels().enumerate() {
         let index = source_index(inner, label)?;

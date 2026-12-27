@@ -1629,6 +1629,39 @@ fn prepare_earlier(
     Ok(candidate.point)
 }
 
+impl DeclaredObservationContext {
+    /// Require a later association within this same source, path and chart.
+    pub(crate) fn advances_association_of(self, current: Self) -> bool {
+        self.association_generation > current.association_generation
+            && self
+                == Self {
+                    association_generation: self.association_generation,
+                    ..current
+                }
+    }
+}
+
+impl ExactObservationRow {
+    /// Compare admitted mathematical inputs exactly, including half ticks and
+    /// distance bits. This cannot establish ownership of an original receipt.
+    pub(crate) fn same_input(&self, other: &Self) -> bool {
+        let Self {
+            context,
+            observation_key,
+            reference_whole_ns,
+            reference_half,
+            corrected_phase_numerator,
+            peer_distance_seconds,
+        } = self;
+        *context == other.context
+            && *observation_key == other.observation_key
+            && *reference_whole_ns == other.reference_whole_ns
+            && *reference_half == other.reference_half
+            && *corrected_phase_numerator == other.corrected_phase_numerator
+            && peer_distance_seconds.to_bits() == other.peer_distance_seconds.to_bits()
+    }
+}
+
 /// Internal raw-output and exact-arithmetic controls remain outside the source owner.
 #[cfg(test)]
 #[path = "../tests/private/conditioned_window.rs"]

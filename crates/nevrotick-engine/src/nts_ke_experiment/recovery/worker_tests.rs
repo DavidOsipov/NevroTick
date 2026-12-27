@@ -9315,9 +9315,10 @@ mod history_worker {
     use crate::nts_ke_experiment::profile::{FullAuthenticationBracket, StrictProfile};
     use crate::nts_ke_experiment::receiving::{
         CoreCommit, CoreDraft, FixtureHistory, FixtureMapping, FixtureMappingOwner,
-        FixtureNativeCapture, HistoryClock, ManagedReceiving, ManagedReceivingContext,
-        MappingBounds, OrdinaryReportFacts, PreparedSeries, ProjectionCase, PublicationRefusal,
-        PublishedSeries, ReceivedOrdinaryReceipt,
+        FixtureNativeCapture, HistoryClock, HistoryMapping, HistoryMappingLease,
+        HistoryMappingOwner, ManagedReceiving, ManagedReceivingContext, MappingBounds,
+        OrdinaryReportFacts, PreparedSeries, ProjectionCase, PublicationRefusal, PublishedSeries,
+        ReceivedOrdinaryReceipt,
     };
     use crate::nts_ke_experiment::recovery::Producer;
     use crate::nts_ke_experiment::response::{ControlProtection, ProtectedControlKind, fixtures};
@@ -9331,9 +9332,10 @@ mod history_worker {
     use crate::{
         ConditionalQuality, DeclaredQualityAssumptions, ExperimentalProfile,
         ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedSeriesReport,
-        ManagedProtectedTerminal, MeasurementRefusal, ProtectedReceiptAdmission, QualityRefusal,
-        SoftwareClock, SourceConfigurationSnapshot, SourceHandle, SourcePolicyAuthority,
-        SourcePolicyError, SourcePolicyTarget, SourceProtectedProbeFailure,
+        ManagedProtectedTerminal, MeasurementRefusal, ProtectedAgreementKind,
+        ProtectedReceiptAdmission, QualityRefusal, SoftwareClock, SourceConfigurationSnapshot,
+        SourceHandle, SourcePolicyAuthority, SourcePolicyError, SourcePolicyTarget,
+        SourceProtectedProbeFailure,
     };
 
     /// Each case gets one static slot, one process claim and a new managed source.
@@ -10106,6 +10108,8 @@ mod history_worker {
         fixed_utc: Option<SystemTime>,
         /// Select the later peer timestamps on all three sealed responses.
         later_peer: bool,
+        /// Optional public terminal record, supplied before authentication.
+        terminal_reply: Option<&'static [u8]>,
         /// One fixed branch selected before submission.
         case: Case,
         /// Same source as the preparation, used for the policy floor.
@@ -10139,6 +10143,7 @@ mod history_worker {
                 witness,
                 fixed_utc,
                 later_peer: false,
+                terminal_reply: None,
                 cutoff_read: None,
             }
         }
@@ -10191,6 +10196,9 @@ mod history_worker {
         packet
     };
 
+    /// Inclusive T3 in the original calendar hypothesis, in era-relative Q32.
+    const FIRST_TRANSMIT: u64 = 0x3344_5566_7788_99aa;
+
     /// Public quality neighbor sealed independently with cryptography 41.0.7 AESSIV.
     /// Retain the successor reply's correlation, nonce, encrypted cookie and length.
     /// Its lower peer timestamps match both preceding observations; root delay = 8 s,
@@ -10206,6 +10214,66 @@ mod history_worker {
         0x7d, 0x7e, 0x7f, 0x25, 0x9f, 0xaa, 0x60, 0x24, 0xab, 0xb7, 0x95, 0xab, 0x9c, 0x6d, 0xff,
         0x44, 0xfd, 0x48, 0xff, 0xfa, 0xe3, 0x79, 0x73, 0x74, 0x43, 0x70, 0x92, 0xd4, 0x0e, 0x7a,
         0xb4, 0xd0, 0x3b, 0xa5, 0x7f,
+    ];
+
+    /// Public AESSIV neighbor of `NEWEST_QUALITY_REPLY` (cryptography 41.0.7).
+    /// Stratum 2, root delay 8 s and dispersion 17 s, same timestamps and cookie.
+    const LOWER_STRATUM_REPLY: &[u8] = &[
+        0x24, 0x02, 0x00, 0xed, 0x00, 0x08, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
+        0xee, 0xff, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0x33, 0x44, 0x55, 0x66, 0x77,
+        0x88, 0x99, 0xaa, 0x01, 0x04, 0x00, 0x24, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
+        0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x04, 0x04, 0x00, 0x38, 0x00, 0x10,
+        0x00, 0x20, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c,
+        0x7d, 0x7e, 0x7f, 0xf9, 0xb5, 0xb9, 0x92, 0xfe, 0xe2, 0x82, 0x0c, 0x7b, 0xbf, 0xd1, 0x25,
+        0x84, 0x79, 0x5d, 0x68, 0xde, 0xd3, 0xe4, 0x19, 0x92, 0xca, 0xd1, 0xcd, 0xe6, 0x9e, 0xd5,
+        0x93, 0xd3, 0xb9, 0x1f, 0x65,
+    ];
+
+    /// Public AESSIV neighbor of `NEWEST_QUALITY_REPLY` (cryptography 41.0.7).
+    /// Stratum 1, root delay 0 s and dispersion 0 s, same timestamps and cookie.
+    const NONVOTING_REPLY: &[u8] = &[
+        0x24, 0x01, 0x00, 0xed, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
+        0xee, 0xff, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0x33, 0x44, 0x55, 0x66, 0x77,
+        0x88, 0x99, 0xaa, 0x01, 0x04, 0x00, 0x24, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
+        0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x04, 0x04, 0x00, 0x38, 0x00, 0x10,
+        0x00, 0x20, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c,
+        0x7d, 0x7e, 0x7f, 0xf0, 0x2d, 0x9f, 0xa9, 0xf7, 0xb3, 0xfc, 0x98, 0xcf, 0xa3, 0xe1, 0x28,
+        0xea, 0x10, 0x84, 0x4f, 0x6a, 0xdb, 0x38, 0xfd, 0x32, 0x88, 0xe5, 0xed, 0xad, 0x59, 0xe1,
+        0x36, 0x48, 0x2d, 0x6a, 0xce,
+    ];
+
+    /// Public `NEWEST_QUALITY_REPLY` with both server timestamps shifted by 4194304 Q32
+    /// ticks. Independently sealed with cryptography 41.0.7 AESSIV.
+    const FORWARD_PULSE: &[u8] = &[
+        0x24, 0x07, 0x00, 0xed, 0x00, 0x08, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
+        0xee, 0xff, 0x22, 0x33, 0x44, 0x55, 0x66, 0xb7, 0x88, 0x99, 0x33, 0x44, 0x55, 0x66, 0x77,
+        0xc8, 0x99, 0xaa, 0x01, 0x04, 0x00, 0x24, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
+        0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x04, 0x04, 0x00, 0x38, 0x00, 0x10,
+        0x00, 0x20, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c,
+        0x7d, 0x7e, 0x7f, 0x76, 0x02, 0x47, 0x9c, 0x42, 0x68, 0x1d, 0x05, 0x38, 0x29, 0x52, 0xc3,
+        0xa7, 0xab, 0x15, 0x27, 0x31, 0xda, 0x6b, 0x26, 0x77, 0x2e, 0x5c, 0xb6, 0xbf, 0x50, 0xbf,
+        0x5c, 0x52, 0x08, 0xc7, 0xe9,
+    ];
+
+    /// Public `LOWER_STRATUM_REPLY` with both server timestamps shifted by -2097152 Q32
+    /// ticks. Independently sealed with cryptography 41.0.7 AESSIV.
+    const BACKWARD_PULSE: &[u8] = &[
+        0x24, 0x02, 0x00, 0xed, 0x00, 0x08, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
+        0xee, 0xff, 0x22, 0x33, 0x44, 0x55, 0x66, 0x57, 0x88, 0x99, 0x33, 0x44, 0x55, 0x66, 0x77,
+        0x68, 0x99, 0xaa, 0x01, 0x04, 0x00, 0x24, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
+        0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36,
+        0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x04, 0x04, 0x00, 0x38, 0x00, 0x10,
+        0x00, 0x20, 0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c,
+        0x7d, 0x7e, 0x7f, 0xe5, 0xcb, 0xdd, 0x90, 0x53, 0xec, 0x16, 0xc4, 0x64, 0x1c, 0x96, 0x45,
+        0xbb, 0x1d, 0x30, 0x82, 0xe9, 0x78, 0x7e, 0x55, 0x02, 0x2a, 0xf6, 0xa8, 0x0e, 0x21, 0x0b,
+        0xa0, 0x32, 0x5b, 0x03, 0x29,
     ];
 
     impl Case {
@@ -10378,7 +10446,7 @@ mod history_worker {
                                 if self.later_peer {
                                     fixtures::SUCCESSOR_OLD_S2C
                                 } else {
-                                    NEWEST_QUALITY_REPLY
+                                    self.terminal_reply.unwrap_or(NEWEST_QUALITY_REPLY)
                                 },
                                 peer,
                             )],
@@ -12207,26 +12275,35 @@ mod history_worker {
         Ok(())
     }
 
-    /// Bind the original mapping before worker submission. A foreign closing
-    /// supplier has the same labels and declarations but independent custody.
+    /// Issue one source-specific lease for the original single job or catalogue.
     /// # Errors
-    /// Refuse invalid declarations and unavailable original or substitute leases.
-    fn series_mapping(
+    /// Preserve invalid bounds and unavailable mapping custody.
+    fn series_lease(
         trial: SeriesTrial,
-        mut receiving: ManagedReceivingContext,
         original: &SourceConfigurationSnapshot,
         clock: &Arc<HistoryClock>,
         interval: std::ops::Range<Instant>,
-        before_close: impl Fn(&crate::nts_ke_experiment::receiving::HistoryMappingOwner)
-        + Send
-        + Sync
-        + 'static,
-    ) -> Result<ManagedReceivingContext, Failure> {
-        use crate::nts_ke_experiment::receiving::HistoryMappingOwner;
-        if trial == SeriesTrial::Unmapped {
-            return Ok(receiving);
-        }
+        claim_start: u64,
+        before_close: impl Fn(&HistoryMappingOwner) + Send + Sync + 'static,
+    ) -> Result<HistoryMappingLease, Failure> {
         let revision: NonZeroU64 = NonZeroU64::new(23).ok_or(Failure::Control)?;
+        let mapping: HistoryMapping =
+            series_evidence(trial, original, clock, interval, claim_start)?;
+        let owner: Arc<HistoryMappingOwner> =
+            Arc::new(HistoryMappingOwner::new(revision, mapping).with_before_publish(before_close));
+        owner.lease().ok_or(Failure::Control)
+    }
+
+    /// Construct the same original declaration for first issue or identical reissue.
+    /// # Errors
+    /// Preserve invalid capture, age or calendar bounds.
+    fn series_evidence(
+        trial: SeriesTrial,
+        original: &SourceConfigurationSnapshot,
+        clock: &Arc<HistoryClock>,
+        interval: std::ops::Range<Instant>,
+        claim_start: u64,
+    ) -> Result<HistoryMapping, Failure> {
         let end: u64 = if trial == SeriesTrial::MiddleOutside {
             0x3344_5566_7788_99aa
         } else {
@@ -12242,32 +12319,81 @@ mod history_worker {
         } else {
             AGE
         };
-        let issue = || -> Result<crate::nts_ke_experiment::receiving::HistoryMapping, Failure> {
-            super::persistent_source::mapping_for_claims(
-                MappingBounds::new(
-                    original.clone(),
-                    interval.clone(),
-                    Duration::ZERO,
-                    Duration::from_nanos(1),
-                    accept_limit,
-                ),
-                Arc::clone(clock),
-                false,
-                receive_limit,
-                [0x3344_5566_7788_99aa, end],
-            )
-        };
-        let mapping: Arc<HistoryMappingOwner> = Arc::new(
-            HistoryMappingOwner::new(revision, issue()?).with_before_publish(before_close),
-        );
-        receiving = receiving.with_history_mapping(mapping.lease().ok_or(Failure::Control)?);
+        super::persistent_source::mapping_for_claims(
+            MappingBounds::new(
+                original.clone(),
+                interval,
+                Duration::ZERO,
+                Duration::from_nanos(1),
+                accept_limit,
+            ),
+            Arc::clone(clock),
+            false,
+            receive_limit,
+            [claim_start, end],
+        )
+    }
+
+    /// Bind the original mapping before worker submission. A foreign closing
+    /// supplier has the same labels and declarations but independent custody.
+    /// # Errors
+    /// Refuse invalid declarations and unavailable original or substitute leases.
+    fn series_mapping(
+        trial: SeriesTrial,
+        mut receiving: ManagedReceivingContext,
+        original: &SourceConfigurationSnapshot,
+        clock: &Arc<HistoryClock>,
+        interval: std::ops::Range<Instant>,
+        before_close: impl Fn(&HistoryMappingOwner) + Send + Sync + 'static,
+    ) -> Result<ManagedReceivingContext, Failure> {
+        if trial == SeriesTrial::Unmapped {
+            return Ok(receiving);
+        }
+        receiving = receiving.with_history_mapping(series_lease(
+            trial,
+            original,
+            clock,
+            interval.clone(),
+            FIRST_TRANSMIT,
+            before_close,
+        )?);
         if trial == SeriesTrial::Foreign {
-            let other: Arc<HistoryMappingOwner> =
-                Arc::new(HistoryMappingOwner::new(revision, issue()?));
-            receiving =
-                receiving.with_history_closing_mapping(other.lease().ok_or(Failure::Control)?);
+            receiving = receiving.with_history_closing_mapping(series_lease(
+                trial,
+                original,
+                clock,
+                interval,
+                FIRST_TRANSMIT,
+                |_: &HistoryMappingOwner| {},
+            )?);
         }
         Ok(receiving)
+    }
+
+    /// Attach the laboratory clock observations to the three original allocations.
+    fn series_captures(
+        receiving: ManagedReceivingContext,
+        originals: [&Arc<ManagedProtectedHistory>; 3],
+        reversed: bool,
+    ) -> ManagedReceivingContext {
+        receiving.with_fixture_native_captures(
+            &originals.map(Arc::clone),
+            [
+                FixtureNativeCapture {
+                    qpc: 10,
+                    filetime: [100, 101, 102],
+                },
+                FixtureNativeCapture {
+                    qpc: if reversed { 9 } else { 11 },
+                    filetime: [102, 103, 104],
+                },
+                FixtureNativeCapture {
+                    qpc: 12,
+                    filetime: [104, 105, 106],
+                },
+            ],
+            None,
+        )
     }
 
     /// Drive joined observations and publication on the original receipt allocations.
@@ -12313,18 +12439,6 @@ mod history_worker {
                 && close < cutoff
                 && close < middle_start.checked_add(AGE).ok_or(Failure::Deadline)?
         );
-        let left: FixtureNativeCapture = FixtureNativeCapture {
-            qpc: 10,
-            filetime: [100, 101, 102],
-        };
-        let center: FixtureNativeCapture = FixtureNativeCapture {
-            qpc: if trial == SeriesTrial::ReversedSpan {
-                9
-            } else {
-                11
-            },
-            filetime: [102, 103, 104],
-        };
         let mut reads: [Instant; 3] = [now; 3];
         if let Some(last) = last {
             if trial == SeriesTrial::BeforeCommit {
@@ -12337,23 +12451,25 @@ mod history_worker {
             if trial == SeriesTrial::MiddleReversed {
                 reads[1] = now.checked_sub(tick).ok_or(Failure::Deadline)?;
             }
-            receiving = receiving.with_fixture_native_captures(
-                &[Arc::clone(first), Arc::clone(middle), Arc::clone(last)],
-                [
-                    left,
-                    center,
-                    FixtureNativeCapture {
-                        qpc: 12,
-                        filetime: [104, 105, 106],
-                    },
-                ],
-                None,
+            receiving = series_captures(
+                receiving,
+                [first, middle, last],
+                trial == SeriesTrial::ReversedSpan,
             );
         } else {
             assert_eq!(trial, SeriesTrial::Partial);
             receiving = receiving.with_fixture_native_captures(
                 &[Arc::clone(first), Arc::clone(middle)],
-                [left, center],
+                [
+                    FixtureNativeCapture {
+                        qpc: 10,
+                        filetime: [100, 101, 102],
+                    },
+                    FixtureNativeCapture {
+                        qpc: 11,
+                        filetime: [102, 103, 104],
+                    },
+                ],
                 None,
             );
         }
@@ -12372,11 +12488,12 @@ mod history_worker {
         trial: SeriesTrial,
         case: Case,
         observed: ObservedInvocation,
+        attempt: &crate::nts_ke_experiment::SourceAttempt<'_>,
         receipts: &Originals,
         visits: usize,
     ) -> Result<(), Failure> {
         let report: ManagedProtectedSeriesReport =
-            ManagedProtectedSeriesReport::from_joined_for_test(observed)
+            ManagedProtectedSeriesReport::from_joined_for_test(observed, attempt)
                 .map_err(|_| Failure::Control)?;
         assert_eq!(report.driver_work(), case.work().0);
         assert_eq!(report.remaining_association_work(), case.work().1);
@@ -12420,6 +12537,11 @@ mod history_worker {
                 expected
             },
             "middle {trial:?}"
+        );
+        assert_eq!(
+            report.evidence().is_some(),
+            expected == ProtectedReceiptAdmission::HistoryCommitted,
+            "series history {trial:?}"
         );
         if trial == SeriesTrial::Partial {
             let ManagedProtectedTerminal::Refused(refusal) = report.terminal() else {
@@ -12473,7 +12595,6 @@ mod history_worker {
         attempt: &mut crate::nts_ke_experiment::SourceAttempt<'_>,
     ) -> Result<(Originals, Instant), Failure> {
         use crate::nts_ke_experiment::receive_managed_joined;
-        use crate::nts_ke_experiment::receiving::HistoryMappingOwner;
         let start: Instant = Instant::now();
         let peer: SocketAddr = SocketAddr::new(config.peer.ip(), 123);
         let cutoff: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
@@ -12562,6 +12683,7 @@ mod history_worker {
             trial,
             case,
             observed,
+            attempt,
             &receipts,
             visits.load(Ordering::Acquire),
         )?;
@@ -12581,6 +12703,7 @@ mod history_worker {
         report: &ManagedProtectedSeriesReport,
         witness: &Witness,
     ) -> Result<(), Failure> {
+        assert!(report.evidence().is_none());
         assert!(report.configuration().same_configuration(expected));
         assert_eq!(report.driver_work(), case.work().0);
         assert_eq!(report.remaining_association_work(), case.work().1);
@@ -12734,6 +12857,10 @@ mod history_worker {
                     )
                 },
             );
+        assert_eq!(
+            slot.observer().poll_until(cutoff),
+            super::Observation::Taken
+        );
         assert!(closed.get());
         assert!(matches!(
             slot.take_for_receiving(),
@@ -12912,6 +13039,18 @@ mod history_worker {
         position: usize,
         address: u8,
     ) -> Result<SourceConfigurationSnapshot, Failure> {
+        install_position(authority, position, address, None)
+    }
+
+    /// Issue the operator declaration with the target before acquiring any packet.
+    /// # Errors
+    /// Preserve debit, installation and scale failures.
+    fn install_position(
+        authority: &mut SourcePolicyAuthority,
+        position: usize,
+        address: u8,
+        operator: Option<time_core::DeclaredOperator>,
+    ) -> Result<SourceConfigurationSnapshot, Failure> {
         use crate::source_policy::{SourceBinding, fixture_send};
         use crate::{KePreviewTarget, SourceAddressSet, SourceScale};
 
@@ -12924,9 +13063,12 @@ mod history_worker {
         fixture_send(&binding, &Arc::new(()), earlier).map_err(Failure::SourcePolicy)?;
         let addresses: SourceAddressSet =
             SourceAddressSet::new(&[peer]).map_err(Failure::SourcePolicy)?;
-        let target: KePreviewTarget =
-            KePreviewTarget::new(SocketAddr::new(peer.ip(), 4460), "Time.Example")
-                .map_err(|_| Failure::Arguments)?;
+        let target: KePreviewTarget = KePreviewTarget::for_catalogue(
+            SocketAddr::new(peer.ip(), 4460),
+            "Time.Example",
+            operator,
+        )
+        .map_err(|_| Failure::Arguments)?;
         let installed: SourceConfigurationSnapshot = authority
             .install_ke_preview_configuration(&source, addresses, target)
             .map_err(Failure::SourcePolicy)?;
@@ -13085,6 +13227,5121 @@ mod history_worker {
                 Ok(result)
             );
         }
+        Ok(())
+    }
+
+    /// Numerical request and authenticated edge inputs of a ranked pass.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum PassCalculation {
+        /// Only initial principal scoring.
+        Rank,
+        /// Request combination with the original flat series.
+        Flat,
+        /// Retain the old T3 floor, intentionally excluding the earlier pulse.
+        OutsideCalendar,
+        /// Two compatible fitted rates of opposite sign.
+        Pulses,
+        /// The same two fits with a fault assumption fixed before submission.
+        Supported(time_core::FixtureOperatorFaultBudget),
+        /// Same authenticated inputs with a tighter rate limit.
+        Filter,
+    }
+
+    /// A single change at the controlled edge of an otherwise complete pass.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum PassTrial {
+        Complete,
+        Split,
+        /// Ask for offset hypotheses on the split or pulsed acquisition.
+        Support {
+            budget: time_core::FixtureOperatorFaultBudget,
+            split: bool,
+        },
+        /// A lower-stratum terminal reply at one chosen position and an
+        /// optional earlier end for the final (dissenting) position.
+        Ranked {
+            preferred: usize,
+            end: Option<Instant>,
+            calculation: PassCalculation,
+        },
+        EarlierEnd(Instant),
+        WithdrawLast,
+        Unmapped,
+        IdleResume,
+        BeforeFloor,
+        Contended(usize),
+        Partial,
+    }
+
+    impl PassTrial {
+        /// Supply exactly the existing authenticated replies and calendar
+        /// bounds independently of the fault budget under test.
+        fn acquisition(self) -> Self {
+            match self {
+                Self::Ranked {
+                    preferred,
+                    end,
+                    calculation: PassCalculation::Supported(_),
+                } => Self::Ranked {
+                    preferred,
+                    end,
+                    calculation: PassCalculation::Pulses,
+                },
+                Self::Support { split: true, .. } => Self::Split,
+                Self::Support { split: false, .. } => Self::Ranked {
+                    preferred: 1,
+                    end: None,
+                    calculation: PassCalculation::Pulses,
+                },
+                _ => self,
+            }
+        }
+
+        /// Whether this trial requires a refused member and no complete fit.
+        fn missing_fit(self) -> bool {
+            matches!(
+                self,
+                Self::Unmapped
+                    | Self::WithdrawLast
+                    | Self::Ranked {
+                        calculation: PassCalculation::OutsideCalendar,
+                        ..
+                    }
+            )
+        }
+    }
+
+    /// One independent change at the grouped decision, after job collection.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum PassDecision {
+        CollectionOnly,
+        Compare(u8),
+        DistanceOnly,
+        DistanceEarly,
+        DistanceAtClose,
+        DistanceWithin,
+        PenaltyOverflow,
+        AtCutoff,
+        BeforeCutoff,
+        Reverse,
+        BeforeFloor,
+        AtHorizon,
+        PastHorizon,
+        LastValid,
+        Expired,
+        Resume,
+        Restricted,
+        BusyHistory,
+        BusyPower,
+        BusyPolicy,
+        WithdrawMapping(usize),
+        ReissueMapping,
+        BusyMapping,
+        RestrictedWithdrawn,
+        DisputedMapping,
+    }
+
+    impl PassDecision {
+        /// Bind the same distance limit for combination and support. The
+        /// narrow control splits the two ages of the second position.
+        /// # Errors
+        /// Preserve refusal of a malformed fixture maximum.
+        fn distance(self) -> Result<time_core::FixtureRootDistanceLimit, Failure> {
+            let maximum_seconds: f64 = match self {
+                Self::DistanceEarly | Self::DistanceAtClose | Self::DistanceWithin => {
+                    f64::from_bits(0x41a1_1111_3b13_1121)
+                }
+                _ => 150_000_000.0,
+            };
+            time_core::FixtureRootDistanceLimit::new(maximum_seconds)
+                .map_err(|_: time_core::FixtureConditionedError| Failure::Arguments)
+        }
+
+        /// Choose the fixed demand before acquiring any member.
+        /// # Errors
+        /// Reject an invalid horizon, quorum, principal, combination or distance.
+        fn request(
+            self,
+            trial: PassTrial,
+        ) -> Result<Option<crate::nts_ke_experiment::managed_preview::CatalogueComparison>, Failure>
+        {
+            self.profiled_request(trial, false)
+        }
+
+        /// Declare a half-second evidence lifetime on the real comparison.
+        /// # Errors
+        /// Reject malformed declarations before the first submission.
+        fn profiled_request(
+            self,
+            trial: PassTrial,
+            frequency: bool,
+        ) -> Result<Option<crate::nts_ke_experiment::managed_preview::CatalogueComparison>, Failure>
+        {
+            use crate::nts_ke_experiment::managed_preview::{CatalogueChoice, CatalogueComparison};
+            use time_core::ConfiguredQuorum;
+            use time_domain::{MonotonicDurationNs, MonotonicNs};
+            let minimum: u8 = match self {
+                Self::CollectionOnly => return Ok(None),
+                Self::Compare(q) => q,
+                Self::DisputedMapping => 3,
+                _ if matches!(trial, PassTrial::Ranked { .. } | PassTrial::Support { .. }) => 2,
+                _ => 3,
+            };
+            let requested_ns: u64 = match self {
+                Self::AtHorizon | Self::PastHorizon => 500_000_000,
+                _ => 2_000_000_000,
+            };
+            let horizon: MonotonicDurationNs = MonotonicNs::new(requested_ns)
+                .duration_since(MonotonicNs::new(0))
+                .map_err(|_: time_domain::DomainError| -> Failure { Failure::Deadline })?;
+            Ok(Some(CatalogueComparison {
+                quorum: ConfiguredQuorum::new(minimum)
+                    .map_err(|_: time_core::QuorumError| Failure::Arguments)?,
+                horizon,
+                choice: match trial {
+                    PassTrial::Support { budget, .. } => {
+                        Some(CatalogueChoice::Support(budget, self.distance()?))
+                    }
+                    PassTrial::Ranked { calculation, .. } => {
+                        let weight_seconds: f64 = match self {
+                            Self::DistanceOnly => 0.0,
+                            Self::PenaltyOverflow => f64::MAX,
+                            _ => 1.0,
+                        };
+                        let rank: time_core::FixturePrincipalParameters =
+                            time_core::FixturePrincipalParameters::new(1.0, weight_seconds)
+                                .map_err(|_: time_core::FixturePrincipalError| {
+                                    Failure::Arguments
+                                })?;
+                        Some(if calculation == PassCalculation::Rank {
+                            CatalogueChoice::Rank(rank)
+                        } else {
+                            // A bounded pair of laboratory settings, independent
+                            // of any scheduling delay or measured interval skew.
+                            let skew: f64 = if calculation == PassCalculation::Filter {
+                                1.0 / 1_073_741_824.0
+                            } else {
+                                33_554_432.0
+                            };
+                            let parameters: time_core::FixtureCombinationParameters =
+                                time_core::FixtureCombinationParameters::new(1.0, 0.0).map_err(
+                                    |_: time_core::FixtureCombinationLifecycleError| {
+                                        Failure::Arguments
+                                    },
+                                )?;
+                            let settings: time_core::FixtureConditionedCombinationParameters =
+                                time_core::FixtureConditionedCombinationParameters::new(
+                                    rank, parameters, skew,
+                                )
+                                .map_err(
+                                    |_: time_core::FixtureTrackingProjectionError| {
+                                        Failure::Arguments
+                                    },
+                                )?;
+                            let request: time_core::FixtureConditionedCombinationParameters =
+                                match calculation {
+                                    PassCalculation::Supported(budget) => {
+                                        settings.with_operator_support(budget)
+                                    }
+                                    _ => settings,
+                                };
+                            let requested: time_core::FixtureConditionedCombinationParameters =
+                                if frequency {
+                                    let age: MonotonicDurationNs = MonotonicNs::new(MODEL_AGE_NS)
+                                        .duration_since(MonotonicNs::new(0))
+                                        .map_err(|_: time_domain::DomainError| -> Failure {
+                                            Failure::Deadline
+                                        })?;
+                                    let profile: time_core::FixtureFrequencyProfile =
+                                        time_core::FixtureFrequencyProfile::new(
+                                            skew,
+                                            0.125,
+                                            33_554_432.0,
+                                            age,
+                                        )
+                                        .map_err(
+                                            |_: time_core::FixtureFrequencyError| -> Failure {
+                                                Failure::Arguments
+                                            },
+                                        )?;
+                                    request.with_frequency_profile(profile)
+                                } else {
+                                    request
+                                };
+                            CatalogueChoice::Combine(requested, self.distance()?)
+                        })
+                    }
+                    _ => None,
+                },
+            }))
+        }
+    }
+
+    /// Supply only the native inputs absent on portable workers. Never construct
+    /// a replacement receipt or synthesize an admission result.
+    fn pass_captures(
+        receiving: ManagedReceivingContext,
+        joined: &ReceivingOutcome,
+    ) -> ManagedReceivingContext {
+        let original: &JoinedOutcome = joined.original_joined();
+        let (Some(first), Some(middle), Some(Ok(InvocationCompletion::ManagedSuccessor(terminal)))) = (
+            original.first_receipt(),
+            original.middle_receipt(),
+            &original.operation,
+        ) else {
+            return receiving;
+        };
+        let Ok(ManagedSuccessorEffect::Ordinary(last)) = &terminal.result else {
+            return receiving;
+        };
+        series_captures(receiving, [first, middle, last], false)
+    }
+
+    /// Prepare one original lease per mapped position. Withhold the final
+    /// mapping only after the third observation reaches its publication edge.
+    /// # Errors
+    /// Preserve the original issuer's setup errors.
+    /// # Panics
+    /// Fail if the intended late withdrawal cannot revoke its original lease.
+    fn pass_leases(
+        positions: &[SourceConfigurationSnapshot],
+        common: &Arc<HistoryClock>,
+        interval: std::ops::Range<Instant>,
+        trial: PassTrial,
+    ) -> Result<Vec<Option<HistoryMappingLease>>, Failure> {
+        let trial: PassTrial = trial.acquisition();
+        let mut leases: Vec<Option<HistoryMappingLease>> = Vec::new();
+        let count: usize = positions.len();
+        for (index, position) in positions.iter().enumerate() {
+            let validity: std::ops::Range<Instant> = match trial {
+                PassTrial::EarlierEnd(end) | PassTrial::Ranked { end: Some(end), .. }
+                    if index + 1 == count =>
+                {
+                    interval.start..end
+                }
+                _ => interval.clone(),
+            };
+            leases.push(if trial == PassTrial::Unmapped {
+                None
+            } else {
+                Some(series_lease(
+                    SeriesTrial::Aligned,
+                    position,
+                    common,
+                    validity,
+                    // Predeclare the earlier terminal T3 at equality only for
+                    // the second source. All other calendar bounds stay fixed.
+                    if index == 1
+                        && matches!(
+                            trial,
+                            PassTrial::Ranked {
+                                calculation: PassCalculation::Pulses | PassCalculation::Filter,
+                                ..
+                            }
+                        )
+                    {
+                        FIRST_TRANSMIT - (1 << 21)
+                    } else {
+                        FIRST_TRANSMIT
+                    },
+                    move |owner: &HistoryMappingOwner| {
+                        if index + 1 == count && trial == PassTrial::WithdrawLast {
+                            assert!(owner.replace(None).is_ok());
+                        }
+                    },
+                )?)
+            });
+        }
+        Ok(leases)
+    }
+
+    /// Submit the selected operation with one admitted provider and the original deadline.
+    /// # Errors
+    /// Preserve reservation and launch refusals.
+    /// # Panics
+    /// Reject a renewed deadline or a changed preparation instant.
+    fn submit_pass_member(
+        reservation: SubmissionReservation,
+        selection: ProtectedRequests,
+        (admission, witness): (&'static ProcessAdmission, Arc<OnceLock<Weak<()>>>),
+        source: SourceHandle,
+        (index, trial, renewed): (usize, PassTrial, bool),
+        (ordinary, utc): (Case, Option<SystemTime>),
+        cutoff: Instant,
+    ) -> Result<SubmittedJob, SubmitError> {
+        let trial: PassTrial = trial.acquisition();
+        let case: Case = if trial == PassTrial::Partial && index == 1 {
+            Case::Read
+        } else {
+            ordinary
+        };
+        reservation.submit_selected_fixture(
+            selection,
+            admission,
+            component_provider,
+            move |config: &Config,
+                  provider: &ProviderScope<'_>,
+                  control: Control,
+                  writer: FirstReceiptWriter<'_>|
+                  -> Operation {
+                let current: Weak<()> = provider.retirement_witness();
+                let first: &Weak<()> = witness.get_or_init(|| Weak::clone(&current));
+                assert!(Weak::ptr_eq(first, &current));
+                assert_eq!(current.strong_count(), 1);
+                assert_eq!(control.expiry, cutoff);
+                if let Some(origin) = config.fixture_origin {
+                    assert_eq!(control.origin, origin);
+                }
+                let peer: SocketAddr = SocketAddr::new(config.peer.ip(), 123);
+                let mut transport: Transport = Transport::scripted(
+                    case,
+                    source,
+                    None,
+                    peer,
+                    Arc::new(Witness::default()),
+                    utc,
+                );
+                transport.later_peer = if renewed {
+                    index < 2
+                } else {
+                    index == 3 || (trial == PassTrial::Split && index == 2)
+                };
+                if let PassTrial::Ranked {
+                    preferred,
+                    calculation,
+                    ..
+                } = trial
+                {
+                    let pulse: bool = matches!(
+                        calculation,
+                        PassCalculation::OutsideCalendar
+                            | PassCalculation::Pulses
+                            | PassCalculation::Filter
+                    );
+                    transport.terminal_reply = if pulse && index == 0 {
+                        Some(FORWARD_PULSE)
+                    } else if pulse && index == 1 {
+                        Some(BACKWARD_PULSE)
+                    } else if index == preferred {
+                        Some(LOWER_STRATUM_REPLY)
+                    } else if preferred == 1 && index == 2 {
+                        Some(NONVOTING_REPLY)
+                    } else {
+                        None
+                    };
+                }
+                drive_successor_fixture(config, provider, control, &mut transport, writer)
+            },
+            Hooks::none(),
+        )
+    }
+
+    /// Run the actual pass on one worker and one process admission, changing
+    /// only the observer, transport and physical mapping inputs.
+    /// # Errors
+    /// Preserve setup, transport ownership and unexpected report failures.
+    /// # Panics
+    /// Detect renewal, skipped sources, extra submissions and unretired work.
+    fn collect_pass(
+        authority: &SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+        common: &Arc<HistoryClock>,
+        trial: PassTrial,
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    ) -> Result<crate::ManagedProtectedCatalogueReport, Failure> {
+        collect_with_decision(
+            authority,
+            positions,
+            common,
+            trial,
+            owners,
+            PassDecision::CollectionOnly,
+        )
+    }
+
+    /// Floor one original midpoint to the preceding whole nanosecond.
+    /// Return no instant for a lost, reversed or unrepresentable capture.
+    fn pass_midpoint(epoch: &PassEpoch) -> Option<Instant> {
+        let [send, _, receive]: [SoftwareClock; 3] = epoch.terminal.upgrade()?.history().captures();
+        let start: Instant = send.monotonic();
+        let span: Duration = receive.monotonic().checked_duration_since(start)?;
+        start.checked_add(span / 2)
+    }
+
+    /// Derive the last integral closing instant from the original captures.
+    /// Integer division floors a half-nanosecond midpoint. The next whole
+    /// nanosecond is late even when the exact boundary is fractional.
+    /// Return no instant for an empty, lost, reversed or unrepresentable input.
+    fn last_projection_instant(epochs: &[PassEpoch]) -> Option<Instant> {
+        let mut earliest: Option<Instant> = None;
+        for epoch in epochs {
+            let midpoint: Instant = pass_midpoint(epoch)?;
+            earliest = Some(earliest.map_or(midpoint, |prior: Instant| prior.min(midpoint)));
+        }
+        earliest?.checked_add(Duration::from_millis(500))
+    }
+
+    /// Independent observations and scripted inputs shared by the pass callbacks.
+    struct PassProbe<'a> {
+        /// Original suppliers observed independently of the published rows.
+        issuers: &'a [Arc<HistoryMappingOwner>],
+        /// Original catalogue and order, including any nonrepresentative.
+        authority: &'a SourcePolicyAuthority,
+        /// Complete population checked before dispatch.
+        positions: &'a [SourceConfigurationSnapshot],
+        /// Controlled acquisition outcome.
+        trial: PassTrial,
+        /// Single change under test at the closing decision.
+        decision: PassDecision,
+        /// Enable the optional model only for the additional ordered trials.
+        frequency: bool,
+        /// Exclusive invocation deadline shared by every job.
+        cutoff: Instant,
+        /// Actual observer supplied to registration.
+        observer: OnceLock<Arc<PowerTarget>>,
+        /// Projection read before reacquiring authority.
+        projected: Cell<Option<Instant>>,
+        /// Reached the end of the numerical calculation once.
+        prepared: Cell<bool>,
+        /// Last reading while the original locks are held.
+        checked: Cell<Option<Instant>>,
+    }
+
+    impl<'a> PassProbe<'a> {
+        /// Observe one bounded request and its original suppliers on a fresh chart.
+        fn new(
+            authority: &'a SourcePolicyAuthority,
+            positions: &'a [SourceConfigurationSnapshot],
+            issuers: &'a [Arc<HistoryMappingOwner>],
+            trial: PassTrial,
+            decision: PassDecision,
+            cutoff: Instant,
+        ) -> Self {
+            Self {
+                issuers,
+                authority,
+                positions,
+                trial,
+                decision,
+                frequency: false,
+                cutoff,
+                observer: OnceLock::new(),
+                projected: Cell::new(None),
+                checked: Cell::new(None),
+                prepared: Cell::new(false),
+            }
+        }
+
+        /// Change one issuer after staging. Only the contention case returns a held lock.
+        /// # Panics
+        /// Every change must use an unlocked original. Identical reissue must leave
+        /// the supplier available for a new lease under a different revision.
+        fn change_mapping(&self, reissue: Option<HistoryMapping>) -> Option<impl Drop + 'a> {
+            assert!(
+                self.issuers
+                    .iter()
+                    .all(|issuer: &Arc<HistoryMappingOwner>| !issuer.gate_is_held())
+            );
+            match self.decision {
+                PassDecision::WithdrawMapping(index) => {
+                    assert_eq!(self.issuers[index].replace(None), Ok(()));
+                }
+                PassDecision::ReissueMapping => {
+                    assert_eq!(self.issuers[2].replace(None), Ok(()));
+                    assert!(reissue.is_some());
+                    assert_eq!(self.issuers[2].replace(reissue), Ok(()));
+                    assert!(self.issuers[2].lease().is_some());
+                }
+                PassDecision::DisputedMapping => assert_eq!(self.issuers[2].replace(None), Ok(())),
+                PassDecision::BusyMapping => {
+                    let held = self
+                        .issuers
+                        .last()
+                        .and_then(|issuer: &Arc<HistoryMappingOwner>| issuer.hold_for_test());
+                    assert!(held.is_some());
+                    return held;
+                }
+                _ => {}
+            }
+            None
+        }
+
+        /// Change the last policy after optional loss of the first mapping.
+        /// # Panics
+        /// Both changes must take effect before the caller resumes the check.
+        fn restrict_last(&self) {
+            if self.decision == PassDecision::RestrictedWithdrawn {
+                assert_eq!(self.issuers[0].replace(None), Ok(()));
+            }
+            assert_eq!(
+                self.authority.source(3).and_then(|source: SourceHandle| {
+                    super::persistent_source::restrict_at_publication(
+                        &source,
+                        SocketAddr::from(([127, 0, 0, 4], 123)),
+                    )
+                }),
+                Ok(())
+            );
+        }
+
+        /// Observe all actual slots and suppliers again after the caller has released custody.
+        /// # Errors
+        /// Preserve failure to read the same original histories at the original instant.
+        /// # Panics
+        /// Fail on a retained issuer, changed source epoch or lost historical comparison.
+        fn check_retained(
+            &self,
+            report: &crate::ManagedProtectedCatalogueReport,
+            original: Option<&[PassEpoch]>,
+        ) -> Result<(), Failure> {
+            let decision: PassDecision = self.decision;
+            assert!(
+                self.observer
+                    .get()
+                    .is_some_and(|target: &Arc<PowerTarget>| target.prepare().is_ok())
+            );
+            for owner in self.issuers {
+                assert_eq!(Arc::strong_count(owner), 1, "{decision:?}");
+                assert!(!owner.gate_is_held());
+            }
+            assert_eq!(
+                original.is_some(),
+                self.projected.get().is_some() && !self.trial.missing_fit(),
+                "original committed population at projection for {decision:?}"
+            );
+            if let Some(epochs) = original {
+                check_epoch_prefix(epochs, &pass_epochs(self.authority, self.positions)?, 0);
+            }
+            if matches!(
+                report.operator_decision(),
+                Some(Err(crate::ProtectedHistoryError::MappingWithdrawn))
+            ) {
+                let request: crate::nts_ke_experiment::managed_preview::CatalogueComparison =
+                    decision.request(self.trial)?.ok_or(Failure::Control)?;
+                let at: Instant = self.projected.get().ok_or(Failure::Control)?;
+                let historical: crate::ProtectedHistoryComparison = report
+                    .compare_operators_at(self.authority, at, request.horizon, request.quorum)
+                    .map_err(|_: crate::ProtectedHistoryError| Failure::Control)?;
+                assert_eq!(
+                    historical.has_common_tick(),
+                    decision != PassDecision::DisputedMapping
+                );
+            }
+            Ok(())
+        }
+
+        /// Set projection relative to B's actual midpoint, before taking locks.
+        /// Return no reading for missing, contended or unrepresentable origins.
+        /// # Panics
+        /// Require all four original rows to be current for the full trial.
+        /// Check the independent header-derived inputs for the unique crossing.
+        fn distance_projection(&self, epochs: &[PassEpoch]) -> Option<Instant> {
+            use time_domain::MonotonicNs;
+            let midpoint: Instant = pass_midpoint(epochs.get(1)?)?;
+            let early: Instant = midpoint.checked_add(Duration::from_millis(250))?;
+            let late: Instant = midpoint.checked_add(Duration::from_millis(750))?;
+            assert_eq!((self.positions.len(), epochs.len()), (4, 4));
+            assert!(late < self.cutoff);
+            for (index, (position, epoch)) in self.positions.iter().zip(epochs).enumerate() {
+                let slot: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> =
+                    self.authority.history_slot(position).ok()?;
+                let start: MonotonicNs = slot.comparison_time(early).ok()?;
+                let end: MonotonicNs = slot.comparison_time(late).ok()?;
+                assert!(slot.floor()? <= early && epoch.published <= start);
+                for (received, through) in epoch.timing {
+                    assert!(received <= start && through >= end);
+                }
+                assert!(pass_midpoint(epoch)?.checked_add(Duration::from_secs(2))? > late);
+                let [delay, dispersion, skew]: [f64; 3] = epoch.root_terms.map(f64::from_bits);
+                assert_eq!(skew.to_bits(), (1.0_f64 / 1_048_576.0).to_bits());
+                if index == 1 {
+                    // |server span| / 2 + 8 / 2 + 1 / 256 + 17. At either
+                    // midpoint parity, the outward upper is 6 ulps under at
+                    // 250 ms and 10 over at 750 ms, including interval widening.
+                    assert_eq!((delay + dispersion).to_bits(), 0x41a1_1111_3b13_1111);
+                } else {
+                    assert!(
+                        delay + dispersion + 2.0 * skew + 0.5
+                            < f64::from_bits(0x41a1_1111_3b13_1121)
+                    );
+                }
+            }
+            Some(if self.decision == PassDecision::DistanceEarly {
+                late
+            } else {
+                early
+            })
+        }
+
+        /// Observe the original suppliers, observer, policy and slots at the actual close.
+        /// # Panics
+        /// Require the entire population to be locked together after staging, exactly once.
+        fn assert_closing_custody(&self) {
+            assert_eq!(self.issuers.len(), self.positions.len());
+            assert!(
+                self.issuers
+                    .iter()
+                    .all(|issuer: &Arc<HistoryMappingOwner>| issuer.gate_is_held())
+            );
+            assert!(
+                self.projected.get().is_some()
+                    && self.prepared.get()
+                    && self.checked.get().is_none()
+            );
+            self.assert_population_gates();
+        }
+
+        /// Check independent power, policy and all history owners during the
+        /// decision. The caller checks the exact expected set of mapping owners.
+        /// # Panics
+        /// Any missing guard would allow a late change to this population.
+        fn assert_population_gates(&self) {
+            assert!(
+                self.observer
+                    .get()
+                    .is_some_and(|target: &Arc<PowerTarget>| target.receiving_gate_is_held())
+            );
+            assert_eq!(
+                self.authority.catalogue_policy().err(),
+                Some(crate::ProtectedHistoryError::Policy(
+                    SourcePolicyError::Contended
+                ))
+            );
+            assert!(
+                self.positions
+                    .iter()
+                    .all(|member: &SourceConfigurationSnapshot| self
+                        .authority
+                        .history_slot(member)
+                        .err()
+                        == Some(SourcePolicyError::Contended))
+            );
+        }
+
+        /// Return a single scripted instant at the actual acquisition boundary.
+        /// # Panics
+        /// Fail on changed read order, a missing lock or a failed test premise.
+        fn read(
+            &self,
+            edge: crate::nts_ke_experiment::managed_preview::CatalogueRead,
+            original: &mut Option<Vec<PassEpoch>>,
+            held_history: &mut Option<
+                std::sync::MutexGuard<'a, crate::nts_ke_experiment::SourceHistory>,
+            >,
+        ) -> Instant {
+            use crate::nts_ke_experiment::SourceHistory;
+            use crate::nts_ke_experiment::managed_preview::CatalogueRead;
+            use std::sync::MutexGuard;
+            let now: Instant = Instant::now();
+            match edge {
+                CatalogueRead::Projection => {
+                    assert!(self.projected.get().is_none() && !self.prepared.get());
+                    if !self.trial.missing_fit() {
+                        *original = pass_epochs(self.authority, self.positions).ok();
+                    }
+                    if self.decision == PassDecision::BeforeFloor {
+                        // A newer, abandoned attempt raises only this sibling's
+                        // processing floor beyond the retained admission.
+                        assert!(self.authority.history_slot(&self.positions[3]).is_ok_and(
+                            |mut owner: MutexGuard<'_, SourceHistory>| {
+                                let Some(later) = now.checked_add(Duration::from_nanos(1)) else {
+                                    return false;
+                                };
+                                owner.begin(&self.positions[3]).is_ok_and(
+                                    |mut attempt: crate::nts_ke_experiment::SourceAttempt<'_>| {
+                                        attempt.observe(later).is_ok()
+                                    },
+                                )
+                            },
+                        ));
+                    }
+                    if self.decision == PassDecision::BusyHistory {
+                        *held_history = self.authority.history_slot(&self.positions[3]).ok();
+                        assert!(held_history.is_some());
+                    }
+                    let projection: Option<Instant> = match self.decision {
+                        PassDecision::DistanceEarly
+                        | PassDecision::DistanceAtClose
+                        | PassDecision::DistanceWithin => original
+                            .as_deref()
+                            .and_then(|epochs: &[PassEpoch]| self.distance_projection(epochs)),
+                        _ => Some(now),
+                    };
+                    assert!(projection.is_some());
+                    self.projected.set(projection);
+                    projection.unwrap_or(now)
+                }
+                CatalogueRead::Closing => {
+                    self.assert_closing_custody();
+                    let tick: Duration = Duration::from_nanos(1);
+                    let time: Option<Instant> = match (self.decision, self.trial) {
+                        (PassDecision::AtCutoff, _) => Some(self.cutoff),
+                        (PassDecision::DistanceWithin, _) => self.projected.get(),
+                        (PassDecision::DistanceAtClose, _) => self
+                            .projected
+                            .get()
+                            .and_then(|at: Instant| at.checked_add(Duration::from_millis(500))),
+                        (PassDecision::BeforeCutoff, _) => self.cutoff.checked_sub(tick),
+                        (PassDecision::Reverse, _) => self
+                            .projected
+                            .get()
+                            .and_then(|at: Instant| at.checked_sub(tick)),
+                        (PassDecision::AtHorizon, _) => {
+                            original.as_deref().and_then(last_projection_instant)
+                        }
+                        (PassDecision::PastHorizon, _) => original
+                            .as_deref()
+                            .and_then(last_projection_instant)
+                            .and_then(|at: Instant| at.checked_add(tick)),
+                        (PassDecision::LastValid, PassTrial::EarlierEnd(end)) => {
+                            end.checked_sub(tick)
+                        }
+                        (
+                            PassDecision::Expired,
+                            PassTrial::EarlierEnd(end) | PassTrial::Ranked { end: Some(end), .. },
+                        ) => Some(end),
+                        _ => Some(now),
+                    };
+                    assert!(time.is_some());
+                    self.checked.set(time);
+                    time.unwrap_or(now)
+                }
+            }
+        }
+
+        /// Carry the first job's floor into the second preparation or deliver
+        /// the scripted idle event between the two real reservations.
+        /// # Panics
+        /// Fail on a missing observation, overflow or failed delivery.
+        fn prepare_second(&self, config: &mut Config) {
+            use crate::nts_ke_experiment::power_target::PowerEvent;
+            if matches!(self.trial, PassTrial::BeforeFloor | PassTrial::Complete) {
+                let floor: Option<Instant> = self
+                    .authority
+                    .history_slot(&self.positions[0])
+                    .ok()
+                    .and_then(|owner| owner.floor());
+                config.fixture_origin = if self.trial == PassTrial::BeforeFloor {
+                    floor.and_then(|time: Instant| time.checked_sub(Duration::from_nanos(1)))
+                } else {
+                    floor
+                };
+                assert!(config.fixture_origin.is_some());
+            }
+            if self.trial == PassTrial::IdleResume {
+                assert!(
+                    self.observer
+                        .get()
+                        .is_some_and(|target: &Arc<PowerTarget>| {
+                            target.deliver(PowerEvent::AutomaticResume).is_ok()
+                        })
+                );
+            }
+        }
+    }
+
+    /// Vary one input of the incremental comparison. Earlier decisions are
+    /// observable even when a later intermediate population is refused.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum RefreshTrial {
+        Equal,
+        Unanimous,
+        /// Close exactly at the original model's exclusive age limit.
+        ModelExpiry(usize),
+        /// Complete the final comparison one nanosecond before that limit.
+        ModelLast,
+        /// A superseded issuer loses authority after both replacements.
+        RetireOriginal,
+        /// Only the first renewal moves to the dissenting calendar.
+        LostWitness,
+        BeforeFloor,
+        LastValid(Instant),
+        Expired(Instant),
+        FirstWithdrawn,
+        RetainedWithdrawn,
+        RenewedWithdrawn,
+        Missing,
+        Restricted,
+    }
+
+    /// Vary exactly one edge of the repeated acquisition.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum ReturnTrial {
+        Equal,
+        Reversed,
+        Cutoff,
+        IdleResume,
+        Restricted,
+        Unmapped,
+        Mixed,
+        Missing,
+        FinalRefusal,
+        FirstWithdrawn,
+        SecondWithdrawn,
+        Interrupted,
+        Disagreement,
+        CommittedCollection,
+        Refresh(RefreshTrial),
+    }
+
+    impl PassProbe<'_> {
+        /// Count slots independently of global submissions. Install each lease once.
+        /// # Panics
+        /// Reject an extra job, a provider change, a missed close or a live
+        /// supplier outside its required lifetime.
+        fn prepare_position(
+            &self,
+            (slot, witness): (&'static WorkerSlot, &OnceLock<Weak<()>>),
+            leases: &mut [Option<HistoryMappingLease>],
+            (sent, index): (usize, usize),
+            trial: Option<ReturnTrial>,
+            config: &mut Config,
+        ) {
+            let count: usize = self.positions.len();
+            assert!(index < count);
+            let successor: bool = sent >= count;
+            if successor {
+                assert!(trial.is_some());
+                assert_eq!(sent, count + index);
+            } else {
+                assert_eq!(sent, index);
+            }
+            if sent != 0 {
+                assert_eq!(
+                    slot.observer().poll_until(self.cutoff),
+                    super::Observation::Taken
+                );
+                assert_eq!(witness.get().map(Weak::strong_count), Some(1));
+            }
+            config.fixture_pair_mapping = leases[sent].take();
+            if successor && index == 0 {
+                self.prepare_return(trial, config);
+            } else if successor
+                && index == 1
+                && let Some(ReturnTrial::Refresh(
+                    edge @ (RefreshTrial::Equal | RefreshTrial::BeforeFloor),
+                )) = trial
+            {
+                self.set_origin(config, 0, edge != RefreshTrial::Equal);
+            } else if successor
+                && index == 1
+                && matches!(
+                    trial,
+                    Some(ReturnTrial::Refresh(RefreshTrial::LastValid(_)))
+                )
+            {
+                // End this trial at its next preparation. Do not mix a future
+                // synthetic expiry with the live startup clock.
+                config.fixture_origin = Some(self.cutoff);
+            } else if index == 1 {
+                self.prepare_second(config);
+            }
+        }
+
+        /// Isolate the decision's later floor from the last individual job.
+        /// # Panics
+        /// Even the deliberately early origin must follow that job's floor.
+        fn set_origin(&self, config: &mut Config, previous: usize, reversed: bool) {
+            let close: Option<Instant> = self.checked.get();
+            config.fixture_origin = if reversed {
+                close.and_then(|at: Instant| at.checked_sub(Duration::from_nanos(1)))
+            } else {
+                close
+            };
+            let floor: Option<Instant> = self
+                .authority
+                .history_slot(&self.positions[previous])
+                .ok()
+                .and_then(|owner| owner.floor());
+            assert!(
+                floor
+                    .zip(config.fixture_origin)
+                    .is_some_and(|(prior, origin): (Instant, Instant)| prior < origin)
+            );
+        }
+
+        /// Place the next origin precisely at a checked boundary or withdraw
+        /// authority after this position's initial configuration capture.
+        /// # Panics
+        /// Reject a lost preceding observation, prior lease or missed injection.
+        fn prepare_return(&self, trial: Option<ReturnTrial>, config: &mut Config) {
+            use crate::nts_ke_experiment::power_target::PowerEvent;
+            let references: usize = if matches!(trial, Some(ReturnTrial::Refresh(_))) {
+                2
+            } else {
+                1
+            };
+            assert!(
+                self.issuers
+                    .iter()
+                    .all(|owner: &Arc<HistoryMappingOwner>| Arc::strong_count(owner) == references)
+            );
+            match trial {
+                Some(ReturnTrial::Reversed | ReturnTrial::Equal) => {
+                    self.set_origin(
+                        config,
+                        self.positions.len() - 1,
+                        trial == Some(ReturnTrial::Reversed),
+                    );
+                }
+                Some(ReturnTrial::Cutoff) => config.fixture_origin = Some(self.cutoff),
+                Some(ReturnTrial::IdleResume) => assert!(self.observer.get().is_some_and(
+                    |target: &Arc<PowerTarget>| target.deliver(PowerEvent::AutomaticResume).is_ok()
+                )),
+                Some(ReturnTrial::Restricted) => self.restrict_last(),
+                _ => {}
+            }
+        }
+
+        /// Map the lifetime count to the position of this actual submission.
+        /// # Panics
+        /// A reversed successor must never reach submission, even on a retired slot.
+        fn submission_position(
+            &self,
+            total: usize,
+            repeat: Option<ReturnTrial>,
+        ) -> (usize, PassTrial, bool) {
+            let count: usize = self.positions.len();
+            let index: usize = if total >= count {
+                assert_ne!(
+                    repeat,
+                    Some(ReturnTrial::Reversed),
+                    "submitted a job before the previous decision"
+                );
+                total - count
+            } else {
+                total
+            };
+            let current: PassTrial = if matches!(repeat, Some(ReturnTrial::Refresh(_))) {
+                assert!(
+                    index != 1
+                        || total < count
+                        || !matches!(
+                            repeat,
+                            Some(ReturnTrial::Refresh(
+                                RefreshTrial::BeforeFloor | RefreshTrial::LastValid(_)
+                            ))
+                        )
+                );
+                match self.trial {
+                    ranked @ PassTrial::Ranked { .. } => ranked,
+                    _ => PassTrial::Complete,
+                }
+            } else if total >= count && repeat == Some(ReturnTrial::Interrupted) {
+                PassTrial::Partial
+            } else {
+                self.trial
+            };
+            let change_peer: bool = total >= count
+                && match repeat {
+                    Some(ReturnTrial::Refresh(RefreshTrial::LostWitness)) => index == 0,
+                    Some(ReturnTrial::Refresh(_)) => !matches!(current, PassTrial::Ranked { .. }),
+                    _ => false,
+                };
+            (index, current, change_peer)
+        }
+
+        /// Reject numerical work outside the declared acquisition boundaries.
+        /// # Panics
+        /// Closing reads require a complete initial population and live observer.
+        fn check_read(&self, phase: usize, repeat: Option<ReturnTrial>, closed: bool) {
+            let count: usize = self.positions.len();
+            assert_ne!(self.decision, PassDecision::CollectionOnly);
+            assert!(!closed);
+
+            assert!(
+                phase == count
+                    || (repeat.is_some() && phase == 2 * count)
+                    || (matches!(repeat, Some(ReturnTrial::Refresh(_)))
+                        && (count..2 * count).contains(&phase))
+            );
+        }
+
+        /// Submit the controlled members and observe the actual retirement edges.
+        /// # Errors
+        /// Propagate preparation, collection or report failures.
+        /// # Panics
+        /// Require one provider until the decision and no live worker at closure.
+        fn run(
+            &self,
+            (slot, admission): (&'static WorkerSlot, &'static ProcessAdmission),
+            repeat: Option<ReturnTrial>,
+            mut leases: Vec<Option<HistoryMappingLease>>,
+            read: &mut dyn FnMut(
+                crate::nts_ke_experiment::managed_preview::CatalogueRead,
+            ) -> Instant,
+            before_close: &mut dyn FnMut(
+                Option<&time_core::FixtureConditionedCombination>,
+                Option<&time_core::FixtureOperatorSupport>,
+            ),
+        ) -> Result<(crate::ManagedProtectedCataloguePairReport, usize), Failure> {
+            use crate::ManagedProtectedCataloguePairReport;
+            use crate::nts_ke_experiment::managed_preview::{
+                CatalogueInputs, CataloguePasses, CatalogueRead,
+            };
+            let witness: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+            let closed: Cell<bool> = Cell::new(false);
+            let sent: Cell<usize> = Cell::new(0);
+            let (ordinary, utc): (Case, Option<SystemTime>) = series_vector(SeriesTrial::Aligned)?;
+            let passes: CataloguePasses = match repeat {
+                Some(ReturnTrial::Refresh(_)) => CataloguePasses::Refresh,
+                Some(_) => CataloguePasses::Pair,
+                None => CataloguePasses::One,
+            };
+            let mut watch = |edge: CatalogueRead| -> Instant {
+                self.check_read(sent.get(), repeat, closed.get());
+                assert_eq!(
+                    slot.observer().poll_until(self.cutoff),
+                    super::Observation::Taken
+                );
+                assert_eq!(witness.get().map(Weak::strong_count), Some(1));
+                read(edge)
+            };
+            let mut inputs: CatalogueInputs<'_> = CatalogueInputs {
+                prepare: &mut |index: usize, config: &mut Config| {
+                    self.prepare_position(
+                        (slot, &witness),
+                        &mut leases,
+                        (sent.get(), index),
+                        repeat,
+                        config,
+                    );
+                },
+                capture: pass_captures,
+                read: Some(&mut watch),
+                before_close: Some(before_close),
+            };
+            let outcome: Result<ManagedProtectedCataloguePairReport, SourceProtectedProbeFailure> =
+                self.authority.invoke_catalogue_for_test(
+                    (
+                        self.positions,
+                        self.cutoff,
+                        self.decision.profiled_request(self.trial, self.frequency)?,
+                        passes,
+                    ),
+                    slot,
+                    |target: Arc<PowerTarget>| {
+                        assert_eq!(
+                            slot.observer().poll_until(self.cutoff),
+                            super::Observation::Busy
+                        );
+                        assert!(self.observer.set(target).is_ok());
+                        Ok(|| -> Result<(), NonZeroU32> {
+                            assert!(!closed.replace(true));
+                            assert_eq!(
+                                slot.observer().poll_until(self.cutoff),
+                                super::Observation::Taken
+                            );
+                            assert_eq!(witness.get().map(Weak::strong_count), Some(0));
+                            if self.trial == PassTrial::Partial
+                                || repeat == Some(ReturnTrial::Interrupted)
+                            {
+                                Err(NonZeroU32::MIN)
+                            } else {
+                                Ok(())
+                            }
+                        })
+                    },
+                    |reservation: SubmissionReservation, selection: ProtectedRequests| {
+                        let total: usize = sent.get();
+                        let vector: (usize, PassTrial, bool) =
+                            self.submission_position(total, repeat);
+                        let index: usize = vector.0;
+                        assert!(matches!(selection, ProtectedRequests::History));
+                        assert!(self.observer.get().is_some() && !closed.get());
+                        assert!(matches!(
+                            self.authority.history_slot(&self.positions[index]),
+                            Err(SourcePolicyError::Contended)
+                        ));
+                        sent.set(total + 1);
+                        submit_pass_member(
+                            reservation,
+                            selection,
+                            (admission, Arc::clone(&witness)),
+                            self.authority
+                                .source(index)
+                                .map_err(|_: SourcePolicyError| SubmitError::Control)?,
+                            vector,
+                            (ordinary, utc),
+                            self.cutoff,
+                        )
+                    },
+                    &mut inputs,
+                );
+            assert!(closed.get());
+            Ok((outcome.map_err(|_| Failure::Control)?, sent.get()))
+        }
+    }
+
+    /// Run the same acquisition with controlled observation and policy edges.
+    /// # Errors
+    /// Propagate fixture setup and unexpected worker or report failures.
+    /// # Panics
+    /// Require the original provider, slot ownership, clock order and retirement.
+    fn collect_with_decision(
+        authority: &SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+        common: &Arc<HistoryClock>,
+        trial: PassTrial,
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+        decision: PassDecision,
+    ) -> Result<crate::ManagedProtectedCatalogueReport, Failure> {
+        use crate::ManagedProtectedCatalogueReport;
+        use crate::nts_ke_experiment::SourceHistory;
+        use crate::nts_ke_experiment::managed_preview::CatalogueRead;
+        use crate::nts_ke_experiment::power_target::PowerEvent;
+        use crate::source_policy::PolicyGuard;
+        use std::sync::MutexGuard;
+        let start: Instant = Instant::now();
+        let span: Duration = match decision {
+            PassDecision::BeforeCutoff | PassDecision::AtCutoff => AGE,
+            _ => super::WAIT,
+        };
+        let cutoff: Instant = start.checked_add(span).ok_or(Failure::Deadline)?;
+        let leases: Vec<Option<HistoryMappingLease>> =
+            pass_leases(positions, common, start..cutoff, trial)?;
+        let issuers: Vec<Arc<HistoryMappingOwner>> = leases
+            .iter()
+            .flatten()
+            .map(HistoryMappingLease::original_issuer)
+            .collect();
+        let mut reissue: Option<HistoryMapping> = if decision == PassDecision::ReissueMapping {
+            Some(series_evidence(
+                SeriesTrial::Aligned,
+                &positions[2],
+                common,
+                start..cutoff,
+                FIRST_TRANSMIT,
+            )?)
+        } else {
+            None
+        };
+        let probe: PassProbe<'_> =
+            PassProbe::new(authority, positions, &issuers, trial, decision, cutoff);
+        let mut held_history: Option<MutexGuard<'_, SourceHistory>> = None;
+        let mut held_policy: Option<PolicyGuard<'_>> = None;
+        let mut held_power = None;
+        let mut held_mapping = None;
+        let mut original: Option<Vec<PassEpoch>> = None;
+        let mut inspected: Option<time_core::FixtureConditionedCombination> = None;
+        let mut support: Option<time_core::FixtureOperatorSupport> = None;
+        let mut before_close = |staged: Option<&time_core::FixtureConditionedCombination>,
+                                offsets: Option<&time_core::FixtureOperatorSupport>|
+         -> () {
+            assert_eq!(
+                offsets.is_some(),
+                matches!(trial, PassTrial::Support { .. })
+            );
+            support = offsets.copied();
+            assert!(probe.projected.get().is_some() && !probe.prepared.replace(true));
+            check_staged_estimate(trial, decision, staged);
+            inspected = staged.copied();
+            let Some(target) = probe.observer.get() else {
+                probe.prepared.set(false);
+                return;
+            };
+            assert!(!target.receiving_gate_is_held());
+            held_mapping = probe.change_mapping(reissue.take());
+            match decision {
+                PassDecision::Resume => {
+                    assert!(target.deliver(PowerEvent::AutomaticResume).is_ok());
+                }
+                PassDecision::BusyPower => {
+                    held_power = target.lock_after_pass().ok();
+                    assert!(held_power.is_some());
+                }
+                PassDecision::BusyPolicy => {
+                    held_policy = authority.catalogue_policy().ok();
+                    assert!(held_policy.is_some());
+                }
+                PassDecision::Restricted | PassDecision::RestrictedWithdrawn => {
+                    probe.restrict_last();
+                }
+                _ => {}
+            }
+        };
+        let (passes, sent): (crate::ManagedProtectedCataloguePairReport, usize) = probe.run(
+            owners,
+            None,
+            leases,
+            &mut |edge: CatalogueRead| -> Instant {
+                probe.read(edge, &mut original, &mut held_history)
+            },
+            &mut before_close,
+        )?;
+        drop((held_mapping, held_power, held_policy, held_history));
+        let report: ManagedProtectedCatalogueReport = passes.into_single();
+        check_pass_jobs(
+            &report,
+            positions,
+            trial,
+            sent,
+            (trial == PassTrial::Partial).then_some(NonZeroU32::MIN),
+            None,
+        )?;
+        probe.check_retained(&report, original.as_deref())?;
+        check_decision_edges(&report, &probe, inspected.as_ref(), support)?;
+        Ok(report)
+    }
+
+    /// Check a fixed trial's request and outcome at the returned pass.
+    /// # Panics
+    /// Reject a dropped or substituted minimum or agreement on a refused close.
+    fn assert_quorum(
+        pass: &crate::ManagedProtectedCatalogueReport,
+        expected: Option<(u8, ProtectedAgreementKind)>,
+    ) {
+        let status: Option<(u8, ProtectedAgreementKind)> = pass.quorum_status().map(
+            |(q, kind): (time_core::ConfiguredQuorum, ProtectedAgreementKind)| -> (u8, ProtectedAgreementKind) {
+                (q.value(), kind)
+            },
+        );
+        assert_eq!(status, expected);
+        if let Some(Ok(observation)) = pass.operator_decision() {
+            assert_eq!(
+                Some((
+                    observation.comparison().threshold().configured(),
+                    observation.agreement_kind()
+                )),
+                expected
+            );
+        }
+    }
+
+    /// Inspect the distinct read edges and the single reported outcome.
+    /// # Errors
+    /// Preserve a missing history or failed independent projection.
+    /// # Panics
+    /// Detect skipped or extra preparation, reacquisition or closing reads.
+    fn check_decision_edges(
+        pass: &crate::ManagedProtectedCatalogueReport,
+        probe: &PassProbe<'_>,
+        inspected: Option<&time_core::FixtureConditionedCombination>,
+        support: Option<time_core::FixtureOperatorSupport>,
+    ) -> Result<(), Failure> {
+        use PassDecision::{
+            BeforeFloor, BusyHistory, BusyPolicy, BusyPower, CollectionOnly, Compare, Restricted,
+            Resume,
+        };
+        let decision: PassDecision = probe.decision;
+        let trial: PassTrial = probe.trial;
+        let projected: Option<Instant> = probe.projected.get();
+        let checked: Option<Instant> = probe.checked.get();
+        let requested: bool = decision != CollectionOnly;
+        assert_eq!(pass.operator_decision().is_some(), requested);
+        if !matches!(pass.operator_decision(), Some(Ok(_))) {
+            assert!(pass.operator_members().is_none());
+            assert!(pass.initial_principal().is_none());
+            assert!(pass.combined_estimate().is_none());
+        }
+        let entered: bool = requested && trial != PassTrial::Partial;
+        // The q=1 negative uses one group in all four positions. Its
+        // neighbor retains two distinct declarations in the first pair.
+        let single_group: bool = decision == Compare(1)
+            && probe.positions[0].declared_operator() == probe.positions[1].declared_operator();
+        let compared: bool = entered
+            && !single_group
+            && !matches!(
+                trial,
+                PassTrial::Ranked {
+                    calculation: PassCalculation::Flat,
+                    ..
+                }
+            )
+            && !trial.missing_fit()
+            && !matches!(
+                decision,
+                BeforeFloor
+                    | BusyHistory
+                    | Compare(4 | 15)
+                    | PassDecision::PenaltyOverflow
+                    | PassDecision::DistanceEarly
+            );
+        let closing: bool = compared
+            && !matches!(
+                decision,
+                BusyPolicy
+                    | BusyPower
+                    | Resume
+                    | Restricted
+                    | PassDecision::RestrictedWithdrawn
+                    | PassDecision::DisputedMapping
+                    | PassDecision::BusyMapping
+                    | PassDecision::WithdrawMapping(_)
+                    | PassDecision::ReissueMapping
+            );
+        assert_eq!(
+            (projected.is_some(), probe.prepared.get(), checked.is_some()),
+            (entered, compared, closing),
+            "{decision:?} {trial:?}"
+        );
+        check_support_geometry(probe, support, inspected)?;
+        if let Some(Ok(value)) = pass.operator_decision() {
+            assert_eq!(value.operator_support(), support);
+            assert_eq!(pass.combined_estimate(), inspected);
+            assert_eq!(
+                value.principal_requested(),
+                matches!(trial, PassTrial::Ranked { .. })
+            );
+            assert_eq!(
+                value.combination_requested(),
+                matches!(
+                    trial,
+                    PassTrial::Ranked {
+                        calculation: PassCalculation::Pulses
+                            | PassCalculation::Filter
+                            | PassCalculation::Supported(_),
+                        ..
+                    }
+                )
+            );
+            if !value.combination_requested() {
+                assert!(pass.combined_estimate().is_none());
+            }
+            if !value.principal_requested() {
+                assert!(pass.initial_principal().is_none());
+            }
+            assert_eq!(projected, Some(value.projected_at()));
+            assert_eq!(checked, Some(value.checked_at()));
+            assert!(value.projected_at() <= value.checked_at());
+        }
+        Ok(())
+    }
+
+    /// Check each job at the public report, including the actual spent work.
+    /// # Errors
+    /// Preserve missing original receipts or a different terminal outcome.
+    /// # Panics
+    /// Require the planned stop reason and admissions independently of comparison.
+    fn check_pass_jobs(
+        report: &crate::ManagedProtectedCatalogueReport,
+        positions: &[SourceConfigurationSnapshot],
+        trial: PassTrial,
+        sent: usize,
+        close: Option<NonZeroU32>,
+        unmapped: Option<usize>,
+    ) -> Result<(), Failure> {
+        let expected: usize = match trial {
+            PassTrial::BeforeFloor | PassTrial::IdleResume => 1,
+            PassTrial::Contended(index) => index,
+            PassTrial::Partial => 2,
+            PassTrial::Complete
+            | PassTrial::Split
+            | PassTrial::Support { .. }
+            | PassTrial::Ranked { .. }
+            | PassTrial::EarlierEnd(_)
+            | PassTrial::Unmapped
+            | PassTrial::WithdrawLast => positions.len(),
+        };
+        assert_eq!(sent, expected, "{trial:?}");
+        assert_eq!(report.population(), positions.len());
+        assert_eq!(report.series().len(), expected);
+        assert_eq!(report.power_unregistration_error(), close);
+        assert_eq!(
+            report.idle_interruption(),
+            (trial == PassTrial::IdleResume).then_some(ManagedPowerObservation::Invalidated)
+        );
+        match trial {
+            PassTrial::BeforeFloor | PassTrial::IdleResume => assert_eq!(
+                report
+                    .interruption()
+                    .map(SourceProtectedProbeFailure::labels),
+                Some(("currentness", "control"))
+            ),
+            PassTrial::Contended(_) => assert_eq!(
+                report
+                    .interruption()
+                    .and_then(SourceProtectedProbeFailure::source_policy_error),
+                Some(SourcePolicyError::Contended)
+            ),
+            _ => assert!(report.interruption().is_none()),
+        }
+        check_collected_series(report, positions, trial, unmapped)
+    }
+
+    /// Check each joined series, including work charged on interrupted passes.
+    /// # Errors
+    /// Preserve missing or unexpected receipt dispositions.
+    /// # Panics
+    /// Refuse a changed configuration, crossed association or different admission.
+    fn check_collected_series(
+        report: &crate::ManagedProtectedCatalogueReport,
+        positions: &[SourceConfigurationSnapshot],
+        trial: PassTrial,
+        unmapped: Option<usize>,
+    ) -> Result<(), Failure> {
+        for (index, member) in report.series().iter().enumerate() {
+            assert!(member.configuration().same_configuration(&positions[index]));
+            assert_eq!(
+                member.power_observation(),
+                Some(ManagedPowerObservation::NoEventObserved)
+            );
+            let case: Case = if trial == PassTrial::Partial && index == 1 {
+                Case::Read
+            } else {
+                Case::NewestAdvertised
+            };
+            assert_eq!(member.driver_work(), case.work().0);
+            assert_eq!(member.remaining_association_work(), case.work().1);
+            let first: &ManagedProtectedReceipt = member.first().ok_or(Failure::Control)?;
+            let middle: &ManagedProtectedReceipt = member.middle().ok_or(Failure::Control)?;
+            assert!(first.same_ke_association(middle) && !first.same_exchange(middle));
+            if case == Case::Read {
+                assert!(member.evidence().is_none());
+                let ManagedProtectedTerminal::Refused(error) = member.terminal() else {
+                    return Err(Failure::Control);
+                };
+                assert_eq!(
+                    error.original_failure().copied(),
+                    case.refusal().map(Failed::from)
+                );
+                continue;
+            }
+            let ManagedProtectedTerminal::Ordinary(last) = member.terminal() else {
+                return Err(Failure::Control);
+            };
+            let expected_admission: ProtectedReceiptAdmission = match (trial, index) {
+                (_, i) if unmapped == Some(i) => ProtectedReceiptAdmission::MappingUnavailable,
+                (PassTrial::WithdrawLast, i) if i + 1 == positions.len() => {
+                    ProtectedReceiptAdmission::MappingWithdrawn
+                }
+                (
+                    PassTrial::Ranked {
+                        calculation: PassCalculation::OutsideCalendar,
+                        ..
+                    },
+                    1,
+                ) => ProtectedReceiptAdmission::HistoryCalendar,
+                (PassTrial::Unmapped, _) => ProtectedReceiptAdmission::MappingUnavailable,
+                _ => ProtectedReceiptAdmission::HistoryCommitted,
+            };
+            assert_eq!(
+                member.evidence().is_some(),
+                expected_admission == ProtectedReceiptAdmission::HistoryCommitted,
+                "committed inputs at {index}"
+            );
+            for receipt in [first, middle, last] {
+                assert_eq!(
+                    receipt.admission(),
+                    expected_admission,
+                    "receipt admission at {index}"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    /// Verify the first cutoff without using the subject's numerical projection
+    /// to construct the expiry instant.
+    /// # Errors
+    /// Preserve missing originals, unrepresentable time or a rejected comparison.
+    /// # Panics
+    /// Reject a missing dissenter or renewal of a previously accepted contributor.
+    fn check_pass_fit(
+        pass: &crate::ManagedProtectedCatalogueReport,
+        authority: &SourcePolicyAuthority,
+        horizon: time_domain::MonotonicDurationNs,
+        q: time_core::ConfiguredQuorum,
+    ) -> Result<crate::ProtectedHistoryComparison, Failure> {
+        use crate::{ProtectedHistoryComparison, ProtectedHistoryError};
+        let at: Instant = Instant::now();
+        let result: ProtectedHistoryComparison = pass
+            .compare_at(authority, at, horizon, q)
+            .map_err(|_| Failure::Control)?;
+        assert_eq!(result.maximum_depth(), 3);
+        assert!(result.has_common_tick());
+        assert!(!result.by_declared_operator());
+        assert_eq!(
+            pass.compare_operators_at(authority, at, horizon, q),
+            Err(ProtectedHistoryError::Policy(
+                SourcePolicyError::InvalidSelection
+            ))
+        );
+        assert_eq!(
+            authority.compare_protected_history(at, horizon, q),
+            Ok(result)
+        );
+        let limit: Instant = pass.series()[0]
+            .first()
+            .ok_or(Failure::Control)?
+            .original_worker_history()
+            .history()
+            .receipt()
+            .accepted_at()
+            .checked_add(AGE)
+            .ok_or(Failure::Deadline)?;
+        check_dissent(authority, at, limit, horizon)?;
+        let late: Instant = limit
+            .checked_add(Duration::from_nanos(1))
+            .ok_or(Failure::Deadline)?;
+        assert_eq!(pass.compare_at(authority, limit, horizon, q), Ok(result));
+        assert_eq!(
+            pass.compare_at(authority, late, horizon, q),
+            Err(ProtectedHistoryError::Core(
+                time_core::FixtureConditionedError::Expired
+            ))
+        );
+        Ok(result)
+    }
+
+    /// Run both admitted sizes and collide with the very last slot on reissue.
+    /// Position four is the only dissenter when present. The selection must
+    /// include it when calculating the majority of the full catalogue.
+    /// # Errors
+    /// Preserve setup, collection, lifetime and unexpected comparison failures.
+    /// # Panics
+    /// Reject an omitted slot, incorrect majority or changes to the blocked epoch.
+    pub(super) fn catalogue_boundaries() -> Result<(), Failure> {
+        use crate::ProtectedHistoryError::Policy;
+        use crate::{ManagedProtectedCatalogueReport, ProtectedHistoryComparison};
+        use time_core::{ConfiguredQuorum, FixtureOutcomeKind};
+        use time_domain::{MonotonicDurationNs, MonotonicNs};
+        static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
+        static CLAIMS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
+        let horizon: MonotonicDurationNs = MonotonicNs::new(2_000_000_000)
+            .duration_since(MonotonicNs::new(0))
+            .map_err(|_| Failure::Deadline)?;
+        let q: ConfiguredQuorum = ConfiguredQuorum::new(2).map_err(|_| Failure::Control)?;
+        for (start, count, required, depth) in [(0, 2_u8, 2, 2), (2, 16, 9, 15)] {
+            let mut authority: SourcePolicyAuthority = catalogue(usize::from(count))?;
+            let mut positions: Vec<SourceConfigurationSnapshot> = Vec::new();
+            for address in 1..=count {
+                positions.push(add_position(
+                    &mut authority,
+                    usize::from(address) - 1,
+                    address,
+                )?);
+            }
+            let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let pass: ManagedProtectedCatalogueReport = collect_pass(
+                &authority,
+                &positions,
+                &common,
+                PassTrial::Complete,
+                (&SLOTS[start], &CLAIMS[start]),
+            )?;
+            let at: Instant = Instant::now();
+            let result: ProtectedHistoryComparison = pass
+                .compare_at(&authority, at, horizon, q)
+                .map_err(|_| Failure::Control)?;
+            assert_eq!(result.threshold().working(), count);
+            assert_eq!(result.threshold().required(), required);
+            assert_eq!(result.maximum_depth(), depth);
+            assert_eq!(result.outer(), FixtureOutcomeKind::WitnessedFixture);
+            assert!(result.has_common_tick());
+            assert_eq!(
+                authority.compare_protected_history(at, horizon, q),
+                Ok(result)
+            );
+            let prior: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+            assert_eq!(prior.len(), usize::from(count));
+            let last: usize = usize::from(count) - 1;
+            let held: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> =
+                authority
+                    .history_slot(&positions[last])
+                    .map_err(Failure::SourcePolicy)?;
+            for attempt in [
+                pass.compare_at(&authority, at, horizon, q),
+                authority.compare_protected_history(at, horizon, q),
+            ] {
+                assert_eq!(attempt, Err(Policy(SourcePolicyError::Contended)));
+            }
+            super::persistent_source::await_processing_floor(
+                Instant::now()
+                    .checked_add(Duration::from_millis(5))
+                    .ok_or(Failure::Deadline)?,
+            )?;
+            let blocked: ManagedProtectedCatalogueReport = collect_pass(
+                &authority,
+                &positions,
+                &common,
+                PassTrial::Contended(last),
+                (&SLOTS[start + 1], &CLAIMS[start + 1]),
+            )?;
+            drop(held);
+            check_pass_retention(
+                &prior,
+                &pass_epochs(&authority, &positions)?,
+                PassTrial::Contended(last),
+            );
+            let now: Instant = Instant::now();
+            assert_eq!(
+                blocked.compare_at(&authority, now, horizon, q),
+                Err(Policy(SourcePolicyError::InvalidSelection))
+            );
+            assert_eq!(
+                pass.compare_at(&authority, now, horizon, q),
+                Err(Policy(SourcePolicyError::Stale))
+            );
+            assert_eq!(
+                authority.compare_protected_history(now, horizon, q),
+                Ok(result)
+            );
+        }
+        Ok(())
+    }
+
+    /// Observe the actual refusal while counting registration and submission.
+    /// # Errors
+    /// Refuse an unexpected successful collection.
+    fn refused_pass(
+        authority: &SourcePolicyAuthority,
+        ordered: &[SourceConfigurationSnapshot],
+        cutoff: Instant,
+        slot: &'static WorkerSlot,
+        calls: &Cell<usize>,
+        decision: PassDecision,
+    ) -> Result<SourceProtectedProbeFailure, Failure> {
+        refused_request(
+            authority,
+            ordered,
+            cutoff,
+            slot,
+            calls,
+            decision.request(PassTrial::Complete)?,
+            crate::nts_ke_experiment::managed_preview::CataloguePasses::One,
+        )
+    }
+
+    /// Observe the actual caller before observer registration and dispatch.
+    /// # Errors
+    /// Refuse a returned report when rejection is required at preflight.
+    fn refused_request(
+        authority: &SourcePolicyAuthority,
+        ordered: &[SourceConfigurationSnapshot],
+        cutoff: Instant,
+        slot: &'static WorkerSlot,
+        calls: &Cell<usize>,
+        request: Option<crate::nts_ke_experiment::managed_preview::CatalogueComparison>,
+        passes: crate::nts_ke_experiment::managed_preview::CataloguePasses,
+    ) -> Result<SourceProtectedProbeFailure, Failure> {
+        use crate::nts_ke_experiment::managed_preview::CatalogueInputs;
+        authority
+            .invoke_catalogue_for_test(
+                (ordered, cutoff, request, passes),
+                slot,
+                |_: Arc<PowerTarget>| {
+                    calls.set(calls.get() + 1);
+                    Ok(|| Ok(()))
+                },
+                |_: SubmissionReservation,
+                 _: ProtectedRequests|
+                 -> Result<SubmittedJob, SubmitError> {
+                    calls.set(calls.get() + 1);
+                    Err(SubmitError::Control)
+                },
+                &mut CatalogueInputs {
+                    prepare: &mut |_: usize, _: &mut Config| {},
+                    capture: pass_captures,
+                    read: None,
+                    before_close: None,
+                },
+            )
+            .err()
+            .ok_or(Failure::Control)
+    }
+
+    /// Pass incomplete and crossed selections to the real caller. No refusal
+    /// may register the observer or submit a prefix before discovering the error.
+    /// # Errors
+    /// Preserve catalogue construction, contention and missing refusal errors.
+    /// # Panics
+    /// Require each original reason and both supported population boundaries.
+    fn pass_preflight(
+        authority: &SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot; 4],
+        slot: &'static WorkerSlot,
+    ) -> Result<(), Failure> {
+        let calls: Cell<usize> = Cell::new(0);
+        let refuse = |ordered: &[SourceConfigurationSnapshot],
+                      cutoff: Instant|
+         -> Result<SourceProtectedProbeFailure, Failure> {
+            refused_pass(
+                authority,
+                ordered,
+                cutoff,
+                slot,
+                &calls,
+                PassDecision::CollectionOnly,
+            )
+        };
+        let future: Instant = Instant::now()
+            .checked_add(super::WAIT)
+            .ok_or(Failure::Deadline)?;
+        let mut repeated: [SourceConfigurationSnapshot; 4] = positions.clone();
+        repeated[3] = positions[2].clone();
+        let mut reversed: [SourceConfigurationSnapshot; 4] = positions.clone();
+        reversed.swap(2, 3);
+        for inputs in [&positions[..3], &repeated, &reversed] {
+            assert_eq!(
+                refuse(inputs, future)?.source_policy_error(),
+                Some(SourcePolicyError::InvalidSelection)
+            );
+        }
+        let mut crossed: [SourceConfigurationSnapshot; 4] = positions.clone();
+        crossed[3] = add_position(&mut catalogue(4)?, 3, 4)?;
+        assert_eq!(
+            refuse(&crossed, future)?.source_policy_error(),
+            Some(SourcePolicyError::Foreign)
+        );
+        let held: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = authority
+            .history_slot(&positions[0])
+            .map_err(Failure::SourcePolicy)?;
+        assert_eq!(
+            refuse(positions, future)?.source_policy_error(),
+            Some(SourcePolicyError::Contended)
+        );
+        drop(held);
+        assert_eq!(
+            refuse(positions, Instant::now())?.labels(),
+            ("currentness", "deadline")
+        );
+        assert_eq!(calls.get(), 0);
+        for count in [1_u8, 2, 16, 17] {
+            let mut set: SourcePolicyAuthority = catalogue(usize::from(count))?;
+            let mut selected: Vec<SourceConfigurationSnapshot> = Vec::new();
+            for address in 1..=count {
+                selected.push(add_position(&mut set, usize::from(address) - 1, address)?);
+            }
+            assert_eq!(
+                set.check_protected_catalogue(&selected),
+                match count {
+                    2 | 16 => Ok(()),
+                    _ => Err(SourcePolicyError::InvalidSelection),
+                }
+            );
+        }
+        Ok(())
+    }
+
+    /// Install independently addressed positions with a fixed declaration table.
+    /// # Errors
+    /// Refuse unknown groups, missing positions or failed installation.
+    /// # Panics
+    /// Check that scale publication retained each original declaration.
+    fn operator_catalogue<const N: usize>(
+        labels: [u64; N],
+    ) -> Result<(SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>), Failure> {
+        use time_core::DeclaredOperator;
+        let mut authority: SourcePolicyAuthority = catalogue(labels.len())?;
+        let mut positions: Vec<SourceConfigurationSnapshot> = Vec::new();
+        for (index, label) in labels.into_iter().enumerate() {
+            let operator: Option<DeclaredOperator> =
+                NonZeroU64::new(label).map(DeclaredOperator::new);
+            let address: u8 = u8::try_from(index + 1).map_err(|_| Failure::Control)?;
+            let installed: SourceConfigurationSnapshot =
+                install_position(&mut authority, index, address, operator)?;
+            assert_eq!(installed.declared_operator(), operator);
+            positions.push(installed);
+        }
+        Ok((authority, positions))
+    }
+
+    /// Cross only the final TLS peer, or only its second allowed UDP address.
+    /// # Errors
+    /// Preserve setup and unexpected preflight failures.
+    /// # Panics
+    /// No mixed or conflicting declaration may start observation or work.
+    fn operator_preflight() -> Result<(), Failure> {
+        use crate::{KePreviewTarget, SourceAddressSet};
+        use time_core::DeclaredOperator;
+        static SLOT: WorkerSlot = WorkerSlot::new();
+        let (mut authority, mut positions): (
+            SourcePolicyAuthority,
+            Vec<SourceConfigurationSnapshot>,
+        ) = operator_catalogue([44, 22, 33, 0])?;
+        let first: SocketAddr = SocketAddr::from(([127, 0, 0, 1], 123));
+        let last: SocketAddr = SocketAddr::from(([127, 0, 0, 4], 123));
+        // The lab adapter refuses mapped IPv4 before catalogue admission.
+        let alias: SocketAddr = SocketAddr::new(
+            "::ffff:127.0.0.1".parse().map_err(|_| Failure::Arguments)?,
+            123,
+        );
+        assert_eq!(
+            SourceAddressSet::new(&[last, alias]).err(),
+            Some(SourcePolicyError::InvalidEndpoint)
+        );
+        let extra: SocketAddr = SocketAddr::from(([127, 0, 0, 5], 123));
+        for (operator, tls, second) in [
+            (0, last, extra),
+            (55, first, extra),
+            (55, last, first),
+            (44, first, first),
+        ] {
+            if let Some(label) = NonZeroU64::new(operator) {
+                let target: KePreviewTarget = KePreviewTarget::for_catalogue(
+                    SocketAddr::new(tls.ip(), 4460),
+                    "Time.Example",
+                    Some(DeclaredOperator::new(label)),
+                )
+                .map_err(|_| Failure::Arguments)?;
+                let addresses: SourceAddressSet =
+                    SourceAddressSet::new(&[last, second]).map_err(Failure::SourcePolicy)?;
+                positions[3] = authority
+                    .replace_ke_preview_configuration(&positions[3], addresses, target)
+                    .map_err(Failure::SourcePolicy)?;
+            }
+            if operator == 44 {
+                authority
+                    .check_protected_catalogue(&positions)
+                    .map_err(Failure::SourcePolicy)?;
+                continue;
+            }
+            let cutoff: Instant = Instant::now()
+                .checked_add(super::WAIT)
+                .ok_or(Failure::Deadline)?;
+            let calls: Cell<usize> = Cell::new(0);
+            let error: SourceProtectedProbeFailure = refused_pass(
+                &authority,
+                &positions,
+                cutoff,
+                &SLOT,
+                &calls,
+                PassDecision::CollectionOnly,
+            )?;
+            assert_eq!(calls.get(), 0);
+            assert_eq!(
+                error.source_policy_error(),
+                Some(SourcePolicyError::InvalidSelection)
+            );
+        }
+        Ok(())
+    }
+
+    /// Check the order and identity against the original jobs, independently
+    /// of the labels returned by selection.
+    /// # Errors
+    /// Refuse a missing table or incomplete comparison.
+    /// # Panics
+    /// Detect a dropped, substituted or misclassified catalogue position.
+    fn check_operator_members(
+        pass: &crate::ManagedProtectedCatalogueReport,
+        positions: &[SourceConfigurationSnapshot],
+        expected: &[time_core::FixturePositionRole],
+    ) -> Result<(), Failure> {
+        let members = pass.operator_members().ok_or(Failure::Control)?;
+        assert_eq!(members.len(), expected.len());
+        assert_eq!(members.len(), positions.len());
+        assert_eq!(members.len(), pass.population());
+        assert_eq!(members.len(), pass.series().len());
+        for (index, (series, role)) in members.enumerate() {
+            let original: &ManagedProtectedSeriesReport =
+                pass.series().get(index).ok_or(Failure::Control)?;
+            assert!(std::ptr::eq(series, original));
+            assert!(series.configuration().same_configuration(&positions[index]));
+            assert_eq!(role, expected[index], "catalogue position {index}");
+        }
+        Ok(())
+    }
+
+    /// Exercise the grouped call itself at both accepted population limits.
+    /// # Errors
+    /// Preserve acquisition or comparison failure.
+    /// # Panics
+    /// The fourth job dissents when present. The final job must still count.
+    fn grouped_limits() -> Result<(), Failure> {
+        use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter};
+        static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+        static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+        for (index, count, required, depth) in [(0, 2_u8, 2, 2), (1, 16, 9, 15)] {
+            let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+                if count == 2 {
+                    operator_catalogue([44, 22])?
+                } else {
+                    operator_catalogue([
+                        44, 22, 33, 55, 17, 61, 18, 71, 68, 94, 15, 87, 64, 31, 46, 2,
+                    ])?
+                };
+            let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let pass: crate::ManagedProtectedCatalogueReport = collect_with_decision(
+                &authority,
+                &positions,
+                &common,
+                PassTrial::Complete,
+                (&SLOTS[index], &CLAIMS[index]),
+                PassDecision::Compare(2),
+            )?;
+            let outcome: crate::ProtectedHistoryComparison = pass
+                .operator_decision()
+                .ok_or(Failure::Control)?
+                .map_err(|_| Failure::Control)?
+                .comparison();
+            assert!(outcome.by_declared_operator() && outcome.has_common_tick());
+            assert_eq!(outcome.threshold().working(), count);
+            assert_eq!(outcome.threshold().required(), required);
+            assert_eq!(outcome.maximum_depth(), depth);
+            let mut expected: [time_core::FixturePositionRole; 16] = [OuterSupporter; 16];
+            expected[3] = ComparedOnly;
+            check_operator_members(&pass, &positions, &expected[..usize::from(count)])?;
+        }
+        Ok(())
+    }
+
+    /// Observe authenticated fields on each original series independently of
+    /// Core's score. Every first and middle stratum is the same.
+    /// # Errors
+    /// Reject a missing receipt or unfinished series.
+    /// # Panics
+    /// Require the cheaper sibling and dissenter to retain their distinct inputs.
+    fn check_ranked_headers(pass: &crate::ManagedProtectedCatalogueReport) -> Result<(), Failure> {
+        for (index, series) in pass.series().iter().enumerate() {
+            let first: &ManagedProtectedReceipt = series.first().ok_or(Failure::Control)?;
+            let middle: &ManagedProtectedReceipt = series.middle().ok_or(Failure::Control)?;
+            let ManagedProtectedTerminal::Ordinary(last): &ManagedProtectedTerminal =
+                series.terminal()
+            else {
+                return Err(Failure::Control);
+            };
+            assert_eq!((first.peer_stratum(), middle.peer_stratum()), (2, 2));
+            let expected: (u8, u32, u32) = match (pass.population(), index) {
+                (4, 1) | (16, 15) => (2, 8 << 16, 17 << 16),
+                (4, 2) => (1, 0, 0),
+                (_, 3) => (2, 0, 0),
+                _ => (7, 8 << 16, 16 << 16),
+            };
+            assert_eq!(
+                (
+                    last.peer_stratum(),
+                    last.peer_root_delay_bits(),
+                    last.peer_root_dispersion_bits()
+                ),
+                expected,
+                "authenticated terminal at {index}"
+            );
+        }
+        Ok(())
+    }
+
+    /// Read the original position and all participant roles, including after
+    /// replacing the current sibling declaration.
+    /// # Errors
+    /// Preserve an unexpected decision refusal or absence of original inputs.
+    /// # Panics
+    /// Require the exact original series, never an equivalent replacement.
+    fn check_ranked_choice(
+        pass: &crate::ManagedProtectedCatalogueReport,
+        positions: &[SourceConfigurationSnapshot],
+        position: Option<usize>,
+    ) -> Result<(), Failure> {
+        use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
+        let observation: crate::ProtectedOperatorObservation = pass
+            .operator_decision()
+            .ok_or(Failure::Control)?
+            .map_err(|_: crate::ProtectedHistoryError| Failure::Control)?;
+        assert!(observation.principal_requested());
+        let comparison: crate::ProtectedHistoryComparison = observation.comparison();
+        let (q, working, required, depth): (u8, u8, u8, usize) = match positions.len() {
+            4 if position.is_none() => (3, 3, 3, 2),
+            4 => (2, 3, 2, 2),
+            16 => (2, 16, 9, 15),
+            _ => return Err(Failure::Control),
+        };
+        assert!(comparison.by_declared_operator());
+        assert_eq!(comparison.threshold().configured(), q);
+        assert_eq!(comparison.threshold().working(), working);
+        assert_eq!(comparison.threshold().required(), required);
+        assert_eq!(comparison.maximum_depth(), depth);
+        let expected: time_core::FixtureOutcomeKind = if position.is_some() {
+            time_core::FixtureOutcomeKind::WitnessedFixture
+        } else {
+            time_core::FixtureOutcomeKind::InsufficientAgreement
+        };
+        assert_eq!(comparison.outer(), expected);
+        assert_eq!(
+            observation.comparison().has_common_tick(),
+            position.is_some()
+        );
+        let mut roles: [time_core::FixturePositionRole; 16] = [OuterSupporter; 16];
+        roles[3] = ComparedOnly;
+        if positions.len() == 4 {
+            roles[2] = Sibling;
+        }
+        if position.is_none() {
+            roles[..2].fill(ComparedOnly);
+        }
+        check_operator_members(pass, positions, &roles[..positions.len()])?;
+        let Some(winner): Option<usize> = position else {
+            assert!(pass.initial_principal().is_none());
+            return Ok(());
+        };
+        let original: &ManagedProtectedSeriesReport =
+            pass.series().get(winner).ok_or(Failure::Control)?;
+        assert!(
+            std::ptr::eq(pass.initial_principal().ok_or(Failure::Control)?, original),
+            "initial principal must use the terminal stratum"
+        );
+        Ok(())
+    }
+
+    /// Inspect the actual numerical result before any closing fault injection.
+    /// # Panics
+    /// Refuse an early rejection or an estimate staged for a different demand.
+    fn check_staged_estimate(
+        trial: PassTrial,
+        decision: PassDecision,
+        staged: Option<&time_core::FixtureConditionedCombination>,
+    ) {
+        use time_core::FixtureCombinationSourceStatus::{
+            Contributor, OutsideWitness, Principal, RateExcluded,
+        };
+        let PassTrial::Ranked {
+            calculation:
+                mode @ (PassCalculation::Pulses
+                | PassCalculation::Filter
+                | PassCalculation::Supported(_)),
+            ..
+        } = trial
+        else {
+            assert!(staged.is_none());
+            return;
+        };
+        if matches!(
+            decision,
+            PassDecision::Compare(3) | PassDecision::DisputedMapping
+        ) {
+            assert!(staged.is_none());
+            return;
+        }
+        let first: time_core::FixtureCombinationSourceStatus = if mode == PassCalculation::Filter {
+            RateExcluded
+        } else {
+            Contributor
+        };
+        assert!(
+            staged.is_some_and(|value: &time_core::FixtureConditionedCombination| -> bool {
+                value.principal_position() == 1
+                    && value.statuses() == [first, Principal, OutsideWitness, OutsideWitness]
+            })
+        );
+    }
+
+    /// Read the original committed projection at the historical decision time.
+    /// Both server timestamps moved equally. Check the exact phase shift, then
+    /// use a direct Q33 conversion independent of the conditioned adapter.
+    /// # Panics
+    /// Require the authenticated pulse and a nonzero residual on each fit.
+    fn projected_pair_input(view: &time_core::FixtureConditionedView<'_>, shift: i32) -> [f64; 4] {
+        let fit: &time_core::ConditionedProjection<'_> = view.fit();
+        let q33: i32 = -570_416_573 + shift;
+        let pulse_matches: bool =
+            fit.newest_row().corrected_phase_numerator() == i128::from(q33) * 1_000_000_000;
+        assert!(pulse_matches, "authenticated phase shift");
+        let phase: f64 = f64::from(q33) / 8_589_934_592.0 + fit.phase_correction_seconds().value();
+        let terms: time_core::FixtureProjectionTerms = view.terms();
+        let distance: f64 = terms.half_delay_seconds()
+            + terms.dispersion_seconds()
+            + terms.skew_seconds_per_second() * fit.elapsed().seconds();
+        let sd: f64 = fit.report().rate_standard_error().value();
+        assert!(
+            distance > 0.0 && sd > 0.0 && fit.report().weighted_seconds_squared().value() > 0.0
+        );
+        [phase, distance, fit.report().frequency_ratio().value(), sd]
+    }
+
+    /// Cross-multiply the two actual denominators instead of forming reciprocals.
+    /// Exclusion leaves only B, while all original positions retain their roles.
+    /// # Errors
+    /// Propagate unavailable original histories or a refused historical projection.
+    /// # Panics
+    /// Detect substituted weights, flat fits, a copied endpoint or duplicate vote.
+    fn check_joined_means(
+        authority: &SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+        pass: &crate::ManagedProtectedCatalogueReport,
+        horizon: time_domain::MonotonicDurationNs,
+        filtered: bool,
+    ) -> Result<(), Failure> {
+        use crate::nts_ke_experiment::SourceHistory;
+        use std::sync::MutexGuard;
+        use time_core::{
+            FixtureConditionedCombination, FixtureConditionedError, FixtureConditionedView,
+        };
+        let observation: crate::ProtectedOperatorObservation = pass
+            .operator_decision()
+            .ok_or(Failure::Control)?
+            .map_err(|_: crate::ProtectedHistoryError| Failure::Control)?;
+        let estimate: &FixtureConditionedCombination =
+            pass.combined_estimate().ok_or(Failure::Control)?;
+        let first: MutexGuard<'_, SourceHistory> = authority
+            .history_slot(&positions[0])
+            .map_err(Failure::SourcePolicy)?;
+        let other: MutexGuard<'_, SourceHistory> = authority
+            .history_slot(&positions[1])
+            .map_err(Failure::SourcePolicy)?;
+        let failed = |_: FixtureConditionedError| -> Failure { Failure::Control };
+        let at: time_domain::MonotonicNs = first
+            .comparison_time(observation.projected_at())
+            .map_err(failed)?;
+        let left: FixtureConditionedView<'_> =
+            first.project_on(&first, at, horizon).map_err(failed)?;
+        let right: FixtureConditionedView<'_> =
+            other.project_on(&first, at, horizon).map_err(failed)?;
+        let [pa, da, ra, sa]: [f64; 4] = projected_pair_input(&left, 1 << 23);
+        let [pb, db, rb, sb]: [f64; 4] = projected_pair_input(&right, -(1 << 22));
+        assert!(da < db && ra > 0.0 && rb < 0.0);
+        for (value, a, b, divisor_a, divisor_b) in [
+            (estimate.phase_seconds(), pa, pb, da, db),
+            (
+                estimate.phase_rate_seconds_per_second(),
+                ra,
+                rb,
+                sa * sa,
+                sb * sb,
+            ),
+        ] {
+            let expected: f64 = if filtered {
+                b
+            } else {
+                (a * divisor_b + b * divisor_a) / (divisor_a + divisor_b)
+            };
+            let tolerance: f64 = 32.0 * f64::EPSILON * 1.0_f64.max(a.abs()).max(b.abs());
+            assert!((expected - a).abs() > tolerance);
+            assert!(filtered || (expected - b).abs() > tolerance);
+            assert!(
+                (value - expected).abs() <= tolerance,
+                "joined weighted estimate"
+            );
+        }
+        Ok(())
+    }
+
+    /// Every trial has a distinct process owner, including restored success.
+    const WEIGHTED_TRIALS: usize = 25;
+
+    /// Original, changed and restored inputs with independently expected refusals.
+    fn weighted_cases() -> [(
+        PassCalculation,
+        PassDecision,
+        Option<crate::ProtectedHistoryError>,
+    ); WEIGHTED_TRIALS] {
+        use crate::ProtectedHistoryError::{
+            Combination, Core, MappingWithdrawn, Policy, PowerInvalidated,
+        };
+        use PassCalculation::{Filter, Flat, OutsideCalendar, Pulses, Supported};
+        use PassDecision::{
+            Compare, DistanceAtClose, DistanceEarly, DistanceWithin, Expired, Restricted, Resume,
+        };
+        use time_core::FixtureOperatorFaultBudget::{NoFaults, OneFault};
+        use time_core::{
+            FixtureCombinationDenominatorField, FixtureCombinationError,
+            FixtureConditionedCombinationError, FixtureConditionedError,
+        };
+        let excessive: crate::ProtectedHistoryError = Core(FixtureConditionedError::ExcessDistance);
+        let flat: crate::ProtectedHistoryError =
+            Combination(FixtureConditionedCombinationError::Reduction(
+                FixtureCombinationError::ZeroDenominator {
+                    index: 0,
+                    field: FixtureCombinationDenominatorField::RateStandardDeviation,
+                },
+            ));
+        [
+            (
+                OutsideCalendar,
+                Compare(2),
+                Some(Policy(SourcePolicyError::Stale)),
+            ),
+            (Pulses, Compare(2), None),
+            (Pulses, Compare(3), None),
+            (Supported(OneFault), Compare(2), None),
+            (Supported(NoFaults), Compare(2), None),
+            (Supported(OneFault), Compare(3), None),
+            (
+                Supported(OneFault),
+                PassDecision::WithdrawMapping(2),
+                Some(MappingWithdrawn),
+            ),
+            (
+                Supported(OneFault),
+                PassDecision::WithdrawMapping(3),
+                Some(MappingWithdrawn),
+            ),
+            (Flat, Compare(2), Some(flat)),
+            (Filter, Compare(2), None),
+            (
+                Pulses,
+                Restricted,
+                Some(Policy(SourcePolicyError::Disabled)),
+            ),
+            (Pulses, Resume, Some(PowerInvalidated)),
+            (
+                Pulses,
+                Expired,
+                Some(Core(FixtureConditionedError::Expired)),
+            ),
+            (Pulses, DistanceEarly, Some(excessive)),
+            (Pulses, DistanceWithin, None),
+            (Pulses, DistanceAtClose, Some(excessive)),
+            (
+                Filter,
+                PassDecision::WithdrawMapping(0),
+                Some(MappingWithdrawn),
+            ),
+            (
+                Pulses,
+                PassDecision::WithdrawMapping(1),
+                Some(MappingWithdrawn),
+            ),
+            (
+                Pulses,
+                PassDecision::WithdrawMapping(2),
+                Some(MappingWithdrawn),
+            ),
+            (
+                Pulses,
+                PassDecision::WithdrawMapping(3),
+                Some(MappingWithdrawn),
+            ),
+            (Pulses, PassDecision::ReissueMapping, Some(MappingWithdrawn)),
+            (Pulses, PassDecision::BusyMapping, Some(MappingWithdrawn)),
+            (
+                Pulses,
+                PassDecision::DisputedMapping,
+                Some(MappingWithdrawn),
+            ),
+            (
+                Pulses,
+                PassDecision::RestrictedWithdrawn,
+                Some(Policy(SourcePolicyError::Disabled)),
+            ),
+            (Pulses, Compare(2), None),
+        ]
+    }
+
+    /// Read back all four intervals at the projection instant directly from
+    /// the retained numerical rows. Do not consult any Engine decision.
+    /// # Errors
+    /// Propagate a missing or unprojectable owner.
+    /// # Panics
+    /// Reject a mismatched catalogue width.
+    fn support_intervals(probe: &PassProbe<'_>) -> Result<[(i64, i64); 4], Failure> {
+        use time_domain::{MonotonicDurationNs, MonotonicNs};
+        let instant: Instant = probe.projected.get().ok_or(Failure::Control)?;
+        let horizon: MonotonicDurationNs = MonotonicNs::new(2_000_000_000)
+            .duration_since(MonotonicNs::new(0))
+            .map_err(|_: time_domain::DomainError| Failure::Deadline)?;
+        let mut bounds: [(i64, i64); 4] = [(0, 0); 4];
+        assert_eq!(probe.positions.len(), bounds.len());
+        for (pair, member) in bounds.iter_mut().zip(probe.positions) {
+            let slot: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = probe
+                .authority
+                .history_slot(member)
+                .map_err(Failure::SourcePolicy)?;
+            let at: MonotonicNs = slot
+                .comparison_time(instant)
+                .map_err(|_| Failure::Control)?;
+            let core: &time_core::FixtureConditionedSource =
+                slot.committed().ok_or(Failure::Control)?;
+            let latest: &time_core::ExactObservationRow = core
+                .history()
+                .original_rows()
+                .last()
+                .ok_or(Failure::Control)?;
+            let view: time_core::FixtureConditionedView<'_> = core
+                .project_latest(latest, at, horizon)
+                .map_err(|_| Failure::Control)?;
+            *pair = (view.interval().lower(), view.interval().upper());
+        }
+        Ok(bounds)
+    }
+
+    /// Reproject the four retained originals without using the comparison's
+    /// witness, roles or support calculation. The declared sibling is position
+    /// one for standalone support and position two for the combined estimate.
+    /// In the split trial each disjoint pair has fewer than three votes.
+    /// # Errors
+    /// Preserve absent state or refusal of any independent projection.
+    /// # Panics
+    /// Require the staged bounds, original demand and the exact group count.
+    fn check_support_geometry(
+        probe: &PassProbe<'_>,
+        standalone: Option<time_core::FixtureOperatorSupport>,
+        estimate: Option<&time_core::FixtureConditionedCombination>,
+    ) -> Result<(), Failure> {
+        use time_core::{
+            FixtureOperatorFaultBudget::{self, OneFault},
+            FixtureOperatorSupport,
+        };
+        let (budget, split, support): (FixtureOperatorFaultBudget, bool, FixtureOperatorSupport) =
+            match (probe.trial, estimate) {
+                (PassTrial::Support { budget, split }, None) => {
+                    (budget, split, standalone.ok_or(Failure::Control)?)
+                }
+                (
+                    PassTrial::Ranked {
+                        calculation: PassCalculation::Supported(budget),
+                        ..
+                    },
+                    Some(value),
+                ) => (
+                    budget,
+                    false,
+                    value.operator_support().ok_or(Failure::Control)?,
+                ),
+                (_, Some(value)) => {
+                    assert!(value.operator_support().is_none());
+                    assert!(value.maximum_displacement_q33().is_none());
+                    return Ok(());
+                }
+                (_, None) => return Ok(()),
+            };
+        let bounds: [(i64, i64); 4] = support_intervals(probe)?;
+        let overlap = |a: usize, b: usize| -> Option<(i64, i64)> {
+            let low: i64 = bounds[a].0.max(bounds[b].0);
+            let high: i64 = bounds[a].1.min(bounds[b].1);
+            (low <= high).then_some((low, high))
+        };
+        assert_eq!(support.budget(), budget);
+        if split {
+            assert!(overlap(0, 1).is_some() && overlap(2, 3).is_some());
+            for i in [0, 1] {
+                assert!(overlap(i, 2).is_none() && overlap(i, 3).is_none());
+            }
+            assert_eq!(support.working(), 4);
+            assert_eq!(support.bounds_q33(), None);
+        } else {
+            let second: usize = if estimate.is_some() { 1 } else { 2 };
+            let pair: (i64, i64) = overlap(0, second).ok_or(Failure::Control)?;
+            assert!(overlap(0, 3).is_none() && overlap(second, 3).is_none());
+            assert_eq!(support.working(), 3);
+            assert!(
+                support.bounds_q33() == (budget == OneFault).then_some(pair),
+                "conditional support changed at the original projection"
+            );
+            if let Some(combined) = estimate {
+                if budget == OneFault {
+                    check_displacement_about_mean(combined, pair);
+                } else {
+                    assert!(combined.maximum_displacement_q33().is_none());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Bracket the combined phase between adjacent ticks without using Core's
+    /// endpoint conversion. Even a sub-tick error crossing a tick leaves both
+    /// ends within two ticks of the lower bracket. The fixture is off center.
+    /// # Panics
+    /// Detect a bound about the midpoint or a lost extreme at the staged close.
+    fn check_displacement_about_mean(
+        combined: &time_core::FixtureConditionedCombination,
+        (low, high): (i64, i64),
+    ) {
+        const SCALE: f64 = 8_589_934_592.0;
+        let ticks: f64 = combined.phase_seconds() * SCALE;
+        let error: f64 = combined.phase_roundoff_seconds() * SCALE;
+        let mut lower: i32 = i32::MIN;
+        let mut upper: i32 = i32::MAX;
+        assert!(f64::from(lower) <= ticks && ticks < f64::from(upper));
+        assert!((0.0..1.0).contains(&error));
+        while upper.abs_diff(lower) > 1 {
+            let mid: i32 = lower.midpoint(upper);
+            if f64::from(mid) <= ticks {
+                lower = mid;
+            } else {
+                upper = mid;
+            }
+        }
+        let from_low: u64 = low.abs_diff(i64::from(lower));
+        let from_high: u64 = high.abs_diff(i64::from(lower));
+        let furthest: u64 = from_low.max(from_high);
+        assert!(from_low.abs_diff(from_high) > 8);
+        assert!(furthest.abs_diff(high.abs_diff(low) / 2) > 4);
+        assert!(
+            combined
+                .maximum_displacement_q33()
+                .is_some_and(|radius: u64| -> bool {
+                    radius >= furthest && radius.abs_diff(furthest) <= 2
+                }),
+            "conditional displacement must cover the combined phase"
+        );
+    }
+
+    /// Exercise the guarded support decision independently of ranking. The
+    /// second position alone crosses the ceiling late, despite being a sibling.
+    /// # Errors
+    /// Preserve unexpected setup, submission, history or report failures.
+    /// # Panics
+    /// Require the original roles, selective withdrawal and no partial result.
+    fn check_support_pass() -> Result<(), Failure> {
+        use crate::ProtectedHistoryError::{Core, MappingWithdrawn};
+        use PassDecision::{Compare, DistanceAtClose, DistanceWithin, WithdrawMapping};
+        use time_core::FixtureOperatorFaultBudget::{NoFaults, OneFault};
+        use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
+        static SLOTS: [WorkerSlot; 6] = [const { WorkerSlot::new() }; 6];
+        static CLAIMS: [ProcessAdmission; 6] = [const { ProcessAdmission::new() }; 6];
+        let excess: crate::ProtectedHistoryError =
+            Core(time_core::FixtureConditionedError::ExcessDistance);
+        for (index, (budget, split, edge, refusal)) in [
+            (OneFault, false, DistanceWithin, None),
+            (OneFault, false, DistanceAtClose, Some(excess)),
+            (OneFault, false, WithdrawMapping(1), Some(MappingWithdrawn)),
+            (NoFaults, false, Compare(2), None),
+            (OneFault, true, Compare(3), None),
+            (OneFault, false, Compare(2), None),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let labels: [u64; 4] = if split {
+                [44, 11, 22, 55]
+            } else {
+                [44, 44, 22, 55]
+            };
+            let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+                operator_catalogue(labels)?;
+            let clock: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let pass: crate::ManagedProtectedCatalogueReport = collect_with_decision(
+                &authority,
+                &positions,
+                &clock,
+                PassTrial::Support { budget, split },
+                (&SLOTS[index], &CLAIMS[index]),
+                edge,
+            )?;
+            let outcome: Result<crate::ProtectedOperatorObservation, crate::ProtectedHistoryError> =
+                pass.operator_decision().ok_or(Failure::Control)?;
+            assert_eq!(outcome.err(), refusal, "{edge:?}");
+            if let Ok(value) = outcome {
+                assert_eq!(value.comparison().maximum_depth(), 2);
+                let roles: [time_core::FixturePositionRole; 4] = if split {
+                    [ComparedOnly; 4]
+                } else {
+                    [OuterSupporter, Sibling, OuterSupporter, ComparedOnly]
+                };
+                check_operator_members(&pass, &positions, &roles)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Require an actual combined estimate before exercising each late refusal.
+    /// The duplicated operator and the dissenting final position never contribute.
+    /// # Errors
+    /// Preserve missing inputs and genuine acquisition or inspection failures.
+    /// # Panics
+    /// Reject a partial result, changed vote, leaked principal or renewed lifetime.
+    fn check_weighted_pass() -> Result<(), Failure> {
+        use PassCalculation::Filter;
+        use PassDecision::{Compare, Expired};
+        static SLOTS: [WorkerSlot; WEIGHTED_TRIALS] =
+            [const { WorkerSlot::new() }; WEIGHTED_TRIALS];
+        static CLAIMS: [ProcessAdmission; WEIGHTED_TRIALS] =
+            [const { ProcessAdmission::new() }; WEIGHTED_TRIALS];
+        for (index, (calculation, decision, refusal)) in weighted_cases().into_iter().enumerate() {
+            let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+                operator_catalogue([44, 22, 44, 55])?;
+            let trial: PassTrial = PassTrial::Ranked {
+                preferred: 1,
+                calculation,
+                end: if decision == Expired {
+                    Some(
+                        Instant::now()
+                            .checked_add(AGE / 2)
+                            .ok_or(Failure::Deadline)?,
+                    )
+                } else {
+                    None
+                },
+            };
+            let clock: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let pass: crate::ManagedProtectedCatalogueReport = collect_with_decision(
+                &authority,
+                &positions,
+                &clock,
+                trial,
+                (&SLOTS[index], &CLAIMS[index]),
+                decision,
+            )?;
+            check_ranked_headers(&pass)?;
+            assert_eq!(
+                pass.operator_decision().ok_or(Failure::Control)?.err(),
+                refusal,
+                "{trial:?} {decision:?}"
+            );
+            if refusal.is_some() {
+                assert!(pass.initial_principal().is_none() && pass.combined_estimate().is_none());
+            } else if decision == Compare(3) {
+                check_ranked_choice(&pass, &positions, None)?;
+                assert!(pass.combined_estimate().is_none());
+            } else {
+                check_ranked_choice(&pass, &positions, Some(1))?;
+                check_joined_means(
+                    &authority,
+                    &positions,
+                    &pass,
+                    decision.request(trial)?.ok_or(Failure::Control)?.horizon,
+                    calculation == Filter,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// With the common path removed, terminal scores compare denominators
+    /// 26 vs 22 at weight one, 21 vs 22 at zero. Growth below two microseconds
+    /// cannot reverse either inequality. Only original supporters may win.
+    /// # Errors
+    /// Preserve setup errors or a missing historical decision.
+    /// # Panics
+    /// Reject a fabricated winner, a skipped last source or a leaked decision.
+    fn check_ranked_pass() -> Result<(), Failure> {
+        use crate::ProtectedHistoryError::{Core, Deadline, Policy, PowerInvalidated};
+        use PassDecision::{AtCutoff, Compare, Expired, PastHorizon, Restricted, Resume, Reverse};
+        use time_core::FixtureConditionedError::{Chronology, Expired as Stale, Projection};
+        static SLOTS: [WorkerSlot; 12] = [const { WorkerSlot::new() }; 12];
+        static CLAIMS: [ProcessAdmission; 12] = [const { ProcessAdmission::new() }; 12];
+        let limit: crate::ProtectedHistoryError = Core(Projection(
+            time_core::ConditionedProjectionError::BeyondHorizon,
+        ));
+        let blocked: crate::ProtectedHistoryError = Policy(SourcePolicyError::Disabled);
+        let overflow: crate::ProtectedHistoryError =
+            crate::ProtectedHistoryError::Principal(time_core::FixturePrincipalError::Arithmetic {
+                step: time_core::FixturePrincipalStep::StratumPenalty,
+                source: time_core::FitError::Arithmetic {
+                    stage: time_core::ArithmeticStage::Principal,
+                    operation: time_core::ArithmeticOperation::Multiply,
+                    issue: time_core::ArithmeticIssue::NonFinite,
+                },
+            });
+        for (index, (decision, expected)) in [
+            (Compare(2), Ok(Some(1_usize))),
+            (PassDecision::DistanceOnly, Ok(Some(0))),
+            (Compare(3), Ok(None)),
+            (Compare(2), Ok(Some(15))),
+            (AtCutoff, Err(Deadline)),
+            (Reverse, Err(Core(Chronology))),
+            (PastHorizon, Err(limit)),
+            (Expired, Err(Core(Stale))),
+            (Resume, Err(PowerInvalidated)),
+            (Restricted, Err(blocked)),
+            (PassDecision::PenaltyOverflow, Err(overflow)),
+            (
+                PassDecision::WithdrawMapping(2),
+                Err(crate::ProtectedHistoryError::MappingWithdrawn),
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let (mut authority, positions): (
+                SourcePolicyAuthority,
+                Vec<SourceConfigurationSnapshot>,
+            ) = if index == 3 {
+                operator_catalogue([
+                    44, 22, 33, 55, 17, 61, 18, 71, 68, 94, 15, 87, 64, 31, 46, 2,
+                ])?
+            } else {
+                operator_catalogue([44, 22, 44, 55])?
+            };
+            let trial: PassTrial = PassTrial::Ranked {
+                calculation: PassCalculation::Rank,
+                preferred: if index == 3 { 15 } else { 1 },
+                end: if decision == Expired {
+                    Some(
+                        Instant::now()
+                            .checked_add(AGE / 2)
+                            .ok_or(Failure::Deadline)?,
+                    )
+                } else {
+                    None
+                },
+            };
+            let clock: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let pass: crate::ManagedProtectedCatalogueReport = collect_with_decision(
+                &authority,
+                &positions,
+                &clock,
+                trial,
+                (&SLOTS[index], &CLAIMS[index]),
+                decision,
+            )?;
+            check_ranked_headers(&pass)?;
+            let result: Result<crate::ProtectedOperatorObservation, crate::ProtectedHistoryError> =
+                pass.operator_decision().ok_or(Failure::Control)?;
+            assert_eq!(result.err(), expected.err(), "{decision:?}");
+            let Ok(position): Result<Option<usize>, crate::ProtectedHistoryError> = expected else {
+                assert!(pass.initial_principal().is_none());
+                continue;
+            };
+            check_ranked_choice(&pass, &positions, position)?;
+            let observation: crate::ProtectedOperatorObservation =
+                result.map_err(|_: crate::ProtectedHistoryError| Failure::Control)?;
+            if index == 0 {
+                check_operator_revision(
+                    &mut authority,
+                    &positions,
+                    2,
+                    &pass,
+                    observation.projected_at(),
+                    decision.request(trial)?.ok_or(Failure::Control)?.horizon,
+                    observation.comparison(),
+                )?;
+                check_ranked_choice(&pass, &positions, position)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Each controlled invocation must use a previously unclaimed process slot.
+    const CLOSING_TRIALS: usize = 22;
+
+    /// Expected first refusal, if any, for every acquisition and closing script.
+    fn closing_cases() -> [(
+        PassDecision,
+        PassTrial,
+        Option<crate::ProtectedHistoryError>,
+    ); CLOSING_TRIALS] {
+        use crate::ProtectedHistoryError::{
+            Core, Deadline, Policy, PowerInvalidated, PowerUnavailable,
+        };
+        use PassDecision::{
+            AtCutoff, AtHorizon, BeforeCutoff, BeforeFloor, BusyHistory, BusyPolicy, BusyPower,
+            Compare, Expired, LastValid, PastHorizon, Restricted, Resume, Reverse,
+        };
+        use time_core::{FixtureConditionedError, QuorumError};
+        [
+            (Compare(3), PassTrial::Complete, None),
+            (Compare(3), PassTrial::Split, None),
+            (Compare(3), PassTrial::Complete, None),
+            (Compare(2), PassTrial::Complete, None),
+            (
+                Compare(4),
+                PassTrial::Complete,
+                Some(Core(FixtureConditionedError::Quorum(
+                    QuorumError::InsufficientWorkingGroups,
+                ))),
+            ),
+            (BeforeCutoff, PassTrial::Complete, None),
+            (AtCutoff, PassTrial::Complete, Some(Deadline)),
+            (
+                BeforeFloor,
+                PassTrial::Complete,
+                Some(Core(FixtureConditionedError::Chronology)),
+            ),
+            (
+                Reverse,
+                PassTrial::Complete,
+                Some(Core(FixtureConditionedError::Chronology)),
+            ),
+            (LastValid, PassTrial::Complete, None),
+            (AtHorizon, PassTrial::Complete, None),
+            (
+                PastHorizon,
+                PassTrial::Complete,
+                Some(Core(FixtureConditionedError::Projection(
+                    time_core::ConditionedProjectionError::BeyondHorizon,
+                ))),
+            ),
+            (
+                Expired,
+                PassTrial::Complete,
+                Some(Core(FixtureConditionedError::Expired)),
+            ),
+            (Resume, PassTrial::Complete, Some(PowerInvalidated)),
+            (
+                Restricted,
+                PassTrial::Complete,
+                Some(Policy(SourcePolicyError::Disabled)),
+            ),
+            (
+                BusyHistory,
+                PassTrial::Complete,
+                Some(Policy(SourcePolicyError::Contended)),
+            ),
+            (
+                BusyPolicy,
+                PassTrial::Complete,
+                Some(Policy(SourcePolicyError::Contended)),
+            ),
+            (BusyPower, PassTrial::Complete, Some(PowerUnavailable)),
+            (
+                Compare(3),
+                PassTrial::Partial,
+                Some(Policy(SourcePolicyError::InvalidSelection)),
+            ),
+            (
+                Compare(3),
+                PassTrial::Unmapped,
+                Some(Policy(SourcePolicyError::Stale)),
+            ),
+            (
+                Compare(3),
+                PassTrial::WithdrawLast,
+                Some(Policy(SourcePolicyError::Stale)),
+            ),
+            (
+                PassDecision::WithdrawMapping(3),
+                PassTrial::Complete,
+                Some(crate::ProtectedHistoryError::MappingWithdrawn),
+            ),
+        ]
+    }
+
+    /// Check a missing operator declaration before reserving a worker.
+    /// # Errors
+    /// Propagate setup and unexpected collection results.
+    /// # Panics
+    /// Require the configuration refusal and zero submissions.
+    fn refuse_missing_operator() -> Result<(), Failure> {
+        static REFUSED: WorkerSlot = WorkerSlot::new();
+        let (unlabelled, selection): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+            operator_catalogue([0; 4])?;
+        let calls: Cell<usize> = Cell::new(0);
+        let deadline: Instant = Instant::now()
+            .checked_add(super::WAIT)
+            .ok_or(Failure::Deadline)?;
+        let failure: SourceProtectedProbeFailure = refused_pass(
+            &unlabelled,
+            &selection,
+            deadline,
+            &REFUSED,
+            &calls,
+            PassDecision::Compare(3),
+        )?;
+        assert_eq!(
+            failure.source_policy_error(),
+            Some(SourcePolicyError::InvalidSelection)
+        );
+        assert_eq!(calls.get(), 0);
+        Ok(())
+    }
+
+    /// Measure each real projection and close, including the exact independent
+    /// history that must survive when the successor is refused.
+    /// # Panics
+    /// Require the original suppliers of the current pass exclusively.
+    fn observe_return(
+        probe: &PassProbe<'_>,
+        next: &[Arc<HistoryMappingOwner>],
+        reads: &mut Vec<crate::nts_ke_experiment::managed_preview::CatalogueRead>,
+        first: &mut Option<Vec<PassEpoch>>,
+        edge: crate::nts_ke_experiment::managed_preview::CatalogueRead,
+    ) -> Instant {
+        use crate::nts_ke_experiment::managed_preview::CatalogueRead::{Closing, Projection};
+        let original: bool = reads.len() < 2;
+        if edge == Projection && reads.is_empty() && !probe.trial.missing_fit() {
+            *first = pass_epochs(probe.authority, probe.positions).ok();
+            assert!(first.is_some());
+        }
+        for issuer in probe.issuers {
+            assert_eq!(issuer.gate_is_held(), original && edge == Closing);
+        }
+        for issuer in next {
+            assert_eq!(issuer.gate_is_held(), !original && edge == Closing);
+        }
+        let at: Instant = Instant::now();
+        if edge == Closing && original {
+            assert_eq!(probe.checked.replace(Some(at)), None);
+        }
+        reads.push(edge);
+        at
+    }
+
+    /// Check all first-pass effects before and after genuine replacement.
+    /// # Errors
+    /// Preserve missing history, report or timing evidence.
+    /// # Panics
+    /// Fail on a leaked estimate, a changed refused position or a reused original.
+    fn check_return_history(
+        probe: &PassProbe<'_>,
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        prior: &[PassEpoch],
+        trial: ReturnTrial,
+        committed: usize,
+    ) -> Result<(), Failure> {
+        use crate::{ProtectedHistoryError, ProtectedOperatorObservation};
+        let first: &crate::ManagedProtectedCatalogueReport = pair.first();
+        let decision: ProtectedOperatorObservation = first
+            .operator_decision()
+            .and_then(Result::ok)
+            .ok_or(Failure::Control)?;
+        assert_eq!(Some(decision.checked_at()), probe.checked.get());
+        assert!(decision.combination_requested());
+        assert_eq!(
+            first.combined_estimate().is_some(),
+            trial != ReturnTrial::Disagreement
+        );
+        assert_eq!(
+            decision.comparison().has_common_tick(),
+            trial != ReturnTrial::Disagreement
+        );
+        let after: Vec<PassEpoch> = pass_epochs(probe.authority, probe.positions)?;
+        check_epoch_prefix(prior, &after, committed);
+        let request: crate::nts_ke_experiment::managed_preview::CatalogueComparison = probe
+            .decision
+            .request(probe.trial)?
+            .ok_or(Failure::Control)?;
+        let historical: Result<crate::ProtectedHistoryComparison, ProtectedHistoryError> = first
+            .compare_operators_at(
+                probe.authority,
+                decision.projected_at(),
+                request.horizon,
+                request.quorum,
+            );
+        if committed != 0 {
+            assert_eq!(
+                historical,
+                Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale))
+            );
+        } else if trial == ReturnTrial::Restricted {
+            assert_eq!(
+                historical,
+                Err(ProtectedHistoryError::Policy(SourcePolicyError::Disabled))
+            );
+        } else {
+            assert_eq!(historical, Ok(decision.comparison()));
+        }
+        assert_eq!(first.operator_decision(), Some(Ok(decision)));
+        Ok(())
+    }
+
+    /// Check the unchanged chart and different original jobs at every new position.
+    /// # Errors
+    /// Preserve missing receipt or chart failures.
+    /// # Panics
+    /// Do not accept replay or replacement of the original chart.
+    fn check_fresh_jobs(
+        first: &crate::ManagedProtectedCatalogueReport,
+        second: &crate::ManagedProtectedCatalogueReport,
+    ) -> Result<(), Failure> {
+        for (before, after) in first.series().iter().zip(second.series()) {
+            let old: &ManagedProtectedReceipt = before.first().ok_or(Failure::Control)?;
+            let fresh: &ManagedProtectedReceipt = after.first().ok_or(Failure::Control)?;
+            assert!(Arc::ptr_eq(
+                old.original_worker_history()
+                    .pair_chart()
+                    .ok_or(Failure::Control)?,
+                fresh
+                    .original_worker_history()
+                    .pair_chart()
+                    .ok_or(Failure::Control)?
+            ));
+            assert!(
+                !fresh.same_invocation(old)
+                    && !fresh.same_ke_association(old)
+                    && !fresh.same_exchange(old)
+            );
+        }
+        Ok(())
+    }
+
+    /// A refused second preparation must preserve its exact first failure.
+    /// # Errors
+    /// Propagate any absent failure record.
+    /// # Panics
+    /// Refuse a submitted prefix, a false idle signal or a different cause.
+    fn check_refused_handoff(
+        second: &crate::ManagedProtectedCatalogueReport,
+        trial: ReturnTrial,
+        sent: usize,
+    ) -> Result<(), Failure> {
+        use crate::ProtectedHistoryError::Policy;
+        use ReturnTrial::{Cutoff, IdleResume, Restricted};
+        assert_eq!(sent, second.population());
+        assert!(second.series().is_empty());
+        assert_eq!(
+            second.idle_interruption(),
+            (trial == IdleResume).then_some(ManagedPowerObservation::Invalidated)
+        );
+        let failure: &SourceProtectedProbeFailure =
+            second.interruption().ok_or(Failure::Control)?;
+        match trial {
+            Restricted => assert_eq!(
+                failure.source_policy_error(),
+                Some(SourcePolicyError::Disabled)
+            ),
+            Cutoff => assert_eq!(failure.labels(), ("currentness", "deadline")),
+            _ => assert_eq!(failure.labels(), ("currentness", "control")),
+        }
+        assert_eq!(
+            second.operator_decision(),
+            Some(Err(Policy(SourcePolicyError::InvalidSelection)))
+        );
+        Ok(())
+    }
+
+    /// Check the original request on each returned pass against the trial,
+    /// even when the successor stopped before its first submission.
+    /// # Panics
+    /// Never promote a bare collection, a previous witness or a refused close.
+    fn check_pair_status(pair: &crate::ManagedProtectedCataloguePairReport, trial: ReturnTrial) {
+        use ProtectedAgreementKind::{AvailabilityUnknown, BelowMinimum, NoMajority, Witnessed};
+        use ReturnTrial::{
+            CommittedCollection, Cutoff, Disagreement, FinalRefusal, FirstWithdrawn, IdleResume,
+            Interrupted, Missing, Mixed, Refresh, Restricted, Reversed, SecondWithdrawn, Unmapped,
+        };
+        let original: Option<(u8, ProtectedAgreementKind)> = match trial {
+            Unmapped | CommittedCollection | Mixed | FinalRefusal => None,
+            Disagreement | Refresh(RefreshTrial::Unanimous) => Some((3, BelowMinimum)),
+            Missing
+            | FirstWithdrawn
+            | Refresh(RefreshTrial::FirstWithdrawn | RefreshTrial::ModelExpiry(0)) => {
+                Some((2, AvailabilityUnknown))
+            }
+            _ => Some((2, Witnessed)),
+        };
+        assert_quorum(pair.first(), original);
+        if let Some(second) = pair.second() {
+            let next: Option<(u8, ProtectedAgreementKind)> = match trial {
+                Refresh(RefreshTrial::LostWitness) => Some((2, NoMajority)),
+                Refresh(
+                    RefreshTrial::Equal
+                    | RefreshTrial::ModelLast
+                    | RefreshTrial::RetireOriginal
+                    | RefreshTrial::Unanimous,
+                )
+                | Unmapped
+                | CommittedCollection
+                | ReturnTrial::Equal
+                | Disagreement
+                | FinalRefusal
+                | FirstWithdrawn
+                | Missing
+                | Mixed => original,
+                Cutoff | IdleResume | Restricted | Reversed | Interrupted | SecondWithdrawn
+                | Refresh(_) => Some((2, AvailabilityUnknown)),
+            };
+            assert_quorum(second, next);
+        }
+    }
+
+    /// Require independent submission accounting even for a zero-length successor.
+    /// # Errors
+    /// Preserve missing packet facts and an incorrect operator decision.
+    /// # Panics
+    /// Fail if an unrelated refusal or premature close replaces the expected edge.
+    fn check_return_jobs(
+        probe: &PassProbe<'_>,
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        trial: ReturnTrial,
+        sent: usize,
+        prior: Option<&[PassEpoch]>,
+    ) -> Result<(), Failure> {
+        use crate::ProtectedHistoryError::{MappingWithdrawn, Policy};
+        use ReturnTrial::{
+            Cutoff, Disagreement, FinalRefusal, FirstWithdrawn, IdleResume, Interrupted, Missing,
+            Mixed, Restricted, Reversed, SecondWithdrawn,
+        };
+        let count: usize = probe.positions.len();
+        assert!(pair.intermediate_decision(1).is_none() && pair.intermediate_members(1).is_none());
+        let first: &crate::ManagedProtectedCatalogueReport = pair.first();
+        check_pair_status(pair, trial);
+        let close: Option<NonZeroU32> =
+            matches!(trial, Interrupted | FinalRefusal).then_some(NonZeroU32::MIN);
+        check_pass_jobs(
+            first,
+            probe.positions,
+            probe.trial,
+            count,
+            close,
+            (trial == Mixed).then_some(count - 1),
+        )?;
+        if matches!(trial, FinalRefusal | FirstWithdrawn | Missing | Mixed) {
+            assert_eq!(sent, count);
+            assert!(pair.second().is_none());
+            let refused: Option<crate::ProtectedHistoryError> = match trial {
+                FirstWithdrawn => Some(MappingWithdrawn),
+                Missing => Some(Policy(SourcePolicyError::Stale)),
+                _ => None,
+            };
+            assert_eq!(first.operator_decision(), refused.map(Err));
+            assert!(first.operator_members().is_none() && first.combined_estimate().is_none());
+            return Ok(());
+        }
+        let second: &crate::ManagedProtectedCatalogueReport =
+            pair.second().ok_or(Failure::Control)?;
+        assert_eq!(second.population(), count);
+        assert_eq!(second.power_unregistration_error(), close);
+        let committed: usize = if matches!(trial, Cutoff | IdleResume | Reversed | Restricted) {
+            check_refused_handoff(second, trial, sent)?;
+            0
+        } else {
+            let active: PassTrial = if trial == Interrupted {
+                PassTrial::Partial
+            } else {
+                probe.trial
+            };
+            check_pass_jobs(second, probe.positions, active, sent - count, close, None)?;
+            check_fresh_jobs(first, second)?;
+            if probe.decision == PassDecision::CollectionOnly {
+                assert!(
+                    first.operator_decision().is_none() && second.operator_decision().is_none()
+                );
+                return Ok(());
+            }
+            if trial == Interrupted {
+                assert_eq!(
+                    second.operator_decision(),
+                    Some(Err(Policy(SourcePolicyError::InvalidSelection)))
+                );
+                1
+            } else if trial == SecondWithdrawn {
+                assert_eq!(second.operator_decision(), Some(Err(MappingWithdrawn)));
+                count
+            } else {
+                let decision: crate::ProtectedOperatorObservation = second
+                    .operator_decision()
+                    .and_then(Result::ok)
+                    .ok_or(Failure::Control)?;
+                assert!(decision.projected_at() >= probe.checked.get().ok_or(Failure::Control)?);
+                assert!(decision.combination_requested());
+                assert_eq!(
+                    decision.comparison().has_common_tick(),
+                    trial != Disagreement
+                );
+                assert_eq!(second.combined_estimate().is_some(), trial != Disagreement);
+                count
+            }
+        };
+        if matches!(second.operator_decision(), Some(Err(_))) {
+            assert!(second.operator_members().is_none() && second.combined_estimate().is_none());
+        }
+        check_return_history(
+            probe,
+            pair,
+            prior.ok_or(Failure::Control)?,
+            trial,
+            committed,
+        )
+    }
+
+    /// Check the acquisition, provider custody and original chart across
+    /// handoff. Only controlled inputs replace the Windows clock and transport.
+    /// # Errors
+    /// Preserve configuration, original lease and worker observation failures.
+    /// # Panics
+    /// Every repeated decision must use only its own suppliers and observations.
+    fn run_return(
+        probe: &PassProbe<'_>,
+        leases: Vec<Option<HistoryMappingLease>>,
+        later: &[Arc<HistoryMappingOwner>],
+        trial: ReturnTrial,
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    ) -> Result<(), Failure> {
+        use crate::nts_ke_experiment::managed_preview::CatalogueRead::{self, Closing, Projection};
+        use ReturnTrial::{
+            Cutoff, Disagreement, Equal, FirstWithdrawn, IdleResume, Interrupted, Missing,
+            Restricted, Reversed, SecondWithdrawn,
+        };
+        let mut staged: usize = 0;
+        let mut estimates: [Option<time_core::FixtureConditionedCombination>; 2] = [None; 2];
+        let mut reads: Vec<CatalogueRead> = Vec::new();
+        let mut prior: Option<Vec<PassEpoch>> = None;
+        let (pair, sent): (crate::ManagedProtectedCataloguePairReport, usize) = probe.run(
+            owners,
+            Some(trial),
+            leases,
+            &mut |edge: CatalogueRead| -> Instant {
+                observe_return(probe, later, &mut reads, &mut prior, edge)
+            },
+            &mut |estimate: Option<&time_core::FixtureConditionedCombination>,
+                  offsets: Option<&time_core::FixtureOperatorSupport>| {
+                assert!(offsets.is_none());
+                estimates[staged] = estimate.copied();
+                staged += 1;
+                assert_eq!(estimate.is_some(), trial != Disagreement);
+                if let Some(value) = estimate {
+                    if let PassTrial::Ranked {
+                        calculation: PassCalculation::Supported(budget),
+                        ..
+                    } = probe.trial
+                    {
+                        assert!(value.operator_support().is_some_and(
+                            |evidence: time_core::FixtureOperatorSupport| -> bool {
+                                evidence.budget() == budget
+                                    && evidence.working() == 3
+                                    && evidence.bounds_q33().is_some()
+                            }
+                        ));
+                        assert!(value.maximum_displacement_q33().is_some());
+                    } else {
+                        assert!(
+                            value.operator_support().is_none()
+                                && value.maximum_displacement_q33().is_none()
+                        );
+                    }
+                }
+                if trial == FirstWithdrawn && staged == 1 {
+                    assert_eq!(probe.issuers[2].replace(None), Ok(()));
+                }
+                if trial == SecondWithdrawn && staged == 2 {
+                    assert_eq!(later[3].replace(None), Ok(()));
+                }
+            },
+        )?;
+        let expected: (&[CatalogueRead], usize) = match trial {
+            ReturnTrial::Refresh(_) => return Err(Failure::Arguments),
+            Missing => (&[Projection], 0),
+            FirstWithdrawn => (&[Projection], 1),
+            Reversed | Cutoff | IdleResume | Restricted | Interrupted => {
+                (&[Projection, Closing], 1)
+            }
+            Equal | Disagreement => (&[Projection, Closing, Projection, Closing], 2),
+            SecondWithdrawn => (&[Projection, Closing, Projection], 2),
+            ReturnTrial::Unmapped
+            | ReturnTrial::Mixed
+            | ReturnTrial::CommittedCollection
+            | ReturnTrial::FinalRefusal => (&[], 0),
+        };
+        assert_eq!((reads.as_slice(), staged), expected, "{trial:?}");
+        if trial != FirstWithdrawn {
+            assert_eq!(pair.first().combined_estimate(), estimates[0].as_ref());
+        }
+        if let Some(second) = pair.second() {
+            if trial == SecondWithdrawn {
+                assert!(estimates[1].is_some() && second.combined_estimate().is_none());
+            } else {
+                assert_eq!(second.combined_estimate(), estimates[1].as_ref());
+            }
+        }
+        for owner in probe.issuers.iter().chain(later) {
+            assert_eq!(Arc::strong_count(owner), 1);
+            assert!(!owner.gate_is_held());
+        }
+        assert!(
+            probe
+                .observer
+                .get()
+                .is_some_and(|target: &Arc<PowerTarget>| target.prepare().is_ok())
+        );
+        check_return_jobs(probe, &pair, trial, sent, prior.as_deref())
+    }
+
+    /// Request the actual consecutive acquisition, with a separate process
+    /// claim per trial and distinct leases for each source on both passes.
+    /// # Errors
+    /// Preserve any catalogue, registration, chronology or numerical failure.
+    /// # Panics
+    /// Check both complete and interrupted originals including packet-only runs.
+    pub(super) fn repeated_catalogue() -> Result<(), Failure> {
+        use ReturnTrial::{
+            CommittedCollection, Cutoff, Disagreement, Equal, FinalRefusal, FirstWithdrawn,
+            IdleResume, Interrupted, Missing, Mixed, Restricted, Reversed, SecondWithdrawn,
+            Unmapped,
+        };
+        const CASES: [ReturnTrial; 14] = [
+            Equal,
+            Reversed,
+            Cutoff,
+            IdleResume,
+            Restricted,
+            FinalRefusal,
+            FirstWithdrawn,
+            SecondWithdrawn,
+            Interrupted,
+            Unmapped,
+            Missing,
+            Mixed,
+            CommittedCollection,
+            Disagreement,
+        ];
+        const WITH_SUPPORT: [ReturnTrial; 2] = [Equal, SecondWithdrawn];
+        const COUNT: usize = CASES.len() + WITH_SUPPORT.len();
+        static SLOTS: [WorkerSlot; COUNT] = [const { WorkerSlot::new() }; COUNT];
+        static CLAIMS: [ProcessAdmission; COUNT] = [const { ProcessAdmission::new() }; COUNT];
+        let ordinary =
+            CASES
+                .into_iter()
+                .map(|trial: ReturnTrial| -> (ReturnTrial, PassCalculation) {
+                    (trial, PassCalculation::Pulses)
+                });
+        let supported =
+            WITH_SUPPORT
+                .into_iter()
+                .map(|trial: ReturnTrial| -> (ReturnTrial, PassCalculation) {
+                    (
+                        trial,
+                        PassCalculation::Supported(time_core::FixtureOperatorFaultBudget::OneFault),
+                    )
+                });
+        for (index, (trial, calculation)) in ordinary.chain(supported).enumerate() {
+            let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+                if trial == FinalRefusal {
+                    operator_catalogue([44, 22])?
+                } else {
+                    operator_catalogue([44, 22, 44, 55])?
+                };
+            let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let start: Instant = Instant::now();
+            let cutoff: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
+            let transport: PassTrial = match trial {
+                Unmapped | Missing => PassTrial::Unmapped,
+                FinalRefusal => PassTrial::Partial,
+                _ => PassTrial::Ranked {
+                    preferred: 1,
+                    calculation,
+                    end: None,
+                },
+            };
+            let decision: PassDecision = match trial {
+                Unmapped | Mixed | CommittedCollection | FinalRefusal => {
+                    PassDecision::CollectionOnly
+                }
+                Disagreement => PassDecision::Compare(3),
+                _ => PassDecision::Compare(2),
+            };
+            let mut leases: Vec<Option<HistoryMappingLease>> =
+                pass_leases(&positions, &common, start..cutoff, transport)?;
+            if trial == Mixed {
+                leases[3] = None;
+            }
+            let next: Vec<Option<HistoryMappingLease>> =
+                pass_leases(&positions, &common, start..cutoff, transport)?;
+            let issuers: Vec<Arc<HistoryMappingOwner>> = leases
+                .iter()
+                .flatten()
+                .map(HistoryMappingLease::original_issuer)
+                .collect();
+            let later: Vec<Arc<HistoryMappingOwner>> = next
+                .iter()
+                .flatten()
+                .map(HistoryMappingLease::original_issuer)
+                .collect();
+            leases.extend(next);
+            let probe: PassProbe<'_> = PassProbe::new(
+                &authority, &positions, &issuers, transport, decision, cutoff,
+            );
+            run_return(
+                &probe,
+                leases,
+                &later,
+                trial,
+                (&SLOTS[index], &CLAIMS[index]),
+            )?;
+        }
+        refresh_catalogue()
+    }
+
+    /// Exclusive original-evidence age for the oscillator trials only.
+    const MODEL_AGE_NS: u64 = 500_000_000;
+
+    /// Read the selected slot directly before the comparison acquires it.
+    struct RateSample {
+        /// Common clock coordinate independently derived from the slot.
+        at: time_domain::MonotonicNs,
+        /// Position one's actual terminal trailing receive.
+        received: time_domain::MonotonicNs,
+        /// Original numerical operands before selection or prediction.
+        row: RetainedRow,
+    }
+
+    /// Independent samples around one complete population. Capture the
+    /// intervals before Core locks the history and the instant under custody.
+    impl RateSample {
+        /// Sample position one and the common clock before any projection lock.
+        /// Missing history, contention or a failed conversion invalidates the trial.
+        fn capture(
+            probe: &PassProbe<'_>,
+            epochs: Option<&[PassEpoch]>,
+            now: Instant,
+        ) -> Option<Self> {
+            let original: &PassEpoch = epochs?.get(1)?;
+            let clock: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = probe
+                .authority
+                .history_slot(probe.positions.first()?)
+                .ok()?;
+            Some(Self {
+                at: clock.comparison_time(now).ok()?,
+                received: original.timing[2].0,
+                row: original.rows[2],
+            })
+        }
+    }
+
+    /// Both external observations for the same entire population.
+    struct RefreshSample {
+        projected: Instant,
+        checked: Option<Instant>,
+        bounds: Option<[(i64, i64); 4]>,
+        rate: Option<RateSample>,
+    }
+
+    /// Advance only the final scripted read. The old measurement reaches
+    /// its bound before its genuinely newer replacement.
+    /// # Panics
+    /// Require exact observations and distinguish the two lifetimes.
+    fn model_close(samples: &[RefreshSample], before: bool) -> Option<Instant> {
+        let initial: &RefreshSample = samples.first()?;
+        let original: &RateSample = initial.rate.as_ref()?;
+        let age: u64 = original
+            .at
+            .duration_since(original.received)
+            .ok()?
+            .nanoseconds();
+        let allowance: u64 = MODEL_AGE_NS
+            .checked_sub(age)?
+            .checked_sub(u64::from(before))?;
+        if samples.len() > 1 {
+            let renewal: &RateSample = samples.last()?.rate.as_ref()?;
+            assert!(renewal.received > original.received);
+        }
+        initial
+            .projected
+            .checked_add(Duration::from_nanos(allowance))
+    }
+
+    /// Require the precise renewed prefix and the untouched original tail.
+    /// # Panics
+    /// Reject wrong clocks, missing guards, lost history or a second close.
+    fn sample_refresh(
+        probe: &PassProbe<'_>,
+        later: &[Arc<HistoryMappingOwner>],
+        trial: RefreshTrial,
+        samples: &mut Vec<RefreshSample>,
+        first: &mut Option<Vec<PassEpoch>>,
+        edge: crate::nts_ke_experiment::managed_preview::CatalogueRead,
+    ) -> Instant {
+        use crate::nts_ke_experiment::managed_preview::CatalogueRead;
+        let closing: bool = edge == CatalogueRead::Closing;
+        let replaced: usize = samples.len() - usize::from(closing);
+        for (index, (old, new)) in probe.issuers.iter().zip(later).enumerate() {
+            assert!(!Arc::ptr_eq(old, new));
+            assert_eq!(old.gate_is_held(), closing && index >= replaced);
+            assert_eq!(new.gate_is_held(), closing && index < replaced);
+        }
+        let now: Instant = Instant::now();
+        if closing {
+            probe.assert_population_gates();
+            assert!(probe.prepared.replace(false));
+            let at: Instant = match (trial, replaced) {
+                (RefreshTrial::LastValid(at), 1) => at,
+                (RefreshTrial::Expired(end), 1) => end,
+                (RefreshTrial::ModelExpiry(edge), index) if edge == index => {
+                    let value: Option<Instant> = model_close(samples, false);
+                    assert!(value.is_some());
+                    value.unwrap_or(now)
+                }
+                (RefreshTrial::ModelLast, 2) => {
+                    let value: Option<Instant> = model_close(samples, true);
+                    assert!(value.is_some());
+                    value.unwrap_or(now)
+                }
+                _ => now,
+            };
+            assert!(at >= now && at < probe.cutoff);
+            assert!(samples[replaced].checked.replace(at).is_none());
+            probe.checked.set(Some(at));
+            return at;
+        }
+        assert!(!probe.prepared.get());
+        assert!(
+            probe
+                .checked
+                .get()
+                .is_none_or(|prior: Instant| prior <= now)
+        );
+        probe.projected.set(Some(now));
+        let current: Option<Vec<PassEpoch>> = pass_epochs(probe.authority, probe.positions).ok();
+        let rate: Option<RateSample> = if probe.frequency {
+            let witness: Option<RateSample> = RateSample::capture(probe, current.as_deref(), now);
+            assert!(witness.is_some());
+            witness
+        } else {
+            None
+        };
+        if let Some(prior) = first {
+            let admitted: usize = if trial == RefreshTrial::Missing && replaced == 2 {
+                1
+            } else {
+                replaced
+            };
+            assert!(current.is_some());
+            if let Some(current) = current {
+                check_epoch_prefix(prior, &current, admitted);
+            }
+        } else {
+            assert_eq!(replaced, 0);
+            assert!(current.is_some());
+            *first = current;
+        }
+        let bounds: Option<[(i64, i64); 4]> = if probe.positions.len() == 4 {
+            let intervals: Result<[(i64, i64); 4], Failure> = support_intervals(probe);
+            assert!(intervals.is_ok());
+            intervals.ok()
+        } else {
+            None
+        };
+        samples.push(RefreshSample {
+            projected: now,
+            checked: None,
+            bounds,
+            rate,
+        });
+        now
+    }
+
+    /// Compute the union's outer bounds from direct intersections of the
+    /// three representatives. Position two is a sibling even after renewal.
+    /// # Panics
+    /// A replacement may change both the majority and the support interval.
+    fn check_refresh_geometry(
+        bounds: &[(i64, i64); 4],
+        decision: &crate::ProtectedOperatorObservation,
+        support: time_core::FixtureOperatorSupport,
+        replaced: usize,
+        roles: &[time_core::FixturePositionRole],
+    ) {
+        use time_core::FixtureOperatorFaultBudget::OneFault;
+        use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
+        let intersection = |indices: &[usize]| -> Option<(i64, i64)> {
+            let mut lower: i64 = i64::MIN;
+            let mut upper: i64 = i64::MAX;
+            for &index in indices {
+                lower = lower.max(bounds[index].0);
+                upper = upper.min(bounds[index].1);
+            }
+            (lower <= upper).then_some((lower, upper))
+        };
+        let all: Option<(i64, i64)> = intersection(&[0, 1, 3]);
+        let one_fault: bool = support.budget() == OneFault;
+        let mut hull: Option<(i64, i64)> = all;
+        if one_fault {
+            for pair in [[0, 1], [0, 3], [1, 3]] {
+                if let Some((low, high)) = intersection(&pair) {
+                    hull = Some(match hull {
+                        Some((a, b)) => (a.min(low), b.max(high)),
+                        None => (low, high),
+                    });
+                }
+            }
+        }
+        assert_eq!(support.bounds_q33(), hull);
+        assert_eq!(support.working(), 3);
+        assert_eq!(all.is_some(), matches!(replaced, 2 | 3));
+        assert_eq!(
+            decision.comparison().maximum_depth(),
+            if all.is_some() { 3 } else { 2 }
+        );
+        assert_eq!(
+            decision.comparison().has_common_tick(),
+            all.is_some() || one_fault
+        );
+        assert_eq!(
+            decision.agreement_kind(),
+            if all.is_some() || one_fault {
+                ProtectedAgreementKind::Witnessed
+            } else {
+                ProtectedAgreementKind::BelowMinimum
+            }
+        );
+        let expected: [time_core::FixturePositionRole; 4] = if all.is_some() {
+            [OuterSupporter, OuterSupporter, Sibling, OuterSupporter]
+        } else if !one_fault {
+            [ComparedOnly, ComparedOnly, Sibling, ComparedOnly]
+        } else if replaced == 1 {
+            [OuterSupporter, ComparedOnly, Sibling, OuterSupporter]
+        } else {
+            [OuterSupporter, OuterSupporter, Sibling, ComparedOnly]
+        };
+        assert_eq!(roles, expected);
+    }
+
+    /// Observe whether the actual grouped calculation earned new output
+    /// before the original power, policy, mapping and age rechecks.
+    #[derive(Clone, Copy)]
+    enum PreparedRefresh {
+        /// The original geometry-only comparison.
+        Support(time_core::FixtureOperatorSupport),
+        /// Combined reference when credit was available.
+        Reference(Option<time_core::FixtureConditionedCombination>),
+    }
+
+    /// Position 1 leads the authenticated pair on stratum. The root distances
+    /// differ by about one second on a common base over 100 million seconds.
+    /// One renewal cannot cross a tenfold reselection threshold. Only the
+    /// leader's own new observation can earn the next estimate in these runs.
+    /// # Errors
+    /// Preserve any missing closing observation or unsupported population.
+    /// # Panics
+    /// Check both edges of the public report and the actual staged value.
+    fn check_reference_event(
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        decision: &crate::ProtectedOperatorObservation,
+        replaced: usize,
+        roles: &[time_core::FixturePositionRole],
+        staged: Option<time_core::FixtureConditionedCombination>,
+        trial: RefreshTrial,
+    ) -> Result<(), Failure> {
+        use time_core::FixtureCombinationSourceStatus::{Contributor, OutsideWitness, Principal};
+        use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
+        use time_core::FixturePrincipalOutcomeKind::{
+            ReferenceReady, RetainedWithoutNewEstimate, Unavailable,
+        };
+        let update: &time_core::FixtureReferenceUpdate =
+            decision.reference_update().ok_or(Failure::Control)?;
+        let lost: bool = trial == RefreshTrial::LostWitness && replaced > 0;
+        let expected: time_core::FixturePrincipalOutcomeKind = match replaced {
+            _ if lost => Unavailable,
+            0 | 2 => ReferenceReady,
+            _ => RetainedWithoutNewEstimate,
+        };
+        assert!(decision.principal_requested() && decision.combination_requested());
+        assert!(decision.operator_support().is_none());
+        assert_eq!(decision.comparison().has_common_tick(), !lost);
+        assert_eq!(update.kind(), expected);
+        assert_eq!(update.updated_position(), replaced.checked_sub(1));
+        assert_eq!(update.principal_position(), (!lost).then_some(1));
+        assert_eq!(update.estimate().is_some(), expected == ReferenceReady);
+        assert_eq!(update.estimate(), staged.as_ref());
+        match roles.len() {
+            2 if lost => assert_eq!(roles, [ComparedOnly; 2]),
+            2 => assert_eq!(roles, [OuterSupporter; 2]),
+            4 => assert_eq!(
+                roles,
+                [OuterSupporter, OuterSupporter, Sibling, ComparedOnly]
+            ),
+            _ => return Err(Failure::Control),
+        }
+        if let Some(estimate) = update.estimate() {
+            assert_eq!(estimate.principal_position(), 1);
+            let support: time_core::FixtureOperatorSupport =
+                estimate.operator_support().ok_or(Failure::Control)?;
+            assert_eq!(usize::from(support.working()), roles.len().min(3));
+            assert!(
+                support.bounds_q33().is_some() && estimate.maximum_displacement_q33().is_some()
+            );
+            if roles.len() == 2 {
+                assert_eq!(estimate.statuses(), [Contributor, Principal]);
+            } else {
+                assert_eq!(
+                    estimate.statuses(),
+                    [Contributor, Principal, OutsideWitness, OutsideWitness]
+                );
+            }
+        }
+        if replaced == 0 {
+            let original: &crate::ManagedProtectedCatalogueReport = pair.first();
+            assert!(std::ptr::eq(
+                original.initial_principal().ok_or(Failure::Control)?,
+                original.series().get(1).ok_or(Failure::Control)?
+            ));
+            assert_eq!(original.combined_estimate(), update.estimate());
+        } else if replaced == roles.len() {
+            let current: &crate::ManagedProtectedCatalogueReport =
+                pair.second().ok_or(Failure::Control)?;
+            assert!(current.initial_principal().is_none());
+            assert_eq!(current.combined_estimate(), update.estimate());
+        }
+        Ok(())
+    }
+
+    /// A one-shot calculation cannot own a profile through renewal.
+    /// # Errors
+    /// Preserve fixture and invocation failures.
+    /// # Panics
+    /// Refuse both unsupported modes before registration or first submission.
+    fn check_frequency_mode(
+        probe: &PassProbe<'_>,
+        slot: &'static WorkerSlot,
+    ) -> Result<(), Failure> {
+        use crate::nts_ke_experiment::managed_preview::CataloguePasses;
+        let calls: Cell<usize> = Cell::new(0);
+        for passes in [CataloguePasses::One, CataloguePasses::Pair] {
+            let refusal: SourceProtectedProbeFailure = refused_request(
+                probe.authority,
+                probe.positions,
+                probe.cutoff,
+                slot,
+                &calls,
+                probe.decision.profiled_request(probe.trial, true)?,
+                passes,
+            )?;
+            assert_eq!(
+                refusal.source_policy_error(),
+                Some(SourcePolicyError::InvalidSelection)
+            );
+            assert_eq!(calls.get(), 0);
+        }
+        Ok(())
+    }
+
+    /// Inspect the actual comparison in the public first, prefix or last report.
+    /// # Errors
+    /// Reject a missing or refused observation in a successful prefix.
+    fn refresh_decision(
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        replaced: usize,
+    ) -> Result<crate::ProtectedOperatorObservation, Failure> {
+        let report: &crate::ManagedProtectedCatalogueReport = if replaced == 0 {
+            pair.first()
+        } else if replaced == pair.first().population() {
+            pair.second().ok_or(Failure::Control)?
+        } else {
+            return pair
+                .intermediate_decision(replaced)
+                .copied()
+                .ok_or(Failure::Control);
+        };
+        report
+            .operator_decision()
+            .and_then(Result::ok)
+            .ok_or(Failure::Control)
+    }
+
+    /// Compare historical readings without rendering raw chart coordinates.
+    /// # Panics
+    /// Fail at the calling assertion if the two readings differ.
+    #[track_caller]
+    fn assert_coordinate(actual: time_domain::MonotonicNs, expected: time_domain::MonotonicNs) {
+        let matches: bool = actual == expected;
+        assert!(matches, "original chart coordinate changed");
+    }
+
+    /// Follow the model to the original principal at its earning round.
+    /// # Errors
+    /// Refuse a missing decision, report or warmup.
+    /// # Panics
+    /// A replacement or later evaluation must not relabel a prediction.
+    fn check_forecast_origin(
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        decision: &crate::ProtectedOperatorObservation,
+        model: &time_core::FixtureConditionedForecast,
+        earned: usize,
+    ) -> Result<(), Failure> {
+        let series: &ManagedProtectedSeriesReport = if earned == 0 {
+            pair.first().series().get(1).ok_or(Failure::Control)?
+        } else if earned == pair.first().population() {
+            pair.second()
+                .ok_or(Failure::Control)?
+                .series()
+                .get(1)
+                .ok_or(Failure::Control)?
+        } else {
+            pair.intermediate_members(earned)
+                .ok_or(Failure::Control)?
+                .nth(1)
+                .ok_or(Failure::Control)?
+                .0
+        };
+        let facts: &crate::ProtectedSeriesEvidence = series.evidence().ok_or(Failure::Control)?;
+        let original: crate::ProtectedOperatorObservation = refresh_decision(pair, earned)?;
+        assert_eq!(model.newest_row().context(), facts.context());
+        assert_eq!(
+            model.newest_row().observation_key(),
+            facts.inputs()[2].observation_key()
+        );
+        assert_coordinate(model.received_at(), facts.inputs()[2].received_at());
+        assert_coordinate(model.projected_at(), original.projection_coordinate());
+        assert_coordinate(model.evaluated_at(), decision.projection_coordinate());
+        Ok(())
+    }
+
+    /// Compare the delivered model with stored rows and the two actual
+    /// combined rates. Admission is determined independently from stratum,
+    /// initial credit and the renewed position, including after witness loss.
+    /// # Errors
+    /// Preserve an absent report, clock conversion or unsupported prediction.
+    /// # Panics
+    /// Check the original source and both times, every rate transition and
+    /// the absence of model renewal from a mere prediction.
+    fn check_frequency_event(
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        replaced: usize,
+        samples: &[RefreshSample],
+        trial: RefreshTrial,
+    ) -> Result<(), Failure> {
+        use time_core::{
+            FixtureConditionedCombination, FixtureConditionedForecast, FixtureConditionedFrequency,
+            FixtureFrequencyAdmission,
+        };
+        let decision: crate::ProtectedOperatorObservation = refresh_decision(pair, replaced)?;
+        let Some(current): Option<&RateSample> = samples[replaced].rate.as_ref() else {
+            assert!(decision.frequency().is_none());
+            return Ok(());
+        };
+        let changed: bool = replaced >= 2 && trial != RefreshTrial::LostWitness;
+        let index: usize = if changed { 2 } else { 0 };
+        let event: NonZeroU64 = u64::try_from(replaced + 1)
+            .ok()
+            .and_then(NonZeroU64::new)
+            .ok_or(Failure::Control)?;
+        let status: &FixtureConditionedFrequency = decision.frequency().ok_or(Failure::Control)?;
+        let expected: FixtureFrequencyAdmission = if replaced == index {
+            FixtureFrequencyAdmission::Accepted {
+                emitted_round: event,
+            }
+        } else {
+            FixtureFrequencyAdmission::NoReady {
+                emitted_round: Some(event),
+            }
+        };
+        assert_eq!(status.admission(), expected);
+        let model: &FixtureConditionedForecast = status
+            .forecast()
+            .map_err(|_: time_core::FixtureFrequencyError| -> Failure { Failure::Control })?;
+        let source: &RateSample = samples[index].rate.as_ref().ok_or(Failure::Control)?;
+        assert_eq!(model.emitted_round().get(), if changed { 3 } else { 1 });
+        assert_eq!(model.principal_position(), 1);
+        check_forecast_origin(pair, &decision, model, index)?;
+        let original: &time_core::ExactObservationRow = model.newest_row();
+        assert_eq!(original.context(), source.row.context);
+        assert_eq!(original.observation_key(), source.row.key);
+        assert_eq!(original.reference_whole_ns(), source.row.midpoint_ns);
+        assert_eq!(original.reference_half(), source.row.half);
+        let same_phase: bool = original.corrected_phase_numerator() == source.row.phase;
+        assert!(same_phase, "selected phase changed");
+        assert_eq!(
+            original.peer_distance_seconds().to_bits(),
+            source.row.peer_distance_bits
+        );
+        assert_eq!(model.projected_at(), source.at);
+        assert_eq!(model.received_at(), source.received);
+        assert_eq!(model.evaluated_at(), current.at);
+        assert_eq!(
+            model.evidence_age().nanoseconds(),
+            current.at.nanoseconds() - source.received.nanoseconds()
+        );
+        let old: &FixtureConditionedCombination =
+            pair.first().combined_estimate().ok_or(Failure::Control)?;
+        let earned: crate::ProtectedOperatorObservation = refresh_decision(pair, index)?;
+        let fresh: &FixtureConditionedCombination = earned
+            .reference_update()
+            .and_then(time_core::FixtureReferenceUpdate::estimate)
+            .ok_or(Failure::Control)?;
+        let elapsed: f64 = decision
+            .projected_at()
+            .duration_since(earned.projected_at())
+            .as_secs_f64();
+        check_frequency_points(model, old, fresh, changed, elapsed);
+        Ok(())
+    }
+
+    /// Recompute the rate and prediction using only the two actual earned
+    /// estimates, the known equal skews and the elapsed projection interval.
+    /// # Panics
+    /// Detect lost roundoff, reinitialization or spurious renewal on a read.
+    fn check_frequency_points(
+        model: &time_core::FixtureConditionedForecast,
+        old: &time_core::FixtureConditionedCombination,
+        fresh: &time_core::FixtureConditionedCombination,
+        changed: bool,
+        elapsed: f64,
+    ) {
+        let prior: f64 = old.phase_rate_seconds_per_second();
+        let rate: f64 = fresh.phase_rate_seconds_per_second();
+        let skew: f64 = old.tracking_skew_seconds_per_second();
+        if !changed {
+            assert_eq!(
+                model.mean_roundoff_seconds_per_second().to_bits(),
+                old.rate_roundoff_seconds_per_second().to_bits()
+            );
+        }
+        assert_eq!(
+            skew.to_bits(),
+            fresh.tracking_skew_seconds_per_second().to_bits()
+        );
+        let mean: f64 = if changed {
+            prior + 0.75 * (rate - prior)
+        } else {
+            prior
+        };
+        let expected_skew: f64 = skew + (rate - prior).abs() * 3.0_f64.sqrt() / 4.0;
+        let tolerance: f64 = 16.0 * f64::EPSILON * prior.abs().max(rate.abs()).max(1.0);
+        assert!((model.mean_seconds_per_second() - mean).abs() <= tolerance);
+        assert!((model.residual_seconds_per_second() - (rate - mean)).abs() <= tolerance);
+        assert!(
+            (model.skew_seconds_per_second() - expected_skew).abs()
+                <= 16.0 * f64::EPSILON * expected_skew
+        );
+        assert_eq!(
+            model.anchor_phase_seconds().to_bits(),
+            fresh.phase_seconds().to_bits()
+        );
+        let phase: f64 = fresh.phase_seconds() + mean * elapsed;
+        let growth: f64 = (expected_skew + (rate - mean).abs() + 0.125) * elapsed;
+        assert!(
+            (model.nominal_phase_seconds() - phase).abs()
+                <= tolerance + 8.0 * f64::EPSILON * phase.abs()
+        );
+        assert!((model.added_growth_seconds() - growth).abs() <= 32.0 * f64::EPSILON * growth);
+        assert!(model.added_growth_upper_seconds() >= model.added_growth_seconds());
+    }
+
+    /// Compare historical facts to the slot sampled before its replacement.
+    /// # Errors
+    /// Reject an incomplete report or a missing fact.
+    /// # Panics
+    /// Every label, generation, lifetime and terminal allocation must match.
+    fn check_series_evidence(
+        member: &ManagedProtectedSeriesReport,
+        epoch: &PassEpoch,
+    ) -> Result<(), Failure> {
+        let ManagedProtectedTerminal::Ordinary(last) = member.terminal() else {
+            return Err(Failure::Control);
+        };
+        assert!(std::ptr::eq(
+            epoch.terminal.as_ptr(),
+            last.original_worker_history()
+        ));
+        let facts: &crate::ProtectedSeriesEvidence = member.evidence().ok_or(Failure::Control)?;
+        assert_coordinate(facts.admitted_at(), epoch.published);
+        assert_eq!(format!("{facts:?}"), "ProtectedSeriesEvidence { .. }");
+        for (index, input) in facts.inputs().iter().enumerate() {
+            assert_eq!(format!("{input:?}"), "ProtectedSeriesInput { .. }");
+            assert_eq!(facts.context(), epoch.rows[index].context);
+            assert_eq!(input.observation_key(), epoch.rows[index].key);
+            assert_eq!(input.observation_key().get(), [1, 2, 3][index]);
+            assert_coordinate(input.received_at(), epoch.timing[index].0);
+            assert_coordinate(input.valid_through(), epoch.timing[index].1);
+        }
+        Ok(())
+    }
+
+    /// Check both chart readings from elapsed host time since each terminal
+    /// receive and independently find the earliest bound in the committed rows.
+    /// # Errors
+    /// Refuse lost receipts, reversed time or an empty population.
+    /// # Panics
+    /// Reject a changed clock origin or an omitted limiting stamp.
+    fn check_comparison_times(
+        decision: &crate::ProtectedOperatorObservation,
+        epochs: &[&PassEpoch],
+    ) -> Result<(), Failure> {
+        use time_domain::{MonotonicDurationNs, MonotonicNs};
+        let mut minimum: Option<MonotonicNs> = None;
+        for epoch in epochs {
+            let original: Arc<ManagedProtectedHistory> =
+                epoch.terminal.upgrade().ok_or(Failure::Control)?;
+            for (host, observed) in [
+                (decision.projected_at(), decision.projection_coordinate()),
+                (decision.checked_at(), decision.closing_coordinate()),
+            ] {
+                let elapsed: Duration = host
+                    .checked_duration_since(original.history().received_at())
+                    .ok_or(Failure::Deadline)?;
+                let span: MonotonicDurationNs = observed
+                    .duration_since(epoch.timing[2].0)
+                    .map_err(|_: time_domain::DomainError| Failure::Deadline)?;
+                let same_age: bool = u128::from(span.nanoseconds()) == elapsed.as_nanos();
+                assert!(same_age, "chart and host ages differ");
+            }
+            for (_, end) in epoch.timing {
+                if minimum.is_none_or(|previous: MonotonicNs| end < previous) {
+                    minimum = Some(end);
+                }
+            }
+        }
+        assert_coordinate(
+            decision.earliest_input_cutoff(),
+            minimum.ok_or(Failure::Control)?,
+        );
+        assert!(decision.closing_coordinate() <= decision.earliest_input_cutoff());
+        Ok(())
+    }
+
+    /// Pair the public result with the exact original allocations and clocks
+    /// at this replacement count. Neither endpoint is an intermediate record.
+    /// # Errors
+    /// Refuse missing series, decisions or timing evidence.
+    /// # Panics
+    /// A stale contributor, changed quorum or wrong support must be visible.
+    fn check_refresh_sample(
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        replaced: usize,
+        epochs: &[&PassEpoch],
+        sample: &RefreshSample,
+        observation: PreparedRefresh,
+        trial: RefreshTrial,
+    ) -> Result<(), Failure> {
+        use crate::{ManagedProtectedSeriesReport, ProtectedOperatorObservation};
+        use time_core::{FixtureOperatorFaultBudget, FixturePositionRole};
+        let count: usize = pair.first().population();
+        let members: Vec<(&ManagedProtectedSeriesReport, FixturePositionRole)>;
+        let decision: ProtectedOperatorObservation;
+        if replaced == 0 || replaced == count {
+            let pass: &crate::ManagedProtectedCatalogueReport = if replaced == 0 {
+                pair.first()
+            } else {
+                pair.second().ok_or(Failure::Control)?
+            };
+            decision = pass
+                .operator_decision()
+                .and_then(Result::ok)
+                .ok_or(Failure::Control)?;
+            members = pass.operator_members().ok_or(Failure::Control)?.collect();
+        } else {
+            decision = *pair
+                .intermediate_decision(replaced)
+                .ok_or(Failure::Control)?;
+            members = pair
+                .intermediate_members(replaced)
+                .ok_or(Failure::Control)?
+                .collect();
+        }
+        assert_eq!(members.len(), count);
+        assert_eq!(epochs.len(), count);
+        let mut roles: Vec<FixturePositionRole> = Vec::new();
+        for (index, (member, role)) in members.into_iter().enumerate() {
+            check_series_evidence(member, epochs[index])?;
+            let pass: &crate::ManagedProtectedCatalogueReport = if index < replaced {
+                pair.second().ok_or(Failure::Control)?
+            } else {
+                pair.first()
+            };
+            assert!(std::ptr::eq(
+                member,
+                pass.series().get(index).ok_or(Failure::Control)?
+            ));
+            roles.push(role);
+        }
+        assert_eq!(decision.projected_at(), sample.projected);
+        assert_eq!(Some(decision.checked_at()), sample.checked);
+        check_comparison_times(&decision, epochs)?;
+        let limit: time_domain::MonotonicNs = decision.earliest_input_cutoff();
+        if matches!(trial, RefreshTrial::LastValid(_)) {
+            assert_coordinate(limit, epochs[3].timing[0].1);
+            assert!(
+                epochs[..3]
+                    .iter()
+                    .all(|epoch: &&PassEpoch| epoch.timing[0].1 > limit)
+            );
+            if replaced == 0 {
+                assert_eq!(roles[3], FixturePositionRole::ComparedOnly);
+            } else {
+                assert_coordinate(decision.closing_coordinate(), limit);
+            }
+        } else if trial == RefreshTrial::Equal && replaced == 0 {
+            assert_coordinate(limit, epochs[0].timing[0].1);
+            assert!(
+                epochs
+                    .iter()
+                    .all(|epoch: &&PassEpoch| epoch.timing[2].1 > limit)
+            );
+        }
+        let unanimous: bool = trial == RefreshTrial::Unanimous;
+        assert_eq!(
+            decision.comparison().threshold().configured(),
+            if unanimous { 3 } else { 2 }
+        );
+        let staged: time_core::FixtureOperatorSupport = match observation {
+            PreparedRefresh::Reference(estimate) => {
+                return check_reference_event(pair, &decision, replaced, &roles, estimate, trial);
+            }
+            PreparedRefresh::Support(value) => value,
+        };
+        assert_eq!(decision.operator_support(), Some(staged));
+        assert!(!decision.combination_requested() && decision.reference_update().is_none());
+        assert_eq!(
+            staged.budget(),
+            if unanimous {
+                FixtureOperatorFaultBudget::NoFaults
+            } else {
+                FixtureOperatorFaultBudget::OneFault
+            }
+        );
+        if let Some(intervals) = &sample.bounds {
+            check_refresh_geometry(intervals, &decision, staged, replaced, &roles);
+        } else {
+            assert_eq!(usize::from(staged.working()), count);
+            assert!(!roles.contains(&FixturePositionRole::Sibling));
+        }
+        Ok(())
+    }
+
+    /// Predict charged submissions, committed positions, completed decisions
+    /// and the first refusal, independently of the reports under test.
+    fn refresh_outcome(
+        trial: RefreshTrial,
+        count: usize,
+    ) -> (usize, usize, usize, Option<crate::ProtectedHistoryError>) {
+        use crate::ProtectedHistoryError::{Core, MappingWithdrawn, Policy};
+        use RefreshTrial::{
+            BeforeFloor, Equal, Expired, FirstWithdrawn, LastValid, Missing, RenewedWithdrawn,
+            Restricted, RetainedWithdrawn, Unanimous,
+        };
+        match trial {
+            Equal
+            | Unanimous
+            | RefreshTrial::LostWitness
+            | RefreshTrial::ModelLast
+            | RefreshTrial::RetireOriginal => (count, count, count + 1, None),
+            RefreshTrial::ModelExpiry(edge) => (
+                edge,
+                edge,
+                edge,
+                Some(crate::ProtectedHistoryError::Combination(
+                    time_core::FixtureConditionedCombinationError::Frequency(
+                        time_core::FixtureFrequencyError::Expired,
+                    ),
+                )),
+            ),
+            FirstWithdrawn => (0, 0, 0, Some(MappingWithdrawn)),
+            BeforeFloor | LastValid(_) => {
+                (1, 1, 2, Some(Policy(SourcePolicyError::InvalidSelection)))
+            }
+            Expired(_) => (
+                1,
+                1,
+                1,
+                Some(Core(time_core::FixtureConditionedError::Expired)),
+            ),
+            RetainedWithdrawn | RenewedWithdrawn => (2, 2, 2, Some(MappingWithdrawn)),
+            Restricted => (2, 2, 2, Some(Policy(SourcePolicyError::Disabled))),
+            Missing => (2, 1, 2, Some(Policy(SourcePolicyError::Stale))),
+        }
+    }
+
+    /// Reconcile each attempted comparison with independent stage observations.
+    /// # Panics
+    /// Refuse a lost or repeated measurement or a model exposed before the
+    /// next job is refused for starting before the preceding close.
+    fn check_refresh_progress(
+        trial: RefreshTrial,
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        samples: &[RefreshSample],
+        staged: &[PreparedRefresh],
+        submitted: usize,
+        successful: usize,
+    ) {
+        if trial == RefreshTrial::ModelExpiry(2) {
+            assert!(
+                pair.intermediate_decision(2).is_none(),
+                "expired prior was published"
+            );
+        }
+        assert_eq!(samples.len(), submitted + 1);
+        assert_eq!(
+            staged.len(),
+            samples.len() - usize::from(trial == RefreshTrial::Missing),
+            "refresh must use the newly committed prefix"
+        );
+        let late: bool = matches!(
+            trial,
+            RefreshTrial::Expired(_) | RefreshTrial::ModelExpiry(_)
+        );
+        assert_eq!(
+            samples
+                .iter()
+                .filter(|entry: &&RefreshSample| entry.checked.is_some())
+                .count(),
+            successful + usize::from(late)
+        );
+    }
+
+    /// Count every submission, independent projection, staged result and
+    /// guarded close. Withdrawal after staging must never expose that result.
+    /// # Errors
+    /// Propagate missing packet, observation or retained history evidence.
+    /// # Panics
+    /// Stop at the intended edge with all earlier observations intact.
+    fn check_refresh(
+        probe: &PassProbe<'_>,
+        trial: RefreshTrial,
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        sent: usize,
+        samples: &[RefreshSample],
+        staged: &[PreparedRefresh],
+        first: &[PassEpoch],
+    ) -> Result<(), Failure> {
+        use RefreshTrial::{BeforeFloor, FirstWithdrawn, LastValid, Missing};
+        let count: usize = probe.positions.len();
+        let (submitted, accepted, successful, refusal): (
+            usize,
+            usize,
+            usize,
+            Option<crate::ProtectedHistoryError>,
+        ) = refresh_outcome(trial, count);
+        assert_eq!(
+            sent,
+            count + submitted,
+            "unexpected dispatch count for {trial:?}"
+        );
+        check_refresh_progress(trial, pair, samples, staged, submitted, successful);
+        check_pair_status(pair, ReturnTrial::Refresh(trial));
+        check_pass_jobs(
+            pair.first(),
+            probe.positions,
+            probe.trial,
+            count,
+            None,
+            None,
+        )?;
+        if matches!(trial, FirstWithdrawn | RefreshTrial::ModelExpiry(0)) {
+            assert!(pair.second().is_none());
+            assert_eq!(pair.first().operator_decision(), refusal.map(Err));
+        } else {
+            let second: &crate::ManagedProtectedCatalogueReport =
+                pair.second().ok_or(Failure::Control)?;
+            assert_eq!(second.population(), count);
+            assert_eq!(second.series().len(), submitted);
+            assert_eq!(second.power_unregistration_error(), None);
+            assert_eq!(second.idle_interruption(), None);
+            assert_eq!(
+                second
+                    .interruption()
+                    .map(SourceProtectedProbeFailure::labels),
+                match trial {
+                    BeforeFloor => Some(("currentness", "control")),
+                    LastValid(_) => Some(("currentness", "deadline")),
+                    _ => None,
+                }
+            );
+            check_collected_series(
+                second,
+                probe.positions,
+                probe.trial,
+                (trial == Missing).then_some(1),
+            )?;
+            check_fresh_jobs(pair.first(), second)?;
+            if let Some(reason) = refusal {
+                assert_eq!(second.operator_decision(), Some(Err(reason)));
+                assert!(second.operator_members().is_none());
+                assert!(
+                    second.initial_principal().is_none() && second.combined_estimate().is_none()
+                );
+            } else if matches!(probe.trial, PassTrial::Ranked { .. })
+                && count == 2
+                && trial == RefreshTrial::Equal
+            {
+                check_joined_means(
+                    probe.authority,
+                    probe.positions,
+                    second,
+                    probe
+                        .decision
+                        .request(probe.trial)?
+                        .ok_or(Failure::Control)?
+                        .horizon,
+                    false,
+                )?;
+            }
+        }
+        let current: Vec<PassEpoch> = pass_epochs(probe.authority, probe.positions)?;
+        check_epoch_prefix(first, &current, accepted);
+        for replaced in 0..successful {
+            let epochs: Vec<&PassEpoch> = current[..replaced]
+                .iter()
+                .chain(&first[replaced..])
+                .collect();
+            check_refresh_sample(
+                pair,
+                replaced,
+                &epochs,
+                &samples[replaced],
+                staged[replaced],
+                trial,
+            )?;
+            check_frequency_event(pair, replaced, samples, trial)?;
+        }
+        for absent in (successful..=count).chain([0, count, usize::MAX]) {
+            assert!(pair.intermediate_decision(absent).is_none());
+            assert!(pair.intermediate_members(absent).is_none());
+        }
+        Ok(())
+    }
+
+    /// Keep two different suppliers at the same revision for each position.
+    /// Withdraw just one or lose policy after numerical preparation.
+    /// # Errors
+    /// Preserve any unexpected failure of setup, retirement or report reading.
+    /// # Panics
+    /// Each staged population must own the right inputs and retire its guards.
+    fn run_refresh(
+        probe: &PassProbe<'_>,
+        trial: RefreshTrial,
+        leases: Vec<Option<HistoryMappingLease>>,
+        later: &[Arc<HistoryMappingOwner>],
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    ) -> Result<(), Failure> {
+        use crate::nts_ke_experiment::managed_preview::CatalogueRead;
+        use time_core::{FixtureConditionedCombination, FixtureOperatorSupport};
+        let mut samples: Vec<RefreshSample> = Vec::new();
+        let mut staged: Vec<PreparedRefresh> = Vec::new();
+        let mut first: Option<Vec<PassEpoch>> = None;
+        let (pair, sent): (crate::ManagedProtectedCataloguePairReport, usize) = probe.run(
+            owners,
+            Some(ReturnTrial::Refresh(trial)),
+            leases,
+            &mut |edge: CatalogueRead| -> Instant {
+                sample_refresh(probe, later, trial, &mut samples, &mut first, edge)
+            },
+            &mut |estimate: Option<&FixtureConditionedCombination>,
+                  support: Option<&FixtureOperatorSupport>|
+             -> () {
+                assert!(!probe.prepared.replace(true));
+                let replaced: usize = staged.len();
+                if matches!(probe.trial, PassTrial::Ranked { .. }) {
+                    assert!(support.is_none());
+                    assert_eq!(
+                        estimate.is_some(),
+                        replaced == 0 || (replaced == 2 && trial != RefreshTrial::LostWitness)
+                    );
+                    staged.push(PreparedRefresh::Reference(estimate.copied()));
+                } else {
+                    assert!(estimate.is_none() && support.is_some());
+                    staged.extend(support.copied().map(PreparedRefresh::Support));
+                }
+                match (trial, replaced) {
+                    (RefreshTrial::FirstWithdrawn, 0) | (RefreshTrial::RetainedWithdrawn, 2) => {
+                        assert_eq!(probe.issuers[2].replace(None), Ok(()));
+                    }
+                    (RefreshTrial::RenewedWithdrawn, 2) => {
+                        assert_eq!(later[0].replace(None), Ok(()));
+                    }
+                    (RefreshTrial::RetireOriginal, 2) => {
+                        assert_eq!(probe.issuers[1].replace(None), Ok(()));
+                    }
+                    (RefreshTrial::Restricted, 2) => probe.restrict_last(),
+                    _ => {}
+                }
+            },
+        )?;
+        for owner in probe.issuers.iter().chain(later) {
+            assert_eq!(Arc::strong_count(owner), 1);
+            assert!(!owner.gate_is_held());
+        }
+        assert!(
+            probe
+                .observer
+                .get()
+                .is_some_and(|target: &Arc<PowerTarget>| target.prepare().is_ok())
+        );
+        check_refresh(
+            probe,
+            trial,
+            &pair,
+            sent,
+            &samples,
+            &staged,
+            first.as_deref().ok_or(Failure::Control)?,
+        )
+    }
+
+    /// Assign each dedicated worker exactly one scenario.
+    /// # Errors
+    /// Refuse an unknown slot or unrepresentable boundary.
+    fn refresh_trial(index: usize, end: Instant) -> Result<RefreshTrial, Failure> {
+        Ok(match index {
+            3 => RefreshTrial::Unanimous,
+            4 => RefreshTrial::LastValid(
+                end.checked_sub(Duration::from_nanos(1))
+                    .ok_or(Failure::Deadline)?,
+            ),
+            5 => RefreshTrial::Expired(end),
+            6 => RefreshTrial::FirstWithdrawn,
+            7 | 15 | 24 => RefreshTrial::RetainedWithdrawn,
+            8 | 14 | 25 => RefreshTrial::RenewedWithdrawn,
+            9 => RefreshTrial::Restricted,
+            10 => RefreshTrial::BeforeFloor,
+            11 => RefreshTrial::Missing,
+            13 | 23 => RefreshTrial::LostWitness,
+            19 => RefreshTrial::ModelExpiry(0),
+            20 => RefreshTrial::ModelExpiry(2),
+            21 => RefreshTrial::ModelLast,
+            22 => RefreshTrial::RetireOriginal,
+            0 | 1 | 2 | 12 | 16 | 17 | 18 => RefreshTrial::Equal,
+            _ => return Err(Failure::Arguments),
+        })
+    }
+
+    /// Drive actual sequential jobs and full comparisons. For four positions
+    /// the phase groups change from A,A,A,B to B,B,A,A. Both middle decisions
+    /// have all three representatives together. Only the first one still uses
+    /// the original allocation at the sibling.
+    /// # Errors
+    /// Propagate fixture and worker preparation or acquisition failure.
+    fn refresh_catalogue() -> Result<(), Failure> {
+        use time_core::FixtureOperatorFaultBudget::{NoFaults, OneFault};
+        const COUNT: usize = 26;
+        static SLOTS: [WorkerSlot; COUNT] = [const { WorkerSlot::new() }; COUNT];
+        static CLAIMS: [ProcessAdmission; COUNT] = [const { ProcessAdmission::new() }; COUNT];
+        for index in 0..COUNT {
+            let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+                match index {
+                    0 | 12 | 13 | 17 | 19 | 21 | 23 => operator_catalogue([44, 22])?,
+                    1 => operator_catalogue([
+                        44, 22, 33, 55, 17, 61, 18, 71, 68, 94, 15, 87, 64, 31, 46, 2,
+                    ])?,
+                    _ => operator_catalogue([44, 22, 44, 55])?,
+                };
+            let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let start: Instant = Instant::now();
+            let cutoff: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
+            let end: Instant = start.checked_add(AGE / 2).ok_or(Failure::Deadline)?;
+            let trial: RefreshTrial = refresh_trial(index, end)?;
+            let unanimous: bool = trial == RefreshTrial::Unanimous;
+            let request: PassTrial = if index >= 12 {
+                PassTrial::Ranked {
+                    preferred: 1,
+                    end: None,
+                    calculation: PassCalculation::Supported(if positions.len() == 2 {
+                        NoFaults
+                    } else {
+                        OneFault
+                    }),
+                }
+            } else {
+                PassTrial::Support {
+                    budget: if unanimous { NoFaults } else { OneFault },
+                    split: false,
+                }
+            };
+            let vectors: PassTrial = if index >= 12 {
+                request
+            } else {
+                PassTrial::Complete
+            };
+            let timing: PassTrial =
+                if matches!(trial, RefreshTrial::LastValid(_) | RefreshTrial::Expired(_)) {
+                    PassTrial::EarlierEnd(end)
+                } else {
+                    vectors
+                };
+            let mut leases: Vec<Option<HistoryMappingLease>> =
+                pass_leases(&positions, &common, start..cutoff, timing)?;
+            let mut next: Vec<Option<HistoryMappingLease>> =
+                pass_leases(&positions, &common, start..cutoff, vectors)?;
+            let issuers: Vec<Arc<HistoryMappingOwner>> = leases
+                .iter()
+                .flatten()
+                .map(HistoryMappingLease::original_issuer)
+                .collect();
+            let later: Vec<Arc<HistoryMappingOwner>> = next
+                .iter()
+                .flatten()
+                .map(HistoryMappingLease::original_issuer)
+                .collect();
+            if trial == RefreshTrial::Missing {
+                next[1] = None;
+            }
+            leases.extend(next);
+            let mut probe: PassProbe<'_> = PassProbe::new(
+                &authority,
+                &positions,
+                &issuers,
+                request,
+                PassDecision::Compare(if unanimous { 3 } else { 2 }),
+                cutoff,
+            );
+            probe.frequency = index >= 17;
+            if index == 17 {
+                check_frequency_mode(&probe, &SLOTS[index])?;
+            }
+            run_refresh(
+                &probe,
+                trial,
+                leases,
+                &later,
+                (&SLOTS[index], &CLAIMS[index]),
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Separate the configured ceiling from the two-operator floor. Only the
+    /// first position in each group counts, regardless of sibling agreement.
+    /// # Errors
+    /// Propagate unexpected collection failures and missing observations.
+    /// # Panics
+    /// Require the exact early quorum refusal and a restored two-group witness.
+    fn check_group_floor() -> Result<(), Failure> {
+        use crate::ProtectedAgreementKind::{InsufficientGroups, Witnessed};
+        use crate::ProtectedHistoryError::Core;
+        use time_core::FixturePositionRole::{OuterSupporter, Sibling};
+        use time_core::{FixtureConditionedError, QuorumError};
+        const CASES: [(u8, [u64; 4]); 3] =
+            [(15, [44, 22, 33, 55]), (1, [44; 4]), (1, [44, 22, 44, 22])];
+        static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
+        static CLAIMS: [ProcessAdmission; CASES.len()] =
+            [const { ProcessAdmission::new() }; CASES.len()];
+        for (index, (minimum, labels)) in CASES.into_iter().enumerate() {
+            let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+                operator_catalogue(labels)?;
+            let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let pass: crate::ManagedProtectedCatalogueReport = collect_with_decision(
+                &authority,
+                &positions,
+                &common,
+                PassTrial::Complete,
+                (&SLOTS[index], &CLAIMS[index]),
+                PassDecision::Compare(minimum),
+            )?;
+            if index < 2 {
+                assert_eq!(
+                    pass.operator_decision(),
+                    Some(Err(Core(FixtureConditionedError::Quorum(
+                        QuorumError::InsufficientWorkingGroups,
+                    ))))
+                );
+                assert_quorum(&pass, Some((minimum, InsufficientGroups)));
+            } else {
+                assert_quorum(&pass, Some((1, Witnessed)));
+                let summary: crate::ProtectedHistoryComparison = pass
+                    .operator_decision()
+                    .and_then(Result::ok)
+                    .ok_or(Failure::Control)?
+                    .comparison();
+                assert_eq!(summary.threshold().working(), 2);
+                assert_eq!(summary.threshold().required(), 2);
+                assert_eq!(summary.maximum_depth(), 2);
+                assert!(summary.has_common_tick());
+                check_operator_members(
+                    &pass,
+                    &positions,
+                    &[OuterSupporter, OuterSupporter, Sibling, Sibling],
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Expected terminal grouping for the fixed closing vectors. A stale or
+    /// unavailable input must never be counted as a dissenting working group.
+    fn closing_status(index: usize, refused: bool) -> (u8, ProtectedAgreementKind) {
+        match index {
+            1 => (3, ProtectedAgreementKind::NoMajority),
+            2 => (3, ProtectedAgreementKind::BelowMinimum),
+            3 => (2, ProtectedAgreementKind::Witnessed),
+            4 => (4, ProtectedAgreementKind::InsufficientGroups),
+            _ if refused => (3, ProtectedAgreementKind::AvailabilityUnknown),
+            _ => (3, ProtectedAgreementKind::Witnessed),
+        }
+    }
+
+    /// Exercise the real grouped request before provider and observer retirement.
+    /// # Errors
+    /// Preserve setup failures and unexpected public refusals.
+    /// # Panics
+    /// A bare collection, completed disagreement, interrupted pass and late
+    /// loss of authority must have different observable results.
+    pub(super) fn close_operator_pass() -> Result<(), Failure> {
+        use crate::{
+            ManagedProtectedCatalogueReport, ProtectedHistoryComparison, ProtectedHistoryError,
+        };
+        use PassDecision::{BeforeCutoff, Expired, LastValid};
+        use time_core::FixtureOutcomeKind;
+        use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
+        static SLOTS: [WorkerSlot; CLOSING_TRIALS] = [const { WorkerSlot::new() }; CLOSING_TRIALS];
+        static CLAIMS: [ProcessAdmission; CLOSING_TRIALS] =
+            [const { ProcessAdmission::new() }; CLOSING_TRIALS];
+        refuse_missing_operator()?;
+        check_group_floor()?;
+        for (index, (decision, trial, expected)) in closing_cases().into_iter().enumerate() {
+            let labels: [u64; 4] = match index {
+                0 | 1 => [44, 22, 33, 55],
+                2 | 3 => [44, 22, 44, 55],
+                _ => [44, 22, 33, 44],
+            };
+            let (mut authority, positions): (
+                SourcePolicyAuthority,
+                Vec<SourceConfigurationSnapshot>,
+            ) = operator_catalogue(labels)?;
+            let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+            let acquisition: PassTrial = if matches!(decision, LastValid | Expired) {
+                PassTrial::EarlierEnd(
+                    Instant::now()
+                        .checked_add(AGE / 2)
+                        .ok_or(Failure::Deadline)?,
+                )
+            } else {
+                trial
+            };
+            let pass: ManagedProtectedCatalogueReport = collect_with_decision(
+                &authority,
+                &positions,
+                &common,
+                acquisition,
+                (&SLOTS[index], &CLAIMS[index]),
+                decision,
+            )?;
+            let observed: Result<crate::ProtectedOperatorObservation, ProtectedHistoryError> =
+                pass.operator_decision().ok_or(Failure::Control)?;
+            assert_eq!(observed.err(), expected, "{index} {decision:?}");
+            assert_quorum(&pass, Some(closing_status(index, expected.is_some())));
+            if let Ok(value) = observed {
+                assert_eq!(format!("{value:?}"), "ProtectedOperatorObservation { .. }");
+                let outcome: ProtectedHistoryComparison = value.comparison();
+                let (configured, groups, required, depth, kind): (
+                    u8,
+                    u8,
+                    u8,
+                    usize,
+                    FixtureOutcomeKind,
+                ) = match index {
+                    0 => (3, 4, 3, 3, FixtureOutcomeKind::WitnessedFixture),
+                    1 => (3, 4, 3, 2, FixtureOutcomeKind::NoMajority),
+                    2 => (3, 3, 3, 2, FixtureOutcomeKind::InsufficientAgreement),
+                    3 => (2, 3, 2, 2, FixtureOutcomeKind::WitnessedFixture),
+                    _ => (3, 3, 3, 3, FixtureOutcomeKind::WitnessedFixture),
+                };
+                assert!(outcome.by_declared_operator());
+                assert_eq!(outcome.threshold().configured(), configured);
+                assert_eq!(outcome.threshold().working(), groups);
+                assert_eq!(outcome.threshold().required(), required);
+                assert_eq!(outcome.maximum_depth(), depth);
+                assert_eq!(outcome.outer(), kind);
+                assert_eq!(
+                    outcome.has_common_tick(),
+                    kind == FixtureOutcomeKind::WitnessedFixture
+                );
+                let roles: [time_core::FixturePositionRole; 4] = match index {
+                    0 => [OuterSupporter, OuterSupporter, OuterSupporter, ComparedOnly],
+                    1 => [ComparedOnly; 4],
+                    2 => [ComparedOnly, ComparedOnly, Sibling, ComparedOnly],
+                    3 => [OuterSupporter, OuterSupporter, Sibling, ComparedOnly],
+                    _ => [OuterSupporter, OuterSupporter, OuterSupporter, Sibling],
+                };
+                check_operator_members(&pass, &positions, &roles)?;
+                if decision == PassDecision::AtHorizon {
+                    check_operator_revision(
+                        &mut authority,
+                        &positions,
+                        3,
+                        &pass,
+                        value.projected_at(),
+                        decision.request(trial)?.ok_or(Failure::Control)?.horizon,
+                        outcome,
+                    )?;
+                    check_operator_members(&pass, &positions, &roles)?;
+                }
+                if matches!(decision, LastValid | BeforeCutoff) {
+                    check_member_epochs(&mut authority, &positions, &pass, decision)?;
+                    assert_eq!(pass.operator_decision(), Some(Ok(value)));
+                    check_operator_members(&pass, &positions, &roles)?;
+                }
+            }
+        }
+        grouped_limits()?;
+        check_ranked_pass()?;
+        check_support_pass()?;
+        check_weighted_pass()
+    }
+
+    /// Re-enable one record without changing its peer, definition or availability.
+    /// # Errors
+    /// Propagate authority and receipt lookup failures.
+    /// # Panics
+    /// Both a source-only and endpoint-only epoch change invalidate the original.
+    fn check_member_epochs(
+        authority: &mut SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+        pass: &crate::ManagedProtectedCatalogueReport,
+        decision: PassDecision,
+    ) -> Result<(), Failure> {
+        use crate::SourcePolicyTarget;
+        let member: &ManagedProtectedSeriesReport = &pass.series()[3];
+        let target: SourcePolicyTarget = match decision {
+            PassDecision::LastValid => {
+                let value: crate::ProtectedOperatorObservation = pass
+                    .operator_decision()
+                    .and_then(Result::ok)
+                    .ok_or(Failure::Control)?;
+                let epochs: Vec<PassEpoch> = pass_epochs(authority, positions)?;
+                let originals: Vec<&PassEpoch> = epochs.iter().collect();
+                check_comparison_times(&value, &originals)?;
+                let end: time_domain::MonotonicNs = value.earliest_input_cutoff();
+                assert_eq!(
+                    pass.operator_members()
+                        .ok_or(Failure::Control)?
+                        .nth(3)
+                        .ok_or(Failure::Control)?
+                        .1,
+                    time_core::FixturePositionRole::Sibling
+                );
+                assert_coordinate(end, value.closing_coordinate());
+                assert_coordinate(end, epochs[3].timing[0].1);
+                assert!(
+                    epochs[..3]
+                        .iter()
+                        .all(|epoch: &PassEpoch| epoch.timing[0].1 > end)
+                );
+                let source: SourceHandle = authority.source(3).map_err(Failure::SourcePolicy)?;
+                authority.source_target(&source)
+            }
+            PassDecision::BeforeCutoff => {
+                authority.endpoint_target(SocketAddr::from(([127, 0, 0, 4], 123)))
+            }
+            _ => return Err(Failure::Arguments),
+        }
+        .map_err(Failure::SourcePolicy)?;
+        assert_eq!(
+            member.check_catalogue_receipts(
+                &authority.catalogue_policy().map_err(|_| Failure::Control)?
+            ),
+            Ok(())
+        );
+        authority
+            .reenable(&[target])
+            .map_err(Failure::SourcePolicy)?;
+        assert_eq!(
+            member.check_catalogue_receipts(
+                &authority.catalogue_policy().map_err(|_| Failure::Control)?
+            ),
+            Err(SourcePolicyError::Stale)
+        );
+        Ok(())
+    }
+
+    /// Compare complete acquisitions before and after collapsing nonadjacent siblings.
+    /// # Errors
+    /// Propagate acquisition, projection or unexpected policy refusal.
+    /// # Panics
+    /// Distinguish missing availability from dissent and enforce original custody.
+    pub(super) fn operator_pass() -> Result<(), Failure> {
+        use time_core::FixtureOutcomeKind::{InsufficientAgreement, NoMajority, WitnessedFixture};
+        static SLOTS: [WorkerSlot; 5] = [const { WorkerSlot::new() }; 5];
+        static CLAIMS: [ProcessAdmission; 5] = [const { ProcessAdmission::new() }; 5];
+        operator_preflight()?;
+        for (index, (labels, expected)) in [
+            ([44, 22, 33, 55], Some((4, 3, WitnessedFixture))),
+            ([44, 22, 44, 55], Some((3, 2, InsufficientAgreement))),
+            ([44, 22, 33, 44], Some((3, 3, WitnessedFixture))),
+            ([44, 22, 33, 55], Some((4, 2, NoMajority))),
+            ([44; 4], None),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let trial: PassTrial = match index {
+                2 => {
+                    PassTrial::EarlierEnd(Instant::now().checked_add(AGE).ok_or(Failure::Deadline)?)
+                }
+                3 => PassTrial::Split,
+                _ => PassTrial::Complete,
+            };
+            check_operator_pass(labels, trial, expected, (&SLOTS[index], &CLAIMS[index]))?;
+        }
+        Ok(())
+    }
+
+    /// Compare the two populations on the same pass and unchanged measurement times.
+    /// # Errors
+    /// Preserve setup, projection or acquisition failures.
+    /// # Panics
+    /// Detect wrong thresholds, hidden dissent or renewed validity.
+    fn check_operator_pass(
+        labels: [u64; 4],
+        trial: PassTrial,
+        expected: Option<(u8, usize, time_core::FixtureOutcomeKind)>,
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    ) -> Result<(), Failure> {
+        use crate::ProtectedHistoryError::Core;
+        use crate::{ManagedProtectedCatalogueReport, ProtectedHistoryComparison};
+        use time_core::{ConfiguredQuorum, FixtureConditionedError, QuorumError};
+        use time_domain::{MonotonicDurationNs, MonotonicNs};
+        let horizon: MonotonicDurationNs = MonotonicNs::new(2_000_000_000)
+            .duration_since(MonotonicNs::new(0))
+            .map_err(|_| Failure::Deadline)?;
+        let q = |value: u8| -> Result<ConfiguredQuorum, Failure> {
+            ConfiguredQuorum::new(value).map_err(|_| Failure::Arguments)
+        };
+        let unavailable: crate::ProtectedHistoryError = Core(FixtureConditionedError::Quorum(
+            QuorumError::InsufficientWorkingGroups,
+        ));
+        let (mut authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+            operator_catalogue(labels)?;
+        let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+        let pass: ManagedProtectedCatalogueReport =
+            collect_pass(&authority, &positions, &common, trial, owners)?;
+        assert_quorum(&pass, None);
+        let at: Instant = Instant::now();
+        let ungrouped: ProtectedHistoryComparison = pass
+            .compare_at(&authority, at, horizon, q(2)?)
+            .map_err(|_| Failure::Control)?;
+        assert!(!ungrouped.by_declared_operator());
+        assert_eq!(ungrouped.threshold().working(), 4);
+        assert_eq!(
+            ungrouped.maximum_depth(),
+            if trial == PassTrial::Split { 2 } else { 3 }
+        );
+        let Some((groups, depth, outcome)) = expected else {
+            assert_eq!(
+                pass.compare_operators_at(&authority, at, horizon, q(1)?),
+                Err(unavailable)
+            );
+            return Ok(());
+        };
+        let result: ProtectedHistoryComparison = pass
+            .compare_operators_at(&authority, at, horizon, q(3)?)
+            .map_err(|_| Failure::Control)?;
+        assert!(result.by_declared_operator());
+        assert_eq!(result.threshold().working(), groups);
+        assert_eq!(result.threshold().required(), 3);
+        assert_eq!(result.maximum_depth(), depth);
+        assert_eq!(result.outer(), outcome);
+        assert_eq!(result.has_common_tick(), depth == 3);
+        let pair: ProtectedHistoryComparison = pass
+            .compare_operators_at(&authority, at, horizon, q(2)?)
+            .map_err(|_| Failure::Control)?;
+        assert_eq!(pair.threshold().required(), groups / 2 + 1);
+        assert_eq!(pair.has_common_tick(), trial != PassTrial::Split);
+        if groups == 3 {
+            assert_eq!(
+                pass.compare_operators_at(&authority, at, horizon, q(4)?),
+                Err(unavailable)
+            );
+            if let PassTrial::EarlierEnd(end) = trial {
+                let last: Instant = end
+                    .checked_sub(Duration::from_nanos(1))
+                    .ok_or(Failure::Deadline)?;
+                assert_eq!(
+                    pass.compare_operators_at(&authority, last, horizon, q(3)?),
+                    Ok(result)
+                );
+                assert_eq!(
+                    pass.compare_operators_at(&authority, end, horizon, q(3)?),
+                    Err(Core(FixtureConditionedError::Expired))
+                );
+            }
+            let sibling: usize = if labels[2] == labels[0] { 2 } else { 3 };
+            check_operator_revision(
+                &mut authority,
+                &positions,
+                sibling,
+                &pass,
+                at,
+                horizon,
+                result,
+            )?;
+            assert_eq!(
+                pass.compare_at(&authority, at, horizon, q(2)?),
+                Ok(ungrouped)
+            );
+        }
+        Ok(())
+    }
+
+    /// A hidden sibling remains necessary even after the representative was chosen.
+    /// # Errors
+    /// Propagate setup and history ownership errors.
+    /// # Panics
+    /// Detect skipping a busy slot, late regrouping or comparison effects.
+    fn check_operator_revision(
+        authority: &mut SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+        sibling: usize,
+        pass: &crate::ManagedProtectedCatalogueReport,
+        at: Instant,
+        horizon: time_domain::MonotonicDurationNs,
+        result: crate::ProtectedHistoryComparison,
+    ) -> Result<(), Failure> {
+        use crate::ProtectedHistoryError::Policy;
+        let q: time_core::ConfiguredQuorum =
+            time_core::ConfiguredQuorum::new(result.threshold().configured())
+                .map_err(|_: time_core::QuorumError| Failure::Control)?;
+        let before: Vec<PassEpoch> = pass_epochs(authority, positions)?;
+        let held: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = authority
+            .history_slot(&positions[sibling])
+            .map_err(Failure::SourcePolicy)?;
+        assert_eq!(
+            pass.compare_operators_at(authority, at, horizon, q),
+            Err(Policy(SourcePolicyError::Contended))
+        );
+        drop(held);
+        assert_eq!(
+            pass.compare_operators_at(authority, at, horizon, q),
+            Ok(result)
+        );
+        let current: &SourceConfigurationSnapshot = &positions[sibling];
+        let address: u8 = u8::try_from(sibling + 1).map_err(|_| Failure::Control)?;
+        let target: crate::KePreviewTarget = crate::KePreviewTarget::for_catalogue(
+            SocketAddr::from(([127, 0, 0, address], 4460)),
+            "Time.Example",
+            Some(time_core::DeclaredOperator::new(NonZeroU64::MIN)),
+        )
+        .map_err(|_| Failure::Arguments)?;
+        let replacement: SourceConfigurationSnapshot = authority
+            .replace_ke_preview_configuration(current, current.addresses().clone(), target)
+            .map_err(Failure::SourcePolicy)?;
+        let restored_scale: SourceConfigurationSnapshot = authority
+            .replace_source_scale(&replacement, crate::SourceScale::UnsmearedUtc)
+            .map_err(Failure::SourcePolicy)?;
+        assert_ne!(
+            restored_scale.declared_operator(),
+            current.declared_operator()
+        );
+        assert_eq!(
+            pass.compare_operators_at(authority, at, horizon, q),
+            Err(Policy(SourcePolicyError::ConfigurationChanged))
+        );
+        check_epoch_prefix(&before, &pass_epochs(authority, positions)?, 0);
+        Ok(())
+    }
+
+    /// One original observation and the same contributor's tracking inputs.
+    /// Keep exact phase and both halves of the reference coordinate.
+    #[derive(Clone, Copy, Eq, PartialEq)]
+    struct RetainedRow {
+        context: time_core::DeclaredObservationContext,
+        key: NonZeroU64,
+        midpoint_ns: u64,
+        half: bool,
+        phase: i128,
+        peer_distance_bits: u64,
+        half_delay_bits: u64,
+    }
+
+    /// Independent readback of the committed allocation and all freshness fields.
+    struct PassEpoch {
+        terminal: Weak<ManagedProtectedHistory>,
+        association: NonZeroU64,
+        published: time_domain::MonotonicNs,
+        timing: [(time_domain::MonotonicNs, time_domain::MonotonicNs); 3],
+        rows: [RetainedRow; 3],
+        precision_bits: u64,
+        root_terms: [u64; 3],
+        fit: [[u64; 4]; 5],
+    }
+
+    /// Retain each point, both enclosure endpoints and its absolute error.
+    /// # Errors
+    /// Reject a missing completed fit independently of timing metadata.
+    fn fit_bits(core: &time_core::FixtureConditionedSource) -> Result<[[u64; 4]; 5], Failure> {
+        let fit: &time_core::ConditionedHistoryReport =
+            core.history().report().ok_or(Failure::Control)?;
+        let phase: time_core::ConditionedPhaseSeconds = fit.phase_correction_seconds();
+        let rate: time_core::ConditionedRateRatio = fit.frequency_ratio();
+        let phase_sd: time_core::ConditionedPhaseStandardError = fit.phase_standard_error();
+        let rate_sd: time_core::ConditionedRateStandardError = fit.rate_standard_error();
+        let sse: time_core::ConditionedWeightedSecondsSquared = fit.weighted_seconds_squared();
+        Ok([
+            [
+                phase.value(),
+                phase.lower(),
+                phase.upper(),
+                phase.absolute_error(),
+            ],
+            [
+                rate.value(),
+                rate.lower(),
+                rate.upper(),
+                rate.absolute_error(),
+            ],
+            [
+                phase_sd.value(),
+                phase_sd.lower(),
+                phase_sd.upper(),
+                phase_sd.absolute_error(),
+            ],
+            [
+                rate_sd.value(),
+                rate_sd.lower(),
+                rate_sd.upper(),
+                rate_sd.absolute_error(),
+            ],
+            [sse.value(), sse.lower(), sse.upper(), sse.absolute_error()],
+        ]
+        .map(|values: [f64; 4]| -> [u64; 4] { values.map(f64::to_bits) }))
+    }
+
+    /// Read the stored numerical owner once per position without changing custody.
+    /// # Errors
+    /// Preserve contention and missing or incomplete publication.
+    fn pass_epochs(
+        authority: &SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+    ) -> Result<Vec<PassEpoch>, Failure> {
+        use time_core::{FixtureConditionedSource, FixtureContributor, FixtureProjectionTerms};
+        use time_domain::MonotonicNs;
+        let mut epochs: Vec<PassEpoch> = Vec::new();
+        for original in positions {
+            let slot: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> =
+                authority
+                    .history_slot(original)
+                    .map_err(Failure::SourcePolicy)?;
+            let core: &FixtureConditionedSource = slot.committed().ok_or(Failure::Control)?;
+            let (published, stamps, terms): (
+                MonotonicNs,
+                &[FixtureContributor],
+                FixtureProjectionTerms,
+            ) = core.committed_timing().ok_or(Failure::Control)?;
+            let rows: &[FixtureContributor; 3] = stamps.try_into().map_err(|_| Failure::Control)?;
+            let originals: &[time_core::ExactObservationRow; 3] = core
+                .history()
+                .original_rows()
+                .try_into()
+                .map_err(|_| Failure::Control)?;
+            let retained = |index: usize| -> Result<RetainedRow, Failure> {
+                let row: &time_core::ExactObservationRow =
+                    originals.get(index).ok_or(Failure::Control)?;
+                let stamp: &FixtureContributor = rows.get(index).ok_or(Failure::Control)?;
+                if stamp.key() != row.observation_key() {
+                    return Err(Failure::Control);
+                }
+                Ok(RetainedRow {
+                    context: row.context(),
+                    key: row.observation_key(),
+                    midpoint_ns: row.reference_whole_ns(),
+                    half: row.reference_half(),
+                    phase: row.corrected_phase_numerator(),
+                    peer_distance_bits: row.peer_distance_seconds().to_bits(),
+                    half_delay_bits: stamp.half_delay_seconds().to_bits(),
+                })
+            };
+            epochs.push(PassEpoch {
+                terminal: slot.terminal_witness().ok_or(Failure::Control)?,
+                association: core.history().context().association_generation(),
+                published,
+                timing: rows.map(|stamp: FixtureContributor| -> (MonotonicNs, MonotonicNs) {
+                    (stamp.received_at(), stamp.valid_through())
+                }),
+                rows: [retained(0)?, retained(1)?, retained(2)?],
+                precision_bits: core
+                    .history()
+                    .current_precision_seconds()
+                    .ok_or(Failure::Control)?
+                    .to_bits(),
+                root_terms: [
+                    terms.half_delay_seconds(),
+                    terms.dispersion_seconds(),
+                    terms.skew_seconds_per_second(),
+                ]
+                .map(f64::to_bits),
+                fit: fit_bits(core)?,
+            });
+        }
+        Ok(epochs)
+    }
+
+    /// Only newly admitted positions may advance. Disagreement geometry can
+    /// remain identical even after a terminal receipt or lifetime was replaced.
+    /// # Panics
+    /// Require the independently expected prefix and exact rejected suffix.
+    fn check_pass_retention(previous: &[PassEpoch], next: &[PassEpoch], trial: PassTrial) {
+        let changed: usize = match trial {
+            PassTrial::Complete
+            | PassTrial::Split
+            | PassTrial::Support { .. }
+            | PassTrial::Ranked { .. }
+            | PassTrial::EarlierEnd(_) => previous.len(),
+            PassTrial::WithdrawLast => previous.len() - 1,
+            PassTrial::Unmapped => 0,
+            PassTrial::Contended(index) => index,
+            PassTrial::IdleResume | PassTrial::BeforeFloor | PassTrial::Partial => 1,
+        };
+        check_epoch_prefix(previous, next, changed);
+    }
+
+    /// Require exact retained cutoffs and allocations beyond the admitted prefix.
+    /// # Panics
+    /// Detect missing positions or a changed association, timing or terminal.
+    fn check_epoch_prefix(previous: &[PassEpoch], next: &[PassEpoch], changed: usize) {
+        assert_eq!(previous.len(), next.len());
+        assert!((2..=16).contains(&previous.len()) && changed <= previous.len());
+        for (index, (before, after)) in previous.iter().zip(next).enumerate() {
+            assert_eq!(
+                Weak::ptr_eq(&before.terminal, &after.terminal),
+                index >= changed
+            );
+            if index < changed {
+                assert!(
+                    before.association < after.association && before.published < after.published
+                );
+            } else {
+                assert_eq!(before.association, after.association);
+                assert!(before.published == after.published && before.timing == after.timing);
+                assert!(
+                    before.rows == after.rows
+                        && before.precision_bits == after.precision_bits
+                        && before.root_terms == after.root_terms
+                        && before.fit == after.fit,
+                    "retained numerical source changed at {index}"
+                );
+            }
+        }
+    }
+
+    /// Exercise an ordered fit, one dissenter, and each refusal on the same catalogue.
+    /// # Errors
+    /// Preserve setup, worker and history inspection failures.
+    /// # Panics
+    /// Reject a partial population or a comparison using a previous fit.
+    pub(super) fn catalogue_pass() -> Result<(), Failure> {
+        use crate::{
+            ManagedProtectedCatalogueReport, ProtectedHistoryComparison, ProtectedHistoryError,
+        };
+        use ProtectedHistoryError::Policy;
+        use time_core::ConfiguredQuorum;
+        use time_domain::{MonotonicDurationNs, MonotonicNs};
+        static SLOTS: [WorkerSlot; 8] = [const { WorkerSlot::new() }; 8];
+        static CLAIMS: [ProcessAdmission; 8] = [const { ProcessAdmission::new() }; 8];
+        let horizon: MonotonicDurationNs = MonotonicNs::new(2_000_000_000)
+            .duration_since(MonotonicNs::new(0))
+            .map_err(|_| Failure::Deadline)?;
+        let q: ConfiguredQuorum = ConfiguredQuorum::new(3).map_err(|_| Failure::Control)?;
+        let (authority, positions): (SourcePolicyAuthority, [SourceConfigurationSnapshot; 4]) =
+            comparison_population(horizon, q)?;
+        pass_preflight(&authority, &positions, &SLOTS[0])?;
+        let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+        let collect =
+            |index: usize, trial: PassTrial| -> Result<ManagedProtectedCatalogueReport, Failure> {
+                super::persistent_source::await_processing_floor(
+                    Instant::now()
+                        .checked_add(Duration::from_millis(5))
+                        .ok_or(Failure::Deadline)?,
+                )?;
+                collect_pass(
+                    &authority,
+                    &positions,
+                    &common,
+                    trial,
+                    (&SLOTS[index], &CLAIMS[index]),
+                )
+            };
+        let pass: ManagedProtectedCatalogueReport = collect(0, PassTrial::Complete)?;
+        let result: ProtectedHistoryComparison = check_pass_fit(&pass, &authority, horizon, q)?;
+        let mut prior: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+        let at: Instant = Instant::now();
+        let held: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = authority
+            .history_slot(&positions[1])
+            .map_err(Failure::SourcePolicy)?;
+        assert_eq!(
+            pass.compare_at(&authority, at, horizon, q),
+            Err(Policy(SourcePolicyError::Contended))
+        );
+        let blocked: ManagedProtectedCatalogueReport = collect(1, PassTrial::Contended(1))?;
+        drop(held);
+        let current: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+        check_pass_retention(&prior, &current, PassTrial::Contended(1));
+        prior = current;
+        assert_eq!(
+            blocked.compare_at(&authority, Instant::now(), horizon, q),
+            Err(Policy(SourcePolicyError::InvalidSelection))
+        );
+        assert_eq!(
+            pass.compare_at(&authority, Instant::now(), horizon, q),
+            Err(Policy(SourcePolicyError::Stale))
+        );
+        for (index, trial) in [
+            PassTrial::WithdrawLast,
+            PassTrial::Unmapped,
+            PassTrial::IdleResume,
+            PassTrial::BeforeFloor,
+            PassTrial::Partial,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let report: ManagedProtectedCatalogueReport = collect(index + 2, trial)?;
+            let current: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+            check_pass_retention(&prior, &current, trial);
+            prior = current;
+            let time: Instant = Instant::now();
+            let refusal: SourcePolicyError = if report.series().len() == 4 {
+                SourcePolicyError::Stale
+            } else {
+                SourcePolicyError::InvalidSelection
+            };
+            assert_eq!(
+                report.compare_at(&authority, time, horizon, q),
+                Err(Policy(refusal))
+            );
+            assert_eq!(
+                authority.compare_protected_history(time, horizon, q),
+                Ok(result)
+            );
+        }
+        let fresh: ManagedProtectedCatalogueReport = collect(7, PassTrial::Complete)?;
+        check_pass_retention(
+            &prior,
+            &pass_epochs(&authority, &positions)?,
+            PassTrial::Complete,
+        );
+        assert_eq!(
+            fresh.compare_at(&authority, Instant::now(), horizon, q),
+            Ok(result)
+        );
         Ok(())
     }
 
@@ -13306,6 +18563,7 @@ mod history_worker {
 /// Check the Engine summary of two Core fits with one Q33 tick of radial
 /// uncertainty. Splitting one radius into two half ticks preserves the outer
 /// contact, but the inward bound no longer certifies the point of contact.
+/// Two wide and two disjoint narrow intervals test tied peaks separately.
 /// # Errors
 /// Propagate invalid fixture construction, projection and comparison.
 /// # Panics
@@ -13313,10 +18571,11 @@ mod history_worker {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn history_worker_distinguishes_rounded_contact() -> Result<(), Box<dyn std::error::Error>> {
-    use crate::ProtectedHistoryComparison;
+    use crate::ProtectedAgreementKind::{Ambiguous, AvailabilityUnknown, NoCommonTick, Witnessed};
+    use crate::{ProtectedAgreementKind, ProtectedHistoryComparison};
     use std::num::NonZeroU64;
     use time_core::{
-        ConfiguredQuorum, DeclaredObservationContext, ExactObservationRow,
+        ConfiguredQuorum, DeclaredObservationContext, DeclaredOperator, ExactObservationRow,
         FixtureConditionedAgreement, FixtureConditionedSource, FixtureConditionedView,
         FixtureOutcomeKind, FixtureProjectionTerms, compare_conditioned,
     };
@@ -13324,15 +18583,30 @@ fn history_worker_distinguishes_rounded_contact() -> Result<(), Box<dyn std::err
 
     const TICK: f64 = 1.0 / 8_589_934_592.0;
     let one: NonZeroU64 = NonZeroU64::MIN;
-    let two: NonZeroU64 = NonZeroU64::new(2).ok_or("second catalogue slot")?;
     let at: MonotonicNs = MonotonicNs::new(3_000_000_000);
     let horizon: MonotonicDurationNs = at.duration_since(MonotonicNs::new(2_000_000_000))?;
-    let quorum: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
     let unit: FixtureProjectionTerms = FixtureProjectionTerms::new(TICK, 0.0, 0.0)?;
     let split: FixtureProjectionTerms = FixtureProjectionTerms::new(TICK / 2.0, TICK / 2.0, 0.0)?;
-    for (left, expected) in [(unit, true), (split, false)] {
-        let mut sources: Vec<FixtureConditionedSource> = Vec::with_capacity(2);
-        for (label, phase, terms) in [(one, 0_i128, left), (two, 2_000_000_000, unit)] {
+    let wide: FixtureProjectionTerms = FixtureProjectionTerms::new(TICK * 5.0, 0.0, 0.0)?;
+    // Phase numerators in billionths of a tick. Two copies of [0, 10]
+    // yield equal depth-three peaks on [1, 3] and [7, 9].
+    let contact: [(i128, FixtureProjectionTerms); 2] = [(0, unit), (2_000_000_000, unit)];
+    let rounded: [(i128, FixtureProjectionTerms); 2] = [(0, split), (2_000_000_000, unit)];
+    let peaks: [(i128, FixtureProjectionTerms); 4] = [
+        (5_000_000_000, wide),
+        (5_000_000_000, wide),
+        (2_000_000_000, unit),
+        (8_000_000_000, unit),
+    ];
+    for (rows, minimum, expected) in [
+        (&contact[..], 2_u8, Witnessed),
+        (&rounded[..], 2_u8, NoCommonTick),
+        (&peaks[..], 3_u8, Ambiguous),
+    ] {
+        let quorum: ConfiguredQuorum = ConfiguredQuorum::new(minimum)?;
+        let mut sources: Vec<FixtureConditionedSource> = Vec::with_capacity(rows.len());
+        for (position, &(phase, terms)) in rows.iter().enumerate() {
+            let label: NonZeroU64 = NonZeroU64::try_from(u64::try_from(position)? + 1)?;
             let chart: DeclaredObservationContext =
                 DeclaredObservationContext::new(label, one, one, one, one, one);
             let mut source: FixtureConditionedSource = FixtureConditionedSource::new(chart, 3)?;
@@ -13352,21 +18626,91 @@ fn history_worker_distinguishes_rounded_contact() -> Result<(), Box<dyn std::err
             }
             sources.push(source);
         }
-        let mut views: Vec<FixtureConditionedView<'_>> = Vec::with_capacity(2);
-        for source in &sources {
-            let newest: &ExactObservationRow =
-                source.history().newest_row().ok_or("last anchor")?;
-            views.push(source.project_latest(newest, at, horizon)?);
+        for grouped in [false, true] {
+            let mut views: Vec<FixtureConditionedView<'_>> = Vec::with_capacity(rows.len());
+            for (position, source) in sources.iter().enumerate() {
+                let newest: &ExactObservationRow =
+                    source.history().newest_row().ok_or("last anchor")?;
+                let view: FixtureConditionedView<'_> =
+                    source.project_latest(newest, at, horizon)?;
+                views.push(if grouped {
+                    let label: NonZeroU64 = NonZeroU64::try_from(u64::try_from(position)? + 11)?;
+                    view.for_operator(DeclaredOperator::new(label))
+                } else {
+                    view
+                });
+            }
+            let agreement: FixtureConditionedAgreement<'_, '_> =
+                compare_conditioned(&views, at, quorum)?;
+            let summary: ProtectedHistoryComparison =
+                ProtectedHistoryComparison::from_fixture(&agreement);
+            assert_eq!(summary.by_declared_operator(), grouped);
+            assert_eq!(
+                summary.outer(),
+                if expected == Ambiguous {
+                    FixtureOutcomeKind::UnsupportedAmbiguousFixture
+                } else {
+                    FixtureOutcomeKind::WitnessedFixture
+                }
+            );
+            assert_eq!(summary.maximum_depth(), usize::from(minimum));
+            assert_eq!(summary.has_common_tick(), expected == Witnessed);
+            assert_eq!(
+                ProtectedAgreementKind::from_comparison(&summary),
+                if grouped {
+                    expected
+                } else {
+                    AvailabilityUnknown
+                }
+            );
         }
-        let agreement: FixtureConditionedAgreement<'_, '_> =
-            compare_conditioned(&views, at, quorum)?;
-        let summary: ProtectedHistoryComparison =
-            ProtectedHistoryComparison::from_fixture(&agreement);
-        assert_eq!(summary.outer(), FixtureOutcomeKind::WitnessedFixture);
-        assert_eq!(summary.maximum_depth(), 2);
-        assert_eq!(summary.has_common_tick(), expected);
     }
     Ok(())
+}
+
+/// Require both accepted populations and refuse a busy final position.
+/// # Errors
+/// Preserve unexpected acquisition, retirement and Core comparison refusals.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_checks_catalogue_boundaries() -> Result<(), Failure> {
+    history_worker::catalogue_boundaries()
+}
+
+/// Exercise an entire successor catalogue under the original acquisition owner.
+/// # Errors
+/// Preserve preparation, worker, decision and readback failures.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_repeats_catalogue_under_one_owner() -> Result<(), Failure> {
+    history_worker::repeated_catalogue()
+}
+
+/// Count declared operators through the actual complete catalogue and Core.
+/// # Errors
+/// Preserve unexpected setup, policy, worker or comparison refusals.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_compares_declared_operators() -> Result<(), Failure> {
+    history_worker::operator_pass()
+}
+
+/// Seal the original operator result before retiring the worker and observer.
+/// # Errors
+/// Preserve unexpected worker, policy and comparison failures.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_closes_operator_pass() -> Result<(), Failure> {
+    history_worker::close_operator_pass()
+}
+
+/// Collect every configured association with one owner before comparing its fits.
+/// # Errors
+/// Preserve unexpected acquisition, retirement and Core comparison refusals.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn history_worker_collects_catalogue_pass() -> Result<(), Failure> {
+    history_worker::catalogue_pass()
 }
 
 /// Compare complete protected histories, including contention, expiry and disagreement.

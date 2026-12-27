@@ -243,6 +243,54 @@ impl FixtureFrequencyProfile {
     pub const fn maximum_age(&self) -> MonotonicDurationNs {
         self.max_age
     }
+
+    /// Check the inclusive ceiling on an already admitted measurement.
+    /// # Errors
+    /// Reject excess skew before attempting to change the model.
+    pub(crate) fn check_measured_skew(&self, skew: f64) -> Result<(), FixtureFrequencyError> {
+        if skew > self.max_skew {
+            return Err(FixtureFrequencyError::MeasuredSkew);
+        }
+        Ok(())
+    }
+
+    /// Evaluate an unchanged model on its owner's admitted monotonic chart.
+    /// Age starts at the original receive observation, growth at the phase
+    /// projection. Neither is renewed by an intervening prediction.
+    /// # Errors
+    /// Reject reversed time, either exclusive limit, or a numerical failure.
+    pub(crate) fn predict_at(
+        &self,
+        prior: &FrequencyPrior,
+        anchor: &FrequencyAnchor,
+        latest: MonotonicNs,
+        projected: MonotonicNs,
+        now: MonotonicNs,
+    ) -> Result<(FrequencyPrediction, MonotonicDurationNs), FixtureFrequencyError> {
+        let age: MonotonicDurationNs = now.duration_since(latest).map_err(
+            |_: time_domain::DomainError| -> FixtureFrequencyError {
+                FixtureFrequencyError::QueryBeforeReference
+            },
+        )?;
+        if age.nanoseconds() >= self.max_age.nanoseconds() {
+            return Err(FixtureFrequencyError::Expired);
+        }
+        let elapsed: MonotonicDurationNs = now.duration_since(projected).map_err(
+            |_: time_domain::DomainError| -> FixtureFrequencyError {
+                FixtureFrequencyError::QueryBeforeReference
+            },
+        )?;
+        let result: FrequencyPrediction =
+            prior.project(anchor, elapsed, self.clock_error).map_err(
+                |source: FixtureFrequencyNumericError| -> FixtureFrequencyError {
+                    FixtureFrequencyError::Numeric { source }
+                },
+            )?;
+        if result.growth_upper() >= self.growth_cap {
+            return Err(FixtureFrequencyError::Expired);
+        }
+        Ok((result, age))
+    }
 }
 
 impl fmt::Debug for FixtureFrequencyProfile {
@@ -774,9 +822,9 @@ impl FrequencyState {
                 source: Some(estimate.source_context()),
             })?;
             query_domain(estimate.chart().domain(), estimate.projected_at(), now)?;
-            if estimate.tracking_skew_seconds_per_second() > configuration.profile.max_skew {
-                return Err(FixtureFrequencyError::MeasuredSkew);
-            }
+            configuration
+                .profile
+                .check_measured_skew(estimate.tracking_skew_seconds_per_second())?;
             self.refresh_previous(estimate.chart(), now, configuration.profile);
             self.prepare_model(estimate, round, now, configuration.profile)
         });
@@ -842,11 +890,17 @@ impl FrequencyState {
         let rate = estimate.phase_rate_seconds_per_second();
         let error = estimate.rate_mean_roundoff_seconds_per_second();
         let skew = estimate.tracking_skew_seconds_per_second();
-        let prior = match previous {
-            Some(model) => model.prior.assimilate(rate, error, skew),
-            None => FrequencyPrior::initialize(rate, error, skew),
-        }
-        .map_err(|source| FixtureFrequencyError::Numeric { source })?;
+        let prior: FrequencyPrior = FrequencyPrior::learn(
+            previous.map(|model: Model| -> FrequencyPrior { model.prior }),
+            rate,
+            error,
+            skew,
+        )
+        .map_err(
+            |source: FixtureFrequencyNumericError| -> FixtureFrequencyError {
+                FixtureFrequencyError::Numeric { source }
+            },
+        )?;
         let anchor = FrequencyAnchor::new(
             estimate.phase_seconds(),
             estimate.phase_mean_roundoff_seconds(),
@@ -1058,23 +1112,13 @@ fn predict(
         return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
     }
     query_domain(chart.domain(), model.projected, now)?;
-    let age = now
-        .duration_since(model.latest)
-        .map_err(|_| FixtureFrequencyError::QueryBeforeReference)?;
-    if age.nanoseconds() >= profile.max_age.nanoseconds() {
-        return Err(FixtureFrequencyError::Expired);
-    }
-    let elapsed = now
-        .duration_since(model.projected)
-        .map_err(|_| FixtureFrequencyError::QueryBeforeReference)?;
-    let result = model
-        .prior
-        .project(&model.anchor, elapsed, profile.clock_error)
-        .map_err(|source| FixtureFrequencyError::Numeric { source })?;
-    if result.growth_upper() >= profile.growth_cap {
-        return Err(FixtureFrequencyError::Expired);
-    }
-    Ok((result, age))
+    profile.predict_at(
+        &model.prior,
+        &model.anchor,
+        model.latest,
+        model.projected,
+        now,
+    )
 }
 
 /// Stage a checked affine mean/anchor re-expression without fresh evidence.

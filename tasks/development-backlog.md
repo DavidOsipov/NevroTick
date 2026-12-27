@@ -6307,10 +6307,11 @@ and owner release approval remain open.
 
 P6 · W11-W10 · [§19.8.2](../docs/windows-time-architecture.md#1982-authority-and-separate-durable-state).
 The [isolated verifier](../tools/tough-clock-patch/README.md#isolated-verification-client)
-now refuses truncated, unauthenticated or over-budget timestamp and snapshot
-history on two successive opens. It preserves the refused file. Restoring the
-fixture permits a verified delegated read. Earlier timestamp progress survives
-a snapshot refusal. A signed snapshot size above the local limit refuses before
+refused truncated or unauthenticated timestamp and snapshot history on two
+successive opens. It checked over-budget records once per role before
+restoration, which permitted a verified delegated read. The marker exercise
+observed a refresh of version 1. [C355](#c355-retain-an-authenticated-timestamp-advance--26-december-2026)
+adds the version advance and repeated size refusals. A signed snapshot size above the local limit refuses before
 the file is requested. One verified root transition clears the prior roles.
 On restart the fixture supplies the trusted successor independently.
 
@@ -6347,3 +6348,56 @@ established files, stale trust anchors, crash recovery and protected ownership
 still require the maintenance owner. Independent time, exact signed lengths,
 publisher interoperability, native deployment, 90% security line coverage
 and 95% critical-file mutation remain due. Product linkage stays held.
+
+### C355 Retain an authenticated timestamp advance — 26 December 2026
+
+P6 · W11-W10 · NT-11 · [§19.8.2](../docs/windows-time-architecture.md#1982-authority-and-separate-durable-state).
+The [offline client](../tools/tough-clock-patch/client/client.rs) starts from
+signed version 1. The fixture advances only the timestamp version, using the
+upstream disposable key. A length-preserving whitespace change to the mirror's
+snapshot triggers the expected URL and hash refusal. The saved timestamp
+equals signed v2 byte for byte, with the original snapshot and targets.
+Two fresh runtimes reject the original v1 with timestamp versions 2 → 1.
+No observer repairs the datastore. Repairing only the mirror permits a verified
+14-byte direct target read. Separately, each retained role accepts 4,096 bytes
+and refuses 4,097 twice, preserving the record until restoration.
+
+Rust contracts, recovery, integration and independent review applied.
+Only the test client changed in the C349 projection. Its 203-file SHA-256 is
+`5da0fe798fe49e5c7d035c22383335b575d77b0ef255af7777890b010d46db05`
+over sorted relative paths, each line a lowercase SHA-256, two spaces, path
+and LF. Initial formatting stopped before compilation. A fresh isolated
+offline run passed both format checks, unchanged GNU and MSVC trees,
+consumer checks and strict Clippy, GNU docs and 17/17 listed Linux tests.
+An independent reader verified public fixture signatures, altered controls,
+all 12 command receipts and retirement. Command index SHA-256
+`6daf1a9e779837ed44d5b531db04f1a8a1abc0fa22404ce834cab11a42b26e27`.
+The fixture shares one key across roles. Loader restart in one process
+leaves crash recovery and C349's remaining linkage and native holds open.
+
+### C365 and C368 Check the isolated publisher before use — 27 December 2026
+
+**P6 · W11-W10, OD-05 §§7.12–14.** The upstream `tuftool` 0.17.0
+publisher stays separate from the C355 client. Both GNU publisher
+projections selected 227 packages. Only h2 and pin-project-lite changed
+in the first proposal (`a9aa774a…`). Its actual graph triggered 13
+advisory policy refusals across eight packages before licence admission.
+Neither lock was built. The unchanged client still passes the separate
+source and advisory checks. Licence and build-script admission remain open.
+
+**C368.** One precise `aws-smithy-runtime` change to 1.16.1 removed
+`pin-utils`. Its lock (`0ec8f1c8…`) also changed six package names
+outside the reviewed scope. Two schema and two syn versions coexist.
+Stop before acquisition. A new attempt needs independent review of the
+exact cohort and intermediate locks, or another supported producer.
+C370 ruled out copying [TUF-on-CI's expected files](https://github.com/theupdateframework/tuf-on-ci/blob/662382a8295b89a9d538390ce8b9bb85b207a93d/tests/e2e.sh#L60).
+Its test strips signatures. Require original signed output.
+
+**Evidence.** Dependency, security and independent reviews bind
+1,375 C365 pins (`cb9cdb79…`) and 38 C368 pins (`0284eecb…`).
+A failed cache readback kept its own result. A fresh replay matched the
+original vendor. All 13 groups retired. Monotonic records bound the three
+C365 groups with backward wall samples. The C368 reader verified all 301
+registry entries and 13 additions, without inferring enabled features
+from the lock. Publisher interoperability, independent maintenance UTC,
+protected history, actual linked components and Windows remain due.

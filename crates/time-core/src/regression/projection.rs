@@ -364,7 +364,7 @@ struct TrackingSkewCandidate {
 /// Mandatorily admit one supplied skew without publishing a tracking association.
 /// # Errors
 /// Preserve the shared scalar cause, or a Garde/predicate disagreement.
-fn admit_tracking_skew(value: f64) -> Result<f64, FixtureTrackingProjectionError> {
+pub(crate) fn admit_tracking_skew(value: f64) -> Result<f64, FixtureTrackingProjectionError> {
     let raw = TrackingSkewCandidate { value };
     let validated = raw.validate();
     if let Some(issue) = term_issue(value) {
@@ -596,6 +596,33 @@ impl FixtureTrackingEstimate {
     #[must_use]
     pub const fn tracking_skew_seconds_per_second(&self) -> f64 {
         self.tracking_skew_seconds_per_second
+    }
+}
+
+// Modified by David Osipov with AI assistance, 27 December 2026.
+// Preserve the scalar order for both anchor and conditioned principal scoring.
+impl FixtureProjectionTerms {
+    /// Return growth and distance in seconds for the checked age of this anchor.
+    /// The caller supplies the original fit's nonnegative elapsed seconds.
+    /// # Errors
+    /// Stop at the first unsupported scalar without publishing a partial result.
+    pub(crate) fn aged_distance(
+        self,
+        anchor_elapsed_seconds: f64,
+    ) -> Result<(f64, f64), FixtureProjectionError> {
+        let base: f64 = projection_arithmetic(
+            self.half_delay_seconds,
+            self.dispersion_seconds,
+            FixtureProjectionStep::BaseDistance,
+        )?;
+        let growth_seconds: f64 = projection_arithmetic(
+            anchor_elapsed_seconds,
+            self.skew_seconds_per_second,
+            FixtureProjectionStep::Growth,
+        )?;
+        let distance_seconds: f64 =
+            projection_arithmetic(base, growth_seconds, FixtureProjectionStep::Distance)?;
+        Ok((growth_seconds, distance_seconds))
     }
 }
 
@@ -922,18 +949,8 @@ impl<'a> ProjectionSource<'a> {
             FixtureProjectionStep::RateShift,
         )?;
         let center_seconds = projection_arithmetic(phase, shift, FixtureProjectionStep::Center)?;
-        let base = projection_arithmetic(
-            terms.half_delay_seconds,
-            terms.dispersion_seconds,
-            FixtureProjectionStep::BaseDistance,
-        )?;
-        let growth_seconds = projection_arithmetic(
-            anchor_elapsed_seconds,
-            terms.skew_seconds_per_second,
-            FixtureProjectionStep::Growth,
-        )?;
-        let distance_seconds =
-            projection_arithmetic(base, growth_seconds, FixtureProjectionStep::Distance)?;
+        let (growth_seconds, distance_seconds): (f64, f64) =
+            terms.aged_distance(anchor_elapsed_seconds)?;
         Ok(FixtureAnchorProjection {
             context: self.context,
             anchor_observed_at,
@@ -1085,6 +1102,21 @@ pub fn project_fixture_adaptive_tracking(
         tracking_skew_seconds_per_second: candidate.skew,
     });
     Ok(projection)
+}
+
+impl FixtureProjectionTerms {
+    /// A carried observation must preserve the original declarations, even
+    /// when a changed sign of zero would leave the numerical distance equal.
+    pub(crate) fn same_input(&self, other: &Self) -> bool {
+        let Self {
+            half_delay_seconds,
+            dispersion_seconds,
+            skew_seconds_per_second,
+        } = self;
+        half_delay_seconds.to_bits() == other.half_delay_seconds.to_bits()
+            && dispersion_seconds.to_bits() == other.dispersion_seconds.to_bits()
+            && skew_seconds_per_second.to_bits() == other.skew_seconds_per_second.to_bits()
+    }
 }
 
 /// Raw source-derived guards construct no checked history, terms or projection.

@@ -31,12 +31,23 @@ pub use super::{
     power_target::ManagedPowerObservation,
     profile::CertificateTimeProvenance,
     receiving::ProtectedReceiptAdmission,
+    receiving::history::{ProtectedSeriesEvidence, ProtectedSeriesInput},
     transport_fault::{CertificateCause, TlsCause},
 };
 use crate::{
     ExperimentalMeasurement, ExperimentalProfile, ExperimentalReferenceNs, MeasurementRefusal,
     RelativeMeasurementRefusal, RunClockContext, SoftwareClock, SourceConfigurationSnapshot,
     SourcePolicyAuthority, SourcePolicyError, relative::reference_from_instants,
+};
+
+mod catalogue;
+#[cfg(test)]
+pub(super) use catalogue::{
+    CatalogueChoice, CatalogueComparison, CatalogueInputs, CataloguePasses, CatalogueRead,
+};
+pub use catalogue::{
+    ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport, ProtectedAgreementKind,
+    ProtectedOperatorObservation,
 };
 
 /// A genuine managed Preview completed and its actual worker returned and joined.
@@ -1666,8 +1677,12 @@ pub struct ManagedProtectedSeriesReport {
     configuration: SourceConfigurationSnapshot,
     /// Each original nonterminal commit in request order.
     earlier: [Option<ManagedProtectedReceipt>; 2],
+    /// Preserve the greatest actual guarded observation across worker retirement.
+    greatest_receiving_read: Option<Instant>,
     /// The final ordinary reply, applied restriction or packet refusal.
     terminal: ManagedProtectedTerminal,
+    /// What this exact job committed to the source, independent of pass closure.
+    evidence: Option<ProtectedSeriesEvidence>,
     /// First admitted NAK, including when its own request later succeeded.
     first_nak_at: Option<Instant>,
     /// Local attempts, complete submissions and remaining driver allowance.
@@ -1685,8 +1700,9 @@ impl ManagedProtectedSeriesReport {
     #[cfg(test)]
     pub(super) fn from_joined_for_test(
         observed: ObservedInvocation,
+        attempt: &SourceAttempt<'_>,
     ) -> Result<Self, SourceProtectedProbeFailure> {
-        Self::from_observed(Ok(observed))
+        Self::from_observed(Ok(observed), attempt)
     }
 
     /// Consume all earlier receipts and the terminal result together once.
@@ -1694,9 +1710,11 @@ impl ManagedProtectedSeriesReport {
     /// Preserve the original failure, including abnormal joins. Refuse a pair.
     fn from_observed(
         observed: Result<ObservedInvocation, ObserverStartError>,
+        attempt: &SourceAttempt<'_>,
     ) -> Result<Self, SourceProtectedProbeFailure> {
         let (received, cleanup): (Box<ReceivedManagedSuccessor>, PowerObserverCleanup) =
             joined_selection(observed, job::ProtectedRequests::History)?;
+        let greatest_receiving_read: Option<Instant> = received.greatest_receiving_read();
         let (earlier, terminal, work): (
             [Option<ReceivedOrdinaryReceipt>; 2],
             super::ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
@@ -1704,17 +1722,68 @@ impl ManagedProtectedSeriesReport {
         ) = received.into_parts();
         let (configuration, work): (SourceConfigurationSnapshot, (usize, usize, usize)) =
             work.into_parts();
+        let outcome: ManagedProtectedTerminal =
+            ManagedProtectedTerminal::from_joined(terminal.result, cleanup);
+        let evidence: Option<ProtectedSeriesEvidence> = match &outcome {
+            ManagedProtectedTerminal::Ordinary(last)
+                if last.admission() == ProtectedReceiptAdmission::HistoryCommitted =>
+            {
+                attempt.published_series(&last.history)
+            }
+            ManagedProtectedTerminal::Ordinary(_)
+            | ManagedProtectedTerminal::Restriction(_)
+            | ManagedProtectedTerminal::Refused(_) => None,
+        };
         Ok(Self {
             configuration,
+            greatest_receiving_read,
             earlier: earlier.map(|receipt: Option<ReceivedOrdinaryReceipt>| {
                 receipt.map(ManagedProtectedReceipt::from_joined)
             }),
-            terminal: ManagedProtectedTerminal::from_joined(terminal.result, cleanup),
+            terminal: outcome,
+            evidence,
             first_nak_at: terminal.first_nak_at,
             work,
             remaining_association_work: terminal.remaining_association_work,
             cleanup,
         })
+    }
+
+    /// Require all three ordinary commits from this job and its original power epoch.
+    /// A normally joined packet refusal is still retained in the report.
+    fn completed_series(&self) -> Option<[&ManagedProtectedReceipt; 3]> {
+        let ManagedProtectedTerminal::Ordinary(terminal) = &self.terminal else {
+            return None;
+        };
+        let originals: [&ManagedProtectedReceipt; 3] = [self.first()?, self.middle()?, terminal];
+        (self.power_observation() == Some(ManagedPowerObservation::NoEventObserved)
+            && originals.iter().all(|receipt: &&ManagedProtectedReceipt| {
+                receipt
+                    .configuration()
+                    .same_configuration(&self.configuration)
+                    && receipt.same_invocation(terminal)
+                    && receipt.same_ke_association(terminal)
+            }))
+        .then_some(originals)
+    }
+
+    /// Bind a successful whole-series admission to the exact slot guarded by
+    /// the comparison. An older fit cannot stand in for a refused publication.
+    pub(crate) fn supplied_history(&self, slot: &SourceHistory) -> bool {
+        let (Some(originals), Some(evidence)) = (self.completed_series(), self.evidence()) else {
+            return false;
+        };
+        originals.iter().all(|receipt: &&ManagedProtectedReceipt| {
+            receipt.admission() == ProtectedReceiptAdmission::HistoryCommitted
+        }) && slot.series_for(&originals[2].history).as_ref() == Some(evidence)
+    }
+
+    /// Borrow this series' original Core inputs and admission, if committed.
+    /// No later slot replacement can alter them. This gives no current authority
+    /// or assurance that a subsequent comparison or observer close succeeded.
+    #[must_use]
+    pub const fn evidence(&self) -> Option<&ProtectedSeriesEvidence> {
+        self.evidence.as_ref()
     }
 
     /// Borrow the original submitted configuration without reauthorizing it.
@@ -2009,15 +2078,20 @@ impl fmt::Debug for ManagedProtectedPairReport {
     }
 }
 
-/// Receive the original submitted job and detach its own power lease.
+/// Receive one submitted job and detach its power lease while the caller
+/// retains the shared observer. Selection is checked by the report owner.
 /// # Errors
 /// Preserve the actual submission, collection or receiving refusal and Stop status.
-fn run_pair_member(
+fn run_member(
     job: super::ManagedObservedJob<'_>,
-    submit: &mut impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
+    submit: impl FnOnce(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
     mut history: Option<&mut SourceAttempt<'_>>,
     #[cfg(windows)] read_clock: &mut Option<&mut super::ManagedClockReader<'_>>,
-) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
+    #[cfg(test)] capture: impl FnOnce(
+        super::receiving::ManagedReceivingContext,
+        &job::ReceivingOutcome,
+    ) -> super::receiving::ManagedReceivingContext,
+) -> Result<ObservedInvocation, SourceProtectedProbeFailure> {
     let super::ManagedObservedJob {
         reservation,
         active,
@@ -2034,27 +2108,57 @@ fn run_pair_member(
     };
     let result: Result<ReceivedInvocation, RunFailed> = super::receive_managed_submission(
         || submit(reservation),
+        #[cfg(not(test))]
         &receiving,
+        #[cfg(test)]
+        receiving,
         &active,
         history,
         #[cfg(windows)]
         read_clock,
+        #[cfg(test)]
+        capture,
     );
-    ManagedProtectedReport::from_successor(Ok(super::finish_observing(
-        result,
-        &stop,
-        Some(active),
-        || Ok(()),
-    )))
+    Ok(super::finish_observing(result, &stop, Some(active), || {
+        Ok(())
+    }))
 }
 
-/// Borrow the original chart and, for the second job, the preceding joined report.
+/// Keep the existing two-receipt job selection and its own projection.
+/// # Errors
+/// Preserve acquisition and selection failures without attempting another job.
+fn run_pair_member(
+    job: super::ManagedObservedJob<'_>,
+    submit: &mut impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
+    history: Option<&mut SourceAttempt<'_>>,
+    #[cfg(windows)] read_clock: &mut Option<&mut super::ManagedClockReader<'_>>,
+) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
+    ManagedProtectedReport::from_successor(Ok(run_member(
+        job,
+        submit,
+        history,
+        #[cfg(windows)]
+        read_clock,
+        #[cfg(test)]
+        super::unmodified_receiving,
+    )?))
+}
+
+/// Borrow only a genuine preceding result for the following job.
+enum Preceding<'a> {
+    /// Original paired acquisition, with two ordinary receipts.
+    Pair(&'a ManagedProtectedReport),
+    /// Original catalogue member, with three ordinary receipts.
+    Series(&'a ManagedProtectedSeriesReport),
+}
+
+/// Borrow the original chart and, after the first job, the preceding joined report.
 /// Only the dormant preparation consumes these bounds. No report enters the worker.
 pub(super) struct PairPreparation<'a> {
-    /// The chart observed before either preparation.
+    /// The chart observed before the first preparation.
     chart: &'a Arc<ProtectedPairChart>,
     /// Keep the terminal commit and guarded observations tied to the same joined job.
-    preceding: Option<&'a ManagedProtectedReport>,
+    preceding: Option<Preceding<'a>>,
     /// Greatest source-history observation retained after the first member's guard.
     history_floor: Option<Instant>,
 }
@@ -2077,7 +2181,7 @@ impl<'a> PairPreparation<'a> {
     ) -> Self {
         Self {
             chart,
-            preceding: Some(preceding),
+            preceding: Some(Preceding::Pair(preceding)),
             history_floor,
         }
     }
@@ -2095,13 +2199,19 @@ impl<'a> PairPreparation<'a> {
             return Err(Failure::Control);
         }
         if let Some(prior) = self.preceding {
-            let [_, terminal]: [&ManagedProtectedReceipt; 2] =
-                prior.ordinary_receipts().ok_or(Failure::Control)?;
+            let (terminal, greatest): (&ManagedProtectedReceipt, Option<Instant>) = match prior {
+                Preceding::Pair(report) => (
+                    report.ordinary_receipts().ok_or(Failure::Control)?[1],
+                    report.greatest_receiving_read,
+                ),
+                Preceding::Series(report) => (
+                    report.completed_series().ok_or(Failure::Control)?[2],
+                    report.greatest_receiving_read,
+                ),
+            };
             if !terminal.belongs_to_pair(self.chart)
                 || origin < terminal.committed_at()
-                || prior
-                    .greatest_receiving_read
-                    .is_some_and(|read: Instant| origin < read)
+                || greatest.is_some_and(|read: Instant| origin < read)
             {
                 return Err(Failure::Control);
             }
@@ -2651,18 +2761,20 @@ impl SourcePolicyAuthority {
         self.with_protected_attempt(
             expected,
             |config: super::Config, attempt: &mut SourceAttempt<'_>| {
-                ManagedProtectedSeriesReport::from_observed(super::run_managed_observed(
-                    config,
-                    Some(cutoff),
-                    attempt,
-                    slot,
-                    subscribe,
-                    |reservation: job::SubmissionReservation| {
-                        submit(reservation, job::ProtectedRequests::History)
-                    },
-                    #[cfg(windows)]
-                    read_clock,
-                ))
+                let observed: Result<ObservedInvocation, ObserverStartError> =
+                    super::run_managed_observed(
+                        config,
+                        Some(cutoff),
+                        attempt,
+                        slot,
+                        subscribe,
+                        |reservation: job::SubmissionReservation| {
+                            submit(reservation, job::ProtectedRequests::History)
+                        },
+                        #[cfg(windows)]
+                        read_clock,
+                    );
+                ManagedProtectedSeriesReport::from_observed(observed, attempt)
             },
         )
     }

@@ -29,6 +29,33 @@ mod tests {
     /// The reference repository's roles expire together at midnight UTC.
     const BEFORE: &str = "2029-12-31T23:59:59.999999999Z";
 
+    /// The pinned consistent-snapshots timestamp with only its own version advanced.
+    /// Signed offline with upstream's public snakeoil.pem fixture (RSA-PSS, SHA-256,
+    /// 32-byte salt). The test receives the fixed envelope and no signing capability.
+    const TIMESTAMP_V2: &[u8] = concat!(
+        r#"{"signed":{"_type":"timestamp","expires":"2999-01-01T00:00:00Z","#,
+        r#""meta":{"snapshot.json":{"hashes":{"sha256":""#,
+        "9717070e2c5a2d1757e11ca830863897eb2efd8b0b3483c72d5d2010bcc0d12e",
+        r#""},"length":1250,"version":1}},"spec_version":"1.0.0","version":2},"#,
+        r#""signatures":[{"keyid":""#,
+        "69f069cf595e3f09cbe99a9f0f82127f7c7d2fde859e30fd5c0f2b4fc9c4a507",
+        r#"","sig":""#,
+        "96122319ac74bb70af9a01f8a963c433a6d7fa10b7a421a8ebf5409fbae7bdf2",
+        "067dc3232900712b240ca13b53819cd5c22e96a627cf19410660c7aed31cb220",
+        "ffe833f4027776b9d502930baa25ad678fc789cbe3731fd2d4ab6d825d5c092b",
+        "3286b4d495e3853b7a8c9d0714bb146035c8642ad3ae977b20bb73e6db7cdf71",
+        "38d64cdbcad26e47ed6287982c841b09112ecfa4304e43d3e939e1aa39fdb972",
+        "4d8e6ad6a2cbe97b59ee3146cdb3b0e9130dc7f5dcd9aa650837d387a3620945",
+        "56352325c9d249779c6e135ba961f3e6031b5b294f21bb9da3e33686dc1e8e47",
+        "069c756d7527164ba845727ad62b97ac326157be2852e005d0b1b2fda9fbae40",
+        "889634d7dde16f2417ec840823faf117ae6da70c3d77164122ed4af62f62ff9a",
+        "aab9ad6564dde3e3fa48491457b18ee16c8f4cfa6ff7d8b8a8d1832abb7a15dc",
+        "79fcced3dc3d10d48cb101e0829104b0bbdacb897ffb0d777995337904d8f505",
+        "7269ec32ec560ae79d9b5c2b6e61b9e2bfcde4a2abca5e42bf82d2c50d488278",
+        r#""}]}"#,
+    )
+    .as_bytes();
+
     /// Drive serial local file operations to completion on a test-owned runtime.
     fn runtime() -> std::io::Result<Runtime> {
         Builder::new_current_thread()
@@ -54,10 +81,10 @@ mod tests {
             .verification_time(instant))
     }
 
-    /// Require the specific target integrity failure inside Tough's stream adapter.
+    /// Require the specific integrity failure inside Tough's stream adapter.
     fn assert_integrity_refusal(failure: &Error, overlong: bool) {
         let Error::Transport { source, .. } = failure else {
-            panic!("expected a target transport error");
+            panic!("expected a transport error");
         };
         let cause: &Error = source
             .source()
@@ -467,8 +494,95 @@ mod tests {
         Ok(())
     }
 
-    /// Exercise restart from an actual admitted role. Only the retained record
-    /// changes. A valid download must not convert damage into first use.
+    /// Start with authenticated v1 in a private store. After v2 and a bad snapshot,
+    /// reopen twice with the original signed v1. Require the precise rollback error
+    /// and unchanged records before repairing only the mirror and reading a target.
+    #[test]
+    fn signed_timestamp_advance_survives_snapshot_failure() -> Check {
+        let rt: Runtime = runtime()?;
+        let work: TempDir = TempDir::new()?;
+        let fixture: PathBuf = Path::new(DATA).join("consistent-snapshots");
+        let source: PathBuf = fixture.join("metadata");
+        let targets: PathBuf = fixture.join("targets");
+        let root: Vec<u8> = fs::read(source.join("1.root.json"))?;
+        let state: PathBuf = work.path().join("state");
+        let mirror: PathBuf = work.path().join("mirror");
+        fs::create_dir(&state)?;
+        fs::create_dir(&mirror)?;
+        let baseline: Repository =
+            rt.block_on(loader(&root, &source, &targets, &state, BEFORE)?.load())?;
+        assert_eq!(baseline.timestamp().signed.version.get(), 1);
+        assert_eq!(baseline.snapshot().signed.version.get(), 1);
+        drop(baseline);
+        let stamp: PathBuf = state.join("timestamp.json");
+        let snap: PathBuf = state.join("snapshot.json");
+        let snapshot: String = fs::read_to_string(source.join("1.snapshot.json"))?;
+        let prior_targets: Vec<u8> = fs::read(state.join("targets.json"))?;
+        assert_eq!(fs::read(&stamp)?, fs::read(source.join("timestamp.json"))?);
+        assert_eq!(fs::read(&snap)?, snapshot.as_bytes());
+
+        // Preserve the snapshot's JSON and length but break its signed digest.
+        let incoming: PathBuf = mirror.join("1.snapshot.json");
+        let expected: Url = Url::from_file_path(&incoming).map_err(|()| "snapshot URL")?;
+        let damaged: String = snapshot.replacen("{\n", "{ ", 1);
+        assert_ne!(damaged, snapshot);
+        fs::write(&incoming, damaged)?;
+        fs::write(mirror.join("timestamp.json"), TIMESTAMP_V2)?;
+        fs::copy(source.join("1.targets.json"), mirror.join("1.targets.json"))?;
+        let failure: Error = rt
+            .block_on(loader(&root, &mirror, &targets, &state, BEFORE)?.load())
+            .err()
+            .ok_or("changed snapshot accepted")?;
+        assert!(matches!(&failure, Error::Transport { url, .. } if url == &expected));
+        assert_integrity_refusal(&failure, false);
+        drop(rt);
+
+        // Observe the actual saved records, without touching them between loads.
+        let check_progress = || -> Check {
+            assert_eq!(fs::read(&stamp)?, TIMESTAMP_V2);
+            assert_eq!(fs::read(&snap)?, snapshot.as_bytes());
+            assert_eq!(fs::read(state.join("targets.json"))?, prior_targets);
+            Ok(())
+        };
+        check_progress()?;
+        for _ in 0..2 {
+            let refusal: Error = runtime()?
+                .block_on(loader(&root, &source, &targets, &state, BEFORE)?.load())
+                .err()
+                .ok_or("signed timestamp rollback accepted")?;
+            assert!(matches!(
+                refusal,
+                Error::OlderMetadata {
+                    role: RoleType::Timestamp,
+                    current_version: 2,
+                    new_version: 1,
+                    ..
+                }
+            ));
+            check_progress()?;
+        }
+
+        fs::write(incoming, snapshot.as_bytes())?;
+        let rt: Runtime = runtime()?;
+        let good: Repository =
+            rt.block_on(loader(&root, &mirror, &targets, &state, BEFORE)?.load())?;
+        assert_eq!(good.timestamp().signed.version.get(), 2);
+        assert_eq!(good.snapshot().signed.version.get(), 1);
+        assert_eq!(fs::read(stamp)?, TIMESTAMP_V2);
+        assert_eq!(fs::read(snap)?, snapshot.as_bytes());
+        let name: TargetName = TargetName::new("data1.txt")?;
+        let stream = rt
+            .block_on(good.read_target(&name))?
+            .ok_or("missing target after recovery")?;
+        assert_eq!(rt.block_on(stream.into_vec())?, b"123\n456\n789\n0\n");
+        drop(good);
+        drop(rt);
+        work.close()?;
+        Ok(())
+    }
+
+    /// Exercise restart from an actual admitted role. A valid download must
+    /// not convert damage into first use on either of two successive loads.
     fn reopen_with_damaged_history(role: RoleType, forged: bool) -> Check {
         let rt: Runtime = runtime()?;
         let work: TempDir = TempDir::new()?;
@@ -504,23 +618,21 @@ mod tests {
         drop(repo);
         assert_ne!(healthy, damage);
         fs::write(&file, &damage)?;
-        // The second step may fail after the first was committed. An extra
-        // LF marks the saved copy without disturbing authentication.
+        // Mark v1 once to observe its exact refresh before snapshot refusal.
         let earlier: PathBuf = state.join("timestamp.json");
-        let mut decorated: Vec<u8> = fs::read(&earlier)?;
-        decorated.push(b'\n');
+        if role == RoleType::Snapshot {
+            let mut decorated: Vec<u8> = fs::read(&earlier)?;
+            decorated.push(b'\n');
+            fs::write(&earlier, decorated)?;
+        }
         for _ in 0..2 {
-            if role == RoleType::Snapshot {
-                fs::write(&earlier, &decorated)?;
-            }
             let restart: Result<Repository, Error> =
                 rt.block_on(loader(&root, &metadata, &targets, state, BEFORE)?.load());
             let same_bytes: bool = fs::read(&file)? == damage;
             if role == RoleType::Snapshot {
-                assert_ne!(
+                assert_eq!(
                     fs::read(&earlier)?,
-                    decorated,
-                    "earlier timestamp not committed"
+                    fs::read(metadata.join("timestamp.json"))?
                 );
             }
             let refusal: Error = restart.err().ok_or("retained role silently replaced")?;
@@ -587,8 +699,8 @@ mod tests {
         reopen_with_damaged_history(RoleType::Snapshot, true)
     }
 
-    /// Exercise each store cap on the read path. Trailing whitespace retains
-    /// the authenticated statement. Size alone changes by one byte.
+    /// Exercise each inclusive store cap. Require two refusals of the same
+    /// one-byte excess before restoration. Whitespace preserves authentication.
     #[test]
     fn saved_roles_respect_inclusive_local_limits() -> Check {
         const CAP: usize = 4096;
@@ -624,28 +736,36 @@ mod tests {
                     .limits(limits)
                     .load(),
             )?;
-            assert!(fs::read(&path)?.len() < CAP);
+            assert_eq!(fs::read(&path)?, healthy);
 
             retained.push(b' ');
             fs::write(&path, &retained)?;
-            let err: Error = rt
-                .block_on(
-                    loader(&root, &metadata, state, state, BEFORE)?
-                        .limits(limits)
-                        .load(),
-                )
-                .err()
-                .ok_or("oversize history accepted")?;
-            assert!(
-                matches!(err,Error::MaxSizeExceeded { max_size, specifier: "retained metadata", .. } if max_size == bound)
-            );
-            assert_eq!(fs::read(&path)?, retained);
+            for _ in 0..2 {
+                let err: Error = rt
+                    .block_on(
+                        loader(&root, &metadata, state, state, BEFORE)?
+                            .limits(limits)
+                            .load(),
+                    )
+                    .err()
+                    .ok_or("oversize history accepted")?;
+                assert!(matches!(
+                    err,
+                    Error::MaxSizeExceeded {
+                        max_size,
+                        specifier: "retained metadata",
+                        ..
+                    } if max_size == bound
+                ));
+                assert_eq!(fs::read(&path)?, retained);
+            }
             fs::write(&path, &healthy)?;
             rt.block_on(
                 loader(&root, &metadata, state, state, BEFORE)?
                     .limits(limits)
                     .load(),
             )?;
+            assert_eq!(fs::read(path)?, healthy);
         }
         drop(rt);
         work.close()?;

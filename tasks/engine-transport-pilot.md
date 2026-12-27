@@ -68642,15 +68642,17 @@ documentation. All 1,039 combined inputs still matched. On the staged
 inputs qa-pre-commit repeated formatting, 42 focused cases, both Clippy
 targets and 29 binding checks. The offline updater replay reproduced
 all 203 C349 inputs. Native timing, original Broker withdrawal and
-production continuity remain open.
+production continuity remain open. Signed [fb197861](https://github.com/DavidOsipov/NevroTick/commit/fb197861e47150907f26be006fa254216eb370ef)
+passed the hosted product, correctness, repository security and automatic
+CodeQL workflows. The PR41-only service job was skipped. Those runs precede C353.
 
 ### C353 Collect a whole protected catalogue under one acquisition owner — 26 December 2026
 
 P2 S2.2/S2.3 · P1 S1.2 · REQ-8/BND-2 · OD-23 · NV-DEC-001 §6.5 ·
-CHECK-6/7/8/9/11/14/19/21/24/25/27. Plan only. On entry recheck the
-C352 inputs 3e01b26b…, §5 skills, frozen dependencies and resource
-limits for one serial offline compiler. Keep the §7 holds and unrelated
-work. No installed or live service effects.
+CHECK-6/7/8/9/11/14/19/21/24/25/27. Entered on fb197861 after independent
+plan review. Rechecked §5 guidance, C352 inputs, offline vendor and limits.
+One serial compiler owner, four CPUs, 4 GiB memory and 4 GiB free-space
+reserve. The §7 holds and imported Windows assignments remain in force.
 
 **Reviewed plan.** Give the Windows loopback caller one explicit ordered
 pass over all 2–16 original catalogue positions. One worker, provider,
@@ -68668,3 +68670,591 @@ histories and a dissenter, unavailable evidence, contention, late
 withdrawal, replaced history, idle power loss and expiry. Preserve earlier
 history on a failed append. The result is historical geometry only.
 No inferred operator independence, production timing or clock write.
+
+**Implementation.** The Windows KE loopback method
+`invoke_nts_protected_catalogue_before` now runs the pass. A missing mapping
+can leave complete packet reports without a usable fit. The returned
+`ManagedProtectedCatalogueReport::compare_at` checks every exact terminal
+receipt against the current stored association while holding all slots.
+It refuses a partial or superseded pass. The original standalone historical
+query remains separate.
+
+**Controls.** The integration test uses the same acquisition and comparison
+with controlled power, mapping and packet edges. Four sources supplied three
+replies each. The comparison retained the dissenter. Refusals covered crossed
+catalogues, partial collection, contention, withdrawal, replacement and expiry.
+Independent source review led to explicit checks on the same worker through
+retirement and on committed times after refusal. Re-review closed both gaps.
+In four isolated substitutions, accepting a replacement, ignoring idle Resume,
+accepting a one-nanosecond reversal or delaying worker release each failed only
+`history_worker_collects_catalogue_pass` with two passing neighbors. No
+generated mutation credit.
+
+**Evidence.** The first unused-call-path build and the two subsequent
+Clippy refusals are retained. After integration, the panic contract and
+helper ownership fixes, 43 focused cases, formatting and strict GNU and
+x64 MSVC-target Clippy passed. The MSVC target accepted both legal caller
+controls and rejected six incorrect uses at their intended sites. Target
+Rustdoc passed. The 870-input product map is `81a26c01…`, the 1,022-input
+service map `e3b32e09…`. The nine policy readers and 29 Python controls
+preserve the original gates and journal campaign refusal.
+
+Ordinary and optimized KE each discovered and passed 815 cases across
+the same ten binaries, including 77 required KE cases. The disabled
+Roughtime test binary had zero cases. EP1 matched 101 mandatory cases
+and nine nonempty JUnit suites in 181.73 of 300 seconds. The private C353
+packet retains the archive `ecaecaa2…`, JUnit `fef2e516…` and 14 source
+variants. A fresh independent review reconciled the lists, executions,
+caller diagnostics, faults and retired units. The reviewer requested a
+type-level lint control. The same target rejected discarding the bare
+catalogue report returned through a wrapper with `unused_must_use` and
+accepted inspection on both sides. All 16 owned invocations retired.
+
+**Limits and next step.** The scripted worker and modeled mapping exercise
+the actual consumer. Native execution, timing, channel loss, admission,
+coverage and per-file mutation remain separate. No new wire format or
+parser. Keep the existing fuzz and sanitizer triggers. Follow up on the
+accepted population boundaries and the separate series report lint
+(NT-12/13) before the next candidate freeze.
+
+### C354 Compare one representative per declared operator — 26 December 2026
+
+P1 S1.2/S1.3, P2 S2.2/S2.3 · AC-03/04 · REQ-8, BND-2, OD-23,
+THR-2/25 · CHECK-6/7/8/9/11/14/19/21/24/25/27. Entered on C353.
+Independent plan review placed grouping in Core under architecture §7.2.2.
+Applied §5 Rust, contract, protocol, lifecycle, integration and static
+checks. One compiler owner, four CPUs, 4 GiB memory and free-space floor.
+
+**Outcome.** A checked KE target can carry an opaque declared operator
+before submission. Engine rejects mixed declarations and conflicting
+TLS or UDP endpoints across groups. The complete pass supplies every
+original history, including siblings, to Core. Core checks the chart,
+timing and unique source labels before choosing the first catalogue
+position per declared group. Positional results stay distinguishable.
+Four distinct groups gave three agreeing witnesses. Grouping two agreeing
+positions left two of three, failing the configured three while satisfying
+two. Checks include a 2–2 split, one group, excess minimum, stale
+declarations and a contended or expired nonrepresentative. Counting
+positions in a disposable copy failed exactly the intended four-versus-three
+assertion with four healthy neighbors.
+
+**C353-R1.** NT-12 exercises actual passes of 2 and 16, with required
+depths 2 and 9 and observed depths 2 and 15. Final-slot contention checks
+both comparison and the next acquisition's prefix, retained history and
+retirement. An earlier directed truncation at 15 failed this case alone.
+For NT-13 the Windows-target compiler accepted inspection on either side
+of the bare series-report discard on fb197861. On the integrated candidate
+two legal callers passed and ten failed at their intended spans, including
+`unused_must_use` on each bare report returned through an unannotated
+wrapper. No enclosing `Result` supplied either lint.
+
+**Evidence.** Source review requested explicit types on five test tuples.
+The corrected 24-file manifest `aee590ac…` binds product `8155fca1…` (870)
+and service `dfe01295…` (1,022). All nine current policy readers and 29
+focused Python tests passed. Historical KE results remain separate.
+GNU Core passed 729 ordinary and 729 optimized cases and 154 doctests.
+Engine passed 353 default cases and 102 doctests, plus 817 ordinary and
+817 optimized KE cases and 103 KE doctests. The optimized run matched
+all 103 mandatory identities in 215.01 of 300 monotonic seconds. Host
+wall-clock readings sometimes moved backward by one second. They cannot
+establish elapsed time or a continuous sampling interval. Archive `704e5411…`,
+JUnit `9aea04aa…`. Formatting, strict Clippy, GNU documentation and
+Windows-target Engine compiler, lint and documentation checks passed.
+
+The C354 packet retains the initial lab-address and lint failures and four
+readback stops. Cargo passed the affected commands. A separate readback
+matched the profile lines, doctest fences, names and results. Independent
+review checked the raw records and all 17 retired invocations. No generated
+mutation, native execution, production independence or clock credit follows.
+Different source configuration generations still fail the common chart check.
+Next, close a grouped decision during the acquisition itself with an original
+quorum, cutoff and one final check of the whole policy.
+
+### C357 Close a grouped decision during the original pass — 26 December 2026
+
+**P1 S1.2/S1.3 and P2 S2.2/S2.3 · AC-03/04, REQ-8, BND-2, THR-2/25, OD-23.**
+The Windows loopback caller can request a grouped comparison before
+collection. `invoke_nts_protected_quorum_before` retains the caller’s quorum
+and horizon, worker, provider and observer through the decision. After
+collection, the Engine holds all history slots from provenance checking
+through closing. It takes the power and policy guards after projection,
+checks every original source and peer epoch and samples the closing time.
+Core checks every contributor and horizon, including dissenters and
+nonvoting siblings. Reports distinguish projection and closing times,
+collection, refusal, disagreement and cleanup.
+
+**CHECK-6/7/8/9/11/14/19/21/24/25/27.** Missing declarations refused
+before dispatch. On the earlier 19-case variant, omitting the final policy
+check failed at the guard observation before the predicted diagnostic.
+An earlier observer passed alone and then confirmed the missing `Disabled`
+refusal with five healthy neighbors. Independent review prompted checks at
+the last whole nanosecond within 500 ms of the earliest terminal midpoint
+and one nanosecond later. Core also checks exact 17 ns equality and +1 ns
+in both sibling orders. On the final 21-case variant, widening the limit
+to two seconds lost `BeyondHorizon` alone. All six tests subsequently
+passed in both full suites. Source-only and endpoint-only reissue controls
+check receipts after return.
+
+**Verification.** The C357 packet retains initial lint, setup and diagnostic
+failures. Manifest `da1da39e…` binds product `6352a06f…` (870) and service
+`11f89410…` (1,022). Only 22 hashes changed across nine policies since
+C354. All readers and 29 focused tests passed. Independent result review
+matched 818 GNU KE tests per profile including 104 required identities.
+Optimized build, discovery and execution took 197.38 of 300 monotonic seconds.
+Archive `9a946b4d…`, JUnit `4d7238ba…`. Core passed 729 tests per profile
+and 154 doctests. Engine passed 353 default tests and 102 default and
+103 KE doctests. Formatting, strict Clippy and documentation passed.
+Linux-hosted Windows x64 MSVC-target metadata checks accepted both legal
+callers and rejected 14 at their intended spans, including three bare
+report discards. All 17 invocations retired. Host UTC reversals preclude
+wall-clock timing claims.
+
+The positive path uses controlled timing. No physical calibration, unbroken
+Broker channel, real operator independence, native execution, mutation score
+or phase exit follows. Next, keep the representatives and outer witness
+tied to the original joined reports.
+
+### C358 Preserve ordered roles through the joined catalogue report — 27 December 2026
+
+**P1 S1.2/S1.3 and P2 S2.2/S2.3 · AC-03/04, REQ-8, OD-23.**
+Core now identifies each original position as a nonvoting sibling, a
+compared representative outside the outer witness, or an outer supporter.
+Engine pairs those roles with the original borrowed series through
+`operator_members()`. Completed disagreement keeps its membership. A
+refused decision exposes none. Later policy changes cannot relabel the
+history. Outer support alone supplies no common tick or correction authority.
+
+**CHECK-6/7/8/9/11/14/19/21/24/25/27.** The guarded caller returned the
+expected reports at 2 and 16 positions, with dissent at position four
+and a supporter at 16. Reversing just the role order in a disposable copy
+failed `history_worker_closes_operator_pass` at position zero while five
+neighbors passed. Core exercises rounding-only contact. Its joined Engine
+counterpart still needs a distinguishing input.
+
+**Verification.** The C358 result manifest `6bb35632…` retains the first
+lint refusal and corrected source. Product `535552d9…` and service
+`fb189fd5…` passed the nine policy readers with only 20 hash changes.
+Both GNU KE runs passed the same 818 cases across ten executables,
+including an empty Roughtime test role. The optimized build, discovery
+and execution took 199.36 of 300 monotonic seconds. Core passed 729 tests
+per profile and Engine passed 353 default tests. Documentation suites
+passed (Core 154, Engine 102 default and 103 KE). Formatting, strict Clippy
+and 29 accounting controls passed. The Windows x64 MSVC cross-compiler
+accepted both legal callers and refused 19 at the required spans,
+including a borrow escaping its report. Eight invocations retired.
+
+Independent plan, source and result reviews accepted this scope. UTC
+decreased in the host samples. The outer supervisors lack independent
+elapsed-time readback. No Roughtime, native execution, mutation score,
+production independence or phase exit follows. Next, use the original
+terminal strata and aged distances for an initial principal.
+
+### C359 Choose an initial principal from the joined operator pass — 27 December 2026
+
+**P1 S1.2/S1.3 and P2 S2.2/S2.3 · AC-03/04, REQ-8/10, OD-23.**
+The Windows laboratory caller can request a principal in the same pass.
+Core scores original witnessed representatives using terminal strata
+and distance aged from the newest midpoint. The entire witness must
+share a guaranteed Q33 tick. Only after the closing checks can the caller
+borrow the winning series. Omitted ranking, no winner and refusal remain
+distinct. No score, grant or freshness carries into another pass.
+
+**CHECK-6/7/8/9/11/14/19/21/24/25/27.** Substituting just the first
+reply's stratum in a disposable build failed the ranking assertion in
+`history_worker_closes_operator_pass`. Five neighbors passed. The restored
+GNU KE profiles each passed the same 818 cases across ten executable roles.
+The optimized build, discovery and execution took 214.08 of 300 monotonic
+seconds. Core passed 729 per profile and default Engine passed 353.
+Doctests passed (154 Core, 102 default Engine, 103 KE). The x64 MSVC
+cross-compiler accepted both legal callers and refused 23 at the intended
+sites. Formatting and strict Clippy passed after two lint corrections.
+
+**Evidence.** C359 manifest `7f7fe8b2…` retains product `03057bd8…`,
+service `d0cda0b2…`, nine policy readbacks, 29 accounting checks and ten
+retirements. UTC decreased during sampling. Monotonic durations stayed
+within budget. A separate Domain negative had become the valid 870 count.
+The repaired suite passed 40/40 with both neighbors refused on unchanged
+inputs (`3a04176e…`). Independent plan, source and result reviews accepted
+this scope. Native execution, production authority and qualification
+campaigns stay open. Next, combine compatible supporters of that principal.
+
+### C360 Combine compatible supporters in the joined operator pass — 27 December 2026
+
+**P1 S1.2/S1.3 and P2 S2.2/S2.3 · AC-03/04, REQ-8/10, OD-23.**
+The Windows laboratory caller can now request an initial offset and rate
+from the same histories that elected the principal. Core checks each
+representative against the original witness and principal, applies separate
+weights for phase and rate, and records a status for each catalogue position.
+The report exposes the historical estimate only after the original observer,
+policy and time checks succeed. Late withdrawal or expiry suppresses the
+whole estimate and leaves every committed fit in place.
+
+**CHECK-6/7/8/9/11/14/19/21/24/25/27.** Two authenticated replies with
+opposite phase shifts produced different slopes. Doubling the principal's
+rate standard deviation in an isolated copy failed only the joined mean
+in `history_worker_closes_operator_pass`. Five neighbors passed. The earlier
+calendar refusal remains a negative control. Independent review also found
+a subnormal fitted correction reported as a generic invariant. The repaired
+consumer identifies the phase correction separately from a later weighted
+rate failure on the same six rows.
+
+**Evidence.** C360 manifest `d3f91e19…` retains product `c6f783e8…`, service
+`5bd83328…` and all 18 retired runs, including seven development failures.
+Both GNU KE profiles passed the same 818 cases in ten roles. The optimized
+run took 179.48 of 300 monotonic seconds. Core passed 729 per profile,
+default Engine 353 and doctests 154/102/103 (Core/default/KE). Formatting,
+strict Clippy, nine binding readers and 67 Python controls passed. The x64
+MSVC cross-compiler accepted two callers and refused 29 at the intended
+sites. Host wall time moved backwards during sampling.
+
+Independent plan, source and results reviews accepted this local scope.
+The initial vendor supervisor failure remains separate from successful
+restoration. Native execution, continuous selection, production trust,
+physical accuracy and qualification campaigns remain open. Next, enforce
+a caller-declared distance ceiling through the same closing decision.
+
+### C361 Check aged distance before voting and at close — 27 December 2026
+
+**P1 S1.2/S1.3 and P2 S2.2/S2.3 · AC-03/04, REQ-8/10, OD-23.**
+The combined laboratory request now fixes a checked maximum root distance
+before acquisition. Core checks every original position’s outward upper
+bound, including dissenters and nonvoting siblings. It repeats the check
+at closing from the same exact midpoint, with no vote changes, refit or
+freshness renewal. Exceeding the ceiling withholds the entire decision.
+A historical comparison still has its original scope.
+
+**CHECK-6/7/8/9/11/14/19/21/24/25/27.** Equality passed. Half a nanosecond
+of additional age and one whole nanosecond each distinguished refusal.
+A scalar sum of 2 seconds exceeded a 2-second cap after outward rounding.
+In the actual joined pass, B’s upper endpoint moved from six binary64 steps
+below the ceiling at 250 ms to ten above at 750 ms from its floored midpoint.
+All three inputs at each position still met their lifetimes. Suppressing
+just the closing distance refusal in a disposable build failed only
+`DistanceAtClose` in `history_worker_closes_operator_pass`, with five
+neighbors passing. The restored consumer withheld the staged estimate.
+
+**Evidence.** C361 manifest `ad928e9b…` retains product `c5809847…`, service
+`9008e2d3…` and ten retired build invocations (42 Cargo, 36 external rustc
+and ten isolation controls), including the initial missing test import.
+Source review led to an explicit finiteness check and construction and
+discard controls. Both GNU KE profiles passed 818 tests over ten roles.
+The optimized run used 183.61 of 300 monotonic seconds. Host wall time
+moved backwards during sampling. Core passed 729 per profile, default
+Engine 353 and doctests 154/102/103 (Core/default/KE). Formatting, strict
+Clippy, the nine policy readers and 67 Python controls passed. The x64
+MSVC compiler accepted two callers and refused 34 at the intended sites.
+Independent review reconciled all 88 child exits with the retained records.
+
+**Next.** Keep each original mapping revision current through the joined
+decision. Physical timing, Broker withdrawal and continuous production
+history remain open. No production ceiling or clock action is authorized.
+
+### C362 Keep every original mapping through the joined decision — 27 December 2026
+
+**P2 S2.2/S2.3 · AC-03/04, REQ-8/10, BND-2, THR-2/25, DEC-8, OD-23.**
+Each successful publication transfers its original issuer and revision to
+the current pass. The Engine reacquires every revision without waiting
+after staging, under history, power and current policy. It holds them
+through the closing time check and decision. Loss of one withholds the
+observation, membership, principal and estimate. The public experimental
+refusal adds `MappingWithdrawn`. Existing histories retain their original
+rows, epochs and cutoffs. A historical read grants no current authority.
+
+**CHECK-6/7/8/9/11/14/19/21/24/25/27.** The controlled four-position pass
+observed all mapping locks at close and release on return. Withdrawal
+at each position, equal-data reissue of a nonvoting sibling, contention
+on the final issuer and loss during disagreement refused before the
+closing read. A concurrent restriction took precedence. Removing only
+the revision comparison let the reissue reach that read. Only
+`history_worker_closes_operator_pass` failed, with five neighbors passing.
+
+**Evidence.** C362 manifest `bc07623a…` retains product `2e59f721…` and
+service `715b5160…`. Nine offline invocations retired (87 child records),
+including the initial test lint failures. Source review caught an obsolete
+fault target before execution. The amended probe varied only revision
+comparison. Fresh fixtures on the restored source passed 818 KE tests in
+each GNU profile across ten roles (nine nonempty).
+EP1 used 187.58 of 300 monotonic seconds. Wall samples moved backwards.
+Core passed 729 per profile, default Engine 353 and Core/default/KE
+doctests 154/102/103. Formatting, strict Clippy, policy readback and
+67 Python controls passed. The x64 MSVC compiler accepted two callers and
+refused 35 at the intended sites, including the old exhaustive match.
+Independent review reconciled source changes, binding edits and results.
+
+**Next.** Try two full catalogue acquisitions on one worker, provider,
+observer and cutoff. Production timing, original Broker withdrawal and
+continuous history remain open. No new native runtime evidence,
+clock authority, coverage or mutation credit follows.
+
+### C363 Repeat a protected catalogue under one worker and cutoff — 27 December 2026
+
+**P2 S2.2/S2.3 · AC-03/04, REQ-8/10, BND-2, THR-2/25, DEC-8, OD-23.**
+A Windows laboratory caller can request two complete collections or two
+combinations under one provider, worker, observer, chart and exclusive
+cutoff. The caller sees the first report even if the second attempt fails
+before submitting a job. Neither report grants current authority. Each
+pass uses fresh associations, histories and original mapping revisions.
+Only collection can continue when all original mappings are unavailable.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/27.** Fourteen controlled trials exercised
+the real worker handoff. The second pass can start at the first decision,
+including after disagreement. Reversal by one nanosecond, cutoff equality,
+idle resume and a late restriction on the last source blocked submission.
+Partial replacement preserved the earlier suffix. A lost mapping withheld
+the affected decision. Removing just the first closing time from the
+handoff reached the fifth submission callback one nanosecond early.
+Only `history_worker_repeats_catalogue_under_one_owner` failed, with six
+neighbors passing.
+
+**Evidence.** Manifest `1eb90c5b…` binds product `08173781…` and service
+`f2f9ce60…`. Eleven invocations retired. A missing resource check input
+stopped one before compilation. It earned no credit. The other ten include
+the first compilation and lint failures and 101 child records. Both restored
+GNU KE profiles passed 819 cases in ten roles (nine nonempty), with 104
+required in ordinary and 105 in optimized, including 81 KE. The optimized
+run used 190.94 of 300 monotonic seconds. Wall samples moved backwards.
+Core passed 729 per profile, default Engine 353, Core/default/KE doctests
+154/102/103. Formatting, strict Clippy, policy readback and 67 Python
+controls passed. The x64 MSVC compiler accepted two callers and rejected
+44 at the expected sites. Independent reviews covered design, source and
+results. The coordinator repeated the final path and hash checks after the
+source review's tracked-only comparison omitted three untracked files.
+The worker retires before explicit observer close on returned outcomes.
+Caller panic has a different drop order and was outside these trials.
+
+**Next.** Bound all offset hypotheses under an explicit laboratory fault
+assumption. Successful decisions still require controlled mappings. Native
+Windows runtime, physical timing, original Broker withdrawal, production
+history, coverage and mutation qualification stay open.
+
+### C364 Bound the offsets supported by the whole catalogue — 27 December 2026
+
+**P1/P2 · S1.2/1.3, S2.2/2.3, AC-03/04, REQ-8/10, BND-2, THR-2/25,
+DEC-8, OD-23, J-03.** A controlled Engine caller can declare zero or at
+most one faulty group across the acquisition window before the first job.
+At the common projection Core checks the endpoints of every representative,
+including dissenters. It reports the extreme offsets in signed Q33 ticks
+for which at least `W−f` intervals agree. This range can contain unsupported
+gaps. Empty support remains distinct from a refusal or an unrequested
+calculation. A sibling contributes no second vote but can still block close.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/27.** An independent omission and
+intersection calculation checked both budgets, endpoint contact, split
+support, signed extremes, order and populations through 16. Six additional
+Engine cases observed the staged and returned values, including refusal on
+withdrawal and a sibling exceeding the distance limit. Treating one
+permitted fault as zero in a disposable build failed only
+`history_worker_closes_operator_pass` at the original projection.
+Six neighbors passed.
+
+**Evidence.** The 46-path pre-record manifest `2e7f5f04…` on `fb197861`
+and 674 private result pins `b4101c73…` bind the P1/P2 plan, Rust and
+contract checks, independent source and results reviews and controlled
+trials. Nine policies changed only 21 input bindings, including six direct
+history pins. Product `c1ff9994…`, service `0418cb20…`. After one corrected
+Clippy import, formatting, lint, cross-checks, docs and 67 Python controls
+passed. GNU KE passed 819 per profile (EP1 188.846 s), Core 729 per profile,
+default Engine 353, doctests 154/102/103. Two legal Windows-target callers
+compiled. All 51 intended compiler refusals matched. The independent reader
+reconciled all eight input maps, raw results and the 25 backward wall-clock
+samples against monotonic budgets. All eight groups retired. These are
+controlled and cross-build results only. Earlier campaigns retain their own
+inputs and open gates.
+
+**Next.** Bound displacement about the actual combined phase under the
+same guarded acquisition. Keep physical UTC, independent operators, current
+production mapping, original Broker withdrawal and clock authority open.
+
+### C366 Bound displacement from the combined phase — 27 December 2026
+
+**P1/P2 · AC-03/04, J-03, REQ-8/10, BND-2, THR-2/25, DEC-8, OD-23.**
+Before acquiring any source, a laboratory caller can ask how far its
+combined phase could be from any offset supported under C364's fault
+assumption. Core encloses the estimate including arithmetic error and
+takes the larger distance to the opposite endpoint of support. The result
+is an unsigned Q33 count. Empty support has no distance. No estimate
+escapes disagreement or a failed closing check. This measures neither
+statistical spread nor error against physical UTC.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/27.** Signed and near-zero controls
+and a guarded Engine acquisition distinguish the estimate from the range
+midpoint. Substituting half the range failed only
+`history_worker_closes_operator_pass` with six neighbors passing.
+Withdrawal in the second acquisition preserved the first observation.
+The paired control checks custody. The single pass checks the number.
+
+**Evidence.** On `fb197861`, local inputs `2d38cf7b…`, product
+`c8c3633a…`, service `d144e456…` and 782 result pins `398bc1d5…`
+bind the §5 Rust, contracts, security and QA work and independent reviews.
+After correcting the demand in a test and a Clippy finding, GNU KE passed
+819 per profile, Core 729 per profile, default Engine 353 and doctests
+154/102/103. Formatting, lint, docs, 67 Python cases and two legal and
+60 rejected Windows-target callers passed. C366-E1's diagnostic counter
+failed. Separate readback of the original compiler output found one
+E0027 at combination equality and a compiler note. Explicit handling of
+the new field compiled. All eleven groups retired. Monotonic records
+cover 26 backward wall-clock samples. Native, campaign and production
+qualification remain open.
+
+**Next.** Compare the complete population after each source replacement.
+Preserve the remaining sources' original lifetimes and withdrawal checks.
+
+### C367 Refresh the full catalogue after each replacement — 27 December 2026
+
+**P2/P1 · AC-03/04, J-03, REQ-8/10/11/14, BND-2, THR-2/25, OD-23.**
+The Windows laboratory caller can observe the complete support range
+after each source is replaced. One worker, provider, power observer and
+cutoff cover both rounds. Each comparison combines the renewed prefix
+with the untouched original tail. All original receipts, revisions,
+lifetimes and distance limits still have to hold at close. A refusal
+ends renewal and leaves earlier observations historical.
+
+**Control.** Trials with two, four and sixteen positions included a
+nonvoting sibling and a witness that appeared and disappeared between
+passes. Tests checked final and intermediate groups, charges, chronology,
+expiry, loss of an original or renewed mapping and no fallback. Substituting
+the first pass for the current one failed only
+`history_worker_repeats_catalogue_under_one_owner` at three submissions
+instead of four. Six neighbors passed. The first substitution setup
+stopped before compilation on a stale input check.
+
+**Evidence.** On `fb197861`, 46 local inputs `ca314a0d…`, product
+`43bd9f28…`, service `cb95d68c…` and 838 pins `c9f557c3…` bind §5 Rust, contracts,
+security, QA and independent review. GNU KE passed 819 in each profile
+(EP1 190.136 s). After early build cleanup, a focused run supplied no
+full discovery credit. The complete rerun matched both original rosters
+and retained the twenty executable feature records. Core passed 729 per
+profile, default Engine 353, doctests 154/102/103. Formatting, lint, docs,
+67 Python controls and two legal and 67 rejected Windows-target callers
+passed. All eleven groups retired. Monotonic records bound their 36
+backward wall samples. Native execution and campaigns remain separate.
+
+**Next.** Carry Core’s selection scores and pending observations through
+each renewal. Require fresh reference credit for a new estimate. Physical
+timing, original Broker withdrawal and clock authority remain open.
+
+### C369 Carry the selected reference through catalogue renewal — 27 December 2026
+
+**P2/P1 · AC-03/04, J-03, REQ-8/10/11/14, BND-2, THR-2/25, OD-23.**
+An ordered refresh now carries Core’s chosen source, scores and unused
+observations. The Windows laboratory caller reports a new combined
+estimate only when the selected source has an unspent observation.
+Losing common agreement clears the choice. Earlier comparisons stay
+historical. The complete catalogue, original power and policy checks,
+mapping locks, chronology and expiry still govern each decision.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/27.** Tests distinguish a score
+of ten from one binary64 step above it, delayed selection, exhausted
+credit, loss and recovery, changed inputs and late withdrawal. Clearing
+the choice during renewal failed the intended Core and Engine checks.
+Seven neighbors passed. The five new public refusal variants require
+downstream exhaustive matches to be reviewed.
+
+**Evidence.** Independent plan, source and result reviews covered product
+`0557f4cb…` under manifest `ae568e22…`. Format, strict Clippy, 819 KE
+and 729 Core cases per GNU profile, 353 default Engine cases, 154/102/103
+Core and Engine doctests and 67 Python controls passed. Windows-target
+compilation accepted both healthy callers and rejected 79 as required.
+All 14 groups retired, including one preparation stop before child work.
+Monotonic records bound the other 13 despite 40 backward wall readings.
+Native execution, production mapping, coverage and mutation remain separate.
+
+**Next.** Consume an earned reference once in the same monotonic chart.
+Keep the original observation age and uncertainty through prediction.
+No forecast supplies a fresh vote or a clock operation.
+
+### C371 Learn drift from earned catalogue updates — 27 December 2026
+
+**P2/P1 · AC-03/04, J-03, REQ-8/10/11/14, BND-2, THR-2/25, OD-23.**
+The ordered laboratory refresh can now carry Core’s frequency estimate.
+Only a newly earned combined update can change it. Prediction retains
+the selected receipt’s age and grows uncertainty from the actual projection.
+The closing check covers the current population and any earlier model used
+for learning. Losing support grants no new vote or correction authority.
+Two added public refusal variants require downstream match review.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/27.** Independent review added exact
+arithmetic error and unequal gain checks. Resetting the model lost the
+expected mean in both Core and Engine. Removing the prior’s closing check
+first exposed two overly specific test expectations. Core printed a redacted
+error and the next request stopped before dispatch. An extra observer
+then showed the faulty Engine had already exposed the third forecast
+and estimate at that point. The original withheld both.
+
+**Evidence.** Independent plan, source and results reviews covered
+product `9bad801e…` under manifest `57058f82…`. Format, strict Clippy,
+819 KE and 729 Core cases per GNU profile, 353 default Engine cases,
+154/102/103 Core and Engine doctests and 67 Python checks passed.
+Windows-target compilation accepted two external callers and rejected
+91 at the required diagnostics. All 17 groups retired. Monotonic
+observations bound their execution despite 41 backward wall readings. Physical
+mapping, original Broker withdrawal, native execution, coverage and
+mutation stay open.
+
+**Next.** Carry each comparison’s original observation identities,
+generations and earliest input deadline to the caller across replacement.
+
+### C373 Retain the original catalogue inputs across replacement — 27 December 2026
+
+**P2/P1 · AC-03/04, J-03, REQ-8/10/11/14, BND-2, THR-2/25, OD-23.**
+The caller can now inspect a committed series after its live slot changes.
+Before surrendering the slot, Engine reads the three original row keys,
+chart generations, receives, inclusive cutoffs and admission from Core.
+The protected pass rechecks that record and the original terminal allocation.
+Every successful comparison retains its projection, closing coordinate and
+earliest input cutoff across all positions, including dissent and siblings.
+Distance, horizon, prior or authority checks can still refuse earlier.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/27.** Independent source review
+caught two errors before the directed run. We checked the one planned
+change against the healthy source and counted the 783 library cases
+separately from the other binaries. Checking terminal receipts alone
+failed the renewal test at the original cutoff. Seven neighbors
+passed. Restoring the original source passed both full profiles.
+
+**Evidence.** Plan, source and result reviews cover product `f6d20e64…`,
+manifest `a89bbdeb…`. Format, strict Clippy, 819 KE and 729 Core
+cases per GNU profile, 353 default Engine, 154/102/103 Core and Engine
+doctests and 67 binding controls passed. Windows-target compilation accepted
+two callers and rejected 103 at the intended diagnostics. All nine groups retired.
+The 20 KE test fingerprints exclude Roughtime verification.
+Monotonic records bound the runs despite 25 backward wall readings.
+These are historical observation records. Production mapping, original
+Broker withdrawal, native execution, coverage and mutation remain open.
+
+**Next.** Preserve the requested quorum and explain missing agreement
+on each returned grouped pass without inferring current availability.
+
+### C374 Explain the original grouped quorum decision — 27 December 2026
+
+**P2/P1 · J-03, AC-03/04, REQ-8/10/11/14, BND-2, THR-2/25, OD-23.**
+The [joined report](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+retains the requested minimum even when a second pass submits no work.
+Collection alone has no quorum status. A returned refusal leaves availability
+unknown unless Core identified insufficient groups. A completed comparison
+distinguishes no majority, a majority below the minimum, tied regions,
+rounded contact without a guaranteed common tick, and a witnessed result.
+Intermediate comparisons use the same rule. No historical status grants
+current authority or supplies a working count after refusal.
+
+**CHECK-6/7/8/9/11/14/17/19/21/24/25/27.** The joined cases distinguish
+q=15 over four positions, q=4 over three groups and the two-group floor
+at q=1. Separate Core-to-Engine cases check exact and rounded contact
+and disconnected peaks. Counting outer contact alone failed precisely
+the rounded case with eight healthy neighbors. The first Clippy run
+reported three long functions. Refactoring and the source review’s
+explicit type corrections passed the restored checks.
+
+**Evidence.** §5 planning, Rust contracts, integration, regression and
+independent reviews cover product `6b662845…`, result manifest `b39c2084…`.
+Both GNU profiles passed 819 KE and 729 Core cases each. Default Engine
+passed 353. Core and default/KE Engine doctests passed 154/102/103.
+Format, strict Clippy and 67 binding checks passed. Windows-target
+compilation accepted two legal callers and rejected 110 as intended.
+All nine groups retired. Monotonic observations bound the runs despite
+30 backward wall readings. The KE run executed no Roughtime cases.
+No native, line or mutation credit follows.
+
+**Next.** Account for every configured position before freezing the
+working cohort. Preserve dissent, the saved minimum and the original
+authority checks through consumption.

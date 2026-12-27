@@ -1585,6 +1585,15 @@ fn read_managed_clock(edge: ManagedClockEdge) -> ManagedClockRead {
     }
 }
 
+/// Preserve the prepared receiver for tests without modeled post-join captures.
+#[cfg(test)]
+fn unmodified_receiving(
+    receiving: receiving::ManagedReceivingContext,
+    _: &job::ReceivingOutcome,
+) -> receiving::ManagedReceivingContext {
+    receiving
+}
+
 /// Enclose the original submission and normal joined take in raw clock reads.
 /// Callers retain the original power owner across this operation. An alternate
 /// backend can omit the reads. The observations grant no mapping or continuity.
@@ -1594,10 +1603,15 @@ fn read_managed_clock(edge: ManagedClockEdge) -> ManagedClockRead {
 #[cfg(any(windows, test))]
 fn receive_managed_submission(
     submit: impl FnOnce() -> Result<job::SubmittedJob, job::SubmitError>,
-    receiving: &receiving::ManagedReceivingContext,
+    #[cfg(not(test))] receiving: &receiving::ManagedReceivingContext,
+    #[cfg(test)] receiving: receiving::ManagedReceivingContext,
     power: &power_target::ActivePower<'_>,
     history: Option<&mut SourceAttempt<'_>>,
     #[cfg(windows)] read_clock: &mut Option<&mut ManagedClockReader<'_>>,
+    #[cfg(test)] capture: impl FnOnce(
+        receiving::ManagedReceivingContext,
+        &job::ReceivingOutcome,
+    ) -> receiving::ManagedReceivingContext,
 ) -> Result<datagram::ReceivedInvocation, RunFailed> {
     #[cfg(windows)]
     let finish_clock_read = read_clock.as_mut().map(|read| {
@@ -1613,6 +1627,8 @@ fn receive_managed_submission(
         .map_err(RunFailed::Submission)?
         .receive()
         .map_err(RunFailed::Collection)?;
+    #[cfg(test)]
+    let receiving: &receiving::ManagedReceivingContext = &capture(receiving, &joined);
     receive_managed_joined(
         joined,
         declaration,
@@ -1692,11 +1708,16 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
             drop(worker);
             submitted
         },
+        #[cfg(not(test))]
         &receiving,
+        #[cfg(test)]
+        receiving,
         &active,
         Some(history),
         #[cfg(windows)]
         &mut read_clock,
+        #[cfg(test)]
+        unmodified_receiving,
     );
     Ok(finish_observing(result, &stop, Some(active), close))
 }

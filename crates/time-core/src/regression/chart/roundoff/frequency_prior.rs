@@ -324,6 +324,56 @@ pub(crate) struct FrequencyPrediction {
     growth_upper: f64,
 }
 
+impl PartialEq for FrequencyPrior {
+    /// Historical equality preserves the complete prior, including zero signs.
+    fn eq(&self, other: &Self) -> bool {
+        let Self {
+            mean,
+            mean_error,
+            skew,
+            skew_error,
+            residual,
+            residual_error,
+        } = self;
+        mean.to_bits() == other.mean.to_bits()
+            && mean_error.to_bits() == other.mean_error.to_bits()
+            && skew.to_bits() == other.skew.to_bits()
+            && skew_error.to_bits() == other.skew_error.to_bits()
+            && residual.to_bits() == other.residual.to_bits()
+            && residual_error.to_bits() == other.residual_error.to_bits()
+    }
+}
+
+impl Eq for FrequencyPrior {}
+
+impl PartialEq for FrequencyAnchor {
+    /// Compare the admitted phase and its original numerical companion exactly.
+    fn eq(&self, other: &Self) -> bool {
+        let Self { phase, error } = self;
+        phase.to_bits() == other.phase.to_bits() && error.to_bits() == other.error.to_bits()
+    }
+}
+
+impl Eq for FrequencyAnchor {}
+
+impl PartialEq for FrequencyPrediction {
+    /// Keep both outward bounds independent of the two nominal values.
+    fn eq(&self, other: &Self) -> bool {
+        let Self {
+            phase,
+            phase_error,
+            growth,
+            growth_upper,
+        } = self;
+        phase.to_bits() == other.phase.to_bits()
+            && phase_error.to_bits() == other.phase_error.to_bits()
+            && growth.to_bits() == other.growth.to_bits()
+            && growth_upper.to_bits() == other.growth_upper.to_bits()
+    }
+}
+
+impl Eq for FrequencyPrediction {}
+
 /// Raw scalar request inputs; the numerical receiving method validates all fields.
 #[derive(Clone, Copy)]
 pub(crate) struct BaselineOperands {
@@ -765,6 +815,22 @@ impl Sample {
 }
 
 impl FrequencyPrior {
+    /// Consume one eligible rate. The caller supplies only a still-supported
+    /// prior from the same oscillator chart, or none for initialization.
+    /// # Errors
+    /// Preserve the original input, weight and enclosure failures.
+    pub(crate) fn learn(
+        previous: Option<Self>,
+        rate: f64,
+        rate_error: f64,
+        skew: f64,
+    ) -> Result<Self, FixtureFrequencyNumericError> {
+        match previous {
+            Some(prior) => prior.assimilate(rate, rate_error, skew),
+            None => Self::initialize(rate, rate_error, skew),
+        }
+    }
+
     /// Initialize from one received rate, its inherited error and nominal skew.
     /// The lifecycle owns genuine intake/eligibility. Correlated `f-f` is exactly
     /// zero; its error is zero even when the same fitted mean has inherited error.

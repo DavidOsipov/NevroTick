@@ -38,6 +38,10 @@
 //! parity. Labels, mapping tags and observation times remain fixture assertions.
 //! No network, ambient clock, persistence, reference update or protected effect
 //! is performed. A future emitted decision consumes only inert fixture credit.
+//!
+//! Modified by David Osipov with AI assistance, 27 December 2026. Conditioned
+//! decisions borrow the same witness that established agreement. Only the
+//! ordered refresh carries scores and unused observations between evaluations.
 
 use std::{fmt, num::NonZeroU64};
 
@@ -46,7 +50,8 @@ use time_domain::MonotonicNs;
 
 use crate::{
     ArithmeticOperation, ArithmeticStage, FitError, FixtureAnchorProjection, FixtureChartInterval,
-    FixtureMinimum, FixtureOutcomeKind, FixtureProjectedBatch, FixtureProjectedInterval,
+    FixtureConditionedAgreement, FixtureConditionedView, FixtureContributor, FixtureMinimum,
+    FixtureOutcomeKind, FixtureProjectedBatch, FixtureProjectedInterval, FixtureProjectionError,
     FixtureSelection, SelectionError, regression::arithmetic,
 };
 
@@ -173,6 +178,11 @@ pub enum FixturePrincipalError {
         /// Actual typed selection cause, preserved without raw data.
         source: SelectionError,
     },
+    /// The conditioned source's original scalar distance could not be aged.
+    Projection {
+        /// First checked projection failure, without a raw distance.
+        source: FixtureProjectionError,
+    },
     /// A separately checked numeric primitive could not produce supported output.
     Arithmetic {
         /// Closed principal arithmetic role.
@@ -213,6 +223,7 @@ impl fmt::Display for FixturePrincipalError {
                 "fixture principal: stratum changed without observation"
             }
             Self::Selection { .. } => "fixture principal: selection failed",
+            Self::Projection { .. } => "fixture principal: distance failed",
             Self::Arithmetic { .. } => "fixture principal: arithmetic failed",
             Self::Invariant => "fixture principal: invariant",
         })
@@ -224,6 +235,7 @@ impl std::error::Error for FixturePrincipalError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Selection { source } => Some(source),
+            Self::Projection { source } => Some(source),
             Self::Arithmetic { source, .. } => Some(source),
             _ => None,
         }
@@ -642,7 +654,57 @@ fn admit_roster(values: &[NonZeroU64]) -> Result<(), FixturePrincipalError> {
     validated.map_err(|_| FixturePrincipalError::Invariant)
 }
 
-/// Original projection access shared by legacy and chart receiving.
+/// Borrow a checked source without manufacturing a legacy projection or an event.
+#[derive(Clone, Copy)]
+enum OriginalProjection<'a> {
+    /// Raw source from the original anchor batch or chart wrapper.
+    Anchor(&'a FixtureAnchorProjection),
+    /// Original conditioned source with independently retained receive and midpoint.
+    Conditioned(&'a FixtureConditionedView<'a>),
+}
+
+impl OriginalProjection<'_> {
+    /// Identify the original roster position independently of its operator group.
+    fn label(self) -> NonZeroU64 {
+        match self {
+            Self::Anchor(value) => value.context().source_id(),
+            Self::Conditioned(value) => value.interval().label(),
+        }
+    }
+
+    /// Return the actual observation watermark, never the later evaluation.
+    /// Conditioned seed credit requires the same terminal contributor as the fit.
+    fn latest_observed_at(self) -> Option<MonotonicNs> {
+        match self {
+            Self::Anchor(value) => Some(value.latest_observed_at()),
+            Self::Conditioned(value) => {
+                let last: &FixtureContributor = value.contributors().last()?;
+                (last.key() == value.fit().newest_row().observation_key())
+                    .then_some(last.received_at())
+            }
+        }
+    }
+
+    /// Read the scalar score input, separate from the Q33 agreement enclosure.
+    /// # Errors
+    /// Preserve the first rejected distance primitive at the original midpoint age.
+    fn distance_seconds(self) -> Result<f64, FixturePrincipalError> {
+        match self {
+            Self::Anchor(value) => Ok(value.distance_seconds()),
+            Self::Conditioned(value) => {
+                let (_, distance): (f64, f64) = value
+                    .terms()
+                    .aged_distance(value.fit().elapsed().seconds())
+                    .map_err(|source: FixtureProjectionError| {
+                        FixturePrincipalError::Projection { source }
+                    })?;
+                Ok(distance)
+            }
+        }
+    }
+}
+
+/// Original projection access shared by legacy, chart and conditioned receiving.
 ///
 /// This private adapter borrows the actual original wrappers. Chart geometry,
 /// transformed values and numerical bounds stay in their chart-specific owner;
@@ -653,6 +715,8 @@ enum ReceiverEntries<'entry, 'chart> {
     Legacy(&'entry [FixtureProjectedInterval]),
     /// Original immutable chart wrappers, retaining their descriptor lifetimes.
     Chart(&'entry [FixtureChartInterval<'chart>]),
+    /// Complete conditioned views retained together with their witnessed decision.
+    Conditioned(&'entry [FixtureConditionedView<'chart>]),
 }
 
 impl<'entry> ReceiverEntries<'entry, '_> {
@@ -661,17 +725,19 @@ impl<'entry> ReceiverEntries<'entry, '_> {
         match self {
             Self::Legacy(values) => values.len(),
             Self::Chart(values) => values.len(),
+            Self::Conditioned(values) => values.len(),
         }
     }
 
     /// Borrow one actual raw-source projection, or none outside the input slice.
-    fn get_original(self, index: usize) -> Option<&'entry FixtureAnchorProjection> {
-        match self {
-            Self::Legacy(values) => values.get(index).map(FixtureProjectedInterval::projection),
-            Self::Chart(values) => values
-                .get(index)
-                .map(|entry| entry.projection().source_projection()),
-        }
+    fn get_original(self, index: usize) -> Option<OriginalProjection<'entry>> {
+        Some(match self {
+            Self::Legacy(values) => OriginalProjection::Anchor(values.get(index)?.projection()),
+            Self::Chart(values) => {
+                OriginalProjection::Anchor(values.get(index)?.projection().source_projection())
+            }
+            Self::Conditioned(values) => OriginalProjection::Conditioned(values.get(index)?),
+        })
     }
 }
 
@@ -759,10 +825,11 @@ fn metadata_issue(
         }
     }
     for index in 0..input.entries.len() {
-        let Some(projection) = input.entries.get_original(index) else {
+        let Some(projection): Option<OriginalProjection<'_>> = input.entries.get_original(index)
+        else {
             return Some(FixturePrincipalError::Invariant);
         };
-        let label = projection.context().source_id();
+        let label: NonZeroU64 = projection.label();
         if source_index(state, label).is_none() {
             return Some(FixturePrincipalError::UnknownSource { index });
         }
@@ -781,19 +848,22 @@ fn event_issue(
     if input.seed {
         return None;
     }
-    let mut changed = false;
+    let mut changed: bool = false;
     for index in 0..input.entries.len() {
-        let Some(projection) = input.entries.get_original(index) else {
+        let Some(projection): Option<OriginalProjection<'_>> = input.entries.get_original(index)
+        else {
             return Some(FixturePrincipalError::Invariant);
         };
-        let label = projection.context().source_id();
-        let Some(source) = state.source_state(label) else {
+        let label: NonZeroU64 = projection.label();
+        let Some(source): Option<&FixturePrincipalSourceState> = state.source_state(label) else {
             return Some(FixturePrincipalError::Invariant);
         };
-        let latest = projection.latest_observed_at();
+        let Some(latest): Option<MonotonicNs> = projection.latest_observed_at() else {
+            return Some(FixturePrincipalError::Invariant);
+        };
         if source
             .latest_observed_at
-            .is_some_and(|previous| latest < previous)
+            .is_some_and(|previous: MonotonicNs| latest < previous)
         {
             return Some(FixturePrincipalError::BackwardObservation { index });
         }
@@ -877,26 +947,29 @@ fn admit_receiver(
 /// The caller owns this unpublished state. Absence leaves cached source metadata
 /// and pending credit intact; projection alone never creates another observation.
 /// # Errors
-/// Reject an impossible missing checked lookup without publishing partial state.
+/// Refuse a missing checked lookup or unsupported conditioned distance
+/// without publishing any partially staged source.
 fn stage_entries(
     input: &ReceiverInput<'_, '_>,
     state: &mut FixturePrincipalState,
 ) -> Result<Option<NonZeroU64>, FixturePrincipalError> {
-    let mut updated = None;
+    let mut updated: Option<NonZeroU64> = None;
     for entry_index in 0..input.entries.len() {
-        let projection = input
+        let projection: OriginalProjection<'_> = input
             .entries
             .get_original(entry_index)
             .ok_or(FixturePrincipalError::Invariant)?;
-        let label = projection.context().source_id();
-        let index = source_index(state, label).ok_or(FixturePrincipalError::Invariant)?;
-        let stratum = mapped_stratum(input, label).ok_or(FixturePrincipalError::Invariant)?;
-        let source = state
+        let label: NonZeroU64 = projection.label();
+        let index: usize = source_index(state, label).ok_or(FixturePrincipalError::Invariant)?;
+        let stratum: u8 = mapped_stratum(input, label).ok_or(FixturePrincipalError::Invariant)?;
+        let source: &mut FixturePrincipalSourceState = state
             .sources
             .get_mut(index)
             .and_then(Option::as_mut)
             .ok_or(FixturePrincipalError::Invariant)?;
-        let latest = projection.latest_observed_at();
+        let latest: MonotonicNs = projection
+            .latest_observed_at()
+            .ok_or(FixturePrincipalError::Invariant)?;
         if input.seed || source.latest_observed_at != Some(latest) {
             source.pending = true;
             if !input.seed {
@@ -907,7 +980,7 @@ fn stage_entries(
             }
         }
         source.latest_observed_at = Some(latest);
-        source.distance_seconds = Some(projection.distance_seconds());
+        source.distance_seconds = Some(projection.distance_seconds()?);
         source.stratum = Some(stratum);
     }
     state.evaluated_at = input.at;
@@ -1234,7 +1307,7 @@ fn decision_index(
             .find(|&index| {
                 entries
                     .get_original(index)
-                    .is_some_and(|projection| projection.context().source_id() == label)
+                    .is_some_and(|projection: OriginalProjection<'_>| projection.label() == label)
             })
             .ok_or(FixturePrincipalError::Invariant)?;
         if !selection
@@ -1277,6 +1350,131 @@ fn complete_decision(
     })
 }
 
+/// Initial settings or the only source allowed to change on this evaluation.
+/// A renewal borrows the prior scores. Only the consuming refresh can advance.
+#[derive(Clone, Copy)]
+pub(crate) enum ConditionedEvent<'state> {
+    /// Initial observations are available to the original whole population.
+    Seed(FixturePrincipalParameters),
+    /// The serial owner has already checked every three-row history.
+    Renewal(&'state FixturePrincipalState, usize),
+}
+
+/// Private staged outcome of a genuine conditioned comparison.
+pub(crate) struct ConditionedRank {
+    /// Carry scores and pending observations only within a checked refresh.
+    pub(crate) state: FixturePrincipalState,
+    /// Distinguish an earned reference from retaining the previous choice.
+    pub(crate) kind: FixturePrincipalOutcomeKind,
+    /// Original position of an actual witness, absent without a reference.
+    pub(crate) position: Option<usize>,
+}
+
+impl<'views, 'source> FixtureConditionedAgreement<'views, 'source> {
+    /// Borrow the initial principal of this complete conditioned comparison.
+    ///
+    /// Supply one checked stratum per original source, including dissenters
+    /// and nonvoting siblings. Only representatives in the unique witness
+    /// compete, in roster order. Without a guaranteed common Q33 tick across
+    /// that entire witness there is no choice. Initial credit and scores are
+    /// local to this call. No reselection, freshness or clock effect follows.
+    /// # Errors
+    /// Refuse inconsistent metadata or the first unsupported distance or
+    /// score primitive. No partial result or reusable pending credit escapes.
+    pub fn initial_principal(
+        &self,
+        parameters: FixturePrincipalParameters,
+        strata: &[FixturePrincipalStratum],
+    ) -> Result<Option<&'views FixtureConditionedView<'source>>, FixturePrincipalError> {
+        let rank: ConditionedRank =
+            self.rank_conditioned(ConditionedEvent::Seed(parameters), strata)?;
+        match rank.position {
+            Some(index) => self
+                .views()
+                .get(index)
+                .map(Some)
+                .ok_or(FixturePrincipalError::Invariant),
+            None => Ok(None),
+        }
+    }
+
+    /// Stage from the original receiver once, then score its actual agreement.
+    /// # Errors
+    /// Preserve metadata and arithmetic failures. A renewal must move exactly
+    /// the expected watermark. No selection or changed state escapes a failure.
+    pub(crate) fn rank_conditioned(
+        &self,
+        event: ConditionedEvent<'_>,
+        strata: &[FixturePrincipalStratum],
+    ) -> Result<ConditionedRank, FixturePrincipalError> {
+        let views: &'views [FixtureConditionedView<'source>] = self.views();
+        let first: &FixtureConditionedView<'_> =
+            views.first().ok_or(FixturePrincipalError::Invariant)?;
+        let context: crate::DeclaredObservationContext = first.fit().newest_row().context();
+        let input: ReceiverInput<'_, '_> = ReceiverInput {
+            entries: ReceiverEntries::Conditioned(views),
+            strata,
+            frame: context.clock_generation(),
+            mapping_generation: context.mapping_generation(),
+            at: first.fit().projected_at(),
+            seed: matches!(event, ConditionedEvent::Seed(_)),
+        };
+        let selection: &FixtureSelection = self.selection();
+        let minimum: FixtureMinimum = FixtureMinimum::new(selection.minimum())
+            .map_err(|_: crate::MinimumError| FixturePrincipalError::Invariant)?;
+        let (mut state, updated): (FixturePrincipalState, Option<NonZeroU64>) = match event {
+            ConditionedEvent::Seed(parameters) => {
+                let mut labels: [NonZeroU64; MAX_PRINCIPAL_SOURCES] =
+                    [NonZeroU64::MIN; MAX_PRINCIPAL_SOURCES];
+                let roster: &mut [NonZeroU64] = labels
+                    .get_mut(..views.len())
+                    .ok_or(FixturePrincipalError::Invariant)?;
+                for (slot, view) in roster.iter_mut().zip(views) {
+                    *slot = view.interval().label();
+                }
+                (
+                    FixturePrincipalState::seed_entries(roster, parameters, minimum, input)?,
+                    None,
+                )
+            }
+            ConditionedEvent::Renewal(previous, index) => {
+                let label: NonZeroU64 = views
+                    .get(index)
+                    .ok_or(FixturePrincipalError::Invariant)?
+                    .interval()
+                    .label();
+                let (next, changed): (FixturePrincipalState, Option<NonZeroU64>) =
+                    prepare_transition(input, previous)?;
+                if next.minimum.get() != minimum.get() || changed != Some(label) {
+                    return Err(FixturePrincipalError::Invariant);
+                }
+                (next, changed)
+            }
+        };
+        // A unique outer component can lack a guaranteed inward tick. Its
+        // new observations remain pending, but it cannot retain a reference.
+        if self.guaranteed_overlap_q33().is_none() {
+            state.principal = None;
+            return Ok(ConditionedRank {
+                state,
+                kind: FixturePrincipalOutcomeKind::Unavailable,
+                position: None,
+            });
+        }
+        let kind: FixturePrincipalOutcomeKind = apply_selection(&mut state, selection, updated)?;
+        if input.seed && kind != FixturePrincipalOutcomeKind::ReferenceReady {
+            return Err(FixturePrincipalError::Invariant);
+        }
+        let position: Option<usize> =
+            decision_index(input.entries, selection, state.principal, kind)?;
+        Ok(ConditionedRank {
+            state,
+            kind,
+            position,
+        })
+    }
+}
+
 impl FixturePrincipalState {
     /// Admit a fixed roster and complete checked seed metadata without selection.
     ///
@@ -1295,19 +1493,43 @@ impl FixturePrincipalState {
         batch: &FixtureProjectedBatch<'_>,
         strata: &[FixturePrincipalStratum],
     ) -> Result<Self, FixturePrincipalError> {
-        admit_roster(roster)?;
-        let mut state = Self {
+        let input: ReceiverInput<'_, '_> = ReceiverInput {
+            entries: ReceiverEntries::Legacy(batch.entries()),
+            strata,
             frame: batch.frame(),
             mapping_generation: batch.mapping_generation(),
+            at: batch.projected_at(),
+            seed: true,
+        };
+        Self::seed_entries(roster, parameters, minimum, input)
+    }
+
+    /// Check and stage the original population before any selection or update.
+    /// # Errors
+    /// Reject invalid roster, seed or metadata inputs and preserve the first
+    /// conditioned projection error. Rejection publishes no state.
+    fn seed_entries(
+        roster: &[NonZeroU64],
+        parameters: FixturePrincipalParameters,
+        minimum: FixtureMinimum,
+        input: ReceiverInput<'_, '_>,
+    ) -> Result<Self, FixturePrincipalError> {
+        if !input.seed {
+            return Err(FixturePrincipalError::Invariant);
+        }
+        admit_roster(roster)?;
+        let mut state: Self = Self {
+            frame: input.frame,
+            mapping_generation: input.mapping_generation,
             parameters,
             minimum,
             sources: [const { None }; MAX_PRINCIPAL_SOURCES],
             roster_len: roster.len(),
             principal: None,
-            evaluated_at: batch.projected_at(),
+            evaluated_at: input.at,
         };
         for (index, &source_id) in roster.iter().enumerate() {
-            let slot = state
+            let slot: &mut Option<FixturePrincipalSourceState> = state
                 .sources
                 .get_mut(index)
                 .ok_or(FixturePrincipalError::Invariant)?;
@@ -1320,14 +1542,6 @@ impl FixturePrincipalState {
                 stratum: None,
             });
         }
-        let input = ReceiverInput {
-            entries: ReceiverEntries::Legacy(batch.entries()),
-            strata,
-            frame: batch.frame(),
-            mapping_generation: batch.mapping_generation(),
-            at: batch.projected_at(),
-            seed: true,
-        };
         admit_receiver(input, &state)?;
         if stage_entries(&input, &mut state)?.is_some() {
             return Err(FixturePrincipalError::Invariant);

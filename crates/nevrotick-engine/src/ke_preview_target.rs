@@ -51,6 +51,8 @@ struct CheckedTarget {
     identity: String,
     /// DNS or IP name accepted by the TLS library and supplied to verification.
     server_name: ServerName<'static>,
+    /// Laboratory grouping fixed with this target in the installed revision.
+    operator: Option<time_core::DeclaredOperator>,
 }
 
 /// Borrowed raw inputs validated before any owned accepted target is allocated.
@@ -93,6 +95,19 @@ impl KePreviewTarget {
     /// Refuse an invalid peer, name envelope or TLS verification name without
     /// producing an accepted target. No provider, socket or policy is touched.
     pub fn new(peer: SocketAddr, identity: &str) -> Result<Self, KePreviewTargetError> {
+        Self::for_catalogue(peer, identity, None)
+    }
+
+    /// Bind the declared operator, if any, to the original checked target.
+    /// Neither a DNS name nor an address supplies a declaration. The label
+    /// gives no assurance of independence or permission to contact a peer.
+    /// # Errors
+    /// Reject the same invalid peer and identity inputs as [`Self::new`].
+    pub fn for_catalogue(
+        peer: SocketAddr,
+        identity: &str,
+        operator: Option<time_core::DeclaredOperator>,
+    ) -> Result<Self, KePreviewTargetError> {
         let candidate: TargetCandidate<'_> = TargetCandidate {
             fields: (peer, identity),
         };
@@ -104,8 +119,15 @@ impl KePreviewTarget {
             peer,
             identity,
             server_name,
+            operator,
         });
         Ok(Self { inner })
+    }
+
+    /// Inspect the original declaration without authorizing an endpoint.
+    #[must_use]
+    pub fn declared_operator(&self) -> Option<time_core::DeclaredOperator> {
+        self.inner.operator
     }
 
     /// Return the original checked numeric TLS destination.

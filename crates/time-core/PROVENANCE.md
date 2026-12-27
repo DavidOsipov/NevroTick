@@ -916,6 +916,46 @@ seed RED. The existing S1.3 task retains exact candidate hashes, native exits,
 actual counters, independent source review and remaining expanded verification.
 No upstream differential, complete S1.3/P1 or product/release pass follows.
 
+### Initial principal from conditioned agreement, 27 December 2026
+
+David Osipov with AI assistance reused the mapped scoring and pending-credit
+rules above for one complete conditioned comparison. The initial choice uses
+the original witness and the same ordered scalar distance operations at the
+newest midpoint age. This single comparison retains no hysteresis state. It
+adds no upstream algorithm, source-eligibility decision or clock effect.
+
+### Initial combination from conditioned agreement, 27 December 2026
+
+David Osipov with AI assistance connected the existing compatibility checks
+and mapped combination kernel to the original conditioned views. The new
+`combination/conditioned.rs` adapter adds the projected fitted correction to
+the exact newest phase and propagates their separate arithmetic errors.
+It uses projected phase deviation, same-fit rate deviation and a common
+caller-supplied laboratory tracking skew. The historical result has no
+penalty history or physical accuracy claim. No new upstream code was ported.
+
+The optional displacement calculation uses the NevroTick fault assumption,
+the original operator intervals and the exact outward Q33 conversion. It
+measures both extremes about the combined phase including its arithmetic
+error. This is an independent implementation of architecture §7.2.2.
+
+### Ordered conditioned refresh, 27 December 2026
+
+David Osipov with AI assistance reused the mapped principal transition,
+selection and combination rules above for one ordered round of replacements.
+Each step carries the scores, selected source and unspent observations from
+the preceding full comparison. Only a newly earned selection supplies another
+estimate. The three-row identity checks and fixed order are NevroTick fixture
+constraints. This adapter adds no upstream code or clock authority.
+
+The optional same-chart drift model uses the existing [S1.4 frequency
+adaptation](#s14-conditional-frequency-prior-adaptation--8-november-2026)
+once per earned estimate. The selected row supplies the original receive
+age. The combined projection supplies the phase epoch. Model support at
+closing also covers the previous rate used in assimilation. This work by
+David Osipov with AI assistance adds no upstream code, clock adjustment,
+active-awake timer assumption or physical accuracy claim.
+
 ### Combination kernel pretranslation mapping, 31 October 2026
 
 This additive mapping retains the earlier context-only records. The proposed
@@ -1320,3 +1360,14 @@ ticks inside every winning interval under the declared assumptions.
 The regression case preserves one controlled Engine series from C30.
 Its synthetic neighbors and radius supply no operator or physical
 evidence. This extension uses no additional upstream implementation.
+
+On 27 December 2026, David Osipov with AI assistance extended this
+comparison with an explicit laboratory limit on each aged root distance.
+It uses the existing outward interval arithmetic at projection and closing,
+measuring both ages from the original half-nanosecond midpoint. This adds
+no upstream code, calibration constant or assumption about physical time.
+
+On 27 December 2026, David Osipov with AI assistance added the laboratory
+offset hull from [architecture §7.2.2](../../docs/windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026).
+It counts coverage at the original interval endpoints using the existing
+operator membership. It introduces no upstream code or physical accuracy claim.

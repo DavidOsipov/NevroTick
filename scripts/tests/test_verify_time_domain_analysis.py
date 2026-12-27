@@ -848,27 +848,42 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.Incomplete, "Fuzz source"):
             MODULE.read_policy(root)
         self.assertEqual(path.read_bytes(), original)
-        self.assertEqual(healthy["source_file_count"], 869)
+        self.assertEqual(healthy["source_file_count"], 871)
         self.assertEqual(healthy["candidate_sha256"], hashlib.sha256(
             json.dumps(self.identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
         self.assertEqual(healthy["critical_files"], list(MODULE.SUBJECTS.values()))
 
-    def test_role_rejects_changed_missing_extra_and_aliased_fields(self):
-        root, parent = self.fixture(); path = root / MODULE.POLICY
-        healthy = MODULE.read_contract_policy(root)
+    def test_role_rejects_changed_missing_extra_and_aliased_fields(self) -> None:
+        """Challenge the current role without treating its own inventory as stale."""
+        root: Path
+        parent: dict[str, object]
+        root, parent = self.fixture()
+        path: Path = root / MODULE.POLICY
+        healthy: dict[str, object] = MODULE.read_contract_policy(root)
+        current: int = len(self.identity)
+        self.assertEqual(healthy["source_file_count"], current)
+        historical: set[int] = {166, 595, 861, 862, 863, 864, 865, 866, 868, 869, 870}
+        rejected: set[int] = (historical - {current}) | {current - 1, current + 1}
         for key, value in healthy.items():
-            wrong = True if type(value) is not bool else None
-            deltas = [{**healthy, key: wrong}, {k: v for k, v in healthy.items() if k != key}]
-            if key == "candidate_sha256":deltas.append({**healthy, key: "0" * 64})
-            if key == "source_file_count":deltas.extend({**healthy, key: n} for n in (166, 595, 861, 862, 863, 864, 865, 866, 868, 870))
+            wrong: bool | None = True if type(value) is not bool else None
+            deltas: list[dict[str, object]] = [
+                {**healthy, key: wrong},
+                {k: v for k, v in healthy.items() if k != key},
+            ]
+            if key == "candidate_sha256":
+                deltas.append({**healthy, key: "0" * 64})
+            if key == "source_file_count":
+                deltas.extend({**healthy, key: n} for n in sorted(rejected))
             for delta in deltas:
-                changed = json.loads(json.dumps(parent)); changed["external_contracts"] = delta
-                path.write_text(json.dumps(changed))
-                with self.subTest(field=key), self.assertRaises(MODULE.Incomplete):MODULE.read_contract_policy(root)
-        changed = json.loads(json.dumps(parent)); changed["external_contracts"]["runtime_execution"] = True
-        path.write_text(json.dumps(changed))
-        with self.assertRaises(MODULE.Incomplete):MODULE.read_contract_policy(root)
-        path.write_text(json.dumps(parent)); self.assertEqual(MODULE.read_contract_policy(root), healthy)
+                path.write_text(json.dumps({**parent, "external_contracts": delta}))
+                with self.subTest(field=key, count=delta.get("source_file_count")):
+                    with self.assertRaisesRegex(MODULE.Incomplete, "exact inert nine-owner role"):
+                        MODULE.read_contract_policy(root)
+        path.write_text(json.dumps({**parent, "external_contracts": {**healthy, "runtime_execution": True}}))
+        with self.assertRaisesRegex(MODULE.Incomplete, "exact inert nine-owner role"):
+            MODULE.read_contract_policy(root)
+        path.write_text(json.dumps(parent))
+        self.assertEqual(MODULE.read_contract_policy(root), healthy)
 
     def test_same_count_changed_product_refuses_before_session(self):
         root, _ = self.fixture(); identity = dict(self.identity)

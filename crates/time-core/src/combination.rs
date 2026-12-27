@@ -39,6 +39,8 @@
 //! A genuine singleton preserves all five source/uncertainty bit patterns.
 //! Modified by David Osipov with AI assistance, 3 November 2026: S152 derives
 //! same-owner tracking from actual witnessed slots while preserving legacy phase.
+//! Modified by David Osipov with AI assistance, 27 December 2026: share the
+//! checked reduction with initial combination of conditioned histories.
 //!
 //! All inputs remain borrowed and unchanged. Capacity is sixteen before indexed
 //! work; no caller-defined supporter subset, compatibility penalty, event credit,
@@ -205,6 +207,8 @@ pub enum FixtureCombinationStep {
     TrackingSkewWeightRoot,
     /// Reciprocal square root of reciprocal squared-skew sum.
     TrackingSkew,
+    /// Rounded newest exact phase plus its projected fitted correction.
+    ConditionedPhase,
 }
 
 /// Bounded source, association or numerical rejection; no float is retained.
@@ -353,6 +357,19 @@ struct RawUncertainty {
 }
 
 impl RawUncertainty {
+    /// Require the same scalar domain for supplied and combined statistics.
+    /// # Errors
+    /// Preserve the first invalid field or mandatory validation disagreement.
+    fn check(&self) -> Result<(), FixtureCombinationError> {
+        let validation: Result<(), garde::Report> = self.validate();
+        if let Some(error) = self.first_error() {
+            return Err(error);
+        }
+        validation.map_err(|_: garde::Report| -> FixtureCombinationError {
+            FixtureCombinationError::ValidationInvariant
+        })
+    }
+
     /// Project the same rules in declared field order, without copying raw values.
     fn first_error(&self) -> Option<FixtureCombinationError> {
         for (field, value) in [
@@ -423,11 +440,7 @@ impl<'entry> FixtureSupporterUncertainty<'entry> {
             rate_standard_deviation_seconds_per_second,
             tracking_skew_seconds_per_second,
         };
-        let validation = raw.validate();
-        if let Some(error) = raw.first_error() {
-            return Err(error);
-        }
-        validation.map_err(|_| FixtureCombinationError::ValidationInvariant)?;
+        raw.check()?;
         Ok(Self {
             entry,
             phase_standard_deviation_seconds,
@@ -942,6 +955,7 @@ fn positive_denominator(
 ///
 /// The singleton path borrows their validity from the immutable projection and
 /// checked uncertainty; the multisource path uses separately checked primitives.
+#[derive(Clone, Copy)]
 struct Quantities {
     /// Positive-behind original phase or weighted phase, in seconds.
     phase_seconds: f64,
@@ -1364,6 +1378,15 @@ use admission::{
 
 /// Transactional fixture-only compatibility and lifecycle state owner.
 mod lifecycle;
+
+/// Initial and ordered combinations over actual projected conditioned witnesses.
+mod conditioned;
+
+pub use conditioned::{
+    FixtureConditionedCombination, FixtureConditionedCombinationError,
+    FixtureConditionedCombinationParameters, FixtureConditionedForecast,
+    FixtureConditionedFrequency, FixtureConditionedRefresh, FixtureReferenceUpdate,
+};
 
 pub use lifecycle::{
     FixtureChartCombinationError, FixtureChartCombinationOutcome, FixtureChartCombinedEstimate,

@@ -48527,3 +48527,60 @@ same resource boundary. Preserve the original candidate measurements and
 all four timeout outcomes. Group the maintained hostile-metaclass tests with
 the remaining discrimination work before refreezing; this publication adds
 no new test bytes for C341.
+
+### C356 Validate metadata mutation outcomes before scoring — 26 December 2026
+
+**P6, NT-14.** The driver now binds the separate accounting helper by
+digest. Its closed outcomes distinguish a failed setup, cleanup, skipped
+test, interrupted runner, unresolved fixture and actual behavioral detection.
+The consumer checks the executed prefix and deadline before retry. A reviewed
+startup kill needs the same test and role in retained and current evidence.
+Baseline reuse checks the original candidate, roster and durations, rejects
+duplicate keys and nonfinite values, and hashes the same bytes it inspected.
+
+**Evidence.** The first independent review caught a setup error receiving
+credit, an embedded CLI import diagnostic losing review eligibility and
+incomplete checks on prior records. The repaired boundary passed nine
+positive startup probes and refused 42 invalid ones, 29 altered baselines
+and 18 malformed review claims in independent rechecks. A setup I/O error
+with zero CLI calls earned no credit. The corrected Python 3.12.3 run
+passed 33 qualification tests and seven separate runner controls. The first
+coordinator probe used the wrong relative runner location. Only the absolute
+launch counts. Strict mypy accepted the exact helper `92ab7a80…`. Adding
+one unhandled outcome failed both exhaustive checks. This covers that helper
+only. The C356 packet retains the three-file manifest `cc13feca…`.
+
+**Scope.** Applied the §5 metadata, contract, verification typing, mutation
+and independent review methods. No variants ran for score. C340's four
+unresolved outcomes and C341's attribution question remain open. Re-admit
+affected evidence on the grouped candidate before counting toward 95% per
+critical file. Keep the separate 90% line gate.
+
+**C374 publication check · 27 December.** The staged context regression
+caught a generic duplicate-key diagnostic. A separate probe also found
+that a duration envelope could ignore an overflowing number outside
+the duration map. The four coverage readers now report a coverage context
+error for duplicate keys, nonfinite constants and numeric overflow.
+Ordinary qualification records retain their own diagnostic.
+
+A reviewer also found a second manifest read. Replacing the file after
+the first read produced the replacement digest in the original receipt.
+The driver now hashes the admitted bytes and uses their checked file lists
+and threshold. The replacement test passed with the original digest.
+All 36 qualification and 25 selector and Engine semantic tests passed
+in the repaired copy. No campaign result transfers.
+
+### C372 Check CPU attribution on the current WSL host — 27 December 2026
+
+**P6 W11-W10 · MD-P3 · CHECK-18/20/21/23/26/27.** The C341 observer
+cannot distinguish the source of a kill on this host. With the generator's
+90 CPU second and 300 wall second limits, a busy arithmetic child ended
+after 90.038 monotonic seconds. The parent collected 82.451 CPU seconds
+and the unit accounted for 82.508, both below the expected 89–92.
+A deliberate early self-kill also gave signal 9 and exit 137.
+Healthy neighbors exited zero. All four probes and the unit retired.
+
+**Limit.** The §5 resource and failure review independently checked
+manifest `839afdc1…`. The probes used empty mounts and a different output
+bound. No generator or mutant ran. Retain all four unresolved outcomes.
+Resume with independent evidence identifying the cause or a qualified host.

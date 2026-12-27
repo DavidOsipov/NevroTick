@@ -15,8 +15,10 @@ use crate::{ConditionalQuality, quality::evaluate_protected_quality};
 
 pub(super) mod mapping;
 mod source;
-use mapping::{HistoryDeclaration, HistoryMapping, HistoryMappingGuard, HistoryMappingLease};
+use mapping::{HistoryDeclaration, HistoryMapping, HistoryMappingLease};
+pub(in crate::nts_ke_experiment) use mapping::{HistoryMappingGuard, HistoryMappingRevision};
 use source::{HistoryDraft, HistorySample, PreparedSourceAppend};
+pub use source::{ProtectedSeriesEvidence, ProtectedSeriesInput};
 pub(crate) use source::{SourceAttempt, SourceHistory};
 
 /// The two fresh observations on the original publication path.
@@ -280,6 +282,7 @@ fn commit_originals<const N: usize>(
         draft,
         &terminal.history,
         closing,
+        &mapping_guard,
         #[cfg(all(test, any(windows, target_os = "linux")))]
         || assert_publication_custody(context, power, closing_lease),
     )?;

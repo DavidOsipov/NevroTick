@@ -1097,6 +1097,10 @@ pub fn fit(input: &FitInput) -> Result<FixtureLine, FitError> {
     line_from_response(input.frame, &input.geometry, mean_y, covariance)
 }
 
+// Modified by David Osipov with AI assistance, 27 December 2026.
+// Both tracking consumers must admit the supplied skew through the same check.
+pub(crate) use projection::admit_tracking_skew;
+
 /// Source-derived private scalar guard controls; bodies stay outside critical file.
 #[cfg(test)]
 #[path = "../tests/private/unit_guards.rs"]

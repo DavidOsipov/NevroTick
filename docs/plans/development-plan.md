@@ -1558,27 +1558,38 @@ superseding decision before acting.
 remains one eligible authenticated exchange updating real Core history and
 freshness exactly once, without a clock write. [C248–C250](../../tasks/engine-transport-pilot.md#c250-persistent-source-admission-at-the-ordinary-joined-boundary--22-december-2026)
 completed the controlled connection on checked-in Engine and Core source,
-using the catalogue's persistent source owner. [C350](../../tasks/engine-transport-pilot.md#c350-publish-one-joined-association-into-persistent-core-history--26-december-2026)
-also commits a complete three-reply association to that owner under
-controlled timing. [C351](../../tasks/engine-transport-pilot.md#c351-compare-the-complete-historical-ke-catalogue-in-core--26-december-2026)
-compares the latest fitted association at each catalogue position on a
-shared laboratory clock. It keeps dissenters in the population and refuses
-an expired or missing contribution. Each new association starts a fresh
-history. A catalogue position alone cannot establish operator independence.
-[C352](../../tasks/engine-transport-pilot.md#c352-select-joined-history-at-the-protected-windows-caller--26-december-2026)
-selects one three-request job at the Windows loopback caller. It preserves
-the existing two-request route. Next, run the complete controlled catalogue
-through one retained worker, provider and observer under one cutoff.
-Keep incomplete passes separate from a fresh comparison.
+using the catalogue's persistent source owner. [C287–C300](../../tasks/engine-transport-pilot.md#c300-integrated-pair-history-ordering-and-partial-correction-regression--22-december-2026)
+cover reissue, duplicate refusal, processing order and worker retirement.
+[C350–C353](../../tasks/engine-transport-pilot.md#c353-collect-a-whole-protected-catalogue-under-one-acquisition-owner--26-december-2026)
+collect a fitted three-reply association per position on one worker and
+laboratory clock. Each association starts a fresh history.
+[C354–C362](../../tasks/engine-transport-pilot.md#c362-keep-every-original-mapping-through-the-joined-decision--27-december-2026)
+count the first position per declared group, retain dissent and combine
+compatible supporters around an initial principal. The joined decision
+requires current policy, power, original mappings and lifetimes, including
+for nonvoters. Combination also checks aged distance at projection and
+closing. Declarations alone cannot establish operator independence.
 
-[C287](../../tasks/engine-transport-pilot.md#c287-strengthen-persistent-publication-and-bounded-worker-reissue--22-december-2026)
-exercises independent closing lifetime and authority refusals through the
-actual persistent consumer, including duplicate delivery and fresh reissue.
-One retained worker/provider executes three controlled jobs. The existing
-Windows two-job facade now binds each member to the catalogue history owner
-and preserves its processing floor across retirement. [C300](../../tasks/engine-transport-pilot.md#c300-integrated-pair-history-ordering-and-partial-correction-regression--22-december-2026) verifies the actual later floor and both catalogue-slot refusals. Native execution and
-continuous production history still require the qualified acquisition owner
-and original mapping supplier.
+[C363](../../tasks/engine-transport-pilot.md#c363-repeat-a-protected-catalogue-under-one-worker-and-cutoff--27-december-2026)
+collects two explicit passes on one worker with one observer and cutoff.
+The first decision stays historical. Each pass supplies its own histories.
+
+[C364](../../tasks/engine-transport-pilot.md#c364-bound-the-offsets-supported-by-the-whole-catalogue--27-december-2026)
+keeps the extreme offsets supported by all but the declared number of
+faulty groups, including dissent. Gaps remain inside the reported range.
+[C366](../../tasks/engine-transport-pilot.md#c366-bound-displacement-from-the-combined-phase--27-december-2026)
+bounds displacement from the actual combined phase on the same guarded
+pass. This conditional bound is distinct from statistical spread and UTC.
+[C367–C371](../../tasks/engine-transport-pilot.md#c371-learn-drift-from-earned-catalogue-updates--27-december-2026)
+carry scores, pending observations and drift through ordered replacements.
+Prediction preserves age and grants no fresh agreement or clock authority.
+[C373–C374](../../tasks/engine-transport-pilot.md#c374-explain-the-original-grouped-quorum-decision--27-december-2026)
+retain witness identities, generations and the earliest input deadline.
+Each returned grouped pass explains its quorum decision. Next, account
+for every configured position before freezing the working population under
+[§7.2.2](../windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026).
+Keep dissent, the requested minimum and every original age, revision and
+withdrawal check. Never recompute a smaller majority after a late refusal.
 
 Positive production admission requires both independent re-entry conditions.
 
@@ -1648,9 +1659,12 @@ completed the 52 longer selections, leaving all text descriptors recorded
 with four unresolved and 31 survivors. [C341](../../tasks/windows11-integration.md#c341-group-current-text-policy-discrimination-and-unresolved-outcomes--23-december-2026)
 records the exact type-contract witnesses and directed bounded input cases.
 [C345](../../tasks/development-backlog.md#c345-reject-metadata-text-impersonation-before-dispatch--23-december-2026)
-strengthens the existing type checks. Re-admit the changed tests before
-applying any earlier baseline, coverage or mutation result to this candidate.
-Resource-limit attribution remains open. Group the maintained controls and
+strengthens the existing type checks.
+[C356](../../tasks/windows11-integration.md#c356-validate-metadata-mutation-outcomes-before-scoring--26-december-2026)
+checks runner evidence and retained baseline identity. Re-admit affected
+tests and helpers before reusing earlier qualification results.
+[C372](../../tasks/windows11-integration.md#c372-check-cpu-attribution-on-the-current-wsl-host--27-december-2026)
+leaves resource attribution open. Group the maintained controls and
 remaining dispositions before a new freeze. All four other metadata critical-file gates remain due.
 Preserve existing per-file gates and original evidence.
 [C288](../../tasks/development-backlog.md#c288-complete-the-default-tough-client-regression-and-lint-scope--22-december-2026)
@@ -1660,13 +1674,17 @@ opens the bounded two-role updater runtime qualification.
 [C348](../../tasks/development-backlog.md#c348-reverify-an-offline-update-handoff--26-december-2026)
 checks the offline preview-to-maintenance handoff.
 [C349](../../tasks/development-backlog.md#c349-refuse-damaged-updater-history-on-restart--26-december-2026)
-rejects damaged timestamp and snapshot history during restart. The frozen
+rejects damaged timestamp and snapshot history during restart.
+[C355](../../tasks/development-backlog.md#c355-retain-an-authenticated-timestamp-advance--26-december-2026)
+retains a newer signed timestamp across snapshot failure. The frozen
 lock passes source and advisory checks. Licence and build-script rules still
 refuse product linkage. Retain
 [OD-05 §7.14](../nevrotick-owner-decisions.md#714-gpl-20-only-updater-code-and-compatible-crypto--22-december-2026).
-Check the intended publisher's signed output and each role's linked graph
-before linkage. Maintenance time, protected history and native effects keep
-their own entry conditions.
+[C365/C368](../../tasks/development-backlog.md#c365-and-c368-check-the-isolated-publisher-before-use--27-december-2026)
+stopped the separate publisher before compilation. Require a reviewed
+producer, its original signed output and the actual role graphs before
+linkage. Maintenance time, protected history and native effects keep their
+own entry conditions.
 
 Each task owner records its current candidate, exact retained results, holds,
 next action and outstanding gates. Rebind only affected current evidence

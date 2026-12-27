@@ -144,6 +144,25 @@ impl PowerTarget {
         })
     }
 
+    /// Keep the original observer idle through a synchronous catalogue decision.
+    /// Unlike activation this never clears a delivery or opens a new Stop scope.
+    /// # Errors
+    /// Refuse contention, poisoning, exhaustion, no prior activation, a still
+    /// active binding or any event in the interval since the last retirement.
+    pub(super) fn lock_after_pass(&self) -> Result<impl Drop + '_, ManagedPowerObservation> {
+        let state: MutexGuard<'_, TargetState> = self
+            .state
+            .try_lock()
+            .map_err(|_| ManagedPowerObservation::Unavailable)?;
+        if state.binding.is_some() || matches!(state.epoch, None | Some(0)) {
+            return Err(ManagedPowerObservation::Unavailable);
+        }
+        if state.suspended || state.idle_delivery {
+            return Err(ManagedPowerObservation::Invalidated);
+        }
+        Ok(state)
+    }
+
     /// Inspect whether another owner retains the actual target gate.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(super) fn receiving_gate_is_held(&self) -> bool {
@@ -439,8 +458,16 @@ mod tests {
     #[test]
     fn idle_delivery_invalidates_earlier_preparation() -> Result<(), Failure> {
         let target: PowerTarget = PowerTarget::new();
+        assert!(matches!(
+            target.lock_after_pass(),
+            Err(ManagedPowerObservation::Unavailable)
+        ));
         let stale: PreparedPower<'_> = target.prepare()?;
         deliver_from_producer(&target)?;
+        assert!(matches!(
+            target.lock_after_pass(),
+            Err(ManagedPowerObservation::Invalidated)
+        ));
         let original: StopHandle = original_stop();
         assert!(matches!(
             stale.activate_scope(original.clone()),
@@ -451,6 +478,10 @@ mod tests {
         let _abandoned: PreparedPower<'_> = target.prepare()?;
         let current: StopHandle = original_stop();
         let active: ActivePower<'_> = target.prepare()?.activate_scope(current.clone())?;
+        assert!(matches!(
+            target.lock_after_pass(),
+            Err(ManagedPowerObservation::Unavailable)
+        ));
         assert_eq!(
             active.preceding_idle(),
             ManagedPowerObservation::Invalidated
@@ -466,6 +497,7 @@ mod tests {
             ManagedPowerObservation::NoEventObserved
         );
         assert_eq!(next.retire(), ManagedPowerObservation::NoEventObserved);
+        assert!(target.lock_after_pass().is_ok());
         Ok(())
     }
 
@@ -553,6 +585,10 @@ mod tests {
         assert_eq!(original.request_stop(), Ok(StopDisposition::AlreadyLatched));
         assert_eq!(active.retire(), ManagedPowerObservation::Invalidated);
         assert!(matches!(target.prepare(), Err(Failure::Control)));
+        assert!(matches!(
+            target.lock_after_pass(),
+            Err(ManagedPowerObservation::Unavailable)
+        ));
         assert_eq!(
             target.deliver(PowerEvent::AutomaticResume),
             Err(Failure::Control)
@@ -600,6 +636,10 @@ mod tests {
         let active: ActivePower<'_> = target.prepare()?.activate_scope(original_stop())?;
         poison(&target.state)?;
         assert_eq!(active.retire(), ManagedPowerObservation::Unavailable);
+        assert!(matches!(
+            target.lock_after_pass(),
+            Err(ManagedPowerObservation::Unavailable)
+        ));
         let state: MutexGuard<'_, TargetState> = target
             .state
             .lock()

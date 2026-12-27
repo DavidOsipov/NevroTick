@@ -891,6 +891,34 @@ impl ConditionedHistoryReport {
     }
 }
 
+/// Measure the interval in half nanoseconds without rounding the newest anchor.
+/// # Errors
+/// Reject a reversed interval or one beyond the inclusive projection horizon.
+fn projection_ticks(
+    newest: &ExactObservationRow,
+    at: MonotonicNs,
+    horizon: MonotonicDurationNs,
+) -> Result<u128, ConditionedProjectionError> {
+    // Both doubled u64 coordinates and the half-tick anchor fit in 65 bits.
+    let ticks: u128 = (u128::from(at.nanoseconds()) * 2)
+        .checked_sub(reference_ticks(newest))
+        .ok_or(ConditionedProjectionError::BeforeAnchor)?;
+    if ticks > u128::from(horizon.nanoseconds()) * 2 {
+        return Err(ConditionedProjectionError::BeyondHorizon);
+    }
+    Ok(ticks)
+}
+
+/// Convert the checked half-nanosecond span without rounding its origin.
+/// # Errors
+/// Preserve an unsupported time unit or a refused rational conversion.
+fn elapsed_seconds(ticks: u128) -> Result<RoundedRationalSeconds, ConditionedProjectionError> {
+    let denominator: NonZeroU64 =
+        NonZeroU64::new(REFERENCE_DENOMINATOR).ok_or(ConditionedProjectionError::Invariant)?;
+    RoundedRationalSeconds::new(RationalSign::Positive, ticks, denominator)
+        .map_err(ConditionedProjectionError::Elapsed)
+}
+
 impl ConditionedHistory {
     /// Evaluate this committed fit and its phase standard error together at a
     /// whole nanosecond. The caller supplies a compatible origin, declarations
@@ -913,18 +941,8 @@ impl ConditionedHistory {
         let newest: &ExactObservationRow = self
             .newest_row()
             .ok_or(ConditionedProjectionError::Invariant)?;
-        // Both doubled u64 coordinates and the half-tick anchor fit in 65 bits.
-        let ticks: u128 = (u128::from(at.nanoseconds()) * 2)
-            .checked_sub(reference_ticks(newest))
-            .ok_or(ConditionedProjectionError::BeforeAnchor)?;
-        if ticks > u128::from(horizon.nanoseconds()) * 2 {
-            return Err(ConditionedProjectionError::BeyondHorizon);
-        }
-        let denominator: NonZeroU64 =
-            NonZeroU64::new(REFERENCE_DENOMINATOR).ok_or(ConditionedProjectionError::Invariant)?;
-        let elapsed: RoundedRationalSeconds =
-            RoundedRationalSeconds::new(RationalSign::Positive, ticks, denominator)
-                .map_err(ConditionedProjectionError::Elapsed)?;
+        let ticks: u128 = projection_ticks(newest, at, horizon)?;
+        let elapsed: RoundedRationalSeconds = elapsed_seconds(ticks)?;
         let (correction, phase_error): (ConditionedPhaseSeconds, ConditionedPhaseStandardError) =
             report.projected_line(elapsed)?;
         Ok(ConditionedProjection {
@@ -958,8 +976,8 @@ pub(crate) mod agreement {
     use super::{
         ConditionedFitIssue, ConditionedFitOperation, ConditionedHistory, ConditionedHistoryError,
         ConditionedProjection, ConditionedProjectionError, DeclaredObservationContext,
-        ExactObservationRow, Interval, MAX_ROWS, PreparedConditionedAppend, point_mul,
-        projection_step, reference_ticks,
+        ExactObservationRow, Interval, MAX_ROWS, PreparedConditionedAppend, elapsed_seconds,
+        point_mul, projection_step, projection_ticks, reference_ticks,
     };
     use crate::{
         BatchError, ConfiguredQuorum, FixtureBatch, FixtureEnclosureError, FixtureEndpointRounding,
@@ -989,6 +1007,10 @@ pub(crate) mod agreement {
         DelayArithmetic(ConditionedFitIssue),
         /// The adjusted peer delay exceeds the declared relative cutoff.
         ExcessDelay,
+        /// A required distance limit was missing or was not positive, finite and normal.
+        InvalidDistanceLimit,
+        /// An original position's outward distance exceeds its inclusive ceiling.
+        ExcessDistance,
         /// The original inclusive validity end of an input was exceeded.
         Expired,
         /// Final precision differs from the precision used for this preparation.
@@ -1039,6 +1061,8 @@ pub(crate) mod agreement {
                 | Self::UnboundedLifetime
                 | Self::DelayArithmetic(_)
                 | Self::ExcessDelay
+                | Self::InvalidDistanceLimit
+                | Self::ExcessDistance
                 | Self::Expired
                 | Self::PrecisionChanged
                 | Self::Anchor
@@ -1585,13 +1609,7 @@ pub(crate) mod agreement {
                 .history
                 .newest_row()
                 .ok_or(FixtureConditionedError::Anchor)?;
-            if row.context() != expected.context()
-                || row.observation_key() != expected.observation_key()
-                || reference_ticks(row) != reference_ticks(expected)
-                || row.corrected_phase_numerator() != expected.corrected_phase_numerator()
-                || row.peer_distance_seconds().to_bits()
-                    != expected.peer_distance_seconds().to_bits()
-            {
+            if !row.same_input(expected) {
                 return Err(FixtureConditionedError::Anchor);
             }
             let times: &InputTimes = self
@@ -1604,24 +1622,152 @@ pub(crate) mod agreement {
                 .project(expected.context(), at, horizon)
                 .map_err(FixtureConditionedError::Projection)?;
             let bounds: AnchorBounds = raw_interval(&fit, times.terms)?;
-            Ok(FixtureConditionedView { fit, times, bounds })
+            Ok(FixtureConditionedView {
+                history: &self.history,
+                fit,
+                horizon,
+                times,
+                bounds,
+                operator: None,
+            })
+        }
+    }
+
+    /// A caller-declared laboratory group, distinct from a source or generation.
+    /// Equality is meaningful only within the same frozen catalogue. It supplies
+    /// no evidence of provider identity or independence.
+    #[derive(Clone, Copy, Eq, PartialEq)]
+    pub struct DeclaredOperator(NonZeroU64);
+
+    impl DeclaredOperator {
+        /// Name one group in the caller's configuration before acquisition.
+        #[must_use]
+        pub const fn new(label: NonZeroU64) -> Self {
+            Self(label)
+        }
+    }
+
+    impl fmt::Debug for DeclaredOperator {
+        /// Keep correlatable labels out of diagnostics.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("DeclaredOperator { .. }")
         }
     }
 
     /// One source at one supplied instant. The fitted line and the raw-anchor
     /// interval are distinct. Neither grants permission to adjust a clock.
     pub struct FixtureConditionedView<'source> {
+        /// The immutable input to this projection, for exact continuity across evaluations.
+        history: &'source ConditionedHistory,
         /// Projection on the exact committed population.
         fit: ConditionedProjection<'source>,
+        /// Original inclusive limit, fixed before comparing this projection.
+        horizon: MonotonicDurationNs,
         /// Original timing of every input to the last suffix search.
         times: &'source InputTimes,
         /// Raw geometry computed once from this exact projection.
         bounds: AnchorBounds,
+        /// Absent only for positional geometry without operator declarations.
+        operator: Option<DeclaredOperator>,
+    }
+
+    /// Fixed mathematical input for a three-row replacement. Reprojection
+    /// changes the evaluation time, bounds and fit output, never these fields.
+    pub(crate) struct OriginalSeries {
+        /// Original ordered observations on one declared association.
+        rows: [ExactObservationRow; 3],
+        /// Aligned receive times, deadlines and individual delay terms.
+        contributors: [FixtureContributor; 3],
+        /// Precision used for the committed fit.
+        precision: f64,
+        /// Successful append time, distinct from the most recent receive.
+        admitted: MonotonicNs,
+        /// Terms of the raw interval, independent of the fitted error.
+        terms: FixtureProjectionTerms,
+        /// Inclusive extrapolation limit.
+        horizon: MonotonicDurationNs,
+        /// Pre-selection declaration including nonvoting positions.
+        operator: DeclaredOperator,
+    }
+
+    impl FixtureContributor {
+        /// Preserve every admitted deadline and the bit pattern of each delay.
+        fn same_input(&self, other: &Self) -> bool {
+            let Self {
+                key,
+                received,
+                through,
+                half_delay_seconds,
+            } = self;
+            *key == other.key
+                && *received == other.received
+                && *through == other.through
+                && half_delay_seconds.to_bits() == other.half_delay_seconds.to_bits()
+        }
+    }
+
+    impl OriginalSeries {
+        /// Bind a complete three-row fit without fitting or projecting it again.
+        /// Refuse longer searches, discarded rows and undeclared operators.
+        pub(crate) fn capture(view: &FixtureConditionedView<'_>) -> Option<Self> {
+            let history: &ConditionedHistory = view.history;
+            if history.configured_minimum() != 3 || history.retained_prefix() != 0 {
+                return None;
+            }
+            Some(Self {
+                rows: history.original_rows().try_into().ok()?,
+                contributors: view.contributors().try_into().ok()?,
+                precision: history.current_precision_seconds()?,
+                admitted: view.admitted_at(),
+                terms: view.terms(),
+                horizon: view.horizon,
+                operator: view.declared_operator()?,
+            })
+        }
+
+        /// Verify an untouched position before taking another view of its score.
+        pub(crate) fn same_input(&self, other: &Self) -> bool {
+            let Self {
+                rows,
+                contributors,
+                precision,
+                admitted,
+                terms,
+                horizon,
+                operator,
+            } = self;
+            *operator == other.operator
+                && *horizon == other.horizon
+                && *admitted == other.admitted
+                && precision.to_bits() == other.precision.to_bits()
+                && terms.same_input(&other.terms)
+                && rows.iter().zip(&other.rows).all(
+                    |(old, new): (&ExactObservationRow, &ExactObservationRow)| old.same_input(new),
+                )
+                && contributors.iter().zip(&other.contributors).all(
+                    |(old, new): (&FixtureContributor, &FixtureContributor)| old.same_input(new),
+                )
+        }
+
+        /// Require a new exchange series on the same chart, starting no earlier
+        /// than the prior projection. The acquisition owner also checks its
+        /// previous closing time. Both coordinates fit exactly in 65 bits.
+        pub(crate) fn renews(&self, prior: &Self, floor: MonotonicNs) -> bool {
+            self.operator == prior.operator
+                && self.horizon == prior.horizon
+                && self.rows[0]
+                    .context()
+                    .advances_association_of(prior.rows[0].context())
+                && reference_ticks(&self.rows[0]) >= u128::from(floor.nanoseconds()) * 2
+                && self.contributors[2].received > prior.contributors[2].received
+        }
     }
 
     /// Outer selection and sufficient common points have different rounding
     /// directions. Both use the same checked anchor, rate and distance terms.
     struct AnchorBounds {
+        /// Same outward distance used to enclose the raw anchor, before Q33 rounding.
+        distance: Interval,
         /// Closed outer enclosure for comparison with every other source.
         outer: FixtureInterval,
         /// Integer ticks covered for every center and radius in the arithmetic bounds.
@@ -1636,6 +1782,21 @@ pub(crate) mod agreement {
     }
 
     impl<'source> FixtureConditionedView<'source> {
+        /// Attach this position's original declaration for a grouped comparison.
+        /// The caller owns its provenance and order. Never derive the declaration
+        /// from a fitted value. This consumes the view and leaves history unchanged.
+        #[must_use]
+        pub const fn for_operator(mut self, operator: DeclaredOperator) -> Self {
+            self.operator = Some(operator);
+            self
+        }
+
+        /// Read the declaration supplied with this original position, if any.
+        #[must_use]
+        pub const fn declared_operator(&self) -> Option<DeclaredOperator> {
+            self.operator
+        }
+
         /// Inspect the fitted estimate without substituting it for raw geometry.
         #[must_use]
         pub const fn fit(&self) -> &ConditionedProjection<'source> {
@@ -1681,14 +1842,33 @@ pub(crate) mod agreement {
             Seed,
             Interval::from_error(fractional.seconds(), fractional.absolute_roundoff_seconds()),
         )?;
-        let elapsed: RoundedRationalSeconds = fit.elapsed();
-        let age: Interval = projection_step(
-            Seed,
-            Interval::from_error(elapsed.seconds(), elapsed.absolute_roundoff_seconds()),
-        )?;
+        let age: Interval = age_interval(fit.elapsed())?;
         let rate: Interval = projection_step(Seed, fit.report().frequency_ratio().enclosed.hull())?;
         let drift: Interval = projection_step(Multiply, age.mul(rate))?;
         let center: Interval = projection_step(Add, fraction.add(drift))?;
+        Ok((center, aged_distance(terms, age)?))
+    }
+
+    /// Enclose the age including the original rational conversion error.
+    /// # Errors
+    /// Preserve any error admitting the interval endpoints.
+    fn age_interval(
+        elapsed: RoundedRationalSeconds,
+    ) -> Result<Interval, ConditionedProjectionError> {
+        projection_step(
+            ConditionedFitOperation::Seed,
+            Interval::from_error(elapsed.seconds(), elapsed.absolute_roundoff_seconds()),
+        )
+    }
+
+    /// Enclose the newest row's aged distance for both selection and consumption.
+    /// # Errors
+    /// Preserve the first failed operation without producing partial geometry.
+    fn aged_distance(
+        terms: FixtureProjectionTerms,
+        age: Interval,
+    ) -> Result<Interval, ConditionedProjectionError> {
+        use ConditionedFitOperation::{Add, Multiply, Seed};
         let delay: Interval = projection_step(Seed, Interval::exact(terms.half_delay_seconds()))?;
         let dispersion: Interval =
             projection_step(Seed, Interval::exact(terms.dispersion_seconds()))?;
@@ -1696,8 +1876,7 @@ pub(crate) mod agreement {
             projection_step(Seed, Interval::exact(terms.skew_seconds_per_second()))?;
         let initial: Interval = projection_step(Add, delay.add(dispersion))?;
         let growth: Interval = projection_step(Multiply, age.mul(skew))?;
-        let distance: Interval = projection_step(Add, initial.add(growth))?;
-        Ok((center, distance))
+        projection_step(Add, initial.add(growth))
     }
 
     /// Restore the signed integral shift after outward rounding on the lattice.
@@ -1764,7 +1943,11 @@ pub(crate) mod agreement {
         } else {
             None
         };
-        Ok(AnchorBounds { outer, inner })
+        Ok(AnchorBounds {
+            distance,
+            outer,
+            inner,
+        })
     }
 
     /// Build one nonempty interval without exposing unchecked endpoints.
@@ -1780,6 +1963,224 @@ pub(crate) mod agreement {
         })
     }
 
+    /// The selection fixture admits at most this many original positions.
+    const MAX_POSITIONS: usize = 16;
+
+    /// One original position's role in the comparison of outward intervals.
+    /// No role establishes a tracking contributor or a physical time bound.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum FixturePositionRole {
+        /// Another position represented this declared operator.
+        Sibling,
+        /// The position was compared but is outside the witness, or none exists.
+        ComparedOnly,
+        /// The position belongs to the unique outer witness. The inward bounds
+        /// may still lack a common tick.
+        OuterSupporter,
+    }
+
+    /// Original view order, independent of the ordering of the witness labels.
+    #[derive(Clone, Copy, Eq, PartialEq)]
+    #[must_use = "inspect the roles in the original comparison order"]
+    pub struct FixtureConditionedMembership {
+        /// Only the initialized prefix describes the original population.
+        roles: [FixturePositionRole; MAX_POSITIONS],
+        /// Checked number of views before operator grouping.
+        len: usize,
+    }
+
+    impl fmt::Debug for FixtureConditionedMembership {
+        /// Keep the population and selection out of diagnostics.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("FixtureConditionedMembership { .. }")
+        }
+    }
+
+    impl FixtureConditionedMembership {
+        /// Match the final selection batch and witness to the checked unique
+        /// labels of the original views. No group or interval is chosen again.
+        /// # Errors
+        /// Refuse an unrepresentable population or an unmatched batch or witness.
+        fn from_selection(
+            views: &[FixtureConditionedView<'_>],
+            batch: &FixtureBatch,
+            selection: &FixtureSelection,
+        ) -> Result<Self, FixtureConditionedError> {
+            use FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
+
+            let mut roles: [FixturePositionRole; MAX_POSITIONS] = [Sibling; MAX_POSITIONS];
+            let active: &mut [FixturePositionRole] = roles
+                .get_mut(..views.len())
+                .ok_or(FixtureConditionedError::Invariant)?;
+            let witness: Option<&FixtureWitness> = selection.witnessed();
+            let mut compared: usize = 0;
+            let mut supporters: usize = 0;
+            for (role, view) in active.iter_mut().zip(views) {
+                let label: NonZeroU64 = view.interval().label();
+                if batch
+                    .iter()
+                    .any(|entry: &FixtureInterval| entry.label() == label)
+                {
+                    compared += 1;
+                    *role = ComparedOnly;
+                    if witness.is_some_and(|set: &FixtureWitness| {
+                        set.supporters().any(|id: NonZeroU64| id == label)
+                    }) {
+                        supporters += 1;
+                        *role = OuterSupporter;
+                    }
+                }
+            }
+            if compared != selection.population()
+                || supporters != witness.map_or(0, |set: &FixtureWitness| set.supporters().len())
+            {
+                return Err(FixtureConditionedError::Invariant);
+            }
+            Ok(Self {
+                roles,
+                len: views.len(),
+            })
+        }
+
+        /// Exactly one role per original position, including nonvoting siblings.
+        #[must_use]
+        pub fn roles(&self) -> &[FixturePositionRole] {
+            &self.roles[..self.len]
+        }
+    }
+
+    /// A caller's inclusive maximum aged root distance, in seconds. It applies
+    /// to each original interval, independently of the fitted standard errors
+    /// and any relative filter used to combine supporters. This laboratory
+    /// setting supplies no physical accuracy or clock authority.
+    #[derive(Clone, Copy)]
+    #[must_use = "bind the limit to the original comparison"]
+    pub struct FixtureRootDistanceLimit {
+        /// One admitted upper bound, unchanged through the closing check.
+        seconds: f64,
+    }
+
+    impl fmt::Debug for FixtureRootDistanceLimit {
+        /// Omit the caller's supplied value.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("FixtureRootDistanceLimit { .. }")
+        }
+    }
+
+    /// Raw input used only to construct a checked maximum.
+    #[derive(Validate)]
+    struct RawDistanceLimit {
+        /// Strictly positive, finite, normal seconds.
+        #[garde(custom(|value: &f64, (): &()| distance_rule(*value)))]
+        seconds: f64,
+    }
+
+    /// Reject NaN explicitly along with infinities and unsupported magnitudes.
+    /// # Errors
+    /// Return only a fixed diagnostic for an invalid limit.
+    fn distance_rule(seconds: f64) -> garde::Result {
+        if seconds.is_finite() && seconds >= f64::MIN_POSITIVE {
+            Ok(())
+        } else {
+            Err(garde::Error::new("invalid root distance limit"))
+        }
+    }
+
+    impl FixtureRootDistanceLimit {
+        /// A refresh cannot loosen or replace the original ceiling.
+        pub(crate) fn same_input(self, other: Self) -> bool {
+            let Self { seconds } = self;
+            seconds.to_bits() == other.seconds.to_bits()
+        }
+
+        /// Declare a laboratory ceiling before evaluating any source.
+        /// # Errors
+        /// Refuse nonpositive, subnormal or nonfinite seconds without a default.
+        pub fn new(seconds: f64) -> Result<Self, FixtureConditionedError> {
+            RawDistanceLimit { seconds }
+                .validate()
+                .map_err(|_: garde::Report| FixtureConditionedError::InvalidDistanceLimit)?;
+            Ok(Self { seconds })
+        }
+
+        /// Check the complete arithmetic enclosure before integer rounding.
+        /// # Errors
+        /// Refuse any position whose upper endpoint exceeds the declared maximum.
+        fn check(self, distance: Interval) -> Result<(), FixtureConditionedError> {
+            if distance.upper() <= self.seconds {
+                Ok(())
+            } else {
+                Err(FixtureConditionedError::ExcessDistance)
+            }
+        }
+
+        /// Apply [`compare_conditioned`] with this additional ceiling on every
+        /// original position. Keep the exact same limit at the closing check.
+        /// # Errors
+        /// Preserve comparison failures and refuse excessive distance before
+        /// choosing operator representatives. No position is removed or renewed.
+        pub fn compare<'views, 'source>(
+            self,
+            views: &'views [FixtureConditionedView<'source>],
+            at: MonotonicNs,
+            quorum: ConfiguredQuorum,
+        ) -> Result<FixtureConditionedAgreement<'views, 'source>, FixtureConditionedError> {
+            compare_population(views, at, quorum, Some(self))
+        }
+    }
+
+    /// Laboratory assumption over the whole observation window. Shared failures
+    /// can affect several groups. The caller must fix the assumption in advance.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum FixtureOperatorFaultBudget {
+        /// Every representative must cover the offset.
+        NoFaults,
+        /// At most one declared group can be wrong throughout this window.
+        OneFault,
+    }
+
+    /// Relative offset hypotheses at the original projection instant. Conditional
+    /// on the declared grouping, distance terms and fault assumption. This
+    /// observation establishes neither a physical UTC bound nor authority to act.
+    #[derive(Clone, Copy, Eq, PartialEq)]
+    #[must_use = "inspect the declared fault assumption and possible offsets"]
+    pub struct FixtureOperatorSupport {
+        /// Assumption used for the entire comparison.
+        budget: FixtureOperatorFaultBudget,
+        /// All working groups, including dissenters.
+        working: u8,
+        /// Extreme supported ticks, or no supported tick.
+        hull: Option<(i64, i64)>,
+    }
+
+    impl fmt::Debug for FixtureOperatorSupport {
+        /// Omit the population, assumption and offsets.
+        fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+            out.write_str("FixtureOperatorSupport { .. }")
+        }
+    }
+
+    impl FixtureOperatorSupport {
+        /// Original assumption, independent of the agreement threshold.
+        #[must_use]
+        pub const fn budget(&self) -> FixtureOperatorFaultBudget {
+            self.budget
+        }
+
+        /// Number of representatives before considering disagreement.
+        #[must_use]
+        pub const fn working(&self) -> u8 {
+            self.working
+        }
+
+        /// Inclusive signed Q33 hull. This keeps gaps between disconnected
+        /// components. `None` means no offset met the requested depth.
+        #[must_use]
+        pub const fn bounds_q33(&self) -> Option<(i64, i64)> {
+            self.hull
+        }
+    }
+
     /// Evidence of a completed comparison, including dissent and ambiguity.
     /// Only a unique witnessed outcome identifies a numerical agreement.
     #[must_use]
@@ -1788,8 +2189,12 @@ pub(crate) mod agreement {
         views: &'views [FixtureConditionedView<'source>],
         /// Saved minimum, declared working count and effective threshold.
         threshold: QuorumThreshold,
-        /// Outcome over the original ordered population.
+        /// Outcome over the first position of every group in catalogue order.
         selection: FixtureSelection,
+        /// Original positions of the representatives and any outer supporters.
+        membership: FixtureConditionedMembership,
+        /// Optional extra ceiling fixed at comparison, never supplied at close.
+        limit: Option<FixtureRootDistanceLimit>,
     }
 
     impl fmt::Debug for FixtureConditionedAgreement<'_, '_> {
@@ -1800,10 +2205,129 @@ pub(crate) mod agreement {
     }
 
     impl<'views, 'source> FixtureConditionedAgreement<'views, 'source> {
+        /// Retain the ceiling selected before comparison for a multi-event request.
+        pub(crate) const fn distance_limit(&self) -> Option<FixtureRootDistanceLimit> {
+            self.limit
+        }
+
         /// Inspect the unchanged ordered inputs, including dissenters.
         #[must_use]
         pub const fn views(&self) -> &'views [FixtureConditionedView<'source>] {
             self.views
+        }
+
+        /// Roles corresponding to the full ordered slice returned by [`Self::views`].
+        /// Inspect [`Self::guaranteed_overlap_q33`] separately for inward contact.
+        pub const fn membership(&self) -> FixtureConditionedMembership {
+            self.membership
+        }
+
+        /// Bound every offset covered by at least W minus the assumed number
+        /// of faulty groups. Use each original representative's outward interval
+        /// even when there is no unique winning component. Do not select a
+        /// different assumption after inspecting this result. The caller still
+        /// owns closing eligibility, continuity and authority checks.
+        ///
+        /// Every nonempty intersection of the required size is closed and both
+        /// extrema are input endpoints. Checking both endpoints per representative
+        /// takes at most 512 inclusive containment tests and no tick arithmetic.
+        /// # Errors
+        /// Refuse a comparison without its original distance limit or declared
+        /// groups, or an inconsistent working population.
+        pub fn operator_support(
+            &self,
+            budget: FixtureOperatorFaultBudget,
+        ) -> Result<FixtureOperatorSupport, FixtureConditionedError> {
+            if self.limit.is_none() {
+                return Err(FixtureConditionedError::InvalidDistanceLimit);
+            }
+            if self
+                .views
+                .iter()
+                .any(|view: &FixtureConditionedView<'_>| view.operator.is_none())
+            {
+                return Err(FixtureConditionedError::Quorum(
+                    QuorumError::PopulationUnknown,
+                ));
+            }
+            let roles: &[FixturePositionRole] = self.membership.roles();
+            let working: u8 = self.threshold.working();
+            let representatives = self.views.iter().zip(roles).filter_map(
+                |(view, role): (
+                    &'views FixtureConditionedView<'source>,
+                    &FixturePositionRole,
+                )|
+                 -> Option<&'views FixtureInterval> {
+                    match role {
+                        FixturePositionRole::Sibling => None,
+                        FixturePositionRole::OuterSupporter | FixturePositionRole::ComparedOnly => {
+                            Some(view.interval())
+                        }
+                    }
+                },
+            );
+            if roles.len() != self.views.len()
+                || working < 2
+                || representatives.clone().count() != usize::from(working)
+            {
+                return Err(FixtureConditionedError::Invariant);
+            }
+            let required: usize = usize::from(working)
+                - match budget {
+                    FixtureOperatorFaultBudget::NoFaults => 0,
+                    FixtureOperatorFaultBudget::OneFault => 1,
+                };
+            let mut hull: Option<(i64, i64)> = None;
+            for source in representatives.clone() {
+                for tick in [source.lower(), source.upper()] {
+                    let depth: usize = representatives
+                        .clone()
+                        .filter(|interval: &&FixtureInterval| {
+                            interval.lower() <= tick && tick <= interval.upper()
+                        })
+                        .count();
+                    if depth >= required {
+                        hull = Some(match hull {
+                            Some((low, high)) => (low.min(tick), high.max(tick)),
+                            None => (tick, tick),
+                        });
+                    }
+                }
+            }
+            Ok(FixtureOperatorSupport {
+                budget,
+                working,
+                hull,
+            })
+        }
+
+        /// Check the original population's time limits after numerical work.
+        /// A declared distance ceiling is rechecked from each original midpoint
+        /// without reselection. Geometry remains at its evaluation instant. The
+        /// caller owns the closing observation, chart continuity and authority.
+        /// # Errors
+        /// Refuse reversal, expired inputs, a passed horizon, failed arithmetic
+        /// or excessive distance, including for dissenters and nonvoting siblings.
+        pub fn check_closing_time(
+            &self,
+            closing: MonotonicNs,
+        ) -> Result<(), FixtureConditionedError> {
+            for view in self.views {
+                if closing < view.fit.projected_at() {
+                    return Err(FixtureConditionedError::Chronology);
+                }
+                view.times.check_at(closing)?;
+                let ticks: u128 = projection_ticks(view.fit.newest_row(), closing, view.horizon)
+                    .map_err(FixtureConditionedError::Projection)?;
+                if let Some(limit) = self.limit {
+                    let distance: Interval = elapsed_seconds(ticks)
+                        .and_then(age_interval)
+                        .and_then(|age: Interval| aged_distance(view.terms(), age))
+                        .map_err(FixtureConditionedError::Projection)?;
+                    limit.check(distance)?;
+                }
+            }
+            Ok(())
         }
 
         /// Read the quorum result before considering any disagreement.
@@ -1844,9 +2368,12 @@ pub(crate) mod agreement {
         }
     }
 
-    /// Compare all declared working groups at the same instant. Each logical
-    /// source denotes one fixture group. Association generations are local to
-    /// each source. The caller owns completeness and the choice of saved quorum.
+    /// Compare all declared working groups at the same instant. With no group
+    /// declarations each logical source denotes one fixture group. Otherwise the
+    /// first configured position of each operator represents that group even
+    /// when another would give better agreement. Preserve every original view.
+    /// Association generations are local to each source. The caller owns the
+    /// original order, completeness, declarations and choice of saved quorum.
     /// This pure operation cannot validate live membership or independence.
     /// # Errors
     /// Reject an unsupported count, quorum, duplicate label, mixed chart,
@@ -1856,19 +2383,31 @@ pub(crate) mod agreement {
         at: MonotonicNs,
         quorum: ConfiguredQuorum,
     ) -> Result<FixtureConditionedAgreement<'views, 'source>, FixtureConditionedError> {
-        const CAPACITY: usize = 16;
-        if views.len() > CAPACITY {
+        compare_population(views, at, quorum, None)
+    }
+
+    /// Admit the entire population before choosing any representatives.
+    /// # Errors
+    /// Reject invalid geometry, eligibility or group declarations without
+    /// changing the original positions or weakening the requested quorum.
+    fn compare_population<'views, 'source>(
+        views: &'views [FixtureConditionedView<'source>],
+        at: MonotonicNs,
+        quorum: ConfiguredQuorum,
+        limit: Option<FixtureRootDistanceLimit>,
+    ) -> Result<FixtureConditionedAgreement<'views, 'source>, FixtureConditionedError> {
+        if views.len() > MAX_POSITIONS {
             return Err(FixtureConditionedError::Batch(BatchError::CapacityExceeded));
         }
         let working: u8 =
             u8::try_from(views.len()).map_err(|_| FixtureConditionedError::Invariant)?;
-        let threshold: QuorumThreshold = quorum
+        let mut threshold: QuorumThreshold = quorum
             .threshold_for_count(Some(working))
             .map_err(FixtureConditionedError::Quorum)?;
         let first: &FixtureConditionedView<'_> =
             views.first().ok_or(FixtureConditionedError::Invariant)?;
         let chart: DeclaredObservationContext = first.fit.newest_row().context();
-        let mut intervals: [FixtureInterval; CAPACITY] = [*first.interval(); CAPACITY];
+        let mut intervals: [FixtureInterval; MAX_POSITIONS] = [*first.interval(); MAX_POSITIONS];
         for (slot, view) in intervals.iter_mut().zip(views) {
             let context: DeclaredObservationContext = view.fit.newest_row().context();
             if view.fit.projected_at() != at
@@ -1879,18 +2418,50 @@ pub(crate) mod agreement {
                 return Err(FixtureConditionedError::Chart);
             }
             view.times.check_at(at)?;
+            if let Some(limit) = limit {
+                limit.check(view.bounds.distance)?;
+            }
+            if view.operator.is_some() != first.operator.is_some() {
+                return Err(FixtureConditionedError::Quorum(
+                    QuorumError::PopulationUnknown,
+                ));
+            }
             *slot = *view.interval();
         }
-        let batch: FixtureBatch =
+        // Validate every label before collapsing duplicates of an operator.
+        let mut batch: FixtureBatch =
             FixtureBatch::new(&intervals[..views.len()]).map_err(FixtureConditionedError::Batch)?;
+        if first.operator.is_some() {
+            let mut groups: usize = 0;
+            for (index, view) in views.iter().enumerate() {
+                if !views[..index]
+                    .iter()
+                    .any(|prior: &FixtureConditionedView<'_>| prior.operator == view.operator)
+                {
+                    intervals[groups] = *view.interval();
+                    groups += 1;
+                }
+            }
+            let population: u8 =
+                u8::try_from(groups).map_err(|_| FixtureConditionedError::Invariant)?;
+            threshold = quorum
+                .threshold_for_count(Some(population))
+                .map_err(FixtureConditionedError::Quorum)?;
+            batch =
+                FixtureBatch::new(&intervals[..groups]).map_err(FixtureConditionedError::Batch)?;
+        }
         let minimum: FixtureMinimum = FixtureMinimum::new(usize::from(quorum.value()))
             .map_err(|_| FixtureConditionedError::Invariant)?;
         let selection: FixtureSelection =
             select_fixture(&batch, minimum).map_err(FixtureConditionedError::Selection)?;
+        let membership: FixtureConditionedMembership =
+            FixtureConditionedMembership::from_selection(views, &batch, &selection)?;
         Ok(FixtureConditionedAgreement {
             views,
             threshold,
             selection,
+            membership,
+            limit,
         })
     }
 }

@@ -394,10 +394,27 @@ impl HistoryMappingOwner {
         let state: MutexGuard<'_, MappingState> = self.state.try_lock().ok()?;
         let profile: ExperimentalProfile = state.evidence.as_ref()?.declaration.clock.profile;
         Some(HistoryMappingLease {
-            owner: Arc::clone(self),
-            revision: state.revision?,
+            binding: HistoryMappingRevision {
+                owner: Arc::clone(self),
+                revision: state.revision?,
+            },
             profile,
         })
+    }
+
+    /// Observe contention only. A poisoned issuer is never evidence of custody.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn gate_is_held(&self) -> bool {
+        matches!(
+            self.state.try_lock(),
+            Err(std::sync::TryLockError::WouldBlock)
+        )
+    }
+
+    /// Hold a controlled issuer busy through a real nonblocking pass decision.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn hold_for_test(&self) -> Option<impl Drop + '_> {
+        self.state.try_lock().ok()
     }
 
     /// Withdraw or reissue the controlled mapping, preserving sticky exhaustion.
@@ -429,22 +446,38 @@ impl HistoryMappingOwner {
 
 /// The exact issuer and revision captured before submitting the original job.
 pub(in crate::nts_ke_experiment) struct HistoryMappingLease {
-    /// Retained identity of the original issuer.
-    owner: Arc<HistoryMappingOwner>,
-    /// Exact revision issued to this invocation.
-    revision: NonZeroU64,
+    /// Original, non-renewing identity for this publication.
+    binding: HistoryMappingRevision,
     /// Original immutable date/measurement declaration for historical reporting.
     profile: ExperimentalProfile,
 }
 
-/// Mapping custody held through the original synchronous history effect.
+/// Identity retained for a synchronous recheck only. It cannot issue a new lease.
+pub(in crate::nts_ke_experiment) struct HistoryMappingRevision {
+    /// Retained identity of the original issuer.
+    owner: Arc<HistoryMappingOwner>,
+    /// Exact revision issued to this invocation.
+    revision: NonZeroU64,
+}
+
+/// Mapping custody held through a source publication or the joined decision.
 #[must_use = "retain the original revision through the history decision"]
-pub(super) struct HistoryMappingGuard<'a> {
+pub(in crate::nts_ke_experiment) struct HistoryMappingGuard<'a> {
+    /// The same identity that passed the check under this lock.
+    binding: &'a HistoryMappingRevision,
     /// Locked original issuer state held through the synchronous decision.
     state: MutexGuard<'a, MappingState>,
 }
 
 impl HistoryMappingGuard<'_> {
+    /// Preserve exactly the locked revision for this pass, without sampling again.
+    pub(super) fn retain_revision(&self) -> HistoryMappingRevision {
+        HistoryMappingRevision {
+            owner: Arc::clone(&self.binding.owner),
+            revision: self.binding.revision,
+        }
+    }
+
     /// Borrow the evidence retained by this actual locked issuer.
     /// # Errors
     /// Refuse a missing withdrawn value.
@@ -459,7 +492,7 @@ impl HistoryMappingGuard<'_> {
 impl HistoryMappingLease {
     /// Return the exact original mapping revision for numerical context.
     pub(super) const fn revision(&self) -> NonZeroU64 {
-        self.revision
+        self.binding.revision
     }
 
     /// Return the immutable original measurement profile for historical reporting.
@@ -469,22 +502,44 @@ impl HistoryMappingLease {
 
     /// Equal numeric revisions alone cannot identify an original issuer.
     pub(super) fn same_issuer(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.owner, &other.owner)
+        Arc::ptr_eq(&self.binding.owner, &other.binding.owner)
+    }
+
+    /// Keep the original controlled supplier for independent late changes.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn original_issuer(&self) -> Arc<HistoryMappingOwner> {
+        Arc::clone(&self.binding.owner)
     }
 
     /// Observe actual mapping contention at the controlled consumer.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(super) fn gate_is_held(&self) -> bool {
-        matches!(
-            self.owner.state.try_lock(),
-            Err(std::sync::TryLockError::WouldBlock)
-        )
+        self.binding.owner.gate_is_held()
     }
 
+    /// Recheck the original job's evidence without refreshing it.
+    /// # Errors
+    /// Preserve the exact custody refusal of the retained revision.
+    pub(super) fn lock(&self) -> Result<HistoryMappingGuard<'_>, ProtectedReceiptAdmission> {
+        self.binding.lock()
+    }
+
+    /// Deliver only the selected controlled interruption after actual preparation.
+    #[cfg(test)]
+    pub(super) fn before_publish(&self) {
+        if let Some(action) = &self.binding.owner.before_publish {
+            action(&self.binding.owner);
+        }
+    }
+}
+
+impl HistoryMappingRevision {
     /// Retain the exact current mapping revision for a bounded decision.
     /// # Errors
     /// Reject unavailable or withdrawn evidence before invoking any operation.
-    pub(super) fn lock(&self) -> Result<HistoryMappingGuard<'_>, ProtectedReceiptAdmission> {
+    pub(in crate::nts_ke_experiment) fn lock(
+        &self,
+    ) -> Result<HistoryMappingGuard<'_>, ProtectedReceiptAdmission> {
         let state: MutexGuard<'_, MappingState> = self
             .owner
             .state
@@ -493,14 +548,9 @@ impl HistoryMappingLease {
         if state.revision != Some(self.revision) || state.evidence.is_none() {
             return Err(ProtectedReceiptAdmission::MappingWithdrawn);
         }
-        Ok(HistoryMappingGuard { state })
-    }
-
-    /// Deliver only the selected controlled interruption after actual preparation.
-    #[cfg(test)]
-    pub(super) fn before_publish(&self) {
-        if let Some(action) = &self.owner.before_publish {
-            action(&self.owner);
-        }
+        Ok(HistoryMappingGuard {
+            binding: self,
+            state,
+        })
     }
 }

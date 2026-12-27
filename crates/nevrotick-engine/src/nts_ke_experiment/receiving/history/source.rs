@@ -2,6 +2,7 @@
 //! Source-local numerical state carried across ordinary protected invocations.
 //! Live mapping, Stop, power and policy authority remain with the receiving owner.
 
+use std::fmt;
 use std::num::NonZeroU64;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -21,7 +22,7 @@ use crate::{
 };
 
 use super::super::{ProtectedReceiptAdmission, ReceivedOrdinaryReceipt};
-use super::mapping::HistoryClock;
+use super::mapping::{HistoryClock, HistoryMappingGuard, HistoryMappingRevision};
 use super::{Preparation, prepare_sample};
 
 /// The bounded committed epoch, retaining the exact original receipt without worker custody.
@@ -32,6 +33,89 @@ struct CommittedSource {
     original: Arc<ManagedProtectedHistory>,
     /// The committed numerical owner, including the original cutoff and admission instant.
     core: FixtureConditionedSource,
+}
+
+/// One original contribution to a protected three-reply fit.
+///
+/// The key identifies a receipt only within the enclosing series context.
+/// Both times are historical coordinates on that catalogue's monotonic chart.
+#[derive(Clone, Copy, Eq, PartialEq)]
+#[must_use = "inspect the receipt within its original series context"]
+pub struct ProtectedSeriesInput {
+    /// Observation label copied from the committed input.
+    key: NonZeroU64,
+    /// The trailing receive, never advanced by fitting or prediction.
+    received: MonotonicNs,
+    /// Last eligible input coordinate, inclusive.
+    through: MonotonicNs,
+}
+
+impl ProtectedSeriesInput {
+    /// Read the key of the original committed row.
+    #[must_use]
+    pub const fn observation_key(self) -> NonZeroU64 {
+        self.key
+    }
+
+    /// Read the original trailing receive on the source chart.
+    #[must_use]
+    pub const fn received_at(self) -> MonotonicNs {
+        self.received
+    }
+
+    /// Read the inclusive input cutoff. Other guards can refuse earlier.
+    #[must_use]
+    pub const fn valid_through(self) -> MonotonicNs {
+        self.through
+    }
+}
+
+impl fmt::Debug for ProtectedSeriesInput {
+    /// Keep the original key and time coordinates private.
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str("ProtectedSeriesInput { .. }")
+    }
+}
+
+/// Original committed history of one laboratory series, without live authority.
+/// Replacing a slot cannot change these facts or grant a new lifetime.
+#[derive(Eq, PartialEq)]
+#[must_use = "keep the original series context with all three inputs"]
+pub struct ProtectedSeriesEvidence {
+    /// Logical source and the five generations supplied to Core.
+    context: DeclaredObservationContext,
+    /// The actual guarded Core admission on the same chart.
+    admitted: MonotonicNs,
+    /// Original input order, including both warmup replies.
+    inputs: [ProtectedSeriesInput; 3],
+}
+
+impl ProtectedSeriesEvidence {
+    /// Inspect the original chart declaration. Equal labels alone do not
+    /// establish common ownership or physical clock continuity.
+    #[must_use]
+    pub const fn context(&self) -> DeclaredObservationContext {
+        self.context
+    }
+
+    /// Read the guarded admission of the complete epoch.
+    #[must_use]
+    pub const fn admitted_at(&self) -> MonotonicNs {
+        self.admitted
+    }
+
+    /// Borrow the three original contributions in request order.
+    #[must_use]
+    pub const fn inputs(&self) -> &[ProtectedSeriesInput; 3] {
+        &self.inputs
+    }
+}
+
+impl fmt::Debug for ProtectedSeriesEvidence {
+    /// Keep the labels and original observations private.
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str("ProtectedSeriesEvidence { .. }")
+    }
 }
 
 /// One catalogue position's exclusive numerical owner and persistent monotonic chart.
@@ -83,6 +167,7 @@ impl SourceHistory {
             invocation,
             association: None,
             opportunity: Some(invocation),
+            published_mapping: None,
         })
     }
 
@@ -95,6 +180,32 @@ impl SourceHistory {
     ) -> Result<MonotonicNs, FixtureConditionedError> {
         coordinate(self.origin, at)
             .map_err(|_: ProtectedReceiptAdmission| FixtureConditionedError::Chronology)
+    }
+
+    /// Read only the committed series belonging to this terminal allocation.
+    /// A single row or a later commit with identical numbers cannot supply it.
+    /// Publication checked every stamp against its original row before the swap.
+    #[must_use]
+    pub(in crate::nts_ke_experiment) fn series_for(
+        &self,
+        terminal: &Arc<ManagedProtectedHistory>,
+    ) -> Option<ProtectedSeriesEvidence> {
+        let epoch: &CommittedSource = self.committed.as_ref()?;
+        if !Arc::ptr_eq(&epoch.original, terminal) {
+            return None;
+        }
+        let (admitted, stamps, _): (MonotonicNs, &[FixtureContributor], FixtureProjectionTerms) =
+            epoch.core.committed_timing()?;
+        let originals: &[FixtureContributor; 3] = stamps.try_into().ok()?;
+        Some(ProtectedSeriesEvidence {
+            context: epoch.core.history().context(),
+            admitted,
+            inputs: originals.map(|stamp: FixtureContributor| ProtectedSeriesInput {
+                key: stamp.key(),
+                received: stamp.received_at(),
+                through: stamp.valid_through(),
+            }),
+        })
     }
 
     /// Borrow this slot's newest committed fit on the first slot's original clock.
@@ -124,6 +235,17 @@ impl SourceHistory {
             .newest_row()
             .ok_or(FixtureConditionedError::Anchor)?;
         epoch.core.project_latest(newest, at, horizon)
+    }
+
+    /// Observe the terminal allocation across attempts without keeping the packet alive.
+    #[cfg(test)]
+    #[must_use]
+    pub(in crate::nts_ke_experiment) fn terminal_witness(
+        &self,
+    ) -> Option<std::sync::Weak<ManagedProtectedHistory>> {
+        self.committed
+            .as_ref()
+            .map(|epoch: &CommittedSource| Arc::downgrade(&epoch.original))
     }
 
     /// Borrow the actual committed numerical owner for independent historical assertions.
@@ -156,6 +278,8 @@ pub(crate) struct SourceAttempt<'owner> {
     association: Option<Arc<()>>,
     /// The only opportunity to prepare received numerics for this invocation.
     opportunity: Option<NonZeroU64>,
+    /// Pass-local identity of the mapping used at the actual source effect.
+    published_mapping: Option<HistoryMappingRevision>,
 }
 
 /// Checked receipt-derived numerics and independent mapping declarations supplied
@@ -170,6 +294,26 @@ pub(super) struct HistorySample {
 }
 
 impl SourceAttempt<'_> {
+    /// Snapshot this attempt's actual publication before transferring its
+    /// mapping. Never fall back to history left in the slot by a previous job.
+    #[must_use]
+    pub(in crate::nts_ke_experiment) fn published_series(
+        &self,
+        terminal: &Arc<ManagedProtectedHistory>,
+    ) -> Option<ProtectedSeriesEvidence> {
+        self.published_mapping.as_ref()?;
+        let evidence: ProtectedSeriesEvidence = self.owner.series_for(terminal)?;
+        (evidence.context.association_generation() == self.invocation).then_some(evidence)
+    }
+
+    /// Transfer the published revision once. Refused or unconsumed attempts
+    /// cannot supply one, even if the source holds a previous fit.
+    pub(in crate::nts_ke_experiment) fn take_published_mapping(
+        &mut self,
+    ) -> Option<HistoryMappingRevision> {
+        self.published_mapping.take()
+    }
+
     /// Bind this exclusive attempt to its one actual original prepared job.
     /// # Errors
     /// Refuse a different definition or repeated original binding.
@@ -310,6 +454,7 @@ impl SourceAttempt<'_> {
         draft: HistoryDraft<N>,
         original: &Arc<ManagedProtectedHistory>,
         closing: Instant,
+        mapping: &HistoryMappingGuard<'_>,
         #[cfg(all(test, any(windows, target_os = "linux")))] observe_custody: impl FnOnce(),
     ) -> Result<(), ProtectedReceiptAdmission> {
         self.observe(closing)?;
@@ -329,6 +474,7 @@ impl SourceAttempt<'_> {
             original: draft.original,
             core: draft.core,
         });
+        self.published_mapping = Some(mapping.retain_revision());
         Ok(())
     }
 }

@@ -83,6 +83,15 @@ alone is not tool admission.
    inventory. The measurement and complete mutation baseline must discover the
    same tests.
 
+   Keep `mutation_accounting.py` alongside the driver. The candidate records
+   its digest. It checks the actual exit, executed prefix and failing test
+   before assigning an outcome. Fixture setup and cleanup failures provide
+   no detection credit. An import diagnostic quoted by a CLI assertion still
+   needs independent startup review of the same role in both executions.
+   With `--baseline-from`, the driver checks the original candidate and
+   complete run, then binds the reuse receipt to the exact bytes read.
+   A passing baseline alone grants no mutation credit.
+
    For the reviewed `_forbidden` fast guards, select the independent ASCII/C1
    consumer test only for the admitted operator and target positions. Other
    positions, operators or source shapes use the measured selection. The

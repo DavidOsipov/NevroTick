@@ -217,7 +217,9 @@ It checks incoming and retained timestamp and snapshot records before map
 conversion. It rejects ambiguous envelopes and duplicate decoded names, then
 uses Tough's role parser and current root. Only an authenticated incoming role
 that clears the existing version and expiry checks can replace its saved bytes.
-A later snapshot failure may leave the new timestamp in place.
+The [restart test](../../tasks/development-backlog.md#c355-retain-an-authenticated-timestamp-advance--26-december-2026)
+observes a saved version 2 after a snapshot digest failure. Two fresh loaders
+refuse the signed version 1 before the mirror is restored.
 
 Give each role a private directory and the current trusted root on restart.
 Treat missing established state as a recovery event. The loader allows missing
@@ -251,7 +253,7 @@ cargo test --lib --offline --frozen --target x86_64-unknown-linux-gnu --jobs 4 -
 cargo check --tests --offline --frozen --target x86_64-pc-windows-msvc --jobs 4
 ```
 
-The 16 tests use the pinned compiler, both standard libraries and admitted,
+The 17 tests use the pinned compiler, both standard libraries and admitted,
 age-checked, checksum-verified offline sources.
 `exclude = ["upstream"]` keeps publisher tests outside the 152-package
 consumer lock. Use this [manifest](client/Cargo.toml.in) with this

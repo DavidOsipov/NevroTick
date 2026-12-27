@@ -48,10 +48,12 @@ pub use nts_ke_experiment::managed_preview::ProtectedTimingObservationRefusal;
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 pub use nts_ke_experiment::managed_preview::{
     CertificateCause, CertificateTimeProvenance, ManagedPowerObservation,
+    ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport,
     ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
     ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedSeriesReport,
-    ManagedProtectedTerminal, ProtectedReceiptAdmission, SourceProtectedProbeFailure,
-    SourceProtectedProbeReport, TlsCause,
+    ManagedProtectedTerminal, ProtectedAgreementKind, ProtectedOperatorObservation,
+    ProtectedReceiptAdmission, ProtectedSeriesEvidence, ProtectedSeriesInput,
+    SourceProtectedProbeFailure, SourceProtectedProbeReport, TlsCause,
 };
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 pub use nts_ke_experiment::managed_preview::{SourceKePreviewFailure, SourceKePreviewReport};

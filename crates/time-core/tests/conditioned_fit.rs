@@ -40,10 +40,19 @@ use time_core::{
     ConditionedSelectionError, ConditionedSelectionStop, ConditionedStandardErrors,
     ConditionedSuffix, ConditionedSuffixOutcome, ConditionedWeightedSecondsSquared,
     ConditionedWindowError, ConfiguredQuorum, DeclaredObservationContext, ExactObservationRow,
-    FixtureConditionedAgreement, FixtureConditionedError, FixtureConditionedSource,
-    FixtureConditionedView, FixtureEnclosureError, FixtureOutcomeKind, FixtureProjectionTerms,
-    FixtureWitness, PreparedConditionedBatch, PreparedConditionedPoint, QuorumError,
-    compare_conditioned, fit_conditioned_suffix, prepare_conditioned_batch,
+    FixtureCombinationDenominatorField, FixtureCombinationError, FixtureCombinationLifecycleStep,
+    FixtureCombinationParameters, FixtureCombinationSourceStatus as Contribution,
+    FixtureConditionedAgreement, FixtureConditionedCombination,
+    FixtureConditionedCombinationError as CombineError,
+    FixtureConditionedCombinationParameters as CombineSettings, FixtureConditionedError,
+    FixtureConditionedForecast, FixtureConditionedFrequency, FixtureConditionedRefresh,
+    FixtureConditionedSource, FixtureConditionedView, FixtureEnclosureError,
+    FixtureFrequencyAdmission, FixtureFrequencyError, FixtureFrequencyProfile,
+    FixtureOperatorFaultBudget, FixtureOperatorSupport, FixtureOutcomeKind, FixturePositionRole,
+    FixturePrincipalError, FixturePrincipalParameters, FixturePrincipalStep,
+    FixturePrincipalStratum, FixtureProjectionTerms, FixtureReferenceUpdate,
+    FixtureRootDistanceLimit, FixtureWitness, PreparedConditionedBatch, PreparedConditionedPoint,
+    QuorumError, compare_conditioned, fit_conditioned_suffix, prepare_conditioned_batch,
     prepare_conditioned_history, prepare_conditioned_suffix,
 };
 use time_domain::{
@@ -5538,10 +5547,11 @@ fn agreement_source(
     terms: FixtureProjectionTerms,
     early: bool,
 ) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
-    spaced_source(label, generations, phases, terms, early, SECOND_NS)
+    spaced_source(label, generations, phases, terms, early, SECOND_NS, false)
 }
 
-/// Construct three ascending observations with the supplied fixture spacing.
+/// Construct three ascending receives, optionally leading the last by half a ns
+/// at its midpoint while retaining the original trailing receive for eligibility.
 /// # Errors
 /// Propagate invalid chart, timing or observation inputs.
 fn spaced_source(
@@ -5551,6 +5561,7 @@ fn spaced_source(
     terms: FixtureProjectionTerms,
     early: bool,
     spacing_ns: u64,
+    half_early: bool,
 ) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
     let group: NonZeroU64 = NonZeroU64::new(label).ok_or("zero group")?;
     let chart: DeclaredObservationContext = DeclaredObservationContext::new(
@@ -5567,8 +5578,13 @@ fn spaced_source(
         let key: NonZeroU64 = NonZeroU64::new(u64::try_from(index)? + 1).ok_or("zero key")?;
         let at: MonotonicNs =
             MonotonicNs::new(key.get().checked_mul(spacing_ns).ok_or("fixture spacing")?);
+        let half: bool = half_early && index == 2;
+        let whole: u64 = at
+            .nanoseconds()
+            .checked_sub(u64::from(half))
+            .ok_or("midpoint")?;
         let row: ExactObservationRow =
-            ExactObservationRow::new(chart, key, at.nanoseconds(), false, phase, 1.0)?;
+            ExactObservationRow::new(chart, key, whole, half, phase, 1.0)?;
         let end: MonotonicNs = MonotonicNs::new(if early && index == 1 {
             4 * SECOND_NS
         } else {
@@ -5801,6 +5817,11 @@ fn conditioned_agreement_keeps_population() -> TestResult {
         assert!(result.selection().minimum_met());
         assert_eq!(result.selection().outcome(), outcome);
         assert!(result.selection().witnessed().is_none());
+        check_no_principal(&result, &[1, 2, 3, 4])?;
+        assert_eq!(
+            result.membership().roles(),
+            [FixturePositionRole::ComparedOnly; 4]
+        );
         assert_eq!(result.guaranteed_overlap_q33(), None);
         assert_eq!(
             compare_conditioned(&views[..1], at, ConfiguredQuorum::new(1)?).err(),
@@ -5838,7 +5859,2140 @@ fn conditioned_agreement_keeps_population() -> TestResult {
             assert_eq!(compare_conditioned(&mixed, at, pair).err(), Some(Chart));
         }
     }
+    check_declared_operators(at, limit)?;
+    check_operator_support(at, limit)?;
+    check_displacement(at, limit)?;
+    check_distance_ceiling()?;
+    check_initial_principal(at, limit)?;
+    check_combination(limit)?;
+    check_reference_updates()?;
+    check_tiny_correction(limit)?;
     check_inner_contact()
+}
+
+/// Original declarations, even for a group that does not vote. Start is the
+/// first receipt in integral seconds. The first or final midpoint may lead
+/// by half a nanosecond. The third observation arrives two seconds later. A fourth
+/// observation is used only to present a longer, otherwise usable history.
+#[derive(Clone, Copy)]
+struct RefreshSeries {
+    /// Source and operator identifiers are independent.
+    label: u64,
+    group: u64,
+    /// The first declaration is generation 1 on one fixed path.
+    generation: u64,
+    /// Time in the laboratory monotonic frame.
+    start: u64,
+    half_early: bool,
+    terminal_half: bool,
+    /// Linear phase increment per whole second in numerator units.
+    increment: i128,
+    /// Corrected phase numerator and independently chosen radius in seconds.
+    center: i128,
+    distance: f64,
+    /// The intermediate cutoff must survive even when it is not the earliest.
+    middle_end: u64,
+    /// A sign-only change still changes the declaration.
+    growth: f64,
+    stratum: u8,
+    /// Independently alter a fit or its permitted projection span.
+    precision: f64,
+    horizon_ns: u64,
+    rows: u64,
+}
+
+impl RefreshSeries {
+    /// Set a new source with the same positive defaults as its neighbors.
+    fn initial(label: u64, distance: f64) -> Self {
+        Self {
+            label,
+            group: label,
+            generation: 1,
+            start: 1,
+            half_early: false,
+            terminal_half: false,
+            increment: 0,
+            center: 0,
+            distance,
+            middle_end: 16,
+            growth: 0.0,
+            stratum: 2,
+            precision: 1.0,
+            horizon_ns: 12 * SECOND_NS,
+            rows: 3,
+        }
+    }
+
+    /// Fit from all exact inputs, including a pulse at the second observation.
+    /// # Errors
+    /// Preserve fixture construction and history failures.
+    fn collect(self) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
+        let context: DeclaredObservationContext = DeclaredObservationContext::new(
+            NonZeroU64::new(self.label).ok_or("source")?,
+            NonZeroU64::MIN,
+            NonZeroU64::new(self.generation).ok_or("association")?,
+            NonZeroU64::MIN,
+            NonZeroU64::MIN,
+            NonZeroU64::MIN,
+        );
+        let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context, 3)?;
+        let mut terminal: Option<ExactObservationRow> = None;
+        let terms: FixtureProjectionTerms =
+            FixtureProjectionTerms::new(self.distance, 0.0, self.growth)?;
+        for key in 1..=self.rows {
+            let received: u64 = (self.start + key - 1) * SECOND_NS;
+            let half: bool =
+                (self.half_early && key == 1) || (self.terminal_half && key == self.rows);
+            let phase: i128 = self.center
+                + i128::from(key - 1) * self.increment
+                + if key == 2 { 3 * DENOMINATOR / 1024 } else { 0 };
+            let row: ExactObservationRow = ExactObservationRow::new(
+                context,
+                NonZeroU64::new(key).ok_or("key")?,
+                received - u64::from(half),
+                half,
+                phase,
+                1.0,
+            )?;
+            let at: MonotonicNs = MonotonicNs::new(received);
+            let end: u64 = if key == 2 { self.middle_end } else { 14 };
+            source.append(
+                row,
+                self.precision,
+                at,
+                MonotonicNs::new(end * SECOND_NS),
+                at,
+                terms,
+            )?;
+            terminal = Some(row);
+        }
+        Ok((source, terminal.ok_or("missing row")?))
+    }
+}
+
+/// Derive a genuine comparison for every event. Only the inner result is an
+/// outcome from the refresh owner. No earlier failure counts as a refusal.
+/// # Errors
+/// Propagate fixture setup, observation, projection and comparison failures.
+fn refresh_event(
+    previous: Option<FixtureConditionedRefresh>,
+    series: &[RefreshSeries],
+    at_seconds: u64,
+    minimum: u8,
+    ceiling: f64,
+) -> TestResult<Result<FixtureConditionedRefresh, CombineError>> {
+    refresh_with_profile(previous, series, at_seconds, minimum, ceiling, None)
+}
+
+/// Select drift only at the first complete agreement. Subsequent comparisons
+/// cannot replace the profile or inject external rate observations.
+/// # Errors
+/// Preserve all acquisition failures separately from admission.
+/// # Panics
+/// Require the same profile to be refused on standalone combination.
+fn refresh_with_profile(
+    previous: Option<FixtureConditionedRefresh>,
+    series: &[RefreshSeries],
+    at_seconds: u64,
+    minimum: u8,
+    ceiling: f64,
+    profile: Option<FixtureFrequencyProfile>,
+) -> TestResult<Result<FixtureConditionedRefresh, CombineError>> {
+    let at: MonotonicNs = MonotonicNs::new(at_seconds * SECOND_NS);
+    let mut histories: Vec<(FixtureConditionedSource, ExactObservationRow)> = Vec::new();
+    let mut strata: Vec<FixturePrincipalStratum> = Vec::new();
+    for &input in series {
+        histories.push(input.collect()?);
+        strata.push(FixturePrincipalStratum::new(
+            NonZeroU64::new(input.label).ok_or("label")?,
+            input.stratum,
+        )?);
+    }
+    let mut views: Vec<FixtureConditionedView<'_>> = Vec::new();
+    for ((source, row), input) in histories.iter().zip(series) {
+        let group: time_core::DeclaredOperator =
+            time_core::DeclaredOperator::new(NonZeroU64::new(input.group).ok_or("operator")?);
+        views.push(
+            source
+                .project_latest(row, at, horizon(input.horizon_ns)?)?
+                .for_operator(group),
+        );
+    }
+    let agreement: FixtureConditionedAgreement<'_, '_> = FixtureRootDistanceLimit::new(ceiling)?
+        .compare(&views, at, ConfiguredQuorum::new(minimum)?)?;
+    if let Some(state) = previous {
+        assert!(profile.is_none());
+        return Ok(state.advance(&agreement, &strata));
+    }
+    let settings: CombineSettings = CombineSettings::new(
+        FixturePrincipalParameters::new(1.0 / 32.0, 0.0)?,
+        FixtureCombinationParameters::new(1.0, 0.0)?,
+        1.0,
+    )?
+    .with_operator_support(FixtureOperatorFaultBudget::NoFaults);
+    let settings: CombineSettings = if let Some(request) = profile {
+        let enabled: CombineSettings = settings.with_frequency_profile(request);
+        assert!(enabled.frequency_requested());
+        assert_eq!(
+            agreement.initial_combination(enabled, &strata).err(),
+            Some(CombineError::FrequencyRequiresRefresh)
+        );
+        enabled
+    } else {
+        assert!(!settings.frequency_requested());
+        settings
+    };
+    Ok(agreement.begin_refresh(settings, &strata))
+}
+
+/// Source B wins on the initial distance. One new A multiplies A's score
+/// by B/(1/32 + 1/32). Exactly ten cannot dislodge B. Updating B repeats
+/// the ratio, so A's earlier credit, still pending, must now be consumed.
+/// One binary64 step higher switches at once. Updating B after that switch
+/// cannot spend A's observation a second time.
+/// # Errors
+/// Propagate any setup, agreement or refresh refusal.
+/// # Panics
+/// Check each actual result against the exact sequence including exhaustion.
+fn check_reference_updates() -> TestResult {
+    use time_core::FixturePrincipalOutcomeKind::{
+        ReferenceReady, RetainedWithoutNewEstimate, Unavailable,
+    };
+    let a: RefreshSeries = RefreshSeries::initial(41, 3.0 / 4.0);
+    let b: RefreshSeries = RefreshSeries::initial(17, 5.0 / 8.0);
+    for (distance, shift, middle, winner, last) in [
+        (
+            b.distance,
+            0,
+            RetainedWithoutNewEstimate,
+            Some(1),
+            ReferenceReady,
+        ),
+        (
+            b.distance.next_up(),
+            0,
+            ReferenceReady,
+            Some(0),
+            RetainedWithoutNewEstimate,
+        ),
+        (
+            b.distance,
+            2 * DENOMINATOR,
+            Unavailable,
+            None,
+            ReferenceReady,
+        ),
+    ] {
+        let start: RefreshSeries = RefreshSeries { distance, ..b };
+        let new_a: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 3,
+            distance: 1.0 / 32.0,
+            center: shift,
+            ..a
+        };
+        let new_b: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 5,
+            center: shift,
+            ..start
+        };
+        let initial: FixtureConditionedRefresh = refresh_event(None, &[a, start], 3, 2, 1.0)??;
+        assert!(initial.frequency().is_none());
+        let seed: FixtureReferenceUpdate = initial.observation();
+        let first: FixtureConditionedRefresh =
+            refresh_event(Some(initial), &[new_a, start], 5, 2, 1.0)??;
+        let retained: FixtureReferenceUpdate = first.observation();
+        let final_state: FixtureConditionedRefresh =
+            refresh_event(Some(first), &[new_a, new_b], 7, 2, 1.0)??;
+        for (update, changed, kind, selected) in [
+            (seed, None, ReferenceReady, Some(1)),
+            (retained, Some(0), middle, winner),
+            (final_state.observation(), Some(1), last, Some(0)),
+        ] {
+            assert_eq!(update.kind(), kind);
+            assert_eq!(update.updated_position(), changed);
+            assert_eq!(update.principal_position(), selected);
+            assert_eq!(update.estimate().is_some(), kind == ReferenceReady);
+            if let Some(estimate) = update.estimate() {
+                assert_eq!(Some(estimate.principal_position()), selected);
+                assert_eq!(estimate.statuses().len(), 2);
+                assert!(estimate.operator_support().is_some());
+                // Equal weights within a source and symmetric residuals give
+                // zero slope and center + 1/1024 for both fitted inputs.
+                let expected: f64 = if changed.is_some() && shift != 0 {
+                    2.0
+                } else {
+                    0.0
+                } + PULSE_SECONDS;
+                check_mean(
+                    estimate.phase_seconds(),
+                    estimate.phase_roundoff_seconds(),
+                    [expected; 2],
+                    4.0 * f64::EPSILON,
+                );
+            }
+        }
+        assert_eq!(
+            refresh_event(Some(final_state), &[new_a, new_b], 7, 2, 1.0)?.err(),
+            Some(CombineError::Complete),
+        );
+    }
+    check_refresh_refusals(a, b)?;
+    check_refresh_frequency(a, b)?;
+    check_lost_reference()
+}
+
+/// A single clock-error rate of 1/8 s/s makes a two-second contribution
+/// of exactly 1/4 s before adding skew and disagreement.
+/// # Errors
+/// Propagate any unsupported age or declared limit.
+fn frequency_profile(skew: f64, cap: f64, age_ns: u64) -> TestResult<FixtureFrequencyProfile> {
+    Ok(FixtureFrequencyProfile::new(
+        skew,
+        0.125,
+        cap,
+        horizon(age_ns)?,
+    )?)
+}
+
+/// Read only the outcome issued by the actual refresh owner.
+/// # Errors
+/// Fail the test if learning was silently disabled.
+fn frequency_of(state: &FixtureConditionedRefresh) -> TestResult<FixtureConditionedFrequency> {
+    state
+        .frequency()
+        .copied()
+        .ok_or_else(|| "missing drift decision".into())
+}
+
+/// Initial and intermediate observations plus the sole final owner.
+type FrequencySequence = (
+    FixtureConditionedFrequency,
+    FixtureConditionedFrequency,
+    FixtureConditionedRefresh,
+);
+
+/// A first or legitimately restarted model takes the fitted rate and
+/// its arithmetic error unchanged. The residual subtracts identical values.
+/// # Errors
+/// Require the earned update and original forecast on this comparison.
+/// # Panics
+/// Distinguish missing, exchanged or recomputed error terms.
+fn check_rate_initialization(state: &FixtureConditionedRefresh) -> TestResult {
+    let update: FixtureReferenceUpdate = state.observation();
+    let estimate: &FixtureConditionedCombination = update.estimate().ok_or("initial estimate")?;
+    let status: FixtureConditionedFrequency = frequency_of(state)?;
+    let model: &FixtureConditionedForecast = status.forecast()?;
+    let inherited: f64 = estimate.rate_roundoff_seconds_per_second();
+    assert!(inherited > 0.0);
+    assert_eq!(
+        model.mean_roundoff_seconds_per_second().to_bits(),
+        inherited.to_bits()
+    );
+    assert_eq!(model.skew_roundoff_seconds_per_second().to_bits(), 0);
+    assert_eq!(model.residual_roundoff_seconds_per_second().to_bits(), 0);
+    Ok(())
+}
+
+/// Start with B, replace A first and update B last. Each comparison must
+/// keep the single profile chosen before the first reduction.
+/// # Errors
+/// Preserve any construction, admission or projection failure.
+/// # Panics
+/// Require each acknowledged endpoint to survive at its projection time.
+fn frequency_sequence(
+    a: RefreshSeries,
+    b: RefreshSeries,
+    replacement: RefreshSeries,
+    profile: FixtureFrequencyProfile,
+) -> TestResult<FrequencySequence> {
+    let first: FixtureConditionedRefresh =
+        refresh_with_profile(None, &[a, b], 3, 2, 1.0, Some(profile))??;
+    first.check_frequency_at_close(MonotonicNs::new(3 * SECOND_NS))?;
+    check_rate_initialization(&first)?;
+    let initial: FixtureConditionedFrequency = frequency_of(&first)?;
+    let middle: FixtureConditionedRefresh =
+        refresh_event(Some(first), &[replacement, b], 5, 2, 1.0)??;
+    middle.check_frequency_at_close(MonotonicNs::new(5 * SECOND_NS))?;
+    let pending: FixtureConditionedFrequency = frequency_of(&middle)?;
+    let latest: RefreshSeries = RefreshSeries {
+        start: 5,
+        generation: 2,
+        ..b
+    };
+    let last: FixtureConditionedRefresh =
+        refresh_event(Some(middle), &[replacement, latest], 7, 2, 1.0)??;
+    last.check_frequency_at_close(MonotonicNs::new(7 * SECOND_NS))?;
+    Ok((initial, pending, last))
+}
+
+/// Check initial learning and the next comparison with no fresh credit.
+/// # Errors
+/// Propagate missing retention or clock failures.
+/// # Panics
+/// Require the original row and age with exactly two seconds of growth.
+fn check_seed_prediction(
+    initial: &FixtureConditionedFrequency,
+    pending: &FixtureConditionedFrequency,
+) -> TestResult {
+    assert_eq!(
+        initial.admission(),
+        FixtureFrequencyAdmission::Accepted {
+            emitted_round: NonZeroU64::MIN
+        }
+    );
+    let seed: &FixtureConditionedForecast = initial.forecast()?;
+    assert_eq!(seed.principal_position(), 1);
+    assert_eq!(seed.newest_row().context().logical_source().get(), 17);
+    assert_eq!(seed.received_at(), MonotonicNs::new(3 * SECOND_NS));
+    assert_eq!(seed.mean_seconds_per_second().abs().to_bits(), 0);
+    assert_eq!(seed.skew_seconds_per_second().to_bits(), 1.0_f64.to_bits());
+    assert_eq!(
+        pending.admission(),
+        FixtureFrequencyAdmission::NoReady {
+            emitted_round: NonZeroU64::new(2)
+        }
+    );
+    let retained: &FixtureConditionedForecast = pending.forecast()?;
+    assert_eq!(retained.emitted_round(), NonZeroU64::MIN);
+    assert_eq!(retained.received_at(), seed.received_at());
+    assert_eq!(retained.projected_at(), seed.projected_at());
+    assert_eq!(retained.evaluated_at(), MonotonicNs::new(5 * SECOND_NS));
+    assert_eq!(retained.evidence_age(), horizon(2 * SECOND_NS)?);
+    assert_eq!(
+        retained.nominal_phase_seconds().to_bits(),
+        seed.anchor_phase_seconds().to_bits()
+    );
+    assert_eq!(
+        retained.added_growth_seconds().to_bits(),
+        2.25_f64.to_bits()
+    );
+    assert!((2.25..=2.25 + 32.0 * f64::EPSILON).contains(&retained.added_growth_upper_seconds()));
+    Ok(())
+}
+
+/// The pulse is symmetric. The tilted three-point line therefore has
+/// exactly the injected slope. The equal positive skews give gain 3/4,
+/// residual f/4 and added disagreement sqrt(3)|f|/4. The integral powers
+/// of two below need no tolerance for the nominal rate and residual.
+/// # Errors
+/// Propagate rejected or missing earned estimates.
+/// # Panics
+/// Distinguish the actual pending position, arrival, projection and model.
+fn check_earned_rate(
+    a: RefreshSeries,
+    b: RefreshSeries,
+    next: RefreshSeries,
+    rate: f64,
+) -> TestResult {
+    let (initial, pending, last): FrequencySequence =
+        frequency_sequence(a, b, next, frequency_profile(1.0, 12.0, 10 * SECOND_NS)?)?;
+    check_seed_prediction(&initial, &pending)?;
+    let actual: FixtureConditionedFrequency = frequency_of(&last)?;
+    assert_eq!(actual, frequency_of(&last)?);
+    let emitted_round: NonZeroU64 = NonZeroU64::new(3).ok_or("ordinal")?;
+    assert_eq!(
+        actual.admission(),
+        FixtureFrequencyAdmission::Accepted { emitted_round }
+    );
+    let update: FixtureReferenceUpdate = last.observation();
+    let estimate: &FixtureConditionedCombination = update.estimate().ok_or("earned reference")?;
+    assert_eq!(
+        estimate.statuses(),
+        &[Contribution::Principal, Contribution::DistanceExcluded]
+    );
+    let learned: &FixtureConditionedForecast = actual.forecast()?;
+    assert_eq!(learned.emitted_round(), emitted_round);
+    assert_eq!(learned.principal_position(), 0);
+    let row: &ExactObservationRow = learned.newest_row();
+    assert_eq!(row.context().logical_source().get(), 41);
+    assert_eq!(row.context().association_generation().get(), 2);
+    assert_eq!(row.observation_key().get(), 3);
+    assert_eq!(row.reference_whole_ns(), 5 * SECOND_NS);
+    assert!(!row.reference_half());
+    assert_eq!(learned.received_at(), MonotonicNs::new(5 * SECOND_NS));
+    assert_eq!(learned.projected_at(), MonotonicNs::new(7 * SECOND_NS));
+    assert_eq!(learned.evaluated_at(), learned.projected_at());
+    assert_eq!(learned.evidence_age(), horizon(2 * SECOND_NS)?);
+    assert_eq!(learned.added_growth_seconds().to_bits(), 0);
+    assert_eq!(
+        estimate.phase_rate_seconds_per_second().to_bits(),
+        rate.to_bits()
+    );
+    assert_eq!(
+        learned.mean_seconds_per_second().to_bits(),
+        (0.75 * rate).to_bits()
+    );
+    assert_eq!(
+        learned.residual_seconds_per_second().to_bits(),
+        (0.25 * rate).to_bits()
+    );
+    let expected: f64 = 1.0 + 3.0_f64.sqrt() * rate.abs() / 4.0;
+    assert!((learned.skew_seconds_per_second() - expected).abs() <= 2.0 * f64::EPSILON);
+    let phase: f64 = PULSE_SECONDS + 4.0 * rate;
+    check_mean(
+        learned.nominal_phase_seconds(),
+        learned.phase_roundoff_seconds(),
+        [phase; 2],
+        4.0 * f64::EPSILON,
+    );
+    assert_eq!(
+        learned.anchor_phase_seconds().to_bits(),
+        estimate.phase_seconds().to_bits()
+    );
+    assert_eq!(
+        learned.anchor_roundoff_seconds().to_bits(),
+        estimate.phase_roundoff_seconds().to_bits()
+    );
+    assert_eq!(
+        learned.phase_standard_deviation_seconds().to_bits(),
+        estimate.phase_standard_deviation_seconds().to_bits()
+    );
+    assert_eq!(
+        learned
+            .rate_standard_deviation_seconds_per_second()
+            .to_bits(),
+        estimate
+            .rate_standard_deviation_seconds_per_second()
+            .to_bits()
+    );
+    for error in [
+        learned.mean_roundoff_seconds_per_second(),
+        learned.skew_roundoff_seconds_per_second(),
+        learned.residual_roundoff_seconds_per_second(),
+    ] {
+        assert!(error > 0.0 && error < 1.0e-11);
+    }
+    assert_eq!(format!("{actual:?}"), "FixtureConditionedFrequency { .. }");
+    assert_eq!(format!("{learned:#?}"), "FixtureConditionedForecast { .. }");
+    Ok(())
+}
+
+/// Isolate the old operand's expiry, then the incoming record's own age.
+/// An expired model can restart only on a genuine new measurement.
+/// # Errors
+/// Propagate any missing comparison, model or declared time.
+/// # Panics
+/// Check exact admission and the immediate neighbors of every cutoff.
+fn check_frequency_limits(a: RefreshSeries, b: RefreshSeries, next: RefreshSeries) -> TestResult {
+    use FixtureFrequencyError::{Expired, QueryBeforeReference};
+    let ordinal: NonZeroU64 = NonZeroU64::new(3).ok_or("ordinal")?;
+    let accepted: FixtureFrequencyAdmission = FixtureFrequencyAdmission::Accepted {
+        emitted_round: ordinal,
+    };
+    let refused: FixtureFrequencyAdmission = FixtureFrequencyAdmission::Refused {
+        emitted_round: ordinal,
+        reason: Expired,
+    };
+    let final_time: u64 = 7 * SECOND_NS;
+    for (maximum, expected) in [
+        (2 * SECOND_NS - 1, refused),
+        (2 * SECOND_NS, refused),
+        (2 * SECOND_NS + 1, accepted),
+    ] {
+        let (_, pending, last): FrequencySequence =
+            frequency_sequence(a, b, next, frequency_profile(1.0, 12.0, maximum)?)?;
+        let status: FixtureConditionedFrequency = frequency_of(&last)?;
+        assert_eq!(status.admission(), expected);
+        assert!(last.observation().estimate().is_some());
+        if expected == accepted {
+            assert!(pending.forecast().is_ok());
+            check_rate_initialization(&last)?;
+            let new: &FixtureConditionedForecast = status.forecast()?;
+            assert_eq!(
+                new.mean_seconds_per_second().to_bits(),
+                (1.0_f64 / 512.0).to_bits()
+            );
+            assert_eq!(new.residual_seconds_per_second().to_bits(), 0);
+            assert_eq!(new.emitted_round(), ordinal);
+            assert_eq!(
+                last.check_frequency_at_close(MonotonicNs::new(final_time + 1)),
+                Err(CombineError::Frequency(Expired))
+            );
+        } else {
+            assert_eq!(pending.forecast().err(), Some(Expired));
+            assert_eq!(status.forecast().err(), Some(Expired));
+        }
+    }
+    let (_, pending, last): FrequencySequence =
+        frequency_sequence(a, b, next, frequency_profile(1.0, 12.0, 4 * SECOND_NS + 1)?)?;
+    let prior: &FixtureConditionedForecast = pending.forecast()?;
+    assert_eq!(prior.evidence_age(), horizon(2 * SECOND_NS)?);
+    let model: FixtureConditionedFrequency = frequency_of(&last)?;
+    assert_eq!(model.admission(), accepted);
+    assert_eq!(
+        model.forecast()?.mean_seconds_per_second().to_bits(),
+        (3.0_f64 / 2048.0).to_bits()
+    );
+    assert_eq!(
+        last.check_frequency_at_close(MonotonicNs::new(final_time - 1)),
+        Err(CombineError::Frequency(QueryBeforeReference))
+    );
+    for closing in [final_time + 1, final_time + 2] {
+        assert_eq!(
+            last.check_frequency_at_close(MonotonicNs::new(closing)),
+            Err(CombineError::Frequency(Expired))
+        );
+        assert_eq!(frequency_of(&last)?, model);
+    }
+
+    // The upper enclosure is slightly larger than 2 * (1 + 1/8).
+    // Reusing the nominal value in admission would miss equality here.
+    let limit: f64 = prior.added_growth_upper_seconds();
+    assert!(limit > 2.25);
+    for (cap, available) in [
+        (limit.next_down(), false),
+        (limit, false),
+        (limit.next_up(), true),
+    ] {
+        let (_, middle, recovered): FrequencySequence =
+            frequency_sequence(a, b, next, frequency_profile(1.0, cap, 10 * SECOND_NS)?)?;
+        assert_eq!(
+            middle.forecast().err(),
+            if available { None } else { Some(Expired) }
+        );
+        let renewed: FixtureConditionedFrequency = frequency_of(&recovered)?;
+        assert_eq!(renewed.admission(), accepted);
+        check_rate_initialization(&recovered)?;
+        assert_eq!(
+            renewed.forecast()?.mean_seconds_per_second().to_bits(),
+            (1.0_f64 / 512.0).to_bits()
+        );
+    }
+    Ok(())
+}
+
+/// A pair of equal skews combines to 1/sqrt(2). The next eligible rate
+/// comes from only A with skew 1. A refused measurement must neither erase
+/// the previous model nor renew its age. A separate trial loses all overlap.
+/// # Errors
+/// Preserve the exact admission, clock and arithmetic failures.
+/// # Panics
+/// Distinguish model age, loss of agreement and exhausted credit.
+fn check_refresh_frequency(a: RefreshSeries, b: RefreshSeries) -> TestResult {
+    let next: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        distance: 1.0 / 32.0,
+        increment: DENOMINATOR / 512,
+        ..a
+    };
+    check_earned_rate(a, b, next, 1.0 / 512.0)?;
+    check_earned_rate(
+        a,
+        b,
+        RefreshSeries {
+            increment: -next.increment,
+            ..next
+        },
+        -1.0 / 512.0,
+    )?;
+    check_frequency_limits(a, b, next)?;
+    let two: RefreshSeries = RefreshSeries {
+        distance: 21.0 / 32.0,
+        ..a
+    };
+    let ordinal: NonZeroU64 = NonZeroU64::new(3).ok_or("ordinal")?;
+    for cap in [7.0 / 8.0, 1.0_f64.next_down(), 1.0, 1.0_f64.next_up()] {
+        let (initial, _, last): FrequencySequence =
+            frequency_sequence(two, b, next, frequency_profile(cap, 12.0, 10 * SECOND_NS)?)?;
+        let original: &FixtureConditionedForecast = initial.forecast()?;
+        assert!(
+            (original.skew_seconds_per_second() - std::f64::consts::FRAC_1_SQRT_2).abs()
+                < f64::EPSILON
+        );
+        let current: FixtureConditionedFrequency = frequency_of(&last)?;
+        assert!(last.observation().estimate().is_some());
+        if cap < 1.0 {
+            assert_eq!(
+                current.admission(),
+                FixtureFrequencyAdmission::Refused {
+                    emitted_round: ordinal,
+                    reason: FixtureFrequencyError::MeasuredSkew,
+                }
+            );
+            let retained: &FixtureConditionedForecast = current.forecast()?;
+            assert_eq!(retained.emitted_round(), NonZeroU64::MIN);
+            assert_eq!(retained.evidence_age(), horizon(4 * SECOND_NS)?);
+            assert_eq!(retained.principal_position(), 1);
+            assert_eq!(
+                retained.skew_seconds_per_second().to_bits(),
+                original.skew_seconds_per_second().to_bits()
+            );
+            assert_eq!(retained.projected_at(), original.projected_at());
+        } else {
+            assert_eq!(
+                current.admission(),
+                FixtureFrequencyAdmission::Accepted {
+                    emitted_round: ordinal
+                }
+            );
+            assert_eq!(current.forecast()?.emitted_round(), ordinal);
+            // The prior's squared skew is 1/2 and the new skew is one. The
+            // expected gain is (3/2)/(3/2 + 1).
+            let expected: f64 = (3.0 / 5.0) / 512.0;
+            let learned: f64 = current.forecast()?.mean_seconds_per_second();
+            assert!((learned - expected).abs() <= 4.0 * f64::EPSILON * expected);
+        }
+    }
+    check_frequency_origin(a, b, next, ordinal)
+}
+
+/// Keep half ticks distinct from the original receive and lose a vote
+/// without changing the reference on a disjoint renewal.
+/// # Errors
+/// Propagate the actual projection or admission error.
+/// # Panics
+/// Check the selected row, observation age and unchanged earning round.
+fn check_frequency_origin(
+    a: RefreshSeries,
+    b: RefreshSeries,
+    next: RefreshSeries,
+    ordinal: NonZeroU64,
+) -> TestResult {
+    let profile: FixtureFrequencyProfile = frequency_profile(1.0, 12.0, 10 * SECOND_NS)?;
+    let half: RefreshSeries = RefreshSeries {
+        terminal_half: true,
+        ..next
+    };
+    let (_, _, final_state): FrequencySequence = frequency_sequence(a, b, half, profile)?;
+    let observed: FixtureConditionedFrequency = frequency_of(&final_state)?;
+    let forecast: &FixtureConditionedForecast = observed.forecast()?;
+    assert_eq!(forecast.received_at(), MonotonicNs::new(5 * SECOND_NS));
+    assert_eq!(
+        forecast.newest_row().reference_whole_ns(),
+        5 * SECOND_NS - 1
+    );
+    assert!(forecast.newest_row().reference_half());
+    let disjoint: RefreshSeries = RefreshSeries {
+        center: 2 * DENOMINATOR,
+        ..next
+    };
+    let (_, without_vote, last): FrequencySequence = frequency_sequence(a, b, disjoint, profile)?;
+    assert_eq!(
+        without_vote.admission(),
+        FixtureFrequencyAdmission::NoReady {
+            emitted_round: NonZeroU64::new(2)
+        }
+    );
+    let replacement: FixtureConditionedFrequency = frequency_of(&last)?;
+    assert!(last.observation().estimate().is_none());
+    assert_eq!(
+        replacement.admission(),
+        FixtureFrequencyAdmission::NoReady {
+            emitted_round: Some(ordinal)
+        }
+    );
+    assert_eq!(
+        replacement.forecast()?.evidence_age(),
+        horizon(4 * SECOND_NS)?
+    );
+    assert_eq!(replacement.forecast()?.emitted_round(), NonZeroU64::MIN);
+    Ok(())
+}
+
+/// Remove the principal from a two-of-three witness. The remaining pair
+/// has already spent its credit, so agreement alone cannot emit. Then
+/// update one of that pair. Also exercise outer-only contact at the seed.
+/// # Errors
+/// Preserve observation, comparison and receiver failures.
+/// # Panics
+/// Require actual credit, a real guaranteed overlap and the original index.
+fn check_lost_reference() -> TestResult {
+    use time_core::FixturePrincipalOutcomeKind::{ReferenceReady, Unavailable, WaitingForUpdate};
+    let a: RefreshSeries = RefreshSeries::initial(41, 0.25);
+    let b: RefreshSeries = RefreshSeries::initial(17, 0.5);
+    let c: RefreshSeries = RefreshSeries::initial(23, 0.75);
+    let shifted: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        center: 2 * DENOMINATOR,
+        ..a
+    };
+    let fresh: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 5,
+        ..b
+    };
+    let seed: FixtureConditionedRefresh = refresh_event(None, &[a, b, c], 3, 2, 1.0)??;
+    assert_eq!(seed.observation().principal_position(), Some(0));
+    assert!(seed.observation().estimate().is_some());
+    let waiting: FixtureConditionedRefresh =
+        refresh_event(Some(seed), &[shifted, b, c], 5, 2, 1.0)??;
+    assert_eq!(waiting.observation().kind(), WaitingForUpdate);
+    assert_eq!(waiting.observation().principal_position(), None);
+    assert!(waiting.observation().estimate().is_none());
+    let earned: FixtureReferenceUpdate =
+        refresh_event(Some(waiting), &[shifted, fresh, c], 7, 2, 1.0)??.observation();
+    assert_eq!(earned.kind(), ReferenceReady);
+    assert_eq!(earned.principal_position(), Some(1));
+    assert!(earned.estimate().is_some());
+
+    // Radii of one tick, centers separated by slightly more than two ticks.
+    // Both outer intervals include tick 1, neither inner interval includes it.
+    let left: RefreshSeries = RefreshSeries {
+        center: -1,
+        distance: Q33_SECOND,
+        ..a
+    };
+    let right: RefreshSeries = RefreshSeries {
+        center: 2_000_000_001,
+        distance: Q33_SECOND,
+        ..b
+    };
+    let touching: FixtureConditionedRefresh = refresh_event(None, &[left, right], 3, 2, 1.0)??;
+    assert_eq!(touching.observation().kind(), Unavailable);
+    assert!(touching.observation().estimate().is_none());
+    let moved: RefreshSeries = RefreshSeries {
+        center: right.center,
+        start: 3,
+        generation: 2,
+        ..left
+    };
+    let restored: FixtureReferenceUpdate =
+        refresh_event(Some(touching), &[moved, right], 5, 2, 1.0)??.observation();
+    assert_eq!(restored.kind(), ReferenceReady);
+    assert_eq!(restored.principal_position(), Some(0));
+    assert!(restored.estimate().is_some());
+    Ok(())
+}
+
+/// Change one precondition per comparison. In particular, changing a
+/// nonvoting input or the minimum must fail even if the winner is unchanged.
+/// # Errors
+/// Propagate unexpected setup failures.
+/// # Panics
+/// Refuse only at the selected stage and named original position.
+fn check_refresh_refusals(a: RefreshSeries, b: RefreshSeries) -> TestResult {
+    let fresh: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        ..a
+    };
+    let seed = || -> TestResult<FixtureConditionedRefresh> {
+        Ok(refresh_event(None, &[a, b], 3, 2, 1.0)??)
+    };
+    let longer: RefreshSeries = RefreshSeries { rows: 4, ..b };
+    assert_eq!(
+        refresh_event(None, &[a, longer], 4, 2, 1.0)?.err(),
+        Some(CombineError::Series { index: 1 })
+    );
+    assert_eq!(
+        refresh_event(Some(seed()?), &[fresh, longer], 5, 2, 1.0)?.err(),
+        Some(CombineError::Series { index: 1 })
+    );
+    for old in [
+        a,
+        RefreshSeries { generation: 2, ..a },
+        RefreshSeries { start: 3, ..a },
+        RefreshSeries {
+            half_early: true,
+            ..fresh
+        },
+        RefreshSeries { label: 23, ..fresh },
+        RefreshSeries { group: 23, ..fresh },
+        RefreshSeries {
+            horizon_ns: fresh.horizon_ns + 1,
+            ..fresh
+        },
+    ] {
+        assert_eq!(
+            refresh_event(Some(seed()?), &[old, b], 5, 2, 1.0)?.err(),
+            Some(CombineError::Renewal { index: 0 })
+        );
+    }
+    for other in [
+        RefreshSeries {
+            middle_end: 15,
+            ..b
+        },
+        RefreshSeries { center: 1, ..b },
+        RefreshSeries { group: 32, ..b },
+        RefreshSeries {
+            precision: b.precision.next_up(),
+            ..b
+        },
+        RefreshSeries {
+            horizon_ns: b.horizon_ns + 1,
+            ..b
+        },
+        RefreshSeries {
+            distance: b.distance.next_up(),
+            ..b
+        },
+        RefreshSeries { growth: -0.0, ..b },
+        RefreshSeries {
+            generation: 2,
+            start: 3,
+            ..b
+        },
+    ] {
+        assert_eq!(
+            refresh_event(Some(seed()?), &[fresh, other], 5, 2, 1.0)?.err(),
+            Some(CombineError::Changed { index: 1 })
+        );
+    }
+    let altered: RefreshSeries = RefreshSeries { stratum: 3, ..b };
+    assert_eq!(
+        refresh_event(Some(seed()?), &[fresh, altered], 5, 2, 1.0)?.err(),
+        Some(CombineError::Principal(
+            FixturePrincipalError::StratumWithoutObservation { index: 1 }
+        ))
+    );
+    assert_eq!(
+        refresh_event(Some(seed()?), &[fresh, b], 5, 2, 1.0_f64.next_up())?.err(),
+        Some(CombineError::Catalogue)
+    );
+    check_refresh_roster(a, b, fresh)
+}
+
+/// Keep the original threshold and every position, including nonvoters.
+/// # Errors
+/// Preserve any unexpected fit, projection, comparison or seed failure.
+/// # Panics
+/// The exact refusal must identify the altered roster or sibling.
+fn check_refresh_roster(a: RefreshSeries, b: RefreshSeries, fresh: RefreshSeries) -> TestResult {
+    let pair: FixtureConditionedRefresh = refresh_event(None, &[a, b], 3, 2, 1.0)??;
+    let c: RefreshSeries = RefreshSeries::initial(32, 0.5);
+    let d: RefreshSeries = RefreshSeries::initial(44, 0.5);
+    let four: FixtureConditionedRefresh = refresh_event(None, &[a, b, c, d], 3, 2, 1.0)??;
+    // Both thresholds require three. The user's setting still changed.
+    assert_eq!(
+        refresh_event(Some(four), &[fresh, b, c, d], 5, 3, 1.0)?.err(),
+        Some(CombineError::Catalogue)
+    );
+    assert_eq!(
+        refresh_event(Some(pair), &[fresh, b, c], 5, 2, 1.0)?.err(),
+        Some(CombineError::Catalogue)
+    );
+    let sibling: RefreshSeries = RefreshSeries {
+        group: a.group,
+        ..c
+    };
+    let three: FixtureConditionedRefresh = refresh_event(None, &[a, b, sibling], 3, 2, 1.0)??;
+    let replaced: RefreshSeries = RefreshSeries {
+        middle_end: 15,
+        ..sibling
+    };
+    assert_eq!(
+        refresh_event(Some(three), &[fresh, b, replaced], 5, 2, 1.0)?.err(),
+        Some(CombineError::Changed { index: 2 })
+    );
+    Ok(())
+}
+
+/// Supply complete, independently named metadata even on a non-decision.
+/// # Errors
+/// Propagate invalid checked inputs or an unexpected arithmetic refusal.
+/// # Panics
+/// A subset with a better intersection must never yield a principal.
+fn check_no_principal(result: &FixtureConditionedAgreement<'_, '_>, labels: &[u64]) -> TestResult {
+    let mut strata: Vec<FixturePrincipalStratum> = Vec::with_capacity(labels.len());
+    for &label in labels {
+        strata.push(FixturePrincipalStratum::new(
+            NonZeroU64::new(label).ok_or("label")?,
+            2,
+        )?);
+    }
+    assert!(
+        result
+            .initial_principal(FixturePrincipalParameters::new(1.0, 1.0)?, &strata)?
+            .is_none()
+    );
+    assert!(
+        result
+            .initial_combination(settings(1.0, 1.0, 1.0)?, &strata)?
+            .is_none()
+    );
+    Ok(())
+}
+
+/// Keep four ordinary rows and two very low-weight observations in one fit.
+/// The six-row minimum prevents a different suffix from replacing the input.
+/// # Errors
+/// Propagate admission failures or an absent final row.
+fn tiny_rate_source(
+    label: NonZeroU64,
+    distance: f64,
+    sparse: f64,
+) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
+    let fixed: NonZeroU64 = NonZeroU64::MIN;
+    let chart: DeclaredObservationContext =
+        DeclaredObservationContext::new(label, fixed, label, fixed, fixed, label);
+    let mut source: FixtureConditionedSource = FixtureConditionedSource::new(chart, 6)?;
+    let through: MonotonicNs = MonotonicNs::new(9 * SECOND_NS);
+    let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(distance, 0.0, 0.0)?;
+    let mut original: Option<ExactObservationRow> = None;
+    for (second, multiple) in [
+        (1_u64, 1_i128),
+        (2, -2),
+        (3, 1),
+        (4, 527),
+        (5, -287),
+        (7, 0),
+    ] {
+        let received: MonotonicNs = MonotonicNs::new(second * SECOND_NS);
+        let span: f64 = if matches!(second, 4 | 5) { sparse } else { 1.0 };
+        let row: ExactObservationRow = ExactObservationRow::new(
+            chart,
+            NonZeroU64::new(second).ok_or("serial")?,
+            second * SECOND_NS,
+            false,
+            multiple * (DENOMINATOR >> 30),
+            span,
+        )?;
+        source.append(row, 1.0, received, through, received, terms)?;
+        original = Some(row);
+    }
+    Ok((source, original.ok_or("no final row")?))
+}
+
+/// A one-second projection exposes the original rate as its phase correction.
+/// At age zero only the rate is subnormal. The fit accepts both representations.
+/// # Errors
+/// Propagate a failed premise or a missing successful estimate.
+/// # Panics
+/// Distinguish the phase-input check from the later weighted-rate operation.
+fn check_tiny_correction(limit: MonotonicDurationNs) -> TestResult {
+    use time_core::{
+        ArithmeticIssue, ArithmeticOperation, ArithmeticStage, FitError, FixtureCombinationStep,
+    };
+    let a: NonZeroU64 = NonZeroU64::MIN;
+    let b: NonZeroU64 = NonZeroU64::new(2).ok_or("source")?;
+    let strata: [FixturePrincipalStratum; 2] = [
+        FixturePrincipalStratum::new(a, 2)?,
+        FixturePrincipalStratum::new(b, 2)?,
+    ];
+    let settings: CombineSettings = settings(0.0, 1.0, 1.0)?;
+    // 2^498 and 2^500 as peer distances give the two checked point patterns
+    // below. They describe the binary64 inputs to the consumer, not error bounds.
+    for (sparse, expected) in [
+        (f64::from_bits(1521 << 52), -f64::MIN_POSITIVE),
+        (f64::from_bits(1523 << 52), -f64::from_bits(1 << 48)),
+    ] {
+        let (first, left): (FixtureConditionedSource, ExactObservationRow) =
+            tiny_rate_source(a, 1.0, sparse)?;
+        let (second, right): (FixtureConditionedSource, ExactObservationRow) =
+            tiny_rate_source(b, 3.0, sparse)?;
+        for age in [1_u64, 0] {
+            let at: MonotonicNs = MonotonicNs::new((7 + age) * SECOND_NS);
+            let views: [FixtureConditionedView<'_>; 2] = [
+                first.project_latest(&left, at, limit)?,
+                second.project_latest(&right, at, limit)?,
+            ];
+            let agreement: FixtureConditionedAgreement<'_, '_> =
+                compare_conditioned(&views, at, ConfiguredQuorum::new(2)?)?;
+            assert!(agreement.guaranteed_overlap_q33().is_some());
+            let fit: &ConditionedProjection<'_> = views[0].fit();
+            assert_eq!(
+                fit.report().frequency_ratio().value().to_bits(),
+                expected.to_bits()
+            );
+            let correction: f64 = fit.phase_correction_seconds().value();
+            if age == 0 {
+                assert_eq!(correction.abs().to_bits(), 0);
+            } else {
+                assert_eq!(correction.to_bits(), expected.to_bits());
+            }
+            let outcome: Result<Option<FixtureConditionedCombination>, CombineError> =
+                agreement.initial_combination(settings, &strata);
+            if expected.is_normal() {
+                let value: FixtureConditionedCombination = outcome?.ok_or("missing combination")?;
+                assert_eq!(
+                    value.statuses(),
+                    [Contribution::Principal, Contribution::DistanceExcluded]
+                );
+            } else if age == 0 {
+                assert_eq!(
+                    outcome.err(),
+                    Some(CombineError::Reduction(
+                        FixtureCombinationError::Arithmetic {
+                            step: FixtureCombinationStep::WeightedRate,
+                            source: FitError::Arithmetic {
+                                stage: ArithmeticStage::Combination,
+                                operation: ArithmeticOperation::Multiply,
+                                issue: ArithmeticIssue::Subnormal
+                            },
+                        }
+                    ))
+                );
+            } else {
+                assert_eq!(
+                    outcome.err(),
+                    Some(CombineError::PhaseCorrection {
+                        issue: ArithmeticIssue::Subnormal
+                    })
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Independent common units for the three-observation combination cases.
+const PULSE_SECONDS: f64 = 1.0 / 1024.0;
+
+/// Exercise checked parameter admission with a one-second reselect distance.
+/// # Errors
+/// Return the actual refusal of any supplied decision parameter.
+fn settings(penalty: f64, limit: f64, skew: f64) -> TestResult<CombineSettings> {
+    Ok(CombineSettings::new(
+        FixturePrincipalParameters::new(1.0, penalty)?,
+        FixtureCombinationParameters::new(limit, 0.0)?,
+        skew,
+    )?)
+}
+
+/// Project genuine histories, preserving the input order even for reversed labels.
+/// # Errors
+/// Propagate unexpected construction, fit, agreement or control failures.
+fn with_agreement(
+    sources: &[(u64, [i128; 3], f64, u8)],
+    at: MonotonicNs,
+    limit: MonotonicDurationNs,
+    check: impl FnOnce(&FixtureConditionedAgreement<'_, '_>, &[FixturePrincipalStratum]) -> TestResult,
+) -> TestResult {
+    let mut original: Vec<(FixtureConditionedSource, ExactObservationRow)> = Vec::new();
+    let mut strata: Vec<FixturePrincipalStratum> = Vec::new();
+    for &(label, phases, distance, stratum) in sources {
+        original.push(agreement_source(
+            label,
+            [1; 3],
+            phases,
+            FixtureProjectionTerms::new(distance, 0.0, 0.0)?,
+            false,
+        )?);
+        strata.push(FixturePrincipalStratum::new(
+            NonZeroU64::new(label).ok_or("label")?,
+            stratum,
+        )?);
+    }
+    let mut views: Vec<FixtureConditionedView<'_>> = Vec::new();
+    for (source, row) in &original {
+        views.push(source.project_latest(row, at, limit)?);
+    }
+    let agreement: FixtureConditionedAgreement<'_, '_> =
+        compare_conditioned(&views, at, ConfiguredQuorum::new(2)?)?;
+    check(&agreement, &strata)
+}
+
+/// Check the point independently of its published error. Adjacent binary64
+/// neighbors enclose each non-exact rational. Round the required gap outward.
+/// # Panics
+/// Reject vacuous error bars or an inaccurate mean even when the other passes.
+fn check_mean(point: f64, error: f64, [lo, hi]: [f64; 2], tolerance: f64) {
+    let difference: f64 = (point - lo).abs().max((point - hi).abs());
+    assert!(difference <= tolerance, "combined point");
+    let gap: f64 = if difference == 0.0 {
+        0.0
+    } else {
+        difference.next_up()
+    };
+    assert!(
+        error >= gap && error <= 1.0 / 68_719_476_736.0,
+        "mean error enclosure"
+    );
+}
+
+/// Confirm the two weight ratios on the actual projected sources.
+/// # Errors
+/// Refuse an unexpected population.
+/// # Panics
+/// A changed distance, dispersion, growth rate or SD ratio invalidates the oracle.
+fn check_weight_inputs(agreement: &FixtureConditionedAgreement<'_, '_>) -> TestResult {
+    let [first, second] = agreement.views() else {
+        return Err("expected two views".into());
+    };
+    assert_eq!(
+        first.terms().half_delay_seconds().to_bits(),
+        1.0_f64.to_bits()
+    );
+    assert_eq!(
+        second.terms().half_delay_seconds().to_bits(),
+        2.0_f64.to_bits()
+    );
+    let first_sd: f64 = first.fit().report().rate_standard_error().value();
+    assert!(first_sd > 0.0);
+    assert_eq!(
+        (first_sd * 2.0).to_bits(),
+        second
+            .fit()
+            .report()
+            .rate_standard_error()
+            .value()
+            .to_bits()
+    );
+    for view in agreement.views() {
+        assert_eq!(view.terms().dispersion_seconds().to_bits(), 0);
+        assert_eq!(view.terms().skew_seconds_per_second().to_bits(), 0);
+    }
+    Ok(())
+}
+
+/// Compare a fitted phase with support displaced to either side of it.
+/// Residuals (-1, 2, -1) are orthogonal to both fit columns. The fitted
+/// value is the constant term, while both raw intervals use the last row.
+/// # Errors
+/// Propagate unexpected construction and calculation failures.
+/// # Panics
+/// Require exact outer ticks, the requested budget and both metadata gates.
+fn check_displacement(at: MonotonicNs, horizon: MonotonicDurationNs) -> TestResult {
+    use time_core::{
+        DeclaredOperator,
+        FixtureOperatorFaultBudget::{NoFaults, OneFault},
+    };
+    const U: i128 = DENOMINATOR / 1024;
+    const TICKS: u64 = 1 << 23;
+    let ceiling: FixtureRootDistanceLimit = FixtureRootDistanceLimit::new(1.0)?;
+    let quorum: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+    let base: CombineSettings = settings(0.0, 1.0, 1.0)?;
+    let first: NonZeroU64 = NonZeroU64::MIN;
+    let second: NonZeroU64 = NonZeroU64::new(2).ok_or("second")?;
+    let strata: [FixturePrincipalStratum; 2] = [
+        FixturePrincipalStratum::new(first, 2)?,
+        FixturePrincipalStratum::new(second, 2)?,
+    ];
+    for sign in [-1_i128, 1] {
+        // The last pair fits on the signed lattice even when its fitted
+        // center is beyond that lattice by one eighth of a pulse.
+        for center in [U, 0, (DENOMINATOR << 30) + U / 8] {
+            let phases: [i128; 3] = [-U, 2 * U, -U].map(|r: i128| -> i128 { sign * (center + r) });
+            let (a, row_a): (FixtureConditionedSource, ExactObservationRow) = agreement_source(
+                1,
+                [1; 3],
+                phases,
+                FixtureProjectionTerms::new(PULSE_SECONDS / 2.0, 0.0, 0.0)?,
+                false,
+            )?;
+            let (b, row_b): (FixtureConditionedSource, ExactObservationRow) = agreement_source(
+                2,
+                [1; 3],
+                phases,
+                FixtureProjectionTerms::new(PULSE_SECONDS / 4.0, 0.0, 0.0)?,
+                false,
+            )?;
+            let views: [FixtureConditionedView<'_>; 2] = [
+                a.project_latest(&row_a, at, horizon)?,
+                b.project_latest(&row_b, at, horizon)?,
+            ];
+            let request: CombineSettings = base.with_operator_support(NoFaults);
+            let missing: CombineError = CombineError::Support(FixtureConditionedError::Quorum(
+                QuorumError::PopulationUnknown,
+            ));
+            assert_eq!(
+                ceiling
+                    .compare(&views, at, quorum)?
+                    .initial_combination(request, &strata),
+                Err(missing)
+            );
+            assert_eq!(
+                format!("{missing:?}"),
+                "conditioned operator support refused"
+            );
+            let [left, right]: [FixtureConditionedView<'_>; 2] = views;
+            let grouped: [FixtureConditionedView<'_>; 2] = [
+                left.for_operator(DeclaredOperator::new(first)),
+                right.for_operator(DeclaredOperator::new(second)),
+            ];
+            assert_eq!(
+                compare_conditioned(&grouped, at, quorum)?.initial_combination(request, &strata),
+                Err(CombineError::Support(
+                    FixtureConditionedError::InvalidDistanceLimit
+                ))
+            );
+            let agreement: FixtureConditionedAgreement<'_, '_> =
+                ceiling.compare(&grouped, at, quorum)?;
+            let plain: FixtureConditionedCombination = agreement
+                .initial_combination(base, &strata)?
+                .ok_or("missing estimate")?;
+            assert!(
+                plain.operator_support().is_none() && plain.maximum_displacement_q33().is_none()
+            );
+            if center > U {
+                assert!(plain.phase_seconds().abs() > 1_073_741_824.0);
+                let refusal: CombineError =
+                    CombineError::Displacement(FixtureEnclosureError::Unrepresentable);
+                assert_eq!(
+                    agreement.initial_combination(request, &strata),
+                    Err(refusal)
+                );
+                assert_eq!(format!("{refusal:?}"), "conditioned displacement refused");
+                assert!(refusal.source().is_some());
+            } else {
+                check_displacement_ticks(
+                    &agreement,
+                    &strata,
+                    plain,
+                    sign,
+                    center,
+                    [(NoFaults, TICKS / 4), (OneFault, TICKS / 2)],
+                )?;
+            }
+            assert_eq!(agreement.initial_combination(base, &strata)?, Some(plain));
+            agreement.check_closing_time(at)?;
+        }
+    }
+    Ok(())
+}
+
+/// Verify that the exact lattice target has sub-tick but positive
+/// roundoff on each side. The furthest endpoint needs one extra tick.
+/// # Errors
+/// Propagate a refused estimate or missing retained support.
+/// # Panics
+/// Detect a dropped edge, ignored bound, changed reduction or stale assumption.
+fn check_displacement_ticks(
+    agreement: &FixtureConditionedAgreement<'_, '_>,
+    strata: &[FixturePrincipalStratum],
+    plain: FixtureConditionedCombination,
+    sign: i128,
+    center: i128,
+    cases: [(FixtureOperatorFaultBudget, u64); 2],
+) -> TestResult {
+    let expected: f64 = f64::from(i32::try_from(sign * center / 1_000_000_000)?) * Q33_SECOND;
+    let error: f64 = plain.phase_roundoff_seconds();
+    let difference: f64 = (plain.phase_seconds() - expected).abs();
+    assert!(difference < error && error < Q33_SECOND / 2.0);
+    let offset: i64 = i64::try_from(sign * (center - DENOMINATOR / 1024) / 1_000_000_000)?;
+    let mut previous: FixtureConditionedCombination = plain;
+    for (budget, radius) in cases {
+        let parameters: CombineSettings = settings(0.0, 1.0, 1.0)?.with_operator_support(budget);
+        let value: FixtureConditionedCombination = agreement
+            .initial_combination(parameters, strata)?
+            .ok_or("missing conditional phase")?;
+        let support: FixtureOperatorSupport = value.operator_support().ok_or("missing support")?;
+        let width: i64 = i64::try_from(radius)?;
+        assert_eq!(support.budget(), budget);
+        assert_eq!(support.working(), 2);
+        assert_eq!(support.bounds_q33(), Some((offset - width, offset + width)));
+        assert_eq!(
+            value.maximum_displacement_q33(),
+            Some((1_u64 << 23) + radius + 1)
+        );
+        assert_ne!(value, previous);
+        assert_eq!(value.statuses(), plain.statuses());
+        assert_eq!(
+            value.phase_seconds().to_bits(),
+            plain.phase_seconds().to_bits()
+        );
+        assert_eq!(value.phase_roundoff_seconds().to_bits(), error.to_bits());
+        assert_eq!(format!("{value:?}"), "FixtureConditionedCombination { .. }");
+        assert_eq!(
+            agreement.initial_combination(parameters, strata)?,
+            Some(value)
+        );
+        previous = value;
+    }
+    Ok(())
+}
+
+/// With x = -2,-1,0 the residual [d,-2d,d] is orthogonal to both columns.
+/// Thus rate variance is 3d² and phase variance at age t is (2+3(t+1)²)d².
+/// B has twice A's residual scale. Phase weights are 2:1, rate weights 4:1.
+/// # Errors
+/// Propagate missing common ticks, setup and unexpected numerical refusals.
+/// # Panics
+/// Require independent phase/rate enclosures and all three statistical outputs.
+fn check_combination(limit: MonotonicDurationNs) -> TestResult {
+    const U: i128 = DENOMINATOR / 1024;
+    let skew: f64 = 5.0 * PULSE_SECONDS;
+    let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
+    let later: MonotonicNs = MonotonicNs::new(4 * SECOND_NS);
+    // 13/3072 is above its nearest float. 1/D is below its nearest float.
+    let aged: f64 = f64::from_bits(0x3f71_5555_5555_5555);
+    let tick: f64 = f64::from_bits(0x3c01_2e0b_e826_d695);
+    for (instant, sign, interval, variances) in [
+        (at, 0_i128, [PULSE_SECONDS; 2], [13.0_f64, 16.0]),
+        (later, 0, [aged, aged.next_up()], [253.0 / 3.0, 422.0 / 3.0]),
+        (later, 1, [tick.next_down(), tick], [103.0, 178.0]),
+        (later, -1, [-tick, -tick.next_down()], [103.0, 178.0]),
+    ] {
+        let (a, b): ([i128; 3], [i128; 3]) = if sign == 0 {
+            ([U, -2 * U, U], [-15 * U, -11 * U, 5 * U])
+        } else {
+            // At age one, -5u and +10u cancel in the phase mean, leaving
+            // only the signed 1/D shift. Rates -2u and 8u cancel separately.
+            (
+                [2 * U + 1, -3 * U + 1, -2 * U + 1].map(|n: i128| -> i128 { sign * n }),
+                [-12 * U + 1, -10 * U + 1, 4 * U + 1].map(|n: i128| -> i128 { sign * n }),
+            )
+        };
+        with_agreement(
+            &[(41, a, 1.0, 7), (17, b, 2.0, 2)],
+            instant,
+            limit,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult {
+                check_weight_inputs(agreement)?;
+                let tolerance: f64 = 4.0 * f64::EPSILON;
+                for (index, variance) in variances.into_iter().enumerate() {
+                    let parameters: CombineSettings =
+                        settings(if index == 0 { 0.0 } else { 1.0 }, 1.0, skew)?;
+                    let estimate: FixtureConditionedCombination = agreement
+                        .initial_combination(parameters, strata)?
+                        .ok_or("missing combination")?;
+                    assert_eq!(estimate.principal_position(), index);
+                    let mut expected: [Contribution; 2] = [Contribution::Contributor; 2];
+                    expected[index] = Contribution::Principal;
+                    assert_eq!(estimate.statuses(), expected);
+                    check_mean(
+                        estimate.phase_seconds(),
+                        estimate.phase_roundoff_seconds(),
+                        interval,
+                        tolerance,
+                    );
+                    let rate: f64 = if sign == 0 { 2.0 * PULSE_SECONDS } else { 0.0 };
+                    check_mean(
+                        estimate.phase_rate_seconds_per_second(),
+                        estimate.rate_roundoff_seconds_per_second(),
+                        [rate; 2],
+                        tolerance,
+                    );
+                    for (value, target) in [
+                        (
+                            estimate.phase_standard_deviation_seconds(),
+                            variance.sqrt() * PULSE_SECONDS,
+                        ),
+                        (
+                            estimate.rate_standard_deviation_seconds_per_second(),
+                            (12.0_f64 / 5.0).sqrt() * PULSE_SECONDS,
+                        ),
+                        (
+                            estimate.tracking_skew_seconds_per_second(),
+                            skew / 2.0_f64.sqrt(),
+                        ),
+                    ] {
+                        assert!(
+                            (value - target).abs() <= tolerance,
+                            "combined statistical value"
+                        );
+                    }
+                    assert_eq!(
+                        agreement.initial_combination(parameters, strata)?,
+                        Some(estimate)
+                    );
+                }
+                if instant == at {
+                    check_compatibility(agreement, strata, skew)?;
+                }
+                Ok(())
+            },
+        )?;
+    }
+    check_reduction_order(at, limit)
+}
+
+/// Move only one threshold a step below the admitted equality at a time.
+/// # Errors
+/// Propagate unexpected construction, filtering and result failures.
+/// # Panics
+/// Require the first reached operation and the original two-member quorum.
+fn check_compatibility(
+    agreement: &FixtureConditionedAgreement<'_, '_>,
+    strata: &[FixturePrincipalStratum],
+    skew: f64,
+) -> TestResult {
+    let above: f64 = f64::MAX;
+    for (factor, assertion, why) in [
+        (1.0_f64.next_down(), skew, Contribution::DistanceExcluded),
+        (1.0, skew.next_down(), Contribution::RateExcluded),
+    ] {
+        let estimate: FixtureConditionedCombination = agreement
+            .initial_combination(settings(0.0, factor, assertion)?, strata)?
+            .ok_or("filtered witness")?;
+        assert_eq!(estimate.statuses(), [Contribution::Principal, why]);
+        assert!(estimate.phase_seconds().abs() <= 4.0 * f64::EPSILON);
+        assert!(estimate.phase_rate_seconds_per_second().abs() <= 4.0 * f64::EPSILON);
+        assert!(
+            (estimate.tracking_skew_seconds_per_second() - assertion).abs() <= 4.0 * f64::EPSILON
+        );
+    }
+    for (factor, expected) in [
+        (above, FixtureCombinationLifecycleStep::DistanceLimit),
+        (1.0, FixtureCombinationLifecycleStep::SkewSum),
+    ] {
+        assert!(matches!(
+            agreement.initial_combination(settings(0.0, factor, above)?, strata),
+            Err(CombineError::Compatibility { step, .. }) if step == expected
+        ));
+    }
+    // A distant second source cannot trigger the skew addition. The principal's
+    // own squared skew still has to be representable, even with one contributor.
+    assert!(matches!(
+        agreement.initial_combination(settings(0.0, 1.0_f64.next_down(), above)?, strata),
+        Err(CombineError::Reduction(
+            FixtureCombinationError::Arithmetic {
+                step: time_core::FixtureCombinationStep::TrackingSkewVariance,
+                ..
+            }
+        ))
+    ));
+    for bad in [-1.0, f64::from_bits(1), f64::INFINITY, f64::NAN] {
+        assert!(matches!(
+            CombineSettings::new(
+                FixturePrincipalParameters::new(1.0, 0.0)?,
+                FixtureCombinationParameters::new(1.0, 0.0)?,
+                bad
+            ),
+            Err(time_core::FixtureTrackingProjectionError::InvalidScalar {
+                field: time_core::FixtureTrackingField::TrackingSkew,
+                ..
+            })
+        ));
+    }
+    for zero in [-0.0, 0.0] {
+        let assertion: CombineSettings = CombineSettings::new(
+            FixturePrincipalParameters::new(1.0, 0.0)?,
+            FixtureCombinationParameters::new(1.0, 10.0 * PULSE_SECONDS)?,
+            zero,
+        )?;
+        assert_eq!(
+            agreement.initial_combination(assertion, strata).err(),
+            Some(CombineError::Reduction(
+                FixtureCombinationError::ZeroDenominator {
+                    index: 0,
+                    field: FixtureCombinationDenominatorField::TrackingSkew,
+                }
+            ))
+        );
+    }
+    Ok(())
+}
+
+/// Cancellation depends on the original witness order even when all weights
+/// match. Label order gives (+0.5 - 0.5 + 2/D)/3, roster order loses 2/D.
+/// # Errors
+/// Propagate fixture, projection and unexpected arithmetic errors.
+/// # Panics
+/// Require the positive tiny term and the first original divisor refusal.
+fn check_reduction_order(at: MonotonicNs, limit: MonotonicDurationNs) -> TestResult {
+    const U: i128 = DENOMINATOR / 1024;
+    let positive: [i128; 3] = [U, -2 * U, U].map(|n: i128| -> i128 { n + DENOMINATOR / 2 });
+    let negative: [i128; 3] = positive.map(|n: i128| -> i128 { -n });
+    let inputs: [(u64, [i128; 3], f64, u8); 3] = [
+        (1, positive, 1.0, 2),
+        (3, [3, 0, 3], 1.0, 2),
+        (2, negative, 1.0, 2),
+    ];
+    with_agreement(
+        &inputs,
+        at,
+        limit,
+        |agreement: &FixtureConditionedAgreement<'_, '_>,
+         strata: &[FixturePrincipalStratum]|
+         -> TestResult {
+            let estimate: FixtureConditionedCombination = agreement
+                .initial_combination(settings(0.0, 1.0, 1.0)?, strata)?
+                .ok_or("missing three-way combination")?;
+            let floor: f64 = f64::from_bits(0x3bf6_e80f_e033_c8c6);
+            assert!(estimate.phase_seconds() > 0.0);
+            check_mean(
+                estimate.phase_seconds(),
+                estimate.phase_roundoff_seconds(),
+                [floor, floor.next_up()],
+                2.0_f64.powi(-100),
+            );
+            Ok(())
+        },
+    )?;
+
+    // A zero-distance anchor is an exact Q33 tick. First encounter the flat
+    // fit by label, reverse labels, then exclude the earlier positive-distance
+    // source. The sole remaining flat principal still has witness ordinal one.
+    let curved: [i128; 3] = [U, -2 * U, U];
+    for (pair, factor, index, field) in [
+        (
+            [(2, curved, 0.0, 2), (1, [0; 3], 1.0, 2)],
+            1.0,
+            0,
+            FixtureCombinationDenominatorField::RateStandardDeviation,
+        ),
+        (
+            [(1, curved, 0.0, 2), (2, [0; 3], 1.0, 2)],
+            1.0,
+            0,
+            FixtureCombinationDenominatorField::RootDistance,
+        ),
+        (
+            [(2, [0; 3], 1.0, 2), (1, curved, 2.0, 2)],
+            0.5,
+            1,
+            FixtureCombinationDenominatorField::RateStandardDeviation,
+        ),
+    ] {
+        with_agreement(
+            &pair,
+            at,
+            limit,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult {
+                assert_eq!(
+                    agreement
+                        .initial_combination(settings(0.0, factor, 1.0)?, strata)
+                        .err(),
+                    Some(CombineError::Reduction(
+                        FixtureCombinationError::ZeroDenominator { index, field }
+                    ))
+                );
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// Compare independent score denominators on flat, simultaneous histories.
+/// # Errors
+/// Propagate unexpected checked construction, scoring or identity failures.
+/// # Panics
+/// Roster order breaks ties. Both distance and penalty must change the winner.
+fn check_initial_principal(at: MonotonicNs, limit: MonotonicDurationNs) -> TestResult {
+    let a: FixturePrincipalStratum =
+        FixturePrincipalStratum::new(NonZeroU64::new(41).ok_or("a")?, 7)?;
+    let b: FixturePrincipalStratum =
+        FixturePrincipalStratum::new(NonZeroU64::new(17).ok_or("b")?, 2)?;
+    let other: FixturePrincipalStratum = FixturePrincipalStratum::new(NonZeroU64::MIN, 1)?;
+    let plain: FixturePrincipalParameters = FixturePrincipalParameters::new(1.0, 0.0)?;
+    let weighted: FixturePrincipalParameters = FixturePrincipalParameters::new(1.0, 1.0)?;
+    let first_terms: FixtureProjectionTerms = FixtureProjectionTerms::new(1.0, 0.0, 0.0)?;
+    let second_terms: FixtureProjectionTerms = FixtureProjectionTerms::new(2.0, 0.0, 0.0)?;
+    let (first, row_a): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(41, [1; 3], [0; 3], first_terms, false)?;
+    let (second, row_b): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(17, [1; 3], [0; 3], second_terms, false)?;
+    let quorum: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+    let views: [FixtureConditionedView<'_>; 2] = [
+        first.project_latest(&row_a, at, limit)?,
+        second.project_latest(&row_b, at, limit)?,
+    ];
+    let result: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&views, at, quorum)?;
+    // A's denominator changes from 2 to 7, B stays at 3. Metadata order is immaterial.
+    for (parameters, index) in [(plain, 0_usize), (weighted, 1)] {
+        let winner: &FixtureConditionedView<'_> = result
+            .initial_principal(parameters, &[b, a])?
+            .ok_or("initial reference")?;
+        assert!(ptr::eq(winner, views.get(index).ok_or("position")?));
+    }
+    assert_eq!(
+        result.initial_principal(plain, &[a]).err(),
+        Some(FixturePrincipalError::MetadataCountMismatch)
+    );
+    assert_eq!(
+        result.initial_principal(plain, &[a, a]).err(),
+        Some(FixturePrincipalError::DuplicateMetadata { index: 1 })
+    );
+    assert_eq!(
+        result.initial_principal(plain, &[a, other]).err(),
+        Some(FixturePrincipalError::UnknownSource { index: 1 })
+    );
+    let overflow: FixturePrincipalParameters = FixturePrincipalParameters::new(1.0, f64::MAX)?;
+    assert!(matches!(
+        result.initial_principal(overflow, &[a, b]),
+        Err(FixturePrincipalError::Arithmetic {
+            step: FixturePrincipalStep::StratumPenalty,
+            ..
+        })
+    ));
+    // Tied distances pick the first roster position, despite its higher label.
+    // At skew one, 0.5 ns lies strictly between 2^-32 s and 3 * 2^-32 s.
+    for (skew, dispersion, expected) in [
+        (0.0_f64, 0.0_f64, Some(0_usize)),
+        (1.0, 2.0 * Q33_SECOND, Some(1)),
+        (f64::MIN_POSITIVE, 0.0, None),
+        (1.0, 6.0 * Q33_SECOND, Some(0)),
+    ] {
+        let left: FixtureProjectionTerms = FixtureProjectionTerms::new(1.0, 0.0, skew)?;
+        let right: FixtureProjectionTerms = FixtureProjectionTerms::new(1.0, dispersion, 0.0)?;
+        let (older, row): (FixtureConditionedSource, ExactObservationRow) =
+            spaced_source(41, [1; 3], [0; 3], left, false, SECOND_NS, true)?;
+        let (latest, anchor): (FixtureConditionedSource, ExactObservationRow) =
+            agreement_source(17, [1; 3], [0; 3], right, false)?;
+        let pair: [FixtureConditionedView<'_>; 2] = [
+            older.project_latest(&row, at, limit)?,
+            latest.project_latest(&anchor, at, limit)?,
+        ];
+        assert_eq!(pair[0].fit().elapsed().numerator_magnitude(), 1);
+        let comparison: FixtureConditionedAgreement<'_, '_> =
+            compare_conditioned(&pair, at, quorum)?;
+        assert!(comparison.guaranteed_overlap_q33().is_some());
+        let Some(expected): Option<usize> = expected else {
+            // The interval encloses this distance, but the scalar product
+            // of 0.5 ns with the smallest normal skew is subnormal.
+            assert_eq!(
+                comparison.initial_principal(plain, &[a, b]).err(),
+                Some(FixturePrincipalError::Projection {
+                    source: time_core::FixtureProjectionError::Arithmetic {
+                        step: time_core::FixtureProjectionStep::Growth,
+                        source: time_core::FitError::Arithmetic {
+                            stage: time_core::ArithmeticStage::Response,
+                            operation: time_core::ArithmeticOperation::Multiply,
+                            issue: time_core::ArithmeticIssue::Subnormal,
+                        },
+                    },
+                })
+            );
+            continue;
+        };
+        let winner: &FixtureConditionedView<'_> = comparison
+            .initial_principal(plain, &[a, b])?
+            .ok_or("aged principal")?;
+        assert!(ptr::eq(winner, pair.get(expected).ok_or("aged position")?));
+    }
+    Ok(())
+}
+
+/// Exercise the shorter sibling horizon in both representative orders.
+/// # Errors
+/// Propagate unexpected refusals at projection or the inclusive limit.
+/// # Panics
+/// Reject reversal, a skipped sibling or a comparison retimed at close.
+fn check_operator_close(
+    compared: &FixtureConditionedAgreement<'_, '_>,
+    at: MonotonicNs,
+) -> TestResult {
+    assert_eq!(
+        compared.check_closing_time(MonotonicNs::new(3 * SECOND_NS - 1)),
+        Err(FixtureConditionedError::Chronology)
+    );
+    compared.check_closing_time(at)?;
+    compared.check_closing_time(MonotonicNs::new(3 * SECOND_NS + 17))?;
+    assert_eq!(
+        compared.check_closing_time(MonotonicNs::new(3 * SECOND_NS + 18)),
+        Err(FixtureConditionedError::Projection(
+            ConditionedProjectionError::BeyondHorizon
+        ))
+    );
+    assert!(
+        compared
+            .views()
+            .iter()
+            .all(|view: &FixtureConditionedView<'_>| view.fit().projected_at() == at)
+    );
+    Ok(())
+}
+
+/// Only the last position grows. A and B at zero must remain in the
+/// witness even if the distant third position is a nonvoting sibling.
+/// # Errors
+/// Preserve input construction, timing and healthy comparison failures.
+/// # Panics
+/// Fail on a skipped position, changed witness or premature expiry.
+fn check_distance_edges(
+    terms: FixtureProjectionTerms,
+    seconds: f64,
+    half_early: bool,
+    sibling: bool,
+) -> TestResult {
+    use FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
+    use time_core::DeclaredOperator;
+    let fixed: FixtureProjectionTerms = FixtureProjectionTerms::new(0.5, 0.0, 0.0)?;
+    let (a, row_a): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(1, [1; 3], [0; 3], fixed, false)?;
+    let (b, row_b): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(2, [1; 3], [0; 3], fixed, false)?;
+    let (c, row_c): (FixtureConditionedSource, ExactObservationRow) = spaced_source(
+        3,
+        [1; 3],
+        [10 * DENOMINATOR; 3],
+        terms,
+        false,
+        SECOND_NS,
+        half_early,
+    )?;
+    let first: DeclaredOperator = DeclaredOperator::new(NonZeroU64::MIN);
+    let second: DeclaredOperator = DeclaredOperator::new(NonZeroU64::new(2).ok_or("B")?);
+    let last: DeclaredOperator = if sibling {
+        first
+    } else {
+        DeclaredOperator::new(NonZeroU64::new(3).ok_or("C")?)
+    };
+    let bound: FixtureRootDistanceLimit = FixtureRootDistanceLimit::new(seconds)?;
+    let q: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+    let span: MonotonicDurationNs = horizon(2 * SECOND_NS)?;
+    let closing: MonotonicNs = MonotonicNs::new(4 * SECOND_NS);
+    let excess: Result<(), FixtureConditionedError> = Err(FixtureConditionedError::ExcessDistance);
+    // For (0,0,1), one whole second yields 1 exactly. For (1,0,1)
+    // the sum's upper endpoint is the adjacent float above 2.
+    let upper: f64 = if terms.half_delay_seconds() == 0.0 {
+        1.0
+    } else {
+        2.0_f64.next_up()
+    };
+    for offset in [0, SECOND_NS - 1, SECOND_NS, SECOND_NS + 1] {
+        let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS + offset);
+        let views: [FixtureConditionedView<'_>; 3] = [
+            a.project_latest(&row_a, at, span)?.for_operator(first),
+            b.project_latest(&row_b, at, span)?.for_operator(second),
+            c.project_latest(&row_c, at, span)?.for_operator(last),
+        ];
+        let actual: Result<FixtureConditionedAgreement<'_, '_>, FixtureConditionedError> =
+            bound.compare(&views, at, q);
+        let outside: bool = half_early || seconds < upper;
+        if offset > SECOND_NS || (offset == SECOND_NS && outside) {
+            assert_eq!(actual.err(), excess.err());
+        } else {
+            let agreement: FixtureConditionedAgreement<'_, '_> = actual?;
+            assert_eq!(
+                agreement.check_closing_time(closing),
+                if outside { excess } else { Ok(()) }
+            );
+            assert_eq!(
+                agreement.check_closing_time(MonotonicNs::new(4 * SECOND_NS + 1)),
+                excess
+            );
+            assert_eq!(agreement.check_closing_time(at), Ok(()));
+        }
+        let historical: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&views, at, q)?;
+        assert_eq!(
+            historical.membership().roles(),
+            &[
+                OuterSupporter,
+                OuterSupporter,
+                if sibling { Sibling } else { ComparedOnly }
+            ]
+        );
+        historical.check_closing_time(MonotonicNs::new(4 * SECOND_NS + 1))?;
+    }
+    Ok(())
+}
+
+/// Exercise the cap independently of projection horizon and observation expiry.
+/// # Errors
+/// Preserve rejected input and healthy-boundary failures.
+/// # Panics
+/// Detect accepting an invalid value or losing a reached arithmetic refusal.
+fn check_distance_ceiling() -> TestResult {
+    for value in [
+        0.0,
+        -0.0,
+        -1.0,
+        f64::MIN_POSITIVE.next_down(),
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NAN,
+    ] {
+        assert_eq!(
+            FixtureRootDistanceLimit::new(value).err(),
+            Some(FixtureConditionedError::InvalidDistanceLimit)
+        );
+    }
+    let minimum: FixtureRootDistanceLimit = FixtureRootDistanceLimit::new(f64::MIN_POSITIVE)?;
+    assert_eq!(format!("{minimum:?}"), "FixtureRootDistanceLimit { .. }");
+    let exact: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, 1.0)?;
+    let rounded: FixtureProjectionTerms = FixtureProjectionTerms::new(1.0, 0.0, 1.0)?;
+    for sibling in [false, true] {
+        check_distance_edges(exact, 1.0, false, sibling)?;
+        check_distance_edges(exact, 1.0_f64.next_down(), false, sibling)?;
+        check_distance_edges(exact, 1.0, true, sibling)?;
+        check_distance_edges(rounded, 2.0, false, sibling)?;
+        check_distance_edges(rounded, 2.0_f64.next_up(), false, sibling)?;
+    }
+    let maximum: FixtureRootDistanceLimit = FixtureRootDistanceLimit::new(f64::MAX)?;
+    let growing: FixtureProjectionTerms = FixtureProjectionTerms::new(0.0, 0.0, f64::MAX)?;
+    let (a, first): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(1, [1; 3], [0; 3], growing, false)?;
+    let (b, second): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(2, [1; 3], [0; 3], exact, false)?;
+    let now: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
+    let end: MonotonicNs = MonotonicNs::new(5 * SECOND_NS);
+    for (seconds, cause) in [
+        (1, ConditionedProjectionError::BeyondHorizon),
+        (
+            2,
+            ConditionedProjectionError::Arithmetic {
+                operation: ConditionedFitOperation::Multiply,
+                issue: ConditionedFitIssue::ErrorRange,
+            },
+        ),
+    ] {
+        let span: MonotonicDurationNs = horizon(seconds * SECOND_NS)?;
+        let views: [FixtureConditionedView<'_>; 2] = [
+            a.project_latest(&first, now, span)?,
+            b.project_latest(&second, now, span)?,
+        ];
+        let agreement: FixtureConditionedAgreement<'_, '_> =
+            maximum.compare(&views, now, ConfiguredQuorum::new(2)?)?;
+        assert_eq!(
+            agreement.check_closing_time(end),
+            Err(FixtureConditionedError::Projection(cause))
+        );
+        assert_eq!(agreement.check_closing_time(now), Ok(()));
+    }
+    Ok(())
+}
+
+/// Independently intersect all original groups or all but each possible
+/// omitted group. Capture both extremes even if the union has a gap.
+fn omission_hull(
+    originals: &[(i64, i64)],
+    budget: FixtureOperatorFaultBudget,
+) -> Option<(i64, i64)> {
+    let mut hull: Option<(i64, i64)> = None;
+    for omitted in 0..originals.len() {
+        let mut left: i64 = i64::MIN;
+        let mut right: i64 = i64::MAX;
+        for (index, &(low, high)) in originals.iter().enumerate() {
+            if budget == FixtureOperatorFaultBudget::OneFault && omitted == index {
+                continue;
+            }
+            left = left.max(low);
+            right = right.min(high);
+        }
+        if left <= right {
+            hull = Some(match hull {
+                Some((a, b)) => (a.min(left), b.max(right)),
+                None => (left, right),
+            });
+        }
+        if budget == FixtureOperatorFaultBudget::NoFaults {
+            break;
+        }
+    }
+    hull
+}
+
+/// Compare actual projected endpoints with exact center and radius ticks.
+/// The first declared position represents a group independently of selection.
+/// # Errors
+/// Propagate failed observation, projection, grouping or comparison.
+/// # Panics
+/// Require both original preconditions, every possible component and redaction.
+fn support_trial(
+    geometry: &[(u8, i64, u8)],
+    at: MonotonicNs,
+    horizon: MonotonicDurationNs,
+) -> TestResult {
+    use time_core::DeclaredOperator;
+    let quorum: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+    let ceiling: FixtureRootDistanceLimit = FixtureRootDistanceLimit::new(1.0)?;
+    let mut sources: Vec<(FixtureConditionedSource, ExactObservationRow)> = Vec::new();
+    for (index, &(_, center, radius)) in geometry.iter().enumerate() {
+        let terms: FixtureProjectionTerms =
+            FixtureProjectionTerms::new(f64::from(radius) * Q33_SECOND, 0.0, 0.0)?;
+        sources.push(agreement_source(
+            u64::try_from(index)? + 1,
+            [1; 3],
+            [i128::from(center) * 1_000_000_000; 3],
+            terms,
+            false,
+        )?);
+    }
+    let mut views: Vec<FixtureConditionedView<'_>> = Vec::new();
+    let mut groups: Vec<u8> = Vec::new();
+    let mut originals: Vec<(i64, i64)> = Vec::new();
+    for (&(group, center, radius), (source, row)) in geometry.iter().zip(&sources) {
+        let low: i64 = center.checked_sub(i64::from(radius)).ok_or("lower")?;
+        let high: i64 = center.checked_add(i64::from(radius)).ok_or("upper")?;
+        let view: FixtureConditionedView<'_> = source.project_latest(row, at, horizon)?;
+        assert_eq!(
+            (view.interval().lower(), view.interval().upper()),
+            (low, high)
+        );
+        views.push(view);
+        if !groups.contains(&group) {
+            groups.push(group);
+            originals.push((low, high));
+        }
+    }
+    assert_eq!(
+        ceiling
+            .compare(&views, at, quorum)?
+            .operator_support(FixtureOperatorFaultBudget::NoFaults),
+        Err(FixtureConditionedError::Quorum(
+            QuorumError::PopulationUnknown
+        )),
+    );
+    let mut declared: Vec<FixtureConditionedView<'_>> = Vec::new();
+    for (view, &(group, _, _)) in views.into_iter().zip(geometry) {
+        let id: NonZeroU64 = NonZeroU64::new(u64::from(group)).ok_or("group")?;
+        declared.push(view.for_operator(DeclaredOperator::new(id)));
+    }
+    let agreement: FixtureConditionedAgreement<'_, '_> = ceiling.compare(&declared, at, quorum)?;
+    let before: Option<(i64, i64)> = agreement.guaranteed_overlap_q33();
+    for budget in [
+        FixtureOperatorFaultBudget::NoFaults,
+        FixtureOperatorFaultBudget::OneFault,
+    ] {
+        assert_eq!(
+            compare_conditioned(&declared, at, quorum)?.operator_support(budget),
+            Err(FixtureConditionedError::InvalidDistanceLimit),
+        );
+        if agreement.guaranteed_overlap_q33().is_none() {
+            let parameters: CombineSettings =
+                settings(0.0, 1.0, 1.0)?.with_operator_support(budget);
+            let strata: Vec<FixturePrincipalStratum> = declared
+                .iter()
+                .map(|v: &FixtureConditionedView<'_>| {
+                    FixturePrincipalStratum::new(v.interval().label(), 2)
+                })
+                .collect::<Result<Vec<FixturePrincipalStratum>, FixturePrincipalError>>()?;
+            assert_eq!(agreement.initial_combination(parameters, &strata)?, None);
+        }
+        let support: FixtureOperatorSupport = agreement.operator_support(budget)?;
+        assert_eq!(support.budget(), budget);
+        assert_eq!(usize::from(support.working()), groups.len());
+        assert_eq!(support.bounds_q33(), omission_hull(&originals, budget));
+        assert_eq!(format!("{support:?}"), "FixtureOperatorSupport { .. }");
+        assert_eq!(agreement.guaranteed_overlap_q33(), before);
+        agreement.check_closing_time(at)?;
+    }
+    Ok(())
+}
+
+/// Cover the two population limits, disagreement, disconnected components,
+/// endpoint contact and a sibling moved ahead of its former representative.
+/// # Errors
+/// Retain the first failed setup or projection.
+fn check_operator_support(at: MonotonicNs, horizon: MonotonicDurationNs) -> TestResult {
+    for geometry in [
+        &[(1, i64::MIN + 1, 1), (2, i64::MAX - 1, 1)][..],
+        &[(1, 0, 10), (2, 0, 10), (3, 0, 10), (4, 2, 1)],
+        &[(1, 0, 10), (2, -6, 1), (3, 6, 1)],
+        &[(1, 0, 1), (2, 2, 1), (3, 1, 2)],
+        &[(1, -6, 1), (2, 0, 1), (3, 6, 1)],
+        &[(1, -6, 1), (1, 6, 1), (2, -6, 1), (3, 0, 10)],
+        &[(1, 6, 1), (1, -6, 1), (2, -6, 1), (3, 0, 10)],
+    ] {
+        support_trial(geometry, at, horizon)?;
+    }
+    let mut maximum: Vec<(u8, i64, u8)> = (1..=14)
+        .map(|id: u8| -> (u8, i64, u8) { (id, 0, 10) })
+        .collect();
+    maximum.extend([(15, -6, 1), (16, 6, 1)]);
+    support_trial(&maximum, at, horizon)
+}
+
+/// Check grouping on both orders of the same two disagreeing siblings.
+/// # Errors
+/// Propagate refused observations, projections and quorum construction.
+/// # Panics
+/// Detect counting endpoints, choosing a better sibling or skipping its checks.
+fn check_declared_operators(at: MonotonicNs, limit: MonotonicDurationNs) -> TestResult {
+    use FixtureConditionedError::{Batch, Chart, Quorum};
+    use time_core::DeclaredOperator;
+    let a: DeclaredOperator = DeclaredOperator::new(NonZeroU64::new(40).ok_or("a")?);
+    let b: DeclaredOperator = DeclaredOperator::new(NonZeroU64::new(20).ok_or("b")?);
+    let c: DeclaredOperator = DeclaredOperator::new(NonZeroU64::new(30).ok_or("c")?);
+    let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(Q33_SECOND, 0.0, 0.0)?;
+    let (first, first_row): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(11, [1; 3], [0; 3], terms, false)?;
+    let (second, second_row): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(12, [1; 3], [0; 3], terms, false)?;
+    let (third, third_row): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(13, [1; 3], [0; 3], terms, false)?;
+    let (last, last_row): (FixtureConditionedSource, ExactObservationRow) =
+        agreement_source(14, [1; 3], [10_000_000_000; 3], terms, false)?;
+    let pair: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+    let q: ConfiguredQuorum = ConfiguredQuorum::new(3)?;
+    for reverse in [false, true] {
+        let mut views: [FixtureConditionedView<'_>; 4] = [
+            first.project_latest(&first_row, at, limit)?.for_operator(a),
+            second
+                .project_latest(&second_row, at, limit)?
+                .for_operator(b),
+            third.project_latest(&third_row, at, limit)?.for_operator(c),
+            // Only this sibling has a shorter extrapolation allowance.
+            last.project_latest(&last_row, at, horizon(17)?)?
+                .for_operator(a),
+        ];
+        if reverse {
+            views.swap(0, 3);
+        }
+        let compared: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&views, at, q)?;
+        assert!(ptr::eq(compared.views(), views.as_slice()));
+        check_operator_close(&compared, at)?;
+        assert_eq!(compared.threshold().working(), 3);
+        assert_eq!(compared.selection().population(), 3);
+        assert_eq!(
+            compared.selection().maximum_depth(),
+            if reverse { 2 } else { 3 }
+        );
+        assert_eq!(compared.guaranteed_overlap_q33().is_some(), !reverse);
+        let relaxed: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&views, at, pair)?;
+        check_group_roles(&compared, &relaxed, reverse);
+        let supporters: Vec<u64> = relaxed
+            .selection()
+            .witnessed()
+            .ok_or("missing majority")?
+            .supporters()
+            .map(NonZeroU64::get)
+            .collect();
+        assert_eq!(
+            supporters,
+            if reverse {
+                vec![12, 13]
+            } else {
+                vec![11, 12, 13]
+            }
+        );
+        assert_eq!(
+            compare_conditioned(&views, at, ConfiguredQuorum::new(4)?).err(),
+            Some(Quorum(QuorumError::InsufficientWorkingGroups))
+        );
+    }
+    let mut mixed: [FixtureConditionedView<'_>; 3] = [
+        first.project_latest(&first_row, at, limit)?.for_operator(a),
+        second
+            .project_latest(&second_row, at, limit)?
+            .for_operator(b),
+        third.project_latest(&third_row, at, limit)?,
+    ];
+    assert_eq!(
+        compare_conditioned(&mixed, at, pair).err(),
+        Some(Quorum(QuorumError::PopulationUnknown))
+    );
+    mixed[2] = first.project_latest(&first_row, at, limit)?.for_operator(a);
+    assert_eq!(
+        compare_conditioned(&mixed, at, pair).err(),
+        Some(Batch(BatchError::DuplicateLabel { later_index: 2 }))
+    );
+    for generations in [[2, 1, 1], [1, 2, 1], [1, 1, 2]] {
+        let (foreign, row): (FixtureConditionedSource, ExactObservationRow) =
+            agreement_source(15, generations, [0; 3], terms, false)?;
+        let crossed: [FixtureConditionedView<'_>; 3] = [
+            first.project_latest(&first_row, at, limit)?.for_operator(a),
+            second
+                .project_latest(&second_row, at, limit)?
+                .for_operator(b),
+            foreign.project_latest(&row, at, limit)?.for_operator(a),
+        ];
+        assert_eq!(compare_conditioned(&crossed, at, pair).err(), Some(Chart));
+    }
+    Ok(())
+}
+
+/// Check the original order when the outlier and its sibling swap places.
+/// # Panics
+/// A different minimum can remove a witness but cannot change representation.
+fn check_group_roles(
+    strict: &FixtureConditionedAgreement<'_, '_>,
+    relaxed: &FixtureConditionedAgreement<'_, '_>,
+    reverse: bool,
+) {
+    use FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
+
+    assert_eq!(
+        format!("{:?}", strict.membership()),
+        "FixtureConditionedMembership { .. }"
+    );
+    let unanimous: [FixturePositionRole; 4] =
+        [OuterSupporter, OuterSupporter, OuterSupporter, Sibling];
+    if reverse {
+        assert_eq!(
+            strict.membership().roles(),
+            [ComparedOnly, ComparedOnly, ComparedOnly, Sibling]
+        );
+        assert_eq!(
+            relaxed.membership().roles(),
+            [ComparedOnly, OuterSupporter, OuterSupporter, Sibling]
+        );
+    } else {
+        assert_eq!(strict.membership().roles(), unanimous);
+        assert_eq!(relaxed.membership().roles(), unanimous);
+    }
 }
 
 /// Keep the unique maximum and the exact same winning labels while
@@ -5848,6 +8002,7 @@ fn conditioned_agreement_keeps_population() -> TestResult {
 /// # Panics
 /// Require all winning labels, even when a subset would meet the quorum.
 fn check_inner_contact() -> TestResult {
+    use FixturePositionRole::{ComparedOnly, OuterSupporter};
     let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
     let limit: MonotonicDurationNs = horizon(SECOND_NS)?;
     let quorum: ConfiguredQuorum = ConfiguredQuorum::new(3)?;
@@ -5877,6 +8032,12 @@ fn check_inner_contact() -> TestResult {
                 .map(NonZeroU64::get)
                 .collect::<Vec<_>>(),
             [7, 22, 41]
+        );
+        // Original labels are 41, 17, 22, 7. Even a rounding-only contact
+        // keeps all three outer supporters in their original positions.
+        assert_eq!(
+            result.membership().roles(),
+            [OuterSupporter, ComparedOnly, OuterSupporter, OuterSupporter]
         );
         assert_eq!(result.guaranteed_overlap_q33(), expected);
     }
@@ -5908,6 +8069,7 @@ fn check_inner_contact() -> TestResult {
     let result: FixtureConditionedAgreement<'_, '_> = compare_conditioned(&triple, at, pair)?;
     assert_eq!(result.selection().maximum_depth(), 3);
     assert_eq!(result.guaranteed_overlap_q33(), None);
+    check_no_principal(&result, &[2, 41, 90])?;
     check_uncertain_center()
 }
 
@@ -6020,6 +8182,7 @@ fn check_loopback_overlap() -> TestResult {
         broad,
         false,
         200_000,
+        false,
     )?;
     // Two synthetic sources have their own constant histories. All three
     // win even at the two artificial contacts. Two votes would suffice,
@@ -6031,7 +8194,8 @@ fn check_loopback_overlap() -> TestResult {
         (3, None),
     ] {
         let phase: i128 = i128::from(K + delta) * 1_000_000_000;
-        let (edge, anchor) = spaced_source(2, [1; 3], [phase; 3], unit, false, 200_000)?;
+        let (edge, anchor): (FixtureConditionedSource, ExactObservationRow) =
+            spaced_source(2, [1; 3], [phase; 3], unit, false, 200_000, false)?;
         let views: [FixtureConditionedView<'_>; 3] = [
             other.project_latest(&row, at, limit)?,
             edge.project_latest(&anchor, at, limit)?,

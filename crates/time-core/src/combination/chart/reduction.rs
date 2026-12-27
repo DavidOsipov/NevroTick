@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Private chart reduction over already admitted actual supporter records.
+//! Private reduction over already admitted chart and conditioned supporters.
+//! Modified by David Osipov with AI assistance, 27 December 2026.
 //!
 //! The unchanged combination owner computes the five supported point values.
 //! Companions follow the same ordered point operations for the two means and
@@ -49,6 +50,7 @@ impl std::error::Error for ChartReductionError {
 }
 
 /// Five completed points and separate deterministic mean-error bounds.
+#[derive(Clone, Copy)]
 pub(in crate::combination) struct ChartQuantities {
     /// Actual checked combination points, including statistical SD and skew.
     pub(in crate::combination) points: Quantities,
@@ -111,7 +113,7 @@ impl ChartSums {
     /// # Errors
     /// Preserve an unexpected checked zero-construction failure.
     pub(in crate::combination) fn empty() -> Result<Self, ChartReductionError> {
-        let zero = Companion::exact(0.0).map_err(ChartReductionError::Companion)?;
+        let zero: Companion = Companion::exact(0.0).map_err(ChartReductionError::Companion)?;
         Ok(Self {
             points: Sums::empty(),
             phase_weight: zero,
@@ -134,67 +136,78 @@ impl ChartSums {
         principal_phase: f64,
         index: usize,
     ) -> Result<Self, ChartReductionError> {
+        let projection: &crate::FixtureChartProjection<'_> = record.entry().projection();
+        let tracking: &crate::FixtureChartTracking = record.tracking();
+        self.with_values(
+            SupporterValues {
+                distance: record.original().distance_seconds(),
+                phase: tracking.phase_seconds(),
+                rate: projection.phase_rate_seconds_per_second(),
+                phase_sd: tracking.phase_standard_deviation_seconds(),
+                rate_sd: tracking.rate_standard_deviation_seconds_per_second(),
+                tracking_skew: tracking.tracking_skew_seconds_per_second(),
+            },
+            tracking.phase_roundoff_seconds(),
+            projection.rate_roundoff_seconds_per_second(),
+            principal_phase,
+            index,
+        )
+    }
+
+    /// Stage admitted values and the two errors from the same projection.
+    /// Keep the original witness ordinal even after excluding a supporter.
+    /// # Errors
+    /// Return the first point or bound failure without changing earlier sums.
+    pub(in crate::combination) fn with_values(
+        &self,
+        values: SupporterValues,
+        phase_error: f64,
+        rate_error: f64,
+        principal_phase: f64,
+        index: usize,
+    ) -> Result<Self, ChartReductionError> {
         use FixtureCombinationStep as Step;
-        let projection = record.entry().projection();
-        let original = record.original();
-        let tracking = record.tracking();
-        let distance = original.distance_seconds();
-        let rate_sd = tracking.rate_standard_deviation_seconds_per_second();
-        let points = self
+        let points: Sums = self
             .points
-            .with_values(
-                SupporterValues {
-                    distance,
-                    phase: tracking.phase_seconds(),
-                    rate: projection.phase_rate_seconds_per_second(),
-                    phase_sd: tracking.phase_standard_deviation_seconds(),
-                    rate_sd,
-                    tracking_skew: tracking.tracking_skew_seconds_per_second(),
-                },
-                principal_phase,
-                index,
-            )
+            .with_values(values, principal_phase, index)
             .map_err(ChartReductionError::Combination)?;
 
-        let exact = |value| Companion::exact(value).map_err(ChartReductionError::Companion);
-        let map = ChartReductionError::Companion;
-        let one = exact(1.0)?;
-        let phase = Companion::new(tracking.phase_seconds(), tracking.phase_roundoff_seconds())
+        let exact = |value: f64| -> Result<Companion, ChartReductionError> {
+            Companion::exact(value).map_err(ChartReductionError::Companion)
+        };
+        let map: fn(CompanionError) -> ChartReductionError = ChartReductionError::Companion;
+        let one: Companion = exact(1.0)?;
+        let phase: Companion = Companion::new(values.phase, phase_error).map_err(map)?;
+        let rate: Companion = Companion::new(values.rate, rate_error).map_err(map)?;
+        let phase_weight: Companion = one
+            .divide_positive(exact(values.distance)?, Step::PhaseWeight)
             .map_err(map)?;
-        let rate = Companion::new(
-            projection.phase_rate_seconds_per_second(),
-            projection.rate_roundoff_seconds_per_second(),
-        )
-        .map_err(map)?;
-        let phase_weight = one
-            .divide_positive(exact(distance)?, Step::PhaseWeight)
-            .map_err(map)?;
-        let deviation = exact(rate_sd)?;
-        let variance = deviation
+        let deviation: Companion = exact(values.rate_sd)?;
+        let variance: Companion = deviation
             .multiply(deviation, Step::RateVariance)
             .map_err(map)?;
-        let rate_weight = one
+        let rate_weight: Companion = one
             .divide_positive(variance, Step::RateWeight)
             .map_err(map)?;
-        let phase_weight_sum = self
+        let phase_weight_sum: Companion = self
             .phase_weight
             .add(phase_weight, Step::PhaseWeightSum)
             .map_err(map)?;
-        let weighted_phase = phase_weight
+        let weighted_phase: Companion = phase_weight
             .multiply(phase, Step::WeightedPhase)
             .map_err(map)?;
-        let phase_sum = self
+        let phase_sum: Companion = self
             .phase
             .add(weighted_phase, Step::PhaseSum)
             .map_err(map)?;
-        let rate_weight_sum = self
+        let rate_weight_sum: Companion = self
             .rate_weight
             .add(rate_weight, Step::RateWeightSum)
             .map_err(map)?;
-        let weighted_rate = rate_weight
+        let weighted_rate: Companion = rate_weight
             .multiply(rate, Step::WeightedRate)
             .map_err(map)?;
-        let rate_sum = self.rate.add(weighted_rate, Step::RateSum).map_err(map)?;
+        let rate_sum: Companion = self.rate.add(weighted_rate, Step::RateSum).map_err(map)?;
         Ok(Self {
             points,
             phase_weight: phase_weight_sum,
@@ -209,15 +222,15 @@ impl ChartSums {
     /// Preserve actual point/bound failures or reject any private order mismatch.
     pub(in crate::combination) fn finish(&self) -> Result<ChartQuantities, ChartReductionError> {
         use FixtureCombinationStep as Step;
-        let points = self
+        let points: Quantities = self
             .points
             .finish()
             .map_err(ChartReductionError::Combination)?;
-        let phase = self
+        let phase: Companion = self
             .phase
             .divide_positive(self.phase_weight, Step::PhaseMean)
             .map_err(ChartReductionError::Companion)?;
-        let rate = self
+        let rate: Companion = self
             .rate
             .divide_positive(self.rate_weight, Step::RateMean)
             .map_err(ChartReductionError::Companion)?;

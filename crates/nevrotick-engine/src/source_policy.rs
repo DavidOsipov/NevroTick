@@ -275,6 +275,53 @@ mod configuration {
             self.scale
         }
 
+        /// Read only the group installed with this version of the KE target.
+        /// A numeric-only definition or an unlabeled target has no operator.
+        #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+        #[must_use]
+        pub fn declared_operator(&self) -> Option<time_core::DeclaredOperator> {
+            self.preview_target
+                .as_ref()
+                .and_then(crate::KePreviewTarget::declared_operator)
+        }
+
+        /// Check each earlier original definition before any job starts.
+        /// # Errors
+        /// A catalogue is positional or fully declared. Refuse different
+        /// declarations sharing a canonical TLS peer or any permitted UDP peer.
+        #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+        pub(super) fn check_operator_peers(
+            &self,
+            earlier: &[Self],
+        ) -> Result<(), SourcePolicyError> {
+            let target: &crate::KePreviewTarget = self
+                .preview_target
+                .as_ref()
+                .ok_or(SourcePolicyError::InvalidSelection)?;
+            for prior in earlier {
+                let other: &crate::KePreviewTarget = prior
+                    .preview_target
+                    .as_ref()
+                    .ok_or(SourcePolicyError::InvalidSelection)?;
+                if target.declared_operator() == other.declared_operator() {
+                    continue;
+                }
+                if target.declared_operator().is_none()
+                    || other.declared_operator().is_none()
+                    || EndpointKey::new(target.peer())? == EndpointKey::new(other.peer())?
+                    || self
+                        .addresses
+                        .keys
+                        .iter()
+                        .flatten()
+                        .any(|key: &EndpointKey| prior.addresses.contains(*key))
+                {
+                    return Err(SourcePolicyError::InvalidSelection);
+                }
+            }
+            Ok(())
+        }
+
         /// Compare actual source/revision identity, not endpoint-set value equality.
         #[must_use]
         pub fn same_configuration(&self, other: &Self) -> bool {
@@ -888,13 +935,36 @@ mod configuration {
         guard: &PolicyGuard<'_>,
         peer: Option<SocketAddr>,
     ) -> Result<(), SourcePolicyError> {
+        check_preview_owner(original, guard)?;
+        check_preview_snapshot(&original.snapshot, guard, peer)
+    }
+
+    /// Tie the issued handle to the policy cell and snapshot being inspected.
+    /// # Errors
+    /// Reject an unrelated owner before looking up any record.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    pub(super) fn check_preview_owner(
+        original: &super::ConfiguredKePreview,
+        guard: &PolicyGuard<'_>,
+    ) -> Result<(), SourcePolicyError> {
         if !std::ptr::eq(guard.cell, original.source.cell.as_ref())
-            || !Arc::ptr_eq(
-                &original.source.cell.identity_domain,
-                &original.snapshot.source.domain,
-            )
             || original.source.index != original.snapshot.source.index
         {
+            return Err(SourcePolicyError::Foreign);
+        }
+        Ok(())
+    }
+
+    /// Validate an original immutable definition under one retained policy lock.
+    /// # Errors
+    /// Preserve source identity, revision, availability and selected endpoint refusals.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    pub(super) fn check_preview_snapshot(
+        original: &SourceConfigurationSnapshot,
+        guard: &PolicyGuard<'_>,
+        peer: Option<SocketAddr>,
+    ) -> Result<(), SourcePolicyError> {
+        if !Arc::ptr_eq(&guard.cell.identity_domain, &original.source.domain) {
             return Err(SourcePolicyError::Foreign);
         }
         let state: &super::PolicyState = guard.state()?;
@@ -904,7 +974,7 @@ mod configuration {
             .configurations
             .get(original.source.index)
             .ok_or(SourcePolicyError::UnknownSource)?;
-        if !config.source.same_source(&original.snapshot.source) {
+        if !config.source.same_source(&original.source) {
             return Err(SourcePolicyError::Foreign);
         }
         if config.exhausted {
@@ -914,7 +984,7 @@ mod configuration {
             .current
             .as_ref()
             .ok_or(SourcePolicyError::ConfigurationChanged)?;
-        if !current.same_configuration(&original.snapshot) || config.membership.is_some() {
+        if !current.same_configuration(original) || config.membership.is_some() {
             return Err(SourcePolicyError::ConfigurationChanged);
         }
         // Actual private issuance binds the immutable target to this exact
@@ -928,7 +998,7 @@ mod configuration {
                 return Err(SourcePolicyError::InvalidEndpoint);
             }
             let key: EndpointKey = EndpointKey::new(peer)?;
-            if !original.snapshot.addresses.contains(key) || !current.addresses.contains(key) {
+            if !original.addresses.contains(key) || !current.addresses.contains(key) {
                 return Err(SourcePolicyError::Foreign);
             }
             if let Some(endpoint) = state.endpoints.iter().find(|entry| entry.key == Some(key)) {
@@ -2005,7 +2075,7 @@ impl PolicyCell {
 }
 
 /// Short transaction; release notifications occur only after actual mutex release.
-struct PolicyGuard<'a> {
+pub(super) struct PolicyGuard<'a> {
     /// Some throughout the transaction, taken exactly once during Drop.
     guard: Option<MutexGuard<'a, PolicyState>>,
     /// Actual cell supplying release and change notification owners.
@@ -2070,17 +2140,82 @@ mod comparison {
 
     use time_core::{
         ConfiguredQuorum, FixtureConditionedAgreement, FixtureConditionedError,
-        FixtureConditionedView, FixtureOutcomeKind, QuorumThreshold, compare_conditioned,
+        FixtureConditionedView, FixtureOutcomeKind, FixtureRootDistanceLimit, QuorumThreshold,
+        compare_conditioned,
     };
     use time_domain::{MonotonicDurationNs, MonotonicNs};
 
-    use super::{SourcePolicyAuthority, SourcePolicyError};
+    use super::{
+        PolicyGuard, SourceConfigurationSnapshot, SourcePolicyAuthority, SourcePolicyError,
+        configuration,
+    };
+    use crate::ManagedProtectedSeriesReport;
     use crate::nts_ke_experiment::SourceHistory;
 
-    /// Historical laboratory geometry. Each position contributes once regardless of
-    /// its row count. No operator identity, live authority or correction is implied.
+    /// The exact joined reports for one evaluation in installed order.
+    /// A replacement displaces the old report even if no new history was
+    /// admitted. Never choose between the two using their numerical values.
+    #[derive(Clone, Copy)]
+    pub(crate) struct CatalogueOriginals<'pass> {
+        /// Complete ordinary pass or the newly collected prefix.
+        current: &'pass [ManagedProtectedSeriesReport],
+        /// Only positions beyond the new prefix, from the complete first pass.
+        retained: &'pass [ManagedProtectedSeriesReport],
+    }
+
+    impl<'pass> CatalogueOriginals<'pass> {
+        /// Borrow a single series table. The consumer still checks its width.
+        pub(crate) const fn whole(current: &'pass [ManagedProtectedSeriesReport]) -> Self {
+            Self {
+                current,
+                retained: &[],
+            }
+        }
+
+        /// Borrow one strictly intermediate population without padding.
+        /// Return nothing for either endpoint or a missing original position.
+        pub(crate) fn replacing(
+            current: &'pass [ManagedProtectedSeriesReport],
+            first: &'pass [ManagedProtectedSeriesReport],
+        ) -> Option<Self> {
+            if current.is_empty() || current.len() >= first.len() {
+                return None;
+            }
+            Some(Self {
+                current,
+                retained: first.get(current.len()..)?,
+            })
+        }
+
+        /// The count is exactly one original slice length by construction.
+        pub(crate) const fn len(self) -> usize {
+            self.current.len() + self.retained.len()
+        }
+
+        /// Borrow the current report for each position exactly once.
+        pub(crate) fn iter(self) -> impl Iterator<Item = &'pass ManagedProtectedSeriesReport> {
+            self.current.iter().chain(self.retained)
+        }
+    }
+
+    /// Choose the original population before looking at any projected values.
+    #[derive(Clone, Copy)]
+    pub(crate) enum HistorySelection<'pass> {
+        /// Latest stored geometry, without requiring a specific pass.
+        Installed,
+        /// Positional geometry of a specific pass.
+        Positions(&'pass [ManagedProtectedSeriesReport]),
+        /// One representative per declared operator of this complete population.
+        /// A requested distance limit applies to every original position.
+        Operators(CatalogueOriginals<'pass>, Option<FixtureRootDistanceLimit>),
+    }
+
+    /// Historical laboratory geometry. Inspect the population basis before using
+    /// counts. No operator identity, live authority or correction is implied.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     pub struct ProtectedHistoryComparison {
+        /// False for positional geometry, even if positions share an operator.
+        grouped: bool,
         /// Core's minimum for the complete population, including dissenters.
         threshold: QuorumThreshold,
         /// Greatest number of intersecting outward-rounded intervals.
@@ -2095,6 +2230,9 @@ mod comparison {
         /// Consume only the public summary while every original history is still borrowed.
         fn from_agreement(agreement: &FixtureConditionedAgreement<'_, '_>) -> Self {
             Self {
+                grouped: agreement.views().first().is_some_and(
+                    |view: &FixtureConditionedView<'_>| view.declared_operator().is_some(),
+                ),
                 threshold: *agreement.threshold(),
                 maximum_depth: agreement.selection().maximum_depth(),
                 outer: agreement.selection().outcome(),
@@ -2109,7 +2247,13 @@ mod comparison {
             Self::from_agreement(agreement)
         }
 
-        /// Return the saved quorum, complete catalogue size and effective minimum.
+        /// True only when Core compared one representative per declared group.
+        #[must_use]
+        pub const fn by_declared_operator(&self) -> bool {
+            self.grouped
+        }
+
+        /// Return the saved quorum, complete comparison count and effective minimum.
         #[must_use]
         pub const fn threshold(&self) -> QuorumThreshold {
             self.threshold
@@ -2141,6 +2285,18 @@ mod comparison {
         Policy(SourcePolicyError),
         /// The population, histories, common chart, timing or numerical work was refused.
         Core(FixtureConditionedError),
+        /// The original reply metadata or standalone principal scoring failed.
+        Principal(time_core::FixturePrincipalError),
+        /// The initial combination or an ordered refresh failed before closing.
+        Combination(time_core::FixtureConditionedCombinationError),
+        /// The original exclusive pass deadline was reached before the decision.
+        Deadline,
+        /// The original observer received an event after the last series.
+        PowerInvalidated,
+        /// The closing decision could not establish uninterrupted observer custody.
+        PowerUnavailable,
+        /// An original publication's mapping was unavailable, withdrawn or reissued.
+        MappingWithdrawn,
     }
 
     impl fmt::Display for ProtectedHistoryError {
@@ -2148,6 +2304,16 @@ mod comparison {
             match self {
                 Self::Policy(_) => formatter.write_str("protected history catalogue unavailable"),
                 Self::Core(_) => formatter.write_str("protected history comparison refused"),
+                Self::Principal(_) => formatter.write_str("protected history principal refused"),
+                Self::Combination(_) => formatter.write_str("protected combination refused"),
+                Self::Deadline => formatter.write_str("protected catalogue deadline reached"),
+                Self::PowerInvalidated => formatter.write_str("protected catalogue power event"),
+                Self::PowerUnavailable => {
+                    formatter.write_str("protected catalogue observer unavailable")
+                }
+                Self::MappingWithdrawn => {
+                    formatter.write_str("protected catalogue mapping unavailable")
+                }
             }
         }
     }
@@ -2155,6 +2321,41 @@ mod comparison {
     impl std::error::Error for ProtectedHistoryError {}
 
     impl SourcePolicyAuthority {
+        /// Hold one policy transaction across all original receipts of a pass.
+        /// Release any power gate before this guard can notify policy waiters.
+        /// # Errors
+        /// Do not wait for a busy or poisoned catalogue.
+        pub(crate) fn catalogue_policy(&self) -> Result<PolicyGuard<'_>, ProtectedHistoryError> {
+            self.cell.lock().map_err(ProtectedHistoryError::Policy)
+        }
+
+        /// Admit every installed position in order before starting any acquisition.
+        /// The minimum setting here tests Core's population bounds only. No vote
+        /// count is established, and each actual job reauthorizes its own definition.
+        /// # Errors
+        /// Refuse subsets, extra positions, duplicates, crossed identities or stale inputs.
+        pub(crate) fn check_protected_catalogue(
+            &self,
+            expected: &[SourceConfigurationSnapshot],
+        ) -> Result<(), SourcePolicyError> {
+            if expected.len() != self.histories.len() {
+                return Err(SourcePolicyError::InvalidSelection);
+            }
+            ConfiguredQuorum::new(1)
+                .and_then(|minimum: ConfiguredQuorum| {
+                    minimum.threshold_for_count(u8::try_from(expected.len()).ok())
+                })
+                .map_err(|_| SourcePolicyError::InvalidSelection)?;
+            for (index, source) in expected.iter().enumerate() {
+                if source.source_identity().index != index {
+                    return Err(SourcePolicyError::InvalidSelection);
+                }
+                self.authorize_protected_ke(source)?;
+                source.check_operator_peers(&expected[..index])?;
+            }
+            Ok(())
+        }
+
         /// Project each latest committed association to one supplied laboratory instant.
         /// This evaluates stored data only. It cannot prove the catalogue existed at
         /// that instant, remains authorized now or represents independent operators.
@@ -2169,6 +2370,65 @@ mod comparison {
             horizon: MonotonicDurationNs,
             quorum: ConfiguredQuorum,
         ) -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
+            self.compare_selected_history(at, horizon, quorum, HistorySelection::Installed)
+        }
+
+        /// Lock the whole population once for both provenance and projection.
+        /// Each supplied receipt must own its position's latest fit. The
+        /// standalone historical query has no receipts and makes no such claim.
+        /// # Errors
+        /// Preserve the public comparison errors and refuse any missing or
+        /// subsequently replaced pass member before projecting even one view.
+        pub(crate) fn compare_selected_history(
+            &self,
+            at: Instant,
+            horizon: MonotonicDurationNs,
+            quorum: ConfiguredQuorum,
+            selection: HistorySelection<'_>,
+        ) -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
+            self.with_compared_history(
+                at,
+                horizon,
+                quorum,
+                selection,
+                |_: &[MutexGuard<'_, SourceHistory>],
+                 _: &FixtureConditionedAgreement<'_, '_>,
+                 comparison: ProtectedHistoryComparison|
+                 -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
+                    if let HistorySelection::Operators(series, _) = selection {
+                        let policy: PolicyGuard<'_> = self.catalogue_policy()?;
+                        for member in series.iter() {
+                            configuration::check_preview_snapshot(
+                                member.configuration(),
+                                &policy,
+                                None,
+                            )
+                            .map_err(ProtectedHistoryError::Policy)?;
+                        }
+                    }
+                    Ok(comparison)
+                },
+            )
+        }
+
+        /// Give the synchronous consumer the exact locked histories and the
+        /// complete borrowed population, including dissenters and siblings.
+        /// Numerical preparation does not hold the power or policy gates.
+        /// # Errors
+        /// Refuse incomplete provenance or a failed projection before invoking
+        /// the consumer. Preserve its closing refusal without altering any slot.
+        pub(crate) fn with_compared_history<T>(
+            &self,
+            at: Instant,
+            horizon: MonotonicDurationNs,
+            quorum: ConfiguredQuorum,
+            selection: HistorySelection<'_>,
+            consume: impl FnOnce(
+                &[MutexGuard<'_, SourceHistory>],
+                &FixtureConditionedAgreement<'_, '_>,
+                ProtectedHistoryComparison,
+            ) -> Result<T, ProtectedHistoryError>,
+        ) -> Result<T, ProtectedHistoryError> {
             let count: usize = self.histories.len();
             let population: u8 = u8::try_from(count)
                 .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::InvalidLimits))?;
@@ -2190,27 +2450,80 @@ mod comparison {
                         .map_err(ProtectedHistoryError::Policy)?,
                 );
             }
+            let originals: Option<CatalogueOriginals<'_>> = match selection {
+                HistorySelection::Installed => None,
+                HistorySelection::Positions(series) => Some(CatalogueOriginals::whole(series)),
+                HistorySelection::Operators(series, _) => Some(series),
+            };
+            if let Some(series) = originals {
+                if series.len() != count {
+                    return Err(ProtectedHistoryError::Policy(
+                        SourcePolicyError::InvalidSelection,
+                    ));
+                }
+                for (report, slot) in series.iter().zip(&slots) {
+                    if !report.supplied_history(slot) {
+                        return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
+                    }
+                }
+            }
             let first: &SourceHistory = slots.first().ok_or(ProtectedHistoryError::Policy(
                 SourcePolicyError::UnknownSource,
             ))?;
             let point: MonotonicNs = first
                 .comparison_time(at)
                 .map_err(ProtectedHistoryError::Core)?;
+            let mut operators = match selection {
+                HistorySelection::Operators(series, _) => Some(series.iter()),
+                HistorySelection::Installed | HistorySelection::Positions(_) => None,
+            };
             for slot in &slots {
-                views.push(
-                    slot.project_on(first, point, horizon)
-                        .map_err(ProtectedHistoryError::Core)?,
-                );
+                let view: FixtureConditionedView<'_> = slot
+                    .project_on(first, point, horizon)
+                    .map_err(ProtectedHistoryError::Core)?;
+                views.push(if let Some(reports) = &mut operators {
+                    // Use exactly the declarations whose receipts matched the
+                    // slots above. Never regroup using a new definition.
+                    let source: &SourceConfigurationSnapshot = reports
+                        .next()
+                        .ok_or(ProtectedHistoryError::Policy(
+                            SourcePolicyError::InvalidSelection,
+                        ))?
+                        .configuration();
+                    let operator: time_core::DeclaredOperator =
+                        source
+                            .declared_operator()
+                            .ok_or(ProtectedHistoryError::Policy(
+                                SourcePolicyError::InvalidSelection,
+                            ))?;
+                    view.for_operator(operator)
+                } else {
+                    view
+                });
             }
-            let agreement: FixtureConditionedAgreement<'_, '_> =
-                compare_conditioned(&views, point, quorum).map_err(ProtectedHistoryError::Core)?;
-            Ok(ProtectedHistoryComparison::from_agreement(&agreement))
+            let agreement: FixtureConditionedAgreement<'_, '_> = match selection {
+                HistorySelection::Operators(_, Some(limit)) => limit.compare(&views, point, quorum),
+                HistorySelection::Installed
+                | HistorySelection::Positions(_)
+                | HistorySelection::Operators(_, None) => {
+                    compare_conditioned(&views, point, quorum)
+                }
+            }
+            .map_err(ProtectedHistoryError::Core)?;
+            consume(
+                &slots,
+                &agreement,
+                ProtectedHistoryComparison::from_agreement(&agreement),
+            )
         }
     }
 }
 
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 pub use comparison::{ProtectedHistoryComparison, ProtectedHistoryError};
+
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+pub(crate) use comparison::{CatalogueOriginals, HistorySelection};
 
 /// Non-clonable laboratory policy authority; it is not production administration.
 /// The administrative facade cannot be duplicated through a convenience trait:
@@ -3211,13 +3524,31 @@ impl KePreviewPolicyGuard<'_> {
         peer: SocketAddr,
         stamp: &ProtectedReceiptPolicy,
     ) -> Result<(), SourcePolicyError> {
-        let original_source: &SourceIdentity = self.original.snapshot.source_identity();
+        configuration::check_preview_owner(self.original, &self.guard)?;
+        self.guard
+            .check_receipt(&self.original.snapshot, peer, stamp)
+    }
+}
+
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+impl PolicyGuard<'_> {
+    /// Recheck the definition and both restriction epochs of one original send.
+    /// Reading an admitted packet never consumes or renews a send allowance.
+    /// # Errors
+    /// Refuse foreign, stale, unavailable or restricted source and endpoint records.
+    pub(super) fn check_receipt(
+        &self,
+        original: &SourceConfigurationSnapshot,
+        peer: SocketAddr,
+        stamp: &ProtectedReceiptPolicy,
+    ) -> Result<(), SourcePolicyError> {
+        let original_source: &SourceIdentity = original.source_identity();
         if !original_source.same_source(&stamp.source) {
             return Err(SourcePolicyError::Foreign);
         }
-        self.check(Some(peer))?;
+        configuration::check_preview_snapshot(original, self, Some(peer))?;
         let key: EndpointKey = EndpointKey::new(peer)?;
-        let state: &PolicyState = self.guard.state()?;
+        let state: &PolicyState = self.state()?;
         let source: &Record = state.record(RecordKey::Source(stamp.source.index))?;
         let endpoint: &EndpointRecord = state
             .endpoints
