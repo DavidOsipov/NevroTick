@@ -79,6 +79,69 @@ impl WindowVarianceDivisors {
 }
 '''
 
+["time-core/src/regression.rs"]
+sites = ["fit-q", "fit-z", "fit-delta_z", "fit-delta_y", "fit-weighted_delta", "fit-term",
+         "fit-accumulate", "fit-scaled_rate", "fit-shift", "fit-phase", "fit-rate",
+         "fit-arguments", "fit-output-phase", "fit-output-rate"]
+controls.fit-shadow = [["let slope = scaled_rate;", "let scaled_rate = -scaled_rate; let slope = scaled_rate;"]]
+controls.fit-reset = [["Ok(covariance)", "covariance = 0.0; Ok(covariance)"]]
+source = '''
+fn response_covariance(points: &BatchPoints, geometry: &Geometry, mean_y: f64) -> Result<f64, Error> {
+    let mut covariance = 0.0;
+    for point in points.values {
+        let q = arithmetic(1.0, point.variance_divisor, ArithmeticOperation::{{Divide=>Multiply}}, ArithmeticStage::Response)?;
+        let z = arithmetic(point.relative_seconds, geometry.{{span=>weight}}, ArithmeticOperation::Divide, ArithmeticStage::Response)?;
+        let delta_z = arithmetic(z, geometry.mean_z, ArithmeticOperation::{{Subtract=>Add}}, ArithmeticStage::Response)?;
+        let delta_y = arithmetic(point.{{phase_seconds=>relative_seconds}}, mean_y, ArithmeticOperation::Subtract, ArithmeticStage::Response)?;
+        let weighted_delta = arithmetic(q, {{delta_z=>delta_y}}, ArithmeticOperation::Multiply, ArithmeticStage::Response)?;
+        let term = arithmetic(weighted_delta, {{delta_y=>delta_z}}, ArithmeticOperation::Multiply, ArithmeticStage::Response)?;
+        covariance = arithmetic(covariance, {{term=>weighted_delta}}, ArithmeticOperation::Add, ArithmeticStage::Response)?;
+    }
+    Ok(covariance)
+}
+fn line_from_response(frame: Frame, geometry: &Geometry, mean_y: f64, covariance: f64) -> Result<FixtureLine, Error> {
+    let scaled_rate = arithmetic(covariance, geometry.{{centered_z_square=>weight}}, ArithmeticOperation::Divide, ArithmeticStage::Coefficients)?;
+    let slope = scaled_rate;
+    let shift = arithmetic(slope, geometry.{{mean_z=>span}}, ArithmeticOperation::Multiply, ArithmeticStage::Coefficients)?;
+    let phase = arithmetic(mean_y, shift, ArithmeticOperation::{{Subtract=>Add}}, ArithmeticStage::Coefficients)?;
+    let rate = arithmetic(slope, geometry.{{span=>weight}}, ArithmeticOperation::Divide, ArithmeticStage::Coefficients)?;
+    let phase = Coefficient::new(phase, ArithmeticOperation::Subtract)?;
+    let rate = Coefficient::new(rate, ArithmeticOperation::Divide)?;
+    let phase_copy = phase;
+    Ok(FixtureLine::new(frame, {{phase_copy=>rate}}, {{rate=>phase_copy}}))
+}
+fn fit(input: &FitInput) -> Result<FixtureLine, Error> {
+    let points = input.batch();
+    let mean_y = response_mean(&points, &input.geometry)?;
+    let covariance = response_covariance(&points, &input.geometry, mean_y)?;
+    line_from_response(input.frame, &input.geometry, {{mean_y, covariance=>covariance, mean_y}})
+}
+'''
+
+["time-core/src/conditioned_fit.rs"]
+sites = ["lift-phase_correction_seconds", "lift-frequency_ratio", "lift-weighted_seconds_squared"]
+controls.lift-swap = [["let (intercept, rate)", "let (rate, intercept)"]]
+source = '''
+fn fit_conditioned_suffix(suffix: &ConditionedSuffix) -> Result<ConditionedFit, Error> {
+    let (intercept, rate) = prepare_coefficients(suffix, &prepared, phase_mean)?;
+    let weighted_sse = prepare_residual_sum(suffix, &prepared, intercept, rate)?;
+    let phase_exponent = suffix.parent().phase_scale_exponent();
+    let time_exponent = suffix.parent().time_scale_exponent();
+    let rate_exponent = phase_exponent.{{checked_sub=>checked_add}}(time_exponent).ok_or(Error)?;
+    let sse_exponent = phase_exponent.checked_mul({{2=>1}}).ok_or(Error)?;
+    let phase_correction_seconds = ConditionedPhaseSeconds {
+        enclosed: lift_estimate(intercept, LiftRole::Phase, {{phase_exponent=>time_exponent}})?,
+    };
+    let frequency_ratio = ConditionedRateRatio {
+        enclosed: lift_estimate(rate, LiftRole::Rate, rate_exponent)?,
+    };
+    let weighted_seconds_squared = ConditionedWeightedSecondsSquared {
+        enclosed: lift_estimate(weighted_sse, LiftRole::Sse, sse_exponent)?,
+    };
+    Ok(ConditionedFit { phase_correction_seconds, frequency_ratio, weighted_seconds_squared })
+}
+'''
+
 ["ntp-exchange/src/association.rs"]
 sites = ["exchange-t1", "exchange-t2", "exchange-t3", "exchange-t4"]
 regression = [

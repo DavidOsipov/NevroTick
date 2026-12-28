@@ -534,7 +534,7 @@ class EvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
             root: Path = Path(folder)
             sites: set[check.Site] = check.project(root, root)
-            self.assertEqual(len(sites), 52)
+            self.assertEqual(len(sites), 69)
             self.assertEqual(len({path.split("/")[1] for _, path in sites}), 8)
             exchange: str = (root / "regression/crates/time-domain/src/exchange.rs").read_text()
             self.assertIn("numerator: if offset_numerator >= 0 { offset_numerator } else { 0 }", exchange)
@@ -568,6 +568,14 @@ class EvidenceTests(unittest.TestCase):
             self.assertIn("let lower = lower.checked_add(Duration::from_nanos(1)).ok_or(())?;", capture_checked)
             interval: str = (root / "interval-swap/crates/time-core/src/selection.rs").read_text()
             self.assertIn("Some((upper, lower))", interval)
+            fit: str = (root / "fit-shadow/crates/time-core/src/regression.rs").read_text()
+            self.assertIn("let scaled_rate = -scaled_rate;", fit)
+            self.assertIn("let slope = scaled_rate;", fit)
+            reset: str = (root / "fit-reset/crates/time-core/src/regression.rs").read_text()
+            self.assertIn("covariance = 0.0; Ok(covariance)", reset)
+            lifts: str = (root / "lift-swap/crates/time-core/src/conditioned_fit.rs").read_text()
+            self.assertIn("let (rate, intercept) = prepare_coefficients(", lifts)
+            self.assertIn("lift_estimate(intercept, LiftRole::Phase, phase_exponent)", lifts)
             negation: str = (root / "negation/crates/nevrotick-ui/src/status_ui.rs").read_text()
             self.assertIn("self.current && matches!", negation)
 
@@ -719,11 +727,22 @@ class SemanticOracleTests(unittest.TestCase):
         self.rows.extend(check.Row("getter-field", path, 1, 1, wanted, got)
                          for path, wanted, got in check.GETTERS)
 
-    def test_all_52_literal_semantics_and_neighbor_controls(self) -> None:
-        self.assertEqual(len(self.sites), 52)
+    def test_all_literal_semantics_and_neighbor_controls(self) -> None:
+        self.assertEqual(len(self.sites), 69)
         self.assertTrue(all(healthy != faulty for healthy, faulty in check.ORACLES.values()))
         with redirect_stdout(io.StringIO()):
             check.verify(self.sites, self.rows)
+
+    def test_missing_core_result_is_lost_coverage(self) -> None:
+        """A correct fixture pair cannot compensate for a selector missing the product."""
+        path: str = "crates/time-core/src/conditioned_fit.rs"
+        rows: list[check.Row] = [
+            row for row in self.rows if (row.rule, row.path) != ("lift-frequency_ratio", path)
+        ]
+        errors: io.StringIO = io.StringIO()
+        with redirect_stderr(errors), self.assertRaisesRegex(ValueError, "^1 mismatches"):
+            check.verify(self.sites, rows)
+        self.assertIn(f"Missing Counter({{('lift-frequency_ratio', '{path}'): 1}})", errors.getvalue())
 
     def test_missed_t2_reassignment_reports_the_required_variant(self) -> None:
         """Compare the real collector's diagnostic to the independently specified T2 role."""

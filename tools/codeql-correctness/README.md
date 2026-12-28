@@ -16,7 +16,7 @@ do not change the [frozen audit bundle](../codeql-audit/README.md).
 | Workspace member | Consumer and failure example | Sites |
 | --- | --- | ---: |
 | time-domain | Four timestamp differences, offset and delay signs, Q33/Q32 rounding scales, local flow into both returned numerators | 10 |
-| time-core | Closed witness bounds, reversed intersection reductions, spread floor and attaching divisors to sorted observations | 5 |
+| time-core | Closed witness bounds, intersection reductions, spread floor, divisor order, weighted regression, coefficient order and physical units | 22 |
 | ntp-wire | Big-endian decoding and the ordered byte positions of header words, four timestamps and their component halves | 10 |
 | ntp-exchange | T1/T4 roles and receive/transmit seconds, fractions and era windows linked through local bindings to T2/T3 | 4 |
 | nevrotick-engine | Inner/outer elapsed endpoints, bound order, send and peer getters and the trailing reading used for commit age | 8 |
@@ -44,6 +44,38 @@ transmit values and the unfolded T2 and T3 arguments. A mutable local at
 either step requires review, even if no reassignment occurs. The named checks
 match specific Rust expressions within a file and canonical function. Harmless
 rewrites can require review, including equivalent formulas.
+
+### Core regression and units
+
+[RegressionArithmetic](queries/RegressionArithmetic.ql) checks 11 operations in
+the nonconstant fit. The covariance term must multiply the weighted time
+difference by the phase difference. Reusing the time difference computes a
+square instead. The fit divides covariance by the centered time sum of squares,
+subtracts the mean-time shift from mean phase and divides the scaled rate by
+the time span. The query follows immutable copies of intermediate results.
+The `fit-shadow` control negates the scaled rate under the same name. Both
+consumers must report the substitution. The `fit-reset` control keeps the correct
+addition and adds a direct assignment that discards the accumulated result.
+
+[RegressionResults](queries/RegressionResults.ql) checks the mean and covariance
+arguments to `line_from_response` and follows both coefficient arguments of the returned
+`FixtureLine` through `Coefficient::new` to their original calculations.
+This catches a swap even when both calculations are correct. For example,
+points at −2, −1 and 0 seconds with phases −1/8, 1/8 and 3/8 seconds lie on
+a line with phase 3/8 seconds at zero and rate 1/4 seconds per second.
+
+[ConditionedUnits](queries/ConditionedUnits.ql) starts at the three returned
+physical fields. For phase exponent `p` and time exponent `t`, the phase,
+rate and weighted sum of squared errors use exponents `p`, `p - t` and `2 * p`.
+The `lift-swap` control reverses the coefficient tuple bindings while leaving
+the lift calls unchanged. The phase and rate checks must both detect the swap.
+The squared-error check still expects the residual sum and its original scale.
+
+These checks compare selected operations and their inputs. They do not
+execute floating-point calculations, check every possible exit or establish
+the numerical accuracy of the fits.
+
+### General checks
 
 Two additional queries look beyond the named sites across member source trees.
 
@@ -84,7 +116,7 @@ descendants outside that group require separate evidence.
 The runner checks BQRS counts against the full decoded tables. It requires
 each named site exactly once in each of three separate source trees.
 [Independent literal oracles](oracles.toml) specify the healthy and particular
-faulty meanings for all 52 sites. The query's expected column must equal the
+faulty meanings for all 69 sites. The query's expected column must equal the
 healthy literal, and its observed column must equal the literal for that variant.
 An unrelated diagnostic or synchronized expectation change fails. Two files also have regression variants with four
 additional faults and eight unchanged neighboring sites. The runner requires

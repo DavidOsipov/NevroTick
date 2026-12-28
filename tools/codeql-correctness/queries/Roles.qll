@@ -6,10 +6,12 @@ import rust
 predicate owner(Function f, string path, string canonical) {
   f.getCanonicalPath() = canonical and
   f.getLocation().getFile().getRelativePath() =
-    ["", "healthy/", "faulty/", "regression/", "shadow-final/", "shadow-intermediate/",
-      "shadow-final-checked/", "shadow-intermediate-checked/", "timestamp-reassigned/",
-      "timestamp-copy/", "capture-swap/", "capture-shadow/",
-      "capture-shadow-checked/", "interval-swap/", "negation/"] + "crates/" + path
+    [
+        "", "healthy/", "faulty/", "regression/", "shadow-final/", "shadow-intermediate/",
+        "shadow-final-checked/", "shadow-intermediate-checked/", "timestamp-reassigned/",
+        "timestamp-copy/", "capture-swap/", "capture-shadow/", "capture-shadow-checked/",
+        "interval-swap/", "fit-shadow/", "fit-reset/", "lift-swap/", "negation/"
+      ] + "crates/" + path
 }
 
 /** Recognize a simple declaration in the bounded canonical consumer. */
@@ -42,6 +44,12 @@ Expr initializer(Expr use) {
     v.isImmutable() and
     result = v.getLetStmt().getInitializer()
   )
+}
+
+/** Include the read itself and immutable aliases, stopping at any computed value. */
+Variable immutableVariable(Expr use) {
+  result = initializer*(use).(VariableReadAccess).getVariable() and
+  result.isImmutable()
 }
 
 /** A copy must resolve to the designated initializer, never a later checked transformation. */

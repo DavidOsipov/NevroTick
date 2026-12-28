@@ -144,6 +144,17 @@ CONTROLS: dict[str, ControlOwners] = {
         "intersection-lower": "upper.max(lower)",
         "intersection-upper": "lower.min(upper)",
     }},
+    "fit-shadow": {"crates/time-core/src/regression.rs": {
+        "fit-shift": "Multiply(unverified,geometry.mean_z)",
+        "fit-rate": "Divide(unverified,geometry.span)",
+    }},
+    "fit-reset": {"crates/time-core/src/regression.rs": {
+        "fit-accumulate": "additional accumulator write",
+    }},
+    "lift-swap": {"crates/time-core/src/conditioned_fit.rs": {
+        "lift-phase_correction_seconds": "Phase(rate,phase)",
+        "lift-frequency_ratio": "Rate(intercept,phase.checked_sub(time))",
+    }},
     "negation": {"crates/nevrotick-ui/src/status_ui.rs": {
         "current-conjunction": "current&&",
     }},
