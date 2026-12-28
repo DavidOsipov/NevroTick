@@ -695,7 +695,8 @@ impl fmt::Debug for AcquisitionReport {
 pub enum AcquisitionReferenceRefusal {
     /// The requested original position is outside the fixed three-attempt plan.
     AttemptPosition,
-    /// This original position is unstarted or its actual terminal outcome has no facts.
+    /// This position was unstarted, registered without a transferred report,
+    /// or completed with a terminal outcome that carries no facts.
     FactsUnavailable,
     /// Preserve exactly the original facts' conditional-measurement refusal.
     Measurement(MeasurementRefusal),

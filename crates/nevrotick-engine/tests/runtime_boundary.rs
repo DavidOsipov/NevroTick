@@ -679,11 +679,11 @@ const MEASUREMENT_FIELDS: &[&str] = &[
     "app_wall_elapsed_max_ns",
 ];
 
-/// Verify exact conditional arithmetic and retained uncertainty on a Header result.
+/// Verify a Header measurement and return the span from send bracket to commit.
 ///
 /// # Errors
 /// Reject invented authority, changed literal remote dates, algebra/residual faults or excess bytes.
-fn measurement_record(line: &str, case: CliCase, slot: usize) -> Check<()> {
+fn measurement_record(line: &str, case: CliCase, slot: usize) -> Check<u128> {
     check(
         slot < 2,
         "measurement observer slot exceeds the two associations",
@@ -724,14 +724,11 @@ fn measurement_record(line: &str, case: CliCase, slot: usize) -> Check<()> {
                 && values["wire_error"] == "unknown",
             "CLI unavailable measurement differs from independent refusal contract",
         )?;
-        check(
-            integer(&values, "receive_to_commit_ns")? < deadline_ns
-                && integer(&values, "app_wall_elapsed_min_ns")?
-                    <= integer(&values, "app_wall_elapsed_max_ns")?
-                && integer(&values, "app_wall_elapsed_max_ns")? < deadline_ns,
-            "CLI application elapsed placement or age exceeds the original request lifetime",
-        )?;
-        return Ok(());
+        return measurement_span(
+            &values,
+            integer(&values, "receive_to_commit_ns")?,
+            deadline_ns,
+        );
     }
     let values = bounded_fields(line, MEASUREMENT_FIELDS, 1024)?;
     check(
@@ -745,13 +742,30 @@ fn measurement_record(line: &str, case: CliCase, slot: usize) -> Check<()> {
             && values["wire_error"] == "unknown",
         "CLI nominal measurement qualifiers differ",
     )?;
+    let span: u128 = measurement_span(&values, integer(&values, "age_ns")?, 700_000_000)?;
+    measurement_arithmetic(&values)?;
+    Ok(span)
+}
+
+/// The upper bracket ends exactly where receive-to-commit age begins.
+///
+/// # Errors
+/// Reject a reversed interval or a combined span reaching the exclusive cutoff.
+fn measurement_span(values: &BTreeMap<&str, &str>, age: u128, lifetime: u128) -> Check<u128> {
+    let minimum: u128 = integer(values, "app_wall_elapsed_min_ns")?;
+    let maximum: u128 = integer(values, "app_wall_elapsed_max_ns")?;
     check(
-        integer(&values, "app_wall_elapsed_min_ns")?
-            <= integer(&values, "app_wall_elapsed_max_ns")?
-            && integer(&values, "app_wall_elapsed_max_ns")? < 700_000_000,
-        "CLI nominal application elapsed placement exceeds the original request lifetime",
+        minimum <= maximum,
+        "CLI application elapsed interval is reversed",
     )?;
-    measurement_arithmetic(&values)
+    let span: u128 = maximum
+        .checked_add(age)
+        .ok_or_else(|| io::Error::other("CLI measurement span overflow"))?;
+    check(
+        span < lifetime,
+        "CLI measurement reaches the request deadline",
+    )?;
+    Ok(span)
 }
 
 /// Reconstruct the delivered nominal algebra and local residuals independently.
@@ -796,11 +810,14 @@ fn measurement_arithmetic(values: &BTreeMap<&str, &str>) -> Check<()> {
     check(
         integer(values, "residual_denominator")? == 1_000_000_000
             && integer(values, "declared_limit_ns")? == 30_000_000_000
-            && integer(values, "observed_residual_ns")? <= 30_000_000_000
-            && integer(values, "age_ns")? < 700_000_000,
-        "CLI experimental model residual or age exceeds independent bounds",
+            && integer(values, "observed_residual_ns")? <= 30_000_000_000,
+        "CLI experimental model residual exceeds independent bounds",
     )?;
-    for (coordinate, key) in [(t1, "local_r1"), (t4, "local_r4")] {
+    let mut wall_ns: [i128; 2] = [0; 2];
+    for ((coordinate, key), wall) in [(t1, "local_r1"), (t4, "local_r4")]
+        .into_iter()
+        .zip(&mut wall_ns)
+    {
         let remainder = integer(values, key)?;
         check(
             remainder < 1_000_000_000,
@@ -818,7 +835,18 @@ fn measurement_arithmetic(values: &BTreeMap<&str, &str>) -> Check<()> {
             reconstruction.rem_euclid(4_294_967_296) == 0,
             "CLI local conversion remainder cannot reconstruct integer nanoseconds",
         )?;
+        *wall = reconstruction.div_euclid(4_294_967_296);
     }
+    // The intermediate send reading may increase the maximum residual.
+    // Both reconstructed dates are in the bounded interval checked above.
+    let delta: i128 = wall_ns[1] - wall_ns[0];
+    let residual: i128 = i128::try_from(integer(values, "observed_residual_ns")?)?;
+    let lower: i128 = i128::try_from(integer(values, "app_wall_elapsed_min_ns")?)?;
+    let upper: i128 = i128::try_from(integer(values, "app_wall_elapsed_max_ns")?)?;
+    check(
+        delta + residual >= lower && delta - residual <= upper,
+        "CLI residual cannot explain the observed wall interval",
+    )?;
     Ok(())
 }
 
@@ -883,6 +911,13 @@ fn result_record(line: &str, case: CliCase, slot: usize) -> Check<()> {
             "single literal reply changed receive/rejection history",
         )?;
     }
+    // Every selected datagram is either rejected or the single committed reply.
+    // The independent 64-packet bounds above also bound this addition.
+    let commits: u128 = u128::from(matches!(status, "header" | "control"));
+    check(
+        received == rejected + commits,
+        "CLI receive and rejection totals disagree with the terminal outcome",
+    )?;
     if status == "header" {
         check(
             integer(&values, "stratum")? == [1, 2][slot],
@@ -928,11 +963,13 @@ fn transcript(output: &CliOutput, case: CliCase, clients: [SocketAddr; 2]) -> Ch
         )?;
     }
     let mut current = 2;
+    let mut longest_span: u128 = 0;
     for slot in 0..2 {
         result_record(lines[current], case, slot)?;
         current += 1;
         if case.statuses()[slot] == "header" {
-            measurement_record(lines[current], case, slot)?;
+            // The slots can overlap. Both must fit inside the whole operation.
+            longest_span = longest_span.max(measurement_record(lines[current], case, slot)?);
             current += 1;
         }
     }
@@ -942,10 +979,116 @@ fn transcript(output: &CliOutput, case: CliCase, clients: [SocketAddr; 2]) -> Ch
         done["event"] == "done" && elapsed < CASE_WALL.as_nanos(),
         "CLI completion record is invalid/outside budget",
     )?;
-    if case == CliCase::Timeout {
+    let earliest: u128 = match case {
+        CliCase::Timeout => 120_000_000,
+        CliCase::Stop => 150_000_000,
+        CliCase::Invalidate => 100_000_000,
+        _ => 0,
+    };
+    check(
+        elapsed >= earliest,
+        "CLI completion precedes the scheduled event",
+    )?;
+    check(
+        elapsed >= longest_span,
+        "CLI elapsed time excludes part of a reported measurement",
+    )?;
+    Ok(())
+}
+
+/// The two cases with variable traffic still account for every received datagram.
+///
+/// # Errors
+/// Preserve a rejected valid record or an unrelated diagnostic.
+#[test]
+fn cli_result_balances_variable_receive_history() -> Check<()> {
+    for (case, outcome, rejected, valid, invalid) in [
+        (CliCase::RejectedThenHealthy, "header stratum=1", 4, 5, 1),
+        (CliCase::Stop, "stopped", 1, 1, 0),
+    ] {
+        let record = |received: u8| {
+            format!(
+                "event=result slot=0 status={outcome} sent=1 received={received} rejected={rejected} authentication=none eligible=0"
+            )
+        };
+        result_record(&record(valid), case, 0)?;
+        let error = result_record(&record(invalid), case, 0)
+            .err()
+            .ok_or_else(|| io::Error::other("observer accepted impossible receive totals"))?;
         check(
-            elapsed >= 120_000_000,
-            "CLI timeout elapsed precedes the requested 120ms lifetime",
+            error.to_string()
+                == "CLI receive and rejection totals disagree with the terminal outcome",
+            "receive totals rejected for an unrelated reason",
+        )?;
+    }
+    Ok(())
+}
+
+/// Two overlapping 101 ms spans fit exactly in 101 ms. T4 is 125 ms after T1,
+/// so a fixed 100 ms bracket requires at least 25 ms of residual.
+///
+/// # Errors
+/// Reject an unexpected acceptance, rejection or diagnostic at either boundary.
+#[test]
+fn cli_measurement_bounds_share_the_same_timeline() -> Check<()> {
+    let clients: [SocketAddr; 2] = ["127.0.0.1:41001".parse()?, "127.0.0.1:41002".parse()?];
+    let mut lines: Vec<String> = vec![
+        format!("event=bound slot=0 local={}", clients[0]),
+        format!("event=bound slot=1 local={}", clients[1]),
+    ];
+    for slot in 0..2 {
+        lines.push(format!(
+            "event=result slot={slot} status=header sent=1 received=1 rejected=0 authentication=none eligible=0 stratum={}",
+            slot + 1
+        ));
+        lines.push(format!(
+            "event=measurement slot={slot} status=nominal_software authentication=none eligible=0 \
+             mapping=declared_experimental_observed_consistent capture=software_bracketed wire_error=unknown \
+             phase_q33=-349700858356695040 rtt_q32=-274609471488 t1_q32=16320875724800000000 \
+             t2_q32=16146025158316916736 t3_q32=16146025433463259136 t4_q32=16320875725336870912 \
+             local_r1=0 local_r4=0 residual_denominator=1000000000 declared_limit_ns=30000000000 \
+             observed_residual_ns=25000000 age_ns=1000000 app_wall_elapsed_min_ns=100000000 app_wall_elapsed_max_ns=100000000"
+        ));
+    }
+    lines.push("event=done elapsed_ns=101000000\n".to_owned());
+    let healthy: String = lines.join("\n");
+    let observe = |text: String| {
+        let output: CliOutput = CliOutput {
+            status: ExitStatus::default(),
+            stdout: text.into_bytes(),
+            stderr: Vec::new(),
+        };
+        transcript(&output, CliCase::Measurement, clients)
+    };
+    observe(healthy.clone())?;
+    observe(healthy.replacen(
+        "observed_residual_ns=25000000",
+        "observed_residual_ns=25000001",
+        1,
+    ))?;
+    for (field, replacement, diagnostic) in [
+        (
+            "elapsed_ns=101000000",
+            "elapsed_ns=100999999",
+            "CLI elapsed time excludes part of a reported measurement",
+        ),
+        (
+            "age_ns=1000000",
+            "age_ns=600000000",
+            "CLI measurement reaches the request deadline",
+        ),
+        (
+            "observed_residual_ns=25000000",
+            "observed_residual_ns=24999999",
+            "CLI residual cannot explain the observed wall interval",
+        ),
+    ] {
+        let error = observe(healthy.replacen(field, replacement, 1))
+            .err()
+            .ok_or_else(|| io::Error::other("observer accepted inconsistent measurement timing"))?;
+        check(
+            error.to_string() == diagnostic,
+            "unexpected measurement timing diagnostic",
         )?;
     }
     Ok(())
@@ -1062,36 +1205,40 @@ fn measurement_transcript_controls(output: &CliOutput, clients: [SocketAddr; 2])
     Ok(())
 }
 
-/// A completed unanswered 120ms query cannot report zero or one nanosecond.
-/// The original actual timeout stream is the positive control before alteration.
+/// Each scheduled termination must include its original timer delay.
+/// The original actual stream is the positive control before alteration.
 ///
 /// # Errors
 /// Reject missing completion records or a fault rejected for an unrelated reason.
-fn timeout_elapsed_controls(output: &CliOutput, clients: [SocketAddr; 2]) -> Check<()> {
+fn scheduled_elapsed_controls(
+    output: &CliOutput,
+    case: CliCase,
+    clients: [SocketAddr; 2],
+) -> Check<()> {
     let healthy = std::str::from_utf8(&output.stdout)?;
     let completion = healthy.rsplit_once("event=done elapsed_ns=");
     check(
         completion.is_some(),
-        "actual timeout completion record absent",
+        "actual scheduled completion record absent",
     )?;
     let (prefix, _) =
-        completion.ok_or_else(|| io::Error::other("actual timeout completion record absent"))?;
+        completion.ok_or_else(|| io::Error::other("actual scheduled completion record absent"))?;
     for value in ["0", "1"] {
         let changed = CliOutput {
             status: output.status,
             stdout: format!("{prefix}event=done elapsed_ns={value}\n").into_bytes(),
             stderr: Vec::new(),
         };
-        match transcript(&changed, CliCase::Timeout, clients) {
+        match transcript(&changed, case, clients) {
             Ok(()) => {
                 return Err(io::Error::other(
-                    "CLI observer admitted an impossible timeout elapsed value",
+                    "CLI observer admitted an impossible scheduled elapsed value",
                 )
                 .into());
             }
             Err(error) => check(
-                error.to_string() == "CLI timeout elapsed precedes the requested 120ms lifetime",
-                "timeout elapsed control failed for an unrelated reason",
+                error.to_string() == "CLI completion precedes the scheduled event",
+                "scheduled elapsed control failed for an unrelated reason",
             )?,
         }
     }
@@ -1150,8 +1297,8 @@ fn cli_case(ip: IpAddr, case: CliCase) -> Check<()> {
     if case == CliCase::Measurement {
         measurement_transcript_controls(&output, clients)?;
     }
-    if case == CliCase::Timeout {
-        timeout_elapsed_controls(&output, clients)?;
+    if matches!(case, CliCase::Timeout | CliCase::Stop | CliCase::Invalidate) {
+        scheduled_elapsed_controls(&output, case, clients)?;
     }
     // The exact child has exited; ALL peer sockets are still owned/open here.
     let _first_released = UdpSocket::bind(clients[0])?;

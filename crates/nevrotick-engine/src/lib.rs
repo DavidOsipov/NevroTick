@@ -593,9 +593,10 @@ impl Status {
     }
 }
 
-/// Adjacent local software reads; neither field is a wire/kernel timestamp.
+/// A system-wall reading bracketed by two monotonic readings.
+/// These are local software observations without a UTC/monotonic mapping
+/// claim. None is a wire or kernel timestamp.
 #[derive(Clone, Copy)]
-/// Two adjacent local software readings, without a UTC/monotonic mapping claim.
 pub struct SoftwareClock {
     /// Local monotonic reading taken first.
     mono: Instant,
@@ -1059,13 +1060,13 @@ pub struct SlotReport {
     last_rejection: Option<Rejection>,
 }
 impl SlotReport {
-    /// Check the original registration and terminal bounds before a series
-    /// or address round takes ownership of this report. The optional ordered
+    /// Check the run or registration lower bound and the first terminal
+    /// before transferring the report. The optional ordered
     /// send summary can be absent even when a header retains all raw reads.
     /// In-window reversals remain evidence for the measurement diagnostic.
-    fn timing_within_attempt(&self, registered_at: Instant) -> bool {
-        let attempt: std::ops::RangeInclusive<Instant> = registered_at..=self.terminal_at;
-        registered_at <= self.terminal_at
+    fn timing_within_attempt(&self, earliest: Instant) -> bool {
+        let attempt: std::ops::RangeInclusive<Instant> = earliest..=self.terminal_at;
+        earliest <= self.terminal_at
             && self.facts().is_none_or(|facts: &TransportFacts| {
                 attempt.contains(&facts.processing)
                     && [&facts.send_before, &facts.send_after, &facts.read_return]
@@ -1250,6 +1251,46 @@ impl SlotReport {
     #[must_use]
     pub fn last_rejection(&self) -> Option<Rejection> {
         self.last_rejection
+    }
+}
+
+/// Socket ownership has ended. Only the outer owner can observe runtime teardown.
+struct RetiredPilot {
+    /// Original active-operation origin, before runtime construction.
+    started: Instant,
+    /// Original exclusive cutoff for a timeout outcome.
+    deadline: Instant,
+    /// Both first terminal observations, in association order.
+    slots: [SlotReport; 2],
+    /// Reading taken after both Rust socket drops returned.
+    sockets_drop_returned: Instant,
+}
+
+impl RetiredPilot {
+    /// Publish the elapsed time only after cleanup encloses the original history.
+    /// Equal readings are legal. Compare instants directly because a small
+    /// reversal can produce a zero duration even with checked subtraction.
+    ///
+    /// # Errors
+    /// Reject inconsistent run, timeout, terminal, socket drop or cleanup timing.
+    fn complete_at(self, completed: Instant) -> Result<PilotReport, PilotError> {
+        if completed < self.sockets_drop_returned
+            || self.slots.iter().any(|slot| {
+                !slot.timing_within_attempt(self.started)
+                    || slot.terminal_at > self.sockets_drop_returned
+                    || (slot.status() == Status::Timeout && slot.terminal_at < self.deadline)
+            })
+        {
+            return Err(PilotError::InternalState);
+        }
+        let elapsed: Duration = completed
+            .checked_duration_since(self.started)
+            .ok_or(PilotError::InternalState)?;
+        Ok(PilotReport {
+            slots: self.slots,
+            done_elapsed_ns: elapsed.as_nanos(),
+            sockets_drop_returned: self.sockets_drop_returned,
+        })
     }
 }
 
@@ -2373,7 +2414,7 @@ impl PreparedPilot {
     ///
     /// # Errors
     /// Return fixed setup/state failures; all terminal outcomes preserve the one-query contract.
-    async fn run_inner(mut self, started: Instant) -> Result<PilotReport, PilotError> {
+    async fn run_inner(mut self, started: Instant) -> Result<RetiredPilot, PilotError> {
         let header_limits = FrameLimits::new(PACKET_BYTES, 0).map_err(|_| PilotError::WireSetup)?;
         let run_context = Arc::new(RunClockContext { origin: started });
         let [a, b] = self.slots;
@@ -2419,9 +2460,10 @@ impl PreparedPilot {
         let [a, b] = slots;
         let reports = [a.into_report(0)?, b.into_report(1)?];
         let sockets_drop_returned = Instant::now();
-        Ok(PilotReport {
+        Ok(RetiredPilot {
+            started,
+            deadline,
             slots: reports,
-            done_elapsed_ns: sockets_drop_returned.duration_since(started).as_nanos(),
             sockets_drop_returned,
         })
     }
@@ -2577,7 +2619,7 @@ async fn run_owned(
     pilot: PreparedPilot,
     schedule: ControlSchedule,
     started: Instant,
-) -> Result<PilotReport, PilotError> {
+) -> Result<RetiredPilot, PilotError> {
     let stop_when = schedule
         .stop_after
         .map(|value| {
@@ -2617,10 +2659,10 @@ async fn run_owned(
 /// # Errors
 /// Return the primary error or all present fixed summaries when cleanup failed.
 fn finish_run(
-    primary: Result<PilotReport, PilotError>,
+    primary: Result<RetiredPilot, PilotError>,
     stop_cleanup: Result<(), PilotError>,
     invalidate_cleanup: Result<(), PilotError>,
-) -> Result<PilotReport, PilotError> {
+) -> Result<RetiredPilot, PilotError> {
     if stop_cleanup.is_err() || invalidate_cleanup.is_err() {
         return Err(PilotError::ControlCleanup {
             primary: primary.err().map(FailureSummary::capture),
@@ -2640,6 +2682,7 @@ fn finish_run(
 /// `prepare()` entropy and OS bind work remain outside this active elapsed window.
 ///
 /// # Errors
+/// Reject contradictory elapsed timing with [`PilotError::InternalState`].
 /// Return the closed context/build/pilot/cleanup cause; never retry a query or
 /// replace a runtime while native work remains. Native socket/AFD release still
 /// needs separate observation; Rust Drop is not promoted into that claim.
@@ -2656,10 +2699,7 @@ pub fn execute(pilot: PreparedPilot, schedule: ControlSchedule) -> Result<PilotR
         .map_err(|error| PilotError::RuntimeBuild(IoCause::capture(&error)))?;
     let result = runtime.block_on(run_owned(pilot, schedule, started));
     drop(runtime);
-    result.map(|mut report| {
-        report.done_elapsed_ns = Instant::now().duration_since(started).as_nanos();
-        report
-    })
+    result?.complete_at(Instant::now())
 }
 
 /// Focused private-owner checks, kept outside production coverage file totals.

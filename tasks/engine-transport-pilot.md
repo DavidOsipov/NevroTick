@@ -70162,3 +70162,20 @@ inputs (`bbeff105…`), nine policies and 1,093 Python checks. Private
 The Windows caller still owns one worker per bounded call. Physical timing,
 original Broker withdrawal, continuous production history, native checks,
 fuzzing, sanitizers, 90% line and 95% per-critical-file mutation remain open.
+
+### Pilot elapsed time through runtime cleanup — 29 December 2026
+
+[Engine](../crates/nevrotick-engine/src/lib.rs) now constructs the public
+pilot report once, after runtime teardown. Reversed completion or terminal
+readings and premature timeouts return `PilotError::InternalState`.
+Equal readings and early send-budget exhaustion remain valid.
+
+The [CLI tests](../crates/nevrotick-engine/tests/runtime_boundary.rs) now
+check receive totals, timer minima, overlapping slot spans, the exclusive
+deadline and the residual implied by the wall readings. Isolated Rust
+checks rejected all nine inconsistent transcripts and exercised 625
+combinations of terminal, socket-drop and completion readings.
+
+Run the guarded portable suite against current dependencies and advisory
+receipts before claiming integration coverage. Native Windows clock and
+socket behavior remain unverified by these checks.

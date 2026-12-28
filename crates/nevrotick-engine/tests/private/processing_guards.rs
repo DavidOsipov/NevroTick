@@ -4685,8 +4685,11 @@ fn measurement_refusal_consumes_the_correlated_request_once() -> Result<(), Box<
 ///
 /// # Errors
 /// Preserve actual registration or terminal-report construction failures.
-fn stopped_report(prepared: [PreparedSlot; 2]) -> Result<PilotReport, PilotError> {
+fn stopped_report(prepared: [PreparedSlot; 2]) -> Result<RetiredPilot, PilotError> {
     let started = Instant::now();
+    let deadline: Instant = started
+        .checked_add(MAX_TIMEOUT)
+        .ok_or(PilotError::DeadlineOverflow)?;
     let [a, b] = prepared;
     let mut slots = live_pair([a, b])?;
     retire_for_control(
@@ -4699,11 +4702,90 @@ fn stopped_report(prepared: [PreparedSlot; 2]) -> Result<PilotReport, PilotError
     let [a, b] = slots;
     let reports = [a.into_report(0)?, b.into_report(1)?];
     let sockets_drop_returned = Instant::now();
-    Ok(PilotReport {
+    Ok(RetiredPilot {
+        started,
+        deadline,
         slots: reports,
-        done_elapsed_ns: sockets_drop_returned.duration_since(started).as_nanos(),
         sockets_drop_returned,
     })
+}
+
+/// Exercise the actual publication boundary with deterministic terminal readings.
+/// The two slots may finish in either order. No socket or clock adjustment is needed.
+///
+/// # Errors
+/// Preserve a failed time construction or unexpected rejection of an ordered report.
+///
+/// # Panics
+/// Fail on an early timeout, a reversed reading or elapsed time that omits cleanup.
+#[test]
+fn pilot_completion_encloses_both_terminals_and_socket_drop() -> Result<(), PilotError> {
+    let started: Instant = Instant::now();
+    let at = |nanos: u64| {
+        started
+            .checked_add(Duration::from_nanos(nanos))
+            .ok_or(PilotError::DeadlineOverflow)
+    };
+    let deadline: Instant = at(10)?;
+    let drop_at: Instant = at(11)?;
+    let pilot = |terminals: [Instant; 2]| RetiredPilot {
+        started,
+        deadline,
+        sockets_drop_returned: drop_at,
+        slots: [0_u8, 1].map(|slot| SlotReport {
+            slot,
+            local: SocketAddr::from(([127, 0, 0, 1], 41000 + u16::from(slot))),
+            outcome: TerminalOutcome::Stopped,
+            terminal_at: terminals[usize::from(slot)],
+            send_disposition: SendDisposition::NotInvoked,
+            confirmed_send_timing: None,
+            first_correlated_response_timing: None,
+            received: 0,
+            rejected: 0,
+            last_rejection: None,
+        }),
+    };
+    let before: Instant = started
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    for terminals in [[started, drop_at], [drop_at, started]] {
+        let report: PilotReport = pilot(terminals).complete_at(drop_at)?;
+        assert_eq!(report.done_elapsed_ns(), 11);
+        assert_eq!(report.socket_drop_returned(), drop_at);
+        for completed in [before, deadline] {
+            assert!(matches!(
+                pilot(terminals).complete_at(completed),
+                Err(PilotError::InternalState)
+            ));
+        }
+    }
+    let late: Instant = at(12)?;
+    for terminals in [
+        [before, started],
+        [started, before],
+        [late, started],
+        [started, late],
+    ] {
+        assert!(matches!(
+            pilot(terminals).complete_at(late),
+            Err(PilotError::InternalState)
+        ));
+    }
+    let mut timeout: RetiredPilot = pilot([started, deadline]);
+    timeout.slots[1].outcome = TerminalOutcome::Timeout;
+    assert_eq!(timeout.complete_at(late)?.done_elapsed_ns(), 12);
+    let mut early: RetiredPilot = pilot([at(9)?, started]);
+    early.slots[0].outcome = TerminalOutcome::Timeout;
+    assert!(matches!(
+        early.complete_at(late),
+        Err(PilotError::InternalState)
+    ));
+    // The send readiness budget can be exhausted before the request deadline.
+    let mut budget: RetiredPilot = pilot([at(9)?, started]);
+    budget.slots[0].outcome = TerminalOutcome::Budget;
+    budget.slots[0].send_disposition = SendDisposition::InvokedUnconfirmed;
+    assert_eq!(budget.complete_at(late)?.done_elapsed_ns(), 12);
+    Ok(())
 }
 
 /// Require independent redacted summaries for all three completed result positions.
@@ -4806,7 +4888,7 @@ fn completed_cleanup_results_preserve_primary_and_each_independent_error()
                     matches!(result, Err(PilotError::Bind(cause)) if cause.native_code() == Some(5))
                 );
             } else {
-                let report = result?;
+                let report: PilotReport = result?.complete_at(Instant::now())?;
                 for (index, slot) in report.slots().iter().enumerate() {
                     assert_eq!(slot.local_endpoint(), locals[index]);
                     assert_eq!(slot.status(), Status::Stopped);
