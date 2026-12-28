@@ -1773,6 +1773,15 @@ pub(crate) mod agreement {
     }
 
     impl OriginalSeries {
+        /// Borrow the actual principal input from the retained position. A gap
+        /// has neither an observation nor an independent receipt time.
+        pub(crate) fn newest_input(&self) -> Option<(&ExactObservationRow, MonotonicNs)> {
+            let measured: &MeasuredSeries = self.measured.as_ref()?;
+            let row: &ExactObservationRow = measured.rows.last()?;
+            let latest: &FixtureContributor = measured.contributors.last()?;
+            (latest.key() == row.observation_key()).then_some((row, latest.received_at()))
+        }
+
         /// Bind a complete three-row fit without fitting or projecting it again.
         /// Refuse longer searches, discarded rows and undeclared operators.
         pub(crate) fn capture(view: &FixtureConditionedView<'_>) -> Option<Self> {
@@ -1871,6 +1880,41 @@ pub(crate) mod agreement {
     }
 
     impl<'source> FixtureConditionedView<'source> {
+        /// Check the original fitted coordinates, including half ticks, on
+        /// the unchanged chart. Expiry remains a separate, earlier gate.
+        /// # Errors
+        /// Reject a foreign clock, revision, row, receive or admission time.
+        pub(crate) fn check_reference_chart(
+            &self,
+            chart: &crate::FixtureAffineChart,
+        ) -> Result<(), crate::FixtureChartError> {
+            let context: DeclaredObservationContext = self.history.context();
+            if context.clock_generation() != chart.frames().source_frame()
+                || context.mapping_generation() != chart.frames().source_generation()
+            {
+                return Err(crate::FixtureChartError::SourceMappingMismatch);
+            }
+            let domain: crate::FixtureChartDomain = chart.domain();
+            let inside: std::ops::RangeInclusive<MonotonicNs> = domain.start()..=domain.end();
+            let ticks: std::ops::RangeInclusive<u128> = u128::from(domain.start().nanoseconds()) * 2
+                ..=u128::from(domain.end().nanoseconds()) * 2;
+            for (index, row) in self.history.original_rows().iter().enumerate() {
+                if !ticks.contains(&reference_ticks(row)) {
+                    return Err(crate::FixtureChartError::HistoryOutsideDomain { index });
+                }
+            }
+            if !inside.contains(&self.admitted_at())
+                || !inside.contains(&self.fit().projected_at())
+                || self
+                    .contributors()
+                    .iter()
+                    .any(|c: &FixtureContributor| !inside.contains(&c.received_at()))
+            {
+                return Err(crate::FixtureChartError::QueryOutsideDomain);
+            }
+            Ok(())
+        }
+
         /// Attach this position's original declaration for a grouped comparison.
         /// The caller owns its provenance and order. Never derive the declaration
         /// from a fitted value. This consumes the view and leaves history unchanged.
@@ -2504,7 +2548,8 @@ pub(crate) mod agreement {
     /// This pure operation cannot validate live membership or independence.
     /// # Errors
     /// Reject an unsupported count, quorum, duplicate label, mixed chart,
-    /// timing or selection failure. Do not remove dissenters or retry a subset.
+    /// timing or selection failure. Within capacity, a short population still
+    /// requires valid views and unique labels. Never retry a subset.
     pub fn compare_conditioned<'views, 'source>(
         views: &'views [FixtureConditionedView<'source>],
         at: MonotonicNs,
@@ -2526,13 +2571,9 @@ pub(crate) mod agreement {
         if views.len() > MAX_POSITIONS {
             return Err(FixtureConditionedError::Batch(BatchError::CapacityExceeded));
         }
-        let working: u8 =
-            u8::try_from(views.len()).map_err(|_| FixtureConditionedError::Invariant)?;
-        let mut threshold: QuorumThreshold = quorum
-            .threshold_for_count(Some(working))
-            .map_err(FixtureConditionedError::Quorum)?;
-        let first: &FixtureConditionedView<'_> =
-            views.first().ok_or(FixtureConditionedError::Invariant)?;
+        let first: &FixtureConditionedView<'_> = views.first().ok_or(
+            FixtureConditionedError::Quorum(QuorumError::InsufficientWorkingGroups),
+        )?;
         let chart: DeclaredObservationContext = first.fit.newest_row().context();
         let mut intervals: [FixtureInterval; MAX_POSITIONS] = [*first.interval(); MAX_POSITIONS];
         for (slot, view) in intervals.iter_mut().zip(views) {
@@ -2565,14 +2606,16 @@ pub(crate) mod agreement {
                     groups += 1;
                 }
             }
-            let population: u8 =
-                u8::try_from(groups).map_err(|_| FixtureConditionedError::Invariant)?;
-            threshold = quorum
-                .threshold_for_count(Some(population))
-                .map_err(FixtureConditionedError::Quorum)?;
             batch =
                 FixtureBatch::new(&intervals[..groups]).map_err(FixtureConditionedError::Batch)?;
         }
+        // A short count is meaningful only after every remaining position
+        // qualifies, including siblings that do not represent their operator.
+        let working: u8 =
+            u8::try_from(batch.len()).map_err(|_| FixtureConditionedError::Invariant)?;
+        let threshold: QuorumThreshold = quorum
+            .threshold_for_count(Some(working))
+            .map_err(FixtureConditionedError::Quorum)?;
         let minimum: FixtureMinimum = FixtureMinimum::new(usize::from(quorum.value()))
             .map_err(|_| FixtureConditionedError::Invariant)?;
         let selection: FixtureSelection =

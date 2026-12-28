@@ -13,7 +13,8 @@ use time_domain::{MonotonicDurationNs, MonotonicNs};
 
 use super::{
     FixtureRateClock, FixtureRateClockContext, FixtureRateCursorStatus,
-    FixtureRateSettlementCursor, phase_plan::FixturePhaseRetirementReason,
+    FixtureRateSettlementCompletion, FixtureRateSettlementCursor,
+    phase_plan::FixturePhaseRetirementReason,
 };
 use crate::{
     FixtureAffineChart, FixtureChartCombinedEstimate, FixtureChartDomain, FixtureChartError,
@@ -314,6 +315,23 @@ pub struct FixtureFrequencyClockAssociation {
 }
 
 impl FixtureFrequencyClockAssociation {
+    /// Check the asserted source and monotonic relationship against the
+    /// current chart and actual clock owner without learning a frequency.
+    /// # Errors
+    /// Reject either mismatched clock label or source coordinate.
+    pub(super) fn check(
+        self,
+        chart: &FixtureAffineChart,
+        context: FixtureRateClockContext,
+    ) -> Result<(), FixtureFrequencyError> {
+        checked_relationship(Relationship {
+            association: self,
+            chart,
+            context,
+            source: None,
+        })
+    }
+
     /// Retain nonzero labels; the actual relationship is mandatory at receivers.
     #[must_use]
     pub const fn new(
@@ -733,12 +751,7 @@ impl FrequencyState {
         chart: &FixtureAffineChart,
         cursor: &FixtureRateSettlementCursor,
     ) -> Result<Self, FixtureFrequencyError> {
-        checked_relationship(Relationship {
-            association,
-            chart,
-            context: cursor.context,
-            source: None,
-        })?;
+        association.check(chart, cursor.context)?;
         let frames = chart.frames();
         if cursor.status() != FixtureRateCursorStatus::Pending
             || cursor.target_frame != frames.target_frame()
@@ -1121,6 +1134,75 @@ fn predict(
     )
 }
 
+/// Admit the whole composed basis, including the rounding enclosure, before
+/// any saved anchor is moved. Both controller families use this same rule.
+/// # Errors
+/// Missing projection or any mismatched coordinate rejects the transition.
+fn check_replacement(
+    predecessor: &FixtureAffineChart,
+    effect: &FixtureAffineChart,
+    replacement: &FixtureAffineChart,
+    projected: MonotonicNs,
+) -> Result<(), FixtureFrequencyError> {
+    let old: FixtureChartFrames = predecessor.frames();
+    let step: FixtureChartFrames = effect.frames();
+    let new: FixtureChartFrames = replacement.frames();
+    if step.source_frame() != old.target_frame()
+        || step.source_generation() != old.target_generation()
+        || new.source_frame() != old.source_frame()
+        || new.source_generation() != old.source_generation()
+        || new.target_frame() != step.target_frame()
+        || new.target_generation() != step.target_generation()
+        || !contains(replacement.domain(), projected)
+    {
+        return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
+    }
+    // Recompute the exact checked composition, including all coefficient errors.
+    // Equal endpoint tags alone do not establish a transformed model's basis.
+    let expected: FixtureAffineChart = predecessor.compose_intersection(effect).map_err(
+        |_: FixtureChartError| -> FixtureFrequencyError {
+            FixtureFrequencyError::AnchorRebaseUnavailable
+        },
+    )?;
+    if !Basis::from_chart(&expected).matches(replacement) {
+        return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
+    }
+    Ok(())
+}
+
+impl FixtureRateSettlementCompletion {
+    /// Re-express the closed catalogue anchor after the consumed aggregate
+    /// delivery. Its displacement is constant, so the learned slope survives.
+    /// Never substitute the requested rate, refunded baseline or elapsed UTC.
+    /// # Errors
+    /// Reject missing delivery, a varying effect, failed composition, times
+    /// outside the actual new domain or unsupported arithmetic. No cursor edit.
+    pub(crate) fn translate_anchor(
+        &self,
+        predecessor: &FixtureAffineChart,
+        anchor: &FrequencyAnchor,
+        projected: MonotonicNs,
+        now: MonotonicNs,
+    ) -> Result<(FrequencyAnchor, FixtureChartFrames), FixtureFrequencyError> {
+        let (Ok(Some(effect)), Ok(Some(replacement))) = (self.effect(), self.replacement()) else {
+            return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
+        };
+        if effect.rate_seconds_per_second() != 0.0
+            || effect.rate_coefficient_roundoff_seconds_per_second() != 0.0
+        {
+            return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
+        }
+        check_replacement(predecessor, effect, replacement, projected)?;
+        query_domain(replacement.domain(), projected, now)?;
+        let shifted: FrequencyAnchor = anchor.rebase_affine(effect, projected).map_err(
+            |source: FixtureFrequencyNumericError| -> FixtureFrequencyError {
+                FixtureFrequencyError::Numeric { source }
+            },
+        )?;
+        Ok((shifted, replacement.frames()))
+    }
+}
+
 /// Stage a checked affine mean/anchor re-expression without fresh evidence.
 /// # Errors
 /// Preserve the whole model when complete composition/domain/numeric checks fail.
@@ -1133,28 +1215,10 @@ fn rebase_model(
     let (Ok(Some(effect)), Ok(Some(replacement))) = (effect, replacement) else {
         return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
     };
-    let old = predecessor.frames();
-    let step = effect.frames();
-    let new = replacement.frames();
-    if !model.basis.matches(predecessor)
-        || step.source_frame() != old.target_frame()
-        || step.source_generation() != old.target_generation()
-        || new.source_frame() != old.source_frame()
-        || new.source_generation() != old.source_generation()
-        || new.target_frame() != step.target_frame()
-        || new.target_generation() != step.target_generation()
-        || !contains(replacement.domain(), model.projected)
-    {
+    if !model.basis.matches(predecessor) {
         return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
     }
-    // Recompute the exact checked composition, including all coefficient errors.
-    // Equal endpoint tags alone do not establish a transformed model's basis.
-    let expected = predecessor
-        .compose_intersection(effect)
-        .map_err(|_| FixtureFrequencyError::AnchorRebaseUnavailable)?;
-    if !Basis::from_chart(&expected).matches(replacement) {
-        return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
-    }
+    check_replacement(predecessor, effect, replacement, model.projected)?;
     let anchor = model
         .anchor
         .rebase_affine(effect, model.projected)

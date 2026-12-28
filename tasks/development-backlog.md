@@ -6439,3 +6439,70 @@ whose upstream filenames contain `key`. All eight values matched the
 retained files’ SHA-256 digests. The published inventory uses the
 C355 checksum format. Replay checks every line and both digests.
 The scanner rules and C375 inputs are unchanged.
+
+### C401 to C407 Recover delivered rate and settle the original request — 28 December 2026
+
+S1.4 / S3.3 / S4.1, CHECK-10/15/19/24/25/27. The
+[journal owner](../crates/windows-platform/src/clock_journal.rs) now
+reserves a step or a finite rate. On simulated reply loss the
+[file fixture](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate.rs)
+reopens the journal and settles the **original pending Core request**.
+The pending owner survives in memory. This does not recover a lost Engine
+or connect the separate C400 catalogue trial to a live Broker.
+
+- C401–C403 applied the Rust, ownership, persistence, input and clock
+  contracts. The independent arithmetic and recovery reviews required
+  separate starts and deadlines on both clocks and an effect witness
+  independent of the log. An exact fractional check covered 40,880 inputs.
+  [Format 4](../docs/clock-journal-recovery.md#storage-format-and-finite-bounds)
+  fits the existing slots. The previous reader refused the new shape.
+- C404–C405 exercised both signs. Within the same five elapsed seconds,
+  one and three active seconds left respectively 15/128 and 13/128 seconds
+  of absolute phase debt. Full charge stayed at 1,406,250 positive-direction
+  or 1,093,750 negative-direction budget ticks. Expiry, Stop and a changed
+  baseline each prevented reuse. Missing settlement fenced the next effect.
+  Review found that another identity could reuse delivered time. The
+  pre-fix overlap control failed. Both live admission and recovery now
+  compare **both** actual ends within the clock epoch. Checks include
+  endpoint equality, a changed epoch, mixed step/rate records and a second
+  reopen. First compiler, lint and harness failures remain in the record.
+- C406 refreshed the source bindings with no threshold or campaign change.
+  WSL, Python 3.12.3 and Rust 1.100.0 on GNU ran the service graph and
+  12-command privilege checkpoint. Each debug and optimized profile ran
+  119 platform and 271 fixture cases. There were 39 platform doctests.
+  The child deadline failure was expected by its passing parent. The
+  ignored worker and empty roles earned no passes. Eight name omissions
+  or replacements were rejected across the two roles and profiles.
+  Windows-target Clippy is cross-build evidence only.
+- C407 ran `scripts/run-service-analysis.py` on 889 inputs per role.
+  `journal-contracts / contracts` ran the legal caller and rejected 30 at
+  the required spans, including a swap of the two clock types. Three are
+  lint controls. `journal-metrics / coverage` ran 119 ordinary identities
+  including 48 journal cases. LLVM gave **704/716 executable lines
+  (98.32%)**. A local reader first disagreed by one floating-point step.
+  The exact fraction and independent raw recount agreed on the same run.
+  `journal-metrics / enumerate` produced 212 descriptors in 70 of 83
+  bodies (`5a7f5bd9…`). The 13 other bodies are constructors, including
+  private `RateBounds::new`. All 123 constructor line units ran. Neither
+  this nor direct guard cases give generated mutation credit.
+- Independent reviewers checked the binding changes, executions, raw
+  diagnostics, file copies and every listed diff. The compiler, coverage
+  and listing units retired after 95.09, 33.49 and 28.43 monotonic seconds.
+  Wall samples moved backward. The 4 GiB disk floor and stricter runtime
+  memory floor held on every sample. Of 847 distinct passing Python controls,
+  233 were Engine reader tests. This excludes the interrupted combined run
+  and setup failures before restoring compiler visibility and providing
+  scratch above the 4 GiB reserve.
+
+C406 source on `b23d8541`, 67-file overlay `0804529e…`, product
+`2534b2f0…`, service `390fc034…`. Private C395 packet, `c407.sha`
+`f11cd894…`, `journal407/recipe.sha` `463335f5…` and
+`analysis-c407-rate-journal-{contracts,coverage,enumerate}` retain the
+records. C407 counts **zero executions of mutants**. Revisit the two
+[C342](#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
+survivors and rate debug redaction at the next journal change. Reliable
+storage observation during compilation, capacity, current binding and
+baseline, all reviewed outcomes and 95% per critical file remain due.
+Keep structured fuzzing of record decoding and transitions, sanitizers,
+protected storage, Windows durability and real clock control open under
+[§7](../docs/plans/development-plan.md#current-v1-continuation).

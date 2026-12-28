@@ -126,6 +126,17 @@ impl Fixture {
         )
     }
 
+    /// Reissue the original chart with fresh source evidence.
+    /// # Errors
+    /// Preserve any calendar, mapping or declaration refusal.
+    fn mapping_on(&self, clock: &Arc<HistoryClock>) -> Result<HistoryMapping, Failure> {
+        self.mapping(Duration::ZERO, false)?
+            .redeclare(|declaration: &mut HistoryDeclaration| -> () {
+                declaration.clock = Arc::clone(clock);
+            })
+            .map_err(|_| Failure::Control)
+    }
+
     /// Vary a single controlled lifetime while preserving the original calendar and capture bounds.
     /// # Errors
     /// Preserve an invalid profile, calendar or controlled mapping declaration.
@@ -178,10 +189,30 @@ pub(super) fn controlled_mapping(
 /// # Errors
 /// Refuse invalid profile or generation before issuing any mapping.
 pub(super) fn history_clock() -> Result<Arc<HistoryClock>, Failure> {
-    Ok(Arc::new(HistoryClock {
-        profile: profile()?,
-        generation: label(CLOCK_GENERATION)?,
-    }))
+    history_clock_on_mapping(23)
+}
+
+/// Change only the reference chart's declaration, leaving each original
+/// measurement lease and its checked generation untouched.
+/// # Errors
+/// Reject an invalid label, profile or domain before starting any work.
+pub(super) fn history_clock_on_mapping(mapping: u64) -> Result<Arc<HistoryClock>, Failure> {
+    // The ordered series fixture declares mapping 23 independently at issue.
+    // Its identity chart is relative to the policy's common monotonic origin.
+    let generation: NonZeroU64 = label(CLOCK_GENERATION)?;
+    let zero: MonotonicNs = MonotonicNs::new(0);
+    let frames: time_core::FixtureChartFrames =
+        time_core::FixtureChartFrames::new(generation, label(mapping)?, label(31)?, label(37)?)
+            .map_err(|_: time_core::FixtureChartError| Failure::Control)?;
+    let domain: time_core::FixtureChartDomain =
+        time_core::FixtureChartDomain::new(zero, zero, MonotonicNs::new(1 << 53))
+            .map_err(|_: time_core::FixtureChartError| Failure::Control)?;
+    Ok(Arc::new(HistoryClock::controlled(
+        profile()?,
+        generation,
+        time_core::FixtureAffineChart::new(frames, domain, 0.0, 0.0)
+            .map_err(|_: time_core::FixtureChartError| Failure::Control)?,
+    )))
 }
 
 /// Bind an independently selected claim interval before joining the worker.
@@ -943,16 +974,14 @@ fn persistent_source_history_refuses_withdrawal_and_reissues() -> Result<(), Fai
     };
     let visits: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let observed: Arc<AtomicUsize> = Arc::clone(&visits);
+    let clock: Arc<HistoryClock> = history_clock()?;
     let mapping: Arc<HistoryMappingOwner> = Arc::new(
-        HistoryMappingOwner::new(
-            label(INITIAL_REVISION)?,
-            fixture.mapping(Duration::ZERO, false)?,
-        )
-        .with_before_publish(move |owner: &HistoryMappingOwner| {
-            if observed.fetch_add(1, Ordering::AcqRel) == 1 {
-                assert!(owner.replace(None).is_ok());
-            }
-        }),
+        HistoryMappingOwner::new(label(INITIAL_REVISION)?, fixture.mapping_on(&clock)?)
+            .with_before_publish(move |owner: &HistoryMappingOwner| {
+                if observed.fetch_add(1, Ordering::AcqRel) == 1 {
+                    assert!(owner.replace(None).is_ok());
+                }
+            }),
     );
     let (first, first_report, first_times): TrialReadback = run_trial_with_worker(
         &fixture,
@@ -982,7 +1011,7 @@ fn persistent_source_history_refuses_withdrawal_and_reissues() -> Result<(), Fai
     assert_eq!(visits.load(Ordering::Acquire), 2);
     assert!(mapping.lease().is_none());
     mapping
-        .replace(Some(fixture.mapping(Duration::ZERO, false)?))
+        .replace(Some(fixture.mapping_on(&clock)?))
         .map_err(|_| Failure::Control)?;
     let (fresh, fresh_report, fresh_times): TrialReadback = run_trial_with_worker(
         &fixture,
@@ -1004,6 +1033,12 @@ fn persistent_source_history_refuses_withdrawal_and_reissues() -> Result<(), Fai
     assert!(same_chart, "fresh reissue replaced the source chart");
     assert!(fresh.admission > first.admission);
     assert_eq!(visits.load(Ordering::Acquire), 3);
+    assert!(mapping.replace(None).is_ok());
+    assert_eq!(
+        mapping.replace(Some(fixture.mapping(Duration::ZERO, false)?)),
+        Err(ProtectedReceiptAdmission::ForeignMapping)
+    );
+    assert!(mapping.lease().is_none());
     let [first, refused, fresh]: [ManagedProtectedReport; 3] =
         [first_report, refused_report, fresh_report];
     let [
@@ -1023,6 +1058,68 @@ fn persistent_source_history_refuses_withdrawal_and_reissues() -> Result<(), Fai
     drop(worker);
     assert_eq!(provider.get().map(Weak::strong_count), Some(0));
     assert!(matches!(ADMISSION.claim(), Err(Failure::ProcessUsed)));
+    Ok(())
+}
+
+/// Poison the original clock after a second append is prepared. Both the
+/// closing read and later uses must fail without revising the first row.
+/// # Errors
+/// Preserve worker, history and mapping setup failures.
+/// # Panics
+/// Require the original preparation edge, the exact refusal and unchanged history.
+#[cfg(panic = "unwind")]
+#[test]
+fn persistent_source_history_loses_clock_at_publication() -> Result<(), Failure> {
+    use crate::nts_ke_experiment::receiving::history::HistoryClockClosing;
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+
+    let fixture: Fixture = Fixture::new()?;
+    let clock: Arc<HistoryClock> = history_clock()?;
+    let captured: Arc<HistoryClock> = Arc::clone(&clock);
+    let visits: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let observed: Arc<AtomicUsize> = Arc::clone(&visits);
+    let mapping: Arc<HistoryMappingOwner> = Arc::new(
+        HistoryMappingOwner::new(label(INITIAL_REVISION)?, fixture.mapping_on(&clock)?)
+            .with_before_publish(move |_: &HistoryMappingOwner| -> () {
+                if observed.fetch_add(1, Ordering::AcqRel) == 1 {
+                    let poisoned: bool = std::panic::catch_unwind(|| -> () {
+                        let Ok(_exclusive): Result<
+                            HistoryClockClosing<'_>,
+                            crate::ProtectedHistoryError,
+                        > = captured.closing() else {
+                            return;
+                        };
+                        std::panic::resume_unwind(Box::new(()));
+                    })
+                    .is_err();
+                    assert!(poisoned);
+                }
+            }),
+    );
+    let (first, report, times): TrialReadback = run_trial(
+        &fixture,
+        &SLOTS[0],
+        &CLAIMS[0],
+        &Trial::new(Some(&mapping), ProtectedReceiptAdmission::HistoryCommitted),
+    )?;
+    let original: Snapshot = first.ok_or(Failure::Control)?;
+    assert_commit(&fixture, &original, &report, &times, 1, INITIAL_REVISION)?;
+    for index in [1, 2] {
+        let (refused, _, _): TrialReadback = run_trial(
+            &fixture,
+            &SLOTS[index],
+            &CLAIMS[index],
+            &Trial::new(Some(&mapping), ProtectedReceiptAdmission::MappingWithdrawn),
+        )?;
+        assert!(refused.as_ref() == Some(&original));
+        assert_eq!(
+            clock.closing().err(),
+            Some(crate::ProtectedHistoryError::MappingWithdrawn)
+        );
+        assert!(!mapping.gate_is_held() && mapping.lease().is_some());
+    }
+    assert_eq!(visits.load(Ordering::Acquire), 2);
     Ok(())
 }
 

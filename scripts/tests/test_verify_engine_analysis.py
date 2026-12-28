@@ -2078,6 +2078,14 @@ fn actual_series_quality_retains_signed_intervals_source_and_original_age() {
 class EngineKeAnalysisRoleTests(unittest.TestCase):
     """Synthetic admission controls only; no product, compiler or analyzer runs."""
 
+    HISTORY_HELPERS: tuple[str, ...] = (
+        "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs",
+        "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence.rs",
+        "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/forecast.rs",
+        "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs",
+        "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs",
+        "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs",
+    )
     HOST = {
         "ke_core": "crates/nevrotick-engine/src/nts_ke_experiment/mod.rs",
         "ke_association": "crates/nevrotick-engine/src/nts_ke_experiment/association.rs",
@@ -2418,10 +2426,13 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         expected: dict[str, str] = dict(self.HOST)
         later: set[str] = {expected.pop(name) for name in (
             "ke_catalogue", "ke_history", "ke_source_history", "ke_mapping")}
-        later.update((
-            "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs",
-            "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs",
-        ))
+        helper: str
+        for helper in self.HISTORY_HELPERS:
+            with self.subTest(helper=helper):
+                self.assertTrue((ROOT / helper).is_file())
+                self.assertEqual(MODULE.ENGINE_KE_TEST_SOURCES.count(helper), 1)
+                self.assertEqual(MODULE.ENGINE_KE_BOUND_INPUTS.count(helper), 1)
+        later.update(self.HISTORY_HELPERS)
         self.assertEqual(MODULE.engine_ke_policy_scope(prior).select("all"), expected)
         self.assertEqual(MODULE.engine_ke_policy_scope(current).select("all"), self.HOST)
         self.assertTrue(later.isdisjoint(prior["binding"]["inputs_sha256"]))
@@ -2433,6 +2444,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
                         {**role, "subjects": foreign["subjects"], "critical_files": foreign["critical_files"]})
         for path in sorted(later):
             bad: dict = copy.deepcopy(current)
+            self.assertIn(path, bad["binding"]["inputs_sha256"], msg=f"missing helper pin: {path}")
             del bad["binding"]["inputs_sha256"][path]
             with self.subTest(missing=path), self.assertRaisesRegex(MODULE.Incomplete, "source/helper inputs"):
                 MODULE.validate_engine_ke_policy(bad)
@@ -3257,15 +3269,15 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         legacy: list[str] = binding["test_inventory"]
         old_docs: list[str] = binding["doctest_inventory"]
         with patch.object(MODULE, "ENGINE_KE_CATALOGUE_ROSTER", self.catalogue):
-            self.assertEqual(MODULE.engine_ke_case_counts(candidate), (827, 461))
+            self.assertEqual(MODULE.engine_ke_case_counts(candidate), (840, 474))
             self.assertEqual(self.catalogue.doctests, 103)
-            with self.assertRaisesRegex(MODULE.Incomplete, "827 actual"):
+            with self.assertRaisesRegex(MODULE.Incomplete, "840 actual"):
                 MODULE.validate_engine_ke_policy(self.policy)
             with self.assertRaisesRegex(MODULE.Incomplete, "Rustdoc"):
                 MODULE.validate_engine_ke_doctest_inventory(old_docs, candidate=candidate)
         names: list[str] = sorted([
             *legacy, *(f"ordinary_current_{i}" for i in range(82)),
-            *(f"nts_ke_experiment::current_{i}" for i in range(169))])
+            *(f"nts_ke_experiment::current_{i}" for i in range(182))])
         docs: list[str] = sorted([*old_docs, *(f"src/lib.rs - Latest::case_{i} (line 12)" for i in range(13))])
         binding.update(test_inventory=names, doctest_inventory=docs)
         first: str = "tests/execute_entered.rs"
@@ -3277,7 +3289,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         self.write_ep1_reference(binaries=binaries)
         # Correct counts and shape cannot satisfy the published digests.
         with patch.object(MODULE, "ENGINE_KE_CATALOGUE_ROSTER", self.catalogue):
-            self.invoke(refusal="827 actual")
+            self.invoke(refusal="840 actual")
             with self.assertRaisesRegex(MODULE.Incomplete, "Rustdoc"):
                 MODULE.validate_engine_ke_doctest_inventory(docs, candidate=candidate)
         synthetic = self.catalogue._replace(
@@ -3289,7 +3301,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
             MODULE._admit_engine_ke_retirement_execution(self.policy, baseline)
             combined: dict = MODULE.validate_engine_ke_execution(
                 self.execution(names) + self.execution(docs), binding, include_doctests=True)
-            self.assertEqual(combined["tests_executed"], 930)
+            self.assertEqual(combined["tests_executed"], 943)
             for key, replacement in (
                 ("test_inventory", sorted([*names[:-1], "unrelated_fixture"])),
                 ("doctest_inventory", sorted(name.removesuffix(" fail") for name in docs)),
@@ -3554,8 +3566,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
             for path in ("crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs",
                          "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture.rs",
                          "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs",
-                         "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs",
-                         "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs",
+                         *self.HISTORY_HELPERS,
                          *(self.HOST[key] for key in ("ke_catalogue", "ke_history", "ke_source_history", "ke_mapping"))):
                 del binding["inputs_sha256"][path]
             binding["inputs_sha256"][fixture] = "b" * 64

@@ -78,8 +78,10 @@ use super::{
 };
 use crate::{
     FixtureAffineChart, FixtureChartBatch, FixtureChartCombinationError, FixtureChartDomain,
-    FixtureChartError, FixtureChartFrames, FixtureCombinationState, FixtureContext,
+    FixtureChartError, FixtureChartFrames, FixtureCombinationState, FixtureConditionedCombination,
+    FixtureConditionedEmission, FixtureConditionedRefresh, FixtureContext,
     FixtureFrequencyNumericError, FixturePrincipalStratum, FixtureReferenceInputError,
+    FixtureTerminalFeedback, FixtureTerminalReference,
     regression::{
         BaselineOperands, BaselineRequest, FixturePhaseNumericError, PhaseDebt, PhaseRates,
         check_active_ratio_span,
@@ -358,6 +360,8 @@ pub enum FixturePhaseError {
     },
     /// An explicit horizon or numerical cap is unsupported.
     InvalidProfile,
+    /// A terminal catalogue permits only one finite issue at its original close.
+    TerminalCatalogue,
     /// This opted-in owner requires the current physical-map entry point.
     AutomaticInputsRequired,
     /// An automatic receipt or continuation contradicts its admitted clock relation.
@@ -451,6 +455,7 @@ impl fmt::Display for FixturePhaseError {
         f.write_str(match self {
             Self::Frequency { .. } => "fixture phase: frequency association rejected",
             Self::InvalidProfile => "fixture phase: invalid profile",
+            Self::TerminalCatalogue => "fixture phase: outside terminal catalogue permission",
             Self::AutomaticInputsRequired => "fixture phase: automatic physical inputs required",
             Self::AutomaticClockRelation => {
                 "fixture phase: automatic terminal clock relation refused"
@@ -763,6 +768,8 @@ enum ConstructionFailure {
     Mapping,
     /// Known effective baseline exceeds the explicit aggregate point cap.
     Baseline,
+    /// A terminal catalogue cannot enable another controller or adaptive horizon.
+    TerminalCatalogue,
     /// Mandatory validation or an unexpected construction-only family disagreed.
     Invariant,
 }
@@ -796,6 +803,7 @@ impl ConstructionFailure {
             FixturePhaseError::CursorUnavailable => Self::Cursor,
             FixturePhaseError::CursorMappingMismatch => Self::Mapping,
             FixturePhaseError::DeliveredOutOfEnvelope => Self::Baseline,
+            FixturePhaseError::TerminalCatalogue => Self::TerminalCatalogue,
             _ => Self::Invariant,
         }
     }
@@ -826,6 +834,7 @@ impl ConstructionFailure {
             Self::Cursor => FixturePhaseError::CursorUnavailable,
             Self::Mapping => FixturePhaseError::CursorMappingMismatch,
             Self::Baseline => FixturePhaseError::DeliveredOutOfEnvelope,
+            Self::TerminalCatalogue => FixturePhaseError::TerminalCatalogue,
             Self::Invariant => FixturePhaseError::ValidationInvariant,
         }
     }
@@ -852,6 +861,47 @@ impl fmt::Display for FixturePhaseConstructionRejected {
 impl std::error::Error for FixturePhaseConstructionRejected {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         None
+    }
+}
+
+/// The original producer moves with the cursor. A catalogue loan ends
+/// inside the guarded close and cannot be converted into a chart producer.
+enum PhaseProducer<'producer> {
+    /// Ordinary chart plans may receive later genuinely new batches.
+    Chart(&'producer mut FixtureCombinationState),
+    /// Only the final comparison of this complete catalogue is available.
+    Catalogue {
+        /// Private terminal disposition retained by the original close.
+        feedback: &'producer mut FixtureTerminalFeedback,
+        /// Exclusive scored roster, including any already learned frequency.
+        scores: &'producer mut FixtureConditionedRefresh,
+        /// Original row, projection and close for this comparison only.
+        emission: Option<&'producer FixtureConditionedEmission>,
+        /// Active clock supplied independently at the original close.
+        active: ActiveAwakeNs,
+    },
+}
+
+impl PhaseProducer<'_> {
+    /// The actual conditioned origin and estimate stay linked after settlement.
+    fn catalogue_reference(
+        &self,
+    ) -> Option<(&FixtureConditionedEmission, &FixtureConditionedCombination)> {
+        match self {
+            Self::Chart(_) => None,
+            Self::Catalogue {
+                scores, emission, ..
+            } => Some(((*emission)?, scores.estimate()?)),
+        }
+    }
+
+    /// # Errors
+    /// Only chart producers permit a Step or another reference cycle.
+    fn require_chart(&self) -> Result<(), FixturePhaseError> {
+        match self {
+            Self::Chart(_) => Ok(()),
+            Self::Catalogue { .. } => Err(FixturePhaseError::TerminalCatalogue),
+        }
     }
 }
 
@@ -895,7 +945,7 @@ pub struct FixturePhasePlanOwner<'producer, 'chart> {
     /// Same-owner optional feature mode; enabled assimilation cannot be bypassed.
     frequency: FrequencyState,
     /// Exclusive actual producer lease preventing concurrent emission-credit changes.
-    producer: &'producer mut FixtureCombinationState,
+    producer: PhaseProducer<'producer>,
     /// Local readiness bound to the exact currently borrowed mathematical chart.
     readiness: FixtureReferenceInputState<'chart>,
     /// Persistent operation ordinal, target labels and known endpoint high-water marks.
@@ -1042,6 +1092,83 @@ fn cursor_mapping(
 }
 
 impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
+    /// Admit the last guarded, identity-chart comparison to one finite
+    /// modeled phase request. Supply an independent active reading at
+    /// close. The original monotonic reading is taken from that close.
+    /// A retained forecast or a pending observation supplies no credit.
+    /// There is no later issue window or transfer of correction authority.
+    /// # Errors
+    /// Return the unchanged cursor on unsupported mode, clock, target,
+    /// baseline or deadline failure. The score transition remains committed.
+    /// Later debt failures are reported alongside the owner without a plan.
+    pub fn from_catalogue(
+        reference: FixtureTerminalReference<'producer, 'chart>,
+        cursor: FixtureRateSettlementCursor,
+        context: FixtureRateClockContext,
+        active: ActiveAwakeNs,
+        association: FixtureFrequencyClockAssociation,
+        profile: FixturePhaseProfile,
+        baseline: FixturePhaseBaseline,
+    ) -> Result<(Self, FixturePhaseReferenceAdmission), FixturePhaseConstructionRejected> {
+        if profile.automatic.is_some() || profile.adaptive.is_some() {
+            return Err(FixturePhaseConstructionRejected {
+                cursor,
+                error: ConstructionFailure::TerminalCatalogue,
+            });
+        }
+        if let Err(error) = association.check(reference.receiver.chart, context) {
+            return Err(FixturePhaseConstructionRejected {
+                cursor,
+                error: ConstructionFailure::from_frequency_error(error),
+            });
+        }
+        let now: FixturePhaseNow = FixturePhaseNow::new(context, active, reference.closed);
+        let producer: PhaseProducer<'producer> = PhaseProducer::Catalogue {
+            feedback: reference.feedback,
+            scores: reference.scores,
+            emission: reference.emission,
+            active,
+        };
+        let (mut owner, active_deadline, monotonic_deadline): (Self, ActiveAwakeNs, MonotonicNs) =
+            Self::start(producer, reference.receiver, cursor, now, profile, baseline)?;
+        let Some((emission, estimate)) = owner.catalogue_reference() else {
+            return Ok((
+                owner,
+                FixturePhaseReferenceAdmission::AdmittedNoPlan {
+                    emitted_round: None,
+                    reason: FixturePhaseError::NoReference,
+                },
+            ));
+        };
+        let round: NonZeroU64 = emission.emitted_round();
+        let phase: f64 = estimate.phase_seconds();
+        let error: f64 = estimate.phase_roundoff_seconds();
+        let deviation: f64 = estimate.phase_standard_deviation_seconds();
+        let installed: Result<(), FixturePhaseError> =
+            owner.admit_debt(phase, error).and_then(|debt: PhaseDebt| {
+                owner.install_obligation(debt, deviation, now, active_deadline, monotonic_deadline)
+            });
+        let admission: FixturePhaseReferenceAdmission = match installed {
+            Ok(()) => FixturePhaseReferenceAdmission::Accepted {
+                emitted_round: round,
+            },
+            Err(reason) => FixturePhaseReferenceAdmission::AdmittedNoPlan {
+                emitted_round: Some(round),
+                reason,
+            },
+        };
+        Ok((owner, admission))
+    }
+
+    /// The exact conditioned reference, independent of any later delivery.
+    /// Chart batches use the separate whole-tick provenance accessor.
+    #[must_use]
+    pub fn catalogue_reference(
+        &self,
+    ) -> Option<(&FixtureConditionedEmission, &FixtureConditionedCombination)> {
+        self.producer.catalogue_reference()
+    }
+
     /// Lease the actual producer and retain an unchanged local settlement cursor.
     /// # Errors
     /// Return the supplied cursor on invalid clock/mapping/baseline/deadline input.
@@ -1053,40 +1180,71 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         profile: FixturePhaseProfile,
         baseline: FixturePhaseBaseline,
     ) -> Result<Self, FixturePhaseConstructionRejected> {
-        let admitted = check_now(now, &cursor, now)
-            .and_then(|()| cursor_mapping(&cursor, chart))
-            .and_then(|()| deadlines(profile, now).map(|_| ()))
-            .and_then(|()| {
-                if baseline.rate.abs() <= profile.aggregate_cap {
-                    Ok(())
-                } else {
-                    Err(FixturePhaseError::DeliveredOutOfEnvelope)
-                }
-            });
-        if let Err(error) = admitted {
-            return Err(FixturePhaseConstructionRejected {
-                cursor,
-                error: ConstructionFailure::from_error(&error),
-            });
-        }
-        Ok(Self {
-            frequency: FrequencyState::disabled(),
-            automatic: profile.automatic.map(AutomaticState::new),
-            producer,
-            readiness: FixtureReferenceInputState::new(chart),
+        let (owner, _, _): (Self, ActiveAwakeNs, MonotonicNs) = Self::start(
+            PhaseProducer::Chart(producer),
+            FixtureReferenceInputState::new(chart),
             cursor,
+            now,
             profile,
             baseline,
-            last_now: now,
-            last_accepted_reference_active: None,
-            authority: None,
-            obligation: None,
-            provenance: None,
-            historical_debt: None,
-            issued: None,
-            baseline_round: None,
-            clock_relation: None,
-        })
+        )?;
+        Ok(owner)
+    }
+
+    /// Bind one actual producer, its original receiver and one cursor.
+    /// # Errors
+    /// Preserve the cursor and return no owner on clock, mapping, deadline
+    /// or baseline failure. No phase or frequency observation occurs here.
+    fn start(
+        producer: PhaseProducer<'producer>,
+        readiness: FixtureReferenceInputState<'chart>,
+        cursor: FixtureRateSettlementCursor,
+        now: FixturePhaseNow,
+        profile: FixturePhaseProfile,
+        baseline: FixturePhaseBaseline,
+    ) -> Result<(Self, ActiveAwakeNs, MonotonicNs), FixturePhaseConstructionRejected> {
+        let bounds: Result<(ActiveAwakeNs, MonotonicNs), FixturePhaseError> =
+            check_now(now, &cursor, now)
+                .and_then(|()| cursor_mapping(&cursor, readiness.chart))
+                .and_then(|()| deadlines(profile, now))
+                .and_then(|ends: (ActiveAwakeNs, MonotonicNs)| {
+                    if baseline.rate.abs() <= profile.aggregate_cap {
+                        Ok(ends)
+                    } else {
+                        Err(FixturePhaseError::DeliveredOutOfEnvelope)
+                    }
+                });
+        let (active, monotonic): (ActiveAwakeNs, MonotonicNs) = match bounds {
+            Ok(ends) => ends,
+            Err(error) => {
+                return Err(FixturePhaseConstructionRejected {
+                    cursor,
+                    error: ConstructionFailure::from_error(&error),
+                });
+            }
+        };
+        Ok((
+            Self {
+                frequency: FrequencyState::disabled(),
+                automatic: profile.automatic.map(AutomaticState::new),
+                producer,
+                readiness,
+                cursor,
+                profile,
+                baseline,
+                last_now: now,
+                last_accepted_reference_active: None,
+                authority: None,
+                obligation: None,
+                provenance: None,
+                historical_debt: None,
+                issued: None,
+                baseline_round: None,
+                clock_relation: None,
+            },
+            active,
+            monotonic,
+        ))
     }
 
     /// Construct the same exclusive owner with compulsory frequency assimilation.
@@ -1210,7 +1368,8 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         self.last_now
     }
 
-    /// Original accepted reference metadata, never a manufactured new estimate.
+    /// Original whole-tick chart provenance. For conditioned inputs use
+    /// [`Self::catalogue_reference`] to retain the actual midpoint and estimate.
     #[must_use]
     pub const fn provenance(&self) -> Option<&FixturePhaseProvenance> {
         self.provenance.as_ref()
@@ -1257,6 +1416,16 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         self.frequency.retire(reason);
         if self.authority.is_none() {
             self.authority = Some(reason);
+            if let PhaseProducer::Catalogue { feedback, .. } = &mut self.producer
+                && let FixtureTerminalFeedback::Settled {
+                    retirement,
+                    prediction,
+                    ..
+                } = *feedback
+            {
+                *retirement = self.authority;
+                *prediction = None;
+            }
         }
     }
 
@@ -1355,8 +1524,11 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         if self.issued.is_some() {
             return Err(FixturePhaseError::OutstandingOperation);
         }
-        cursor_mapping(&self.cursor, self.chart())?;
-        if !std::ptr::eq(self.chart(), batch.chart()) {
+        let PhaseProducer::Chart(producer) = &mut self.producer else {
+            return Err(FixturePhaseError::TerminalCatalogue);
+        };
+        cursor_mapping(&self.cursor, self.readiness.chart)?;
+        if !std::ptr::eq(self.readiness.chart, batch.chart()) {
             return Err(FixturePhaseError::Reference {
                 source: FixtureReferenceInputError::ForeignChartView,
             });
@@ -1369,8 +1541,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         }
         let (active_deadline, monotonic_deadline): (ActiveAwakeNs, MonotonicNs) =
             deadlines(self.profile, now)?;
-        let outcome: crate::FixtureChartCombinationOutcome<'batch, 'entries, 'chart> = self
-            .producer
+        let outcome: crate::FixtureChartCombinationOutcome<'batch, 'entries, 'chart> = producer
             .advance_chart(self.readiness.chart, batch, strata)
             .map_err(|source| FixturePhaseError::Combination { source })?;
         self.last_now = now;
@@ -1418,22 +1589,15 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
             )
         };
         self.provenance = Some(original);
-        let debt: PhaseDebt = match PhaseDebt::new(original.phase, original.error) {
+        let debt: PhaseDebt = match self.admit_debt(original.phase, original.error) {
             Ok(debt) => debt,
-            Err(source) => {
+            Err(reason) => {
                 return Ok(ReferencePreparation::NoPlan {
                     emitted_round: round,
-                    reason: FixturePhaseError::Numeric { source },
+                    reason,
                 });
             }
         };
-        self.historical_debt = Some(debt);
-        if debt.point().abs() > self.profile.phase_cap {
-            return Ok(ReferencePreparation::NoPlan {
-                emitted_round: round,
-                reason: FixturePhaseError::PhaseEnvelope,
-            });
-        }
         Ok(ReferencePreparation::Ready {
             original,
             debt,
@@ -1442,6 +1606,19 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
             active_deadline,
             monotonic_deadline,
         })
+    }
+
+    /// Keep checked projected debt even if it exceeds the useful envelope.
+    /// # Errors
+    /// Preserve the numerical refusal or original cap without issuing.
+    fn admit_debt(&mut self, phase: f64, error: f64) -> Result<PhaseDebt, FixturePhaseError> {
+        let debt: PhaseDebt = PhaseDebt::new(phase, error)
+            .map_err(|source: FixturePhaseNumericError| FixturePhaseError::Numeric { source })?;
+        self.historical_debt = Some(debt);
+        if debt.point().abs() > self.profile.phase_cap {
+            return Err(FixturePhaseError::PhaseEnvelope);
+        }
+        Ok(debt)
     }
 
     /// Install original finite permission after reference and role admission.
@@ -1517,6 +1694,18 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
             .obligation
             .as_mut()
             .ok_or(FixturePhaseError::NoReference)?;
+        // A planner horizon can outlast the original contributors. Their
+        // checks cover only this close. Even proven no effect consumed the
+        // first operation and marked the surviving obligation residual.
+        if let PhaseProducer::Catalogue {
+            active, emission, ..
+        } = &self.producer
+            && (obligation.residual
+                || now.active != *active
+                || emission.map(FixtureConditionedEmission::closed_at) != Some(now.monotonic))
+        {
+            return Err(FixturePhaseError::TerminalCatalogue);
+        }
         if obligation.expired
             || now.active >= obligation.active_deadline
             || now.monotonic >= obligation.monotonic_deadline
@@ -1568,6 +1757,11 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                 self.profile.aggregate_cap,
             )
             .map_err(|source| FixturePhaseError::Numeric { source })?;
+        // Record loss of continuity before exposing any proposal. Abandoning
+        // the owner, even without running Drop, cannot undo this transition.
+        if let PhaseProducer::Catalogue { feedback, .. } = &mut self.producer {
+            **feedback = FixtureTerminalFeedback::Unsettled;
+        }
         self.issued = Some(PendingOperation::Phase(Issued {
             ordinal,
             started: now,
@@ -1637,7 +1831,7 @@ struct Continuation<'producer> {
     /// Same exact clock relation moves through all take-once transfer paths.
     clock_relation: Option<ControllerClockRelation>,
     /// Exclusively leased producer transferred once, never cloned or reconstructed.
-    producer: &'producer mut FixtureCombinationState,
+    producer: PhaseProducer<'producer>,
     /// Actual advanced cursor retaining consumption and historical endpoint marks.
     cursor: FixtureRateSettlementCursor,
     /// Checked fixture limits preserved for residual or genuinely fresh admission.
@@ -1710,6 +1904,14 @@ pub struct FixturePhaseBlocked<'producer> {
 }
 
 impl FixturePhaseBlocked<'_> {
+    /// Inspect terminal catalogue history without unblocking the cursor.
+    #[must_use]
+    pub fn catalogue_reference(
+        &self,
+    ) -> Option<(&FixtureConditionedEmission, &FixtureConditionedCombination)> {
+        self.continuation.producer.catalogue_reference()
+    }
+
     /// Copy historical diagnostics; Unknown grants no useful model projection.
     #[must_use]
     pub fn frequency_history(&self) -> Option<FixtureFrequencyHistory> {
@@ -1934,6 +2136,49 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         ControllerClockRelation::stage(relation, now, self.automatic.as_ref())
     }
 
+    /// Consume the issued operation once its cursor has committed. Report
+    /// the actual predecessor disposition and any historical prediction
+    /// before debt or continuation checks. A chart plan has no waiting loan.
+    fn record_settlement(
+        &mut self,
+        relation: Option<ControllerClockRelation>,
+        now: FixturePhaseNow,
+        completion: &super::FixtureRateSettlementCompletion,
+        ordinal: NonZeroU64,
+    ) {
+        self.clock_relation = relation;
+        self.last_now = now;
+        self.issued = None;
+        if let PhaseProducer::Catalogue {
+            feedback, scores, ..
+        } = &mut self.producer
+        {
+            let prediction: Option<Result<crate::FixtureSettledPrediction, FixtureFrequencyError>> =
+                match (self.authority, completion.kind()) {
+                    (
+                        None,
+                        FixtureRateSettlementKind::Completed | FixtureRateSettlementKind::Cancelled,
+                    ) => Some(scores.settled_prediction(
+                        self.readiness.chart,
+                        completion,
+                        ordinal,
+                        now.monotonic,
+                    )),
+                    (Some(_), _)
+                    | (
+                        None,
+                        FixtureRateSettlementKind::ProvenNoEffect
+                        | FixtureRateSettlementKind::Unknown,
+                    ) => None,
+                };
+            **feedback = FixtureTerminalFeedback::Settled {
+                readiness: self.readiness.readiness(),
+                retirement: self.authority,
+                prediction,
+            };
+        }
+    }
+
     /// Consume one issued operation through the existing total-rate receiver once.
     ///
     /// Stop/expiry does not prevent historical admission of a matching terminal.
@@ -1975,9 +2220,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                     };
                 }
             };
-        self.clock_relation = relation;
-        self.last_now = now;
-        self.issued = None;
+        self.record_settlement(relation, now, &completion, issued.ordinal);
         match completion.kind() {
             FixtureRateSettlementKind::ProvenNoEffect => {
                 if let Some(state) = self.automatic.as_mut() {
@@ -2048,6 +2291,14 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
 }
 
 impl<'producer> FixturePhaseRetirement<'producer> {
+    /// Actual conditioned source history, independent of delivery success.
+    #[must_use]
+    pub fn catalogue_reference(
+        &self,
+    ) -> Option<(&FixtureConditionedEmission, &FixtureConditionedCombination)> {
+        self.continuation.as_ref()?.producer.catalogue_reference()
+    }
+
     /// Copy the historical rebase result without supplying a usable projection.
     /// The snapshot survives a successful take-once transfer.
     #[must_use]
@@ -2149,6 +2400,7 @@ impl<'producer> FixturePhaseRetirement<'producer> {
             .continuation
             .as_mut()
             .ok_or(FixturePhaseError::TransferConsumed)?;
+        value.producer.require_chart()?;
         if let Some(reason) = value.authority {
             return Err(FixturePhaseError::Retired { reason });
         }
@@ -2776,6 +3028,9 @@ impl FixturePhasePlanOwner<'_, '_> {
     ) -> Result<FixtureBaselineProposal<'_>, FixtureBaselineError> {
         self.authority_ready()
             .map_err(|source| FixtureBaselineError::Phase { source })?;
+        self.producer
+            .require_chart()
+            .map_err(|source: FixturePhaseError| FixtureBaselineError::Phase { source })?;
         if self.issued.is_some() {
             return Err(FixtureBaselineError::Phase {
                 source: FixturePhaseError::OutstandingOperation,

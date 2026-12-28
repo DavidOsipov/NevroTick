@@ -9390,3 +9390,32 @@ ordinary actor, protected paths, bounded writes, exact compiler and
 references, and confirmed process/job/stream observations. The Windows
 compiler was not dispatched. DLL pinning, package and release gates
 keep their existing scope.
+
+### C394 Replace the yanked Slint dependency — 28 December 2026
+
+**S0.1/S0.5 · CHECK-19/20/26 · NT-19.** The product job on
+`ae99efdb` rejected `field-offset 0.3.6`. David's [one-use decision](../docs/nevrotick-owner-decisions.md#field-offset-dependency-cooldown-exception--28-december-2026)
+was consumed at 21:37 UTC on 27 December. The guarded precise update from
+`0389083f…` produced the exact approved lock `272a03ec…`, graph
+`5b7e3190…` and resolution `64100810…`. All other 609 package records
+matched. Only this package's `rustc_version` build edge disappeared.
+The ordinary successor `9bb52e3c…` carries the historical exceptions.
+Do not dispatch the resolution again.
+
+`dependency-updates`, `security-build-deployment`, contract and
+integration QA covered source, licence, variance, auto traits, alignment
+and provenance through `const-field-offset` into Slint. Independent plan,
+source and integration reviews led to a separate spent-exception control
+and a new Engine rustdoc binding for moved examples. The admitted vendor
+and four dependency rows on C394 passed all 120 commands across GNU and
+MSVC targets. The shared lock then passed 66 admission controls. C397
+built Slint against 0.3.8 on GNU Linux. All 15 update callbacks and five
+calendar cases passed. We separated stderr after Fontconfig warnings
+obscured the first result. Font rendering remains unverified.
+
+The full local portable runs stopped at a 4 GiB aggregate memory limit,
+then a compiler SIGKILL of uncertain cause, then the storage guard
+(4,359,954,432 bytes available against 4,600,000,000 required). Reserve
+more output space before repeating. Private receipts include C394
+`age-output.sha` 48f8bd06, `deps.sha` f250191a and C397 `slint2.outcome`
+32f1c66b. Native Windows and hosted verification need the actual successor.

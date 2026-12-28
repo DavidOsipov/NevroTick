@@ -1365,6 +1365,17 @@ pub struct SourcePolicyLimits {
 }
 
 impl SourcePolicyLimits {
+    /// Double one admitted interval without exceeding the shared cap.
+    /// Reject inconsistent state before doing any arithmetic on a floor.
+    fn doubled(&self, interval: Duration) -> Option<Duration> {
+        let remaining: Duration = self.maximum_interval.checked_sub(interval)?;
+        if interval >= remaining {
+            Some(self.maximum_interval)
+        } else {
+            interval.checked_add(interval)
+        }
+    }
+
     /// Admit all raw limits through the sole mandatory Garde constructor.
     /// # Errors
     /// Refuse invalid capacities/intervals before installing state or handles.
@@ -1957,13 +1968,7 @@ impl PolicyState {
                 update.revision = revision;
                 match kind {
                     ControlKind::Rate => {
-                        let remaining =
-                            self.limits.maximum_interval.checked_sub(record.interval)?;
-                        update.interval = if record.interval >= remaining {
-                            self.limits.maximum_interval
-                        } else {
-                            record.interval.checked_add(record.interval)?
-                        };
+                        update.interval = self.limits.doubled(record.interval)?;
                         let floor = now.checked_add(update.interval)?;
                         update.floor = Some(record.floor.map_or(floor, |old| old.max(floor)));
                     }
@@ -2205,9 +2210,8 @@ mod comparison {
         Installed,
         /// Positional geometry of a specific pass.
         Positions(&'pass [ManagedProtectedSeriesReport]),
-        /// One representative per declared operator of this complete population.
-        /// A requested distance limit applies to every original position.
-        Operators(CatalogueOriginals<'pass>, Option<FixtureRootDistanceLimit>),
+        /// Historical geometry of the first position of each declared operator.
+        Operators(CatalogueOriginals<'pass>),
         /// A scored seed accepts a bound absence but requires every measured
         /// report to project. At renewal only other measured series may
         /// expire. The updated position must supply a live replacement.
@@ -2231,7 +2235,8 @@ mod comparison {
         /// projection. A checked absence binds the entire original triplet,
         /// its empty slot and the same clock as the measured positions.
         /// # Errors
-        /// Refuse partial or replaced inputs without changing a history.
+        /// Refuse partial or replaced inputs without changing a history. A live
+        /// pass must also respect the latest processing time of every slot.
         fn check_originals<'slots>(
             self,
             slots: &'slots [MutexGuard<'_, SourceHistory>],
@@ -2244,7 +2249,7 @@ mod comparison {
             // Every absence must match a measured chart, even at position zero.
             let bindings: Option<&[Option<CatalogueBinding>]> = match self {
                 Self::Working(_, _, records) | Self::Renewal(_, _, records, _) => Some(records),
-                Self::Installed | Self::Positions(_) | Self::Operators(..) => None,
+                Self::Installed | Self::Positions(_) | Self::Operators(_) => None,
             };
             let anchor: &SourceHistory = if bindings.is_some() {
                 slots
@@ -2262,9 +2267,9 @@ mod comparison {
             let originals: CatalogueOriginals<'_> = match self {
                 Self::Installed => return Ok((anchor, point?)),
                 Self::Positions(series) => CatalogueOriginals::whole(series),
-                Self::Operators(series, _)
-                | Self::Renewal(series, ..)
-                | Self::Working(series, ..) => series,
+                Self::Operators(series) | Self::Renewal(series, ..) | Self::Working(series, ..) => {
+                    series
+                }
             };
             if originals.len() != slots.len()
                 || excluded.len() != slots.len()
@@ -2299,6 +2304,18 @@ mod comparison {
                 }
                 if !report.supplied_history(slot) {
                     return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
+                }
+            }
+            // Both live selections carry bindings. An abandoned attempt can
+            // advance a slot without replacing its fit. Validate even a sibling
+            // or excluded position before reporting a known working count.
+            if bindings.is_some() {
+                for slot in slots {
+                    if slot.floor().is_none_or(|floor: Instant| at < floor) {
+                        return Err(ProtectedHistoryError::Core(
+                            FixtureConditionedError::Chronology,
+                        ));
+                    }
                 }
             }
             Ok((anchor, point?))
@@ -2496,10 +2513,11 @@ mod comparison {
                 selection,
                 |_: &[MutexGuard<'_, SourceHistory>],
                  _: &[Option<FixturePositionRole>],
+                 _: MonotonicNs,
                  _: &FixtureConditionedAgreement<'_, '_>,
                  comparison: ProtectedHistoryComparison|
                  -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
-                    if let HistorySelection::Operators(series, _) = selection {
+                    if let HistorySelection::Operators(series) = selection {
                         let policy: PolicyGuard<'_> = self.catalogue_policy()?;
                         for member in series.iter() {
                             configuration::check_preview_snapshot(
@@ -2515,8 +2533,8 @@ mod comparison {
             )
         }
 
-        /// Give the synchronous consumer the exact locked histories and the
-        /// original expiry flags and the complete borrowed working population,
+        /// Give the synchronous consumer the locked histories, exclusions,
+        /// common projection instant and complete borrowed working population,
         /// including dissenters and siblings. A pre-expired position still
         /// requires its own declaration, chart and original history.
         /// Numerical preparation does not hold the power or policy gates.
@@ -2532,6 +2550,7 @@ mod comparison {
             consume: impl FnOnce(
                 &[MutexGuard<'_, SourceHistory>],
                 &[Option<FixturePositionRole>],
+                MonotonicNs,
                 &FixtureConditionedAgreement<'_, '_>,
                 ProtectedHistoryComparison,
             ) -> Result<T, ProtectedHistoryError>,
@@ -2567,8 +2586,11 @@ mod comparison {
                     ))?;
             let (first, point): (&SourceHistory, MonotonicNs) =
                 selection.check_originals(&slots, at, opening)?;
+            // A calculated shortage of working groups is meaningful only on
+            // the original chart. Configuration preflight remains independent.
+            let chart = first.projection_guard()?;
             let mut operators = match selection {
-                HistorySelection::Operators(series, _)
+                HistorySelection::Operators(series)
                 | HistorySelection::Renewal(series, ..)
                 | HistorySelection::Working(series, ..) => Some(series.iter()),
                 HistorySelection::Installed | HistorySelection::Positions(_) => None,
@@ -2617,22 +2639,23 @@ mod comparison {
                 });
             }
             let agreement: FixtureConditionedAgreement<'_, '_> = match selection {
-                HistorySelection::Operators(_, Some(limit))
-                | HistorySelection::Renewal(_, limit, ..)
+                HistorySelection::Renewal(_, limit, ..)
                 | HistorySelection::Working(_, Some(limit), _) => {
                     limit.compare(&views, point, quorum)
                 }
                 HistorySelection::Installed
                 | HistorySelection::Positions(_)
                 | HistorySelection::Working(_, None, _)
-                | HistorySelection::Operators(_, None) => {
-                    compare_conditioned(&views, point, quorum)
-                }
+                | HistorySelection::Operators(_) => compare_conditioned(&views, point, quorum),
             }
             .map_err(ProtectedHistoryError::Core)?;
+            // Historical comparisons are fixed at this projection. A live
+            // close rechecks continuity after all policy and mapping locks.
+            drop(chart);
             consume(
                 &slots,
                 opening,
+                point,
                 &agreement,
                 ProtectedHistoryComparison::from_agreement(&agreement),
             )
@@ -3681,6 +3704,63 @@ impl PolicyGuard<'_> {
         }
         Ok(())
     }
+
+    /// Extend only the logical source's next poll under this retained receipt
+    /// check. Stale evidence, a stronger restriction, another reservation or
+    /// no remaining headroom leaves *both* paid debits intact. The ordinary
+    /// interval is untouched. Drop wakes policy waiters after unlocking.
+    pub(super) fn defer_supported_poll(
+        &mut self,
+        poll: crate::nts_ke_experiment::managed_preview::SupportedPoll<'_>,
+    ) {
+        let stamp: &ProtectedReceiptPolicy = poll.stamp();
+        if !Arc::ptr_eq(&stamp.source.domain, &self.cell.identity_domain) {
+            return;
+        }
+        let Ok(state) = self.state_mut() else { return };
+        let limits: SourcePolicyLimits = state.limits;
+        let Some(debit): Option<Instant> = stamp.sent_at.checked_add(limits.initial_interval)
+        else {
+            return;
+        };
+        let Some(due): Option<Instant> = limits
+            .doubled(limits.initial_interval)
+            .and_then(|spacing: Duration| stamp.sent_at.checked_add(spacing))
+        else {
+            return;
+        };
+        if debit <= stamp.sent_at || due <= debit || !poll.permits(stamp.sent_at, due) {
+            return;
+        }
+        let Some(source) = state.sources.get_mut(stamp.source.index) else {
+            return;
+        };
+        let Some(endpoint) = state.endpoints.get(stamp.endpoint) else {
+            return;
+        };
+        // Each attempted send advances both floors strictly from its own
+        // observed time. Require the exact ordinary pair from this receipt.
+        for (record, epoch) in [
+            (&*source, stamp.source_epoch),
+            (&endpoint.record, stamp.endpoint_epoch),
+        ] {
+            if record.available().is_err()
+                || record.epoch != epoch
+                || record.interval != limits.initial_interval
+                || record.floor != Some(debit)
+                || record.revision == u64::MAX
+            {
+                return;
+            }
+        }
+        // Leave space for the next reservation even at revision exhaustion.
+        if source.revision < u64::MAX - 1 {
+            let mut update: Update = source.update();
+            update.floor = Some(due);
+            update.revision += 1;
+            source.apply(update);
+        }
+    }
 }
 
 /// Explicit single-invocation authorization from the actual catalogue authority.
@@ -3906,6 +3986,8 @@ pub(super) struct ProtectedSendStamp {
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 #[must_use = "retain the original policy identity for joined receipt validation"]
 pub(super) struct ProtectedReceiptPolicy {
+    /// Exact reservation sample that already charged both policy records.
+    sent_at: Instant,
     /// Original catalogue identity, independent of the mutable policy cell.
     source: SourceIdentity,
     /// Original permanently bound endpoint slot in this catalogue's policy cell.
@@ -3923,6 +4005,7 @@ impl ProtectedSendStamp {
     pub(super) fn receipt_policy(&self) -> ProtectedReceiptPolicy {
         let correlation: &Correlation = &self.correlation;
         ProtectedReceiptPolicy {
+            sent_at: correlation.sent_at,
             source: SourceIdentity {
                 domain: Arc::clone(&correlation.cell.identity_domain),
                 index: correlation.source,
@@ -4706,6 +4789,27 @@ pub(super) struct FixtureRequest {
     stamp: Correlation,
     /// Consume-once fixture completion, independent of native qualification.
     consumed: bool,
+}
+
+/// Bring an isolated source close to revision exhaustion before starting its
+/// worker. Leave both actual polling floors and the endpoint untouched.
+/// # Errors
+/// Preserve custody and binding failures. Refuse to rewind a revision.
+#[cfg(all(test, feature = "ke-association-prototype"))]
+pub(super) fn fixture_remaining_source_revisions(
+    binding: &SourceBinding,
+    remaining: u8,
+) -> Result<(), SourcePolicyError> {
+    let mut guard: PolicyGuard<'_> = binding.source.cell.lock()?;
+    let state: &mut PolicyState = guard.state_mut()?;
+    state.binding(binding)?;
+    let source: &mut Record = state.record_mut(RecordKey::Source(binding.source.index))?;
+    let revision: u64 = u64::MAX - u64::from(remaining);
+    if revision < source.revision {
+        return Err(SourcePolicyError::Stale);
+    }
+    source.revision = revision;
+    Ok(())
 }
 
 /// Exercise the production debit kernel with deterministic laboratory time only.

@@ -41,9 +41,11 @@ use crate::{
 };
 
 mod catalogue;
+pub(crate) use catalogue::SupportedPoll;
 #[cfg(test)]
 pub(super) use catalogue::{
     CatalogueChoice, CatalogueComparison, CatalogueInputs, CataloguePasses, CatalogueRead,
+    ReferenceObserver,
 };
 pub use catalogue::{
     ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport, ProtectedAgreementKind,
@@ -2364,9 +2366,8 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
                 Some(PairPreparation::first(&chart)),
             )
             .map_err(SourceProtectedProbeFailure::from_observer_start)?;
-            let close: Close = subscribe(Arc::clone(&target)).map_err(|()| {
-                SourceProtectedProbeFailure::from_observer_start(ObserverStartError::Registration)
-            })?;
+            let close: Close = subscribe(Arc::clone(&target))
+                .map_err(SourceProtectedProbeFailure::from_registration)?;
             let first_result: Result<ManagedProtectedReport, SourceProtectedProbeFailure> =
                 run_pair_member(
                     first_job,
@@ -2480,6 +2481,11 @@ impl SourceProtectedProbeFailure {
         Self::from_run_failure(RunFailed::Preparation(Failed::from(Failure::SourcePolicy(
             error,
         ))))
+    }
+
+    /// Map the subscription callback's refusal before any job is submitted.
+    fn from_registration((): ()) -> Self {
+        Self::from_observer_start(ObserverStartError::Registration)
     }
 
     /// Project failure before the observer could submit the worker.

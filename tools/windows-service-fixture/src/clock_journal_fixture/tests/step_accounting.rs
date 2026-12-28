@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Join real modeled step issuance/settlement to the bounded laboratory journal.
+//! Join modeled step and rate issuance/settlement to the bounded laboratory journal.
 //!
 //! The three synthetic histories, clocks and signed tick cases belong solely to
 //! this fixture. The separate effect trace checks the simulated effect; only
@@ -34,6 +34,8 @@ use super::{
     BackendPlan, Lab, LabFile, SimulatedBackend, StoreError, TestError, WriteFault, assert_status,
     installation, observed_effects, operation, owner,
 };
+
+mod rate;
 
 /// Exact independent inputs in nanoseconds per second.
 const SECOND: u64 = 1_000_000_000;
@@ -197,29 +199,25 @@ fn assert_pending(
     Ok(())
 }
 
-/// Lease the genuine producer and issue exactly one pending Core step.
-/// The supplied action receives that owner, its bound journal operation, the
-/// independent clock association and literal signed case expectations.
+/// Lend one admitted reference to a step or rate action under identical
+/// producer, epoch, chart and guard assumptions. No command is issued here.
 /// # Errors
-/// Returns a bounded setup refusal or the selected journey's fixture failure.
+/// Reject unsupported signs or setup failures and propagate the action result.
 /// # Panics
-/// Fails if the real first emitted reference, proposal or exact tick binding
-/// differs from the independent finite case.
-fn with_step(
+/// Panic if the known three-source reference fails to emit once.
+fn with_reference(
     sign: i8,
+    active: ActiveAwakeNs,
+    baseline: FixturePhaseBaseline,
     action: impl for<'producer, 'chart> FnOnce(
         FixturePhasePlanOwner<'producer, 'chart>,
-        ClockOperation,
         FixtureRateClockContext,
-        f64,
-        i64,
+        FixturePhaseNow,
     ) -> Result<(), TestError>,
 ) -> Result<(), TestError> {
     if !matches!(sign, -1 | 1) {
         return Err(TestError::Construction);
     }
-    let expected_point: f64 = f64::from(sign) / 8.0;
-    let expected_ticks: i64 = i64::from(sign) * STEP_TICKS;
     let centre_q32: i128 = i128::from(sign) * (1_i128 << 29);
     let sources: [NonZeroU64; 3] = [label(11)?, label(22)?, label(33)?];
     let [first, second, third]: [FixtureAdaptiveHistory; 3] = [
@@ -262,8 +260,7 @@ fn with_step(
     // journal guard's clock epoch. Both elapsed-clock origins remain distinct.
     let context: FixtureRateClockContext =
         FixtureRateClockContext::new(label(101)?, label(103)?, label(13)?);
-    let now: FixturePhaseNow =
-        FixturePhaseNow::new(context, ActiveAwakeNs::new(0), MonotonicNs::new(4 * SECOND));
+    let now: FixturePhaseNow = FixturePhaseNow::new(context, active, MonotonicNs::new(4 * SECOND));
     let profile: FixturePhaseProfile = checked(FixturePhaseProfile::new(
         checked(ActiveAwakeNs::new(8 * SECOND).duration_since(ActiveAwakeNs::new(0)))?,
         checked(MonotonicNs::new(16 * SECOND).duration_since(MonotonicNs::new(0)))?,
@@ -277,28 +274,61 @@ fn with_step(
         FixtureRateSettlementCursor::new(&chart, context, NonZeroU64::MIN),
         now,
         profile,
-        checked(FixturePhaseBaseline::new(0.0))?,
+        baseline,
     ))?;
     assert!(
         matches!(checked(core.receive_reference(&batch, &strata, now))?,
         FixturePhaseReferenceAdmission::Accepted { emitted_round } if emitted_round == NonZeroU64::MIN)
     );
-    let proposal: FixtureStepProposal<'_> = checked(core.issue_step(
-        now,
-        FixturePhaseResidualPermission::Allow,
-        checked(FixtureStepLimits::new(
-            1.0 / 4.0,
-            FixtureStepDirections::Both,
-        ))?,
-    ))?;
-    let tick_point: f64 = exact_tick_seconds(expected_ticks)?;
-    assert_eq!(tick_point, expected_point);
-    assert_eq!(proposal.requested_phase_seconds(), tick_point);
-    let request: ClockOperation = operation(proposal.ordinal().get(), expected_ticks)?;
-    assert_eq!(request.id().value(), 1);
-    assert_eq!(request.expected_guard().clock_epoch(), 13);
-    assert_pending(&core, expected_point)?;
-    action(core, request, context, expected_point, expected_ticks)
+    action(core, context, now)
+}
+
+/// Lease the genuine producer and issue exactly one pending Core step.
+/// The supplied action receives that owner, its bound journal operation, the
+/// independent clock association and literal signed case expectations.
+/// # Errors
+/// Returns a bounded setup refusal or the selected journey's fixture failure.
+/// # Panics
+/// Fails if the real first emitted reference, proposal or exact tick binding
+/// differs from the independent finite case.
+fn with_step(
+    sign: i8,
+    action: impl for<'producer, 'chart> FnOnce(
+        FixturePhasePlanOwner<'producer, 'chart>,
+        ClockOperation,
+        FixtureRateClockContext,
+        f64,
+        i64,
+    ) -> Result<(), TestError>,
+) -> Result<(), TestError> {
+    with_reference(
+        sign,
+        ActiveAwakeNs::new(0),
+        checked(FixturePhaseBaseline::new(0.0))?,
+        |mut core: FixturePhasePlanOwner<'_, '_>,
+         context: FixtureRateClockContext,
+         now: FixturePhaseNow|
+         -> Result<(), TestError> {
+            let expected_point: f64 = f64::from(sign) / 8.0;
+            let expected_ticks: i64 = i64::from(sign) * STEP_TICKS;
+            let proposal: FixtureStepProposal<'_> = checked(core.issue_step(
+                now,
+                FixturePhaseResidualPermission::Allow,
+                checked(FixtureStepLimits::new(
+                    1.0 / 4.0,
+                    FixtureStepDirections::Both,
+                ))?,
+            ))?;
+            let tick_point: f64 = exact_tick_seconds(expected_ticks)?;
+            assert_eq!(tick_point, expected_point);
+            assert_eq!(proposal.requested_phase_seconds(), tick_point);
+            let request: ClockOperation = operation(proposal.ordinal().get(), expected_ticks)?;
+            assert_eq!(request.id().value(), 1);
+            assert_eq!(request.expected_guard().clock_epoch(), 13);
+            assert_pending(&core, expected_point)?;
+            action(core, request, context, expected_point, expected_ticks)
+        },
+    )
 }
 
 /// Prepare Known feedback using the acknowledged exact or partial displacement.
@@ -317,7 +347,7 @@ fn replay_completion(
         return Err(TestError::Recovery);
     };
     let achieved: Correction100ns = outcome
-        .applied_correction_for(request.correction())
+        .applied_correction_for(request.step_correction().map_err(|_| TestError::Recovery)?)
         .map_err(|_| TestError::Recovery)?
         .ok_or(TestError::Recovery)?;
     if observed != [(request.id().value(), achieved.value())] {
@@ -514,13 +544,15 @@ fn check_known_replay(
         observed_at: _,
     } = expected;
     let achieved: Correction100ns = checked(Correction100ns::new(achieved_ticks))?;
-    assert_eq!(request.correction().value(), ticks);
+    assert_eq!(checked(request.step_correction())?.value(), ticks);
     assert_eq!(exact_tick_seconds(achieved_ticks)?, achieved_point);
     let (plan, outcome): (BackendPlan, KnownOutcome) = if achieved_ticks == ticks {
         (BackendPlan::Stable, KnownOutcome::Applied)
     } else {
-        let partial: PartialCorrection100ns =
-            checked(PartialCorrection100ns::new(request.correction(), achieved))?;
+        let partial: PartialCorrection100ns = checked(PartialCorrection100ns::new(
+            checked(request.step_correction())?,
+            achieved,
+        ))?;
         (
             BackendPlan::PartiallyApplied(achieved),
             KnownOutcome::PartiallyApplied(partial),

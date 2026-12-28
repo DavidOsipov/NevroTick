@@ -3,12 +3,14 @@
 //! Check the original series under guard, then read only historical results.
 //! The controlled clock and declarations confer no authority to synchronize.
 
+use std::cell::Cell;
 use std::num::NonZeroU64;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use time_core::FixtureForecastWitness::{Renewed, Retained};
 use time_core::{FixtureConditionedCombination, FixtureOperatorSupport, FixturePositionRole};
+use time_domain::MonotonicNs;
 
 use crate::nts_ke_experiment::managed_preview::CatalogueRead;
 use crate::{
@@ -18,11 +20,62 @@ use crate::{
 
 use super::{
     Failure, HistoryClock, HistoryMappingLease, HistoryMappingOwner, PassCalculation, PassDecision,
-    PassProbe, PassTrial, ProcessAdmission, RefreshSample, RefreshTrial, ReturnTrial,
-    SourceConfigurationSnapshot, SourcePolicyAuthority, WorkerSlot, check_collected_series,
-    check_fresh_jobs, check_pass_jobs, check_refresh_gates, check_renewal_slots,
-    operator_catalogue, pass_leases, read_refresh, run_refresh,
+    PassProbe, PassTrial, ProcessAdmission, RateSample, RefreshSample, RefreshTrial, ReturnTrial,
+    SourceConfigurationSnapshot, SourcePolicyAuthority, WorkerSlot, assert_coordinate,
+    check_collected_series, check_fresh_jobs, check_pass_jobs, check_refresh_gates,
+    check_renewal_slots, operator_catalogue, pass_leases, read_refresh, run_refresh,
 };
+
+/// Compare a closed reference with the principal captured before the projection
+/// locks, independently of the optional rate model and its own admission.
+/// # Errors
+/// Reject missing evidence or a closing instant before the original capture.
+/// # Panics
+/// Require the exact selected input, chart, round and age only when earned.
+pub(super) fn check_emission(
+    decision: &ProtectedOperatorObservation,
+    round: NonZeroU64,
+    earned: Option<&RateSample>,
+) -> Result<(), Failure> {
+    let Some(source) = earned else {
+        assert!(decision.emission().is_none());
+        return Ok(());
+    };
+    let reference: &time_core::FixtureConditionedEmission =
+        decision.emission().ok_or(Failure::Control)?;
+    assert_eq!(reference.emitted_round(), round);
+    let row: &time_core::ExactObservationRow = reference.newest_row();
+    assert_eq!(row.context(), source.row.context);
+    assert_eq!(row.observation_key(), source.row.key);
+    let same_midpoint: bool = row.reference_whole_ns() == source.row.midpoint_ns;
+    assert!(same_midpoint, "admitted midpoint changed");
+    assert_eq!(row.reference_half(), source.row.half);
+    let same_phase: bool = row.corrected_phase_numerator() == source.row.phase;
+    assert!(same_phase, "admitted phase changed");
+    assert_eq!(
+        row.peer_distance_seconds().to_bits(),
+        source.row.peer_distance_bits
+    );
+    assert_coordinate(reference.received_at(), source.received);
+    assert_coordinate(reference.projected_at(), source.at);
+    let close: MonotonicNs = decision.closing_coordinate();
+    assert_coordinate(reference.closed_at(), close);
+    let age: u64 = close
+        .nanoseconds()
+        .checked_sub(source.received.nanoseconds())
+        .ok_or(Failure::Control)?;
+    assert_eq!(reference.evidence_age().nanoseconds(), age);
+    let frames: time_core::FixtureChartFrames = reference.frames();
+    assert_eq!(frames.source_frame().get(), 11);
+    assert_eq!(frames.source_generation().get(), 23);
+    assert_eq!(frames.target_frame().get(), 31);
+    assert_eq!(frames.target_generation().get(), 37);
+    let domain: time_core::FixtureChartDomain = reference.domain();
+    assert_coordinate(domain.start(), MonotonicNs::new(0));
+    assert_coordinate(domain.common_reference(), MonotonicNs::new(0));
+    assert_coordinate(domain.end(), MonotonicNs::new(1 << 53));
+    Ok(())
+}
 
 /// The original gap prevents the fourth agreeing vote until job six
 /// or eight, depending on its position in the acquired population.
@@ -69,6 +122,7 @@ pub(super) fn check_seed_gap(
     assert_eq!(update.updated_position(), replaced.checked_sub(1));
     if replaced < restored {
         assert_eq!(update.kind(), Unavailable);
+        assert!(decision.emission().is_none());
         assert!(
             update.principal_position().is_none()
                 && update.estimate().is_none()
@@ -80,6 +134,13 @@ pub(super) fn check_seed_gap(
     assert!(matches!(principal, 0 | 1 | 2 | 4));
     if let Some(estimate) = update.estimate() {
         assert_eq!(update.kind(), ReferenceReady);
+        let earned: &time_core::FixtureConditionedEmission =
+            decision.emission().ok_or(Failure::Control)?;
+        assert_eq!(
+            earned.emitted_round().get(),
+            u64::try_from(replaced + 1).map_err(|_: std::num::TryFromIntError| Failure::Control)?
+        );
+        assert_coordinate(earned.closed_at(), decision.closing_coordinate());
         assert_eq!(estimate.principal_position(), principal);
         assert_eq!(estimate.statuses().len(), 5);
         let support: FixtureOperatorSupport =
@@ -97,6 +158,7 @@ pub(super) fn check_seed_gap(
     } else {
         assert!(replaced > restored && staged.is_none());
         assert_eq!(update.kind(), RetainedWithoutNewEstimate);
+        assert!(decision.emission().is_none());
     }
     Ok(())
 }
@@ -114,15 +176,29 @@ pub(super) fn retained_supporter() -> Result<(), Failure> {
     trio(None, (&SLOT, &CLAIM))
 }
 
-/// Each edge has a separate worker and admission. Only the untouched
-/// third series may expire before B's replacement is projected.
+/// Each edge has a separate worker and admission. Keep a reference-only
+/// revision failure distinct from the original expiry controls.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Expiry {
+enum ClosingTrial {
+    /// Every lease still reports 23. Only the receiving chart declares 24.
+    CrossedReference,
     Return,
     RequireThree,
+    /// The retained third slot also observed a time after projection.
+    AdvancedFloor,
     WithdrawExpired,
     LateClose,
     Replacement(u8),
+}
+
+/// A valid scored seed must still agree with the reference chart.
+/// # Errors
+/// Reject a wrong preparation, any early refusal or incomplete retirement.
+#[test]
+fn history_worker_requires_reference_revision() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static CLAIM: ProcessAdmission = ProcessAdmission::new();
+    trio(Some(ClosingTrial::CrossedReference), (&SLOT, &CLAIM))
 }
 
 /// Exercise projection expiry on the scored consumer, including the
@@ -130,13 +206,14 @@ enum Expiry {
 /// # Errors
 /// Preserve the first missed setup, invocation or readback.
 pub(super) fn scored_expiry() -> Result<(), Failure> {
-    const CASES: [Expiry; 6] = [
-        Expiry::Return,
-        Expiry::RequireThree,
-        Expiry::WithdrawExpired,
-        Expiry::LateClose,
-        Expiry::Replacement(2),
-        Expiry::Replacement(3),
+    const CASES: [ClosingTrial; 7] = [
+        ClosingTrial::Return,
+        ClosingTrial::RequireThree,
+        ClosingTrial::AdvancedFloor,
+        ClosingTrial::WithdrawExpired,
+        ClosingTrial::LateClose,
+        ClosingTrial::Replacement(2),
+        ClosingTrial::Replacement(3),
     ];
     static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
     static CLAIMS: [ProcessAdmission; CASES.len()] =
@@ -152,12 +229,16 @@ pub(super) fn scored_expiry() -> Result<(), Failure> {
 /// # Errors
 /// Preserve failures before any scored outcome.
 fn trio(
-    case: Option<Expiry>,
+    case: Option<ClosingTrial>,
     owners: (&'static WorkerSlot, &'static ProcessAdmission),
 ) -> Result<(), Failure> {
     let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
         operator_catalogue([44, 22, 33])?;
-    let clock: Arc<HistoryClock> = super::super::persistent_source::history_clock()?;
+    let clock: Arc<HistoryClock> = if case == Some(ClosingTrial::CrossedReference) {
+        super::super::persistent_source::history_clock_on_mapping(24)?
+    } else {
+        super::super::persistent_source::history_clock()?
+    };
     let start: Instant = Instant::now();
     let cutoff: Instant = start
         .checked_add(super::super::WAIT)
@@ -176,8 +257,10 @@ fn trio(
         pass_leases(&positions, &clock, start..cutoff, request)?;
     // The mapping for position zero or two has the same forward
     // calendar. Position one's backward-pulse declaration stays intact.
-    if let Some(edge) = case {
-        let index: usize = if matches!(edge, Expiry::Replacement(_)) {
+    if let Some(edge) = case
+        && edge != ClosingTrial::CrossedReference
+    {
+        let index: usize = if matches!(edge, ClosingTrial::Replacement(_)) {
             0
         } else {
             2
@@ -210,20 +293,27 @@ fn trio(
         &issuers,
         request,
         PassDecision::Compare(match case {
-            Some(Expiry::RequireThree) => 3,
-            Some(Expiry::Replacement(q)) => q,
+            Some(ClosingTrial::RequireThree | ClosingTrial::AdvancedFloor) => 3,
+            Some(ClosingTrial::Replacement(q)) => q,
             _ => 2,
         }),
         cutoff,
     );
     probe.frequency = true;
     match case {
-        None => run_refresh(&probe, RefreshTrial::ThirdWitness, leases, &later, owners),
+        None => run_refresh(
+            &probe,
+            RefreshTrial::ThirdWitness,
+            leases,
+            &later,
+            owners,
+            None,
+        ),
         Some(edge) => edge.run(&probe, leases, &later, end, owners),
     }
 }
 
-impl Expiry {
+impl ClosingTrial {
     /// Run the measured seed, then change one projection or closing edge.
     /// Only the return case continues after the controlled instant. Wait
     /// there before taking the locks so the next real job can honor its floor.
@@ -244,16 +334,36 @@ impl Expiry {
             .ok_or(Failure::Deadline)?;
         let mut projected: usize = 0;
         let mut closed: usize = 0;
+        let committed: Cell<usize> = Cell::new(0);
         let mut staged: Vec<Option<FixtureConditionedCombination>> = Vec::new();
         let (pair, sent): (ManagedProtectedCataloguePairReport, usize) = probe.run(
             owners,
             Some(ReturnTrial::Refresh(RefreshTrial::ThirdWitness)),
             leases,
+            Some(&|report: &ProtectedOperatorObservation,
+                   terminal: Option<time_core::FixtureTerminalReference<'_, '_>>|
+             -> () {
+                // A clock observation alone does not establish custody at commit.
+                let prefix: usize = committed.get();
+                check_refresh_gates(probe, later, prefix, true);
+                assert_eq!(report.emission().is_some(), matches!(prefix, 0 | 2));
+                assert_eq!(terminal.is_some(), prefix == 3);
+                if let Some(input) = terminal {
+                    assert!(input.emission().is_none());
+                    assert_eq!(input.frequency(), report.frequency());
+                    assert_eq!(input.closed_at(), report.closing_coordinate());
+                }
+                committed.set(prefix + 1);
+            }),
             &mut |read: CatalogueRead| -> Instant {
                 let closing: bool = read == CatalogueRead::Closing;
                 assert_eq!(projected, closed + usize::from(closing));
                 check_refresh_gates(probe, later, closed, closing);
                 let at: Instant = match (self, closed, closing) {
+                    (Self::AdvancedFloor, 2, false) => {
+                        probe.advance_floor(2, end);
+                        end
+                    }
                     (Self::Replacement(_), 1, _)
                     | (Self::LateClose, 2, true)
                     | (Self::RequireThree | Self::WithdrawExpired, 2, _) => end,
@@ -305,9 +415,11 @@ impl Expiry {
             probe,
             &pair,
             (sent, projected, staged.len(), closed),
+            committed.get(),
             &staged,
         )?;
-        check_renewal_slots(None, probe, &pair)
+        let abandoned: Option<usize> = (self == Self::AdvancedFloor).then_some(2);
+        check_renewal_slots(None, abandoned, probe, &pair)
     }
 
     /// Verify the exact stopping transition, even when losing the renewed
@@ -321,15 +433,37 @@ impl Expiry {
         probe: &PassProbe<'_>,
         pair: &ManagedProtectedCataloguePairReport,
         progress: (usize, usize, usize, usize),
+        committed: usize,
         staged: &[Option<FixtureConditionedCombination>],
     ) -> Result<(), Failure> {
         use crate::ProtectedHistoryError::{Core, MappingWithdrawn};
-        use time_core::FixtureConditionedError::{Expired, Quorum};
+        use time_core::FixtureConditionedError::{Chronology, Expired, Quorum};
 
-        let second: &ManagedProtectedCatalogueReport = pair.second().ok_or(Failure::Control)?;
+        check_pass_jobs(pair.first(), probe.positions, probe.trial, 3, None, None)?;
         let (expected, refusal): ((usize, usize, usize, usize), Option<ProtectedHistoryError>) =
             match self {
+                Self::CrossedReference => {
+                    use time_core::{
+                        FixtureChartError, FixtureConditionedCombinationError,
+                        FixtureReferenceInputError,
+                    };
+                    assert_eq!(progress, (3, 1, 1, 1));
+                    assert_eq!(committed, 0);
+                    let failure: ProtectedHistoryError = ProtectedHistoryError::Combination(
+                        FixtureConditionedCombinationError::Reference(
+                            FixtureReferenceInputError::Projection {
+                                source: FixtureChartError::SourceMappingMismatch,
+                            },
+                        ),
+                    );
+                    assert_eq!(pair.first().operator_decision(), Some(Err(failure)));
+                    assert!(pair.first().operator_members().is_none());
+                    assert!(pair.first().combined_estimate().is_none());
+                    assert!(pair.second().is_none());
+                    return Ok(());
+                }
                 Self::Return => ((6, 4, 4, 4), None),
+                Self::AdvancedFloor => ((5, 3, 2, 2), Some(Core(Chronology))),
                 Self::RequireThree => (
                     (5, 3, 2, 2),
                     Some(Core(Quorum(
@@ -340,18 +474,28 @@ impl Expiry {
                 Self::LateClose => ((5, 3, 3, 3), Some(Core(Expired))),
                 Self::Replacement(_) => ((4, 2, 1, 1), Some(Core(Expired))),
             };
+        let second: &ManagedProtectedCatalogueReport = pair.second().ok_or(Failure::Control)?;
+        assert_eq!(committed, expected.0 - 3 + usize::from(refusal.is_none()));
         assert_eq!(
             progress,
             expected,
             "{self:?} refusal {:?}",
             second.operator_decision().and_then(Result::err)
         );
-        check_pass_jobs(pair.first(), probe.positions, probe.trial, 3, None, None)?;
         assert_eq!(second.series().len(), expected.0 - 3);
         assert!(second.interruption().is_none() && second.idle_interruption().is_none());
         assert_eq!(second.power_unregistration_error(), None);
         check_collected_series(second, probe.positions, probe.trial, None, None)?;
         check_fresh_jobs(pair.first(), second)?;
+        if matches!(self, Self::RequireThree | Self::AdvancedFloor) {
+            use crate::ProtectedAgreementKind::{AvailabilityUnknown, InsufficientGroups};
+            let kind: crate::ProtectedAgreementKind = if self == Self::AdvancedFloor {
+                AvailabilityUnknown
+            } else {
+                InsufficientGroups
+            };
+            super::assert_quorum(second, Some((3, kind)));
+        }
         if let Some(reason) = refusal {
             assert_eq!(second.operator_decision(), Some(Err(reason)));
             assert!(second.operator_members().is_none() && second.combined_estimate().is_none());
@@ -401,7 +545,7 @@ impl Expiry {
             },
         )?;
         let q: u8 = match self {
-            Self::RequireThree | Self::Replacement(3) => 3,
+            Self::RequireThree | Self::AdvancedFloor | Self::Replacement(3) => 3,
             _ => 2,
         };
         assert_eq!(event.comparison().threshold().configured(), q);
@@ -415,6 +559,7 @@ impl Expiry {
         assert_eq!(update.updated_position(), prefix.checked_sub(1));
         assert_eq!(update.principal_position(), Some(1));
         assert_eq!(update.estimate(), prepared);
+        assert_eq!(event.emission().is_some(), matches!(prefix, 0 | 2));
         let frequency: &time_core::FixtureConditionedFrequency =
             event.frequency().ok_or(Failure::Control)?;
         let model: time_core::FixtureConditionedForecast =

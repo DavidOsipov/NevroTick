@@ -11,7 +11,7 @@ use std::{
 use windows_platform::clock_journal::{
     AuthorityUnavailable, ClockOperation, Correction100ns, CurrentAuthority, CurrentGuard,
     EffectAttempt, EffectResult, InstallationId, JournalHeader, JournalLimits, JournalOwner,
-    OperationId,
+    OperationId, RateDelivery, RateInterval,
 };
 
 use super::storage::{LabFile, StoreError};
@@ -20,6 +20,9 @@ use super::storage::{LabFile, StoreError};
 const MAX_EFFECTS: usize = 8;
 /// Exact independent trace width: operation identity and signed 100 ns amount.
 const EFFECT_BYTES: usize = 16;
+/// Tag, identity, two observed time pairs and two signed rate bit patterns.
+/// Neither one nor two entries can be mistaken for a whole step trace.
+const RATE_BYTES: usize = 57;
 /// Each test case owns at most this many effect-observer bytes.
 const TRACE_BYTES: usize = MAX_EFFECTS * EFFECT_BYTES;
 /// Collision-resistant within one process; create-new rejects external collisions.
@@ -133,6 +136,8 @@ pub(super) enum BackendPlan {
     EffectUncertain,
     /// Independently specified actual movement, distinct from the fixture request.
     PartiallyApplied(Correction100ns),
+    /// A single observation, consumed at entry even on rejection.
+    Rate(RateInterval),
 }
 
 /// Independent effect recorder implementing only the core's effect boundary.
@@ -198,6 +203,33 @@ impl SimulatedBackend {
         self.after_effect = Some(observer);
         self
     }
+
+    /// Append one whole simulated observation to this lab's homogeneous trace.
+    /// Decline a mixed or full trace before acting. Any uncertain write, flush
+    /// or post-effect observation instead leaves the reservation unresolved.
+    fn record(&mut self, row: &[u8], known: EffectResult) -> EffectResult {
+        let Ok(metadata) = self.trace.metadata() else {
+            return EffectResult::Uncertain;
+        };
+        let Ok(length) = usize::try_from(metadata.len()) else {
+            return EffectResult::NoEffect;
+        };
+        if !matches!(row.len(), EFFECT_BYTES | RATE_BYTES)
+            || !length.is_multiple_of(row.len())
+            || length > TRACE_BYTES - row.len()
+        {
+            return EffectResult::NoEffect;
+        }
+        if self.trace.write_all(row).is_err() || self.trace.sync_all().is_err() {
+            return EffectResult::Uncertain;
+        }
+        if let Some(observer) = self.after_effect
+            && observer().is_err()
+        {
+            return EffectResult::Uncertain;
+        }
+        known
+    }
 }
 
 impl CurrentAuthority for SimulatedBackend {
@@ -211,39 +243,82 @@ impl CurrentAuthority for SimulatedBackend {
     }
 
     fn apply_once(&mut self, attempt: EffectAttempt) -> EffectResult {
-        if self.plan == BackendPlan::Reject {
-            return EffectResult::NoEffect;
+        let operation: ClockOperation = attempt.operation();
+        let id: [u8; 8] = operation.id().value().to_le_bytes();
+        if let BackendPlan::Rate(actual) = self.plan {
+            self.plan = BackendPlan::Reject;
+            // Both starts are independent scripted readings at effect entry.
+            // No simulated movement has happened if either check fails.
+            let Ok(delivery) = RateDelivery::new(operation, actual) else {
+                return EffectResult::NoEffect;
+            };
+            let (a0, a1): (u64, u64) = actual.active().endpoints_ns();
+            let (m0, m1): (u64, u64) = actual.monotonic().endpoints_ns();
+            let mut row: [u8; RATE_BYTES] = [0; RATE_BYTES];
+            row[0] = 4;
+            row[1..9].copy_from_slice(&id);
+            row[9..17].copy_from_slice(&a0.to_le_bytes());
+            row[17..25].copy_from_slice(&m0.to_le_bytes());
+            row[25..33].copy_from_slice(&a1.to_le_bytes());
+            row[33..41].copy_from_slice(&m1.to_le_bytes());
+            row[41..49].copy_from_slice(&actual.aggregate().to_bits().to_le_bytes());
+            row[49..].copy_from_slice(&actual.baseline().to_bits().to_le_bytes());
+            return self.record(&row, EffectResult::Rate(delivery));
         }
-        let Ok(metadata) = self.trace.metadata() else {
-            return EffectResult::Uncertain;
-        };
-        let Ok(limit) = u64::try_from(TRACE_BYTES - EFFECT_BYTES) else {
-            return EffectResult::Uncertain;
-        };
-        if metadata.len() > limit {
+        let Ok(requested) = operation.step_correction() else {
             return EffectResult::NoEffect;
-        }
-        let achieved: Correction100ns = match self.plan {
-            BackendPlan::PartiallyApplied(achieved) => achieved,
-            _ => attempt.correction(),
+        };
+        let (achieved, result): (Correction100ns, EffectResult) = match self.plan {
+            BackendPlan::PartiallyApplied(actual) => {
+                (actual, EffectResult::PartiallyApplied(actual))
+            }
+            BackendPlan::EffectUncertain => (requested, EffectResult::Uncertain),
+            BackendPlan::Stable | BackendPlan::GuardChanges | BackendPlan::AuthorityLost => {
+                (requested, EffectResult::Applied)
+            }
+            BackendPlan::Reject | BackendPlan::Rate(_) => return EffectResult::NoEffect,
         };
         let mut bytes: [u8; EFFECT_BYTES] = [0; EFFECT_BYTES];
-        bytes[..8].copy_from_slice(&attempt.operation().id().value().to_le_bytes());
+        bytes[..8].copy_from_slice(&id);
         bytes[8..].copy_from_slice(&achieved.value().to_le_bytes());
-        if self.trace.write_all(&bytes).is_err() || self.trace.sync_all().is_err() {
-            return EffectResult::Uncertain;
-        }
-        if let Some(observer) = self.after_effect
-            && observer().is_err()
-        {
-            return EffectResult::Uncertain;
-        }
-        match self.plan {
-            BackendPlan::EffectUncertain => EffectResult::Uncertain,
-            BackendPlan::PartiallyApplied(_) => EffectResult::PartiallyApplied(achieved),
-            _ => EffectResult::Applied,
-        }
+        self.record(&bytes, result)
     }
+}
+
+/// Independently read the single observed rate effect for this lab. The test
+/// supplies an expected identity and both clock windows. Never used to recover.
+/// # Errors
+/// Return `Io` on failed I/O, or `Trace` on absent, extra or mismatched evidence.
+pub(super) fn check_rate_trace(
+    path: &Path,
+    id: OperationId,
+    expected: RateInterval,
+) -> Result<(), TestError> {
+    let mut file: File = File::open(path).map_err(|_| TestError::Io)?;
+    if file.metadata().map_err(|_| TestError::Io)?.len() != 57 {
+        return Err(TestError::Trace);
+    }
+    let mut bytes: [u8; 57] = [0; 57];
+    file.read_exact(&mut bytes).map_err(|_| TestError::Io)?;
+    let (active_start, active_end): (u64, u64) = expected.active().endpoints_ns();
+    let (monotonic_start, monotonic_end): (u64, u64) = expected.monotonic().endpoints_ns();
+    let fields: [u64; 7] = [
+        id.value(),
+        active_start,
+        monotonic_start,
+        active_end,
+        monotonic_end,
+        expected.aggregate().to_bits(),
+        expected.baseline().to_bits(),
+    ];
+    let (words, extra): (&[[u8; 8]], &[u8]) = bytes[1..].as_chunks::<8>();
+    if bytes[0] != 4
+        || !extra.is_empty()
+        || !words.iter().copied().map(u64::from_le_bytes).eq(fields)
+    {
+        return Err(TestError::Trace);
+    }
+    Ok(())
 }
 
 /// Read the independent raw effect trace only from test assertions.

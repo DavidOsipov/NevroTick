@@ -26,12 +26,13 @@ use crate::{
 use crate::{SourcePolicyError, SourceScale};
 
 pub(super) mod history;
+pub(super) use history::mapping::HistoryClock;
 #[cfg(not(test))]
 use history::mapping::HistoryMappingLease;
 #[cfg(test)]
 pub(super) use history::mapping::{
-    HistoryClock, HistoryDeclaration, HistoryMapping, HistoryMappingLease, HistoryMappingOwner,
-    MappingBounds, ReceiptCalendar,
+    HistoryDeclaration, HistoryMapping, HistoryMappingLease, HistoryMappingOwner, MappingBounds,
+    ReceiptCalendar,
 };
 pub(crate) use history::{CatalogueBinding, SourceAttempt, SourceHistory};
 

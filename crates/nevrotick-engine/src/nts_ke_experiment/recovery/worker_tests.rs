@@ -9277,6 +9277,8 @@ fn assert_pair_declaration(
 mod history_worker {
     mod absence;
     mod forecast;
+    mod phase;
+    mod poll;
 
     use absence::MissingStamp;
     pub(super) use absence::{missing_groups, missing_refusals};
@@ -10113,6 +10115,8 @@ mod history_worker {
     struct Transport {
         /// Controlled wall input for each of the three original exchanges.
         fixed_utc: [Option<SystemTime>; 3],
+        /// Reach a fixed third send bracket after actual readiness.
+        final_send: Option<Instant>,
         /// Select the later peer timestamps on all three sealed responses.
         later_peer: bool,
         /// Optional public wire records for the three original exchanges.
@@ -10149,6 +10153,7 @@ mod history_worker {
                 peer,
                 witness,
                 fixed_utc: [fixed_utc; 3],
+                final_send: None,
                 later_peer: false,
                 replies: [None; 3],
                 cutoff_read: None,
@@ -10587,6 +10592,19 @@ mod history_worker {
                             )],
                         );
                         script.fixed_utc = self.fixed_utc[2];
+                        if let Some(at) = self.final_send {
+                            use crate::nts_ke_experiment::datagram::tests::ScriptReady;
+                            let utc: SystemTime = self.fixed_utc[2].ok_or(Failure::Control)?;
+                            script.ready.push_back(ScriptReady::After(at));
+                            // Keep the archive and send observations on one
+                            // ordered clock, independent of timer wake latency.
+                            script.archive_read = Some(at);
+                            script.send_before = Some(SoftwareClock {
+                                mono: at,
+                                utc,
+                                mono_after: at,
+                            });
+                        }
                         return Ok(backend(peer, script));
                     }
                     if self.case.alternate_middle() {
@@ -13160,7 +13178,7 @@ mod history_worker {
         position: usize,
         address: u8,
     ) -> Result<SourceConfigurationSnapshot, Failure> {
-        install_position(authority, position, address, None)
+        install_position(authority, position, address, None, None)
     }
 
     /// Issue the operator declaration with the target before acquiring any packet.
@@ -13171,6 +13189,7 @@ mod history_worker {
         position: usize,
         address: u8,
         operator: Option<time_core::DeclaredOperator>,
+        alternate_port: Option<u16>,
     ) -> Result<SourceConfigurationSnapshot, Failure> {
         use crate::source_policy::{SourceBinding, fixture_send};
         use crate::{KePreviewTarget, SourceAddressSet, SourceScale};
@@ -13180,10 +13199,22 @@ mod history_worker {
         let earlier: Instant = Instant::now()
             .checked_sub(Duration::from_millis(20))
             .ok_or(Failure::Deadline)?;
+        // Seed both independent endpoints before publishing this configuration.
+        // Each must already have a floor when the bounded peer fixture starts.
+        let addresses: SourceAddressSet = if let Some(port) = alternate_port {
+            let alternate: SocketAddr = SocketAddr::new(peer.ip(), port);
+            let first: SourceBinding = source.bind(alternate).map_err(Failure::SourcePolicy)?;
+            let start: Instant = earlier
+                .checked_sub(Duration::from_millis(20))
+                .ok_or(Failure::Deadline)?;
+            fixture_send(&first, &Arc::new(()), start).map_err(Failure::SourcePolicy)?;
+            SourceAddressSet::new(&[peer, alternate])
+        } else {
+            SourceAddressSet::new(&[peer])
+        }
+        .map_err(Failure::SourcePolicy)?;
         let binding: SourceBinding = source.bind(peer).map_err(Failure::SourcePolicy)?;
         fixture_send(&binding, &Arc::new(()), earlier).map_err(Failure::SourcePolicy)?;
-        let addresses: SourceAddressSet =
-            SourceAddressSet::new(&[peer]).map_err(Failure::SourcePolicy)?;
         let target: KePreviewTarget = KePreviewTarget::for_catalogue(
             SocketAddr::new(peer.ip(), 4460),
             "Time.Example",
@@ -13484,6 +13515,10 @@ mod history_worker {
         /// Same submission as Compare, with an independently expected
         /// population refusal before the closing read.
         Insufficient(u8),
+        /// Keep the requested quorum but cap each live root distance at one second.
+        TightDistance(u8),
+        /// Split the two measured distances in the three-group missing-stamp pass.
+        LastBeyondLimit,
         /// Publish a newer, valid declaration at an excluded position only.
         IncompatibleChart(usize),
         DistanceOnly,
@@ -13518,6 +13553,8 @@ mod history_worker {
         /// Preserve refusal of a malformed fixture maximum.
         fn distance(self) -> Result<time_core::FixtureRootDistanceLimit, Failure> {
             let maximum_seconds: f64 = match self {
+                Self::TightDistance(_) => 1.0,
+                Self::LastBeyondLimit => absence::BETWEEN_MEASURED_SECONDS,
                 Self::DistanceEarly | Self::DistanceAtClose | Self::DistanceWithin => {
                     f64::from_bits(0x41a1_1111_3b13_1121)
                 }
@@ -13564,7 +13601,7 @@ mod history_worker {
             use time_domain::{MonotonicDurationNs, MonotonicNs};
             let minimum: u8 = match self {
                 Self::CollectionOnly => return Ok(None),
-                Self::Compare(q) | Self::Insufficient(q) => q,
+                Self::Compare(q) | Self::Insufficient(q) | Self::TightDistance(q) => q,
                 Self::DisputedMapping => 3,
                 _ if matches!(trial, PassTrial::Ranked { .. } | PassTrial::Support { .. }) => 2,
                 _ => 3,
@@ -13680,6 +13717,31 @@ mod history_worker {
         interval: std::ops::Range<Instant>,
         trial: PassTrial,
     ) -> Result<Vec<Option<HistoryMappingLease>>, Failure> {
+        pass_leases_with(
+            positions,
+            common,
+            interval,
+            trial,
+            |_: usize, _: &HistoryMappingOwner| -> () {},
+        )
+    }
+
+    /// Use the ordinary peer-specific calendar and lifetime for every job.
+    /// The optional intervention runs after staging and before publication.
+    /// # Errors
+    /// Propagate invalid declarations and unavailable leases.
+    /// # Panics
+    /// Detect invalid trial positions and failed withdrawal controls.
+    fn pass_leases_with<F>(
+        positions: &[SourceConfigurationSnapshot],
+        common: &Arc<HistoryClock>,
+        interval: std::ops::Range<Instant>,
+        trial: PassTrial,
+        before: F,
+    ) -> Result<Vec<Option<HistoryMappingLease>>, Failure>
+    where
+        F: Fn(usize, &HistoryMappingOwner) + Clone + Send + Sync + 'static,
+    {
         let trial: PassTrial = trial.acquisition();
         let mut leases: Vec<Option<HistoryMappingLease>> = Vec::new();
         let count: usize = positions.len();
@@ -13761,9 +13823,11 @@ mod history_worker {
                 (0, Some(MissingStamp::Overflow)) => overflowing_prior(mapping)?,
                 _ => mapping,
             };
+            let intervene: F = before.clone();
             leases.push(Some(series_lease(
                 mapping,
-                move |owner: &HistoryMappingOwner| {
+                move |owner: &HistoryMappingOwner| -> () {
+                    intervene(index, owner);
                     if index + 1 == count && trial == PassTrial::WithdrawLast {
                         assert!(owner.replace(None).is_ok());
                     }
@@ -13800,6 +13864,12 @@ mod history_worker {
     enum PassReplies {
         Original,
         ChangedPeer,
+        /// Keep the same reply bytes and choose a different admitted UDP port.
+        NegotiatedPort(u16),
+        /// Control the last send independently of the mapping cutoff.
+        TerminalSend(Instant),
+        /// Use one selected wall coordinate across all three exchanges.
+        Wall(SystemTime),
         Reacquisition,
         /// Give the third agreeing series a nonzero rate deviation.
         ThirdPulse,
@@ -13807,6 +13877,24 @@ mod history_worker {
         MeasuredPulse,
         /// Omit the selected stamp at the requested position alone.
         Missing(MissingStamp),
+    }
+
+    impl PassReplies {
+        /// Override only the chosen clock input on this unpublished script.
+        /// Keep the ordinary captures on every other trial.
+        fn script_clocks(self, transport: &mut Transport) {
+            match self {
+                Self::TerminalSend(at) => transport.final_send = Some(at),
+                Self::Wall(wall) => transport.fixed_utc = [Some(wall); 3],
+                Self::Original
+                | Self::ChangedPeer
+                | Self::NegotiatedPort(_)
+                | Self::Reacquisition
+                | Self::ThirdPulse
+                | Self::MeasuredPulse
+                | Self::Missing(_) => {}
+            }
+        }
     }
 
     /// Submit the selected operation with one admitted provider and the original deadline.
@@ -13846,7 +13934,11 @@ mod history_worker {
                 if let Some(origin) = config.fixture_origin {
                     assert_eq!(control.origin, origin);
                 }
-                let peer: SocketAddr = SocketAddr::new(config.peer.ip(), 123);
+                let port: u16 = match replies {
+                    PassReplies::NegotiatedPort(value) => value,
+                    _ => 123,
+                };
+                let peer: SocketAddr = SocketAddr::new(config.peer.ip(), port);
                 let mut transport: Transport = Transport::scripted(
                     case,
                     source,
@@ -13855,6 +13947,7 @@ mod history_worker {
                     Arc::new(Witness::default()),
                     utc,
                 );
+                replies.script_clocks(&mut transport);
                 transport.later_peer = if replies == PassReplies::ChangedPeer {
                     index < 2
                 } else {
@@ -13981,6 +14074,12 @@ mod history_worker {
         frequency: bool,
         /// Optional transposition between the first pass and ordered renewal.
         transpose_absence: Option<usize>,
+        /// Override the actual remote port on only the first renewed association.
+        renewed_port: Option<u16>,
+        /// Exact last packet in the two-pass cutoff comparison only.
+        final_send: Option<Instant>,
+        /// Independent ordered wall inputs for two positions in two passes.
+        pass_walls: Option<[SystemTime; 4]>,
         /// Exclusive invocation deadline shared by every job.
         cutoff: Instant,
         /// Actual observer supplied to registration.
@@ -14019,6 +14118,9 @@ mod history_worker {
                 decision,
                 frequency: false,
                 transpose_absence: None,
+                renewed_port: None,
+                final_send: None,
+                pass_walls: None,
                 cutoff,
                 observer: OnceLock::new(),
                 projected: Cell::new(None),
@@ -14276,20 +14378,30 @@ mod history_worker {
                     } => (*first, at),
                     _ => (3, now),
                 };
-                let position: &SourceConfigurationSnapshot = &self.positions[index];
-                assert!(self.authority.history_slot(position).is_ok_and(
-                    |mut owner: MutexGuard<'_, SourceHistory>| -> bool {
-                        let Some(later) = start.checked_add(Duration::from_nanos(1)) else {
-                            return false;
-                        };
-                        owner.begin(position).is_ok_and(
-                            |mut attempt: crate::nts_ke_experiment::SourceAttempt<'_>| -> bool {
-                                attempt.observe(later).is_ok()
-                            },
-                        )
-                    },
-                ));
+                self.advance_floor(index, start);
             }
+        }
+
+        /// Charge one invocation and observe the next nanosecond without
+        /// replacing the committed series. Release the slot before comparison.
+        /// # Panics
+        /// Require the selected slot and the exact later processing time.
+        fn advance_floor(&self, index: usize, at: Instant) {
+            use crate::nts_ke_experiment::{SourceAttempt, SourceHistory};
+            let position: &SourceConfigurationSnapshot = &self.positions[index];
+            assert!(self.authority.history_slot(position).is_ok_and(
+                |mut owner: std::sync::MutexGuard<'_, SourceHistory>| -> bool {
+                    let Some(later) = at.checked_add(Duration::from_nanos(1)) else {
+                        return false;
+                    };
+                    owner
+                        .begin(position)
+                        .is_ok_and(|mut attempt: SourceAttempt<'_>| -> bool {
+                            attempt.observe(later).is_ok()
+                        })
+                        && owner.floor() == Some(later)
+                },
+            ));
         }
 
         /// Return a single scripted instant at the actual acquisition boundary.
@@ -14643,7 +14755,18 @@ mod history_worker {
                     Some(ReturnTrial::Refresh(_)) => !matches!(current, PassTrial::Ranked { .. }),
                     _ => false,
                 };
-            let replies: PassReplies = if change_peer {
+            let replies: PassReplies = if total == count
+                && let Some(port) = self.renewed_port
+            {
+                PassReplies::NegotiatedPort(port)
+            } else if total + 1 == 2 * count
+                && let Some(at) = self.final_send
+            {
+                PassReplies::TerminalSend(at)
+            } else if let Some(walls) = self.pass_walls {
+                assert_eq!(2 * count, walls.len());
+                PassReplies::Wall(walls[total])
+            } else if change_peer {
                 PassReplies::ChangedPeer
             } else if index == 2 && repeat == Some(ReturnTrial::Refresh(RefreshTrial::ThirdWitness))
             {
@@ -14680,6 +14803,9 @@ mod history_worker {
             (slot, admission): (&'static WorkerSlot, &'static ProcessAdmission),
             repeat: Option<ReturnTrial>,
             mut leases: Vec<Option<HistoryMappingLease>>,
+            after_reference: Option<
+                &crate::nts_ke_experiment::managed_preview::ReferenceObserver<'_>,
+            >,
             read: &mut dyn FnMut(
                 crate::nts_ke_experiment::managed_preview::CatalogueRead,
             ) -> Instant,
@@ -14723,6 +14849,7 @@ mod history_worker {
                 capture: pass_captures,
                 read: Some(&mut watch),
                 before_close: Some(before_close),
+                after_reference,
                 transpose_absence: self.transpose_absence,
             };
             let outcome: Result<ManagedProtectedCataloguePairReport, SourceProtectedProbeFailure> =
@@ -14874,6 +15001,7 @@ mod history_worker {
             owners,
             None,
             leases,
+            None,
             &mut |edge: CatalogueRead| -> Instant {
                 probe.read(edge, &mut original, &mut held_history)
             },
@@ -14959,6 +15087,8 @@ mod history_worker {
                 BeforeFloor
                     | BusyHistory
                     | PassDecision::Insufficient(_)
+                    | PassDecision::TightDistance(_)
+                    | PassDecision::LastBeyondLimit
                     | PassDecision::IncompatibleChart(_)
                     | PassDecision::PenaltyOverflow
                     | PassDecision::DistanceEarly
@@ -15371,6 +15501,7 @@ mod history_worker {
                     capture: pass_captures,
                     read: None,
                     before_close: None,
+                    after_reference: None,
                     transpose_absence: None,
                 },
             )
@@ -15430,6 +15561,7 @@ mod history_worker {
                         capture: pass_captures,
                         read: None,
                         before_close: None,
+                        after_reference: None,
                         transpose_absence: None,
                     },
                 )
@@ -15544,7 +15676,7 @@ mod history_worker {
                 NonZeroU64::new(label).map(DeclaredOperator::new);
             let address: u8 = u8::try_from(index + 1).map_err(|_| Failure::Control)?;
             let installed: SourceConfigurationSnapshot =
-                install_position(&mut authority, index, address, operator)?;
+                install_position(&mut authority, index, address, operator, None)?;
             assert_eq!(installed.declared_operator(), operator);
             positions.push(installed);
         }
@@ -15859,6 +15991,17 @@ mod history_worker {
         opening_boundaries()
     }
 
+    /// Refused opening trials retain their requested minimum. Only the
+    /// fully checked short population establishes a count refusal.
+    fn opening_refusal_status(decision: PassDecision) -> (u8, ProtectedAgreementKind) {
+        use crate::ProtectedAgreementKind::{AvailabilityUnknown, InsufficientGroups};
+        match decision {
+            PassDecision::Insufficient(_) => (5, InsufficientGroups),
+            PassDecision::TightDistance(_) => (5, AvailabilityUnknown),
+            _ => (3, AvailabilityUnknown),
+        }
+    }
+
     /// Compare four live groups from seven original positions. The preferred
     /// stratum is on the third series, the second representative and the
     /// first live source of a group whose previous position already expired.
@@ -15867,26 +16010,28 @@ mod history_worker {
     /// # Panics
     /// Detect a renumbered principal, missing dissent or a late re-evaluation.
     pub(super) fn opening_estimates() -> Result<(), Failure> {
-        use crate::ProtectedAgreementKind::{AvailabilityUnknown, BelowMinimum, Witnessed};
+        use crate::ProtectedAgreementKind::{BelowMinimum, Witnessed};
         use crate::ProtectedHistoryError::{Core, MappingWithdrawn};
         use crate::{
             ManagedProtectedCatalogueReport, ProtectedHistoryError, ProtectedOperatorObservation,
         };
         use OpeningRequest::{Ranked, Support};
-        use PassDecision::{BeforeFloor, Compare, WithdrawMapping};
-        use time_core::FixtureConditionedError::{Chronology, Expired};
+        use PassDecision::{BeforeFloor, Compare, Insufficient, TightDistance, WithdrawMapping};
+        use time_core::FixtureConditionedError::{Chronology, ExcessDistance, Expired, Quorum};
         use time_core::FixtureOperatorFaultBudget::OneFault;
+        use time_core::QuorumError::InsufficientWorkingGroups;
 
         const COMBINE: OpeningRequest = Ranked(PassCalculation::Supported(OneFault));
-        static SLOTS: [WorkerSlot; 8] = [const { WorkerSlot::new() }; 8];
-        static CLAIMS: [ProcessAdmission; 8] = [const { ProcessAdmission::new() }; 8];
+        const COUNT: usize = 10;
+        static SLOTS: [WorkerSlot; COUNT] = [const { WorkerSlot::new() }; COUNT];
+        static CLAIMS: [ProcessAdmission; COUNT] = [const { ProcessAdmission::new() }; COUNT];
         type EstimateCase = (
             OpeningRequest,
             PassDecision,
             Option<MissingStamp>,
             Option<ProtectedHistoryError>,
         );
-        let cases: [EstimateCase; 8] = [
+        let cases: [EstimateCase; COUNT] = [
             (Ranked(PassCalculation::Rank), Compare(3), None, None),
             (COMBINE, Compare(3), None, None),
             (COMBINE, Compare(4), None, None),
@@ -15895,6 +16040,15 @@ mod history_worker {
             (COMBINE, PassDecision::Expired, None, Some(Core(Expired))),
             (COMBINE, BeforeFloor, None, Some(Core(Chronology))),
             (COMBINE, Compare(3), Some(MissingStamp::Receive), None),
+            // Seven original positions, three expired. The first live reply
+            // advertises 16 seconds of root dispersion alone.
+            (
+                COMBINE,
+                Insufficient(5),
+                None,
+                Some(Core(Quorum(InsufficientWorkingGroups))),
+            ),
+            (COMBINE, TightDistance(5), None, Some(Core(ExcessDistance))),
         ];
         for ((request, decision, missing, refusal), owners) in
             cases.into_iter().zip(SLOTS.iter().zip(&CLAIMS))
@@ -15923,7 +16077,7 @@ mod history_worker {
                 pass.operator_decision().ok_or(Failure::Control)?;
             assert_eq!(outcome.err(), refusal, "{request:?} {decision:?}");
             if refusal.is_some() {
-                assert_quorum(&pass, Some((3, AvailabilityUnknown)));
+                assert_quorum(&pass, Some(opening_refusal_status(decision)));
                 continue;
             }
             let witnessed: bool = decision == Compare(3);
@@ -17465,6 +17619,7 @@ mod history_worker {
             owners,
             Some(trial),
             leases,
+            None,
             &mut |edge: CatalogueRead| -> Instant {
                 observe_return(probe, later, &mut reads, &mut prior, edge)
             },
@@ -17819,6 +17974,7 @@ mod history_worker {
             owners,
             Some(ReturnTrial::Reacquire(next)),
             leases,
+            None,
             &mut |edge: CatalogueRead| -> Instant {
                 let now: Instant = observe_return(&probe, &fresh, &mut reads, &mut prior, edge);
                 if reads.len() <= 2 {
@@ -18398,6 +18554,7 @@ mod history_worker {
     /// Require the last genuinely measured job at each position.
     fn check_renewal_slots(
         case: Option<SupportRenewal>,
+        abandoned: Option<usize>,
         probe: &PassProbe<'_>,
         pair: &crate::ManagedProtectedCataloguePairReport,
     ) -> Result<(), Failure> {
@@ -18409,19 +18566,15 @@ mod history_worker {
             let renewed: Option<&ManagedProtectedSeriesReport> = pair
                 .second()
                 .and_then(|next: &crate::ManagedProtectedCatalogueReport| next.series().get(index));
-            // A timed-out preparation spends its invocation before submission,
-            // just as the abandoned attempt spends one on the still-empty slot.
-            let abandoned: bool = matches!(
-                (case, index),
-                (Some(SupportRenewal::InterruptedAbsence), 2)
-                    | (
-                        Some(SupportRenewal::MeasuredExpired | SupportRenewal::GapLastValid),
-                        1
-                    )
-            );
+            // A preparation can spend its invocation even without submission.
+            assert!(abandoned != Some(index) || renewed.is_none());
             assert_eq!(
                 slot.next_invocation(),
-                NonZeroU64::new(if abandoned || renewed.is_some() { 3 } else { 2 }),
+                NonZeroU64::new(if abandoned == Some(index) || renewed.is_some() {
+                    3
+                } else {
+                    2
+                }),
                 "{case:?} at {index}"
             );
             if case.is_some_and(|trial: SupportRenewal| -> bool {
@@ -18605,6 +18758,7 @@ mod history_worker {
             owners,
             Some(ReturnTrial::Refresh(edge)),
             leases,
+            None,
             &mut |read: CatalogueRead| -> Instant {
                 sample_working_support(
                     case,
@@ -18647,7 +18801,12 @@ mod history_worker {
                 .is_some_and(|target: &Arc<PowerTarget>| -> bool { target.prepare().is_ok() })
         );
         check_working_support(case, &probe, &pair, sent, &samples, &staged, &closed)?;
-        check_renewal_slots(Some(case), &probe, &pair)
+        let abandoned: Option<usize> = match case {
+            SupportRenewal::InterruptedAbsence => Some(2),
+            SupportRenewal::MeasuredExpired | SupportRenewal::GapLastValid => Some(1),
+            _ => None,
+        };
+        check_renewal_slots(Some(case), abandoned, &probe, &pair)
     }
 
     /// One original observer and provider per independent history.
@@ -19139,6 +19298,7 @@ mod history_worker {
             .and_then(NonZeroU64::new)
             .ok_or(Failure::Control)?;
         let status: &FixtureConditionedFrequency = decision.frequency().ok_or(Failure::Control)?;
+        forecast::check_emission(&decision, event, (replaced == index).then_some(current))?;
         let expected: FixtureFrequencyAdmission = if replaced == index {
             FixtureFrequencyAdmission::Accepted {
                 emitted_round: event,
@@ -19642,6 +19802,7 @@ mod history_worker {
         leases: Vec<Option<HistoryMappingLease>>,
         later: &[Arc<HistoryMappingOwner>],
         owners: (&'static WorkerSlot, &'static ProcessAdmission),
+        observe: Option<&crate::nts_ke_experiment::managed_preview::ReferenceObserver<'_>>,
     ) -> Result<(), Failure> {
         use crate::nts_ke_experiment::managed_preview::CatalogueRead;
         use time_core::{FixtureConditionedCombination, FixtureOperatorSupport};
@@ -19652,6 +19813,7 @@ mod history_worker {
             owners,
             Some(ReturnTrial::Refresh(trial)),
             leases,
+            observe,
             &mut |edge: CatalogueRead| -> Instant {
                 sample_refresh(probe, later, trial, &mut samples, &mut first, edge)
             },
@@ -19823,6 +19985,7 @@ mod history_worker {
                 leases,
                 &later,
                 (&SLOTS[index], &CLAIMS[index]),
+                None,
             )?;
         }
         forecast::retained_supporter()
@@ -19835,16 +19998,24 @@ mod history_worker {
     /// # Panics
     /// Require the exact early quorum refusal and a restored two-group witness.
     fn check_group_floor() -> Result<(), Failure> {
-        use crate::ProtectedAgreementKind::{InsufficientGroups, Witnessed};
+        use crate::ProtectedAgreementKind::{AvailabilityUnknown, InsufficientGroups, Witnessed};
         use crate::ProtectedHistoryError::Core;
+        use crate::nts_ke_experiment::managed_preview::CatalogueComparison;
+        use PassDecision::{BeforeFloor, Compare, Insufficient};
         use time_core::FixturePositionRole::{OuterSupporter, Sibling};
-        use time_core::{FixtureConditionedError, QuorumError};
-        const CASES: [(u8, [u64; 4]); 3] =
-            [(15, [44, 22, 33, 55]), (1, [44; 4]), (1, [44, 22, 44, 22])];
+        use time_core::{ConfiguredQuorum, FixtureConditionedError, QuorumError};
+        const TWO: [u64; 4] = [44, 22, 44, 22];
+        const CASES: [(PassDecision, [u64; 4]); 5] = [
+            (Insufficient(15), [44, 22, 33, 55]),
+            (Insufficient(1), [44; 4]),
+            (Insufficient(3), TWO),
+            (BeforeFloor, TWO),
+            (Compare(1), TWO),
+        ];
         static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
         static CLAIMS: [ProcessAdmission; CASES.len()] =
             [const { ProcessAdmission::new() }; CASES.len()];
-        for (index, (minimum, labels)) in CASES.into_iter().enumerate() {
+        for (index, (decision, labels)) in CASES.into_iter().enumerate() {
             let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
                 operator_catalogue(labels)?;
             let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
@@ -19854,13 +20025,9 @@ mod history_worker {
                 &common,
                 PassTrial::Complete,
                 (&SLOTS[index], &CLAIMS[index]),
-                if index < 2 {
-                    PassDecision::Insufficient(minimum)
-                } else {
-                    PassDecision::Compare(minimum)
-                },
+                decision,
             )?;
-            if index < 2 {
+            if let Insufficient(minimum) = decision {
                 assert_eq!(
                     pass.operator_decision(),
                     Some(Err(Core(FixtureConditionedError::Quorum(
@@ -19868,6 +20035,33 @@ mod history_worker {
                     ))))
                 );
                 assert_quorum(&pass, Some((minimum, InsufficientGroups)));
+            } else if decision == BeforeFloor {
+                assert_eq!(
+                    pass.operator_decision(),
+                    Some(Err(Core(FixtureConditionedError::Chronology)))
+                );
+                assert_quorum(&pass, Some((3, AvailabilityUnknown)));
+                // Sibling 3 advanced its processing time by 1 ns without
+                // replacing the fit. The same instant remains valid for
+                // historical comparison of the original committed rows.
+                let earlier: Instant = authority
+                    .history_slot(&positions[3])
+                    .map_err(|_: SourcePolicyError| -> Failure { Failure::Control })?
+                    .floor()
+                    .and_then(|floor: Instant| -> Option<Instant> {
+                        floor.checked_sub(Duration::from_nanos(1))
+                    })
+                    .ok_or(Failure::Deadline)?;
+                let request: CatalogueComparison = decision
+                    .request(PassTrial::Complete)?
+                    .ok_or(Failure::Control)?;
+                let pair: ConfiguredQuorum = ConfiguredQuorum::new(2)
+                    .map_err(|_: QuorumError| -> Failure { Failure::Control })?;
+                let historical: crate::ProtectedHistoryComparison = pass
+                    .compare_operators_at(&authority, earlier, request.horizon, pair)
+                    .map_err(|_: crate::ProtectedHistoryError| -> Failure { Failure::Control })?;
+                assert_eq!(historical.threshold().working(), 2);
+                assert_eq!(historical.maximum_depth(), 2);
             } else {
                 assert_quorum(&pass, Some((1, Witnessed)));
                 let summary: crate::ProtectedHistoryComparison = pass

@@ -1199,11 +1199,15 @@ Linux custody/limits, coverage or mutation campaign; exact current producer and
 source/roster/graph/tool admission remain prerequisites. No journal subject or
 campaign is selected by this reader preparation.
 The prepared registration adds `journal-coverage`, `journal-codec-*` and
-`journal-storage-*` only for the two private fixture files. The pure journal
-belongs to the separate workspace `journal-metrics` service role and null-bound
-`policy/service-journal-analysis.json`; it cannot borrow fixture or diagnostics
-scores. Registration is not currently runtime-qualified: the final shared-role
-compatibility correction remains unexecuted. A distinct receiving child now
+`journal-storage-*` only for the two private fixture files.
+The pure journal has separate compiler and
+metric roles. [C407](../../tasks/development-backlog.md#c401-to-c407-recover-delivered-rate-and-settle-the-original-request--28-december-2026)
+records the exact candidate and line evidence. The campaign remains closed
+in `policy/service-journal-analysis.json`. These roles cannot supply fixture
+or diagnostics scores. The fixture reader still needs a genuine instrumented
+launch under the shared-role checks.
+
+A distinct receiving child now
 prepares completed nocapture parent assertions after source-reachable child
 prefixes. Checked passed/failed outcomes, exact two-heading failure tails,
 command-selected Cargo101 footers, actual failed-name/source ownership and the

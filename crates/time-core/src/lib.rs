@@ -117,7 +117,7 @@ pub use combination::{
     FixtureConditionedCombinationParameters, FixtureConditionedForecast,
     FixtureConditionedFrequency, FixtureConditionedRefresh, FixtureForecastDifference,
     FixtureForecastWitness, FixtureReachabilityUpdate, FixtureReferenceUpdate,
-    FixtureTrackingLifecycleError,
+    FixtureSettledPrediction, FixtureTrackingLifecycleError,
 };
 
 pub use principal::{
@@ -184,10 +184,11 @@ pub use reference_input::{
     FixtureAutomaticProposal, FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection,
     FixtureAutomaticStatus, FixtureAutomaticStepProposal, FixtureBaselineCompletion,
     FixtureBaselineError, FixtureBaselineFeedback, FixtureBaselineProposal,
-    FixtureBaselineRetirement, FixtureBaselineSettlement, FixtureControllerClockMap,
-    FixtureControllerClockMapInput, FixtureCorrectionFeedback, FixtureFrequencyAdmission,
-    FixtureFrequencyClockAssociation, FixtureFrequencyError, FixtureFrequencyHistory,
-    FixtureFrequencyProfile, FixtureFrequencyProjection, FixturePhaseBaseline, FixturePhaseBlocked,
+    FixtureBaselineRetirement, FixtureBaselineSettlement, FixtureCatalogueReference,
+    FixtureConditionedEmission, FixtureControllerClockMap, FixtureControllerClockMapInput,
+    FixtureCorrectionFeedback, FixtureFrequencyAdmission, FixtureFrequencyClockAssociation,
+    FixtureFrequencyError, FixtureFrequencyHistory, FixtureFrequencyProfile,
+    FixtureFrequencyProjection, FixturePendingReference, FixturePhaseBaseline, FixturePhaseBlocked,
     FixturePhaseConstructionRejected, FixturePhaseError, FixturePhaseNow, FixturePhasePlanOwner,
     FixturePhaseProfile, FixturePhaseProposal, FixturePhaseProvenance,
     FixturePhaseReferenceAdmission, FixturePhaseResidualPermission, FixturePhaseRetirement,
@@ -198,7 +199,7 @@ pub use reference_input::{
     FixtureReferenceInputState, FixtureReferenceReadiness, FixtureSettledRateInterval,
     FixtureStepCompletion, FixtureStepDirections, FixtureStepError, FixtureStepFeedback,
     FixtureStepLimits, FixtureStepProposal, FixtureStepRetirement, FixtureStepSettlement,
-    FixtureStepUpdateWindow,
+    FixtureStepUpdateWindow, FixtureTerminalFeedback, FixtureTerminalReference,
 };
 
 pub use regression::{

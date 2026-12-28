@@ -69697,3 +69697,279 @@ ran on Linux after local scratch and process limits interrupted two
 attempts. Seventeen monitored groups used 1,594.950 monotonic seconds.
 The monitors recorded 48 backward wall samples. Physical timing, native
 execution, original Broker withdrawal, coverage and mutation remain open.
+
+### C393 to C396 Close a checked reference under the original guards — 28 December 2026
+
+**S2.1/S2.2 → S1.3 · CHECK-7/8/14/25.** C393/C395 (NT-20) keep
+capacity checks first and validate each remaining measured input before
+deciding quorum. At three configured groups and quorum three, a checked
+absence and two valid groups give insufficient groups. The same receipts
+with one excessive distance give unknown availability. Reverting only
+the Core order lost that cause. Both outcomes refuse, retain charged
+work and leave the absent group without a vote. C395 repeated the joined
+case after the [C394 dependency change](build-optimization.md#c394-replace-the-yanked-slint-dependency--28-december-2026)
+and fast-forward to `b23d8541`.
+
+C396 connects the ordered comparison to the existing Core readiness
+owner. Closing covers every position, the original clock allocation,
+exact chart, policy, power and mapping leases. The report keeps the
+principal's exact newest row, age from receipt, projection and closing
+instants. A pending vote or a retained forecast earns no reference.
+A fresh estimate can earn one even if the frequency update refuses.
+No second comparison can spend the old credit.
+
+Independent plan and source reviews, `implement-rust-contracts` and
+lifecycle and integration QA checked the handoff on actual worker
+results. Six directed changes to identity, credit, age and guard lifetime
+each failed its predicted control with a healthy neighbor. The private
+copier first lacked an import and later stopped before restoration.
+C396 `direct3` 5d5b0785 retains the six pairs. `direct4` 9dc1935c
+checked the five Core and four Engine originals separately on identical
+inputs. [C397](#c397-check-the-ordered-reference-boundary--28-december-2026)
+covers chronology and the combined build. The supplier is controlled.
+Physical timing, original Broker withdrawal and production continuity
+are still open.
+
+### C397 Check the ordered reference boundary — 28 December 2026
+
+**S1.3 · CHECK-7/8/14/25 · [C396 consumer](#c393-to-c396-close-a-checked-reference-under-the-original-guards--28-december-2026).**
+Independent review found that advancing a catalogue after a late close
+could admit an earlier first midpoint. Two controls reproduced this with
+three healthy neighbors. The next exact midpoint must now reach the prior
+close even if the prior comparison emitted nothing. Half ticks and both
+time coordinates remain distinct. The first diagnostic check expected an
+index in redacted output. We reconciled the two sites without exposing it.
+
+The 44-path checkpoint `1ad6ef4c…` over `b23d8541` has 875 product
+inputs `79adc15b…` and 1,027 service inputs `3c81fed6…`. The
+`qa-test-orchestrator` and regression selection matched exact identities.
+GNU Core passed 733 ordinary and 733 optimized cases plus 154 doctests.
+Engine passed 353 default and 828 KE plus 102 and 103 doctests respectively.
+Optimized KE nextest passed 828 including 114 mandatory identities in
+204.131 seconds. Formatting, targeted strict Clippy and MSVC-target
+compiler controls passed with ten legal and 154 rejected specimens. An
+earlier exploratory optimized listing ended by SIGKILL and earns no credit.
+
+NT-21 adds the absence and forecast helpers to direct verification.
+Nine policy bindings were reconciled. Historical reader cases keep their
+original scopes. The new reference owner, changed roster and one moved
+product count required reader corrections. Only complete groups count
+toward 575 focused Python checks. Private C397 `integrated397.sha`
+`3f1e520d2a6a2326addf6a7a2128d8d8ac4be57469d16c25818e522c058f77e2`
+binds source and scoped results. No peak stack, native or production
+result follows. Preserve 90% executable-line and 95% per-critical-file
+mutation gates for the next frozen candidate.
+
+### C398 to C400 Use one terminal reference for a finite phase request — 28 December 2026
+
+**S1.3 → S1.4 · CHECK-7/8/10/11/14/25/27 · AC-03/04/19.**
+The [last ordered replacement](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+closes the full roster. Core lends its [actual scored reference](../crates/time-core/src/reference_input/conditioned.rs)
+to one synchronous consumer. Only the test observer makes a simulated
+request. Its [two-operator case](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs)
+uses four jobs and holds the original histories, power, policy and
+mappings through settlement. Each job's Stop scope has already ended.
+Withdrawing the first replacement before close prevents delivery.
+
+Independent plan review restricted issue to both original closing
+readings. The [phase owner](../crates/time-core/src/reference_input/rate_delivery/phase_plan.rs)
+uses the phase at projection, keeps its rounding bound distinct from
+statistical spread and denies retries even after proven no effect.
+One active second at −3/512 against +1/512 baseline leaves the original
+signed debt plus 1/128 second despite two elapsed seconds. Unknown
+delivery blocks the cursor. No adaptive, step or chart restart is granted.
+Independent Core and Engine reviews and six isolated faults checked
+chronology, replay, uncertainty, finality and guard custody. After an
+initial restoration selector error, `direct399k` (`b3018708…`) recorded
+six expected failures with passing neighbors and ten restored passes.
+
+C400 applied Rust contracts, lifecycle, numerical and integration QA to
+product `286d0683…` (876 paths). GNU Core passed 740 tests in each
+profile and 154 doctests. Engine passed 353 default and 829 KE with
+102 and 103 doctests respectively. Optimized KE passed 829 including 115
+mandatory in 207.509 seconds. MSVC-target compiler checks admitted ten
+legal uses and rejected 170 at the intended spans. These include bare
+discard, loan escape and reuse. The later service input change to
+`fa9f5ed0…` only synchronizes the portable reader. It confers no service
+qualification. No native stack high-water measurement is available.
+
+Two evidence reviews found stale helper pins, an unmapped child and
+same-file assertion swaps. The grouped reader now checks direct test
+bodies in the two affected sources. An unreviewed free helper earns
+no credit. The old failure, both swaps, corrected controls and 575
+distinct passing Python tests are retained. The 50-path overlay
+`457737b5…` on `b23d8541` and scoped receipts are bound by private
+`integrated400.sha` (`9b5e0504f68cdadfde602483e91c8e1b15263a7ec485fc88a3c293ec078749a8`).
+New coverage and mutation scores, calibrated mappings, original Broker
+withdrawal and actual clock operation remain open.
+
+### C409 Choose the next laboratory poll under the original restrictions — 28 December 2026
+
+S2.1/S2.2 Engine owns this controlled comparison under CHECK-6/7/8/9/11/14/21/25/27,
+[the retry controls](#anti-hot-retry-integration-controls--11-november-2026)
+and [the source policy](../docs/nevrotick-owner-decisions.md#65-kod-source-lifecycle--15-november-2026).
+Use the existing ordered protected refresh, its single worker and provider,
+two passes of 2–16 positions, three requests per series, the original
+deadline and existing job and datagram budgets. Add no request, timer or jitter.
+Ordinary eligibility still requires both records at actual send.
+
+| Outcome in this bounded pass | Next permitted operation |
+| --- | --- |
+| Full stable support as defined below | The final principal can defer one poll. Raise only its logical source floor to the original monotonic send observation plus the smaller of twice the initial interval and the checked cap. |
+| Gap, change, unavailable model, withdrawal, cancellation, no gain or arithmetic pressure | Keep the current schedule and charged work. An interruption ends the affected operation. Never infer recovery or later eligibility. |
+| Loss, transient transport or local resource refusal | No automatic retry here. Preserve already due progress for another permitted peer. Any new bounded attempt checks both current floors and fresh authorization. |
+| RATE, DENY or RSTR | Retain each direct source and endpoint restriction. RATE keeps capped probes. Refusal requires revision-bound re-enable. An ordinary reply cannot reset either. |
+| Trust, configuration or persistent KE refusal | Stop that operation pending correction. Preserve separate KE delay and same-transaction reset requirements. No immediate replacement or downgrade. |
+
+Require the same declared configuration and authenticated remote endpoint
+at each position, uninterrupted original input lifetimes and a unanimous
+roster at every comparison. The same final principal must earn two complete
+estimates with all positions contributing, the explicit no-fault assumption,
+accepted learning and a checked forecast. All final supporters must be renewed.
+Separation from the prior prediction vetoes the delay. Overlap alone proves
+neither agreement nor accuracy. Check the final decision under the original
+guards, with both records still at the latest send's ordinary debit and
+room before the earliest input cutoff. Preserve capacity for the next
+ordinary reservation. The next charge uses ordinary spacing again.
+
+The floor stays with the logical source across sessions, addresses, KE,
+refresh and configuration changes in the process. A power event invalidates
+affected observations. Recheck waits on resume without catch-up. No
+process instant survives restart or reboot here. Production continuity,
+jitter, interval selection, native waits and synchronization remain open.
+
+### C410 to C412 Observe the next permitted send after renewal — 28 December 2026
+
+The [final comparison](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+now applies the [C409 rule](#c409-choose-the-next-laboratory-poll-under-the-original-restrictions--28-december-2026)
+to the principal's [existing send policy](../crates/nevrotick-engine/src/source_policy.rs).
+In the [controlled sender](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs)
+uninterrupted support moved one send from 8 to 16 ms after the prior
+send, or 12 ms under the lower cap. A send one nanosecond early failed.
+The next debit used ordinary spacing. Independent RATE and endpoint
+restrictions survived. These are fixture intervals.
+
+C410 review caught a gap when a predecessor lost its mapping before
+replacement. C411 rechecks that original during handoff. Earlier loss
+vetoes the delay. Retiring it after replacement leaves the new observation
+intact. A calendar setup error initially masked the last-position case.
+After repair all six tests covered 22 scenarios and Clippy passed.
+Skipping the recheck, allowing cutoff equality or dropping either sign of
+the prediction check each failed its intended test with five neighbors
+passing. Both restored runs passed. These four directed changes earn no
+mutation score.
+
+C412 applied §5 Rust, lifecycle, numerical, contract and regression checks.
+Independent reviews reconciled the sender, candidate bindings and raw
+executions on `b23d8541` with 71-file overlays `11faaa24…` before and
+`86eea54d…` after the two reader edits. Product `cab4b31f…` (877 inputs)
+and service `af7724d1…` (1,031) matched across both. Private C395 packet
+`builds412.sha` (`c82b328a…`) and `python412.sha` (`679918a0…`) retain the
+commands, identities and controls.
+
+- GNU default and KE passed 353 and 835 ordinary tests in ten binaries,
+  including the empty Roughtime role. Rustdoc passed 102 and 103. Of the
+  19 source-policy examples, 12 moved and three belong to `SourceHandle`.
+  KE requires 120 ordinary cases. Optimized Nextest passed all 835
+  including 121 required cases.
+- The MSVC target accepted nine external callers and a restored rerun,
+  refused 170 as predicted and compiled the separate facade. Eleven type
+  sizes were unchanged. Native execution and peak stack remain open.
+- All 875 distinct Python controls passed. The initial cross-link import
+  failed before discovery. Isolated discovery passed 49. Reconciliation
+  includes six inherited cases with separate inputs. Historical policies,
+  current coverage and mutation gates remain separate.
+
+The production mapping supplier and original Broker withdrawal remain
+open. Next connect acknowledged correction to the current model. Keep
+old evidence historical after a coordinate change or uncertain outcome.
+
+### C413 to C416 Retire the original clock after terminal delivery — 28 December 2026
+
+**S2.1/S2.2 with S1.4 and S4.1 · CHECK-6/7/8/9/10/11/14/15/21/25/27 · AC-03/04/19.**
+[Core](../crates/time-core/src/reference_input/conditioned.rs) records
+whether the last reference issued a request and how its settlement left
+the predecessor. The [Engine clock](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/mapping.rs)
+holds the original chart exclusively through that decision. A known
+movement, missing confirmation or independent retirement blocks subsequent
+projection and publication on every lease of that clock. Proof of no
+effect can preserve the chart under fresh checks. It spends the ordinal
+and cannot reopen the correction opportunity. No request leaves it unused.
+
+[The controlled worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs)
+observed the actual next collection. Active and monotonic expiry each
+refused continuation at equality. Late settlement still accounted for
+movement. Lost confirmation preserved the poll restriction. Only the
+test observer issued a request. No live Broker delivery follows.
+
+C413–C415 used independent plan, Core and Engine reviews, Rust contracts,
+ownership, numerical and lifecycle checks. Seventeen Engine and eight
+Core cases and strict Clippy passed. Ten directed faults reached their
+intended failures with passing neighbors and restored controls. An earlier
+omission stopped at compilation and earns no behavioral credit.
+
+C416 independently reconciled the GNU rosters and evidence bindings on
+`b23d8541`. Overlay `2bd212af…`, product `38b749db…` (877 files), service
+`80b445df…` (1,031). Private C395 packet `verified416.sha` (`9ed09e0c…`).
+
+- GNU Core passed 740 per profile and 154 doctests. Engine default and KE
+  passed 353 and 840 ordinary tests and 102 and 103 doctests. Optimized
+  KE passed 840 including 126 required cases. The two identical Nextest
+  listings represent one run. Empty Roughtime had no executions.
+- The Windows target accepted ten caller runs including restoration,
+  rejected 176 at the intended diagnostics and compiled the facade.
+  Terminal, phase and settlement types each grew eight bytes.
+- All 875 distinct Python checks passed. Seventeen groups used 5 GiB
+  scratch. Local runs of the three workflow groups at 3 GiB repeated
+  454 of those checks. Nine policies and 204 direct pins reconciled.
+
+Peak stack, release-profile campaign admission, line coverage, mutation,
+native execution, physical timing and original Broker withdrawal remain
+open. Next distinguish the learned clock estimate from remaining phase
+debt at a known settlement. Preserve the original observation age.
+
+### C417 to C419 Keep the learned estimate after known delivery — 28 December 2026
+
+**S2.1/S2.2 with S1.4 and S4.1 · CHECK-6/7/8/9/10/11/14/15/21/25/27 · AC-03/04/19.**
+At acknowledgement the [Core model](../crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs)
+accounts for the full movement delivered over active time. Remaining finite
+debt refunds the baseline separately. The prediction ages from the original
+receipt through the wait for confirmation. When learning refused the last
+update, the earlier principal and its age still govern.
+
+The [Engine clock](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/mapping.rs)
+checks that the prediction belongs to the closing forecast under the same
+guards. Four crossed or missing records refused at this join. In each case
+the [worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs)
+preserved history, refused projection and denied all six subsequent receipts.
+A historical estimate can remain available after the phase request expires.
+It cannot restore the chart, a vote or a correction permit.
+
+Independent reviews covered the plan, guarded lifecycle, exact rational
+expectations, compiler diagnostics and evidence bindings. GNU passed 17 focused Engine
+and 12 Core cases and both strict Clippy checks. Four directed changes
+caught omitted movement, inclusive age expiry, a missing provenance check
+and a reopened grant. Each had a passing neighbor and restored control.
+These checks carry no generated mutation credit.
+
+C419 reconciled the candidate on `b23d8541`. Overlay `8da87293…`,
+product `d177fa69…` (877 files), service `42502538…` (1,031).
+The private C395 packet retains `verified419.sha` (`7e7fd8a1…`).
+
+- GNU Core passed 743 ordinary and 743 optimized cases plus 154 doctests.
+  Three new controls cover known delivery, expiry and prediction failure.
+  The minimum test list now rejects substitutions for each one.
+- Engine default and KE passed 353 and 840 ordinary cases and 102 and
+  103 doctests. Optimized KE passed 840 including all 126 required cases.
+- Windows-target compilation accepted ten legal caller runs including
+  restoration and rejected 180 callers at the intended diagnostics.
+  Eleven existing layout probes were unchanged. They omit the new
+  prediction and feedback and do not measure peak stack.
+- All 875 distinct Python checks passed, including 454 using the three
+  workflow groups. Nine policies retained their thresholds and campaign
+  restrictions. Twenty of 204 direct pins changed. Renew coverage and mutation evidence on admitted inputs.
+
+Next exercise fresh acquisition after a confirmed movement on an
+independently issued controlled chart. Keep the predecessor retired.
+Production mapping, original Broker withdrawal, native delivery and
+installed behavior remain open.

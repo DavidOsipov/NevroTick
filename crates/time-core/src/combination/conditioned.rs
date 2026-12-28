@@ -15,15 +15,16 @@ use time_domain::{
 };
 
 use crate::{
-    ArithmeticIssue, ConditionedPhaseSeconds, ConditionedRateRatio, ExactObservationRow, FitError,
-    FixtureChartError, FixtureConditionedAgreement, FixtureConditionedError,
-    FixtureConditionedMembership, FixtureConditionedView, FixtureContributor,
-    FixtureEnclosureError, FixtureFrequencyAdmission, FixtureFrequencyError,
-    FixtureFrequencyNumericError, FixtureFrequencyProfile, FixtureInterval,
+    ArithmeticIssue, ConditionedPhaseSeconds, ConditionedRateRatio, DeclaredObservationContext,
+    ExactObservationRow, FitError, FixtureAffineChart, FixtureChartError, FixtureChartFrames,
+    FixtureConditionedAgreement, FixtureConditionedError, FixtureConditionedMembership,
+    FixtureConditionedView, FixtureContributor, FixtureEnclosureError, FixtureFrequencyAdmission,
+    FixtureFrequencyError, FixtureFrequencyNumericError, FixtureFrequencyProfile, FixtureInterval,
     FixtureOperatorFaultBudget, FixtureOperatorSupport, FixturePositionRole, FixturePrincipalError,
     FixturePrincipalOutcomeKind, FixturePrincipalParameters, FixturePrincipalState,
-    FixturePrincipalStratum, FixtureProjectionError, FixtureRootDistanceLimit,
-    FixtureSeriesDeclaration, FixtureTrackingProjectionError, FixtureWitness,
+    FixturePrincipalStratum, FixtureProjectionError, FixtureRateSettlementCompletion,
+    FixtureRootDistanceLimit, FixtureSeriesDeclaration, FixtureTrackingProjectionError,
+    FixtureWitness,
     conditioned_fit::history::agreement::OriginalSeries,
     conditioned_window::PHASE_DENOMINATOR,
     principal::{ConditionedEvent, ConditionedRank},
@@ -143,6 +144,10 @@ pub enum FixtureConditionedCombinationError {
     FrequencyRequiresRefresh,
     /// A model needed by the comparison lost support before closing.
     Frequency(FixtureFrequencyError),
+    /// A member of the original comparison failed its final time check.
+    Closing(FixtureConditionedError),
+    /// The original reference receiver refused the ordered selection.
+    Reference(crate::FixtureReferenceInputError),
     /// One reached comparison primitive was unsupported.
     Compatibility {
         /// Original compatibility operation.
@@ -190,6 +195,8 @@ impl fmt::Display for Failure {
             Self::Complete => "conditioned refresh exhausted",
             Self::FrequencyRequiresRefresh => "conditioned frequency requires ordered refresh",
             Self::Frequency(_) => "conditioned frequency support refused",
+            Self::Closing(_) => "conditioned closing observation refused",
+            Self::Reference(_) => "conditioned reference input refused",
             Self::Compatibility { .. } => "conditioned compatibility arithmetic refused",
             Self::Anchor(_) => "conditioned phase conversion refused",
             Self::PhaseCorrection { .. } => "conditioned phase input refused",
@@ -205,10 +212,11 @@ impl std::error::Error for Failure {
     /// Borrow only checked causes with bounded diagnostics.
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Support(source) => Some(source),
+            Self::Support(source) | Self::Closing(source) => Some(source),
             Self::Displacement(source) => Some(source),
             Self::Principal(source) => Some(source),
             Self::Frequency(source) => Some(source),
+            Self::Reference(source) => Some(source),
             Self::Compatibility { source, .. } => Some(source),
             Self::Anchor(source) => Some(source),
             Self::Reduction(source) => Some(source),
@@ -1022,9 +1030,65 @@ impl fmt::Debug for FixtureConditionedRefresh {
 }
 
 impl FixtureConditionedRefresh {
+    /// Only a complete ordered catalogue can transfer its terminal credit.
+    /// Check the original roster even if the working population shrank.
+    /// # Errors
+    /// A seed, prefix or plain refresh cannot retire the catalogue.
+    pub(crate) fn require_terminal_catalogue(&self) -> Result<(), Failure> {
+        if self.catalogue
+            && self.next == self.scores.roster_len()
+            && self
+                .observation
+                .updated_position()
+                .is_some_and(|position: usize| -> bool {
+                    position.checked_add(1) == Some(self.next)
+                })
+        {
+            Ok(())
+        } else {
+            Err(Failure::Catalogue)
+        }
+    }
+
     /// Read the historical result without advancing any score.
     pub const fn observation(&self) -> FixtureReferenceUpdate {
         self.observation
+    }
+
+    /// A comparison has an ordinal even when no reference was earned.
+    /// # Errors
+    /// Preserve an impossible ordinal as an invariant failure.
+    pub(crate) fn comparison_round(&self) -> Result<NonZeroU64, Failure> {
+        u64::try_from(self.next)
+            .ok()
+            .and_then(|index: u64| -> Option<u64> { index.checked_add(1) })
+            .and_then(NonZeroU64::new)
+            .ok_or(Failure::Invariant)
+    }
+
+    /// Borrow the original input at the restored principal position. An
+    /// unmeasured or non-emitting comparison has no such observation.
+    pub(crate) fn reference_origin(&self) -> Option<(&ExactObservationRow, MonotonicNs)> {
+        let index: usize = self.estimate()?.principal_position();
+        self.originals.get(index)?.as_ref()?.newest_input()
+    }
+
+    /// Borrow only the current emission, independently of optional learning.
+    pub(crate) const fn estimate(&self) -> Option<&FixtureConditionedCombination> {
+        self.observation.estimate()
+    }
+
+    /// Read the actual evaluation time without advancing the producer.
+    pub(crate) fn evaluated_at(&self) -> MonotonicNs {
+        self.scores.evaluated_at()
+    }
+
+    /// Retain the checked closing projection with the same learned model.
+    /// # Errors
+    /// Preserve a lost prerequisite, including an expired absence.
+    pub(crate) fn close_frequency(&mut self, at: MonotonicNs) -> Result<(), Failure> {
+        self.frequency = self.frequency_at_close(at)?;
+        Ok(())
     }
 
     /// Replace just the next source with a later association on the same path.
@@ -1043,9 +1107,24 @@ impl FixtureConditionedRefresh {
     /// Refuse an exhausted or changed population, a stale, missing or crossed
     /// series, inconsistent strata or the first failed numerical operation.
     pub fn advance(
+        self,
+        agreement: &FixtureConditionedAgreement<'_, '_>,
+        strata: &[FixturePrincipalStratum],
+    ) -> Result<Self, FixtureConditionedCombinationError> {
+        let floor: MonotonicNs = self.scores.evaluated_at();
+        self.advance_after(agreement, strata, floor)
+    }
+
+    /// Consume the same ordered state with the reference receiver's closing
+    /// bound when available. Plain scoring knows only the prior projection.
+    /// # Errors
+    /// Preserve the ordered refresh refusals and reject a replacement
+    /// beginning before either bound, down to the exact half tick.
+    pub(crate) fn advance_after(
         mut self,
         agreement: &FixtureConditionedAgreement<'_, '_>,
         strata: &[FixturePrincipalStratum],
+        floor: MonotonicNs,
     ) -> Result<Self, FixtureConditionedCombinationError> {
         let population: usize = self.scores.roster_len();
         if self.next >= population {
@@ -1090,7 +1169,7 @@ impl FixtureConditionedRefresh {
             let current: OriginalSeries =
                 OriginalSeries::capture(view).ok_or(Failure::Series { index })?;
             if index == self.next {
-                if !current.renews(prior, self.scores.evaluated_at()) {
+                if !current.renews(prior, floor.max(self.scores.evaluated_at())) {
                     return Err(Failure::Renewal { index });
                 }
                 *slot = Some(current);
@@ -1296,10 +1375,125 @@ pub struct FixtureConditionedForecast {
 struct ForecastPoint {
     /// Predicted phase, deterministic error and separate model growth.
     prediction: FrequencyPrediction,
-    /// Common projection or closing instant.
+    /// Common projection, closing or settlement receipt instant.
     at: MonotonicNs,
     /// Exact elapsed time since the original selected receive.
     age: MonotonicDurationNs,
+}
+
+/// A historical prediction on the replacement chart at receipt of a known
+/// aggregate delivery. Its learned source can predate the latest emission.
+/// Join to the guarded closing forecast for the original uncertainty and
+/// admission decision. This value grants no authority to continue or actuate.
+#[derive(Clone, Copy, Eq, PartialEq)]
+#[must_use = "reconcile the learned source and clock before retaining this prediction"]
+pub struct FixtureSettledPrediction {
+    /// Original learned observation and generations, even on refused relearning.
+    context: DeclaredObservationContext,
+    /// Observation within that association.
+    key: NonZeroU64,
+    /// Scored round that learned the retained model.
+    round: NonZeroU64,
+    /// Principal's original catalogue position.
+    position: usize,
+    /// Original observation receipt on monotonic time.
+    received: MonotonicNs,
+    /// Monotonic instant of the original anchor.
+    projected: MonotonicNs,
+    /// Terminal operation that delivered movement.
+    ordinal: NonZeroU64,
+    /// Full composed mapping on which the point was evaluated.
+    frames: FixtureChartFrames,
+    /// Query at receipt, retaining the original age and separate enclosures.
+    point: ForecastPoint,
+}
+
+impl fmt::Debug for FixtureSettledPrediction {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str("FixtureSettledPrediction { .. }")
+    }
+}
+
+impl FixtureSettledPrediction {
+    /// Confirm provenance against an independently held closed forecast.
+    /// Matching labels alone grant neither clock identity nor current support.
+    #[must_use]
+    pub fn follows(&self, closed: &FixtureConditionedForecast) -> bool {
+        self.context == closed.newest_row().context()
+            && self.key == closed.newest_row().observation_key()
+            && self.round == closed.emitted_round()
+            && self.position == closed.principal_position()
+            && self.received == closed.received_at()
+            && self.projected == closed.projected_at()
+            && self.point.at >= closed.evaluated_at()
+            && self.point.at.duration_since(self.received) == Ok(self.point.age)
+    }
+
+    /// Earned round of the learned model.
+    #[must_use]
+    pub const fn emitted_round(&self) -> NonZeroU64 {
+        self.round
+    }
+
+    /// Original learned observation's receipt time.
+    #[must_use]
+    pub const fn received_at(&self) -> MonotonicNs {
+        self.received
+    }
+
+    /// Original anchor epoch, preserved across the displacement.
+    #[must_use]
+    pub const fn projected_at(&self) -> MonotonicNs {
+        self.projected
+    }
+
+    /// Consumed aggregate operation.
+    #[must_use]
+    pub const fn ordinal(&self) -> NonZeroU64 {
+        self.ordinal
+    }
+
+    /// Full source and destination of the composed chart.
+    #[must_use]
+    pub const fn frames(&self) -> FixtureChartFrames {
+        self.frames
+    }
+
+    /// Time the controller received the acknowledged movement.
+    #[must_use]
+    pub const fn evaluated_at(&self) -> MonotonicNs {
+        self.point.at
+    }
+
+    /// Monotonic time from the original receipt through acknowledgement.
+    #[must_use]
+    pub const fn evidence_age(&self) -> MonotonicDurationNs {
+        self.point.age
+    }
+
+    /// Signed phase after displacement and drift, in seconds.
+    #[must_use]
+    pub const fn nominal_phase_seconds(&self) -> f64 {
+        self.point.prediction.phase()
+    }
+
+    /// Deterministic absolute arithmetic enclosure, in seconds.
+    #[must_use]
+    pub const fn phase_roundoff_seconds(&self) -> f64 {
+        self.point.prediction.phase_error()
+    }
+
+    /// Conditional model growth over the original elapsed interval, in seconds.
+    #[must_use]
+    pub const fn added_growth_seconds(&self) -> f64 {
+        self.point.prediction.growth()
+    }
+
+    /// Upper bound tested against the exclusive growth cap, in seconds.
+    #[must_use]
+    pub const fn added_growth_upper_seconds(&self) -> f64 {
+        self.point.prediction.growth_upper()
+    }
 }
 
 impl fmt::Debug for FixtureConditionedForecast {
@@ -1594,6 +1788,54 @@ impl FixtureConditionedFrequency {
 }
 
 impl FixtureConditionedRefresh {
+    /// Use the learned forecast actually retained at close. Re-express its
+    /// anchor by total movement once and age from the original receipt. No
+    /// second admission, prior update, budget change or readiness transition.
+    /// # Errors
+    /// Preserve the first unavailable model, missing close, unsupported
+    /// displacement or failed prediction, including either exclusive cap.
+    pub(crate) fn settled_prediction(
+        &self,
+        predecessor: &FixtureAffineChart,
+        completion: &FixtureRateSettlementCompletion,
+        ordinal: NonZeroU64,
+        at: MonotonicNs,
+    ) -> Result<FixtureSettledPrediction, FixtureFrequencyError> {
+        let profile: FixtureFrequencyProfile = self
+            .settings
+            .frequency
+            .ok_or(FixtureFrequencyError::Disabled)?;
+        let current: &FixtureConditionedFrequency =
+            self.frequency().ok_or(FixtureFrequencyError::NoModel)?;
+        let model: &LearnedRate = &current.forecast()?.model;
+        let closed: &ForecastPoint = current
+            .closing
+            .as_ref()
+            .ok_or(FixtureFrequencyError::ValidationInvariant)?;
+        if at < closed.at {
+            return Err(FixtureFrequencyError::QueryBeforeReference);
+        }
+        let (anchor, frames): (FrequencyAnchor, FixtureChartFrames) =
+            completion.translate_anchor(predecessor, &model.anchor, model.epoch, at)?;
+        let (prediction, age): (FrequencyPrediction, MonotonicDurationNs) =
+            profile.predict_at(&model.prior, &anchor, model.received, model.epoch, at)?;
+        Ok(FixtureSettledPrediction {
+            context: model.row.context(),
+            key: model.row.observation_key(),
+            round: model.round,
+            position: model.position,
+            received: model.received,
+            projected: model.epoch,
+            ordinal,
+            frames,
+            point: ForecastPoint {
+                prediction,
+                at,
+                age,
+            },
+        })
+    }
+
     /// Update once on the consumed score transition. A pending principal
     /// supplies its own receive time. A missing or refused reference leaves
     /// any supported prior at its old age, without refunding credit.
@@ -1609,11 +1851,7 @@ impl FixtureConditionedRefresh {
             return Ok(());
         };
         let at: MonotonicNs = self.scores.evaluated_at();
-        let round: NonZeroU64 = u64::try_from(self.next)
-            .ok()
-            .and_then(|index: u64| -> Option<u64> { index.checked_add(1) })
-            .and_then(NonZeroU64::new)
-            .ok_or(Failure::Invariant)?;
+        let round: NonZeroU64 = self.comparison_round()?;
         self.predecessor = None;
         let retained: Result<FixtureConditionedForecast, FixtureFrequencyError> = match self
             .frequency

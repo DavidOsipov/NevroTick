@@ -96,8 +96,8 @@ ENGINE_CONTRACT_SUBJECTS = (("library", "crates/nevrotick-engine/src/lib.rs"),)
 # Ordinary compiler contracts have their own reviewed current product snapshot.
 # Historical coverage/mutation/fuzz candidates and their closed gates stay fixed.
 CONTRACT_PRODUCT_BINDING = {
-    "source_file_count": 873,
-    "candidate_sha256": "6ffee962d4b60a7275a0c28ff52f061a0ab00a6db6ce0dddcbbb881fe8bf9e6c",
+    "source_file_count": 877,
+    "candidate_sha256": "d177fa6971ac6190b98281df26cebc2e4a2eb7a1ed620957e5dda336dc82c1a5",
 }
 SERVICE_LIFECYCLE_SUBJECTS = (("lifecycle", "crates/windows-platform/src/service.rs"),)
 SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-platform/src/scm.rs"))
@@ -1719,6 +1719,7 @@ CONDITIONED_GROUPS: tuple[Scope, ...] = (
         ("conditioned_arithmetic", "crates/time-core/src/conditioned_fit/arithmetic.rs"),
         ("conditioned_history", "crates/time-core/src/conditioned_fit/history.rs"),
         ("conditioned_combination", "crates/time-core/src/combination/conditioned.rs"),
+        ("conditioned_reference", "crates/time-core/src/reference_input/conditioned.rs"),
     ), "policy/conditioned-fit-analysis.json"),
 )
 

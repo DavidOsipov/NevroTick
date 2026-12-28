@@ -1615,31 +1615,42 @@ measured series arrives. [C392](../../tasks/engine-transport-pilot.md#c392-keep-
 keeps the local reason for a missing timestamp refusal even when the
 catalogue later fails.
 
-**Next · S1.3 working population.** Separate capacity checks from the
-working quorum decision. At the joined report compare two valid independent
-groups with a third absent at `q=3` against the same case with a remaining
-source failing its time, chart or distance check. Expect insufficient groups
-in the first case and unknown availability in the second. Neither earns a
-fresh vote from the absent source. Keep a healthy three-group agreement,
-original receipt facts, dissent, saved quorum and refusal on late loss.
+[C393–C397](../../tasks/engine-transport-pilot.md#c393-to-c396-close-a-checked-reference-under-the-original-guards--28-december-2026)
+distinguish unknown eligibility from insufficient working groups and
+keep the close as the floor for renewal.
+[C398–C400](../../tasks/engine-transport-pilot.md#c398-to-c400-use-one-terminal-reference-for-a-finite-phase-request--28-december-2026)
+carry one newly earned reference through a simulated phase request
+and settlement. The Engine consumer is test-only. No second issue or
+live correction follows.
 
-**Then · S1.3 to S1.4, CHECK-7/8/14.** Prioritize one checked selection
-through to its consumer over another catalogue mode. At
-[`ae99efd`](https://github.com/DavidOsipov/NevroTick/commit/ae99efdb149a1fe53af13d5cb79349c59b357e35)
-the [Engine report](../../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
-exposes a conditioned estimate while the [phase planner](../../crates/time-core/src/reference_input/rate_delivery/phase_plan.rs)
-advances a separate chart-based producer. Reconcile their reference time,
-chart identity, observation age, generations, distinct uncertainties and
-emission credit at the existing Core owner. Preserve S1.3 prerequisites.
-When ready, exercise the same selection through reference admission with
-controlled inputs. Observe one earned update, no second credit on replay
-and no new proposal on expired or withdrawn input. Keep achieved correction
-feedback and all effect guards. This is a portable check with no clock write.
+[C401–C407](../../tasks/development-backlog.md#c401-to-c407-recover-delivered-rate-and-settle-the-original-request--28-december-2026)
+settle simulated rate delivery after a lost reply while the original Core
+owner survives. Reopening a known result preserves the charge and uses
+active time. Missing settlement prevents reuse.
 
-For [polling and feedback](../../tasks/engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026),
-show which existing decision needs a forecast before expanding it. Compare
-the actual next poll or recovery behavior with a simpler allowed baseline.
-A forecast discrepancy alone grants no vote, earlier send or correction.
+[C410–C412](../../tasks/engine-transport-pilot.md#c410-to-c412-observe-the-next-permitted-send-after-renewal--28-december-2026)
+defer one poll after stable support. Interruption, changed endpoints or
+disjoint support keep the original schedule. The real sender still checks
+both floors and charges the attempt.
+
+[C413–C416](../../tasks/engine-transport-pilot.md#c413-to-c416-retire-the-original-clock-after-terminal-delivery--28-december-2026)
+block reuse of the original clock after a simulated movement, unresolved
+delivery or retirement. Confirmed no effect preserves eligible history
+without restoring issuance.
+
+[C417–C419](../../tasks/engine-transport-pilot.md#c417-to-c419-keep-the-learned-estimate-after-known-delivery--28-december-2026)
+retain a historical prediction after simulated delivery. Actual movement
+includes the baseline rate. The finite debt accounts for that rate
+separately. The prediction keeps the original evidence age and cannot
+authorize another correction.
+
+**Next · S2.1/S2.2 with S1.4 and S4.1, CHECK-6/7/8/9/10/11/14/15/21/25/27.**
+Exercise the first fresh acquisition after a confirmed movement under
+[controller feedback](../../tasks/engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026).
+Keep old leases retired. Require a separately issued controlled chart and
+fresh receipts before accepting new support. Observe retained history,
+the actual next send and its original restrictions, and refusal after
+withdrawal. Keep the old prediction historical throughout.
 Use [bounded experiments](../windows-time-architecture.md#experiments-and-product-decisions)
 for Windows questions that can change the design. Keep alternative estimator
 research under [post-V1 MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments).
@@ -1666,17 +1677,12 @@ independent step in the [task map](../../tasks/README.md#current-work) and
 The private P3 status patch passed the selected native fixture checks and is
 integrated in [C293](../../tasks/windows11-integration.md#c293-re-admit-the-native-private-status-consumer--22-december-2026).
 [C294](../../tasks/windows11-integration.md#c294-observe-the-combined-scm-record-in-the-current-native-fixture--22-december-2026) passed the native fixed-reference SCM comparison.
-[C301-R1](../../tasks/windows11-integration.md#c301-close-the-three-outstanding-native-private-status-trace-controls--22-december-2026) passed the three remaining original native trace cases after fresh host admission. Installed authority checks remain held. P4 accounting has controlled settlement
-and separate journal evidence on `ffbf3461…`. [C332](../../tasks/development-backlog.md#c332-re-enter-current-journal-qualification-after-storage-recovery--23-december-2026)
-passed vendor, tool and compiler admission on the recovered storage.
-[C333](../../tasks/development-backlog.md#c333-re-admit-current-journal-executable-line-evidence--23-december-2026)
-passed the journal line gate. [C334](../../tasks/development-backlog.md#c334-re-enumerate-the-current-journal-mutation-inventory--23-december-2026)
-accepted the 138-descriptor listing. [C336](../../tasks/development-backlog.md#c336-re-enter-the-current-ordinary-journal-resource-rehearsal--23-december-2026)
-completed the scoped cold/warm resource observations. [C342](../../tasks/development-backlog.md#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
-records a complete baseline and 85 of 138 generated terminal outcomes
-before a resource-observation stop. Re-admit the current source at the next
-journal checkpoint. Full mutation also requires reliable sampling under
-compiler churn and sufficient capacity.
+[C301-R1](../../tasks/windows11-integration.md#c301-close-the-three-outstanding-native-private-status-trace-controls--22-december-2026) passed the three remaining original native trace cases after fresh host admission. Installed authority checks remain held.
+The [portable journal checkpoint](../../tasks/development-backlog.md#c401-to-c407-recover-delivered-rate-and-settle-the-original-request--28-december-2026)
+records compiler and line evidence on its own inputs. The
+[C342](../../tasks/development-backlog.md#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
+campaign remains incomplete. Require reliable sampling during compilation,
+sufficient capacity and fresh admission before a new campaign.
 Windows matching artifacts and portable PRI preparation have
 scoped evidence; native MakePRI and complete installed/package evidence remain
 held. [C292](../../tasks/windows11-integration.md#c292-re-enter-the-native-relay-fixture-through-sandbox-mcp--22-december-2026)

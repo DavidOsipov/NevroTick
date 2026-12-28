@@ -89,9 +89,19 @@ SERVICE_FIXTURE_CURRENT_RESOLUTION: str = SERVICE_FIXTURE_CORE_RESOLUTION
 ROOT_RESOLUTION_BEFORE_FIXTURE_SERDE_JSON: str = "759d9481646b5384804c5ac3c241852b88144f5297a9f9c818b8efa5b5942e10"
 SERDE_JSON_EXCEPTION: str = "OD-04-SERDE-JSON-20261207"
 SERDE_JSON_MANIFEST: str = "crates/nevrotick-ui/Cargo.toml"
+# The same lock occurs in two accepted contexts. Only the later root
+# admission (including the independent fixture's Core edge) was approved.
+FIELD_OFFSET_EXCEPTION: str = "OD-04-FIELD-OFFSET-20261228"
+FIELD_OFFSET_BASELINE: str = "0389083f5dce0d0bc418cec229329d6d6de2c1625895e28f57f807e3907df589"
+FIELD_OFFSET_MANIFESTS: str = "a908205ed17d4ebaadcde9e4d56f0d29e54e36b841139b2ec656a908e3d64cb4"
+FIELD_OFFSET_PROPOSAL: str = "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69"
+FIELD_OFFSET_GRAPH: str = "5b7e3190cf0b5823a3f6427ebcf227e9b654b4b6ac3d6a6d843f35818ba597ec"
+FIELD_OFFSET_INDEX: str = "02c1fcd99c046e7de2379b4d331002ca8130fdc3128af50b429dec1ead548e6a"
+FIELD_OFFSET_RESOLUTION: str = "641008105bc1cd15149cff209b7d7eecbf04880bbf60d3199e2b605daf71377f"
 # Only an individually accepted OD-04 decision may add its complete immutable
 # receipt hash here. No package exemptions or caller-provided approval map.
 APPROVED_EXCEPTIONS: dict[str, str] = {
+    FIELD_OFFSET_EXCEPTION: "0ae0ae6628d6f53226e978015e792ac3b4b3e12deb11d887a4d8811004dedb75",
     SERVICE_FIXTURE_EXCEPTION: "e7ecb7d31ac4d714c0c525bd85879b8ad77bcd18679dde3dba29a55df07fffb4",
     "OD-04-URL-20261124": "826379ba95a5bcd0840aa399925d9216535164d34eecb5b3f24bad77b46a30b7",
     "OD-04-PIN-PROJECT-LITE-20261202": "cbc892db5464afaaeb24342d6b415810c740ef204591b71d7793f7b3a7ce734c",
@@ -103,8 +113,20 @@ APPROVED_EXCEPTIONS: dict[str, str] = {
 # same code review as the existing policy pin. This stores no duplicate graph.
 # Prior concrete exception IDs stay attached to that exact accepted checkpoint.
 APPROVED_BASELINES: dict[str, dict] = {
+    # Carry the one completed field-offset decision into ordinary successor resolutions.
+    "9bb52e3cddebcbc497c3c56ebcb5a4e332be07d47a188f5798bc9eec31e4a9eb": {
+        "lockfile_sha256": FIELD_OFFSET_PROPOSAL,
+        "registry_sha256": "35c3d2ee9b3db8963e70b37b1943cab233c00f009fd276f0572ce6ce93ee3376",
+        "exception_decisions": [
+            "OD-04-CURVE25519-DALEK-20261202",
+            FIELD_OFFSET_EXCEPTION,
+            "OD-04-PIN-PROJECT-LITE-20261202",
+            "OD-04-SERDE-JSON-20261207",
+            "OD-04-URL-20261124",
+        ],
+    },
     # Reproduce the same root lock with the standalone Core settlement test manifest.
-    "0389083f5dce0d0bc418cec229329d6d6de2c1625895e28f57f807e3907df589": {
+    FIELD_OFFSET_BASELINE: {
         "lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
         "registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
         "exception_decisions": ["OD-04-CURVE25519-DALEK-20261202", "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-SERDE-JSON-20261207", "OD-04-URL-20261124"]
@@ -445,10 +467,23 @@ def validate_exception(value: object, *, scope: str | None = None) -> dict:
     if scope is not None and (
         (scope == "service-fixture") != (value["decision_id"] in (
             SERVICE_FIXTURE_EXCEPTION, SERVICE_FIXTURE_SERDE_JSON_EXCEPTION))
-        or value["decision_id"] == SERDE_JSON_EXCEPTION and scope != "product"
+        or value["decision_id"] in (SERDE_JSON_EXCEPTION, FIELD_OFFSET_EXCEPTION) and scope != "product"
     ):
         raise Incomplete("Cooldown exception belongs to another resolution scope.")
     return value
+
+
+def require_field_offset_proposal(
+    admission: str | None, original: str | None, proposed: str | None, manifests: str,
+    configuration: str, cargo: str,
+) -> None:
+    """Bind readback of the completed update to its exact root, proposal and tool context."""
+    if (admission != FIELD_OFFSET_BASELINE
+            or original != accepted_checkpoint(FIELD_OFFSET_BASELINE)["lockfile_sha256"]
+            or proposed != FIELD_OFFSET_PROPOSAL or manifests != FIELD_OFFSET_MANIFESTS
+            or configuration != "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5"
+            or cargo != "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808"):
+        raise Incomplete("Field-offset exception requires its exact root baseline, proposal, manifests and tools.")
 
 
 def require_serde_json_proposal(
@@ -475,6 +510,8 @@ def resolution_environment(toolchain, cargo_home, temporary, exception=None, *, 
                 "CARGO_REGISTRIES_CRATES_IO_PROTOCOL": "sparse"}
     if exception is not None:
         validate_exception(exception, scope=scope)
+        if exception["decision_id"] == FIELD_OFFSET_EXCEPTION:
+            raise Incomplete("The field-offset exception was already consumed.")
         selected["CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE"] = "allow"
     return selected
 
@@ -667,6 +704,15 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
                 or record["version"] != exception["requested_version"]
                 or exception["delta_sha256"] != canonical({"added": record["added"], "removed": record["removed"]})):
             raise Incomplete("Urgent approval does not bind the complete actual resolution delta.")
+        if exception["decision_id"] == FIELD_OFFSET_EXCEPTION:
+            require_field_offset_proposal(
+                record["baseline_admission_sha256"], record["baseline_lockfile_sha256"],
+                record["proposed_lockfile_sha256"], canonical(record["manifests_sha256"]),
+                record["configuration_sha256"], record["cargo_sha256"],
+            )
+            if (record["candidate_lockfile_sha256"] != FIELD_OFFSET_PROPOSAL
+                    or record["candidate_graph_sha256"] != FIELD_OFFSET_GRAPH):
+                raise Incomplete("Field-offset exception requires the exact reproduced lock bytes and graph.")
     publication = record["publication"]
     if type(publication) is not list or len(publication) != len(added):
         raise Incomplete("Publication-time evidence omits a changed registry version.")
@@ -687,6 +733,10 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
             raise Incomplete("Selected raw index record/publication fields do not match age evidence.")
         if scope == "nts-ke-peer" and raw.get("yanked") is not False:
             raise Incomplete("NTS-KE peer requires an explicitly unyanked selected sparse record.")
+        if exception is not None and exception["decision_id"] == FIELD_OFFSET_EXCEPTION:
+            if (raw.get("yanked") is not False or item["index_record_sha256"] != FIELD_OFFSET_INDEX
+                    or _utc(published) > start):
+                raise Incomplete("Field-offset exception requires the reviewed unyanked sparse record.")
         if exception is None and (published is None or _utc(published) > cutoff):
             raise Incomplete("New registry version has unverified or insufficient publication age.")
         if published is not None:
@@ -704,6 +754,9 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
         if record["candidate_lockfile_sha256"] != record["proposed_lockfile_sha256"]:
             raise Incomplete("Serde JSON exception requires exact generated lock bytes.")
     record_digest: str = canonical(record)
+    if (exception is not None and exception["decision_id"] == FIELD_OFFSET_EXCEPTION
+            and record_digest != FIELD_OFFSET_RESOLUTION):
+        raise Incomplete("Evidence differs from the completed field-offset resolution.")
     if (scope == "service-fixture" and record["baseline_admission_sha256"] == SERVICE_FIXTURE_ENGINE_RESOLUTION
             and record_digest != SERVICE_FIXTURE_CORE_RESOLUTION):
         raise Incomplete("Historical Core settlement resolution differs from its exact reproduced successor.")
@@ -1047,8 +1100,9 @@ def resolve(args):
     cng_owner: ModuleType | None = None
     peer_owner: ModuleType | None = None
     accepted_peer_inputs: dict[str, str] | None = None
-    exception: object = (_strict_json(snapshot.CUSTODY.read_file(args.exception, maximum=MAX_RECORD_BYTES))
-                         if args.exception is not None else None)
+    decision_bytes: bytes | None = (snapshot.CUSTODY.read_file(args.exception, maximum=MAX_RECORD_BYTES)
+                                    if args.exception is not None else None)
+    exception: object = _strict_json(decision_bytes) if decision_bytes is not None else None
     if args.scope == "service-fixture":
         fixture: ServiceFixtureCheckpoint = service_fixture_checkpoint(exception)
         if (hashlib.sha256(baseline).hexdigest() != fixture.lockfile_sha256
@@ -1098,7 +1152,9 @@ def resolve(args):
                 or canonical(baseline_registry) != CNG_BASELINE_REGISTRY):
             raise Incomplete("NTS-KE peer requires its exact retained nested lock, manifest and advisory policy.")
     if args.scope == "product":
-        owner = _load("cooldown_current_policy_owner", ROOT / "scripts/slint_dependency_profile.py")
+        profile: str = "scripts/slint_dependency_profile.py"
+        producer_inputs[profile] = digest_input(ROOT / profile, MAX_RECORD_BYTES)
+        owner = _load("cooldown_current_policy_owner", ROOT / profile)
         accepted_policy_bytes = read_input(ROOT / "policy/ui-m0-dependencies.json", MAX_RECORD_BYTES)
         current = _strict_json(accepted_policy_bytes)
         owner.validate_policy(current)
@@ -1202,6 +1258,9 @@ def resolve(args):
                 raise Incomplete("Ordinary Cargo context changed during resolution.")
             if args.proposed_lock is not None and snapshot.CUSTODY.read_file(args.proposed_lock, maximum=MAX_LOCK_BYTES) != proposed:
                 raise Incomplete("Imported proposal changed during reproduction.")
+            if (args.exception is not None
+                    and snapshot.CUSTODY.read_file(args.exception, maximum=MAX_RECORD_BYTES) != decision_bytes):
+                raise Incomplete("Cooldown decision changed during reproduction.")
             if (read_input(ROOT / "policy/tool-manifest.json", MAX_RECORD_BYTES) != tool_policy_bytes
                     or any(digest_input(ROOT / name, MAX_RECORD_BYTES) != digest for name, digest in producer_inputs.items())
                     or accepted_policy_bytes is not None and read_input(ROOT / "policy/ui-m0-dependencies.json", MAX_RECORD_BYTES) != accepted_policy_bytes
@@ -1209,16 +1268,13 @@ def resolve(args):
                     or accepted_fixture_manifest is not None
                     and read_input(ROOT / SERVICE_FIXTURE_MANIFEST, MAX_MANIFEST_BYTES) != accepted_fixture_manifest):
                 raise Incomplete("Resolution producer/tool/accepted-policy inputs changed during acquisition.")
-            if cng_owner is not None:
-                if cng_owner.peer_inputs(ROOT / CNG_WORKSPACE) != CNG_BASELINE_INPUTS:
-                    raise Incomplete("CNG lifecycle accepted standalone inputs changed during acquisition.")
+            if cng_owner is not None and cng_owner.peer_inputs(ROOT / CNG_WORKSPACE) != CNG_BASELINE_INPUTS:
+                raise Incomplete("CNG lifecycle accepted standalone inputs changed during acquisition.")
+            if peer_owner is not None and peer_owner.peer_inputs(ROOT / CNG_WORKSPACE) != accepted_peer_inputs:
+                raise Incomplete("NTS-KE peer accepted inputs changed during acquisition.")
+            if args.scope in {"product", "cng-lifecycle", "nts-ke-peer"}:
                 if snapshot.inventory(project) != actual or snapshot.inventory(work / "cargo-home") != metadata:
-                    raise Incomplete("CNG lifecycle reproduced lock/source/metadata changed before publication.")
-            if peer_owner is not None:
-                if peer_owner.peer_inputs(ROOT / CNG_WORKSPACE) != accepted_peer_inputs:
-                    raise Incomplete("NTS-KE peer accepted inputs changed during acquisition.")
-                if snapshot.inventory(project) != actual or snapshot.inventory(work / "cargo-home") != metadata:
-                    raise Incomplete("NTS-KE peer reproduced lock/source/metadata changed before publication.")
+                    raise Incomplete("The reproduced lock/source/metadata changed before publication.")
             for name in ("cargo", "rustc"):
                 _tool_digest(toolchain / "bin" / name, policy["rust"]["linux_binary_sha256"][name])
             _publish(output, {"resolver-result.json": (json.dumps(raw, indent=2) + "\n").encode(),

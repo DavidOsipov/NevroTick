@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "scope": "Merged Slint 1.18.1 fixture GUI and controlled-loopback experimental engine measurement cohort; Windows Winit/software/accessibility and Linux public custom-platform tests. Exact local spin_on, accesskit_windows and accesskit_consumer source derivatives remain separately pinned. Adds only the main engine normal local time-domain dependency; all other registry identities, primary grants, archive-file exceptions and non-engine scopes retain their reviewed boundaries. No production sample eligibility, clock authority, Windows/native execution or distribution clearance is established by this policy. Existing pinned Garde0.23.0 derive/defaults-off is now also a direct engine validation edge; registry packages, features, patches and grants remain fixed. Execution qualification is separate. Owner-requested 6 November refresh changes seven transitive patch releases; engine Tokio macros now use the separately reviewed Syn3 host closure while Garde retains Syn2. Existing feature/backend, grant, patch and native holds remain. The local consumer substitution retains its upstream MIT/Apache grants and adds original GPL3 regression tests; no feature or target-role expansion follows. The 7 November shared windows-platform owner adds only a local Garde-backed portable service lifecycle; existing registry packages, external target/host features, patches, grants and all native holds remain unchanged. The 9 November subclass lifetime repair adds only the existing windows dependency owner-thread feature, process-owned callback registration and a std-only inert facade control; it grants no Linux AccessKit backend, native execution or broader accessibility qualification. EP1 adds an explicit default-off Engine KE-association prototype; source/graph admission does not establish native TLS/provider or production acquisition qualification. The Windows observe CLI links the dependency-free native platform resume adapter. The Engine edge is Windows-only. Native callback delivery and timing qualification remain open. Optional Roughtime verification adds only the reviewed Engine verifier graph. Roughtime-only and combined KE/Roughtime selections retain separate target, host and package scopes. The explicit KE and combined Engine profiles add one normal optional local time-core dependency; default and Roughtime-only selections and all registry identities remain unchanged.",
-  "lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+  "lockfile_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
   "manifests_sha256": {
     "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
     "crates/nevrotick-ui/Cargo.toml": "7bf8929fe53de7fbc2622809a3017c932f08c6193fe474177a78481a9700a8e6",
@@ -799,15 +799,15 @@
     },
     {
       "name": "field-offset",
-      "version": "0.3.6",
-      "checksum": "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f",
+      "version": "0.3.8",
+      "checksum": "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c",
       "license": "MIT OR Apache-2.0",
-      "files_sha256": "5d7a65fb2b0a1758e9032f7e562d4d5db2237f20828671e34f492db87a86cffb",
+      "files_sha256": "2c8f033b7a836b8cf0ff89ea1151c5a72909b3de0cc94527a805ae1f3009ef83",
       "selected_license": "MIT",
-      "build_script": true,
+      "build_script": false,
       "proc_macro": false,
       "links": null,
-      "upstream_revision": "95b242e2bd69b7dec41cdd82b780232fcbba15ca"
+      "upstream_revision": "b9e952d12be13b18dd07997cabdeca0ec5e0c685"
     },
     {
       "name": "fixed_decimal",
@@ -6588,7 +6588,7 @@
             []
           ]
         },
-        "field-offset@0.3.6": {
+        "field-offset@0.3.8": {
           "target": [
             []
           ]
@@ -8529,7 +8529,7 @@
           "std"
         ],
         "fdeflate@0.3.7": [],
-        "field-offset@0.3.6": [],
+        "field-offset@0.3.8": [],
         "filetime@0.2.29": [],
         "find-msvc-tools@0.1.15": [],
         "fixed_decimal@0.7.3": [],
@@ -9941,7 +9941,6 @@
       },
       "allowed_build_scripts": [
         "crc32fast@1.5.4",
-        "field-offset@0.3.6",
         "getrandom@0.4.3",
         "i-slint-backend-selector@1.18.1",
         "i-slint-compiler@1.18.1",
@@ -10278,7 +10277,7 @@
                 []
               ]
             },
-            "field-offset@0.3.6": {
+            "field-offset@0.3.8": {
               "target": [
                 []
               ]
@@ -12824,7 +12823,7 @@
             []
           ]
         },
-        "field-offset@0.3.6": {
+        "field-offset@0.3.8": {
           "target": [
             []
           ]
@@ -15007,7 +15006,7 @@
           "std"
         ],
         "fdeflate@0.3.7": [],
-        "field-offset@0.3.6": [],
+        "field-offset@0.3.8": [],
         "filetime@0.2.29": [],
         "find-msvc-tools@0.1.15": [],
         "fixed_decimal@0.7.3": [],
@@ -16197,7 +16196,6 @@
       "allowed_build_scripts": [
         "crc32fast@1.5.4",
         "crossbeam-utils@0.8.23",
-        "field-offset@0.3.6",
         "getrandom@0.4.3",
         "i-slint-backend-selector@1.18.1",
         "i-slint-backend-winit@1.18.1",
@@ -16618,7 +16616,7 @@
                 []
               ]
             },
-            "field-offset@0.3.6": {
+            "field-offset@0.3.8": {
               "target": [
                 []
               ]
@@ -19546,7 +19544,7 @@
               []
             ]
           },
-          "field-offset@0.3.6": {
+          "field-offset@0.3.8": {
             "target": [
               []
             ]
@@ -21571,7 +21569,7 @@
             "std"
           ],
           "fdeflate@0.3.7": [],
-          "field-offset@0.3.6": [],
+          "field-offset@0.3.8": [],
           "filetime@0.2.29": [],
           "find-msvc-tools@0.1.15": [],
           "fixed_decimal@0.7.3": [],
@@ -23000,7 +22998,6 @@
         },
         "allowed_build_scripts": [
           "crc32fast@1.5.4",
-          "field-offset@0.3.6",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
           "i-slint-compiler@1.18.1",
@@ -23337,7 +23334,7 @@
                   []
                 ]
               },
-              "field-offset@0.3.6": {
+              "field-offset@0.3.8": {
                 "target": [
                   []
                 ]
@@ -26141,7 +26138,7 @@
               []
             ]
           },
-          "field-offset@0.3.6": {
+          "field-offset@0.3.8": {
             "target": [
               []
             ]
@@ -28550,7 +28547,7 @@
             "std"
           ],
           "fdeflate@0.3.7": [],
-          "field-offset@0.3.6": [],
+          "field-offset@0.3.8": [],
           "filetime@0.2.29": [],
           "find-msvc-tools@0.1.15": [],
           "fixed_decimal@0.7.3": [],
@@ -29818,7 +29815,6 @@
         "allowed_build_scripts": [
           "crc32fast@1.5.4",
           "crossbeam-utils@0.8.23",
-          "field-offset@0.3.6",
           "generic-array@0.14.9",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
@@ -30259,7 +30255,7 @@
                   []
                 ]
               },
-              "field-offset@0.3.6": {
+              "field-offset@0.3.8": {
                 "target": [
                   []
                 ]
@@ -33166,7 +33162,7 @@
     "resolution": {
       "scope": "product",
       "baseline_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
-      "baseline_admission_sha256": "705b3b1b1365ad950ca499f6272f3e786cfc3e55c2cb698d3fbfc4993651a540",
+      "baseline_admission_sha256": "0389083f5dce0d0bc418cec229329d6d6de2c1625895e28f57f807e3907df589",
       "retained_exception_decisions": [
         "OD-04-CURVE25519-DALEK-20261202",
         "OD-04-PIN-PROJECT-LITE-20261202",
@@ -33174,20 +33170,20 @@
         "OD-04-URL-20261124"
       ],
       "acquisition_filesystem": {
-        "bytes": 536870912,
+        "bytes": 402653184,
         "inodes": 16384,
-        "device": 119
+        "device": 118
       },
       "baseline_registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
-      "candidate_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
-      "candidate_graph_sha256": "abe5aa6e484d7660a2b4c6fb4498a334887741526b01880b1bc107a165eb01ed",
-      "candidate_registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
-      "operation": "workspace",
-      "package": null,
-      "version": null,
-      "started_utc": "2026-12-21T21:43:52Z",
-      "finished_utc": "2026-12-21T21:43:59Z",
-      "cutoff_utc": "2026-12-07T21:43:52Z",
+      "candidate_lockfile_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
+      "candidate_graph_sha256": "5b7e3190cf0b5823a3f6427ebcf227e9b654b4b6ac3d6a6d843f35818ba597ec",
+      "candidate_registry_sha256": "35c3d2ee9b3db8963e70b37b1943cab233c00f009fd276f0572ce6ce93ee3376",
+      "operation": "precise",
+      "package": "field-offset@0.3.6",
+      "version": "0.3.8",
+      "started_utc": "2026-12-27T21:37:00Z",
+      "finished_utc": "2026-12-27T21:37:08Z",
+      "cutoff_utc": "2026-12-13T21:37:00Z",
       "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
       "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
       "manifests_sha256": {
@@ -33217,18 +33213,86 @@
       "command": [
         "/toolchain/bin/cargo",
         "update",
-        "--workspace"
+        "--package",
+        "field-offset@0.3.6",
+        "--precise",
+        "0.3.8"
       ],
       "exit_code": 0,
       "failure": null,
-      "added": [],
-      "removed": [],
-      "publication": [],
-      "exception": null,
-      "metadata_inventory_sha256": "a6e31beacffe73af011970affa35c8fb0397fe25f5d83338bed614bd59c736a5",
-      "result_sha256": "ea710be646ecdfe9880d595ffec73d35539b610ce85e03645cfd52b571649bdc",
-      "generated_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
-      "proposed_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c"
+      "added": [
+        {
+          "name": "field-offset",
+          "version": "0.3.8",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
+        }
+      ],
+      "removed": [
+        {
+          "name": "field-offset",
+          "version": "0.3.6",
+          "source": "registry+https://github.com/rust-lang/crates.io-index",
+          "checksum": "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f"
+        }
+      ],
+      "publication": [
+        {
+          "package": {
+            "name": "field-offset",
+            "version": "0.3.8",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "checksum": "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
+          },
+          "published_utc": "2026-12-27T20:13:27Z",
+          "source_url": "https://index.crates.io/fi/el/field-offset",
+          "index_record_sha256": "02c1fcd99c046e7de2379b4d331002ca8130fdc3128af50b429dec1ead548e6a",
+          "index_record": {
+            "name": "field-offset",
+            "vers": "0.3.8",
+            "deps": [
+              {
+                "name": "memoffset",
+                "req": "^0.9",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "normal"
+              }
+            ],
+            "cksum": "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c",
+            "features": {},
+            "yanked": false,
+            "rust_version": "1.87",
+            "pubtime": "2026-12-27T20:13:27Z"
+          }
+        }
+      ],
+      "exception": {
+        "decision_id": "OD-04-FIELD-OFFSET-20261228",
+        "decision_ref": "docs/nevrotick-owner-decisions.md#field-offset-dependency-cooldown-exception--28-december-2026",
+        "decision_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
+        "requested_package": "field-offset@0.3.6",
+        "requested_version": "0.3.8",
+        "reason": "Restore the Slint dependency check after the registry yanked all earlier compatible releases. Reproduce the approved root lock exactly, removing only the field-offset build edge to rustc_version.",
+        "primary_fix_evidence": [
+          "https://github.com/DavidOsipov/NevroTick/actions/runs/52169962376/job/161322518563",
+          "https://index.crates.io/fi/el/field-offset",
+          "https://crates.io/api/v1/crates/field-offset/0.3.8",
+          "https://github.com/Diggsey/rust-field-offset/compare/95b242e2bd69b7dec41cdd82b780232fcbba15ca...b9e952d12be13b18dd07997cabdeca0ec5e0c685"
+        ],
+        "targets": [
+          "x86_64-unknown-linux-gnu",
+          "x86_64-pc-windows-msvc"
+        ],
+        "features": [],
+        "delta_sha256": "cdf2e662462a51410a98c69f1af1072b412a3f336c27f445fc4bfcea0c3a5179"
+      },
+      "metadata_inventory_sha256": "b1143fbdeaa1076dcbf0a596c0b6c15cf6ae5d2b9b2f4841336675f6888f9d66",
+      "result_sha256": "852ae5336b99a875c1c6a92543e75273a62fbe19e5755295a794676c374c0cf6",
+      "generated_lockfile_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
+      "proposed_lockfile_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69"
     }
   },
   "engine_roughtime_verification": {
@@ -33555,7 +33619,7 @@
               []
             ]
           },
-          "field-offset@0.3.6": {
+          "field-offset@0.3.8": {
             "target": [
               []
             ]
@@ -35540,7 +35604,7 @@
             "std"
           ],
           "fdeflate@0.3.7": [],
-          "field-offset@0.3.6": [],
+          "field-offset@0.3.8": [],
           "filetime@0.2.29": [],
           "find-msvc-tools@0.1.15": [],
           "fixed_decimal@0.7.3": [],
@@ -36962,7 +37026,6 @@
         "allowed_build_scripts": [
           "crc32fast@1.5.4",
           "curve25519-dalek@5.1.0",
-          "field-offset@0.3.6",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
           "i-slint-compiler@1.18.1",
@@ -37300,7 +37363,7 @@
                   []
                 ]
               },
-              "field-offset@0.3.6": {
+              "field-offset@0.3.8": {
                 "target": [
                   []
                 ]
@@ -39980,7 +40043,7 @@
               []
             ]
           },
-          "field-offset@0.3.6": {
+          "field-offset@0.3.8": {
             "target": [
               []
             ]
@@ -42207,7 +42270,7 @@
             "std"
           ],
           "fdeflate@0.3.7": [],
-          "field-offset@0.3.6": [],
+          "field-offset@0.3.8": [],
           "filetime@0.2.29": [],
           "find-msvc-tools@0.1.15": [],
           "fixed_decimal@0.7.3": [],
@@ -43407,7 +43470,6 @@
           "crc32fast@1.5.4",
           "crossbeam-utils@0.8.23",
           "curve25519-dalek@5.1.0",
-          "field-offset@0.3.6",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
           "i-slint-backend-winit@1.18.1",
@@ -43829,7 +43891,7 @@
                   []
                 ]
               },
-              "field-offset@0.3.6": {
+              "field-offset@0.3.8": {
                 "target": [
                   []
                 ]
@@ -46869,7 +46931,7 @@
               []
             ]
           },
-          "field-offset@0.3.6": {
+          "field-offset@0.3.8": {
             "target": [
               []
             ]
@@ -48918,7 +48980,7 @@
             "std"
           ],
           "fdeflate@0.3.7": [],
-          "field-offset@0.3.6": [],
+          "field-offset@0.3.8": [],
           "filetime@0.2.29": [],
           "find-msvc-tools@0.1.15": [],
           "fixed_decimal@0.7.3": [],
@@ -50353,7 +50415,6 @@
         "allowed_build_scripts": [
           "crc32fast@1.5.4",
           "curve25519-dalek@5.1.0",
-          "field-offset@0.3.6",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
           "i-slint-compiler@1.18.1",
@@ -50691,7 +50752,7 @@
                   []
                 ]
               },
-              "field-offset@0.3.6": {
+              "field-offset@0.3.8": {
                 "target": [
                   []
                 ]
@@ -53570,7 +53631,7 @@
               []
             ]
           },
-          "field-offset@0.3.6": {
+          "field-offset@0.3.8": {
             "target": [
               []
             ]
@@ -55998,7 +56059,7 @@
             "std"
           ],
           "fdeflate@0.3.7": [],
-          "field-offset@0.3.6": [],
+          "field-offset@0.3.8": [],
           "filetime@0.2.29": [],
           "find-msvc-tools@0.1.15": [],
           "fixed_decimal@0.7.3": [],
@@ -57271,7 +57332,6 @@
           "crc32fast@1.5.4",
           "crossbeam-utils@0.8.23",
           "curve25519-dalek@5.1.0",
-          "field-offset@0.3.6",
           "generic-array@0.14.9",
           "getrandom@0.4.3",
           "i-slint-backend-selector@1.18.1",
@@ -57713,7 +57773,7 @@
                   []
                 ]
               },
-              "field-offset@0.3.6": {
+              "field-offset@0.3.8": {
                 "target": [
                   []
                 ]

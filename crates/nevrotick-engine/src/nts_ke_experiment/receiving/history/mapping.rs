@@ -6,10 +6,14 @@
 
 use std::num::NonZeroU64;
 use std::ops::Range;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::{Duration, Instant};
 
 use ntp_wire::{NtpTimestamp, RawHeader};
+use time_core::{
+    FixtureConditionedForecast, FixtureConditionedFrequency, FixtureFrequencyError,
+    FixtureReferenceReadiness, FixtureTerminalFeedback,
+};
 use time_domain::{
     DomainError, EraWindow, LeapAtDayEnd, LeapInterpretation, UtcCoordinateQ32, unfold_ntp,
 };
@@ -267,6 +271,142 @@ pub(in crate::nts_ke_experiment) struct HistoryClock {
     pub(in crate::nts_ke_experiment) profile: ExperimentalProfile,
     /// Clock generation on the declared numerical chart.
     pub(in crate::nts_ke_experiment) generation: NonZeroU64,
+    /// Controlled identity view of coordinates relative to the catalogue's
+    /// common history origin. Its source generation declares the expected
+    /// mapping revision independently of each retained lease.
+    pub(in crate::nts_ke_experiment) reference: time_core::FixtureAffineChart,
+    /// One disposition across all positions, retained even after withdrawal.
+    terminal: RwLock<FixtureTerminalFeedback>,
+}
+
+/// Exclusive custody of the original chart through one synchronous decision.
+#[must_use = "reconcile terminal use before releasing the catalogue"]
+pub(in crate::nts_ke_experiment) struct HistoryClockClosing<'a> {
+    /// Never shared with the observing callback.
+    prior: RwLockWriteGuard<'a, FixtureTerminalFeedback>,
+}
+
+impl HistoryClockClosing<'_> {
+    /// A new receipt can still update an unchanged chart after proof of no
+    /// effect. It cannot restart the simulated correction sequence.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn unused(&self) -> bool {
+        matches!(*self.prior, FixtureTerminalFeedback::Unissued)
+    }
+
+    /// Only the final Core close can report a new operation. A later pass
+    /// without a request must preserve a previously consumed opportunity.
+    /// Retain a numerical result only for the same guarded close and the
+    /// learned row that actually survived it. Losing that join never erases
+    /// movement or reopens a poll or request.
+    pub(in crate::nts_ke_experiment) fn record(
+        mut self,
+        mut feedback: FixtureTerminalFeedback,
+        closing: time_domain::MonotonicNs,
+        frequency: Option<&FixtureConditionedFrequency>,
+    ) {
+        if let FixtureTerminalFeedback::Settled {
+            readiness,
+            retirement,
+            prediction: Some(result),
+        } = &mut feedback
+            && let Ok(value) = result
+            && (*readiness != FixtureReferenceReadiness::CoordinateChanged
+                || retirement.is_some()
+                || !frequency
+                    .and_then(FixtureConditionedFrequency::closing_forecast)
+                    .is_some_and(|closed: FixtureConditionedForecast| -> bool {
+                        closed.evaluated_at() == closing && value.follows(&closed)
+                    }))
+        {
+            *result = Err(FixtureFrequencyError::ValidationInvariant);
+        }
+        if feedback != FixtureTerminalFeedback::Unissued {
+            *self.prior = feedback;
+        }
+    }
+}
+
+impl HistoryClock {
+    /// Bind checked fixture inputs to a new allocation. No reset is available.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn controlled(
+        profile: ExperimentalProfile,
+        generation: NonZeroU64,
+        reference: time_core::FixtureAffineChart,
+    ) -> Self {
+        Self {
+            profile,
+            generation,
+            reference,
+            terminal: RwLock::new(FixtureTerminalFeedback::Unissued),
+        }
+    }
+
+    /// Borrow the retained disposition even after withdrawal. Contention
+    /// or poison gives no reading. Never acquire a new publication permit.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn terminal(
+        &self,
+    ) -> Option<RwLockReadGuard<'_, FixtureTerminalFeedback>> {
+        self.terminal.try_read().ok()
+    }
+
+    /// Preserve a retired controller's receipt without restoring eligibility.
+    fn unchanged(feedback: &FixtureTerminalFeedback) -> bool {
+        match feedback {
+            FixtureTerminalFeedback::Unissued => true,
+            FixtureTerminalFeedback::Unsettled => false,
+            FixtureTerminalFeedback::Settled {
+                readiness,
+                retirement,
+                prediction,
+            } => {
+                *readiness == FixtureReferenceReadiness::Ready
+                    && retirement.is_none()
+                    && prediction.is_none()
+            }
+        }
+    }
+
+    /// Prevent a concurrent terminal decision through publication or projection.
+    /// # Errors
+    /// Refuse contention, poisoning or lost continuity without waiting.
+    pub(super) fn read(&self) -> Result<impl Drop + '_, ProtectedReceiptAdmission> {
+        let prior: RwLockReadGuard<'_, FixtureTerminalFeedback> = self
+            .terminal
+            .try_read()
+            .map_err(|_| ProtectedReceiptAdmission::MappingWithdrawn)?;
+        if !Self::unchanged(&prior) {
+            return Err(ProtectedReceiptAdmission::MappingWithdrawn);
+        }
+        Ok(prior)
+    }
+
+    /// Acquire once for the entire roster, after locking all its issuers.
+    /// # Errors
+    /// Refuse a publication in progress, interrupted writer or retired chart.
+    pub(in crate::nts_ke_experiment) fn closing(
+        &self,
+    ) -> Result<HistoryClockClosing<'_>, crate::ProtectedHistoryError> {
+        let prior: RwLockWriteGuard<'_, FixtureTerminalFeedback> = self
+            .terminal
+            .try_write()
+            .map_err(|_| crate::ProtectedHistoryError::MappingWithdrawn)?;
+        if !Self::unchanged(&prior) {
+            return Err(crate::ProtectedHistoryError::MappingWithdrawn);
+        }
+        Ok(HistoryClockClosing { prior })
+    }
+
+    /// Observe live custody at the controlled commit without changing feedback.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn in_use(&self) -> bool {
+        matches!(
+            self.terminal.try_write(),
+            Err(std::sync::TryLockError::WouldBlock)
+        )
+    }
 }
 
 /// Original independently declared history inputs, fixed by the mapping issuer.
@@ -400,6 +540,8 @@ impl HistoryMapping {
 
 /// One original issuer; replacing evidence never resets or reuses its revision.
 pub(in crate::nts_ke_experiment) struct HistoryMappingOwner {
+    /// Original coordinates survive even a period without current evidence.
+    clock: Arc<HistoryClock>,
     /// The issuer's current revision and evidence, changed under one lock.
     state: Mutex<MappingState>,
     #[cfg(test)]
@@ -422,6 +564,7 @@ impl HistoryMappingOwner {
     #[cfg(test)]
     pub(in crate::nts_ke_experiment) fn new(revision: NonZeroU64, mapping: HistoryMapping) -> Self {
         Self {
+            clock: Arc::clone(&mapping.declaration.clock),
             state: Mutex::new(MappingState {
                 revision: Some(revision),
                 evidence: Some(mapping),
@@ -471,7 +614,8 @@ impl HistoryMappingOwner {
 
     /// Withdraw or reissue the controlled mapping, preserving sticky exhaustion.
     /// # Errors
-    /// Refuse contested custody or exhausted revision.
+    /// Refuse contested custody or exhausted revision. A foreign chart
+    /// consumes the revision and leaves the old mapping withdrawn.
     #[cfg(test)]
     pub(in crate::nts_ke_experiment) fn replace(
         &self,
@@ -491,6 +635,11 @@ impl HistoryMappingOwner {
         state
             .revision
             .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)?;
+        if let Some(candidate) = &mapping
+            && !Arc::ptr_eq(&self.clock, &candidate.declaration.clock)
+        {
+            return Err(ProtectedReceiptAdmission::ForeignMapping);
+        }
         state.evidence = mapping;
         Ok(())
     }
@@ -522,6 +671,11 @@ pub(in crate::nts_ke_experiment) struct HistoryMappingGuard<'a> {
 }
 
 impl HistoryMappingGuard<'_> {
+    /// Check the allocation shared across measured and missing positions.
+    pub(in crate::nts_ke_experiment) fn on_clock(&self, original: &Arc<HistoryClock>) -> bool {
+        Arc::ptr_eq(&self.binding.owner.clock, original)
+    }
+
     /// Preserve exactly the locked revision for this pass, without sampling again.
     pub(super) fn retain_revision(&self) -> HistoryMappingRevision {
         HistoryMappingRevision {

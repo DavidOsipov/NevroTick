@@ -862,7 +862,7 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.Incomplete, "Fuzz source"):
             MODULE.read_policy(root)
         self.assertEqual(path.read_bytes(), original)
-        self.assertEqual(healthy["source_file_count"], 873)
+        self.assertEqual(healthy["source_file_count"], 877)
         self.assertEqual(healthy["candidate_sha256"], hashlib.sha256(
             json.dumps(self.identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
         self.assertEqual(healthy["critical_files"], list(MODULE.SUBJECTS.values()))
@@ -876,7 +876,7 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
         healthy: dict[str, object] = MODULE.read_contract_policy(root)
         current: int = len(self.identity)
         self.assertEqual(healthy["source_file_count"], current)
-        historical: set[int] = {166, 595, 861, 862, 863, 864, 865, 866, 868, 869, 870, 871, 872}
+        historical: set[int] = {166, 595, 861, 862, 863, 864, 865, 866, 868, 869, 870, 871, 872, 873, 875}
         rejected: set[int] = (historical - {current}) | {current - 1, current + 1}
         for key, value in healthy.items():
             wrong: bool | None = True if type(value) is not bool else None

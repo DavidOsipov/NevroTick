@@ -181,6 +181,30 @@ impl SourceHistory {
         self.logical
     }
 
+    /// Borrow the original measured chart and its catalogue origin while the
+    /// source is locked. An unmeasured slot cannot establish a new binding.
+    pub(in crate::nts_ke_experiment) fn reference_clock(
+        &self,
+    ) -> Option<(Instant, &Arc<HistoryClock>)> {
+        let epoch: &CommittedSource = self.committed.as_ref()?;
+        Some((self.origin, &epoch.clock))
+    }
+
+    /// Keep the measured anchor usable throughout a new projection.
+    /// # Errors
+    /// Refuse a missing anchor or unavailable original chart. Historical
+    /// readback of already sealed geometry needs no new projection grant.
+    pub(crate) fn projection_guard(&self) -> Result<impl Drop + '_, crate::ProtectedHistoryError> {
+        let (_, clock): (Instant, &Arc<HistoryClock>) =
+            self.reference_clock()
+                .ok_or(crate::ProtectedHistoryError::Core(
+                    FixtureConditionedError::Anchor,
+                ))?;
+        clock
+            .read()
+            .map_err(|_: ProtectedReceiptAdmission| crate::ProtectedHistoryError::MappingWithdrawn)
+    }
+
     /// Measure the comparison instant on the catalogue's immutable origin.
     /// # Errors
     /// Refuse a reversal or a coordinate outside the Core representation.
@@ -589,6 +613,8 @@ impl SourceAttempt<'_> {
 
     /// Only the requested working pass may check an ordinary triplet
     /// with a missing stamp. Keep the first decision and all packet facts.
+    /// This records the preparation only. The joined decision must reacquire
+    /// both that mapping and the same clock, even for a nonvoting position.
     pub(super) fn record_unmeasured<const N: usize>(
         &mut self,
         receipts: &[&ReceivedOrdinaryReceipt; N],

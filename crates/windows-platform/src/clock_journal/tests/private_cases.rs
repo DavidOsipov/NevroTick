@@ -13,10 +13,11 @@ use std::error::Error;
 use garde::Validate;
 
 use super::{
-    AuthorityUnavailable, ClockOperation, Correction100ns, CurrentAuthority, CurrentGuard,
-    EffectAttempt, EffectResult, Execution, FenceReason, InstallationId, JournalEntry,
-    JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStatus, JournalStorage,
-    KnownOutcome, NoEffectReason, OperationError, OperationId, PartialCorrection100ns, ReadFailure,
+    ActiveRateSpan, AuthorityUnavailable, ClockChange, ClockOperation, Correction100ns,
+    CurrentAuthority, CurrentGuard, EffectAttempt, EffectResult, Execution, FenceReason,
+    InstallationId, JournalEntry, JournalHeader, JournalLimits, JournalOwner, JournalRecord,
+    JournalStatus, JournalStorage, KnownOutcome, MonotonicRateSpan, NoEffectReason, OperationError,
+    OperationId, PartialCorrection100ns, RateBounds, RateDelivery, RateInterval, ReadFailure,
     ReservationReadbackStorage, UnattemptedReservation, ValidationError, WriteFailure,
 };
 
@@ -684,5 +685,95 @@ fn settlement_requires_exact_reserved_count_and_original_ceiling() -> Result<(),
         assert_eq!(owner.backend.guard_reads, 0);
         assert_eq!(owner.backend.effect_attempts, 0);
     }
+    Ok(())
+}
+
+/// A valid report under another request cannot release this pending operation,
+/// even with the same ID, ceilings, timings and aggregate. Challenge both the
+/// append and the independent acknowledgement transition.
+/// # Errors
+/// Propagate valid construction and recovery failures.
+/// # Panics
+/// Fails if wrong delivery is accepted or a matching result cannot settle.
+#[test]
+fn rate_outcome_matches_at_persistence_and_publication() -> Result<(), Box<dyn Error>> {
+    let (header, step, other): (JournalHeader, ClockOperation, ClockOperation) =
+        settlement_inputs()?;
+    let active: ActiveRateSpan = ActiveRateSpan::new(7, 3007)?;
+    let monotonic: MonotonicRateSpan = MonotonicRateSpan::new(11, 6011)?;
+    let terms: RateInterval = RateInterval::new(active, monotonic, 0.5, 0.0)?;
+    let operation: ClockOperation = ClockOperation::rate(step.id(), step.expected_guard(), terms)?;
+    let foreign: ClockOperation = ClockOperation::rate(
+        step.id(),
+        step.expected_guard(),
+        RateInterval::new(active, monotonic, 0.5, -0.0)?,
+    )?;
+    let actual: RateInterval =
+        RateInterval::new(ActiveRateSpan::new(7, 807)?, monotonic, 0.25, 0.125)?;
+    let wrong: KnownOutcome = KnownOutcome::Rate(RateDelivery::new(foreign, actual)?);
+    let correct: KnownOutcome = KnownOutcome::Rate(RateDelivery::new(operation, actual)?);
+    let mut owner: Owner = pending_owner(header, operation)?;
+    assert_eq!(
+        owner.acknowledge_outcome(operation, wrong),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_pending_settlement_state(&owner, operation, other, FenceReason::UnresolvedReservation);
+    assert_eq!(
+        owner.settle(operation, wrong),
+        Err(OperationError::OutcomeUncertain)
+    );
+    assert_pending_settlement_state(&owner, operation, other, FenceReason::OutcomeUncertain);
+    assert!(owner.known_settlement.is_none());
+    assert!(owner.unconfirmed_outcome.is_none());
+    assert_eq!(
+        owner.settle(operation, correct),
+        Ok(Execution::Committed(correct))
+    );
+    assert_terminal_settlement_state(&owner, operation, other, correct);
+    Ok(())
+}
+
+/// Exercise nested mandatory validation beyond public constructors. A bad
+/// baseline does not influence aggregate or span comparisons.
+/// # Errors
+/// Propagate refusal of healthy neighbors.
+/// # Panics
+/// Fails if a nested projection can smuggle an invalid field into a checked pair.
+#[test]
+fn rate_construction_rechecks_the_nested_fields() -> Result<(), Box<dyn Error>> {
+    let (_, step, _other): (JournalHeader, ClockOperation, ClockOperation) = settlement_inputs()?;
+    let active: ActiveRateSpan = ActiveRateSpan::new(3, 4)?;
+    let monotonic: MonotonicRateSpan = MonotonicRateSpan::new(11, 19)?;
+    let terms: RateInterval = RateInterval::new(active, monotonic, -0.5, 0.125)?;
+    let id: OperationId = step.id();
+    let guard: CurrentGuard = step.expected_guard();
+    let request: ClockOperation = ClockOperation::rate(id, guard, terms)?;
+    let invalid: RateInterval = RateInterval {
+        baseline_bits: f64::INFINITY.to_bits(),
+        ..terms
+    };
+    let broken: ClockOperation = ClockOperation {
+        change: ClockChange::Rate(invalid),
+        ..request
+    };
+    assert_eq!(
+        ClockOperation::rate(id, guard, invalid),
+        Err(ValidationError)
+    );
+    assert_eq!(RateDelivery::new(request, invalid), Err(ValidationError));
+    assert_eq!(RateDelivery::new(broken, terms), Err(ValidationError));
+    let bounds: RateBounds = RateBounds { start: 3, end: 3 };
+    assert_eq!(
+        RateInterval::new(ActiveRateSpan(bounds), monotonic, -0.5, 0.125),
+        Err(ValidationError)
+    );
+    assert_eq!(
+        RateInterval::new(active, MonotonicRateSpan(bounds), -0.5, 0.125),
+        Err(ValidationError)
+    );
+    assert_eq!(
+        RateDelivery::new(request, terms)?.achieved_for(request),
+        Ok(terms)
+    );
     Ok(())
 }

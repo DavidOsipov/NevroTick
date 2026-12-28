@@ -689,11 +689,28 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                                      "history_worker_guarded_core_rechecks_receipt_ages",
                                      "history_worker_guarded_core_rechecks_authority",
                                      "whole_job_protected_history_retains_nonzero_and_zero_timestamps"],
+        "recovery/history_worker/forecast.rs": ["history_worker_requires_reference_revision"],
+        "recovery/history_worker/phase.rs": [
+            "history_worker_delivers_terminal_phase",
+            "history_worker_refuses_uncertain_delivery",
+            "history_worker_checks_authority_after_no_effect",
+            "history_worker_requires_available_chart",
+        ],
+        "recovery/history_worker/poll.rs": [
+            "history_worker_checks_poll_against_input_cutoff",
+            "history_worker_defers_one_supported_poll",
+            "history_worker_keeps_poll_after_lost_confirmation",
+            "history_worker_keeps_ordinary_poll_after_interruption",
+            "history_worker_keeps_poll_after_predecessor_withdrawal",
+            "history_worker_keeps_poll_on_disjoint_support",
+            "history_worker_preserves_stronger_poll_restrictions",
+        ],
         "recovery/worker_tests/persistent_source.rs": [
             "persistent_source_history_refuses_withdrawal_and_reissues",
             "persistent_source_history_refuses_foreign_and_invalid_mapping",
             "persistent_source_history_rechecks_closing_lifetimes",
             "persistent_source_history_rechecks_closing_authority",
+            "persistent_source_history_loses_clock_at_publication",
         ],
         "recovery/receiving_cases.rs": [
             "managed_joined_read_order_equal", "managed_joined_read_order_forward",
@@ -707,6 +724,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
     @classmethod
     def expected_names(cls) -> set[str]:
         """Independently name required real unit tests across the changed owners."""
+        modules: dict[str, str]
         modules = {"tests.rs": "tests", "process.rs": "process::tests",
                    "association/tests.rs": "association::tests", "request_tests.rs": "request::tests",
                    "handoff/tests.rs": "handoff::tests", "datagram/tests.rs": "datagram::tests",
@@ -714,6 +732,12 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                    "power_target.rs": "power_target::tests",
                    "recovery/receiving_tests.rs": "recovery::receiving_tests",
                    "recovery/worker_tests.rs": "datagram::tests::recovery_tests::worker_tests",
+                   "recovery/history_worker/forecast.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::forecast"),
+                   "recovery/history_worker/phase.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::phase"),
+                   "recovery/history_worker/poll.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::poll"),
                    "recovery/worker_tests/persistent_source.rs": "datagram::tests::recovery_tests::worker_tests::persistent_source",
                    "recovery/receiving_cases.rs": "datagram::tests::recovery_tests::worker_tests::receiving_cases"}
         return {"nts_ke_experiment::" + modules[path] + "::" + name

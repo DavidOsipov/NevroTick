@@ -12,8 +12,15 @@
 //! is inferred from these fixture values. There is no new numerical formula.
 //!
 
+/// Consume genuine, ordered catalogue selections on one unchanged chart.
+mod conditioned;
 /// Local settled-rate accounting delegates all numerical work to the chart owner.
 mod rate_delivery;
+
+pub use conditioned::{
+    FixtureCatalogueReference, FixtureConditionedEmission, FixturePendingReference,
+    FixtureTerminalFeedback, FixtureTerminalReference,
+};
 
 pub use rate_delivery::{
     FixtureAdaptiveHorizonError, FixtureAdaptiveHorizonProfile, FixtureAutomaticCorrectionProfile,
@@ -78,6 +85,13 @@ pub enum FixtureReferenceInputError {
     NotReady,
     /// The actual estimate borrows a different chart instance, even if equal.
     ForeignChartView,
+    /// Conditioned observations cannot be translated by attaching a chart.
+    NonIdentityChart,
+    /// An original row or required instant is outside the declared chart.
+    Projection {
+        /// Original bounded relationship failure.
+        source: FixtureChartError,
+    },
     /// A modeled achieved-phase relationship or scalar failed before admission.
     Chart {
         /// Exact bounded chart cause, retaining no chart, scalar or raw report.
@@ -101,6 +115,8 @@ impl fmt::Display for FixtureReferenceInputError {
             Self::Unavailable { .. } => "fixture reference input: view unavailable",
             Self::NotReady => "fixture reference input: outcome not ready",
             Self::ForeignChartView => "fixture reference input: foreign chart view",
+            Self::NonIdentityChart => "fixture reference input: translation required",
+            Self::Projection { .. } => "fixture reference input: projection chart rejected",
             Self::Chart { .. } => "fixture reference input: achieved phase rejected",
             Self::ValidationInvariant => "fixture reference input: validation invariant",
         })
@@ -111,10 +127,11 @@ impl std::error::Error for FixtureReferenceInputError {
     /// Borrow the exact bounded chart cause without formatting rejected values.
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Chart { source } => Some(source),
+            Self::Chart { source } | Self::Projection { source } => Some(source),
             Self::Unavailable { .. }
             | Self::NotReady
             | Self::ForeignChartView
+            | Self::NonIdentityChart
             | Self::ValidationInvariant => None,
         }
     }

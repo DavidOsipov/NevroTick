@@ -2023,17 +2023,22 @@ class PhaseStepAnalysisControls(unittest.TestCase):
         self.assertEqual(MODULE.phase_step_listing_names(failed + ": test\n\n1 test, 0 benchmarks\n", doctests=True), [failed])
         self.assertEqual(MODULE.phase_step_listing_names(listing([root, failed]), doctests=True), [root, failed])
 
-    def test_new_runtime_controls_and_contract_source_are_in_protected_scope(self):
+    def test_new_runtime_controls_and_contract_source_are_in_protected_scope(self) -> None:
         for name in ("scripts/core-frequency-contracts.py", "scripts/tests/test_phase_step_contracts.py",
                      "scripts/tests/test_phase_step_analysis.py", "scripts/tests/test_portable_analysis.py",
                      "scripts/core-test-layout.py", "scripts/tests/test_core_test_layout.py",
                      "crates/time-core/tests/integration.rs",
                      "crates/time-core/tests/private/step_qualification.rs",
+                     "crates/time-core/src/reference_input/conditioned.rs",
+                     "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs",
+                     "crates/time-core/src/combination/conditioned.rs",
+                     "crates/time-core/tests/conditioned_fit.rs",
+                     "crates/time-core/tests/conditioned_fit/reference.rs",
                      "crates/time-core/tests/private/step_diagnostics.rs"):
             self.assertIn(name, ROLE.bound_inputs)
             self.assertEqual(ROLE.bound_inputs.count(name), 1)
-        self.assertEqual(len(ROLE.bound_inputs), 73)
-        expected = {
+        self.assertEqual(len(ROLE.bound_inputs), 78)
+        expected: set[str] = {
             "adaptive_step_fresh_reference_uses_original_accepted_interval",
             "adaptive_admitted_no_plan_preserves_accepted_stamp_across_fresh_rows",
             "step_qualification::matched_step_rate_overflow_retains_known_effect_beside_finite_neighbor",
@@ -3053,6 +3058,14 @@ class PhaseStepCampaignReaderControls(unittest.TestCase):
                     self.assertEqual(cause["kind"], "product_ok")
                     cause["test"] = case["test"]
                     self.assertEqual(MODULE._frequency_failed_target(cause, root, identity, role=ROLE), "--lib")
+                    sibling: str = (
+                        "reference_input::rate_delivery::phase_plan::tests::step_counter::"
+                        "known_step_arithmetic_failure_commits_final_cursor_target_and_actual_facts"
+                    )
+                    with self.assertRaisesRegex(MODULE.Incomplete, "outside the reported test body"):
+                        MODULE._frequency_assertion(*args, test=sibling, role=ROLE)
+                    self.assertEqual(MODULE._frequency_assertion(
+                        *args, test=case["test"], role=ROLE)["kind"], "product_ok")
                     result = MODULE._phase_step_result_registry(root, identity)
                     counters = {name: entry for name, entry in result.items() if "::step_counter::" in name}
                     self.assertEqual(len(counters), 2)
@@ -4328,6 +4341,67 @@ class GroupedPhaseStepReaderControls(unittest.TestCase):
                         MODULE.Incomplete, expected):
                     MODULE._frequency_failed_target(
                         {"source": wrong_source, "test": wrong_name}, root, identity, role=ROLE)
+
+    def test_grouped_conditioned_reference_requires_its_original_parent(self) -> None:
+        """Only the complete conditioned-fit ancestry can name this integration case."""
+        parent: str = "crates/time-core/tests/conditioned_fit.rs"
+        child: str = "crates/time-core/tests/conditioned_fit/reference.rs"
+        name: str = "conditioned_fit::reference::guards_earned_renewal"
+        cause: dict[str, str] = {"source": child, "test": name}
+        directory: str
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path = Path(directory)
+            identity: dict[str, str] = capture_current_core_source(root)
+            case: MODULE._GroupedCoreTestCase | None = MODULE._grouped_core_test_case(cause, root, identity)
+            self.assertIsNotNone(case)
+            assert case is not None
+            self.assertEqual(case.current_target, "--test integration")
+            self.assertEqual(case.source_chain, (parent, child))
+            self.assertEqual(case.declaration_source, child)
+            with self.assertRaisesRegex(MODULE.Incomplete, "test and actual source ancestry disagree"):
+                MODULE._grouped_core_test_case(
+                    {"source": child, "test": "phase_plan::reference::guards_earned_renewal"}, root, identity)
+            with self.assertRaisesRegex(MODULE.Incomplete, "test and actual source ancestry disagree"):
+                MODULE._grouped_core_test_case(
+                    {"source": "crates/time-core/tests/phase_plan.rs", "test": name}, root, identity)
+            self.assertEqual(MODULE._grouped_core_test_case(cause, root, identity), case)
+
+            # A nested assertion must retain its recorded child and test name
+            # through target resolution, including the actual Cargo footer.
+            nested: str = "conditioned_fit::reference::phase::consumes_once_without_delivery"
+            source: str = (root / child).read_text()
+            site: str = "assert_eq!(owner.cursor().next_ordinal(), Some(label(18)?));"
+            self.assertEqual(source.count(site), 1)
+            before: str = source[:source.index(site)]
+            self.assertIn("fn consumes_once_without_delivery()", before)
+            line: int = before.count("\n") + 1
+            column: int = len(before.rsplit("\n", 1)[-1]) + 1
+
+            def read(failed: str, target: str) -> list[dict[str, object]]:
+                """Parse a synthetic panic against the real captured child and its roster."""
+                body: str = (
+                    f"thread '{failed}' panicked at {child}:{line}:{column}:\n"
+                    "assertion `left == right` failed"
+                )
+                return MODULE._frequency_caught_text(
+                    self.transcript([(failed, body)], target), root, identity,
+                    {"test_inventories": {"baseline": [failed]}}, role=ROLE,
+                )[1]
+
+            observed: list[dict[str, object]] = read(nested, "--test integration")
+            self.assertEqual(len(observed), 1)
+            self.assertEqual((observed[0]["source"], observed[0]["test"], observed[0]["line"],
+                              observed[0]["column"]), (child, nested, line, column))
+            with self.assertRaisesRegex(MODULE.Incomplete, "test and actual source ancestry disagree"):
+                read("phase_plan::reference::phase::consumes_once_without_delivery", "--test integration")
+            with self.assertRaisesRegex(MODULE.Incomplete, "footer differs"):
+                read(nested, "--test conditioned_fit")
+            with self.assertRaisesRegex(MODULE.Incomplete, "outside the reported test body"):
+                read("conditioned_fit::reference::phase::restricts_issue_to_close", "--test integration")
+            with self.assertRaisesRegex(MODULE.Incomplete, "unreviewed helper"):
+                MODULE._frequency_failed_target(
+                    {"source": parent, "test": nested}, root, identity, role=ROLE)
+            self.assertEqual(read(nested, "--test integration"), observed)
 
     def test_grouped_private_ancestry_cannot_be_reparented_after_rebinding(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

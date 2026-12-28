@@ -15,7 +15,7 @@
 //! effect. The live owner can confirm a known result after an uncertain outcome
 //! append by verifying its durable record. Unknown state fences fresh effects;
 //! exact terminal replay still works.
-//! Corrections use signed 100 ns units: positive advances the simulated clock.
+//! Steps use signed 100 ns units. Finite rates use seconds per active second.
 //!
 //! Checked fields cannot bypass construction:
 //! ```compile_fail,E0451
@@ -36,10 +36,10 @@
 //! ```
 //! Complete operation fields also remain private:
 //! ```compile_fail,E0451
-//! use windows_platform::clock_journal::{ClockOperation, Correction100ns, CurrentGuard, OperationId};
-//! pub fn bypass(id: OperationId, expected_guard: CurrentGuard, correction: Correction100ns)
+//! use windows_platform::clock_journal::{ClockChange, ClockOperation, CurrentGuard, OperationId};
+//! pub fn bypass(id: OperationId, expected_guard: CurrentGuard, change: ClockChange)
 //!     -> ClockOperation {
-//!     ClockOperation { id, expected_guard, correction }
+//!     ClockOperation { id, expected_guard, change }
 //! }
 //! ```
 //! A checked request cannot manufacture an effect attempt:
@@ -96,8 +96,8 @@
 //! pub fn move_owner<S: JournalStorage, B: CurrentAuthority>(
 //!     owner: JournalOwner<S, B>,
 //! ) -> JournalOwner<S, B> { owner }
-//! pub fn inspect_attempt(attempt: EffectAttempt) -> i64 {
-//!     attempt.correction().value()
+//! pub fn inspect_step(attempt: EffectAttempt) -> Result<i64, ValidationError> {
+//!     Ok(attempt.operation().step_correction()?.value())
 //! }
 //! pub fn inspect_reply(result: windows_platform::clock_journal::Execution) -> bool {
 //!     matches!(result, windows_platform::clock_journal::Execution::Committed(
@@ -367,8 +367,205 @@ impl CurrentGuard {
         self.clock_epoch
     }
 }
+/// A bounded, nonempty range of raw nanosecond readings in one clock domain.
+/// Only the tagged outer types can cross the public effect boundary.
+#[derive(Clone, Copy, Eq, PartialEq, Validate)]
+struct RateBounds {
+    /// A nonempty successor must exist.
+    #[garde(range(max = u64::MAX - 1))]
+    start: u64,
+    /// Strict order also excludes zero width at the last representable instant.
+    #[garde(custom(|end: &u64, (): &()| if *end > self.start {
+        Ok(())
+    } else {
+        Err(garde::Error::new("empty or reversed rate span"))
+    }))]
+    end: u64,
+}
 
-/// Complete immutable operation content; equality includes every bound fact.
+impl RateBounds {
+    /// Check one half-open range before attaching its clock tag. No effect.
+    /// # Errors
+    /// Reject an empty or reversed interval.
+    fn new(start: u64, end: u64) -> Result<Self, ValidationError> {
+        let bounds: Self = Self { start, end };
+        bounds
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(bounds)
+    }
+
+    /// Check the simulated immediate start and the reserved upper limit.
+    const fn admits(self, actual: Self) -> bool {
+        self.start == actual.start && actual.end <= self.end
+    }
+}
+
+/// Active-awake time for integrating a simulated rate.
+#[derive(Clone, Copy, Eq, PartialEq, Validate)]
+pub struct ActiveRateSpan(#[garde(dive)] RateBounds);
+
+impl ActiveRateSpan {
+    /// Tag an ordered active-awake interval, without reading any clock.
+    /// # Errors
+    /// Reject an empty or reversed span.
+    pub fn new(start_ns: u64, end_ns: u64) -> Result<Self, ValidationError> {
+        RateBounds::new(start_ns, end_ns).map(Self)
+    }
+
+    /// Read the exact active-awake start and exclusive end in nanoseconds.
+    #[must_use]
+    pub const fn endpoints_ns(self) -> (u64, u64) {
+        (self.0.start, self.0.end)
+    }
+}
+
+/// Independent monotonic time for effect ordering and cutoff only.
+#[derive(Clone, Copy, Eq, PartialEq, Validate)]
+pub struct MonotonicRateSpan(#[garde(dive)] RateBounds);
+
+impl MonotonicRateSpan {
+    /// Tag an ordered monotonic interval, without reading any clock.
+    /// # Errors
+    /// Reject an empty or reversed span.
+    pub fn new(start_ns: u64, end_ns: u64) -> Result<Self, ValidationError> {
+        RateBounds::new(start_ns, end_ns).map(Self)
+    }
+
+    /// Read the exact monotonic start and exclusive end in nanoseconds.
+    #[must_use]
+    pub const fn endpoints_ns(self) -> (u64, u64) {
+        (self.0.start, self.0.end)
+    }
+}
+
+/// Check a binary64 rate in seconds per active second for this finite simulation.
+/// # Errors
+/// Reject nonnormal rates, except either stable zero, and magnitudes at least one.
+fn rate_field(stable: bool) -> impl FnOnce(&u64, &()) -> garde::Result {
+    move |bits: &u64, (): &()| -> garde::Result {
+        let value: f64 = f64::from_bits(*bits);
+        if (value.is_normal() && value.abs() < 1.0) || (stable && value == 0.0) {
+            Ok(())
+        } else {
+            Err(garde::Error::new("unsupported simulated rate"))
+        }
+    }
+}
+
+/// A finite, constant simulated adjustment. The same units describe a request
+/// and an independently observed interval. The latter needs a separate match.
+/// Clock epoch identifies the fixed pair of origins in this laboratory only.
+#[derive(Clone, Copy, Eq, PartialEq, Validate)]
+pub struct RateInterval {
+    /// Integral of the aggregate uses only the active clock.
+    #[garde(dive)]
+    active: ActiveRateSpan,
+    /// Independent effective interval. No conversion to active time.
+    #[garde(dive)]
+    monotonic: MonotonicRateSpan,
+    /// Exact signed binary64 aggregate adjustment, including stable compensation.
+    #[garde(custom(rate_field(false)))]
+    aggregate_bits: u64,
+    /// Stable component kept separately, including the sign of zero.
+    #[garde(custom(rate_field(true)))]
+    baseline_bits: u64,
+}
+
+impl fmt::Debug for RateInterval {
+    /// Keep clock positions and adjustment data out of diagnostic rendering.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("RateInterval { .. }")
+    }
+}
+
+impl RateInterval {
+    /// Bind checked spans and exact signed rates in seconds per active second.
+    /// This supplies data only. It grants no permission or evidence of execution.
+    /// # Errors
+    /// Refuse unsupported clock spans or rates, including a zero aggregate.
+    pub fn new(
+        active: ActiveRateSpan,
+        monotonic: MonotonicRateSpan,
+        aggregate: f64,
+        baseline: f64,
+    ) -> Result<Self, ValidationError> {
+        let interval: Self = Self {
+            active,
+            monotonic,
+            aggregate_bits: aggregate.to_bits(),
+            baseline_bits: baseline.to_bits(),
+        };
+        interval
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(interval)
+    }
+
+    /// Read the active-awake integration interval.
+    #[must_use]
+    pub const fn active(self) -> ActiveRateSpan {
+        self.active
+    }
+
+    /// Read the independently ordered effective interval.
+    #[must_use]
+    pub const fn monotonic(self) -> MonotonicRateSpan {
+        self.monotonic
+    }
+
+    /// Read the exact aggregate in seconds per active second.
+    #[must_use]
+    pub const fn aggregate(self) -> f64 {
+        f64::from_bits(self.aggregate_bits)
+    }
+
+    /// Read the exact stable component in seconds per active second.
+    #[must_use]
+    pub const fn baseline(self) -> f64 {
+        f64::from_bits(self.baseline_bits)
+    }
+
+    /// Round absolute aggregate movement outward to whole budget ticks once.
+    /// For normal |r| < 1 the 53-bit significand times elapsed ns fits 117 bits.
+    /// For positive n, ceil(n / (100 * 2^k)) = 1 + floor((n - 1) / 2^k) / 100
+    /// with integer division. Shifting beyond the product leaves zero.
+    /// # Errors
+    /// Reject inconsistent operands or an unrepresentable charge before reservation.
+    fn charge(self) -> Result<u64, OperationError> {
+        let (start, end): (u64, u64) = self.active.endpoints_ns();
+        let elapsed: u64 = end.checked_sub(start).ok_or(OperationError::ChargeLimit)?;
+        let bits: u64 = self.aggregate().abs().to_bits();
+        let significand: u64 = (1_u64 << 52) | (bits & ((1_u64 << 52) - 1));
+        let shift: u32 = 1075_u32
+            .checked_sub(u32::try_from(bits >> 52).map_err(|_| OperationError::ChargeLimit)?)
+            .ok_or(OperationError::ChargeLimit)?;
+        let product: u128 = u128::from(significand) * u128::from(elapsed);
+        let below: u128 = product.checked_sub(1).ok_or(OperationError::ChargeLimit)?;
+        let ticks: u128 = 1 + below.checked_shr(shift).unwrap_or(0) / 100;
+        u64::try_from(ticks).map_err(|_| OperationError::ChargeLimit)
+    }
+
+    /// Compare observed starts, cutoffs and signed aggregate, independently of
+    /// baseline continuity. A changed baseline remains part of known history.
+    fn admits(self, actual: Self) -> bool {
+        self.active.0.admits(actual.active.0)
+            && self.monotonic.0.admits(actual.monotonic.0)
+            && self.aggregate().is_sign_negative() == actual.aggregate().is_sign_negative()
+            && actual.aggregate().abs() <= self.aggregate().abs()
+    }
+}
+
+/// Disjoint simulation modes. A rate reservation can never serve as a step.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub enum ClockChange {
+    /// One signed relative step.
+    Step(#[garde(dive)] Correction100ns),
+    /// One bounded aggregate rate from the two original issue readings.
+    Rate(#[garde(dive)] RateInterval),
+}
+
+/// Complete immutable operation content. Equality includes every bound fact.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
 pub struct ClockOperation {
     /// Lifetime identity for exact replay and conflict refusal.
@@ -377,25 +574,46 @@ pub struct ClockOperation {
     /// Expected context, rechecked at the actual effect owner.
     #[garde(dive)]
     expected_guard: CurrentGuard,
-    /// One relative correction; content is not an effect permit.
+    /// Complete tagged intent. Content alone confers no effect permission.
     #[garde(dive)]
-    correction: Correction100ns,
+    change: ClockChange,
 }
 
 impl ClockOperation {
-    /// Bind checked identity, context and correction through mandatory validation.
-    ///
+    /// Bind checked identity, context and signed relative step.
     /// # Errors
-    /// Returns `ValidationError` on nested failure; grants no effect permission.
+    /// Returns `ValidationError` on nested failure. No charge or effect.
     pub fn new(
         id: OperationId,
         expected_guard: CurrentGuard,
         correction: Correction100ns,
     ) -> Result<Self, ValidationError> {
+        Self::bind(id, expected_guard, ClockChange::Step(correction))
+    }
+
+    /// Bind one finite aggregate rate under the same reservation and replay rules.
+    /// # Errors
+    /// Returns `ValidationError` on nested failure. No charge or effect.
+    pub fn rate(
+        id: OperationId,
+        expected_guard: CurrentGuard,
+        interval: RateInterval,
+    ) -> Result<Self, ValidationError> {
+        Self::bind(id, expected_guard, ClockChange::Rate(interval))
+    }
+
+    /// Check a complete inert request without reserving its identity.
+    /// # Errors
+    /// Reject malformed identity, epochs or change.
+    fn bind(
+        id: OperationId,
+        expected_guard: CurrentGuard,
+        change: ClockChange,
+    ) -> Result<Self, ValidationError> {
         let candidate: Self = Self {
             id,
             expected_guard,
-            correction,
+            change,
         };
         candidate
             .validate()
@@ -409,16 +627,83 @@ impl ClockOperation {
         self.id
     }
 
-    /// Read expected context; only a fresh backend check establishes authority.
+    /// Read expected context. Only a fresh backend check establishes authority.
     #[must_use]
     pub const fn expected_guard(self) -> CurrentGuard {
         self.expected_guard
     }
 
-    /// Read correction content without creating another attempt.
+    /// Read the complete tagged request without creating another attempt.
     #[must_use]
-    pub const fn correction(self) -> Correction100ns {
-        self.correction
+    pub const fn change(self) -> ClockChange {
+        self.change
+    }
+
+    /// Project a step for a step-only consumer, without creating an attempt.
+    /// # Errors
+    /// A rate cannot be interpreted as a relative step.
+    pub const fn step_correction(self) -> Result<Correction100ns, ValidationError> {
+        match self.change {
+            ClockChange::Step(correction) => Ok(correction),
+            ClockChange::Rate(_) => Err(ValidationError),
+        }
+    }
+}
+
+/// A checked pairing of one complete reservation and an observed rate interval.
+/// Only the journal owner can acknowledge persistence. The pair alone grants
+/// no authority, provenance or entitlement to a fresh operation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Validate)]
+pub struct RateDelivery {
+    /// Original identity, epochs, clock spans and aggregate/baseline request.
+    #[garde(dive)]
+    operation: ClockOperation,
+    /// Independently observed clocks and components, never filled from intent.
+    #[garde(dive, custom(delivery_within(self.operation)))]
+    actual: RateInterval,
+}
+
+/// Enforce immediate starts and both bounds with the original signed rate.
+/// # Errors
+/// Reject steps or unsupported reports without granting new effect authority.
+fn delivery_within(operation: ClockOperation) -> impl FnOnce(&RateInterval, &()) -> garde::Result {
+    move |actual: &RateInterval, (): &()| -> garde::Result {
+        match operation.change {
+            ClockChange::Rate(request) if request.admits(*actual) => Ok(()),
+            _ => Err(garde::Error::new("unmatched simulated rate")),
+        }
+    }
+}
+
+impl RateDelivery {
+    /// Match an observed interval to an exact request. A trusted backend that
+    /// cannot establish a supported result after acting must report uncertainty.
+    /// # Errors
+    /// Reject a step, changed start, overrun or unsupported signed rate.
+    pub fn new(operation: ClockOperation, actual: RateInterval) -> Result<Self, ValidationError> {
+        let delivery: Self = Self { operation, actual };
+        delivery
+            .validate()
+            .map_err(|_: garde::Report| ValidationError)?;
+        Ok(delivery)
+    }
+
+    /// Read the historical interval without renewing authority.
+    /// # Errors
+    /// Reject a different request, including a different ID under identical terms.
+    pub fn achieved_for(self, operation: ClockOperation) -> Result<RateInterval, ValidationError> {
+        if self.operation != operation {
+            return Err(ValidationError);
+        }
+        Ok(self.actual)
+    }
+
+    /// Completion means the entire reserved active interval ran. A strict prefix
+    /// means cancellation, independent of the observed aggregate or elapsed time.
+    #[must_use]
+    pub const fn completed(self) -> bool {
+        matches!(self.operation.change, ClockChange::Rate(request)
+            if request.active.0.end == self.actual.active.0.end)
     }
 }
 
@@ -570,6 +855,8 @@ pub enum KnownOutcome {
     Applied,
     /// The backend conclusively applied a checked smaller same-direction correction.
     PartiallyApplied(PartialCorrection100ns),
+    /// Known full active delivery or cancellation under the original rate request.
+    Rate(RateDelivery),
     /// Terminal no-effect result; gross charge remains consumed.
     NoEffect(NoEffectReason),
 }
@@ -578,7 +865,7 @@ impl KnownOutcome {
     /// Read the historical applied quantity for an already matched operation.
     ///
     /// # Errors
-    /// Refuses a partial result bound to a different requested quantity. This
+    /// Refuses a rate or a partial result bound to a different quantity. This
     /// method performs no effect and neither matches identity nor renews authority.
     pub fn applied_correction_for(
         self,
@@ -587,7 +874,21 @@ impl KnownOutcome {
         match self {
             Self::Applied => Ok(Some(requested)),
             Self::PartiallyApplied(partial) => partial.achieved_for(requested).map(Some),
+            Self::Rate(_) => Err(ValidationError),
             Self::NoEffect(_) => Ok(None),
+        }
+    }
+
+    /// Check a terminal result before storage, acknowledgement or recovery.
+    /// # Errors
+    /// Reject a wrong mode, foreign delivery or mismatched partial step.
+    fn check_for(self, operation: ClockOperation) -> Result<(), ValidationError> {
+        match self {
+            Self::NoEffect(_) => Ok(()),
+            Self::Rate(delivery) => delivery.achieved_for(operation).map(|_: RateInterval| ()),
+            Self::Applied | Self::PartiallyApplied(_) => self
+                .applied_correction_for(operation.step_correction()?)
+                .map(|_: Option<Correction100ns>| ()),
         }
     }
 }
@@ -751,12 +1052,6 @@ impl EffectAttempt {
     pub const fn operation(&self) -> ClockOperation {
         self.operation
     }
-
-    /// Inspect exact signed correction, with positive values advancing time.
-    #[must_use]
-    pub const fn correction(&self) -> Correction100ns {
-        self.operation.correction
-    }
 }
 
 /// Actual backend result; uncertain effects must not masquerade as no effect.
@@ -768,6 +1063,8 @@ pub enum EffectResult {
     /// The backend reports a known smaller movement for the original request.
     /// The owner checks this quantity before recording a terminal result.
     PartiallyApplied(Correction100ns),
+    /// Exact paired observation of a completed or cancelled simulated rate.
+    Rate(RateDelivery),
     /// The backend conclusively made no simulated clock change.
     NoEffect,
     /// The effect might have applied; no automatic replay is safe.
@@ -791,7 +1088,10 @@ pub trait CurrentAuthority {
 
     /// Consume one attempt and report the actual bounded simulated result.
     ///
-    /// Unknown/possible effects require `Uncertain`. No native calls are authorized.
+    /// For a finite rate, compare both fresh, independently observed starts
+    /// with the issued readings immediately before acting. Refuse a stale
+    /// start or unsupported mode without acting. After an attempt, unknown
+    /// or unrepresentable effects require `Uncertain`. No native calls.
     fn apply_once(&mut self, attempt: EffectAttempt) -> EffectResult;
 }
 
@@ -856,6 +1156,8 @@ pub enum OperationError {
     Fenced(FenceReason),
     /// Operation belongs to another installation.
     InstallationMismatch,
+    /// The rate starts before a known delivery ended on either original clock.
+    OverlappingRate,
     /// Current context differs from the request.
     GuardChanged,
     /// Readiness/current authority is unavailable before admission.
@@ -1055,6 +1357,24 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         self.status
     }
 
+    /// Already delivered time cannot be the start of new work, even with
+    /// new policy or ownership labels. A clock epoch binds the pair of
+    /// origins. Compare only within that epoch, and only actual delivery
+    /// ends. No effect, unused reserved time and other clocks set no floor.
+    fn overlaps_delivery(&self, operation: ClockOperation) -> bool {
+        let ClockChange::Rate(request) = operation.change else {
+            return false;
+        };
+        self.entries.iter().any(|entry: &JournalEntry| -> bool {
+            let Some(KnownOutcome::Rate(delivery)) = entry.outcome else {
+                return false;
+            };
+            entry.operation.expected_guard.clock_epoch == operation.expected_guard.clock_epoch
+                && (request.active.0.start < delivery.actual.active.0.end
+                    || request.monotonic.0.start < delivery.actual.monotonic.0.end)
+        })
+    }
+
     /// Replay exact terminal history or attempt one currently permitted operation.
     ///
     /// New work requires durable reservation, a fresh post-reservation guard, at
@@ -1063,8 +1383,8 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
     /// no effect/current-state assertion and bypasses readiness/capacity checks.
     ///
     /// # Errors
-    /// Refuses changed identity content, unresolved/fenced state, stale guards or
-    /// capacity before effects. Uncertain persistence/effect retains full charge
+    /// Refuses changed identity content, unresolved/fenced state, overlapping
+    /// rates, stale guards or capacity before effects. Uncertainty retains charge
     /// and fences subsequent effects. This method never automatically retries.
     pub fn execute(&mut self, operation: ClockOperation) -> Result<Execution, OperationError> {
         if let Some(result) = self.replay(operation)? {
@@ -1075,6 +1395,9 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         }
         if operation.expected_guard.installation != self.header.installation {
             return Err(OperationError::InstallationMismatch);
+        }
+        if self.overlaps_delivery(operation) {
+            return Err(OperationError::OverlappingRate);
         }
         let next_charge: u64 = self.check_capacity(operation)?;
         let initial_guard: CurrentGuard = self
@@ -1106,20 +1429,25 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         self.status.fence = Some(FenceReason::EffectUncertain);
         let attempt: EffectAttempt = EffectAttempt { operation };
         let result: EffectResult = self.backend.apply_once(attempt);
-        match result {
-            EffectResult::Applied => self.settle(operation, KnownOutcome::Applied),
+        let outcome: KnownOutcome = match result {
+            EffectResult::Applied => KnownOutcome::Applied,
             EffectResult::PartiallyApplied(achieved) => {
-                let partial: PartialCorrection100ns =
-                    PartialCorrection100ns::new(operation.correction, achieved)
-                        .map_err(|_: ValidationError| OperationError::EffectUncertain)?;
-                self.settle(operation, KnownOutcome::PartiallyApplied(partial))
+                let requested: Correction100ns = operation
+                    .step_correction()
+                    .map_err(|_: ValidationError| OperationError::EffectUncertain)?;
+                KnownOutcome::PartiallyApplied(
+                    PartialCorrection100ns::new(requested, achieved)
+                        .map_err(|_: ValidationError| OperationError::EffectUncertain)?,
+                )
             }
-            EffectResult::NoEffect => self.settle(
-                operation,
-                KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
-            ),
-            EffectResult::Uncertain => Err(OperationError::EffectUncertain),
-        }
+            EffectResult::Rate(delivery) => KnownOutcome::Rate(delivery),
+            EffectResult::NoEffect => KnownOutcome::NoEffect(NoEffectReason::BackendRejected),
+            EffectResult::Uncertain => return Err(OperationError::EffectUncertain),
+        };
+        outcome
+            .check_for(operation)
+            .map_err(|_: ValidationError| OperationError::EffectUncertain)?;
+        self.settle(operation, outcome)
     }
 
     /// Persist one retained known result without attempting or authorizing an effect.
@@ -1219,7 +1547,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
     ///
     /// # Errors
     /// Refuses exceeded allowance, reused identity, mismatched/repeated outcome
-    /// or another reservation following an unresolved reservation.
+    /// or a reservation after unresolved work or before prior delivery ended.
     fn recover_record(&mut self, record: JournalRecord) -> Result<(), RecoveryError> {
         if self.status.record_count >= self.header.limits.max_records() {
             return Err(RecoveryError::CapacityExceeded);
@@ -1230,6 +1558,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
                     return Err(RecoveryError::InstallationMismatch);
                 }
                 if self.status.fence.is_some()
+                    || self.overlaps_delivery(operation)
                     || self
                         .entries
                         .iter()
@@ -1255,9 +1584,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
                     .ok_or(RecoveryError::InvalidSequence)?;
                 if entry.operation != operation
                     || entry.outcome.is_some()
-                    || outcome
-                        .applied_correction_for(operation.correction)
-                        .is_err()
+                    || outcome.check_for(operation).is_err()
                 {
                     return Err(RecoveryError::InvalidSequence);
                 }
@@ -1269,11 +1596,12 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         Ok(())
     }
 
-    /// Return exact historical terminal state without re-effect or refund.
+    /// Read only retained history. An absent identity returns `Ok(None)` and
+    /// cannot reserve, call the backend, consume capacity or refund charge.
     ///
     /// # Errors
     /// Refuses changed content under a retained key or unresolved exact replay.
-    fn replay(&self, operation: ClockOperation) -> Result<Option<Execution>, OperationError> {
+    pub fn replay(&self, operation: ClockOperation) -> Result<Option<Execution>, OperationError> {
         let found: Option<&JournalEntry> = self
             .entries
             .iter()
@@ -1295,7 +1623,10 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
     /// # Errors
     /// Refuses per-operation, aggregate or paired-count exhaustion.
     fn check_capacity(&self, operation: ClockOperation) -> Result<u64, OperationError> {
-        let magnitude: u64 = operation.correction.magnitude();
+        let magnitude: u64 = match operation.change {
+            ClockChange::Step(correction) => correction.magnitude(),
+            ClockChange::Rate(requested) => requested.charge()?,
+        };
         if magnitude > self.header.limits.max_abs_correction_100ns {
             return Err(OperationError::CorrectionLimit);
         }
@@ -1441,10 +1772,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
         let next_records: u32 = next_records.ok_or(OperationError::OutcomeUncertain)?;
         let operation: ClockOperation = settlement.operation;
         let outcome: KnownOutcome = settlement.outcome;
-        if outcome
-            .applied_correction_for(operation.correction)
-            .is_err()
-        {
+        if outcome.check_for(operation).is_err() {
             return Err(OperationError::OutcomeUncertain);
         }
         self.status.record_count = next_records;
@@ -1479,9 +1807,7 @@ impl<S: JournalStorage, B: CurrentAuthority> JournalOwner<S, B> {
             .ok_or(OperationError::OutcomeUncertain)?;
         if entry.operation != operation
             || entry.outcome.is_some()
-            || outcome
-                .applied_correction_for(operation.correction)
-                .is_err()
+            || outcome.check_for(operation).is_err()
         {
             return Err(OperationError::OutcomeUncertain);
         }

@@ -1,10 +1,10 @@
 # Clock journal behavior under interruption
 
-**Status as of 3 December 2026:** PR [#41](https://github.com/DavidOsipov/NevroTick/pull/41)
-is merged. The implementation provides a portable owner for one-shot clock
-reservations and historical replay, with a test-only file and process fixture.
-The selected Linux source checkpoint passed. Production Broker integration and
-native Windows power-loss recovery remain open.
+**28 December 2026.** The portable journal reserves a signed step or
+a finite rate and returns exact historical results. The
+[rate recovery checkpoint](../tasks/development-backlog.md#c401-to-c407-recover-delivered-rate-and-settle-the-original-request--28-december-2026)
+uses a test-only file adapter and simulated effects. Production Broker
+integration and native Windows power-loss recovery remain open.
 
 This guide describes the implemented behavior. The technical contracts remain
 [architecture §10.2.1](windows-time-architecture.md#1021-durable-authority-reservation-and-uncertain-outcomes)
@@ -29,9 +29,10 @@ retain the exact evidence and next work.
   Checked request fields and recovered history do not establish operating-system
   authority.
 
-The current operation is a signed relative correction in **100 ns units**;
-positive values advance the simulated clock. It does not implement a persistent
-rate or active slew.
+A step is a signed displacement in **100 ns ticks**. Positive values
+advance the simulated clock. A rate binds distinct active-awake and
+monotonic intervals in nanoseconds, with aggregate and baseline rates
+in seconds per active second. Only active time contributes movement.
 
 ## Operation and acknowledgement order
 
@@ -42,9 +43,10 @@ For a new operation, the owner:
 2. Requires an unfenced owner, the correct installation, available paired record
    capacity, a permitted correction, remaining gross allowance and a matching
    current backend guard.
-3. Charges the full absolute correction and reserves logical space for both the
-   reservation and its outcome. It records uncertainty before entering storage
-   and requires a successful reservation durability barrier before any effect.
+3. Charges the full absolute step or rounds the absolute requested
+   aggregate rate times requested active duration up to a whole budget
+   tick. It reserves both records, records uncertainty before storage
+   entry and requires a reservation durability barrier before any effect.
 4. Reads the backend guard again. Changed or unavailable authority produces a
    known no-effect result that must itself be durably settled.
 5. Hands the backend one noncloneable effect attempt. The backend must serialize
@@ -54,11 +56,18 @@ For a new operation, the owner:
 6. Persists the known outcome and completes its durability barrier before
    returning `Execution::Committed(...)`.
 
-`Committed(Applied)` records a conclusively applied simulated correction.
-`Committed(NoEffect(reason))` records a durable refusal. `Replayed(...)`
-reports the matching historical outcome without another effect. None of these
-results asserts that the computer is currently synchronized or grants permission
-for another correction.
+`Applied` and `PartiallyApplied` distinguish full and partial steps.
+`Rate` retains the actual aggregate, baseline and ends of both spans.
+The report must start at both requested starts, stay within both limits
+and preserve the aggregate sign without exceeding its magnitude.
+Completion means the entire active interval was delivered. The
+[Core consumer](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate.rs)
+accounts for actual movement separately from phase debt. A changed
+baseline can preclude resumption even with a known historical result.
+
+`NoEffect` records a durable refusal. `JournalOwner::replay` only reads
+history. It distinguishes an unused ID, an exact terminal result, a
+content conflict and an unresolved outcome. None grants a new effect.
 
 ## Failure and restart behavior
 
@@ -160,17 +169,17 @@ the live proof, including when it finds an intact reservation with no outcome.
 
 ## Identity, authority and retained allowances
 
-An operation identity is unique for the retained journal lifetime. Exact matching
-includes the correction and the entire expected guard: installation, ownership
-epoch, policy epoch and clock epoch. An old identity with changed content returns
-`IdentityConflict`.
+An operation ID is unique for the journal lifetime. Matching includes the
+step or rate payload, installation, ownership epoch, policy epoch and clock
+epoch. Different content returns `IdentityConflict`. Within a clock epoch,
+each new rate must start at or after **both** corresponding actual ends
+of every prior delivery. This holds on admission and recovery even after
+ownership or policy changes. Unused reserved time does not extend that
+floor. A new clock epoch needs separate current authority.
 
-The header binds the installation and its original explicit limits. Recovery
-accepts no replacement budget. Each admitted reservation consumes the absolute
-magnitude of its correction; opposite signs do not cancel that charge. This
-first implementation also retains charge for durably known no-effect outcomes.
-Within the current invocation, only the proven no-write reservation refusal
-above restores the prior state.
+The header binds the installation and its original limits. Partial delivery,
+opposite movement and durable no-effect results do not refund charge.
+Only a proven reservation `NoWrite` restores the prior allowance.
 
 Exact terminal replay is checked before readiness, fence and capacity admission.
 Consequently, an earlier completed operation can still be reported when current
@@ -188,7 +197,7 @@ the laboratory adapter and is not a selected production file profile.
 | Record meaning | One reservation followed by its matching known outcome. Both carry the full operation content. Only one operation may remain pending. |
 | Laboratory journal | Exactly 8,704 logical bytes: one 512-byte header slot and sixteen 512-byte record slots; at most eight operations. |
 | Slot framing | Two-byte big-endian JSON length, at most 510 JSON bytes, then zero padding. Unused slots are entirely zero. |
-| Compatibility | The header and existing record forms keep schema 1 and their original bytes. The new no-effect outcome uses a schema 2 record in the same fixed extent. The current reader accepts both exact forms. The former reader refuses an extent containing a schema 2 record. It cannot reset or truncate that extent. No mixed-version production rollover or migration is selected. |
+| Compatibility | The header and original step forms keep schema 1. Schema 2 records a no-effect outcome for an unacknowledged step reservation. Schema 3 records a partial step outcome. Rate reservations and all rate outcomes use schema 4, with the exact bits of each binary64 rate stored as an unsigned integer. The previous reader rejects that version. No production migration is selected. |
 | Logical case family | Journal, effect trace, marker and reply are bounded to 8,843 bytes per admitted case. Filesystem allocation/metadata and runner outputs are outside this logical bound. |
 
 The [codec](../tools/windows-service-fixture/src/clock_journal_fixture/codec.rs)
@@ -256,7 +265,7 @@ undismissed. Neither the merge nor this guide claims a clean CodeQL result.
 
 ## Remaining work and operational meaning
 
-This implementation prepares the one-shot journal portion of emergency recovery.
+The journal accounts for individual step and rate requests during recovery.
 It does not yet provide a deployed power-shortage handler or complete ER-C01.
 Existing owners retain:
 

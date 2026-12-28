@@ -515,6 +515,7 @@ impl FixturePhasePlanOwner<'_, '_> {
         if self.issued.is_some() {
             return Err(phase_error(FixturePhaseError::OutstandingOperation));
         }
+        self.producer.require_chart().map_err(phase_error)?;
         cursor_mapping(&self.cursor, self.chart()).map_err(phase_error)?;
         self.admit_issue_time(now).map_err(phase_error)?;
         let old: &mut super::Obligation = self

@@ -21,8 +21,8 @@
   "compiler_seconds": 15,
   "legal_build_seconds": 30,
   "legal_seconds": 15,
-  "negative_count": 25,
-  "e_code_count": 22,
+  "negative_count": 30,
+  "e_code_count": 27,
   "must_use_count": 3,
   "legal_count": 1,
   "library_build_count": 1,
@@ -97,8 +97,69 @@
         "ClockOperation",
         "private"
       ],
-      "call": "ClockOperation { id, expected_guard, correction }",
+      "call": "ClockOperation { id, expected_guard, change }",
       "legal_neighbor": "legal_values"
+    },
+    "journal_rate_interval_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "RateInterval",
+        "aggregate_bits",
+        "private"
+      ],
+      "call": "RateInterval { active, monotonic, aggregate_bits: 0, baseline_bits: 0 }",
+      "legal_neighbor": "legal_rate"
+    },
+    "journal_rate_interval_mutation": {
+      "kind": "rust-error",
+      "code": "E0616",
+      "line": 3,
+      "tokens": [
+        "RateInterval",
+        "baseline_bits",
+        "private"
+      ],
+      "call": "interval.baseline_bits = 1;",
+      "legal_neighbor": "legal_rate"
+    },
+    "journal_rate_delivery_literal": {
+      "kind": "rust-error",
+      "code": "E0451",
+      "line": 3,
+      "tokens": [
+        "RateDelivery",
+        "operation",
+        "actual",
+        "private"
+      ],
+      "call": "RateDelivery { operation, actual }",
+      "legal_neighbor": "legal_rate"
+    },
+    "journal_rate_delivery_mutation": {
+      "kind": "rust-error",
+      "code": "E0616",
+      "line": 3,
+      "tokens": [
+        "RateDelivery",
+        "actual",
+        "private"
+      ],
+      "call": "report.actual = interval;",
+      "legal_neighbor": "legal_rate"
+    },
+    "journal_rate_clock_substitution": {
+      "kind": "rust-error",
+      "code": "E0308",
+      "line": 3,
+      "tokens": [
+        "MonotonicRateSpan",
+        "ActiveRateSpan",
+        "mismatched types"
+      ],
+      "call": "active",
+      "legal_neighbor": "legal_rate"
     },
     "journal_attempt_literal": {
       "kind": "rust-error",
@@ -319,11 +380,11 @@
   "native_execution": false,
   "formal_execution": false,
   "binding": {
-    "source_file_count": 873,
-    "candidate_sha256": "6ffee962d4b60a7275a0c28ff52f061a0ab00a6db6ce0dddcbbb881fe8bf9e6c",
+    "source_file_count": 877,
+    "candidate_sha256": "d177fa6971ac6190b98281df26cebc2e4a2eb7a1ed620957e5dda336dc82c1a5",
     "inputs_sha256": {
       "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-      "Cargo.lock": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+      "Cargo.lock": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
       "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
       "rustfmt.toml": "e98945f7a321644d11671515c1eff79ed12eccd8db2a517aa9c0e9106cac508a",
       "clippy.toml": "6e6800cb3d293f1ec076d5f3efa33cfecd93850e497a952cc058d7fc6503af50",
@@ -332,25 +393,25 @@
       "policy/rust-workspace.toml": "c24281adc9de8b53b9b0d88e0942a53a029375e2d8a422ddb48f7734d095f8df",
       "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
       "crates/windows-platform/src/lib.rs": "7eb26e9d5dd4bed232483ff5b443bf6a77ed9ea695136a3a05ec3cf58b9f9b80",
-      "crates/windows-platform/src/clock_journal.rs": "a2658d51e087051fd707f1c58d49ece0a85a76facd2a666ea2d789cbde0c0f1f",
-      "crates/windows-platform/tests/clock_journal.rs": "916c8f49ed5a069871f854163ae0c519d0b5f8d8bc44c3f0e2b7f0829889e19c",
-      "scripts/service_journal_contracts.py": "840e419c86e4f1469b6d3762a5a78d693f4fc1849de242cd5778a715377dd1be",
-      "scripts/tests/test_service_journal_contracts.py": "361dc41da7b9badd48f03d18b9e9caa828045f59ced6be07d56a8795e8871ef7",
+      "crates/windows-platform/src/clock_journal.rs": "19ff32e9a505f0bbf1109010a0f3136a2c21fded73bcd761648b2c9df082fc52",
+      "crates/windows-platform/tests/clock_journal.rs": "cec0a03464dbeb6ba5020fa8b869e7bc5cef91b15cb4d3b46109a804c6321d05",
+      "scripts/service_journal_contracts.py": "32911ebceb719c9e697074b4ba84c43fab128f55b2ec3d18e2cc874ef7acf1f2",
+      "scripts/tests/test_service_journal_contracts.py": "3afdc471dcd5a280f2524d2b0dcfeda096f8f43c2dccae74a400bf705cf7485a",
       "scripts/tests/test_journal_archive.py": "37ade9d09efd6128a36a8ce0d53ee9dc5ded025250b138c68bdf44b5c2f5dac1",
       "scripts/verify-service-analysis.py": "58bfc2f9535f653e4d87d71706435d5ba61bc84a961177a86ea6a48e52d41db4",
       "scripts/tests/test_verify_service_analysis.py": "abc980dbe88a4988d55dc2299e2f8c83bf100d8503d04da8861a659fd3f23ab7",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
-      "scripts/portable-analysis.py": "3847b0a5aaa188accd03669f7048dae1bdcfdd4c1fa9a7162f97dc3ed3e77ed1",
-      "scripts/tests/test_portable_analysis.py": "b84dbd783a81aafdaf3496fde394b793ff329792e2ae813b39fc005a9621f85f",
+      "scripts/portable-analysis.py": "0fbd18dbf054d1bff276dc7a929b7b89f316e31955e3a490b511371c7550fdd6",
+      "scripts/tests/test_portable_analysis.py": "86b56a425ea8b0ac02c3c795f610d6c8089052a58ebdacbf447ce91e3db863f7",
       "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
       "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-      "scripts/verify.py": "213e63f36e95839689723a4b6644f4dd63b18b35691ee5d458f1bd35974366e7",
-      "scripts/slint_dependency_profile.py": "8144d71dcef6915a2aa2e746b7912f4e4f750a26ea3f3d0dbb6ead9689e4abe1",
-      "policy/verification-manifest.toml": "d23e16a281cebd423dfeb67a289fc5fe9cf15ea6881ad3ab6c4afc33b647ba44",
+      "scripts/verify.py": "8846bc16182796033c4e1f682af9b1bab521009dba30e7e5ac7b73b7b8a8f447",
+      "scripts/slint_dependency_profile.py": "d1ed736d098e89cb66e2cb8862960d6164a9bec3fc89c7116f401a75d75f4d0e",
+      "policy/verification-manifest.toml": "bcdcebc8a1269a511c5a2ed57e12ea15ddf7a73597d1dac6ac9abc9d0346ed3a",
       "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
       "policy/tool-manifest.json": "ea2e0c8661c988481270f0fcd04b5e618b5630f340b2346ba3c15c24a1544d6f",
-      "policy/ui-m0-dependencies.json": "daa4c78e99fe01022a8f91ae59dcc4e9d2ec70dad367994582beb6e652111d7b"
+      "policy/ui-m0-dependencies.json": "9b23d7e3fd175c8dd99c78dd48eb7dd18e0ddb724e94ca8e4004790e382d3937"
     }
   }
 }

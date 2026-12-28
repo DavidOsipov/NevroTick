@@ -3235,6 +3235,7 @@ class GroupedCoreSchedulingTests(unittest.TestCase):
             ("conditioned_arithmetic", "crates/time-core/src/conditioned_fit/arithmetic.rs"),
             ("conditioned_history", "crates/time-core/src/conditioned_fit/history.rs"),
             ("conditioned_combination", "crates/time-core/src/combination/conditioned.rs"),
+            ("conditioned_reference", "crates/time-core/src/reference_input/conditioned.rs"),
         ), "policy/conditioned-fit-analysis.json"),
     )
 
@@ -5182,7 +5183,7 @@ class EngineKeEquivalenceAdmissionTests(unittest.TestCase):
         policy: dict
         for scope, names in (
                 (self.scope, ("ke_catalogue", "ke_history", "ke_source_history", "ke_mapping")),
-                (fit, ("conditioned_combination",))):
+                (fit, ("conditioned_combination", "conditioned_reference"))):
             if scope == fit:
                 policy = json.loads((ROOT / fit.policy).read_text())
             else:

@@ -14,8 +14,8 @@ use crate::{ConditionalQuality, quality::evaluate_protected_quality};
 
 pub(super) mod mapping;
 mod source;
-pub(in crate::nts_ke_experiment) use mapping::HistoryMappingGuard;
 use mapping::HistoryMappingRevision;
+pub(in crate::nts_ke_experiment) use mapping::{HistoryClockClosing, HistoryMappingGuard};
 use mapping::{HistoryDeclaration, HistoryMapping, HistoryMappingLease};
 pub(crate) use source::{CatalogueBinding, SourceAttempt, SourceHistory};
 use source::{HistoryDraft, HistorySample, PreparedSourceAppend};
@@ -81,6 +81,7 @@ fn assert_publication_custody(
     context: &ManagedReceivingContext,
     power: &ActivePower<'_>,
     mapping: &HistoryMappingLease,
+    clock: &mapping::HistoryClock,
 ) {
     use std::sync::TryLockError;
 
@@ -100,6 +101,7 @@ fn assert_publication_custody(
         mapping.gate_is_held(),
         "mapping gate released before publication"
     );
+    assert!(clock.in_use(), "shared clock released before publication");
 }
 
 /// Check every contributor at one common guarded instant, including the oldest.
@@ -151,10 +153,12 @@ fn prepare_inputs<const N: usize>(
     let guards: ReceivingGuards<'_> = context.lock_for_originals(&originals[0], &originals[1..])?;
     let mapping_guard: HistoryMappingGuard<'_> = lease.lock()?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
+    let chart = mapping.declaration().clock.read()?;
     let at: Instant = read_under_guards(context, attempt, PublicationRead::Preparation)?;
     let through: [Instant; N] = cutoffs(receipts, mapping, at, context.deadline)?;
     let declaration: HistoryDeclaration = mapping.declaration().clone();
     let binding: HistoryMappingRevision = mapping_guard.retain_revision();
+    drop(chart);
     drop(mapping_guard);
     drop(guards);
     drop(power_guard);
@@ -276,6 +280,10 @@ fn commit_originals<const N: usize>(
     }
     let mapping_guard: HistoryMappingGuard<'_> = closing_lease.lock()?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
+    if !mapping_guard.on_clock(&inputs.declaration.clock) {
+        return Err(ProtectedReceiptAdmission::ForeignMapping);
+    }
+    let chart = inputs.declaration.clock.read()?;
     let closing: Instant = read_under_guards(context, attempt, PublicationRead::Closing)?;
     if cutoffs(receipts, mapping, closing, context.deadline)? != inputs.through {
         return Err(ProtectedReceiptAdmission::MappingValidity);
@@ -284,7 +292,7 @@ fn commit_originals<const N: usize>(
         closing,
         mapping.declaration().precision,
         #[cfg(all(test, any(windows, target_os = "linux")))]
-        || assert_publication_custody(context, power, closing_lease),
+        || assert_publication_custody(context, power, closing_lease, &inputs.declaration.clock),
     )?;
     attempt.publish(
         draft,
@@ -292,8 +300,9 @@ fn commit_originals<const N: usize>(
         closing,
         &mapping_guard,
         #[cfg(all(test, any(windows, target_os = "linux")))]
-        || assert_publication_custody(context, power, closing_lease),
+        || assert_publication_custody(context, power, closing_lease, &inputs.declaration.clock),
     )?;
+    drop(chart);
     drop(mapping_guard);
     drop(guards);
     drop(power_guard);

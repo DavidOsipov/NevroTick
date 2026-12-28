@@ -43,6 +43,15 @@ type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 /// Explicit nanoseconds per fixture second, independent of elapsed host time.
 const SECOND: u64 = 1_000_000_000;
 
+/// Read the original chart's emission count while the controller owns it.
+/// Receiving a conditioned source here would invalidate this fixture.
+fn chart_emissions(owner: &FixturePhasePlanOwner<'_, '_>) -> Option<u64> {
+    match &owner.producer {
+        super::PhaseProducer::Chart(chart) => Some(chart.emitted_rounds()),
+        super::PhaseProducer::Catalogue { .. } => None,
+    }
+}
+
 /// Literal stored-bit subtraction tests numerical enclosure, not clock authority.
 /// # Errors
 /// Preserve checked debt, actual-step and final numerical admission failures.
@@ -1193,7 +1202,7 @@ fn assert_private_receiver_state(
         MonotonicNs::new(4 * SECOND)
     );
     assert_eq!(owner.current_time().context, clocks()?);
-    assert_eq!(owner.producer.emitted_rounds(), 1);
+    assert_eq!(chart_emissions(owner), Some(1));
     assert_eq!(
         owner
             .provenance()
@@ -1564,7 +1573,7 @@ fn baseline_no_effect_deadline_case(active: u32, monotonic: u32, expired: bool) 
         returned.baseline.rate.to_bits(),
         (1.0_f64 / 1024.0).to_bits()
     );
-    assert_eq!(returned.producer.emitted_rounds(), 1);
+    assert_eq!(chart_emissions(&returned), Some(1));
     let after = product_ok(
         returned
             .frequency_history()
@@ -1710,7 +1719,7 @@ fn baseline_no_effect_after_map_expiry_consumes_without_extrapolating_ratio() ->
             .ok_or_else(|| io::Error::other("lost genuine model")),
     )?;
     assert_unknown_frequency_history(&after, &before);
-    assert_eq!(returned.producer.emitted_rounds(), 1);
+    assert_eq!(chart_emissions(&returned), Some(1));
     Ok(())
 }
 

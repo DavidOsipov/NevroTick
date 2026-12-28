@@ -189,7 +189,22 @@ def contract_examples() -> dict[str, Specimen]:
         ("journal_partial_correction_mutation", "{Correction100ns, PartialCorrection100ns};", "pub fn probe(mut partial: PartialCorrection100ns, achieved: Correction100ns)", "partial.achieved = achieved;", "E0616", ["PartialCorrection100ns", "achieved", "private"], "legal_values"),
         ("journal_operation_id_literal", "OperationId;", "pub fn probe() -> OperationId", "OperationId { value: 0 }", "E0451", ["OperationId", "value", "private"], "legal_values"),
         ("journal_current_guard_literal", "{CurrentGuard, InstallationId};", "pub fn probe(installation: InstallationId) -> CurrentGuard", "CurrentGuard { installation, ownership_epoch: 0, policy_epoch: 1, clock_epoch: 1 }", "E0451", ["CurrentGuard", "private"], "legal_values"),
-        ("journal_operation_literal", "{ClockOperation, Correction100ns, CurrentGuard, OperationId};", "pub fn probe(id: OperationId, expected_guard: CurrentGuard, correction: Correction100ns) -> ClockOperation", "ClockOperation { id, expected_guard, correction }", "E0451", ["ClockOperation", "private"], "legal_values"),
+        ("journal_operation_literal", "{ClockChange, ClockOperation, CurrentGuard, OperationId};", "pub fn probe(id: OperationId, expected_guard: CurrentGuard, change: ClockChange) -> ClockOperation", "ClockOperation { id, expected_guard, change }", "E0451", ["ClockOperation", "private"], "legal_values"),
+        ("journal_rate_interval_literal", "{ActiveRateSpan, MonotonicRateSpan, RateInterval};",
+         "pub fn probe(active: ActiveRateSpan, monotonic: MonotonicRateSpan) -> RateInterval",
+         "RateInterval { active, monotonic, aggregate_bits: 0, baseline_bits: 0 }",
+         "E0451", ["RateInterval", "aggregate_bits", "private"], "legal_rate"),
+        ("journal_rate_interval_mutation", "RateInterval;", "pub fn probe(mut interval: RateInterval)",
+         "interval.baseline_bits = 1;", "E0616", ["RateInterval", "baseline_bits", "private"], "legal_rate"),
+        ("journal_rate_delivery_literal", "{ClockOperation, RateDelivery, RateInterval};",
+         "pub fn probe(operation: ClockOperation, actual: RateInterval) -> RateDelivery",
+         "RateDelivery { operation, actual }", "E0451", ["RateDelivery", "operation", "actual", "private"], "legal_rate"),
+        ("journal_rate_delivery_mutation", "{RateDelivery, RateInterval};",
+         "pub fn probe(mut report: RateDelivery, interval: RateInterval)",
+         "report.actual = interval;", "E0616", ["RateDelivery", "actual", "private"], "legal_rate"),
+        ("journal_rate_clock_substitution", "{ActiveRateSpan, MonotonicRateSpan};",
+         "pub fn probe(active: ActiveRateSpan) -> MonotonicRateSpan",
+         "active", "E0308", ["MonotonicRateSpan", "ActiveRateSpan", "mismatched types"], "legal_rate"),
         ("journal_attempt_literal", "{ClockOperation, EffectAttempt};", "pub fn probe(operation: ClockOperation) -> EffectAttempt", "EffectAttempt { operation }", "E0451", ["EffectAttempt", "operation", "private"], "attempt_wrapper"),
         ("journal_owner_clone", "{CurrentAuthority, JournalOwner, JournalStorage};", "pub fn probe<S: JournalStorage + Clone, B: CurrentAuthority + Clone>(owner: JournalOwner<S, B>) -> JournalOwner<S, B>", "owner.clone()", "E0599", ["JournalOwner", "clone"], "move_owner"),
         ("journal_attempt_clone", "EffectAttempt;", "pub fn probe(attempt: EffectAttempt) -> EffectAttempt", "attempt.clone()", "E0599", ["EffectAttempt", "clone"], "attempt_wrapper"),
@@ -301,6 +316,7 @@ def legal_contract_source() -> str:
     """Exercise checked construction, the actual attempt and both readback capabilities."""
     return r'''#![deny(unused_must_use)]
 use std::{cell::{Cell, RefCell}, rc::Rc};
+use windows_platform::clock_journal::{ActiveRateSpan, ClockChange, MonotonicRateSpan, RateDelivery, RateInterval};
 use windows_platform::clock_journal::{AuthorityUnavailable, ClockOperation, Correction100ns,
     CurrentAuthority, CurrentGuard, EffectAttempt, EffectResult, Execution, InstallationId,
     JournalHeader, JournalLimits, JournalOwner, JournalRecord, JournalStorage, KnownOutcome,
@@ -364,9 +380,10 @@ impl CurrentAuthority for Backend {
         assert_eq!(operation.expected_guard().ownership_epoch(), 1);
         assert_eq!(operation.expected_guard().policy_epoch(), 1);
         assert_eq!(operation.expected_guard().clock_epoch(), 1);
-        assert_eq!(received.correction().value(), 25);
+        let Ok(correction) = operation.step_correction() else { return EffectResult::NoEffect; };
+        assert_eq!(correction.value(), 25);
         self.effects.set(self.effects.get() + 1);
-        self.movement.set(self.movement.get() + i128::from(received.correction().value()));
+        self.movement.set(self.movement.get() + i128::from(correction.value()));
         let result: EffectResult = effect_result_wrapper(); assert_eq!(result, EffectResult::Applied); result
     }
 }
@@ -382,6 +399,24 @@ fn legal_copy_clone(operation: ClockOperation, result: EffectResult, execution: 
     assert_eq!(copied_operation, cloned_operation); assert_eq!(copied_result, cloned_result);
     assert_eq!(copied_execution, cloned_execution);
 }
+fn legal_rate(owner: &JournalOwner<Storage, Backend>, guard: CurrentGuard) -> Result<(), Box<dyn std::error::Error>> {
+    let active: ActiveRateSpan = ActiveRateSpan::new(7, 1_007)?;
+    let monotonic: MonotonicRateSpan = MonotonicRateSpan::new(19, 2_020)?;
+    let terms: RateInterval = RateInterval::new(active, monotonic, 0.5, 0.125)?;
+    let request: ClockOperation = ClockOperation::rate(OperationId::new(2)?, guard, terms)?;
+    let actual: RateInterval = RateInterval::new(ActiveRateSpan::new(7, 807)?, monotonic, 0.25, 0.125)?;
+    let report: RateDelivery = RateDelivery::new(request, actual)?;
+    assert_eq!(report.achieved_for(request)?, actual);
+    assert_eq!(actual.active().endpoints_ns(), (7, 807));
+    assert_eq!(actual.monotonic().endpoints_ns(), (19, 2_020));
+    assert_eq!(actual.aggregate().to_bits(), 0.25_f64.to_bits());
+    assert_eq!(actual.baseline().to_bits(), 0.125_f64.to_bits());
+    assert!(!report.completed());
+    assert_eq!(request.change(), ClockChange::Rate(terms));
+    assert_eq!(request.step_correction(), Err(ValidationError));
+    assert_eq!(owner.replay(request)?, None);
+    Ok(())
+}
 fn legal_values() -> Result<ClockOperation, ValidationError> {
     let id: OperationId = OperationId::new(1)?; let installation: InstallationId = InstallationId::new(1)?;
     let guard: CurrentGuard = CurrentGuard::new(installation, 1, 1, 1)?;
@@ -394,7 +429,7 @@ fn legal_values() -> Result<ClockOperation, ValidationError> {
     assert_eq!(partial.achieved_for(correction)?, achieved);
     assert_eq!(KnownOutcome::PartiallyApplied(partial).applied_correction_for(correction)?, Some(achieved));
     let operation: ClockOperation = ClockOperation::new(id, guard, correction)?;
-    assert_eq!(operation.id(), id); assert_eq!(operation.expected_guard(), guard); assert_eq!(operation.correction(), correction);
+    assert_eq!(operation.id(), id); assert_eq!(operation.expected_guard(), guard); assert_eq!(operation.step_correction()?, correction);
     Ok(operation)
 }
 fn legal_readbacks(storage: Storage, backend: Backend) -> Result<(), Box<dyn std::error::Error>> {
@@ -421,6 +456,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let backend: Backend = Backend { expected: request, effects: Rc::clone(&effects), movement: Rc::clone(&movement), guards: Rc::clone(&guards) };
     let original: JournalOwner<Storage, Backend> = JournalOwner::recover(storage, backend, InstallationId::new(1)?)?;
     let mut owner: JournalOwner<Storage, Backend> = move_owner(original);
+    legal_rate(&owner, request.expected_guard())?;
     let execution: Execution = owner.execute(request)?; assert_eq!(execution, Execution::Committed(KnownOutcome::Applied));
     assert_eq!(effects.get(), 1); assert_eq!(movement.get(), 25); assert_eq!(guards.get(), 2);
     assert_eq!(*records.borrow(), vec![JournalRecord::Reserved(request), JournalRecord::Outcome { operation: request, outcome: KnownOutcome::Applied }]);

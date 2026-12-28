@@ -31,6 +31,10 @@
 
 use std::{error::Error, num::NonZeroU64, ptr};
 
+/// Guarded delivery of an actual ordered selection to the reference owner.
+#[path = "conditioned_fit/reference.rs"]
+mod reference;
+
 use time_core::{
     BatchError, ConditionedBatchOutcome, ConditionedFit, ConditionedFitError, ConditionedFitIssue,
     ConditionedFitOperation, ConditionedFitStage, ConditionedNormalizedEstimate,
@@ -5769,6 +5773,35 @@ fn check_signed_lattice() -> TestResult {
     Ok(())
 }
 
+/// Compare the same valid prefix at its supplied instant and one nanosecond later.
+/// # Errors
+/// Propagate invalid test settings or an unrepresentable instant.
+/// # Panics
+/// A short prefix cannot conceal a different projection instant.
+fn check_short_population(
+    views: &[FixtureConditionedView<'_>],
+    at: MonotonicNs,
+    quorum: ConfiguredQuorum,
+) -> TestResult {
+    use FixtureConditionedError::{Chart, Quorum};
+    let short: Option<FixtureConditionedError> =
+        Some(Quorum(QuorumError::InsufficientWorkingGroups));
+    assert_eq!(compare_conditioned(&[], at, quorum).err(), short);
+    let one: &[FixtureConditionedView<'_>] = &views[..1];
+    assert_eq!(
+        compare_conditioned(one, at, ConfiguredQuorum::new(1)?).err(),
+        short
+    );
+    assert_eq!(compare_conditioned(one, at, quorum).err(), short);
+    let later: MonotonicNs = at.checked_add(horizon(1)?)?;
+    assert_eq!(compare_conditioned(one, later, quorum).err(), Some(Chart));
+    assert_eq!(
+        compare_conditioned(&views[..2], at, ConfiguredQuorum::new(3)?).err(),
+        short
+    );
+    Ok(())
+}
+
 /// Four complete groups give two split pairs or two distinct maximum
 /// components, even though each local overlap meets the saved minimum.
 /// # Errors
@@ -5777,7 +5810,7 @@ fn check_signed_lattice() -> TestResult {
 /// Reject threshold reduction, chart substitution, duplicates and overflow.
 #[test]
 fn conditioned_agreement_keeps_population() -> TestResult {
-    use FixtureConditionedError::{Batch, Chart, Quorum};
+    use FixtureConditionedError::{Batch, Chart};
     let at: MonotonicNs = MonotonicNs::new(3 * SECOND_NS);
     let limit: MonotonicDurationNs = horizon(SECOND_NS)?;
     for (geometry, q, outcome) in [
@@ -5823,14 +5856,7 @@ fn conditioned_agreement_keeps_population() -> TestResult {
             [FixturePositionRole::ComparedOnly; 4]
         );
         assert_eq!(result.guaranteed_overlap_q33(), None);
-        assert_eq!(
-            compare_conditioned(&views[..1], at, ConfiguredQuorum::new(1)?).err(),
-            Some(Quorum(QuorumError::InsufficientWorkingGroups))
-        );
-        assert_eq!(
-            compare_conditioned(&views[..2], at, ConfiguredQuorum::new(3)?).err(),
-            Some(Quorum(QuorumError::InsufficientWorkingGroups))
-        );
+        check_short_population(&views, at, quorum)?;
         let (first, anchor) = &inputs[0];
         let pair: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
         let repeated: Vec<FixtureConditionedView<'_>> = (0..17)
@@ -8932,6 +8958,7 @@ fn check_distance_edges(
     };
     let bound: FixtureRootDistanceLimit = FixtureRootDistanceLimit::new(seconds)?;
     let q: ConfiguredQuorum = ConfiguredQuorum::new(2)?;
+    let short: ConfiguredQuorum = ConfiguredQuorum::new(4)?;
     let span: MonotonicDurationNs = horizon(2 * SECOND_NS)?;
     let closing: MonotonicNs = MonotonicNs::new(4 * SECOND_NS);
     let excess: Result<(), FixtureConditionedError> = Err(FixtureConditionedError::ExcessDistance);
@@ -8952,7 +8979,20 @@ fn check_distance_edges(
         let actual: Result<FixtureConditionedAgreement<'_, '_>, FixtureConditionedError> =
             bound.compare(&views, at, q);
         let outside: bool = half_early || seconds < upper;
-        if offset > SECOND_NS || (offset == SECOND_NS && outside) {
+        let over_limit: bool = offset > SECOND_NS || (offset == SECOND_NS && outside);
+        // The last position still needs a current distance, even as a sibling
+        // and even if every submitted position together falls short of q.
+        assert_eq!(
+            bound.compare(&views, at, short).err(),
+            if over_limit {
+                excess.err()
+            } else {
+                Some(FixtureConditionedError::Quorum(
+                    QuorumError::InsufficientWorkingGroups,
+                ))
+            }
+        );
+        if over_limit {
             assert_eq!(actual.err(), excess.err());
         } else {
             let agreement: FixtureConditionedAgreement<'_, '_> = actual?;
@@ -9261,15 +9301,20 @@ fn check_declared_operators(at: MonotonicNs, limit: MonotonicDurationNs) -> Test
             .for_operator(b),
         third.project_latest(&third_row, at, limit)?,
     ];
-    assert_eq!(
-        compare_conditioned(&mixed, at, pair).err(),
-        Some(Quorum(QuorumError::PopulationUnknown))
-    );
+    let short: ConfiguredQuorum = ConfiguredQuorum::new(4)?;
+    for requested in [pair, short] {
+        assert_eq!(
+            compare_conditioned(&mixed, at, requested).err(),
+            Some(Quorum(QuorumError::PopulationUnknown))
+        );
+    }
     mixed[2] = first.project_latest(&first_row, at, limit)?.for_operator(a);
-    assert_eq!(
-        compare_conditioned(&mixed, at, pair).err(),
-        Some(Batch(BatchError::DuplicateLabel { later_index: 2 }))
-    );
+    for requested in [pair, short] {
+        assert_eq!(
+            compare_conditioned(&mixed, at, requested).err(),
+            Some(Batch(BatchError::DuplicateLabel { later_index: 2 }))
+        );
+    }
     for generations in [[2, 1, 1], [1, 2, 1], [1, 1, 2]] {
         let (foreign, row): (FixtureConditionedSource, ExactObservationRow) =
             agreement_source(15, generations, [0; 3], terms, false)?;
@@ -9280,7 +9325,12 @@ fn check_declared_operators(at: MonotonicNs, limit: MonotonicDurationNs) -> Test
                 .for_operator(b),
             foreign.project_latest(&row, at, limit)?.for_operator(a),
         ];
-        assert_eq!(compare_conditioned(&crossed, at, pair).err(), Some(Chart));
+        for requested in [pair, short] {
+            assert_eq!(
+                compare_conditioned(&crossed, at, requested).err(),
+                Some(Chart)
+            );
+        }
     }
     Ok(())
 }

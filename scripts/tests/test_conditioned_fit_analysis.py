@@ -31,7 +31,7 @@ class GroupedConditionedControls(unittest.TestCase):
     """Exercise real current policy inventories without charging synthetic execution as qualification."""
 
     def test_grouped_mutation_commands_share_only_the_exact_eight_worker_schedule(self) -> None:
-        """Check all five owners, neighboring historical roles and the prospective campaign argv."""
+        """Check all seven owners, neighboring historical roles and the prospective campaign argv."""
         tools: Path = Path("/owned/tools")
         for role in (MODULE._conditioned_fit_role(), MODULE._conditioned_window_role()):
             policy: dict[str, object] = copy.deepcopy(role.fixed)
@@ -103,6 +103,20 @@ class GroupedConditionedControls(unittest.TestCase):
                 "conditioned_fit::conditioned_receipts_preserve_failed_append",
                 "conditioned_fit::conditioned_agreement_uses_raw_anchor",
                 "conditioned_fit::conditioned_agreement_keeps_population",
+                "conditioned_fit::reference::accepts_earned_source",
+                "conditioned_fit::reference::closes_current_members",
+                "conditioned_fit::reference::guards_earned_renewal",
+                "conditioned_fit::reference::requires_original_chart",
+                "conditioned_fit::reference::closes_at_individual_limit",
+                "conditioned_fit::reference::phase::consumes_once_without_delivery",
+                "conditioned_fit::reference::phase::rejects_mismatched_inputs",
+                "conditioned_fit::reference::phase::restricts_issue_to_close",
+                "conditioned_fit::reference::phase::retains_consumed_credit",
+                "conditioned_fit::reference::phase::settles_projected_debt",
+                "conditioned_fit::reference::phase::predicts_after_known_delivery",
+                "conditioned_fit::reference::phase::limits_prediction_at_receipt",
+                "conditioned_fit::reference::phase::preserves_failed_prediction",
+                "conditioned_fit::reference::terminal_requires_last_replacement",
                 "conditioned_fit::history::tests::commit_overwrites_only_discarded_slots",
                 "conditioned_fit::tests::conditioned_history_follows_pruning",
                 "conditioned_fit::arithmetic::tests::directed_roots_preserve_zero_and_positive_endpoints")),
@@ -115,8 +129,8 @@ class GroupedConditionedControls(unittest.TestCase):
             self.assertEqual(role.test_layout, "grouped")
             policy = json.loads((ROOT / role.scope.policy).read_bytes())
             good = MODULE._conditioned_test_inventories(policy, role)
-            self.assertEqual(len(good["coverage"]), 729)
-            self.assertEqual(len(good["baseline"]), 883)
+            self.assertEqual(len(good["coverage"]), 743)
+            self.assertEqual(len(good["baseline"]), 897)
             for name in required:
                 self.assertIn(name, MODULE._conditioned_required_test_names(role))
                 for replacement in (name.split("::", 1)[1], "foreign::" + name.split("::")[-1]):
@@ -177,7 +191,8 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
             "conditioned_fit": "crates/time-core/src/conditioned_fit.rs",
             "conditioned_arithmetic": "crates/time-core/src/conditioned_fit/arithmetic.rs",
             "conditioned_history": "crates/time-core/src/conditioned_fit/history.rs",
-            "conditioned_combination": "crates/time-core/src/combination/conditioned.rs"})
+            "conditioned_combination": "crates/time-core/src/combination/conditioned.rs",
+            "conditioned_reference": "crates/time-core/src/reference_input/conditioned.rs"})
         self.assertEqual(role.coverage_tests, ("integration",))
         self.assertNotEqual(role.scope.policy, MODULE.CONDITIONED_WINDOW_SCOPE.policy)
         self.assertEqual(set(MODULE.CONDITIONED_WINDOW_SCOPE.select("all")),
@@ -219,6 +234,8 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
                               if k != "conditioned_history"},
                          {k: v for k, v in healthy["mutation_inventories"].items()
                           if k != "conditioned_combination"},
+                         {k: v for k, v in healthy["mutation_inventories"].items()
+                          if k != "conditioned_reference"},
                          {"conditioned_fit": {"count": 1, "sha256": "b" * 64}},
                          {name: {"count": 1, "sha256": "b" * 64}
                           for name in MODULE.CONDITIONED_WINDOW_SUBJECTS},
@@ -260,7 +277,7 @@ class ConditionedFitAnalysisTests(unittest.TestCase):
 
     def test_each_owner_coverage_and_finalization_failure_prevent_pass(self):
         for failure in (None, "conditioned_fit", "conditioned_arithmetic", "conditioned_history",
-                        "conditioned_combination", "finish"):
+                        "conditioned_combination", "conditioned_reference", "finish"):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temporary:
                 work = Path(temporary)
                 role, policy, report, events = MODULE._conditioned_fit_role(), self.policy(), {}, []

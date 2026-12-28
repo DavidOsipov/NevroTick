@@ -3022,6 +3022,28 @@ Guarded reproduction and exact graph readback precede adoption. The
 ordinary 14-day cooldown, the root and other independent graphs, and
 native, metric and release gates keep their existing requirements.
 
+### Field-offset dependency cooldown exception — 28 December 2026
+
+David approved `OD-04-FIELD-OFFSET-20261228` for one guarded root
+workspace update. [Product verification](https://github.com/DavidOsipov/NevroTick/actions/runs/52169962376/job/161322518563)
+rejected Slint’s locked `field-offset 0.3.6`. The
+[registry](https://index.crates.io/fi/el/field-offset) yanked every
+older release satisfying `const-field-offset 0.2.1`’s `^0.3.2` requirement.
+It lists `0.3.8` from 27 December 2026 at 20:13:27 UTC. The ordinary
+14 days end on 10 January 2027 at 20:13:27 UTC.
+
+From root admission `0389083f…`, update only that package to `0.3.8`
+with checksum `ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c`.
+The [new manifest](https://github.com/Diggsey/rust-field-offset/blob/b9e952d12be13b18dd07997cabdeca0ec5e0c685/Cargo.toml)
+drops its `rustc_version` build edge. All 609 other package records, all
+manifests, features and both x64 targets remain unchanged. The
+[decision receipt](../policy/dependency-age-field-offset-exception.json)
+binds the approved lock proposal by SHA-256
+`272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69`.
+Cargo must reproduce those bytes exactly. Only that precise resolution
+child may override age. All yank, source, licence, build, advisory and
+qualification checks and the ordinary 14-day policy remain in force.
+
 ## 24. OD-20 — supplementary certificate distrust after V1
 
 **Direct owner instruction, 14 November 2026 (Asia/Tbilisi):** postpone OneCRL

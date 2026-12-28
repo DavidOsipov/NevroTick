@@ -93,9 +93,10 @@ METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
 # and include the compiler settlement cutoff control, live reservation, known-outcome
 # readback, clock revision, direct correlated-expiry, completed split reply,
 # the running accept's original wake source and both pre-close failure cases.
+# Finite rate cases cover the reservation, wire format and Core settlement.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "855ce1b6e209d71f102e01281d1af5b9c5832f3aca933b685718b5c7c243865b",
-    "platform-test": "1ca5b6af801786c1a29b412867f82f013e1cc34e8870ebfd6d194fac6f9acd9f",
+    "fixture-test": "735bdc7dcb1e1cd9e876bdf62df9e3ef1b16c5a367eb50c39fc488c9ae633c89",
+    "platform-test": "535ef1d2ede6e0d6ccb68c927db6cbe645ebd6488f644e1e8f2b8da47a8dcfa0",
     "platform-doc": "bdfc7a1395a1518479d5c02ecd61e096b3d4c4673edc94f9b2a7088c3fac4678",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
 }

@@ -7953,12 +7953,12 @@ CONDITIONED_WINDOW_FIXED: dict[str, object] = {
     "mutation_jobserver_tasks": 0,
 }
 # Complete ordinary and ordinary-plus-doc identities, independently reconciled
-# against both Nextest profiles and rustdoc. Policy-only substitutions must
+# against both GNU test profiles and rustdoc. Policy-only substitutions must
 # fail even when the submitted log repeats them. Keep case names below as a
 # separate minimum for the selected owners when renewing the full roster.
 CONDITIONED_GROUPED_ROSTERS = {
-    "coverage": (729, "e72b8640033cdd3e38e7b3763aa6fb9f793bc1c22818615fab0ee126103f2554"),
-    "baseline": (883, "6fd7749fcae67fbd74f225fc4f0829a93b66f22086aca8615e7ab164f3fd3ae4"),
+    "coverage": (743, "2ad4ba2028dce19b13d8db70cc3c542e94915f894b85b2eb72c80c3c5702fe8d"),
+    "baseline": (897, "d6fc7b689fc1cccdb1624f409b26efd436f75b9163fe902259aa1af1c13574c6"),
 }
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
     "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",
@@ -7999,7 +7999,7 @@ CONDITIONED_WINDOW_REQUIRED_DOCTESTS = (
 )
 
 
-# The fit, arithmetic, history and combination files have separate denominators.
+# The fit, arithmetic, history, combination and reference files have separate denominators.
 CONDITIONED_FIT_SUBJECT = "conditioned_fit"
 CONDITIONED_FIT_POLICY = "policy/conditioned-fit-analysis.json"
 CONDITIONED_FIT_SUBJECTS = {
@@ -8007,6 +8007,7 @@ CONDITIONED_FIT_SUBJECTS = {
     "conditioned_arithmetic": "crates/time-core/src/conditioned_fit/arithmetic.rs",
     "conditioned_history": "crates/time-core/src/conditioned_fit/history.rs",
     "conditioned_combination": "crates/time-core/src/combination/conditioned.rs",
+    "conditioned_reference": "crates/time-core/src/reference_input/conditioned.rs",
 }
 CONDITIONED_FIT_SCOPE = COMMON.Scope(
     "time-core", tuple(CONDITIONED_FIT_SUBJECTS.items()), CONDITIONED_FIT_POLICY)
@@ -8014,6 +8015,7 @@ CONDITIONED_FIT_BOUND_INPUTS = (
     *CONDITIONED_WINDOW_BOUND_INPUTS,
     *CONDITIONED_FIT_SUBJECTS.values(),
     "crates/time-core/tests/conditioned_fit.rs",
+    "crates/time-core/tests/conditioned_fit/reference.rs",
     "crates/time-core/tests/private/conditioned_fit.rs",
     "crates/time-core/tests/private/conditioned_history.rs",
     "crates/time-core/tests/private/conditioned_arithmetic.rs",
@@ -8043,6 +8045,20 @@ CONDITIONED_FIT_REQUIRED_TESTS = frozenset({
     'conditioned_fit::arithmetic::tests::scalar_raw_faults_cannot_bypass_mandatory_output_admission',
     'conditioned_fit::conditional_peer_distance_uses_current_precision',
     'conditioned_fit::conditioned_agreement_keeps_population',
+    'conditioned_fit::reference::accepts_earned_source',
+    'conditioned_fit::reference::closes_current_members',
+    'conditioned_fit::reference::guards_earned_renewal',
+    'conditioned_fit::reference::requires_original_chart',
+    'conditioned_fit::reference::closes_at_individual_limit',
+    'conditioned_fit::reference::phase::consumes_once_without_delivery',
+    'conditioned_fit::reference::phase::rejects_mismatched_inputs',
+    'conditioned_fit::reference::phase::restricts_issue_to_close',
+    'conditioned_fit::reference::phase::retains_consumed_credit',
+    'conditioned_fit::reference::phase::settles_projected_debt',
+    'conditioned_fit::reference::phase::predicts_after_known_delivery',
+    'conditioned_fit::reference::phase::limits_prediction_at_receipt',
+    'conditioned_fit::reference::phase::preserves_failed_prediction',
+    'conditioned_fit::reference::terminal_requires_last_replacement',
     'conditioned_fit::conditioned_agreement_uses_raw_anchor',
     'conditioned_fit::conditioned_append_evicts_auxiliary_before_current',
     'conditioned_fit::conditioned_append_preserves_late_failure',
@@ -8436,6 +8452,12 @@ PHASE_STEP_BOUND_INPUTS = tuple(dict.fromkeys((
     "scripts/core-frequency-contracts.py", "scripts/tests/test_phase_step_contracts.py",
     "scripts/core-test-layout.py", "scripts/tests/test_core_test_layout.py",
     "crates/time-core/tests/integration.rs",
+    # The terminal producer, clock association and their actual phase consumer.
+    "crates/time-core/src/reference_input/conditioned.rs",
+    "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs",
+    "crates/time-core/src/combination/conditioned.rs",
+    "crates/time-core/tests/conditioned_fit.rs",
+    "crates/time-core/tests/conditioned_fit/reference.rs",
     "scripts/tests/test_phase_step_analysis.py", "scripts/tests/test_portable_analysis.py",
 )))
 # Exact names observed in the ordinary/optimized automatic-selector checkpoint.
@@ -9937,11 +9959,11 @@ _PHASE_STEP_COUNTER_GUARD_PARENT = (
 # map API. Keep both ends bound together, independently of legacy evidence.
 _PHASE_STEP_GROUPED_COUNTER_SOURCE = (
     _PHASE_STEP_COUNTER_SOURCE[0],
-    "774c61253f7953cb5c9c750c1d61e534faf4bd3dd1c9aa798b02422b5fb6cba3",
+    "56d476a5e169705382b61bb6224e85c2c4f207a9bbbd5f5282df1b98f6d09f9f",
 )
 _PHASE_STEP_GROUPED_COUNTER_GUARD_PARENT = (
     _PHASE_STEP_COUNTER_GUARD_PARENT[0],
-    "8f83fe453006c2d105b72d520f83a0fcde9152366ca0b558f33f4220681ed397",
+    "1fdd16bf03856c3d8ba976c725673df4c640145d34ff8f44851581f60040195b",
 )
 _PHASE_STEP_INTEGRATION_GUARD_CHILDREN = frozenset({
     "crates/time-core/tests/private/step_contracts.rs",
@@ -10048,6 +10070,11 @@ def _frequency_assertion(source_root, identity, filename, line, column, message,
             prefix = literal[1].split("{", 1)[0] if literal else ""
             if len(prefix) < 8 or not message.startswith(prefix):
                 raise Incomplete("Frequency custom assertion has no source-bound fixed message.")
+    if name == _GROUPED_REFERENCE_CHILD:
+        _require_direct_assertion(source, offset, semantic_test, "reference::")
+    elif (name, identity[name]) == _PHASE_STEP_GROUPED_COUNTER_SOURCE:
+        _require_direct_assertion(source, offset, semantic_test,
+                                  "reference_input::rate_delivery::phase_plan::tests::step_counter::")
     return {"source": name, "line": line, "column": column, "kind": kind,
             "source_sha256": identity[name]}
 
@@ -10350,29 +10377,34 @@ def _grouped_core_item_attributes(values: list[str], item_index: int) -> tuple[t
 
 
 @lru_cache(maxsize=64)
-def _grouped_core_test_items(source: str) -> tuple[Mapping[str, int], tuple[tuple[str, str], ...]]:
-    """Parse exact source text once; callers still recheck captured bytes and digest."""
+def _grouped_core_test_items(source: str) -> tuple[Mapping[str, range | None], tuple[tuple[str, str], ...]]:
+    """Collect every declaration. Only the reviewed TestResult signature
+    also supplies a direct assertion span. Callers recheck bytes and digest.
+    """
     tokens: list[tuple[str, int, bool]] = _grouped_core_test_tokens(source)
     values: list[str] = [token[0] for token in tokens]
     # A declaration inside a parenthesized or bracketed token tree cannot own
     # source before macro expansion. Keep the ordinary brace/module scan below;
     # it already distinguishes inline modules from all other brace blocks.
     delimited_context: set[int] = set()
-    delimiters: list[str] = []
+    delimiters: list[int] = []
+    body_ends: dict[int, int] = {}
     nonbrace_depth: int = 0
     closing_opening: dict[str, str] = {")": "(", "]": "[", "}": "{"}
     for index, value in enumerate(values):
         if nonbrace_depth:
             delimited_context.add(index)
         if value in ("(", "[", "{"):
-            delimiters.append(value)
+            delimiters.append(index)
             if value != "{":
                 nonbrace_depth += 1
         elif value in closing_opening:
-            if not delimiters or delimiters[-1] != closing_opening[value]:
+            if not delimiters or values[delimiters[-1]] != closing_opening[value]:
                 raise Incomplete("Grouped Core source has unbalanced declaration delimiters.")
-            delimiters.pop()
-            if value != "}":
+            matched: int = delimiters.pop()
+            if value == "}":
+                body_ends[matched] = tokens[index][1]
+            else:
                 nonbrace_depth -= 1
     if delimiters:
         raise Incomplete("Grouped Core source has unfinished declaration delimiters.")
@@ -10424,7 +10456,7 @@ def _grouped_core_test_items(source: str) -> tuple[Mapping[str, int], tuple[tupl
             stack.pop()
     if stack:
         raise Incomplete("Grouped Core source has unfinished ownership scopes.")
-    tests: dict[str, int] = {}
+    tests: dict[str, range | None] = {}
     for index in range(max(0, len(values) - 3)):
         if values[index:index + 4] != ["#", "[", "test", "]"]:
             continue
@@ -10452,13 +10484,30 @@ def _grouped_core_test_items(source: str) -> tuple[Mapping[str, int], tuple[tupl
         qualified: str = "::".join((*scopes[index], function))
         if qualified in tests:
             raise Incomplete("Grouped Core test declaration is duplicated.")
-        tests[qualified] = source.count("\n", 0, tokens[cursor][1]) + 1
+        tests[qualified] = None
+        if values[cursor + 2:cursor + 8] == ["(", ")", "-", ">", "TestResult", "{"]:
+            opening: int = cursor + 7
+            tests[qualified] = range(tokens[opening][1] + 1, body_ends[opening])
     edges: list[tuple[str, str]] = []
     for index, path, module in external:
         if scopes[index] or index in nested_blocks:
             raise Incomplete("Grouped Core external module has an unreviewed inline parent.")
         edges.append((path, module))
     return MappingProxyType(tests), tuple(edges)
+
+
+_GROUPED_REFERENCE_CHILD = "crates/time-core/tests/conditioned_fit/reference.rs"
+
+
+def _require_direct_assertion(source: str, offset: int, test: str | None, namespace: str) -> None:
+    """Accept only sites in the named test body. A free helper or sibling
+    shares the file but cannot independently prove this caller.
+    """
+    if test is None or not test.startswith(namespace):
+        raise Incomplete("Direct assertion lacks its reviewed test namespace.")
+    body: range | None = _grouped_core_test_items(source)[0].get(test.removeprefix(namespace))
+    if body is None or offset not in body:
+        raise Incomplete("Direct assertion lies outside the reported test body.")
 
 
 def _grouped_core_test_case(cause: Mapping[str, object], source_root: Path,
@@ -10504,7 +10553,7 @@ def _grouped_core_test_case(cause: Mapping[str, object], source_root: Path,
             text: str = raw.decode("utf-8")
         except UnicodeError as error:
             raise Incomplete("Grouped Core test source is not UTF-8.") from error
-        tests: Mapping[str, int]
+        tests: Mapping[str, range | None]
         edges: tuple[tuple[str, str], ...]
         tests, edges = _grouped_core_test_items(text)
         expected_edges: tuple[tuple[str, str], ...] = tuple(
@@ -10538,7 +10587,9 @@ def _grouped_core_test_case(cause: Mapping[str, object], source_root: Path,
     if binding is None or source not in binding.source_chain:
         raise Incomplete("Grouped Core failure test and actual source ancestry disagree.")
     return binding
-# Complete13-edge integration ancestry from the independently checked source manifest.
+
+
+# Complete integration ancestry from the independently checked source manifest.
 _GROUPED_CORE_TEST_EDGES: tuple[tuple[str, str, str, str], ...] = (
     ('crates/time-core/tests/chart.rs', 'private/chart_batch_cases.rs', 'chart_batch_cases', 'crates/time-core/tests/private/chart_batch_cases.rs'),
     ('crates/time-core/tests/chart.rs', 'private/chart_principal_cases.rs', 'chart_principal_cases', 'crates/time-core/tests/private/chart_principal_cases.rs'),
@@ -10546,6 +10597,7 @@ _GROUPED_CORE_TEST_EDGES: tuple[tuple[str, str, str, str], ...] = (
     ('crates/time-core/tests/chart.rs', 'private/chart_composition.rs', 'chart_composition', 'crates/time-core/tests/private/chart_composition.rs'),
     ('crates/time-core/tests/chart_combination_lifecycle.rs', 'private/reference_input_readiness.rs', 'reference_input_readiness', 'crates/time-core/tests/private/reference_input_readiness.rs'),
     ('crates/time-core/tests/chart_combination_lifecycle.rs', 'private/chart_composition_lifecycle.rs', 'chart_composition_lifecycle', 'crates/time-core/tests/private/chart_composition_lifecycle.rs'),
+    ('crates/time-core/tests/conditioned_fit.rs', 'conditioned_fit/reference.rs', 'reference', _GROUPED_REFERENCE_CHILD),
     ('crates/time-core/tests/history.rs', 'support/history_facts.rs', 'history_facts', 'crates/time-core/tests/support/history_facts.rs'),
     ('crates/time-core/tests/normalization.rs', 'support/normalization_facts.rs', 'normalization_facts', 'crates/time-core/tests/support/normalization_facts.rs'),
     ('crates/time-core/tests/phase_plan.rs', 'private/step_contracts.rs', 'step_contracts', 'crates/time-core/tests/private/step_contracts.rs'),
@@ -10605,6 +10657,12 @@ def _frequency_failed_target(cause: Mapping[str, object], source_root: Path,
         return unit_target
     logical_cause: dict[str, object] = dict(cause)
     logical_cause["test"] = case.original_test
+    # Only direct sites in this child have reviewed assertion ownership.
+    # Keep the actual child in the cause and all legacy routes intact.
+    if case.declaration_source == _GROUPED_REFERENCE_CHILD:
+        if case.cause_source != _GROUPED_REFERENCE_CHILD:
+            raise Incomplete("Conditioned reference assertion uses an unreviewed helper.")
+        logical_cause["source"] = case.source_chain[0]
     original_target: str = _frequency_original_failed_target(
         logical_cause, source_root, identity, role=role)
     if original_target != case.original_target:

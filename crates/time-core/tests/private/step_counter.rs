@@ -142,7 +142,7 @@ fn check_new_map_guards(
     assert_eq!(owner.current_time().active(), before.active());
     assert_eq!(owner.current_time().monotonic(), before.monotonic());
     assert_eq!(owner.cursor().next_ordinal(), Some(label(3)?));
-    assert_eq!(owner.producer.emitted_rounds(), 1);
+    assert_eq!(super::chart_emissions(owner), Some(1));
     assert_eq!(owner.remaining_phase_seconds(), None);
     check_counter_witness(owner)
 }
@@ -336,7 +336,7 @@ fn step_no_effect_latches_each_original_deadline_before_later_admission() -> Tes
         assert_eq!(returned.cursor().next_ordinal(), Some(label(3)?));
         assert_eq!(returned.cursor().last_active_end(), None);
         assert_eq!(returned.cursor().last_monotonic_end(), None);
-        assert_eq!(returned.producer.emitted_rounds(), 1);
+        assert_eq!(super::chart_emissions(&returned), Some(1));
         assert_eq!(returned.current_time().active(), current.active());
         assert_eq!(returned.current_time().monotonic(), current.monotonic());
     }
@@ -462,7 +462,7 @@ fn known_step_frequency_history_remains_historical_after_fresh_owner_is_dropped(
     {
         let fresh = product_ok(retired.resume_fresh(controller_clock_point(2, 8)?))?;
         assert_eq!(fresh.remaining_phase_seconds(), None);
-        assert_eq!(fresh.producer.emitted_rounds(), 1);
+        assert_eq!(super::chart_emissions(&fresh), Some(1));
         check_counter_witness(&fresh)?;
     }
     assert!(retired.cursor().is_none());

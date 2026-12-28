@@ -16,7 +16,7 @@ use super::{
     MISSING_TRANSMIT, MISSING_WITH_PRECISION, MISSING_WITH_WARNING, OpeningRequest, PassDecision,
     PassEpoch, PassTrial, ProcessAdmission, Transport, UNSUPPORTED_RECEIVE, UNSUPPORTED_TRANSMIT,
     WorkerSlot, assert_coordinate, assert_quorum, check_operator_members, collect_with_decision,
-    operator_catalogue, pass_epochs,
+    opening_pass, operator_catalogue, pass_epochs,
 };
 
 /// Authenticated gaps at catalogue position zero and independent refusals.
@@ -121,6 +121,103 @@ impl MissingStamp {
     }
 }
 
+/// Halfway between the advertised 16 s and 17 s dispersions, including
+/// the common half-delay and local dispersion. Aging is below one ms.
+pub(super) const BETWEEN_MEASURED_SECONDS: f64 = f64::from_bits(0x41a1_1111_3a13_1111);
+
+/// Keep q=3 and every job fixed. A valid absence does not explain a bad
+/// measurement, even when the two remaining operators could never reach q.
+/// # Errors
+/// Propagate setup, acquisition or missing retained measurement errors.
+/// # Panics
+/// Reject a lost receipt, vote, configured threshold or distinct refusal.
+fn short_population() -> Result<(), Failure> {
+    use super::PassCalculation;
+    use crate::ProtectedAgreementKind::{AvailabilityUnknown, InsufficientGroups, Witnessed};
+    use crate::ProtectedHistoryError::{Core, MappingWithdrawn};
+    use time_core::FixtureConditionedError::{ExcessDistance, Quorum};
+    use time_core::FixturePositionRole::OuterSupporter;
+    use time_core::QuorumError::InsufficientWorkingGroups;
+
+    const GROUPS: [u64; 3] = [44, 22, 33];
+    static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
+    static CLAIMS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
+    opening_pass(
+        GROUPS,
+        &[],
+        None,
+        PassDecision::Compare(3),
+        (&SLOTS[0], &CLAIMS[0]),
+        Ok(([OuterSupporter; 3], 3, 3, 3)),
+        (3, Witnessed),
+    )?;
+    for (index, (decision, cause, status)) in [
+        (
+            PassDecision::Insufficient(3),
+            Quorum(InsufficientWorkingGroups),
+            InsufficientGroups,
+        ),
+        (
+            PassDecision::LastBeyondLimit,
+            ExcessDistance,
+            AvailabilityUnknown,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+            operator_catalogue(GROUPS)?;
+        let clock: Arc<HistoryClock> = history_clock()?;
+        let trial: PassTrial = PassTrial::Opening {
+            at: Instant::now()
+                .checked_add(AGE / 2)
+                .ok_or(Failure::Deadline)?,
+            expired: &[],
+            last_valid: None,
+            missing: Some(MissingStamp::Receive),
+            request: OpeningRequest::Ranked(PassCalculation::Pulses),
+        };
+        let pass: crate::ManagedProtectedCatalogueReport = collect_with_decision(
+            &authority,
+            &positions,
+            &clock,
+            trial,
+            (&SLOTS[index + 1], &CLAIMS[index + 1]),
+            decision,
+        )?;
+        assert_eq!(pass.series()[0].unmeasured_admission(), Some(Ok(())));
+        assert!(
+            authority
+                .history_slot(&positions[0])
+                .map_err(Failure::SourcePolicy)?
+                .committed()
+                .is_none()
+        );
+        let measured: Vec<PassEpoch> = pass_epochs(&authority, &positions[1..])?;
+        assert_eq!(measured.len(), 2);
+        for (row, expected) in measured
+            .iter()
+            .zip([0x41a1_1111_3913_1111, 0x41a1_1111_3b13_1111])
+        {
+            let [delay, dispersion, skew]: [f64; 3] = row.root_terms.map(f64::from_bits);
+            assert_eq!((delay + dispersion).to_bits(), expected);
+            assert!(2.0 * skew < 0.001);
+        }
+        assert_eq!(pass.operator_decision(), Some(Err(Core(cause))));
+        assert_quorum(&pass, Some((3, status)));
+    }
+    opening_pass(
+        GROUPS,
+        &[],
+        None,
+        PassDecision::WithdrawMapping(2),
+        (&SLOTS[3], &CLAIMS[3]),
+        Err(MappingWithdrawn),
+        (3, AvailabilityUnknown),
+    )
+}
+
 /// Exercise authenticated missing stamps on the guarded pass. Every
 /// packet still consumes its original request and retirement budget.
 /// # Errors
@@ -139,6 +236,7 @@ pub(in super::super) fn missing_groups() -> Result<(), Failure> {
     use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Unmeasured};
     static SLOTS: [WorkerSlot; 11] = [const { WorkerSlot::new() }; 11];
     static CLAIMS: [ProcessAdmission; 11] = [const { ProcessAdmission::new() }; 11];
+    short_population()?;
     let cases: [(
         MissingStamp,
         PassDecision,

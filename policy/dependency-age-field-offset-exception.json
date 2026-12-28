@@ -1,0 +1,20 @@
+{
+  "decision_id": "OD-04-FIELD-OFFSET-20261228",
+  "decision_ref": "docs/nevrotick-owner-decisions.md#field-offset-dependency-cooldown-exception--28-december-2026",
+  "decision_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
+  "requested_package": "field-offset@0.3.6",
+  "requested_version": "0.3.8",
+  "reason": "Restore the Slint dependency check after the registry yanked all earlier compatible releases. Reproduce the approved root lock exactly, removing only the field-offset build edge to rustc_version.",
+  "primary_fix_evidence": [
+    "https://github.com/DavidOsipov/NevroTick/actions/runs/52169962376/job/161322518563",
+    "https://index.crates.io/fi/el/field-offset",
+    "https://crates.io/api/v1/crates/field-offset/0.3.8",
+    "https://github.com/Diggsey/rust-field-offset/compare/95b242e2bd69b7dec41cdd82b780232fcbba15ca...b9e952d12be13b18dd07997cabdeca0ec5e0c685"
+  ],
+  "targets": [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc"
+  ],
+  "features": [],
+  "delta_sha256": "cdf2e662462a51410a98c69f1af1072b412a3f336c27f445fc4bfcea0c3a5179"
+}

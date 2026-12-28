@@ -130,6 +130,8 @@ struct Simulated {
     clock_100ns: i128,
     /// Actual guard reads; recovery must not increment this counter.
     guard_reads: u32,
+    /// Isolated backend claim to challenge the owner's report admission.
+    report: Option<EffectResult>,
 }
 
 /// Sole storage adapter handle for an invocation; the external Rc is a test oracle.
@@ -289,11 +291,17 @@ impl CurrentAuthority for Backend {
         if state.current != Ok(operation.expected_guard()) {
             return EffectResult::NoEffect;
         }
+        if let Some(report) = state.report.take() {
+            return report;
+        }
+        let Ok(correction) = operation.step_correction() else {
+            return EffectResult::NoEffect;
+        };
         let mode: EffectMode = state.effects.pop_front().unwrap_or(EffectMode::Applied);
         match mode {
             EffectMode::Applied | EffectMode::UncertainApplied | EffectMode::PanicApplied => {
                 state.applied += 1;
-                state.clock_100ns += i128::from(attempt.correction().value());
+                state.clock_100ns += i128::from(correction.value());
             }
             EffectMode::PartiallyApplied(achieved) => {
                 state.applied += 1;
@@ -346,6 +354,7 @@ impl Lab {
                 applied: 0,
                 clock_100ns: 0,
                 guard_reads: 0,
+                report: None,
             })),
             trace: Rc::new(RefCell::new(Vec::new())),
         })
@@ -957,8 +966,8 @@ fn checked_public_projections_preserve_exact_context_and_provisioned_limits()
     assert_eq!(expected_guard.clock_epoch(), 127);
     assert_eq!(operation.id(), operation_id);
     assert_eq!(operation.expected_guard(), expected_guard);
-    assert_eq!(operation.correction(), correction);
-    assert_eq!(operation.correction().value(), -19_307);
+    assert_eq!(operation.step_correction()?, correction);
+    assert_eq!(operation.step_correction()?.value(), -19_307);
     assert_eq!(limits.max_abs_correction_100ns(), 43_211);
     assert_eq!(limits.max_gross_charge_100ns(), 178_901);
     assert_eq!(limits.max_operations(), 7);
@@ -2063,6 +2072,9 @@ fn known_outcome_retry_lab(
     ]);
     match outcome {
         KnownOutcome::Applied => {}
+        KnownOutcome::Rate(delivery) => {
+            lab.simulated.borrow_mut().report = Some(EffectResult::Rate(delivery));
+        }
         KnownOutcome::PartiallyApplied(partial) => {
             let achieved: Correction100ns = partial.achieved_for(Correction100ns::new(10)?)?;
             lab.simulated
@@ -2635,7 +2647,7 @@ fn recovered_partial_requires_original_requested_quantity() -> Result<(), Box<dy
     assert_eq!(lab.simulated.borrow().guard_reads, 0);
     assert_eq!(lab.simulated.borrow().applied, 0);
     let partial: PartialCorrection100ns =
-        PartialCorrection100ns::new(operation.correction(), actual)?;
+        PartialCorrection100ns::new(operation.step_correction()?, actual)?;
     let healthy: KnownOutcome = KnownOutcome::PartiallyApplied(partial);
     lab.stored.borrow_mut().records = vec![
         JournalRecord::Reserved(operation),
@@ -2667,11 +2679,11 @@ fn partial_outcome_readback_rejects_changed_actual_without_backend_or_append()
     let operation: ClockOperation = request(1, 10, expected)?;
     let achieved: Correction100ns = Correction100ns::new(4)?;
     let original: KnownOutcome = KnownOutcome::PartiallyApplied(PartialCorrection100ns::new(
-        operation.correction(),
+        operation.step_correction()?,
         achieved,
     )?);
     let changed: KnownOutcome = KnownOutcome::PartiallyApplied(PartialCorrection100ns::new(
-        operation.correction(),
+        operation.step_correction()?,
         Correction100ns::new(5)?,
     )?);
     for (stored_outcome, outcome, fence) in [
@@ -2741,4 +2753,437 @@ fn partial_outcome_readback_rejects_changed_actual_without_backend_or_append()
         assert_eq!(lab.simulated.borrow().applied, 1);
     }
     Ok(())
+}
+
+/// Observe rate admission, report matching and historical lookup through the
+/// same public owner as steps. The backend supplies claims, never a native clock.
+mod rates {
+    use super::{Backend, EffectResult, Event, Lab, MemoryStorage, guard, request};
+    use std::error::Error;
+    use windows_platform::clock_journal::{
+        ActiveRateSpan, ClockChange, ClockOperation, Correction100ns, Execution, FenceReason,
+        JournalLimits, JournalOwner, JournalRecord, KnownOutcome, MonotonicRateSpan,
+        NoEffectReason, OperationError, OperationId, RateDelivery, RateInterval, RecoveryError,
+        ValidationError,
+    };
+
+    /// Build two independent laboratory spans without reading a clock.
+    /// # Errors
+    /// Propagate invalid spans or rates.
+    fn interval(
+        active: (u64, u64),
+        monotonic: (u64, u64),
+        aggregate: f64,
+        baseline: f64,
+    ) -> Result<RateInterval, ValidationError> {
+        RateInterval::new(
+            ActiveRateSpan::new(active.0, active.1)?,
+            MonotonicRateSpan::new(monotonic.0, monotonic.1)?,
+            aggregate,
+            baseline,
+        )
+    }
+
+    /// Use the fixture's original four authority labels.
+    /// # Errors
+    /// Propagate structural rejection before reserving work.
+    fn rate(id: u64, terms: RateInterval) -> Result<ClockOperation, ValidationError> {
+        ClockOperation::rate(OperationId::new(id)?, guard(1, 1, 1, 1)?, terms)
+    }
+
+    /// The last observed ends in each clock domain, rather than the unused
+    /// reservation tails or a later step, constrain a newly issued interval.
+    /// # Errors
+    /// Propagate checked setup, validation or journal errors.
+    /// # Panics
+    /// Panic if a stale clock is ignored, a new epoch is compared to the old
+    /// one, or rejection touches authority, storage or the effect backend.
+    #[test]
+    fn rate_starts_follow_both_actual_ends_within_their_epoch() -> Result<(), Box<dyn Error>> {
+        let first: ClockOperation = rate(1, interval((7, 1007), (19, 2020), 0.5, 0.125)?)?;
+        let actual: RateInterval = interval((7, 507), (19, 1519), 0.25, 0.125)?;
+        let delivered: RateDelivery = RateDelivery::new(first, actual)?;
+        let lab: Lab = Lab::new(JournalLimits::new(5, 20, 4)?)?;
+        lab.simulated.borrow_mut().report = Some(EffectResult::Rate(delivered));
+        let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            owner.execute(first),
+            Ok(Execution::Committed(KnownOutcome::Rate(delivered)))
+        );
+        let step: ClockOperation = request(2, 1, guard(1, 1, 1, 1)?)?;
+        assert_eq!(
+            owner.execute(step),
+            Ok(Execution::Committed(KnownOutcome::Applied))
+        );
+        drop(owner);
+        let snapshot: Vec<JournalRecord> = lab.stored.borrow().records.clone();
+        for (active, monotonic) in [(506, 1519), (507, 1518)] {
+            let mut reopened: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+            let stale: ClockOperation = ClockOperation::rate(
+                OperationId::new(3)?,
+                guard(1, 2, 3, 1)?,
+                interval((active, 777), (monotonic, 1751), -0.25, 0.0)?,
+            )?;
+            lab.simulated.borrow_mut().current = Ok(stale.expected_guard());
+            lab.trace.borrow_mut().clear();
+            assert_eq!(
+                reopened.execute(stale),
+                Err(OperationError::OverlappingRate)
+            );
+            assert!(lab.trace.borrow().is_empty());
+            assert_eq!(lab.stored.borrow().records, snapshot);
+            assert_eq!(reopened.status().gross_charge_100ns(), 6);
+            drop(reopened);
+            lab.stored
+                .borrow_mut()
+                .records
+                .push(JournalRecord::Reserved(stale));
+            assert!(matches!(lab.open(), Err(RecoveryError::InvalidSequence)));
+            lab.stored.borrow_mut().records.clone_from(&snapshot);
+        }
+        // Cancellation released both unused tails. Equality is admissible.
+        let fresh: RateInterval = interval((507, 777), (1519, 1751), -0.25, 0.0)?;
+        let next: ClockOperation =
+            ClockOperation::rate(OperationId::new(3)?, guard(1, 2, 3, 1)?, fresh)?;
+        let report: RateDelivery = RateDelivery::new(next, fresh)?;
+        lab.simulated.borrow_mut().report = Some(EffectResult::Rate(report));
+        assert_eq!(
+            lab.open()?.execute(next),
+            Ok(Execution::Committed(KnownOutcome::Rate(report)))
+        );
+        let rebound: ClockOperation =
+            ClockOperation::rate(OperationId::new(4)?, guard(1, 2, 3, 2)?, actual)?;
+        lab.simulated.borrow_mut().current = Ok(rebound.expected_guard());
+        let later: RateDelivery = RateDelivery::new(rebound, actual)?;
+        lab.simulated.borrow_mut().report = Some(EffectResult::Rate(later));
+        assert_eq!(
+            lab.open()?.execute(rebound),
+            Ok(Execution::Committed(KnownOutcome::Rate(later)))
+        );
+        let last: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(last.status().gross_charge_100ns(), 9);
+        assert_eq!(last.status().record_count(), 8);
+        assert_eq!(
+            lab.simulated.borrow().attempts,
+            [first, step, next, rebound]
+        );
+        Ok(())
+    }
+
+    /// The stable component can be signed zero. A zero aggregate cannot be charged.
+    /// # Errors
+    /// Propagate unexpected construction failure.
+    /// # Panics
+    /// Fails on an accepted invalid value or a changed bit pattern.
+    #[test]
+    fn rejects_unsupported_components_and_retains_exact_bits() -> Result<(), Box<dyn Error>> {
+        let active: (u64, u64) = (0, u64::MAX);
+        let elapsed: (u64, u64) = (91, 92);
+        for bad in [
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            1.0,
+            -1.0,
+            1.5,
+            f64::from_bits(1),
+            -f64::from_bits(1),
+            f64::MIN_POSITIVE.next_down(),
+        ] {
+            assert_eq!(interval(active, elapsed, bad, 0.0), Err(ValidationError));
+            assert_eq!(interval(active, elapsed, 0.25, bad), Err(ValidationError));
+        }
+        for bad in [(1, 1), (4, 3), (u64::MAX, u64::MAX)] {
+            assert_eq!(interval(bad, elapsed, 0.25, 0.0), Err(ValidationError));
+            assert_eq!(interval(active, bad, 0.25, 0.0), Err(ValidationError));
+        }
+        for zero in [-0.0_f64, 0.0] {
+            assert_eq!(interval(active, elapsed, zero, 0.25), Err(ValidationError));
+            let terms: RateInterval = interval(active, elapsed, -f64::MIN_POSITIVE, zero)?;
+            assert_eq!(terms.active().endpoints_ns(), active);
+            assert_eq!(terms.monotonic().endpoints_ns(), elapsed);
+            assert_eq!(terms.aggregate().to_bits(), (-f64::MIN_POSITIVE).to_bits());
+            assert_eq!(terms.baseline().to_bits(), zero.to_bits());
+            assert_eq!(rate(1, terms)?.change(), ClockChange::Rate(terms));
+            assert_eq!(rate(1, terms)?.step_correction(), Err(ValidationError));
+        }
+        Ok(())
+    }
+
+    /// Compare exact independently calculated tick ceilings with real reservations.
+    /// The binary64 value called 0.1 is just above 1/10, even when floating
+    /// multiplication rounds the product to an apparent whole tick.
+    /// # Errors
+    /// Propagate setup or unexpected public-owner refusal.
+    /// # Panics
+    /// Fails on a rounded-down charge, refund or unexpected effect.
+    #[test]
+    fn charges_the_full_active_aggregate_outward_once() -> Result<(), Box<dyn Error>> {
+        for (duration, magnitude, expected) in [
+            (1, f64::MIN_POSITIVE, 1),
+            (199, 0.5, 1),
+            (200, 0.5, 1),
+            (201, 0.5, 2),
+            (1_000, 0.1_f64.next_down(), 1),
+            (1_000, 0.1, 2),
+            (900_719_925_474_099_201, 0.5, 4_503_599_627_370_497),
+            (u64::MAX, 1.0_f64.next_down(), 184_467_440_737_095_496),
+        ] {
+            for value in [magnitude, -magnitude] {
+                let operation: ClockOperation =
+                    rate(1, interval((0, duration), (9, 10), value, -0.125)?)?;
+                let lab: Lab = Lab::new(JournalLimits::new(expected, expected, 2)?)?;
+                let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+                let refusal: KnownOutcome = KnownOutcome::NoEffect(NoEffectReason::BackendRejected);
+                assert_eq!(owner.execute(operation), Ok(Execution::Committed(refusal)));
+                assert_eq!(owner.status().gross_charge_100ns(), expected);
+                assert_eq!(
+                    owner.execute(request(2, -1, guard(1, 1, 1, 1)?)?),
+                    Err(OperationError::ChargeLimit)
+                );
+                assert_eq!(lab.simulated.borrow().attempts, [operation]);
+                drop(owner);
+                let recovered: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+                assert_eq!(
+                    recovered.replay(operation),
+                    Ok(Some(Execution::Replayed(refusal)))
+                );
+                assert_eq!(recovered.status().gross_charge_100ns(), expected);
+                if expected > 1 {
+                    let short: Lab = Lab::new(JournalLimits::new(expected - 1, expected, 1)?)?;
+                    assert_eq!(
+                        short.open()?.execute(operation),
+                        Err(OperationError::CorrectionLimit)
+                    );
+                    assert!(short.trace.borrow().is_empty());
+                    assert_eq!(short.stored.borrow().records, Vec::<JournalRecord>::new());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Challenge starts and upper bounds independently, including a changed
+    /// baseline at valid actual delivery. Both starts must match exactly.
+    /// # Errors
+    /// Propagate refusal of valid neighbors.
+    /// # Panics
+    /// Fails on a mismatched rate, operation or clock span.
+    #[test]
+    fn pairs_only_the_reserved_interval_and_direction() -> Result<(), Box<dyn Error>> {
+        let active: (u64, u64) = (7, 1007);
+        let elapsed: (u64, u64) = (19, 2020);
+        let step: ClockOperation = request(1, 5, guard(1, 1, 1, 1)?)?;
+        for value in [0.5_f64, -0.5] {
+            let terms: RateInterval = interval(active, elapsed, value, 0.125)?;
+            let operation: ClockOperation = rate(1, terms)?;
+            for wrong in [
+                interval((6, 1007), elapsed, value, 0.125)?,
+                interval((8, 1007), elapsed, value, 0.125)?,
+                interval(active, (18, 2020), value, 0.125)?,
+                interval(active, (20, 2020), value, 0.125)?,
+                interval((7, 1008), elapsed, value, 0.125)?,
+                interval(active, (19, 2021), value, 0.125)?,
+                interval(active, elapsed, -value, 0.125)?,
+                interval(active, elapsed, value.signum() * 0.5_f64.next_up(), 0.125)?,
+            ] {
+                assert_eq!(RateDelivery::new(operation, wrong), Err(ValidationError));
+            }
+            assert_eq!(RateDelivery::new(step, terms), Err(ValidationError));
+            let full: RateDelivery = RateDelivery::new(operation, terms)?;
+            assert!(full.completed());
+            let actual: RateInterval = interval((7, 1006), elapsed, value / 2.0, 0.25)?;
+            let cut: RateDelivery = RateDelivery::new(operation, actual)?;
+            assert!(!cut.completed());
+            assert_eq!(cut.achieved_for(operation), Ok(actual));
+            assert_eq!(cut.achieved_for(rate(2, terms)?), Err(ValidationError));
+            assert_eq!(
+                KnownOutcome::Rate(cut).applied_correction_for(Correction100ns::new(5)?),
+                Err(ValidationError)
+            );
+        }
+        Ok(())
+    }
+
+    /// An original repetition, absent identity or altered term cannot cause a
+    /// fresh execution from the restart query, even with an available backend.
+    /// # Errors
+    /// Propagate setup and reopen failures.
+    /// # Panics
+    /// Fails on a changed result, trace or reservation accounting.
+    #[test]
+    fn lookup_preserves_the_complete_original_request_without_acting() -> Result<(), Box<dyn Error>>
+    {
+        let original: RateInterval = interval((7, 1007), (19, 2020), -0.5, -0.0)?;
+        let operation: ClockOperation = rate(1, original)?;
+        let actual: RateInterval = interval((7, 507), (19, 2019), -0.25, 0.125)?;
+        let delivery: RateDelivery = RateDelivery::new(operation, actual)?;
+        let lab: Lab = Lab::new(JournalLimits::new(5, 10, 2)?)?;
+        lab.simulated.borrow_mut().report = Some(EffectResult::Rate(delivery));
+        let outcome: KnownOutcome = KnownOutcome::Rate(delivery);
+        assert_eq!(
+            lab.open()?.execute(operation),
+            Ok(Execution::Committed(outcome))
+        );
+        assert_eq!(
+            *lab.trace.borrow(),
+            [
+                Event::Guard,
+                Event::ReservationAttempt,
+                Event::ReservationDurable,
+                Event::Guard,
+                Event::EffectAttempt,
+                Event::OutcomeAttempt,
+                Event::OutcomeDurable
+            ]
+        );
+        lab.trace.borrow_mut().clear();
+        let owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        let other: ClockOperation = rate(2, original)?;
+        assert_eq!(owner.replay(other), Ok(None));
+        for conflict in [
+            request(1, -5, guard(1, 1, 1, 1)?)?,
+            rate(1, interval((7, 1007), (19, 2020), -0.5, 0.0)?)?,
+            rate(1, interval((7, 1007), (19, 2020), 0.5, -0.0)?)?,
+            rate(1, interval((8, 1008), (19, 2020), -0.5, -0.0)?)?,
+            rate(1, interval((7, 1007), (19, 2021), -0.5, -0.0)?)?,
+        ] {
+            assert_eq!(
+                owner.replay(conflict),
+                Err(OperationError::IdentityConflict)
+            );
+        }
+        assert_eq!(
+            owner.replay(operation),
+            Ok(Some(Execution::Replayed(outcome)))
+        );
+        assert_eq!(owner.status().gross_charge_100ns(), 5);
+        assert_eq!(owner.status().record_count(), 2);
+        assert_eq!(lab.simulated.borrow().attempts, [operation]);
+        assert!(lab.trace.borrow().is_empty());
+        Ok(())
+    }
+
+    /// A proven failed append retries only the original delivery even when
+    /// current authority has since gone away.
+    /// # Errors
+    /// Propagate valid preparation, reservation and replay failures.
+    /// # Panics
+    /// Fails on repeated execution or a changed retry result.
+    #[test]
+    fn persists_the_same_observation_after_a_proven_no_write() -> Result<(), Box<dyn Error>> {
+        let operation: ClockOperation = rate(1, interval((7, 1007), (19, 2020), -0.5, 0.0)?)?;
+        let actual: RateInterval = interval((7, 807), (19, 2020), -0.25, -0.125)?;
+        let outcome: KnownOutcome = KnownOutcome::Rate(RateDelivery::new(operation, actual)?);
+        let lab: Lab = super::known_outcome_retry_lab(
+            outcome,
+            operation.expected_guard(),
+            guard(1, 1, 2, 1)?,
+        )?;
+        let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+        assert_eq!(
+            owner.execute(operation),
+            Err(OperationError::OutcomeUncertain)
+        );
+        lab.simulated.borrow_mut().current = Err(super::AuthorityUnavailable);
+        lab.trace.borrow_mut().clear();
+        assert_eq!(owner.replay(operation), Err(OperationError::UnknownOutcome));
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Err(OperationError::OutcomeNotWritten)
+        );
+        assert_eq!(owner.replay(operation), Err(OperationError::UnknownOutcome));
+        assert_eq!(
+            owner.retry_known_outcome(),
+            Ok(Execution::Committed(outcome))
+        );
+        assert_eq!(
+            owner.replay(operation),
+            Ok(Some(Execution::Replayed(outcome)))
+        );
+        assert_eq!(owner.status().gross_charge_100ns(), 5);
+        assert_eq!(owner.status().record_count(), 2);
+        assert_eq!(owner.status().fence(), None);
+        assert_eq!(
+            *lab.trace.borrow(),
+            [
+                Event::OutcomeAttempt,
+                Event::OutcomeAttempt,
+                Event::OutcomeDurable
+            ]
+        );
+        assert_eq!(lab.simulated.borrow().attempts, [operation]);
+        Ok(())
+    }
+
+    /// Contradictory backend reports cannot grant a terminal result. Reject the
+    /// same contradictions if returned by a typed storage adapter at restart.
+    /// # Errors
+    /// Propagate valid fixture setup and recovery failures.
+    /// # Panics
+    /// Fails if a contradictory report clears the reservation fence.
+    #[test]
+    fn foreign_or_cross_mode_reports_keep_the_fence() -> Result<(), Box<dyn Error>> {
+        let terms: RateInterval = interval((7, 1007), (19, 2020), 0.5, 0.0)?;
+        let operation: ClockOperation = rate(1, terms)?;
+        let step: ClockOperation = request(1, 5, guard(1, 1, 1, 1)?)?;
+        let foreign: RateDelivery = RateDelivery::new(rate(2, terms)?, terms)?;
+        let piece: Correction100ns = Correction100ns::new(2)?;
+        let partial: super::PartialCorrection100ns =
+            super::PartialCorrection100ns::new(step.step_correction()?, piece)?;
+        for (reserved, report, outcome) in [
+            (operation, EffectResult::Applied, KnownOutcome::Applied),
+            (
+                operation,
+                EffectResult::PartiallyApplied(piece),
+                KnownOutcome::PartiallyApplied(partial),
+            ),
+            (
+                operation,
+                EffectResult::Rate(foreign),
+                KnownOutcome::Rate(foreign),
+            ),
+            (
+                step,
+                EffectResult::Rate(foreign),
+                KnownOutcome::Rate(foreign),
+            ),
+        ] {
+            let lab: Lab = Lab::new(JournalLimits::new(5, 10, 2)?)?;
+            lab.simulated.borrow_mut().report = Some(report);
+            let mut owner: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+            assert_eq!(
+                owner.execute(reserved),
+                Err(OperationError::EffectUncertain)
+            );
+            assert_eq!(owner.status().fence(), Some(FenceReason::EffectUncertain));
+            assert_eq!(owner.status().gross_charge_100ns(), 5);
+            assert_eq!(owner.replay(reserved), Err(OperationError::UnknownOutcome));
+            drop(owner);
+            let pending: JournalOwner<MemoryStorage, Backend> = lab.open()?;
+            assert_eq!(
+                pending.replay(reserved),
+                Err(OperationError::UnknownOutcome)
+            );
+            assert_eq!(
+                pending.status().fence(),
+                Some(FenceReason::UnresolvedReservation)
+            );
+            assert_eq!(
+                lab.stored.borrow().records,
+                [JournalRecord::Reserved(reserved)]
+            );
+            drop(pending);
+            lab.stored
+                .borrow_mut()
+                .records
+                .push(JournalRecord::Outcome {
+                    operation: reserved,
+                    outcome,
+                });
+            assert!(matches!(lab.open(), Err(RecoveryError::InvalidSequence)));
+            assert_eq!(lab.simulated.borrow().attempts, [reserved]);
+        }
+        Ok(())
+    }
 }

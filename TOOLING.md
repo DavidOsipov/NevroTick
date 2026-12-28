@@ -1697,18 +1697,12 @@ must compile and run before the registered privacy, capability and must-use refu
 `compiler_cause` remains E-code-only; the separate type-lint receiver admits only
 `unused_must_use` at the exact owned bare-wrapper call. Raw diagnostics, source
 pins and complete export remain required; generic compile failure is insufficient.
-The earlier eleven-case run had an exact 847-input workspace and 28-input helper binding.
-After preserving and repairing the first receiver-mismatch failure, the corrected
-configured WSL job compiled and executed its legal consumer, then observed all
-eleven intended privacy/capability/type-lint refusals. Independent readback
-verified the 14 actual commands, raw diagnostics, full sandbox controls, final
-custody and complete export. This is GNU/debug compiler-contract qualification;
-must-use remains a lint and mutation/native/product qualification stays separate.
-The later assertion-only test correction refreshes the policy's candidate;
-its fresh source/roster admission is recorded in the same checkpoint. The earlier
-eleven-probe execution retains its historical binding and is not relabeled as a
-fresh run for that candidate. Reuse requires unchanged actual compiled inputs,
-specimens, helpers and the same contract/environment.
+[C401–C407](tasks/development-backlog.md#c401-to-c407-recover-delivered-rate-and-settle-the-original-request--28-december-2026)
+cover the step and rate forms. Use `--role journal-metrics --lane coverage`
+or `--lane enumerate` with the same metrics role for a separately bound
+line measurement or descriptor list. A listing grants no campaign admission.
+The original eleven-refusal run and subsequent expansions keep their own
+candidate, specimens and environment.
 Canonical command replay requires the retained original execution directories;
 an archive alone does not establish their current availability. Follow the
 [compiler-contract checkpoint](tasks/development-backlog.md#journal-authentic-compiler-contract-checkpoint--4-december-2026)
@@ -2028,11 +2022,11 @@ results are required.
 | Subject | Files measured independently |
 | --- | --- |
 | [`conditioned_window`](policy/conditioned-window-analysis.json) | Window preparation and variance divisors |
-| [`conditioned_fit`](policy/conditioned-fit-analysis.json) | Fit, arithmetic, exclusive history and conditioned combination |
+| [`conditioned_fit`](policy/conditioned-fit-analysis.json) | Fit, arithmetic, exclusive history, conditioned combination and reference admission |
 
 The [Core manifest](crates/time-core/Cargo.toml) declares one integration
 target. Coverage uses `--lib --test integration`. Both subjects check all
-729 ordinary identities in the current roster. The baseline adds 154
+740 ordinary identities in the current roster. The baseline adds 154
 doctests, including three legal history examples and eleven compile
 failures. The five [paired publication cases](tasks/engine-transport-pilot.md#c69-contributor-checks-at-paired-publication--15-december-2026)
 cover one valid update, double use, overlapping path change, escaping
@@ -2135,6 +2129,8 @@ records how the verifier distinguishes these inputs.
 binds the catalogue roster to all ten launches, including the empty
 executable, and the annotated doctest identities. Retain both Cargo
 profiles with their original executable paths and test summaries.
+[C412](tasks/engine-transport-pilot.md#c410-to-c412-observe-the-next-permitted-send-after-renewal--28-december-2026)
+reconciles the polling cases, launcher identities and shifted doctests.
 A current campaign requires its own reviewed policy, inventory and
 execution evidence.
 

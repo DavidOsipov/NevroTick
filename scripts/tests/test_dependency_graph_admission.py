@@ -56,8 +56,27 @@ def _historical_fixture_serde_json_replay(test: unittest.TestCase) -> tuple[dict
     return record, emitted_lock, predecessor
 
 
-def policy():
+def policy() -> dict[str, Any]:
     return json.loads((ROOT / "policy/ui-m0-dependencies.json").read_text())
+
+
+def unchanged_workspace() -> dict[str, Any]:
+    """Model a no-delta successor to isolate actual-file checks from the spent exception."""
+    value: dict[str, Any] = policy()
+    admission: dict[str, Any] = value["cooldown_admission"]
+    predecessor: str = AGE.canonical(admission)
+    prior: dict[str, Any] = AGE.accepted_checkpoint(predecessor)
+    admission.update(baseline_lockfile_sha256=prior["lockfile_sha256"],
+                     baseline_registry_sha256=prior["registry_sha256"])
+    admission["resolution"].update(
+        operation="workspace", command=["/toolchain/bin/cargo", "update", "--workspace"],
+        package=None, version=None, proposed_lockfile_sha256=None,
+        baseline_admission_sha256=predecessor, retained_exception_decisions=prior["exception_decisions"].copy(),
+        baseline_lockfile_sha256=prior["lockfile_sha256"], baseline_registry_sha256=prior["registry_sha256"],
+        added=[], removed=[], publication=[], exception=None,
+    )
+    AGE.validate_root_admission(ROOT, value)
+    return value
 
 
 def original_policy():
@@ -143,9 +162,55 @@ class GraphAgeControls(unittest.TestCase):
             "lockfile_sha256": sha(lock),
             "registry_sha256": AGE.canonical(AGE.registry_records(lock)),
             "exception_decisions": ["OD-04-CURVE25519-DALEK-20261202",
+                                    "OD-04-FIELD-OFFSET-20261228",
                                     "OD-04-PIN-PROJECT-LITE-20261202", "OD-04-SERDE-JSON-20261207",
                                     "OD-04-URL-20261124"],
         })
+
+    def test_field_offset_resolution_retains_exactly_one_completed_child(self) -> None:
+        """Recomputed local hashes cannot turn a different run into this approved update."""
+        value: dict[str, Any] = policy()
+        original: dict[str, Any] = value["cooldown_admission"]["resolution"]
+        decision: Path = ROOT / "policy/dependency-age-field-offset-exception.json"
+        self.assertEqual(original["exception"], json.loads(decision.read_bytes()))
+        self.assertEqual(original["command"], [
+            "/toolchain/bin/cargo", "update", "--package", "field-offset@0.3.6", "--precise", "0.3.8",
+        ])
+        self.assertEqual(original["retained_exception_decisions"], [
+            "OD-04-CURVE25519-DALEK-20261202", "OD-04-PIN-PROJECT-LITE-20261202",
+            "OD-04-SERDE-JSON-20261207", "OD-04-URL-20261124",
+        ])
+        records: list[dict[str, str]] = AGE.policy_records(value)
+        AGE.validate_resolution(original, records)
+        fault: str
+        reason: str
+        for fault, reason in (
+            ("earlier-checkpoint", "exact root baseline"), ("rewire", "reproduced lock bytes and graph"),
+            ("manifest", "exact root baseline"), ("missing-proposal", "exact root baseline"),
+            ("yanked", "reviewed unyanked"), ("substituted", "reviewed unyanked"),
+            ("second-result", "completed field-offset resolution"),
+        ):
+            record: dict[str, Any] = copy.deepcopy(original)
+            if fault == "earlier-checkpoint":
+                record["baseline_admission_sha256"] = "705b3b1b1365ad950ca499f6272f3e786cfc3e55c2cb698d3fbfc4993651a540"
+            elif fault == "rewire":
+                record["candidate_graph_sha256"] = "f" * 64
+            elif fault == "manifest":
+                record["manifests_sha256"]["Cargo.toml"] = "e" * 64
+            elif fault == "missing-proposal":
+                record["proposed_lockfile_sha256"] = None
+            elif fault in ("yanked", "substituted"):
+                item: dict[str, Any] = record["publication"][0]
+                if fault == "yanked":
+                    item["index_record"]["yanked"] = True
+                else:
+                    item["index_record"]["rust_version"] = "1.88"
+                item["index_record_sha256"] = AGE.canonical(item["index_record"])
+            else:
+                record["result_sha256"] = "d" * 64
+            with self.subTest(fault=fault), self.assertRaisesRegex(AGE.Incomplete, reason):
+                AGE.validate_resolution(record, records)
+        AGE.validate_resolution(original, records)
 
     def test_historical_url_resolution_requires_its_exact_cooldown_exception(self) -> None:
         fixture: Path = ROOT / "scripts/tests/fixtures/dependency-age-url-resolution-history.json"
@@ -450,26 +515,26 @@ class GraphAgeControls(unittest.TestCase):
             AGE.validate_resolution(record, selected, scope="service-fixture",
                                     baseline_lock=sha(predecessor + b"\n"), baseline_registry=predecessor_registry)
 
-    def test_actual_manifest_change_cannot_publish_unchanged_baseline(self):
-        value = policy()
+    def test_actual_manifest_change_cannot_publish_unchanged_baseline(self) -> None:
+        value: dict[str, Any] = unchanged_workspace()
         value["manifests_sha256"]["Cargo.toml"] = "f" * 64
         value["cooldown_admission"]["resolution"]["manifests_sha256"]["Cargo.toml"] = "f" * 64
         AGE.validate_policy_admission(value)
         with self.assertRaisesRegex(AGE.Incomplete, "manifest"):
             AGE.validate_root_admission(ROOT, value)
 
-    def test_actual_full_lock_rewiring_invalidates_record_even_with_same_registry_versions(self):
-        value = policy()
-        record = value["cooldown_admission"]["resolution"]
-        original = (ROOT / "Cargo.lock").read_bytes()
-        changed = original.replace(b' "garde",', b' "ryu",', 1)
+    def test_actual_full_lock_rewiring_invalidates_record_even_with_same_registry_versions(self) -> None:
+        value: dict[str, Any] = unchanged_workspace()
+        record: dict[str, Any] = value["cooldown_admission"]["resolution"]
+        original: bytes = (ROOT / "Cargo.lock").read_bytes()
+        changed: bytes = original.replace(b' "garde",', b' "ryu",', 1)
         self.assertNotEqual(original, changed)
         self.assertEqual(AGE.registry_records(original), AGE.registry_records(changed))
-        AGE.validate_root_admission(ROOT, value)
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root: Path = Path(temporary)
+            name: str
             for name in (*record["manifests_sha256"], ".cargo/config.toml", "policy/tool-manifest.json"):
-                destination = root / name
+                destination: Path = root / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes((ROOT / name).read_bytes())
             (root / "Cargo.lock").write_bytes(changed)
@@ -504,6 +569,55 @@ class GraphAgeControls(unittest.TestCase):
 
 
 class ChildBoundaryControls(unittest.TestCase):
+    def test_field_offset_decision_is_limited_to_the_approved_root_child(self) -> None:
+        """Keep the exact proposal separate from inherited and standalone decisions."""
+        decision: dict[str, object] = json.loads(
+            (ROOT / "policy/dependency-age-field-offset-exception.json").read_bytes())
+        self.assertEqual(AGE.canonical(decision), "0ae0ae6628d6f53226e978015e792ac3b4b3e12deb11d887a4d8811004dedb75")
+        self.assertEqual(decision["requested_package"], "field-offset@0.3.6")
+        self.assertEqual(decision["requested_version"], "0.3.8")
+        self.assertEqual(decision["decision_sha256"], "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69")
+        self.assertEqual(decision["features"], [])
+        self.assertEqual(decision["targets"], ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"])
+        override: str = "CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE"
+        self.assertNotIn(override, AGE.resolution_environment("/toolchain", "/home", "/tmp"))
+        self.assertEqual(AGE.validate_exception(decision, scope="product"), decision)
+        with self.assertRaisesRegex(AGE.Incomplete, "another resolution scope"):
+            AGE.validate_exception(decision, scope="standalone")
+        with self.assertRaisesRegex(AGE.Incomplete, "already consumed"):
+            AGE.resolution_environment("/toolchain", "/home", "/tmp", decision)
+        scope: str
+        for scope in ("standalone", "service-fixture", "cng-lifecycle", "nts-ke-peer"):
+            with self.subTest(scope=scope), self.assertRaises(AGE.Incomplete):
+                AGE.resolution_environment("/toolchain", "/home", "/tmp", decision, scope=scope)
+        with self.assertRaisesRegex(AGE.Incomplete, "individually admitted OD-04"):
+            AGE.validate_exception(dict(decision, features=["default"]), scope="product")
+        self.assertNotIn(override, AGE.resolution_environment("/toolchain", "/home", "/tmp"))
+
+    def test_field_offset_proposal_binds_the_specific_predecessor_and_all_inputs(self) -> None:
+        """A different approved predecessor has the same lock and registry, but different manifests."""
+        approved: str = "0389083f5dce0d0bc418cec229329d6d6de2c1625895e28f57f807e3907df589"
+        other: str = "705b3b1b1365ad950ca499f6272f3e786cfc3e55c2cb698d3fbfc4993651a540"
+        self.assertEqual(AGE.accepted_checkpoint(approved), AGE.accepted_checkpoint(other))
+        pins: tuple[str, ...] = (
+            approved,
+            "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
+            "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
+            "a908205ed17d4ebaadcde9e4d56f0d29e54e36b841139b2ec656a908e3d64cb4",
+            "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
+            "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
+        )
+        AGE.require_field_offset_proposal(*pins)
+        index: int
+        for index in range(len(pins)):
+            changed: list[str] = list(pins)
+            changed[index] = other if index == 0 else "0" * 64
+            with self.subTest(index=index), self.assertRaisesRegex(AGE.Incomplete, "exact root baseline"):
+                AGE.require_field_offset_proposal(*changed)
+        with self.assertRaisesRegex(AGE.Incomplete, "exact root baseline"):
+            AGE.require_field_offset_proposal(*pins[:2], None, *pins[3:])
+        AGE.require_field_offset_proposal(*pins)
+
     def test_oversized_inputs_fail_before_body_read_or_json_decode(self):
         custody = AGE._input_custody()
         with tempfile.TemporaryDirectory() as temporary:
