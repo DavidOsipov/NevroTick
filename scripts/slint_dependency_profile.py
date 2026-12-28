@@ -65,7 +65,7 @@ _COOLDOWN_SPEC.loader.exec_module(COOLDOWN)
 
 # Exact private build/test cohort. Source, role and primary-grant evidence is
 # recorded in S0.5; supplemental conveyance obligations remain explicitly open.
-REVIEWED_POLICY_SHA256: str | None = "475833bb01179c8025d4403e7906f7d1f417082e364cedb487cd021a87cb0de2"
+REVIEWED_POLICY_SHA256: str | None = "e5ea28d612c5302e105760f0de2f9964784e3785c722fe2373a86a699d1516c4"
 HOST_TARGET = "x86_64-unknown-linux-gnu"
 WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 TARGETS = (HOST_TARGET, WINDOWS_TARGET)
@@ -196,7 +196,7 @@ RGT_SELECTED_ROLES: dict[str, dict[str, list[list[str]]]] = {
     RGT_MACRO_ID: {"host": [[]]},
     "ed25519@3.0.0": {"target": [[]]},
     "ed25519-dalek@3.0.0": {"target": [[]]},
-    "sha2@0.11.1": {"target": [[]]},
+    "sha2@0.11.3": {"target": [[]]},
     "signature@3.0.0": {"target": [[]]},
 }
 RGT_SELECTED_GRANTS: dict[str, str] = {
@@ -204,7 +204,7 @@ RGT_SELECTED_GRANTS: dict[str, str] = {
     RGT_MACRO_ID: "MIT",
     "ed25519@3.0.0": "MIT",
     "ed25519-dalek@3.0.0": "BSD-3-Clause",
-    "sha2@0.11.1": "MIT",
+    "sha2@0.11.3": "MIT",
     "signature@3.0.0": "MIT",
 }
 RGT_PACKAGE_NAMES = frozenset(key.split("@", 1)[0] for key in (*RGT_SELECTED_ROLES, RGT_FIAT_ID))

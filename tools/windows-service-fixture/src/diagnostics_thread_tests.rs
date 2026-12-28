@@ -343,21 +343,14 @@ fn cutoff_after_preparation(
             ]
         );
     }
-    let expected: JoinedWriter = release_unconfirmed.map_or_else(
-        || {
-            Ok(if expired {
-                WriterClose::Loss
-            } else {
-                WriterClose::Drained
-            })
-        },
-        |release: ReleaseUnconfirmed| {
-            Err(UnconfirmedWriter {
-                release,
-                loss_observed: expired,
-            })
-        },
-    );
+    let expected: JoinedWriter = match release_unconfirmed {
+        Some(release) => Err(UnconfirmedWriter {
+            release,
+            loss_observed: expired,
+        }),
+        None if expired => Ok(WriterClose::Loss),
+        None => Ok(WriterClose::Drained),
+    };
     assert_eq!(joined, expected);
     assert_eq!(joined_close(&mut writer, future, &wake)?, expected);
     Ok(())

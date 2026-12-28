@@ -9276,6 +9276,7 @@ fn assert_pair_declaration(
 #[cfg(any(windows, target_os = "linux"))]
 mod history_worker {
     mod absence;
+    mod delay;
     mod forecast;
     mod phase;
     mod poll;
@@ -10115,6 +10116,8 @@ mod history_worker {
     struct Transport {
         /// Controlled wall input for each of the three original exchanges.
         fixed_utc: [Option<SystemTime>; 3],
+        /// Supply a controlled leading edge on the first send only.
+        initial_send: Option<Instant>,
         /// Reach a fixed third send bracket after actual readiness.
         final_send: Option<Instant>,
         /// Select the later peer timestamps on all three sealed responses.
@@ -10153,6 +10156,7 @@ mod history_worker {
                 peer,
                 witness,
                 fixed_utc: [fixed_utc; 3],
+                initial_send: None,
                 final_send: None,
                 later_peer: false,
                 replies: [None; 3],
@@ -10508,6 +10512,7 @@ mod history_worker {
                 control,
                 0,
                 self.fixed_utc[0],
+                self.initial_send,
                 if self.later_peer {
                     fixtures::LATER_INITIAL
                 } else {
@@ -10673,6 +10678,7 @@ mod history_worker {
         reservation: SubmissionReservation,
         slot: &'static WorkerSlot,
         admission: &'static ProcessAdmission,
+        requests: ProtectedRequests,
         case: Case,
         build: impl FnOnce() -> Transport + Send + 'static,
     ) -> Result<ReceivingOutcome, Failure> {
@@ -10691,7 +10697,7 @@ mod history_worker {
         }
         let job: SubmittedJob = reservation
             .submit_selected_fixture(
-                ProtectedRequests::History,
+                requests,
                 admission,
                 component_provider,
                 move |config, provider, control, writer| {
@@ -11671,10 +11677,14 @@ mod history_worker {
                 (None, Some(authority))
             };
         let fixed_utc: Option<SystemTime> = case.fixed_utc()?;
-        let outcome: ReceivingOutcome =
-            collect_history(reservation, slot, admission, case, move || {
-                Transport::scripted(case, source, in_worker, peer, worker_witness, fixed_utc)
-            })?;
+        let outcome: ReceivingOutcome = collect_history(
+            reservation,
+            slot,
+            admission,
+            ProtectedRequests::History,
+            case,
+            move || Transport::scripted(case, source, in_worker, peer, worker_witness, fixed_utc),
+        )?;
         assert_eq!(lifetime.strong_count(), 0);
         assert_eq!(
             slot.sealed_count(),
@@ -12433,9 +12443,10 @@ mod history_worker {
     /// Preserve invalid bounds and unavailable mapping custody.
     fn series_lease(
         mapping: HistoryMapping,
+        revision: u64,
         before_close: impl Fn(&HistoryMappingOwner) + Send + Sync + 'static,
     ) -> Result<HistoryMappingLease, Failure> {
-        let revision: NonZeroU64 = NonZeroU64::new(23).ok_or(Failure::Control)?;
+        let revision: NonZeroU64 = NonZeroU64::new(revision).ok_or(Failure::Control)?;
         let owner: Arc<HistoryMappingOwner> =
             Arc::new(HistoryMappingOwner::new(revision, mapping).with_before_publish(before_close));
         owner.lease().ok_or(Failure::Control)
@@ -12498,11 +12509,13 @@ mod history_worker {
         }
         receiving = receiving.with_history_mapping(series_lease(
             series_evidence(trial, original, clock, interval.clone(), FIRST_TRANSMIT)?,
+            23,
             before_close,
         )?);
         if trial == SeriesTrial::Foreign {
             receiving = receiving.with_history_closing_mapping(series_lease(
                 series_evidence(trial, original, clock, interval, FIRST_TRANSMIT)?,
+                23,
                 |_: &HistoryMappingOwner| {},
             )?);
         }
@@ -12786,13 +12799,15 @@ mod history_worker {
         let witness: Arc<Witness> = Arc::new(Witness::default());
         let observed: Arc<Witness> = Arc::clone(&witness);
         let (case, fixed_utc): (Case, Option<SystemTime>) = series_vector(trial)?;
+        let build = move || -> Transport {
+            let mut transport: Transport =
+                Transport::scripted(case, source, None, peer, observed, fixed_utc);
+            transport.later_peer = trial == SeriesTrial::Dissent;
+            transport
+        };
+        let requests: ProtectedRequests = ProtectedRequests::History;
         let outcome: ReceivingOutcome =
-            collect_history(reservation, slot, admission, case, move || {
-                let mut transport: Transport =
-                    Transport::scripted(case, source, None, peer, observed, fixed_utc);
-                transport.later_peer = trial == SeriesTrial::Dissent;
-                transport
-            })?;
+            collect_history(reservation, slot, admission, requests, case, build)?;
         let receipts: Originals = originals(case, outcome.original_joined(), &witness)?;
         assert_packets(&receipts, original);
         let (receiving, close): (ManagedReceivingContext, Instant) =
@@ -13722,6 +13737,7 @@ mod history_worker {
             common,
             interval,
             trial,
+            23,
             |_: usize, _: &HistoryMappingOwner| -> () {},
         )
     }
@@ -13737,6 +13753,7 @@ mod history_worker {
         common: &Arc<HistoryClock>,
         interval: std::ops::Range<Instant>,
         trial: PassTrial,
+        revision: u64,
         before: F,
     ) -> Result<Vec<Option<HistoryMappingLease>>, Failure>
     where
@@ -13826,6 +13843,7 @@ mod history_worker {
             let intervene: F = before.clone();
             leases.push(Some(series_lease(
                 mapping,
+                revision,
                 move |owner: &HistoryMappingOwner| -> () {
                     intervene(index, owner);
                     if index + 1 == count && trial == PassTrial::WithdrawLast {
@@ -13870,6 +13888,8 @@ mod history_worker {
         TerminalSend(Instant),
         /// Use one selected wall coordinate across all three exchanges.
         Wall(SystemTime),
+        /// Use centered delay records, with a chosen sealed third response.
+        Screened(&'static delay::Replies),
         Reacquisition,
         /// Give the third agreeing series a nonzero rate deviation.
         ThirdPulse,
@@ -13889,6 +13909,7 @@ mod history_worker {
                 Self::Original
                 | Self::ChangedPeer
                 | Self::NegotiatedPort(_)
+                | Self::Screened(_)
                 | Self::Reacquisition
                 | Self::ThirdPulse
                 | Self::MeasuredPulse
@@ -13998,7 +14019,9 @@ mod history_worker {
                         _ => None,
                     };
                 }
-                if replies == PassReplies::MeasuredPulse {
+                if let PassReplies::Screened(last) = replies {
+                    delay::script_path(&mut transport, last);
+                } else if replies == PassReplies::MeasuredPulse {
                     transport.replies[2] = Some(FORWARD_PULSE);
                 } else if let PassReplies::Missing(gap) = replies {
                     gap.configure(&mut transport);
@@ -14072,6 +14095,8 @@ mod history_worker {
         decision: PassDecision,
         /// Enable the optional model only for the additional ordered trials.
         frequency: bool,
+        /// Expected emission frames, never read back from the supplier.
+        expected_clock: forecast::ExpectedClock,
         /// Optional transposition between the first pass and ordered renewal.
         transpose_absence: Option<usize>,
         /// Override the actual remote port on only the first renewed association.
@@ -14117,6 +14142,7 @@ mod history_worker {
                 trial,
                 decision,
                 frequency: false,
+                expected_clock: forecast::ExpectedClock::Original,
                 transpose_absence: None,
                 renewed_port: None,
                 final_send: None,
@@ -14860,7 +14886,7 @@ mod history_worker {
                         self.decision.profiled_request(self.trial, self.frequency)?,
                         passes,
                     ),
-                    slot,
+                    || -> ManagedWorker { ManagedWorker::new(slot) },
                     |target: Arc<PowerTarget>| {
                         assert_eq!(
                             slot.observer().poll_until(self.cutoff),
@@ -15485,7 +15511,7 @@ mod history_worker {
         authority
             .invoke_catalogue_for_test(
                 (ordered, cutoff, request, passes),
-                slot,
+                || -> ManagedWorker { ManagedWorker::new(slot) },
                 |_: Arc<PowerTarget>| {
                     calls.set(calls.get() + 1);
                     Ok(|| Ok(()))
@@ -15536,7 +15562,7 @@ mod history_worker {
                         PassDecision::Compare(2).request(PassTrial::Complete)?,
                         CataloguePasses::One,
                     ),
-                    &SLOT,
+                    || -> ManagedWorker { ManagedWorker::new(&SLOT) },
                     |_: Arc<PowerTarget>| {
                         assert!(!registered.replace(true));
                         assert_eq!(SLOT.observer().poll_until(cutoff), super::Observation::Busy);
@@ -19281,6 +19307,7 @@ mod history_worker {
         replaced: usize,
         samples: &[RefreshSample],
         trial: RefreshTrial,
+        clock: forecast::ExpectedClock,
     ) -> Result<(), Failure> {
         use time_core::{
             FixtureConditionedCombination, FixtureConditionedForecast, FixtureConditionedFrequency,
@@ -19298,7 +19325,12 @@ mod history_worker {
             .and_then(NonZeroU64::new)
             .ok_or(Failure::Control)?;
         let status: &FixtureConditionedFrequency = decision.frequency().ok_or(Failure::Control)?;
-        forecast::check_emission(&decision, event, (replaced == index).then_some(current))?;
+        forecast::check_emission(
+            &decision,
+            event,
+            (replaced == index).then_some(current),
+            clock,
+        )?;
         let expected: FixtureFrequencyAdmission = if replaced == index {
             FixtureFrequencyAdmission::Accepted {
                 emitted_round: event,
@@ -19316,17 +19348,7 @@ mod history_worker {
         assert_eq!(model.emitted_round().get(), if changed { 3 } else { 1 });
         assert_eq!(model.principal_position(), 1);
         check_forecast_origin(pair, &decision, model, index)?;
-        let original: &time_core::ExactObservationRow = model.newest_row();
-        assert_eq!(original.context(), source.row.context);
-        assert_eq!(original.observation_key(), source.row.key);
-        assert_eq!(original.reference_whole_ns(), source.row.midpoint_ns);
-        assert_eq!(original.reference_half(), source.row.half);
-        let same_phase: bool = original.corrected_phase_numerator() == source.row.phase;
-        assert!(same_phase, "selected phase changed");
-        assert_eq!(
-            original.peer_distance_seconds().to_bits(),
-            source.row.peer_distance_bits
-        );
+        forecast::check_row(model.newest_row(), source);
         assert_eq!(model.projected_at(), source.at);
         assert_eq!(model.received_at(), source.received);
         assert_eq!(model.evaluated_at(), current.at);
@@ -19358,8 +19380,7 @@ mod history_worker {
         let point: FixtureConditionedForecast = closing.ok_or(Failure::Control)?;
         assert_eq!(point.received_at(), source.received);
         assert_eq!(point.projected_at(), source.at);
-        assert_eq!(point.newest_row().context(), source.row.context);
-        assert_eq!(point.newest_row().observation_key(), source.row.key);
+        forecast::check_row(point.newest_row(), source);
         assert_eq!(point.emitted_round(), model.emitted_round());
         assert_eq!(point.principal_position(), 1);
         assert_eq!(
@@ -19781,7 +19802,7 @@ mod history_worker {
                 staged[replaced],
                 trial,
             )?;
-            check_frequency_event(pair, replaced, samples, trial)?;
+            check_frequency_event(pair, replaced, samples, trial, probe.expected_clock)?;
         }
         for absent in (successful..=count).chain([0, count, usize::MAX]) {
             assert!(pair.intermediate_decision(absent).is_none());
@@ -19804,6 +19825,22 @@ mod history_worker {
         owners: (&'static WorkerSlot, &'static ProcessAdmission),
         observe: Option<&crate::nts_ke_experiment::managed_preview::ReferenceObserver<'_>>,
     ) -> Result<(), Failure> {
+        collect_refresh(probe, trial, leases, later, owners, observe).map(drop)
+    }
+
+    /// Return the same fully checked pair for observations spanning two clocks.
+    /// # Errors
+    /// Preserve acquisition and readback failure before exposing the reports.
+    /// # Panics
+    /// Check preparation, registration, each prefix and final retirement.
+    fn collect_refresh(
+        probe: &PassProbe<'_>,
+        trial: RefreshTrial,
+        leases: Vec<Option<HistoryMappingLease>>,
+        later: &[Arc<HistoryMappingOwner>],
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+        observe: Option<&crate::nts_ke_experiment::managed_preview::ReferenceObserver<'_>>,
+    ) -> Result<crate::ManagedProtectedCataloguePairReport, Failure> {
         use crate::nts_ke_experiment::managed_preview::CatalogueRead;
         use time_core::{FixtureConditionedCombination, FixtureOperatorSupport};
         let mut samples: Vec<RefreshSample> = Vec::new();
@@ -19866,7 +19903,8 @@ mod history_worker {
             &samples,
             &staged,
             first.as_deref().ok_or(Failure::Control)?,
-        )
+        )?;
+        Ok(pair)
     }
 
     /// Assign each dedicated worker exactly one scenario.
@@ -21049,7 +21087,7 @@ fn history_worker_distinguishes_rounded_contact() -> Result<(), Box<dyn std::err
             let agreement: FixtureConditionedAgreement<'_, '_> =
                 compare_conditioned(&views, at, quorum)?;
             let summary: ProtectedHistoryComparison =
-                ProtectedHistoryComparison::from_fixture(&agreement);
+                ProtectedHistoryComparison::from_agreement(&agreement);
             assert_eq!(summary.by_declared_operator(), grouped);
             assert_eq!(
                 summary.outer(),

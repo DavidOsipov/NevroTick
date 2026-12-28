@@ -12,7 +12,7 @@ use time_domain::{MonotonicNs, UtcCoordinateQ32, exchange_arithmetic};
 use super::{
     Basis, FixtureFrequencyAdmission, FixtureFrequencyClockAssociation, FixtureFrequencyError,
     FixtureFrequencyHistory, FixtureFrequencyProfile, FrequencyState, Relationship,
-    checked_relationship, contains, query_domain, same_domain,
+    checked_relationship, contains, same_domain,
 };
 use crate::{
     FixtureAdaptiveHistory, FixtureAffineChart, FixtureChartBatch, FixtureChartDomain,
@@ -338,7 +338,7 @@ fn checked_domain_boundaries_and_query_refusal_order_are_exact() -> TestResult {
     }
     for (reference, now) in [(start, start), (2 * SECOND, 2 * SECOND), (start, end)] {
         assert_eq!(
-            query_domain(support, MonotonicNs::new(reference), MonotonicNs::new(now)),
+            support.check_query(MonotonicNs::new(reference), MonotonicNs::new(now)),
             Ok(())
         );
     }
@@ -348,13 +348,13 @@ fn checked_domain_boundaries_and_query_refusal_order_are_exact() -> TestResult {
         (start - 1, end + 1),
     ] {
         assert_eq!(
-            query_domain(support, MonotonicNs::new(reference), MonotonicNs::new(now)),
+            support.check_query(MonotonicNs::new(reference), MonotonicNs::new(now)),
             Err(FixtureFrequencyError::QueryOutsideDomain)
         );
     }
     for now in [start, start - 1] {
         assert_eq!(
-            query_domain(support, MonotonicNs::new(reference), MonotonicNs::new(now)),
+            support.check_query(MonotonicNs::new(reference), MonotonicNs::new(now)),
             Err(FixtureFrequencyError::QueryBeforeReference)
         );
     }
@@ -364,19 +364,11 @@ fn checked_domain_boundaries_and_query_refusal_order_are_exact() -> TestResult {
         assert!(!contains(singleton, MonotonicNs::new(at)));
     }
     assert_eq!(
-        query_domain(
-            singleton,
-            MonotonicNs::new(reference),
-            MonotonicNs::new(reference)
-        ),
+        singleton.check_query(MonotonicNs::new(reference), MonotonicNs::new(reference)),
         Ok(())
     );
     assert_eq!(
-        query_domain(
-            singleton,
-            MonotonicNs::new(reference),
-            MonotonicNs::new(reference + 1)
-        ),
+        singleton.check_query(MonotonicNs::new(reference), MonotonicNs::new(reference + 1)),
         Err(FixtureFrequencyError::QueryOutsideDomain)
     );
     Ok(())

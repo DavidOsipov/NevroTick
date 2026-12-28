@@ -168,6 +168,25 @@ pub struct FixtureFrequencyProfile {
     max_age: MonotonicDurationNs,
 }
 
+impl PartialEq for FixtureFrequencyProfile {
+    /// Permission to extrapolate belongs to the exact learned profile. Even
+    /// when two predictions round alike, their expiry instants can differ.
+    fn eq(&self, other: &Self) -> bool {
+        let Self {
+            max_skew,
+            clock_error,
+            growth_cap,
+            max_age,
+        } = self;
+        max_skew.to_bits() == other.max_skew.to_bits()
+            && clock_error.to_bits() == other.clock_error.to_bits()
+            && growth_cap.to_bits() == other.growth_cap.to_bits()
+            && *max_age == other.max_age
+    }
+}
+
+impl Eq for FixtureFrequencyProfile {}
+
 /// Whole raw profile checked together by the one maintained predicate.
 type ProfileValues = (f64, f64, f64, MonotonicDurationNs);
 
@@ -834,7 +853,10 @@ impl FrequencyState {
                 context,
                 source: Some(estimate.source_context()),
             })?;
-            query_domain(estimate.chart().domain(), estimate.projected_at(), now)?;
+            estimate
+                .chart()
+                .domain()
+                .check_query(estimate.projected_at(), now)?;
             configuration
                 .profile
                 .check_measured_skew(estimate.tracking_skew_seconds_per_second())?;
@@ -1095,21 +1117,23 @@ fn contains(domain: FixtureChartDomain, at: MonotonicNs) -> bool {
     domain.start() <= at && at <= domain.end()
 }
 
-/// Require the genuine anchor and current query on one supported monotonic domain.
-/// # Errors
-/// Reject a query before the reference, then unsupported reference/query domain.
-fn query_domain(
-    domain: FixtureChartDomain,
-    reference: MonotonicNs,
-    now: MonotonicNs,
-) -> Result<(), FixtureFrequencyError> {
-    if now < reference {
-        return Err(FixtureFrequencyError::QueryBeforeReference);
+impl FixtureChartDomain {
+    /// Require the genuine anchor and current query on one supported monotonic domain.
+    /// # Errors
+    /// Reject a query before the reference, then unsupported reference/query domain.
+    pub(crate) fn check_query(
+        self,
+        reference: MonotonicNs,
+        now: MonotonicNs,
+    ) -> Result<(), FixtureFrequencyError> {
+        if now < reference {
+            return Err(FixtureFrequencyError::QueryBeforeReference);
+        }
+        if !contains(self, reference) || !contains(self, now) {
+            return Err(FixtureFrequencyError::QueryOutsideDomain);
+        }
+        Ok(())
     }
-    if !contains(domain, reference) || !contains(domain, now) {
-        return Err(FixtureFrequencyError::QueryOutsideDomain);
-    }
-    Ok(())
 }
 
 /// Produce current model support from original epochs, never accumulated old growth.
@@ -1124,7 +1148,7 @@ fn predict(
     if !model.basis.matches(chart) {
         return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
     }
-    query_domain(chart.domain(), model.projected, now)?;
+    chart.domain().check_query(model.projected, now)?;
     profile.predict_at(
         &model.prior,
         &model.anchor,
@@ -1183,7 +1207,7 @@ impl FixtureRateSettlementCompletion {
         anchor: &FrequencyAnchor,
         projected: MonotonicNs,
         now: MonotonicNs,
-    ) -> Result<(FrequencyAnchor, FixtureChartFrames), FixtureFrequencyError> {
+    ) -> Result<(FrequencyAnchor, &FixtureAffineChart), FixtureFrequencyError> {
         let (Ok(Some(effect)), Ok(Some(replacement))) = (self.effect(), self.replacement()) else {
             return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
         };
@@ -1193,13 +1217,13 @@ impl FixtureRateSettlementCompletion {
             return Err(FixtureFrequencyError::AnchorRebaseUnavailable);
         }
         check_replacement(predecessor, effect, replacement, projected)?;
-        query_domain(replacement.domain(), projected, now)?;
+        replacement.domain().check_query(projected, now)?;
         let shifted: FrequencyAnchor = anchor.rebase_affine(effect, projected).map_err(
             |source: FixtureFrequencyNumericError| -> FixtureFrequencyError {
                 FixtureFrequencyError::Numeric { source }
             },
         )?;
-        Ok((shifted, replacement.frames()))
+        Ok((shifted, replacement))
     }
 }
 

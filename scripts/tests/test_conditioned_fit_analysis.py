@@ -103,6 +103,8 @@ class GroupedConditionedControls(unittest.TestCase):
                 "conditioned_fit::conditioned_receipts_preserve_failed_append",
                 "conditioned_fit::conditioned_agreement_uses_raw_anchor",
                 "conditioned_fit::conditioned_agreement_keeps_population",
+                "conditioned_fit::conditioned_peer_delay_checks_every_operand",
+                "conditioned_fit::conditioned_peer_delay_checks_six_prior_values",
                 "conditioned_fit::reference::accepts_earned_source",
                 "conditioned_fit::reference::closes_current_members",
                 "conditioned_fit::reference::guards_earned_renewal",
@@ -129,8 +131,8 @@ class GroupedConditionedControls(unittest.TestCase):
             self.assertEqual(role.test_layout, "grouped")
             policy = json.loads((ROOT / role.scope.policy).read_bytes())
             good = MODULE._conditioned_test_inventories(policy, role)
-            self.assertEqual(len(good["coverage"]), 743)
-            self.assertEqual(len(good["baseline"]), 897)
+            self.assertEqual(len(good["coverage"]), 750)
+            self.assertEqual(len(good["baseline"]), 904)
             for name in required:
                 self.assertIn(name, MODULE._conditioned_required_test_names(role))
                 for replacement in (name.split("::", 1)[1], "foreign::" + name.split("::")[-1]):

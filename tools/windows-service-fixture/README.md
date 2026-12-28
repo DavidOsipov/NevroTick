@@ -1149,8 +1149,13 @@ The lock preserves admitted registry identities. The retained
 graph/ordinary-check receipts cover their frozen candidate; changed source or
 features require refreshed admission before dependent checks.
 
+Build with the [repository toolchain](../../rust-toolchain.toml). The
+standalone manifest declares Rust 1.100. Its workspace path dependencies
+now require Rust 1.101.0. See [the compiler checkpoint](../../tasks/build-optimization.md#c424-update-the-admitted-compiler-and-product-dependencies--28-december-2026)
+for the admitted inputs and limits.
+
 The historical Rust 1.99.1 source inspection selected the futex parker on the
-standard Windows target; current builds use the repository Rust 1.100 admission.
+standard Windows target.
 In that inspected source, `Thread::unpark` uses its existing parker, a Release
 atomic swap and, when needed,
 `WakeByAddressSingle`; the inspected path has no allocator, Rust mutex, waiting,

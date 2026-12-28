@@ -2303,6 +2303,16 @@ mod comparison {
                     continue;
                 }
                 if !report.supplied_history(slot) {
+                    // Keep the receiving decision only on this live, ordered
+                    // pass. A later comparison still needs a published fit.
+                    if let Some(records) = bindings
+                        && matches!(records.get(index), Some(None))
+                        && report.refused_path_delay(slot)
+                    {
+                        return Err(ProtectedHistoryError::Core(
+                            FixtureConditionedError::ExcessDelay,
+                        ));
+                    }
                     return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
                 }
             }
@@ -2340,7 +2350,8 @@ mod comparison {
 
     impl ProtectedHistoryComparison {
         /// Consume only the public summary while every original history is still borrowed.
-        fn from_agreement(agreement: &FixtureConditionedAgreement<'_, '_>) -> Self {
+        #[must_use]
+        pub(crate) fn from_agreement(agreement: &FixtureConditionedAgreement<'_, '_>) -> Self {
             Self {
                 grouped: agreement.views().first().is_some_and(
                     |view: &FixtureConditionedView<'_>| view.declared_operator().is_some(),
@@ -2350,13 +2361,6 @@ mod comparison {
                 outer: agreement.selection().outcome(),
                 common_tick: agreement.guaranteed_overlap_q33().is_some(),
             }
-        }
-
-        /// Exercise the same summary conversion on exact rounding boundaries.
-        #[cfg(all(test, any(windows, target_os = "linux")))]
-        #[must_use]
-        pub(crate) fn from_fixture(agreement: &FixtureConditionedAgreement<'_, '_>) -> Self {
-            Self::from_agreement(agreement)
         }
 
         /// True only when Core compared one representative per declared group.
@@ -2514,9 +2518,10 @@ mod comparison {
                 |_: &[MutexGuard<'_, SourceHistory>],
                  _: &[Option<FixturePositionRole>],
                  _: MonotonicNs,
-                 _: &FixtureConditionedAgreement<'_, '_>,
-                 comparison: ProtectedHistoryComparison|
+                 result: Result<&FixtureConditionedAgreement<'_, '_>, FixtureConditionedError>|
                  -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
+                    let agreement: &FixtureConditionedAgreement<'_, '_> =
+                        result.map_err(ProtectedHistoryError::Core)?;
                     if let HistorySelection::Operators(series) = selection {
                         let policy: PolicyGuard<'_> = self.catalogue_policy()?;
                         for member in series.iter() {
@@ -2528,15 +2533,14 @@ mod comparison {
                             .map_err(ProtectedHistoryError::Policy)?;
                         }
                     }
-                    Ok(comparison)
+                    Ok(ProtectedHistoryComparison::from_agreement(agreement))
                 },
             )
         }
 
         /// Give the synchronous consumer the locked histories, exclusions,
-        /// common projection instant and complete borrowed working population,
-        /// including dissenters and siblings. A pre-expired position still
-        /// requires its own declaration, chart and original history.
+        /// common projection instant and the comparison result. A live
+        /// consumer must check original custody even for a short population.
         /// Numerical preparation does not hold the power or policy gates.
         /// # Errors
         /// Refuse incomplete provenance or a failed projection before invoking
@@ -2551,8 +2555,7 @@ mod comparison {
                 &[MutexGuard<'_, SourceHistory>],
                 &[Option<FixturePositionRole>],
                 MonotonicNs,
-                &FixtureConditionedAgreement<'_, '_>,
-                ProtectedHistoryComparison,
+                Result<&FixtureConditionedAgreement<'_, '_>, FixtureConditionedError>,
             ) -> Result<T, ProtectedHistoryError>,
         ) -> Result<T, ProtectedHistoryError> {
             let count: usize = self.histories.len();
@@ -2638,17 +2641,17 @@ mod comparison {
                     None => view,
                 });
             }
-            let agreement: FixtureConditionedAgreement<'_, '_> = match selection {
-                HistorySelection::Renewal(_, limit, ..)
-                | HistorySelection::Working(_, Some(limit), _) => {
-                    limit.compare(&views, point, quorum)
-                }
-                HistorySelection::Installed
-                | HistorySelection::Positions(_)
-                | HistorySelection::Working(_, None, _)
-                | HistorySelection::Operators(_) => compare_conditioned(&views, point, quorum),
-            }
-            .map_err(ProtectedHistoryError::Core)?;
+            let agreement: Result<FixtureConditionedAgreement<'_, '_>, FixtureConditionedError> =
+                match selection {
+                    HistorySelection::Renewal(_, limit, ..)
+                    | HistorySelection::Working(_, Some(limit), _) => {
+                        limit.compare(&views, point, quorum)
+                    }
+                    HistorySelection::Installed
+                    | HistorySelection::Positions(_)
+                    | HistorySelection::Working(_, None, _)
+                    | HistorySelection::Operators(_) => compare_conditioned(&views, point, quorum),
+                };
             // Historical comparisons are fixed at this projection. A live
             // close rechecks continuity after all policy and mapping locks.
             drop(chart);
@@ -2656,8 +2659,9 @@ mod comparison {
                 &slots,
                 opening,
                 point,
-                &agreement,
-                ProtectedHistoryComparison::from_agreement(&agreement),
+                agreement.as_ref().map_err(
+                    |cause: &FixtureConditionedError| -> FixtureConditionedError { *cause },
+                ),
             )
         }
     }
@@ -3559,6 +3563,14 @@ pub struct SourceIdentity {
 }
 
 impl SourceIdentity {
+    /// Compare only the allocation that owns the shared monotonic origin.
+    /// This grants neither source identity nor a current revision.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    #[must_use]
+    pub(crate) fn same_catalogue(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.domain, &other.domain)
+    }
+
     /// Compare actual logical-source identity, without reading policy or time.
     /// Equal identities establish neither independent votes nor current validity.
     #[must_use]

@@ -7730,11 +7730,12 @@ pub(in crate::nts_ke_experiment) fn history_initial<'control>(
     control: &'control Control,
     spurious: usize,
 ) -> Result<super::ProtectedCompletion<'control>, Failure> {
-    history_initial_with_wall(owner, control, spurious, None, fixtures::WRONG_ORIGIN)
+    history_initial_with_wall(owner, control, spurious, None, None, fixtures::WRONG_ORIGIN)
 }
 
 /// Supply a sealed reply and optional fixed wall date at the original fixture captures.
-/// The actual monotonic brackets, initial exchange and retirement are unchanged.
+/// With a requested start, wait for the complete two-tick bracket before
+/// supplying it on the initial send. Keep retirement and later reads real.
 /// # Errors
 /// Preserve the original setup, send and retirement refusals.
 /// # Panics
@@ -7744,6 +7745,7 @@ fn history_initial_with_wall<'control>(
     control: &'control Control,
     spurious: usize,
     fixed_utc: Option<SystemTime>,
+    start: Option<Instant>,
     reply: &'static [u8],
 ) -> Result<super::ProtectedCompletion<'control>, Failure> {
     assert_successor_refused(owner, control, Failure::Control);
@@ -7761,6 +7763,18 @@ fn history_initial_with_wall<'control>(
             reads.push(ScriptRead::Packet(reply, peer));
             let mut script: Script = Script::new(ScriptSend::Full, reads);
             script.fixed_utc = fixed_utc;
+            if let Some(mono) = start {
+                let tail: Instant = mono
+                    .checked_add(Duration::from_nanos(2))
+                    .ok_or(Failure::Deadline)?;
+                script.ready.push_back(ScriptReady::After(tail));
+                script.archive_read = Some(mono);
+                script.send_before = Some(SoftwareClock {
+                    mono,
+                    mono_after: tail,
+                    utc: fixed_utc.ok_or(Failure::Control)?,
+                });
+            }
             Ok(backend(peer, script))
         },
     )?;

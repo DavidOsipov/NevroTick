@@ -49,6 +49,8 @@ ENGINE_LOCK = ('[[package]]\nname="nevrotick-engine"\nversion="0.0.0"\n'
 CORE_HISTORY = "automatic_correction::automatic_retry_preserves_overlapping_bounds_until_expiry_then_accepts_replacement"
 CORE_MIDPOINT: str = "conditioned_fit::midpoint_rate_excludes_receipt_time_bias"
 CORE_PEER_DISTANCE: str = "conditioned_fit::conditional_peer_distance_uses_current_precision"
+CORE_DELAY_DOMAIN: str = "conditioned_fit::conditioned_peer_delay_checks_every_operand"
+CORE_DELAY_WINDOW: str = "conditioned_fit::conditioned_peer_delay_checks_six_prior_values"
 CORE_SCALE_SUFFIX: str = "conditioned_fit::conditioned_residual_scale_uses_original_suffix"
 CORE_SCALE_ZERO_LOSS: str = "conditioned_fit::conditioned_residual_scale_refuses_positive_zero_loss"
 CORE_ERROR_GEOMETRY: str = "conditioned_fit::conditioned_standard_errors_use_original_geometry"
@@ -75,7 +77,8 @@ CORE_RECEIPTS_FAILURE: str = "conditioned_fit::conditioned_receipts_preserve_fai
 CORE_AGREEMENT_ANCHOR: str = "conditioned_fit::conditioned_agreement_uses_raw_anchor"
 CORE_AGREEMENT_POPULATION: str = "conditioned_fit::conditioned_agreement_keeps_population"
 CORE_FIT_OBSERVERS: tuple[str, ...] = (
-    CORE_MIDPOINT, CORE_PEER_DISTANCE, CORE_SCALE_SUFFIX, CORE_SCALE_ZERO_LOSS,
+    CORE_MIDPOINT, CORE_PEER_DISTANCE, CORE_DELAY_DOMAIN, CORE_DELAY_WINDOW,
+    CORE_SCALE_SUFFIX, CORE_SCALE_ZERO_LOSS,
     CORE_ERROR_GEOMETRY, CORE_ERROR_REFUSAL, CORE_RUNS_SIGNS, CORE_RUNS_WINDOW,
     CORE_SELECTION_FIRST_PASS, CORE_SELECTION_MINIMUM, CORE_SELECTION_FAILURE,
     CORE_HISTORY_ROWS, CORE_HISTORY_WINDOW, CORE_HISTORY_CROSSED,
@@ -83,8 +86,8 @@ CORE_FIT_OBSERVERS: tuple[str, ...] = (
     CORE_PROJECTION_ANCHOR, CORE_PROJECTION_RATE, CORE_PROJECTION_ROUNDING, CORE_PROJECTION_STATE,
     CORE_RECEIPTS_PRUNING, CORE_RECEIPTS_FAILURE, CORE_AGREEMENT_ANCHOR, CORE_AGREEMENT_POPULATION,
 )
-# The regression discriminator, automatic history and twenty-seven fit observers.
-CORE_REQUIRED_COUNT: int = 29
+# The regression discriminator, automatic history and twenty-nine fit observers.
+CORE_REQUIRED_COUNT: int = 31
 CORE_FIT_JUNIT: str = "".join(f'<testcase name="{case}"/>' for case in CORE_FIT_OBSERVERS)
 ENGINE_MIDPOINT: str = "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"
 ENGINE_PEER_DISTANCE: str = "quality::tests::conditional_peer_distance_preserves_exchange"
@@ -3882,6 +3885,19 @@ class ExecutionAccountingTests(unittest.TestCase):
         replacement: str = "conditioned_fit::negative_phase_and_rate_preserve_weighted_sse"
         self._check_core_replacement({CORE_PEER_DISTANCE: replacement})
 
+    def test_core_delay_cannot_be_replaced_in_both_rosters(self) -> None:
+        """Detect each lost operand or window check, even at unchanged test counts."""
+        alternatives: dict[str, str] = {
+            CORE_DELAY_DOMAIN: "conditioned_fit::negative_phase_and_rate_preserve_weighted_sse",
+            CORE_DELAY_WINDOW: "conditioned_fit::three_point_nonunit_exact_facts_and_lifting",
+        }
+        name: str
+        neighbor: str
+        for name, neighbor in alternatives.items():
+            with self.subTest(name=name):
+                self._check_core_replacement({name: neighbor})
+        self._check_core_replacement(alternatives)
+
     def test_core_residual_scale_cannot_be_replaced_in_both_rosters(self) -> None:
         suffix: str = "conditioned_fit::all_large_divisor_suffixes_keep_original_sse_scale"
         loss: str = "conditioned_fit::late_sse_lifting_underflow_is_atomic"
@@ -7106,10 +7122,10 @@ class WindowsUiToolAdmissionTests(_WindowsLinkInputs):
             "/tools/llvm/lib/libLLVM.so.22.1": (root / "llvm/lib/libLLVM.so.22.1", b"compiler library"),
             "/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-readobj": (
                 rust / "bin/llvm-readobj", b"reviewed reader"),
-            "/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/lib/libLLVM.so.23.1-rust-1.100.0-stable": (
-                rust / "lib/libLLVM.so.23.1-rust-1.100.0-stable", b"reader library"),
-            "/toolchain/lib/libLLVM.so.23.1-rust-1.100.0-stable": (
-                self.toolchain / "lib/libLLVM.so.23.1-rust-1.100.0-stable", b"reader library"),
+            "/toolchain/lib/rustlib/x86_64-unknown-linux-gnu/lib/libLLVM.so.23.1-rust-1.101.0-stable": (
+                rust / "lib/libLLVM.so.23.1-rust-1.101.0-stable", b"reader library"),
+            "/toolchain/lib/libLLVM.so.23.1-rust-1.101.0-stable": (
+                self.toolchain / "lib/libLLVM.so.23.1-rust-1.101.0-stable", b"reader library"),
         }
         for tool, payload in self.files.values():
             tool.parent.mkdir(parents=True, exist_ok=True)

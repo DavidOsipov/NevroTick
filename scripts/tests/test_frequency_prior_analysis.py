@@ -1232,7 +1232,22 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                 with self.assertRaises(MODULE.Incomplete):
                     read()
 
-    def test_two_prepared_state_let_chains_require_exact_source_and_marker_span(self):
+    def check_frequency_source_binding(
+        self, work: Path, captured: dict[str, str], outcome: dict[str, object],
+        diagnostics: list[dict[str, object]], diff: str,
+    ) -> None:
+        """Keep the reviewed spans and diff intact but use the window's real file identity."""
+        name: str = MODULE.FREQUENCY_PRIOR_SUBJECTS["frequency_state"]
+        source: Path = work / "source"
+        actual: str = REAL_SHA256((source / name).read_bytes()).hexdigest()
+        self.assertNotEqual(actual, captured[name])
+        build: str = "".join(json.dumps(record) + "\n" for record in diagnostics)
+        log: str = phase_log(outcome, build=build + '{"reason":"build-finished","success":false}\n')
+        with self.assertRaisesRegex(MODULE.Incomplete, "compiler error has no admitted source-bound cause"):
+            MODULE._frequency_log_cause(outcome, log, source, {**captured, name: actual},
+                                        policy(), mutant_diff=diff)
+
+    def test_two_prepared_state_let_chains_require_exact_source_and_marker_span(self) -> None:
         # Only receiver counterparts have native evidence; these remain format preparation.
         cases = [(743, "FrequencyState::no_ready", 737, 754,
                   "739c84e9c3f210c9c78ff9c909008878c6b5993b59151086c6655425cf4fad4d",
@@ -1270,7 +1285,8 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                     raw = phase_log(row, build=json.dumps(diagnostic) + '\n{"reason":"build-finished","success":false}\n')
                     return parser_cause(work, row, raw, captured, payload, current=current)
                 self.assertIsNone(read()[0]["code"])
-                with self.assertRaisesRegex(MODULE.Incomplete, "compiler error has no admitted source-bound cause"):
+                self.check_frequency_source_binding(work, captured, row, [record], diff)
+                with self.assertRaisesRegex(MODULE.Incomplete, "diagnostic diff context/preimage differs"):
                     read(current=True)
                 for field in ("message", "column", "byte", "text"):
                     bad = copy.deepcopy(record)
@@ -1339,7 +1355,7 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                 else: bad[0]["message"]["spans"][0]["column_start"] += 1
                 with self.subTest(fault=fault), self.assertRaises(MODULE.Incomplete): read(bad)
 
-    def test_three_prepared_const_getter_bindings_remain_closed_and_execution_unverified(self):
+    def test_three_prepared_const_getter_bindings_remain_closed_and_execution_unverified(self) -> None:
         # These are parser-format controls derived from reviewed source/diffs,
         # not assertions that the three native compiler outcomes were observed.
         cases = [
@@ -1396,10 +1412,11 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                         + '{"reason":"build-finished","success":false}\n')
                     return parser_cause(work, row, raw, captured, payload, current=current)
                 self.assertEqual([v["code"] for v in read(records * 2)], ["E0658", None, "E0015"] * 2)
-                # The frequency-state getter retains its location in a changed
-                # file. Both phase-plan getters moved from their recorded spans.
-                refusal = ("compiler error has no admitted source-bound cause" if owner == "frequency_state"
-                           else "diagnostic (?:diff context/preimage differs|descriptor span escapes its preimage)")
+                if owner == "frequency_state":
+                    self.check_frequency_source_binding(work, captured, outcome, records * 2, diff)
+                # All three getters have moved relative to the prepared diagnostic.
+                refusal: str = ("diagnostic diff context/preimage differs" if owner == "frequency_state"
+                                else "diagnostic (?:diff context/preimage differs|descriptor span escapes its preimage)")
                 with self.assertRaisesRegex(MODULE.Incomplete, refusal):
                     read(records * 2, current=True)
                 foreign = copy.deepcopy(records)

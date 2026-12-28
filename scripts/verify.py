@@ -66,7 +66,7 @@ LEGACY_PACKAGES = {PACKAGE: MEMBER, "ntp-wire": "crates/ntp-wire", "time-domain"
 PACKAGES = {**LEGACY_PACKAGES, SLINT.NATIVE_PACKAGE: "crates/" + SLINT.NATIVE_PACKAGE}
 HOST_TARGET = "x86_64-unknown-linux-gnu"
 PRODUCT_SOURCE_MOUNT: str = "/work/fixture"
-RGT_ENGINE_VERSIONS: dict[str, str] = {"ed25519-dalek": "3.0.0", "sha2": "0.11.1"}
+RGT_ENGINE_VERSIONS: dict[str, str] = {"ed25519-dalek": "3.0.0", "sha2": "0.11.3"}
 REGISTRY_VERSIONS = {
     "castaway": "0.2.4", "cfg-if": "1.0.5", "compact_str": "0.9.1", "garde": "0.23.0",
     "garde_derive": "0.23.0", "getrandom": "0.4.3", "itoa": "1.0.18", "libc": "0.2.191",
@@ -192,6 +192,18 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_computes_live_estimate_in_catalogue_order",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_refuses_late_group_losses",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_repeats_catalogue_under_one_owner",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_screens_adjusted_peer_delay",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_relearns_delay_after_full_expiry",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_checks_delay_donor_at_close",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_requires_original_delay_path",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_checks_delay_restriction_epochs",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_retains_path_across_unfiltered_series",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_keeps_precision_floor_on_path",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_rolls_back_a_mixed_delay_window",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_rejects_send_during_partial_delay_expiry",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_restarts_only_after_last_delay_cutoff",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::renewal::history_worker_refuses_delayed_catalogue_member",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::renewal::history_worker_stops_scored_renewal_on_delay",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::forecast::history_worker_requires_reference_revision",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_delivers_terminal_phase",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_refuses_uncertain_delivery",
@@ -532,20 +544,20 @@ VERSION_COMPILE_COMMAND: tuple[str, ...] = (
 RC_LIBRARY = "/tools/llvm/lib/libLLVM.so.22.1"
 WINDOWS_UI_HOST_TOOLS = "lib/rustlib/x86_64-unknown-linux-gnu"
 READOBJ = f"{WINDOWS_UI_HOST_TOOLS}/bin/llvm-readobj"
-READOBJ_LIBRARY = f"{WINDOWS_UI_HOST_TOOLS}/lib/libLLVM.so.23.1-rust-1.100.0-stable"
+READOBJ_LIBRARY = f"{WINDOWS_UI_HOST_TOOLS}/lib/libLLVM.so.23.1-rust-1.101.0-stable"
 LINKER_LLVM = f"/toolchain/lib/{Path(READOBJ_LIBRARY).name}"
 RESOURCE_PATH = "/work/metadata/ui.res"
 RESOURCE_DIGEST_ENV = "NEVROTICK_UI_VERSIONINFO_SHA256"
 
-# Exact LLVM 22.1.8 resource tools and Rust 1.100.0's LLVM reader.
+# Exact LLVM 22.1.8 resource tools and Rust 1.101.0's LLVM reader.
 WINDOWS_UI_TOOL_PINS = {
     RC_COMPILER: (202112, "4bc604021aa8f408dfe212ae1de12b785e60d914f19e9ade02333d842135556e"),
     RC_LIBRARY: (149344344, "3f02d721ee01ce618a2317fe5552ab3bbd44331cd6d65e602dae2876fbf35e2e"),
-    f"/toolchain/{READOBJ}": (3134320, "867e1f5d2a6d277d4ba5d01ba8205f301d1734ff6e7bb64663e2c8aaa2b35d63"),
+    f"/toolchain/{READOBJ}": (3134368, "ccd76118cd310a5c24a8bdf3d17dccc5310eb6d3b29b95bd152073e058075d16"),
     f"/toolchain/{READOBJ_LIBRARY}": (
-        208242288, "517f2e2d3762ccd6fe742c1b2fc720f447777c2589c99f58e7d12bfacf7b908c"),
+        208288640, "ae0f3f3e617d119a7c79541700c61bc9c9c30a68fb892b594d7cd3a60dc3624d"),
     LINKER_LLVM: (
-        208242288, "517f2e2d3762ccd6fe742c1b2fc720f447777c2589c99f58e7d12bfacf7b908c"),
+        208288640, "ae0f3f3e617d119a7c79541700c61bc9c9c30a68fb892b594d7cd3a60dc3624d"),
 }
 
 
@@ -2211,6 +2223,8 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
                       "automatic_correction::automatic_retry_preserves_overlapping_bounds_until_expiry_then_accepts_replacement"))
         required.add(("time-core::integration", "conditioned_fit::midpoint_rate_excludes_receipt_time_bias"))
         required.add(("time-core::integration", "conditioned_fit::conditional_peer_distance_uses_current_precision"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_peer_delay_checks_every_operand"))
+        required.add(("time-core::integration", "conditioned_fit::conditioned_peer_delay_checks_six_prior_values"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_residual_scale_uses_original_suffix"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_residual_scale_refuses_positive_zero_loss"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_standard_errors_use_original_geometry"))

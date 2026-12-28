@@ -380,13 +380,13 @@
   "native_execution": false,
   "formal_execution": false,
   "binding": {
-    "source_file_count": 877,
-    "candidate_sha256": "d177fa6971ac6190b98281df26cebc2e4a2eb7a1ed620957e5dda336dc82c1a5",
+    "source_file_count": 879,
+    "candidate_sha256": "4cb00a6edd72ff6f07546c20473b5ab84f68c0c056b6dd86697b4ca67051673c",
     "inputs_sha256": {
-      "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-      "Cargo.lock": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
-      "rust-toolchain.toml": "6cd2b242c217bc0d383324c0a05a2f3f7dbf7608083afd4950f37a5eba561ca9",
-      "rustfmt.toml": "e98945f7a321644d11671515c1eff79ed12eccd8db2a517aa9c0e9106cac508a",
+      "Cargo.toml": "790a97c61721f7166545138938ed8896aa9fb56e737844e09ea133d5e92ea7be",
+      "Cargo.lock": "a0bde08d959d457632a16eba0e0d16f00aa3e5ccc57338160141a9861470e55d",
+      "rust-toolchain.toml": "84969b0928157c6d769a61080dbfe9110d636a36dea34d1a4d507cb4dfa80626",
+      "rustfmt.toml": "a4c2268eb23ec5571351f400902a67bd181c1c5e0d3106355d525143dd77924a",
       "clippy.toml": "6e6800cb3d293f1ec076d5f3efa33cfecd93850e497a952cc058d7fc6503af50",
       ".cargo/config.toml": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
       ".cargo/mutants.toml": "af0e3b1d7774464fb6d3b8566b61472a853ce2e6b0ba26a1c4fbe82f676b5f5b",
@@ -401,17 +401,17 @@
       "scripts/verify-service-analysis.py": "58bfc2f9535f653e4d87d71706435d5ba61bc84a961177a86ea6a48e52d41db4",
       "scripts/tests/test_verify_service_analysis.py": "abc980dbe88a4988d55dc2299e2f8c83bf100d8503d04da8861a659fd3f23ab7",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
-      "scripts/portable-analysis.py": "0fbd18dbf054d1bff276dc7a929b7b89f316e31955e3a490b511371c7550fdd6",
+      "scripts/portable-analysis.py": "f07a4f8a9532de8b83b977d3864237f2b5ecb132e0cee7a54b45291898572bb7",
       "scripts/tests/test_portable_analysis.py": "86b56a425ea8b0ac02c3c795f610d6c8089052a58ebdacbf447ce91e3db863f7",
       "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
-      "scripts/check-analysis.py": "39a3f1dcbdbc495c767753d43260207a5fb9aff6221410a3fbb27fc1ee199c2f",
+      "scripts/check-analysis.py": "b72057df4ffe0dc9567d9e787a39d60d21f84837be165b5669f98928f3b3aad9",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-      "scripts/verify.py": "8846bc16182796033c4e1f682af9b1bab521009dba30e7e5ac7b73b7b8a8f447",
-      "scripts/slint_dependency_profile.py": "d1ed736d098e89cb66e2cb8862960d6164a9bec3fc89c7116f401a75d75f4d0e",
-      "policy/verification-manifest.toml": "bcdcebc8a1269a511c5a2ed57e12ea15ddf7a73597d1dac6ac9abc9d0346ed3a",
-      "policy/analysis-tools.json": "be49c57c0262415314daeb41ff06b65283a221ab2b68b3f7edf372449f152f53",
-      "policy/tool-manifest.json": "ea2e0c8661c988481270f0fcd04b5e618b5630f340b2346ba3c15c24a1544d6f",
-      "policy/ui-m0-dependencies.json": "9b23d7e3fd175c8dd99c78dd48eb7dd18e0ddb724e94ca8e4004790e382d3937"
+      "scripts/verify.py": "56c1b65669ca425f8d4cfa168335536bcc610af422e544ee9459b04bd54fcff4",
+      "scripts/slint_dependency_profile.py": "f6bb9b56de1e0632916d4033ec9518a4cb2c4aed315e2b5ac3522e0b4227f915",
+      "policy/verification-manifest.toml": "1af2c3a6b3a05a3f71e93adb491054ece74fe343020a929f9a331af048ecf041",
+      "policy/analysis-tools.json": "9e92ab1a9201d39eb3d28e281753c494df6110d2455382c31136e0c42473bc8f",
+      "policy/tool-manifest.json": "1ce75a0786c9fd078580b6e617ac02c4b4d7cddd102d0cfcf635c990bacf27f6",
+      "policy/ui-m0-dependencies.json": "67a93c2cccc28419208a268d5c7a5b040d2ee6517d5036f5c8baf442f039af04"
     }
   }
 }

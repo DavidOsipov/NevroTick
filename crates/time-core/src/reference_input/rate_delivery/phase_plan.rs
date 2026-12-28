@@ -1411,20 +1411,28 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         self.obligation.map(|v| v.monotonic_deadline)
     }
 
-    /// Retire proposal authority monotonically while retaining a late receiver.
+    /// Retire proposal authority monotonically, even before the first issue.
+    /// Preserve an outstanding receiver and any already acknowledged movement.
     pub fn retire(&mut self, reason: FixturePhaseRetirementReason) {
         self.frequency.retire(reason);
         if self.authority.is_none() {
             self.authority = Some(reason);
-            if let PhaseProducer::Catalogue { feedback, .. } = &mut self.producer
-                && let FixtureTerminalFeedback::Settled {
-                    retirement,
-                    prediction,
-                    ..
-                } = *feedback
-            {
-                *retirement = self.authority;
-                *prediction = None;
+            if let PhaseProducer::Catalogue { feedback, .. } = &mut self.producer {
+                match &mut **feedback {
+                    state @ FixtureTerminalFeedback::Unissued => {
+                        *state = FixtureTerminalFeedback::RetiredBeforeIssue { reason };
+                    }
+                    FixtureTerminalFeedback::Settled {
+                        retirement,
+                        prediction,
+                        ..
+                    } => {
+                        *retirement = self.authority;
+                        *prediction = None;
+                    }
+                    FixtureTerminalFeedback::RetiredBeforeIssue { .. }
+                    | FixtureTerminalFeedback::Unsettled => {}
+                }
             }
         }
     }
@@ -2172,6 +2180,13 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                     ) => None,
                 };
             **feedback = FixtureTerminalFeedback::Settled {
+                ordinal,
+                observed_at: now.monotonic,
+                replacement: completion
+                    .replacement()
+                    .ok()
+                    .flatten()
+                    .map(FixtureAffineChart::frames),
                 readiness: self.readiness.readiness(),
                 retirement: self.authority,
                 prediction,

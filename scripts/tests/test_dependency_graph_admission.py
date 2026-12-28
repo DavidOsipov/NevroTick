@@ -56,6 +56,27 @@ def _historical_fixture_serde_json_replay(test: unittest.TestCase) -> tuple[dict
     return record, emitted_lock, predecessor
 
 
+def _field_offset_history(test: unittest.TestCase) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    """Replay C394 using its original manifest map, registry delta and spent decision."""
+    path: Path = ROOT / "scripts/tests/fixtures/dependency-age-field-offset-resolution-history.json"
+    raw: bytes = AGE.read_input(path, AGE.MAX_RECORD_BYTES)
+    test.assertEqual(sha(raw), "d919625d4967598056c363502d54556004f4e6750bdb2700bf0ede0a4d94a040")
+    history: dict[str, object] = AGE._strict_json(raw)
+    baseline: set[tuple[str, str, str, str]] = set(AGE._records(AGE.policy_records(original_policy())))
+    added: set[tuple[str, str, str, str]] = set(AGE._records(history["original_registry_added"]))
+    removed: set[tuple[str, str, str, str]] = set(AGE._records(history["original_registry_removed"]))
+    test.assertTrue(removed <= baseline)
+    test.assertFalse(added & baseline)
+    registry: list[dict[str, str]] = AGE._ordered((baseline - removed) | added)
+    parsed: object = history["resolution"]
+    if type(parsed) is not dict:
+        raise ValueError("Historical field-offset resolution must be an object")
+    record: dict[str, Any] = parsed
+    test.assertEqual(AGE.canonical(record), "641008105bc1cd15149cff209b7d7eecbf04880bbf60d3199e2b605daf71377f")
+    AGE.validate_resolution(record, registry)
+    return record, registry
+
+
 def policy() -> dict[str, Any]:
     return json.loads((ROOT / "policy/ui-m0-dependencies.json").read_text())
 
@@ -111,7 +132,7 @@ def changed_policy():
         "publication": [{"package": new, "published_utc": "2026-10-29T12:00:00Z",
             "source_url": "https://index.crates.io/3/r/ryu", "index_record_sha256": "6" * 64,
             "index_record": {"name": "ryu", "vers": "99.0.0", "cksum": "1" * 64,
-                             "pubtime": "2026-10-29T12:00:00Z", "deps": []}}],
+                             "pubtime": "2026-10-29T12:00:00Z", "yanked": False, "deps": []}}],
         "exception": None, "metadata_inventory_sha256": "7" * 64, "result_sha256": "8" * 64,
         "generated_lockfile_sha256": "2" * 64, "proposed_lockfile_sha256": None}
     record["publication"][0]["index_record_sha256"] = AGE.canonical(record["publication"][0]["index_record"])
@@ -169,8 +190,9 @@ class GraphAgeControls(unittest.TestCase):
 
     def test_field_offset_resolution_retains_exactly_one_completed_child(self) -> None:
         """Recomputed local hashes cannot turn a different run into this approved update."""
-        value: dict[str, Any] = policy()
-        original: dict[str, Any] = value["cooldown_admission"]["resolution"]
+        original: dict[str, Any]
+        records: list[dict[str, str]]
+        original, records = _field_offset_history(self)
         decision: Path = ROOT / "policy/dependency-age-field-offset-exception.json"
         self.assertEqual(original["exception"], json.loads(decision.read_bytes()))
         self.assertEqual(original["command"], [
@@ -180,8 +202,6 @@ class GraphAgeControls(unittest.TestCase):
             "OD-04-CURVE25519-DALEK-20261202", "OD-04-PIN-PROJECT-LITE-20261202",
             "OD-04-SERDE-JSON-20261207", "OD-04-URL-20261124",
         ])
-        records: list[dict[str, str]] = AGE.policy_records(value)
-        AGE.validate_resolution(original, records)
         fault: str
         reason: str
         for fault, reason in (
@@ -370,6 +390,24 @@ class GraphAgeControls(unittest.TestCase):
 
     def test_complete_old_enough_resolved_delta_has_a_healthy_neighbor(self):
         AGE.validate_policy_admission(changed_policy())
+
+    def test_ordinary_product_delta_requires_explicitly_unyanked_index_record(self) -> None:
+        """A valid timestamp, checksum and recomputed index digest cannot replace this decision."""
+        value: dict[str, Any] = changed_policy()
+        AGE.validate_policy_admission(value)
+        item: dict[str, Any] = value["cooldown_admission"]["resolution"]["publication"][0]
+        raw: dict[str, object] = item["index_record"]
+        self.assertIs(raw.pop("yanked"), False)
+        marker: object
+        for marker in ("missing", True, None, 0, "false"):
+            if marker != "missing":
+                raw["yanked"] = marker
+            item["index_record_sha256"] = AGE.canonical(raw)
+            with self.subTest(marker=marker), self.assertRaisesRegex(AGE.Incomplete, "explicitly unyanked"):
+                AGE.validate_policy_admission(value)
+        raw["yanked"] = False
+        item["index_record_sha256"] = AGE.canonical(raw)
+        AGE.validate_policy_admission(value)
 
     def test_young_unknown_or_wrong_time_source_version_is_rejected(self):
         for change in ("young", "unknown", "wrong-source", "wrong-package", "duplicate", "missing"):
@@ -834,6 +872,7 @@ class ChildBoundaryControls(unittest.TestCase):
         manifest = "crates/nevrotick-ui/Cargo.toml"
         index_record = {
             "name": "serde_json", "vers": "1.0.157", "cksum": added["checksum"], "pubtime": "2026-12-07T03:08:15Z",
+            "yanked": False,
         }
         record.update({
             "baseline_admission_sha256": "f56f1966d7428409d11ca691e91e5b4ac15ccd3ed45656b00f132f9be3a16857",
@@ -932,7 +971,7 @@ class ChildBoundaryControls(unittest.TestCase):
             generated_lockfile_sha256="9" * 64, candidate_registry_sha256=AGE.canonical(AGE.policy_records(second)),
             package="itoa", command=AGE.resolution_command("/toolchain/bin/cargo", "precise", "itoa", "99.0.0"),
             added=[new], removed=[old], retained_exception_decisions=["OD04-RETAINED-YOUNG-RYU"], exception=None)
-        raw = {"name": "itoa", "vers": "99.0.0", "cksum": "b" * 64, "pubtime": "2026-10-29T12:00:00Z"}
+        raw = {"name": "itoa", "vers": "99.0.0", "cksum": "b" * 64, "pubtime": "2026-10-29T12:00:00Z", "yanked": False}
         record["publication"] = [{"package": new, "published_utc": raw["pubtime"], "source_url": "https://index.crates.io/it/oa/itoa",
                                   "index_record": raw, "index_record_sha256": AGE.canonical(raw)}]
         second["cooldown_admission"].update(baseline_lockfile_sha256=record["baseline_lockfile_sha256"],
@@ -1271,6 +1310,10 @@ class ResolutionProducerControls(unittest.TestCase):
         successor: bytes
         predecessor: bytes
         historical, successor, predecessor = _historical_fixture_serde_json_replay(self)
+        fixtures: Path = ROOT / "scripts/tests/fixtures/rust-1.100"
+        old_tools: bytes = (fixtures / "tool-manifest.json.txt").read_bytes()
+        self.assertEqual(sha(old_tools), "ea2e0c8661c988481270f0fcd04b5e618b5630f340b2346ba3c15c24a1544d6f")
+        self.assertEqual(historical["cargo_sha256"], json.loads(old_tools)["rust"]["linux_binary_sha256"]["cargo"])
         snapshot: ModuleType = AGE._load("historical_serde_snapshot", ROOT / "scripts/advisory_snapshot.py")
         environment: ModuleType = AGE._load("historical_serde_environment", ROOT / "scripts/check-environment.py")
         original_load: Callable[[str, Path], ModuleType] = AGE._load
@@ -1337,7 +1380,9 @@ class ResolutionProducerControls(unittest.TestCase):
                 baseline.write_bytes(predecessor)
                 for name, pin in historical["manifests_sha256"].items():
                     manifest: bytes = (ROOT / name).read_bytes()
-                    if name == AGE.SERVICE_FIXTURE_MANIFEST:
+                    if name == "Cargo.toml":
+                        manifest = (fixtures / "Cargo.toml.txt").read_bytes()
+                    elif name == AGE.SERVICE_FIXTURE_MANIFEST:
                         manifest = approved
                     elif name == "crates/nevrotick-engine/Cargo.toml":
                         manifest = (Path(__file__).with_name("fixtures") / "service-fixture-serde-json-engine-manifest.toml").read_bytes()
@@ -1403,10 +1448,14 @@ class ResolutionProducerControls(unittest.TestCase):
                         raw_result: dict[str, Any] = json.loads((output / "resolver-result.json").read_bytes())
                         self.assertEqual(raw_result["command"], run.call_args.args[0])
                         self.assertEqual(raw_result["exit_code"], 0)
+                        # The simulated child runs through today's admitted tool gate. Its recorded
+                        # predecessor uses the separately checked original Cargo identity above.
+                        self.assertEqual(result["cargo_sha256"], tool["linux_binary_sha256"]["cargo"])
+                        self.assertEqual(result["cargo_sha256"], AGE.digest_input(toolchain / "bin/cargo", AGE.MAX_TOOL_BYTES))
                         for field in ("baseline_lockfile_sha256", "baseline_registry_sha256", "baseline_admission_sha256",
                                       "candidate_lockfile_sha256", "candidate_graph_sha256", "candidate_registry_sha256",
                                       "generated_lockfile_sha256", "proposed_lockfile_sha256", "manifests_sha256",
-                                      "configuration_sha256", "cargo_sha256", "retained_exception_decisions", "command",
+                                      "configuration_sha256", "retained_exception_decisions", "command",
                                       "added", "removed", "publication", "exception"):
                             self.assertEqual(result[field], historical[field], field)
                     self.assertEqual(run.call_count, calls)
@@ -1525,8 +1574,8 @@ class CngLifecycleResolutionControls(unittest.TestCase):
 
     def test_cng_receipt_binds_real_lock_config_and_zero_registry_delta(self) -> None:
         """Validate a modeled receipt independently of success text or its supplied pins."""
-        policy: dict = json.loads((ROOT / "policy/ui-m0-dependencies.json").read_bytes())
-        record: dict = copy.deepcopy(policy["cooldown_admission"]["resolution"])
+        record: dict[str, Any]
+        record, _ = _field_offset_history(self)
         # The CNG resolver's historical context predates the independent fixture Core edge.
         record["manifests_sha256"][AGE.SERVICE_FIXTURE_MANIFEST] = AGE.SERVICE_FIXTURE_ENGINE_MANIFEST
         self.assertEqual(AGE.canonical(record["manifests_sha256"]), AGE.CNG_ROOT_MANIFESTS)

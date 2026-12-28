@@ -48,7 +48,7 @@ PE_READER_PIN = "f037e0dfb1634c5560ee5a40272674be6fc85db35322c5eef7f21b76e2e7658
 
 CLANG = Path("/usr/lib/llvm-18/bin/clang")
 LLVM_ROOT = Path("/usr/lib/llvm-18/lib")
-RUST_LLVM = Path.home() / ".rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin"
+RUST_LLVM = Path.home() / ".rustup/toolchains/1.101.0-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin"
 XWIN_CONFIG = Path.home() / ".local/share/nevrotick/xwin.json"
 XWIN_INVENTORY = Path("/mnt/c/Users/perso/AppData/Local/NevroTick/ui-m0/xwin-installed-inventory.json")
 XWIN_BINARY = Path.home() / ".cargo/bin/xwin"
@@ -60,9 +60,9 @@ TOOL_PINS: dict[Path, str] = {
     CLANG: "8ef402d453d1ba4902e4ee0f0f847f6cfa01400c95aa43c24e97818b9c0e3f45",
     LLVM_ROOT / "libclang-cpp.so.18.1": "b9592746f7f8ff1156680fb1fad5faf5486df7a67aca8327cc959463416c6718",
     LLVM_ROOT / "libLLVM.so.1": "5c3a63957e28c15cdf1503892074f032d29b72e36a9824a77dfa87e48a0dafb0",
-    RUST_LLVM / "rust-lld": "9fe419ad20d121580a5289b36b4c32a1d4ce13cf6c5d113d71d890a1a43cdeba",
-    RUST_LLVM / "llvm-readobj": "867e1f5d2a6d277d4ba5d01ba8205f301d1734ff6e7bb64663e2c8aaa2b35d63",
-    RUST_LLVM / "llvm-objdump": "cdaa6148ae4317023a3658dba98f153b8433ca343690d35b17100dde2b985353",
+    RUST_LLVM / "rust-lld": "7fa817a10335ee7ab49d5fef9805794fb4734eb89c72062dbab970c3bfc1b5d8",
+    RUST_LLVM / "llvm-readobj": "ccd76118cd310a5c24a8bdf3d17dccc5310eb6d3b29b95bd152073e058075d16",
+    RUST_LLVM / "llvm-objdump": "ea6a285ba4789eef72e019b0da97fa1c08361411d3d0b63c2bec32acabc546e0",
     XWIN_BINARY: "0cb5d482ccf9364d0e8f3349c96ec9d781a15cfd8b0c100f364c796599190415",
     XWIN_CONFIG: "d8a7b7a2d16dee0302b99e18e1f86534cd53cc70c773311e139eb7f3e1a4d047",
     XWIN_INVENTORY: "48114afe26f3995c60e75d93204b95ee09b5245d54c129271df3b2e4ca4c7cf9",

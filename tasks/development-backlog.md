@@ -6498,7 +6498,12 @@ C406 source on `b23d8541`, 67-file overlay `0804529e…`, product
 `2534b2f0…`, service `390fc034…`. Private C395 packet, `c407.sha`
 `f11cd894…`, `journal407/recipe.sha` `463335f5…` and
 `analysis-c407-rate-journal-{contracts,coverage,enumerate}` retain the
-records. C407 counts **zero executions of mutants**. Revisit the two
+records. Before C407 compiler readback, restore its original vendor path
+from the private [C426](engine-transport-pilot.md#c426-screen-adjusted-peer-delay-before-history-publication--28-december-2026)
+packet, `capacity/c407.tar.zst` (`e9293683…`), following `capacity/permit`.
+The three execution and export directories remain intact. Restoration
+does not recreate the spent launcher's inode or confer replay credit.
+C407 counts **zero executions of mutants**. Revisit the two
 [C342](#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
 survivors and rate debug redaction at the next journal change. Reliable
 storage observation during compilation, capacity, current binding and

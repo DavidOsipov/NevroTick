@@ -40,7 +40,7 @@ INERT_WARNING_LIMIT: str = (
 )
 # Independent consumer expectations for build_inert.py's selected tool and library roles.
 INERT_CLANG: str = "/usr/lib/llvm-18/bin/clang"
-INERT_RUST_LLVM: str = "/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin/"
+INERT_RUST_LLVM: str = "/.rustup/toolchains/1.101.0-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin/"
 INERT_XWIN_CONFIG: str = "/.local/share/nevrotick/xwin.json"
 INERT_XWIN_SPLAT: str = "/mnt/c/Users/perso/AppData/Local/NevroTick/xwin-cache/splat"
 INERT_CRT: str = "/crt/lib/x86_64/libcmt.lib"
@@ -308,9 +308,9 @@ def _inert_build_commands(inputs: dict[str, str], expected_sources: dict[str, st
         INERT_CLANG: "8ef402d453d1ba4902e4ee0f0f847f6cfa01400c95aa43c24e97818b9c0e3f45",
         "/usr/lib/llvm-18/lib/libclang-cpp.so.18.1": "b9592746f7f8ff1156680fb1fad5faf5486df7a67aca8327cc959463416c6718",
         "/usr/lib/llvm-18/lib/libLLVM.so.1": "5c3a63957e28c15cdf1503892074f032d29b72e36a9824a77dfa87e48a0dafb0",
-        linker: "9fe419ad20d121580a5289b36b4c32a1d4ce13cf6c5d113d71d890a1a43cdeba",
-        readobj: "867e1f5d2a6d277d4ba5d01ba8205f301d1734ff6e7bb64663e2c8aaa2b35d63",
-        objdump: "cdaa6148ae4317023a3658dba98f153b8433ca343690d35b17100dde2b985353",
+        linker: "7fa817a10335ee7ab49d5fef9805794fb4734eb89c72062dbab970c3bfc1b5d8",
+        readobj: "ccd76118cd310a5c24a8bdf3d17dccc5310eb6d3b29b95bd152073e058075d16",
+        objdump: "ea6a285ba4789eef72e019b0da97fa1c08361411d3d0b63c2bec32acabc546e0",
         home + "/.cargo/bin/xwin": "0cb5d482ccf9364d0e8f3349c96ec9d781a15cfd8b0c100f364c796599190415",
         xwin_config: "d8a7b7a2d16dee0302b99e18e1f86534cd53cc70c773311e139eb7f3e1a4d047",
         crt_symbols: "b9a941afdf078e9caeb04fdfc7fafbea16404e9fd2aee349d71515d5a9af9885",

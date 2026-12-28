@@ -15,8 +15,10 @@ use crate::{ConditionalQuality, quality::evaluate_protected_quality};
 pub(super) mod mapping;
 mod source;
 use mapping::HistoryMappingRevision;
-pub(in crate::nts_ke_experiment) use mapping::{HistoryClockClosing, HistoryMappingGuard};
-use mapping::{HistoryDeclaration, HistoryMapping, HistoryMappingLease};
+pub(in crate::nts_ke_experiment) use mapping::{
+    ClockDisposition, HistoryClockClosing, HistoryMappingGuard,
+};
+use mapping::{HistoryClock, HistoryDeclaration, HistoryMapping, HistoryMappingLease};
 pub(crate) use source::{CatalogueBinding, SourceAttempt, SourceHistory};
 use source::{HistoryDraft, HistorySample, PreparedSourceAppend};
 pub use source::{ProtectedSeriesEvidence, ProtectedSeriesInput};
@@ -81,7 +83,7 @@ fn assert_publication_custody(
     context: &ManagedReceivingContext,
     power: &ActivePower<'_>,
     mapping: &HistoryMappingLease,
-    clock: &mapping::HistoryClock,
+    clock: &HistoryClock,
 ) {
     use std::sync::TryLockError;
 
@@ -153,22 +155,26 @@ fn prepare_inputs<const N: usize>(
     let guards: ReceivingGuards<'_> = context.lock_for_originals(&originals[0], &originals[1..])?;
     let mapping_guard: HistoryMappingGuard<'_> = lease.lock()?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
+    let previous: Option<Arc<HistoryClock>> = attempt.previous_clock();
+    let prior: Option<std::sync::RwLockReadGuard<'_, ClockDisposition>> =
+        mapping_guard.predecessor(previous.as_ref())?;
     let chart = mapping.declaration().clock.read()?;
     let at: Instant = read_under_guards(context, attempt, PublicationRead::Preparation)?;
     let through: [Instant; N] = cutoffs(receipts, mapping, at, context.deadline)?;
-    let declaration: HistoryDeclaration = mapping.declaration().clone();
-    let binding: HistoryMappingRevision = mapping_guard.retain_revision();
-    drop(chart);
-    drop(mapping_guard);
-    drop(guards);
-    drop(power_guard);
-    Ok(Preparation {
+    let inputs: Preparation<N> = Preparation {
         originals,
         at,
         through,
-        declaration,
-        mapping: binding,
-    })
+        declaration: mapping.declaration().clone(),
+        mapping: mapping_guard.retain_revision(),
+    };
+    attempt.check_delay_path(&inputs, &guards, at)?;
+    drop(chart);
+    drop(prior);
+    drop(mapping_guard);
+    drop(guards);
+    drop(power_guard);
+    Ok(inputs)
 }
 
 /// Project the actual original's checked conditional arithmetic outside the live
@@ -196,6 +202,11 @@ fn prepare_sample(
             .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
     Ok(HistorySample {
         phase: quality.nominal_phase(),
+        half: time_core::FixturePeerHalfDelay::new(
+            quality.adjusted_delay_seconds() / 2.0,
+            quality.peer_distance_seconds(),
+        )
+        .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?,
         peer_distance: quality.peer_distance_seconds(),
         root_terms: [
             quality.root_delay_seconds(),
@@ -283,11 +294,15 @@ fn commit_originals<const N: usize>(
     if !mapping_guard.on_clock(&inputs.declaration.clock) {
         return Err(ProtectedReceiptAdmission::ForeignMapping);
     }
+    let previous: Option<Arc<HistoryClock>> = attempt.previous_clock();
+    let prior: Option<std::sync::RwLockReadGuard<'_, ClockDisposition>> =
+        mapping_guard.predecessor(previous.as_ref())?;
     let chart = inputs.declaration.clock.read()?;
     let closing: Instant = read_under_guards(context, attempt, PublicationRead::Closing)?;
     if cutoffs(receipts, mapping, closing, context.deadline)? != inputs.through {
         return Err(ProtectedReceiptAdmission::MappingValidity);
     }
+    attempt.check_delay_path(inputs, &guards, closing)?;
     pending.commit_at(
         closing,
         mapping.declaration().precision,
@@ -303,6 +318,7 @@ fn commit_originals<const N: usize>(
         || assert_publication_custody(context, power, closing_lease, &inputs.declaration.clock),
     )?;
     drop(chart);
+    drop(prior);
     drop(mapping_guard);
     drop(guards);
     drop(power_guard);

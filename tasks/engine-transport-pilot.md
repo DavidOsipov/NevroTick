@@ -69973,3 +69973,192 @@ Next exercise fresh acquisition after a confirmed movement on an
 independently issued controlled chart. Keep the predecessor retired.
 Production mapping, original Broker withdrawal, native delivery and
 installed behavior remain open.
+
+### C422 Reconcile terminal evidence before the next acquisition — 28 December 2026
+
+**S2.1/S2.2, S1.4 and S4.1 · AC-03/04/19 · CHECK-6/7/8/9/10/11/14/15/21/25/27.**
+On `5d738b55`, private C395 packet `direct421-evidence.sha` (`2511fb0e…`)
+retains six observations and eleven neighbors. `follow422/verified.sha`
+(`ae844fdf…`) binds the overlay, exact commands, first failures, raw
+outcomes, review record and checked caller/nextest archives.
+
+Stage | Skill and trigger | Action and evidence | Owner and next condition
+--- | --- | --- | ---
+Scope | §5 planning, threat, independent plan and regression review | Trace settlement, shortage and recovery through the retained owners. Separate static population checks from live comparison. | Coordinator adopted the plan and inventory reviews.
+Repair | Rust contracts, service, data evolution and P1–P4 security boundaries | Engine retains a prediction only for the exact learned forecast and close. Retirement before issue preserves the reason and spends no ordinal. Live shortage rechecks every issuer. Bounded future journal versions report unsupported before current shape checks. | Core, Engine and fixture consumers retain voluntary nonissuance, true shortage and v1–4 recovery.
+Verification | §5 common QA, integration, lifecycle, fault recovery, triage and independent review | Fourteen focused cases and three isolated consumer controls passed. A second contributor changed the learned rate with identical labels. A one-nanosecond close shift, three issuer withdrawals and sixteen repeated future-version opens exercised refusal. | Two source reviewers and a binding reviewer returned with no material blocker. Coordinator reconciled execution and cleanup.
+
+- Product `c5eeec66…`. GNU Core passed 743 ordinary and optimized plus
+  154 docs. KE passed 840 ordinary and optimized plus 103 docs. Default
+  Engine passed 353 ordinary and 102 docs. The 126 mandatory KE identities
+  were present. The reader update moved three Core and nine Engine doc
+  locations. Fifteen of 204 direct pins changed across nine policies.
+- After correcting the ignored-child count, thread and pipe collector
+  prerequisites, GNU service `a32b6988…` passed 271 cases per profile.
+  The earlier GNU Core/Engine runs share all 877 product bytes. Their
+  service map predates one verification script change.
+- Formatting, strict Clippy, rustdoc and 875 distinct Python checks passed.
+  Windows-target compiler controls admitted ten legal runs and refused
+  182 at the expected diagnostic. Settled prediction and feedback occupy
+  368 and 384 bytes. Peak stack remains unmeasured.
+
+Production authority and native execution remain open. The structured
+journal, conversion and state targets still require admitted fuzzing,
+line and mutation evidence and OD-22 checks at their checkpoints.
+Formal work stays post-V1 under OD-10.
+
+### C423 Reacquire operator support after confirmed movement — 28 December 2026
+
+**S2.1/S2.2 with S1.4 and S4.1 · C422 acceptance set.** Start from C422.
+Keep the same policy owner, original restrictions and debit. No live clock,
+new transport, native supplier, correction loan or publishing authority.
+
+Stage | Skill and trigger | Action and evidence | Owner and next condition
+--- | --- | --- | ---
+Scope | §5 plan-code-change, architecture, threat, independent plan review, dispatch and checkpoint | Reentry review identified same-label substitution across passes, fresh issuance and separate slot/catalogue effects. Reproduce through the actual sender and Core history consumer. | Coordinator owns the source and serial runner. Budget and read-only reviewer returns in private C395 packet `follow423`.
+Implementation | §5 P2 and P1 Rust contracts, protocol, secret and logging boundaries, P4 controller feedback | Require a separately issued observation chart after confirmed movement. Keep old leases retired and the prediction historical. | Exercise fresh support against copied identity, early acquisition and withdrawal. No second correction.
+Verification | §5 common QA and regression, integration, contract, boundary, lifecycle, security, fault, resource and static checks | Observe real sends, per-source publication and guarded support independently. Check retained debit, scheduling, cutoffs and ownership on refusal and success. | Keep physical timing, Broker, admitted fuzz, coverage, mutation, sanitizer and native gates with their original owners.
+
+**Controlled result.** A confirmed movement carries the actual ordinal,
+acknowledgement instant and replacement frames out of Core. Under the
+original guards Engine binds one successor to the issuing clock and
+catalogue. Six new receipts establish support on the new chart. Renewal
+preserves the earlier restrictions and charge. The old prediction stays
+historical. No second loan or permanent clock supplier was added.
+
+The original pre-issued clock and a second catalogue sharing the clock
+both reached history in separate negative trials. The repaired trials
+refuse both. Withdrawal during preparation preserves the old rows.
+Withdrawal after individual commits prevents grouped publication without
+undoing those commits. Independent reviews challenged provenance, the
+first retry and the GNU rosters. The retry now checks both four-millisecond
+floors, six earlier charges, zero sends one nanosecond early and three
+further charges per source.
+
+**Verification · Rust 1.100.** Private C395 packet `follow423/verified.sha`
+(`ecbdd1f4…`, 1,323 entries) binds the per-command records, first failures
+and scratch retirement. All 16 bounded dispatches ended.
+
+- Before the last retry assertions, product `0fb64dad…` passed 743 Core
+  and 840 KE cases in each profile, 353 ordinary default Engine cases
+  and 154/103/102 corresponding doctests. GNU formatting, strict Clippy,
+  rustdoc, 875 distinct Python checks and Windows cross-compiler controls
+  (10 legal, 186 expected refusals) passed in their recorded scopes.
+- Both 271-case GNU service runs used one explicit test thread but
+  inherited 12. The supervisor dump guard also lacks confirmation.
+  Withhold service credit pending both checks.
+- The extended retry and 12 neighbours passed. Clippy objected to
+  similar names. The final rename to `initial_charge` and refreshed
+  bindings (`bb1d3870…` product, `fbc53609…` service) need execution
+  on the requested Rust 1.101 cohort. No native or phase exit follows.
+
+### C425 Compare the first fresh support with the settled prediction — 28 December 2026
+
+**S2.1/S2.2 with S1.4 and S4.1 · C422 acceptance set.** On
+[C424](build-optimization.md#c424-update-the-admitted-compiler-and-product-dependencies--28-december-2026)
+the controlled [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+compares fresh support with the historical prediction at one projection,
+before learning. The first authorized close with requested nonempty support
+records the difference or its refusal once. Empty support, withdrawal and
+unrequested comparisons leave that opportunity intact. A historical
+failure preserves fresh support. No new vote, poll delay, issuance or
+freshness follows from the difference.
+
+Stage | Skill and trigger | Outcome | Owner and limit
+--- | --- | --- | ---
+Scope | §5 planning, threat, independent review, dispatch and checkpoint | Preserve the learned profile, fault premise, original age, debit and acknowledged movement across the successor clock. | Private C425 plans and bounded returns. Original Broker and physical prerequisites unchanged.
+Implementation | P1/P2 Rust, contracts, data compatibility, numerical and protocol boundaries | [Core](../crates/time-core/src/combination/conditioned.rs) freezes the signed bounds and checks them at close. Control cases exposed a profile-only substitution, crossed configuration, a half tick before acknowledgement and a missing refusal for a late receipt. The original midpoint matters even after pruning. | [Worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs) exercises controlled delivery and retry. No native supplier.
+Verification | §5 common QA, state, fault, integration, boundary, regression, resource, static, independent and final checks | Independent arithmetic reproduced both Q33 intervals. Omitting or reversing the movement, learning early, spending before support and losing the earlier refusal failed their directed controls. Restored neighbors passed. The initial chart reader expected detail omitted by redaction and earned no credit. | No protocol or persisted format change. Keep fuzz, sanitizer, 90% line and per-file 95% mutation gates.
+
+**Rust 1.101.0 · product `b8b86a11…` on `5d738b55`.** GNU Core,
+default Engine and KE passed 748, 353 and 843 cases each in ordinary
+and optimized profiles, plus 154, 102 and 103 doctests respectively.
+All ten KE launches were accounted for, including empty Roughtime.
+The first KE reader looked one line beyond a rustdoc fence. Direct
+and independent checks reconciled all seven successful child commands.
+Formatting, strict Clippy and library docs passed. MSVC cross-checks
+on the same implementation before two test edits accepted 11 caller
+runs and rejected 201. Rolling state measured 10,224 bytes, up 96.
+Peak stack and native execution remain open.
+
+Nine policies retain their gates. Twenty of 204 direct pins changed.
+The reader change moves service identity `55eba047…` to `d485ee64…`.
+Three historical frequency diagnostics now fail earlier. The tests
+separately require refusal of the moved spans and the matching spans
+from an unreviewed file. All 805 Python checks passed on rerun.
+Private C425 packet `checks.sha` (`08ff7eac…`) retains all 23 dispatches,
+early compiler, lint, pruning-oracle and reader failures, projections and retirement.
+Re-admit service inputs when due. No production or phase exit.
+
+### C426 Screen adjusted peer delay before history publication — 28 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+With a declared path, the [protected receiver](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs)
+now screens adjusted peer half-delay once it has six accepted values.
+The comparison uses their minimum before eviction. Each association keeps its own fit.
+A refusal changes neither fit, delay rows nor admission time. The invocation,
+processing floor and send charges remain spent.
+
+Stage | Skill and trigger | Action | Evidence | Next condition
+--- | --- | --- | --- | ---
+Scope | §5 planning, threat and independent review | Require original path, clock, issuer, revision, configuration, endpoint and both restriction epochs. | Plan review added the epochs and checked operand domain. | No path inferred from an IP address.
+Implementation | Rust contracts, protocol inputs and numerical kernels | [Core](../crates/time-core/src/conditioned_fit/history.rs) checks the ratio and operands. [Engine](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs) commits the bounded window with the new fit. | G3 reproduced path 17 after unfiltered 18. The generation check now precedes the optional window. | A contributor remains valid at its cutoff. Restart on the same path requires a new send after every retained cutoff.
+Integration | Component, boundary, state, fault and regression checks | [One and three receipt jobs](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/delay.rs) kept a 500 ms minimum. At 9/8, 562.5 ms passed, the next packet tick and 625 ms failed. After expiry 625 ms passed and a new spike failed. | Before integration five expected refusals instead published. Five isolated faults in the minimum, peer term, close, restriction and revision each failed their intended control. Restored neighbors passed. | P2 must check partial expiry at the first send and the catalogue decision.
+Handoff | Static, independent, resource, triage and final checks | Six independent reviewers covered the plan, source, numerics, integration, selectors and custody. | First failures, raw commands, exact inputs, returns and retirement in private C426 packet `checks.sha` (`387567bf…`). | Physical reference, original Broker withdrawal and native execution remain open.
+
+**Port ledger.** Rechecked the [C71](#c71-bounded-path-delay-and-recovery--15-december-2026)
+Chrony 4.9 hashes, notices and GPL-2.0-only obligations for
+`check_delay_ratio`, `process_response`, `SST_GetDelayTestData` and the
+minimum search. The same checked product now accepts six prior receipts
+across controlled reauthentication. No clock-error growth, quantile,
+production threshold or new C import. See [CHR-D07](../docs/supporting-reviews/chrony-core-engine-deviations.md).
+
+**Rust 1.101.0, local changes over `5d738b55`.** GNU Core, default Engine and KE passed
+750, 353 and 851 each in ordinary and optimized builds plus 154, 102
+and 103 doctests. All ten KE launches reconciled, including empty
+Roughtime. Formatting, strict Clippy and library docs passed. External
+MSVC-target checks accepted 13 caller specimens and refused 212 at the
+expected diagnostics. An initial release input guard stopped before
+execution. A caller check initially expected a shortened `Result` name.
+Both reran. These are source and cross-build results on the same ten
+Rust changes before the reader update (`3bbba592…`).
+
+The reviewed 878-file product `bf35b64d…` and 1,032-file service
+`de535e67…` include the reader changes. Nine policies changed 20 of
+204 direct pins. Added mandatory Core identities after review and
+read back the original optimized KE results under the new checks.
+The first reader run stopped below the 4 GiB reserve. After archiving
+the redundant C407 vendor copy, all 1,093 Python checks passed on rerun.
+Retain structured and stateful fuzzing at the protected acquisition
+boundary, sanitizers, 90% line and 95% per-critical-file mutation gates.
+No production, package or phase exit.
+
+### C427 Keep a delay refusal through catalogue renewal — 28 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The [live comparison](../crates/nevrotick-engine/src/source_policy.rs)
+now reports excessive peer delay when all three originals carry that
+refusal for the retained path. That pass yields no new estimate. A later
+historical comparison still needs the original committed evidence.
+
+Stage | §5 method and action | Evidence and next condition
+--- | --- | ---
+Scope | Planning, threats and independent review | Test the first actual send, including when its trailing sample crosses the cutoff. Preserve the [C426](#c426-screen-adjusted-peer-delay-before-history-publication--28-december-2026) path rules.
+Integration | Rust contracts, protocol, state and boundary tests | [Restart](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/delay.rs) refused partial expiry, the last cutoff and one nanosecond before it. One nanosecond after it the new series committed.
+Recovery | [Catalogue calls](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/delay/renewal.rs) on one worker | A complete pass refused position four. Ordered refresh stopped at position two after one accepted replacement. Both retained the paid source and endpoint floors, earlier decisions and original fit. Fresh jobs restored bounded four-operator support under the one-fault assumption with quorum three.
+Exit | Fault, static, independent and resource checks | Initial setup errors and lint refusals remain in the private C427 packet. Both grouped cases first reported stale. Review added exact debits, explicit receipt type and support checks. Five isolated changes each failed their intended tests and both controls passed. No mutation credit.
+
+On Rust 1.101.0 over `5d738b55`, GNU default and KE passed 353 and
+855 tests respectively in both ordinary and optimized profiles, plus 102
+and 103 doctests. The first default optimized compilation stopped on
+SIGKILL before discovery. Reducing release build jobs from four to one
+passed with unchanged limits. MSVC-target metadata compilation passed 13
+positive trials, including one restored caller, and refused 212 as intended.
+The frozen Rust inputs (`1326fe6c…`) precede the reader update. Roster
+review and readback bind 879 product inputs (`4cb00a6e…`), 1,033 service
+inputs (`bbeff105…`), nine policies and 1,093 Python checks. Private
+`checks.sha` (`89fda471…`) retains the first failures and cleanup.
+
+The Windows caller still owns one worker per bounded call. Physical timing,
+original Broker withdrawal, continuous production history, native checks,
+fuzzing, sanitizers, 90% line and 95% per-critical-file mutation remain open.

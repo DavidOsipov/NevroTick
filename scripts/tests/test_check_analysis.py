@@ -30,7 +30,7 @@ class AdmissionControls(unittest.TestCase):
         (self.base / "common/bin").mkdir(parents=True)
         (self.base / "evidence").mkdir()
         self.home = self.scratch / "home"
-        self.stable = self.home / f".rustup/toolchains/1.100.0-{CHECK.PLATFORM}"
+        self.stable = self.home / f".rustup/toolchains/1.101.0-{CHECK.PLATFORM}"
         self.stable.mkdir(parents=True)
         self.pointer = self.scratch / "installation.json"
         self.pointer.write_text(json.dumps({"schema_version": 1, "root": str(self.base),
@@ -1185,9 +1185,12 @@ class AdmissionControls(unittest.TestCase):
         with self.assertRaises(CHECK.Incomplete):
             CHECK.receipt_file(self.checkout / "report.json", self.checkout)
         public = self.scratch / "public"
-        public.mkdir(mode=0o755)
-        with self.assertRaises(CHECK.Incomplete):
-            CHECK.receipt_file(public / "report.json", self.checkout)
+        public.mkdir(mode=0o700)
+        public.chmod(0o755)  # A restrictive caller umask must leave this refusal case reachable.
+        with self.assertRaisesRegex(CHECK.Incomplete, "owned private Linux directory"):
+            with CHECK.receipt_file(public / "report.json", self.checkout):
+                self.fail("Admitted a receipt under a public parent")
+        self.assertFalse((public / "report.json").exists())
 
     def test_actual_nonzero_and_custody_failures_cannot_masquerade_as_detections(self):
         for result in ({"exit_code": 0, "failure": None, "output": "Undefined Behavior"},

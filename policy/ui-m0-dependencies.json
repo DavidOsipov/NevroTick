@@ -1,15 +1,15 @@
 {
   "schema_version": 3,
   "scope": "Merged Slint 1.18.1 fixture GUI and controlled-loopback experimental engine measurement cohort; Windows Winit/software/accessibility and Linux public custom-platform tests. Exact local spin_on, accesskit_windows and accesskit_consumer source derivatives remain separately pinned. Adds only the main engine normal local time-domain dependency; all other registry identities, primary grants, archive-file exceptions and non-engine scopes retain their reviewed boundaries. No production sample eligibility, clock authority, Windows/native execution or distribution clearance is established by this policy. Existing pinned Garde0.23.0 derive/defaults-off is now also a direct engine validation edge; registry packages, features, patches and grants remain fixed. Execution qualification is separate. Owner-requested 6 November refresh changes seven transitive patch releases; engine Tokio macros now use the separately reviewed Syn3 host closure while Garde retains Syn2. Existing feature/backend, grant, patch and native holds remain. The local consumer substitution retains its upstream MIT/Apache grants and adds original GPL3 regression tests; no feature or target-role expansion follows. The 7 November shared windows-platform owner adds only a local Garde-backed portable service lifecycle; existing registry packages, external target/host features, patches, grants and all native holds remain unchanged. The 9 November subclass lifetime repair adds only the existing windows dependency owner-thread feature, process-owned callback registration and a std-only inert facade control; it grants no Linux AccessKit backend, native execution or broader accessibility qualification. EP1 adds an explicit default-off Engine KE-association prototype; source/graph admission does not establish native TLS/provider or production acquisition qualification. The Windows observe CLI links the dependency-free native platform resume adapter. The Engine edge is Windows-only. Native callback delivery and timing qualification remain open. Optional Roughtime verification adds only the reviewed Engine verifier graph. Roughtime-only and combined KE/Roughtime selections retain separate target, host and package scopes. The explicit KE and combined Engine profiles add one normal optional local time-core dependency; default and Roughtime-only selections and all registry identities remain unchanged.",
-  "lockfile_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
+  "lockfile_sha256": "a0bde08d959d457632a16eba0e0d16f00aa3e5ccc57338160141a9861470e55d",
   "manifests_sha256": {
-    "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
+    "Cargo.toml": "790a97c61721f7166545138938ed8896aa9fb56e737844e09ea133d5e92ea7be",
     "crates/nevrotick-ui/Cargo.toml": "7bf8929fe53de7fbc2622809a3017c932f08c6193fe474177a78481a9700a8e6",
     "crates/ntp-wire/Cargo.toml": "dc75f8a638a956217d3ecfa666a840b2ecef99c0a06dac7443ab5cf775032579",
     "crates/time-domain/Cargo.toml": "e0cb947e288754b7a85d3ca059f048d931bfca6d1264b7dd472fdb62569163ac",
     "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
     "crates/time-core/Cargo.toml": "afd9e28e6e05aa040d23d30756595af7be249f48a65214e97f6d1003ef8a6940",
-    "crates/nevrotick-engine/Cargo.toml": "21c8704670201a6355b2400c144cf38dd15cfbcf84b9b624e4ffe0ab20ddd1c2",
+    "crates/nevrotick-engine/Cargo.toml": "008cd7bf81579f53d391babb556d32f61bc1f779d8599b0de875e86048188506",
     "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
     "crates/windows-platform-native/Cargo.toml": "64195ca97a7389b0317447799c0cc65ed4b75c51126728d3870abdbb1964c6a2"
   },
@@ -2287,15 +2287,15 @@
     },
     {
       "name": "sha2",
-      "version": "0.11.1",
-      "checksum": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19",
+      "version": "0.11.3",
+      "checksum": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c",
       "license": "MIT OR Apache-2.0",
-      "files_sha256": "3c077cbcebdf0a7737feb66000fda9b5e380793d1e48f2cffe6c7f46db6e6982",
+      "files_sha256": "4c28c3a79422f6c578a80184ac55f39b6341332088d2be15354418f646d555c8",
       "selected_license": "MIT",
       "build_script": false,
       "proc_macro": false,
       "links": null,
-      "upstream_revision": "138dc5a05b93f8e49cda177fc6cfd7cc43673e5d"
+      "upstream_revision": "9efc7ca3478f4618751e7ad3391f86e774d753f1"
     },
     {
       "name": "signature",
@@ -3645,10 +3645,10 @@
   "metadata_only_packages": [
     {
       "name": "ab_glyph",
-      "version": "0.2.32",
-      "checksum": "01c0457472c38ea5bd1c3b5ada5e368271cb550be7a4ca4a0b4634e9913f6cc2",
+      "version": "0.2.33",
+      "checksum": "b197ad61b81eb8cd7e6feaab2e6c3bbca6c3a6f0ab37555c193658a7ff2bffe9",
       "license": "Apache-2.0",
-      "files_sha256": "93768c091df196b457dae678b2111171e72a71ef9f195a9dabc2475a74819bd9",
+      "files_sha256": "028cffc599ee539f22bd71cf6e70fcc430206dfaa4081c52f4668456e9ed03c0",
       "role": "metadata-only"
     },
     {
@@ -4989,10 +4989,10 @@
     },
     {
       "name": "owned_ttf_parser",
-      "version": "0.25.1",
-      "checksum": "36820e9051aca1014ddc75770aab4d68bc1e9e632f0f5627c4086bc216fb583b",
+      "version": "0.25.3",
+      "checksum": "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f",
       "license": "Apache-2.0",
-      "files_sha256": "484f2adf5eef1a6a4d63a76c982b52a246100080c8fdbecbf577923c9da57f92",
+      "files_sha256": "ffa4168f6100f299218006c562ab1f30f2116a33cc4319ac7b1c48ed0cd30253",
       "role": "metadata-only"
     },
     {
@@ -8238,7 +8238,7 @@
         }
       },
       "metadata_features": {
-        "ab_glyph@0.2.32": [
+        "ab_glyph@0.2.33": [
           "default",
           "gvar-alloc",
           "std",
@@ -9037,7 +9037,7 @@
         "os_pipe@1.2.3": [
           "io_safety"
         ],
-        "owned_ttf_parser@0.25.1": [
+        "owned_ttf_parser@0.25.3": [
           "apple-layout",
           "default",
           "glyph-names",
@@ -21241,7 +21241,7 @@
           }
         },
         "metadata_features": {
-          "ab_glyph@0.2.32": [
+          "ab_glyph@0.2.33": [
             "default",
             "gvar-alloc",
             "std",
@@ -22081,7 +22081,7 @@
           "os_pipe@1.2.3": [
             "io_safety"
           ],
-          "owned_ttf_parser@0.25.1": [
+          "owned_ttf_parser@0.25.3": [
             "apple-layout",
             "default",
             "glyph-names",
@@ -33157,14 +33157,15 @@
       "incompatible_publish_age": "deny"
     },
     "status": "resolved",
-    "baseline_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
-    "baseline_registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
+    "baseline_lockfile_sha256": "251cf727c1f1fa0b9f1e799f8895fe5d8ab06ea6103ef0d39e5319aaaedeae23",
+    "baseline_registry_sha256": "f222e43235a44bcd317a1b09fb7de31486302169716db1f7e6cee0c99890ce17",
     "resolution": {
       "scope": "product",
-      "baseline_lockfile_sha256": "b367cabc9d27677ec58c4bdb39c1113a19cce4b7feabfd6c0463b830924aff9c",
-      "baseline_admission_sha256": "0389083f5dce0d0bc418cec229329d6d6de2c1625895e28f57f807e3907df589",
+      "baseline_lockfile_sha256": "251cf727c1f1fa0b9f1e799f8895fe5d8ab06ea6103ef0d39e5319aaaedeae23",
+      "baseline_admission_sha256": "6f3a07b3371f0b6be8d78d395e204cd9444b17f17dd0489d228b5b2675c42efc",
       "retained_exception_decisions": [
         "OD-04-CURVE25519-DALEK-20261202",
+        "OD-04-FIELD-OFFSET-20261228",
         "OD-04-PIN-PROJECT-LITE-20261202",
         "OD-04-SERDE-JSON-20261207",
         "OD-04-URL-20261124"
@@ -33172,23 +33173,23 @@
       "acquisition_filesystem": {
         "bytes": 402653184,
         "inodes": 16384,
-        "device": 118
+        "device": 123
       },
-      "baseline_registry_sha256": "f1954ceeaef5c16f4cfc6bf3fcc6cfe619683fc735d4191cc3d1ab6d4d22352f",
-      "candidate_lockfile_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
-      "candidate_graph_sha256": "5b7e3190cf0b5823a3f6427ebcf227e9b654b4b6ac3d6a6d843f35818ba597ec",
-      "candidate_registry_sha256": "35c3d2ee9b3db8963e70b37b1943cab233c00f009fd276f0572ce6ce93ee3376",
-      "operation": "precise",
-      "package": "field-offset@0.3.6",
-      "version": "0.3.8",
-      "started_utc": "2026-12-27T21:37:00Z",
-      "finished_utc": "2026-12-27T21:37:08Z",
-      "cutoff_utc": "2026-12-13T21:37:00Z",
-      "cargo_sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
+      "baseline_registry_sha256": "f222e43235a44bcd317a1b09fb7de31486302169716db1f7e6cee0c99890ce17",
+      "candidate_lockfile_sha256": "a0bde08d959d457632a16eba0e0d16f00aa3e5ccc57338160141a9861470e55d",
+      "candidate_graph_sha256": "1dab476e62f2d0497eddb9780cfcfb9c64b571661b2476c367c849c569763553",
+      "candidate_registry_sha256": "ff74f1a2c272e39948737c9b03e36d196ccf0e68071a00a8bb4df23c82068bc2",
+      "operation": "workspace",
+      "package": null,
+      "version": null,
+      "started_utc": "2026-12-28T10:13:11Z",
+      "finished_utc": "2026-12-28T10:13:18Z",
+      "cutoff_utc": "2026-12-14T10:13:11Z",
+      "cargo_sha256": "94932ba64f36893d35c9045b92e0e2412dd99f2d088af9398e5e44bbb347278b",
       "configuration_sha256": "0f56f93b35b5d85a490afe3d62f53511f5697465b0d18564ffee805b761232a5",
       "manifests_sha256": {
-        "Cargo.toml": "deaf459f11b77d774bb6328598344db92b9e67a343c41964a42ce8fdbf543a62",
-        "crates/nevrotick-engine/Cargo.toml": "21c8704670201a6355b2400c144cf38dd15cfbcf84b9b624e4ffe0ab20ddd1c2",
+        "Cargo.toml": "790a97c61721f7166545138938ed8896aa9fb56e737844e09ea133d5e92ea7be",
+        "crates/nevrotick-engine/Cargo.toml": "008cd7bf81579f53d391babb556d32f61bc1f779d8599b0de875e86048188506",
         "crates/nevrotick-ui/Cargo.toml": "7bf8929fe53de7fbc2622809a3017c932f08c6193fe474177a78481a9700a8e6",
         "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
         "crates/ntp-wire/Cargo.toml": "dc75f8a638a956217d3ecfa666a840b2ecef99c0a06dac7443ab5cf775032579",
@@ -33213,86 +33214,116 @@
       "command": [
         "/toolchain/bin/cargo",
         "update",
-        "--package",
-        "field-offset@0.3.6",
-        "--precise",
-        "0.3.8"
+        "--workspace"
       ],
       "exit_code": 0,
       "failure": null,
       "added": [
         {
-          "name": "field-offset",
-          "version": "0.3.8",
+          "name": "sha2",
+          "version": "0.11.3",
           "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
+          "checksum": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
         }
       ],
       "removed": [
         {
-          "name": "field-offset",
-          "version": "0.3.6",
+          "name": "sha2",
+          "version": "0.11.1",
           "source": "registry+https://github.com/rust-lang/crates.io-index",
-          "checksum": "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f"
+          "checksum": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
         }
       ],
       "publication": [
         {
           "package": {
-            "name": "field-offset",
-            "version": "0.3.8",
+            "name": "sha2",
+            "version": "0.11.3",
             "source": "registry+https://github.com/rust-lang/crates.io-index",
-            "checksum": "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
+            "checksum": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
           },
-          "published_utc": "2026-12-27T20:13:27Z",
-          "source_url": "https://index.crates.io/fi/el/field-offset",
-          "index_record_sha256": "02c1fcd99c046e7de2379b4d331002ca8130fdc3128af50b429dec1ead548e6a",
+          "published_utc": "2026-11-30T15:13:54Z",
+          "source_url": "https://index.crates.io/sh/a2/sha2",
+          "index_record_sha256": "66db745ed942abf7683d2f382f68f5cd5afc20dbc0e9d9cefbe9f09bbde3d95e",
           "index_record": {
-            "name": "field-offset",
-            "vers": "0.3.8",
+            "name": "sha2",
+            "vers": "0.11.3",
             "deps": [
               {
-                "name": "memoffset",
-                "req": "^0.9",
+                "name": "cfg-if",
+                "req": "^1",
                 "features": [],
                 "optional": false,
                 "default_features": true,
                 "target": null,
                 "kind": "normal"
+              },
+              {
+                "name": "cpufeatures",
+                "req": "^0.3",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))",
+                "kind": "normal"
+              },
+              {
+                "name": "digest",
+                "req": "^0.11",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "normal"
+              },
+              {
+                "name": "digest",
+                "req": "^0.11",
+                "features": [
+                  "dev"
+                ],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
+              },
+              {
+                "name": "hex-literal",
+                "req": "^1",
+                "features": [],
+                "optional": false,
+                "default_features": true,
+                "target": null,
+                "kind": "dev"
               }
             ],
-            "cksum": "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c",
-            "features": {},
+            "cksum": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c",
+            "features": {
+              "alloc": [
+                "digest/alloc"
+              ],
+              "default": [
+                "alloc",
+                "oid"
+              ],
+              "oid": [
+                "digest/oid"
+              ],
+              "zeroize": [
+                "digest/zeroize"
+              ]
+            },
             "yanked": false,
-            "rust_version": "1.87",
-            "pubtime": "2026-12-27T20:13:27Z"
+            "rust_version": "1.88",
+            "pubtime": "2026-11-30T15:13:54Z"
           }
         }
       ],
-      "exception": {
-        "decision_id": "OD-04-FIELD-OFFSET-20261228",
-        "decision_ref": "docs/nevrotick-owner-decisions.md#field-offset-dependency-cooldown-exception--28-december-2026",
-        "decision_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
-        "requested_package": "field-offset@0.3.6",
-        "requested_version": "0.3.8",
-        "reason": "Restore the Slint dependency check after the registry yanked all earlier compatible releases. Reproduce the approved root lock exactly, removing only the field-offset build edge to rustc_version.",
-        "primary_fix_evidence": [
-          "https://github.com/DavidOsipov/NevroTick/actions/runs/52169962376/job/161322518563",
-          "https://index.crates.io/fi/el/field-offset",
-          "https://crates.io/api/v1/crates/field-offset/0.3.8",
-          "https://github.com/Diggsey/rust-field-offset/compare/95b242e2bd69b7dec41cdd82b780232fcbba15ca...b9e952d12be13b18dd07997cabdeca0ec5e0c685"
-        ],
-        "targets": [
-          "x86_64-unknown-linux-gnu",
-          "x86_64-pc-windows-msvc"
-        ],
-        "features": [],
-        "delta_sha256": "cdf2e662462a51410a98c69f1af1072b412a3f336c27f445fc4bfcea0c3a5179"
-      },
-      "metadata_inventory_sha256": "b1143fbdeaa1076dcbf0a596c0b6c15cf6ae5d2b9b2f4841336675f6888f9d66",
-      "result_sha256": "852ae5336b99a875c1c6a92543e75273a62fbe19e5755295a794676c374c0cf6",
-      "generated_lockfile_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69",
-      "proposed_lockfile_sha256": "272a03ec72ba2c3a0013025629d13d8c4e70513b6c48a38e9e537345d1b85b69"
+      "exception": null,
+      "metadata_inventory_sha256": "ccf179d3debfafb1c781021af1c761fe154917f795e7f189ae679b58243487a0",
+      "result_sha256": "0acd25b5ef8bfa9887c65bf241b8d274dcc0d0d8f8b31f2d38c5da1673c73f2b",
+      "generated_lockfile_sha256": "a0bde08d959d457632a16eba0e0d16f00aa3e5ccc57338160141a9861470e55d",
+      "proposed_lockfile_sha256": "a0bde08d959d457632a16eba0e0d16f00aa3e5ccc57338160141a9861470e55d"
     }
   },
   "engine_roughtime_verification": {
@@ -34567,7 +34598,7 @@
               ]
             ]
           },
-          "sha2@0.11.1": {
+          "sha2@0.11.3": {
             "target": [
               []
             ]
@@ -35300,7 +35331,7 @@
           }
         },
         "metadata_features": {
-          "ab_glyph@0.2.32": [
+          "ab_glyph@0.2.33": [
             "default",
             "gvar-alloc",
             "std",
@@ -36113,7 +36144,7 @@
           "os_pipe@1.2.3": [
             "io_safety"
           ],
-          "owned_ttf_parser@0.25.1": [
+          "owned_ttf_parser@0.25.3": [
             "apple-layout",
             "default",
             "glyph-names",
@@ -36373,7 +36404,7 @@
             "serde",
             "std"
           ],
-          "sha2@0.11.1": [],
+          "sha2@0.11.3": [],
           "shlex@1.3.0": [
             "default",
             "std"
@@ -39411,7 +39442,7 @@
                   ]
                 ]
               },
-              "sha2@0.11.1": {
+              "sha2@0.11.3": {
                 "target": [
                   []
                 ]
@@ -41065,7 +41096,7 @@
               ]
             ]
           },
-          "sha2@0.11.1": {
+          "sha2@0.11.3": {
             "target": [
               []
             ]
@@ -42860,7 +42891,7 @@
             "serde",
             "std"
           ],
-          "sha2@0.11.1": [],
+          "sha2@0.11.3": [],
           "shlex@1.3.0": [
             "default",
             "std"
@@ -46264,7 +46295,7 @@
                   ]
                 ]
               },
-              "sha2@0.11.1": {
+              "sha2@0.11.3": {
                 "target": [
                   []
                 ]
@@ -47899,7 +47930,7 @@
               ]
             ]
           },
-          "sha2@0.11.1": {
+          "sha2@0.11.3": {
             "target": [
               []
             ]
@@ -48646,7 +48677,7 @@
           }
         },
         "metadata_features": {
-          "ab_glyph@0.2.32": [
+          "ab_glyph@0.2.33": [
             "default",
             "gvar-alloc",
             "std",
@@ -49492,7 +49523,7 @@
           "os_pipe@1.2.3": [
             "io_safety"
           ],
-          "owned_ttf_parser@0.25.1": [
+          "owned_ttf_parser@0.25.3": [
             "apple-layout",
             "default",
             "glyph-names",
@@ -49758,7 +49789,7 @@
             "serde",
             "std"
           ],
-          "sha2@0.11.1": [],
+          "sha2@0.11.3": [],
           "shlex@1.3.0": [
             "default",
             "std"
@@ -52890,7 +52921,7 @@
                   ]
                 ]
               },
-              "sha2@0.11.1": {
+              "sha2@0.11.3": {
                 "target": [
                   []
                 ]
@@ -54728,7 +54759,7 @@
               ]
             ]
           },
-          "sha2@0.11.1": {
+          "sha2@0.11.3": {
             "target": [
               []
             ]
@@ -56686,7 +56717,7 @@
             "serde",
             "std"
           ],
-          "sha2@0.11.1": [],
+          "sha2@0.11.3": [],
           "shlex@1.3.0": [
             "default",
             "std"
@@ -60326,7 +60357,7 @@
                   ]
                 ]
               },
-              "sha2@0.11.1": {
+              "sha2@0.11.3": {
                 "target": [
                   []
                 ]

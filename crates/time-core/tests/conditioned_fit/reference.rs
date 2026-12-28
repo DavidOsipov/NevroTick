@@ -730,6 +730,10 @@ fn closes_at_individual_limit() -> TestResult {
 mod phase {
     //! One terminal permit, two independent clock readings and actual feedback.
     use super::{
+        CombineError, FixtureConditionedAgreement, FixtureOperatorFaultBudget,
+        FixturePrincipalStratum,
+    };
+    use super::{
         DENOMINATOR, FixtureConditionedForecast, FixtureConditionedFrequency,
         FixtureFrequencyAdmission, NonZeroU64, RefreshSeries, SECOND_NS, TestResult, check_mean,
         finish_earned, finish_series, frequency_profile, horizon, reference_chart,
@@ -749,6 +753,10 @@ mod phase {
         FixtureReferenceReadiness, FixtureSettledPrediction, FixtureSettledRateInterval,
         FixtureStepDirections, FixtureStepError, FixtureStepLimits, FixtureStepUpdateWindow,
         FixtureTerminalFeedback, FixtureTerminalReference,
+    };
+    use time_core::{
+        FixtureOperatorFaultBudget::{NoFaults, OneFault},
+        FixtureOperatorSupport, FixtureSettledDifference,
     };
     use time_domain::{ActiveAwakeDurationNs, ActiveAwakeNs, MonotonicNs};
 
@@ -908,6 +916,9 @@ mod phase {
                     settle_brief(&chart, terminal, half, retain, received)
                 })??;
         let FixtureTerminalFeedback::Settled {
+            ordinal,
+            observed_at,
+            replacement,
             readiness: FixtureReferenceReadiness::CoordinateChanged,
             retirement: None,
             prediction: Some(prediction),
@@ -915,6 +926,10 @@ mod phase {
         else {
             return Err("lost model decision".into());
         };
+        assert_eq!(ordinal, label(17)?);
+        assert_eq!(observed_at, MonotonicNs::new(received));
+        assert_eq!(replacement, Some(delivered_frames()?));
+        assert_eq!(format!("{outcome:?}"), "Settled { .. }");
         if let Ok(value) = &prediction {
             assert!(value.follows(&prior));
             assert_eq!(value.emitted_round(), label(if retain { 1 } else { 3 })?);
@@ -939,6 +954,97 @@ mod phase {
             assert_eq!(format!("{value:?}"), "FixtureSettledPrediction { .. }");
         }
         Ok(prediction)
+    }
+
+    /// Keep the final principal, labels and times while changing the rate
+    /// learned from B at the seed. Separately change the phase and the close.
+    /// # Errors
+    /// Preserve chart, learning and closing failures for every comparison.
+    /// # Panics
+    /// Confirm each distinct input before checking that the join refuses it.
+    fn check_prediction_origin(prediction: &FixtureSettledPrediction, at: u64) -> TestResult {
+        let chart: FixtureAffineChart = reference_chart(at, 0, [1, 1], 0.0, 0.0)?;
+        let read_close =
+            |terminal: FixtureTerminalReference<'_, '_>| -> TestResult<FixtureConditionedForecast> {
+                terminal
+                    .frequency()
+                    .and_then(FixtureConditionedFrequency::closing_forecast)
+                    .ok_or_else(|| "missing closing forecast".into())
+            };
+        let observe = |offset: i128,
+                       rate: i128,
+                       close: u64,
+                       age: u64|
+         -> TestResult<FixtureConditionedForecast> {
+            let settings: super::CombineSettings =
+                reference_settings()?.with_frequency_profile(frequency_profile(2.0, 12.0, age)?);
+            let a: RefreshSeries = RefreshSeries {
+                center: offset,
+                ..RefreshSeries::initial(1, 3.0 / 4.0)
+            };
+            let b: RefreshSeries = RefreshSeries {
+                center: offset,
+                increment: rate,
+                ..RefreshSeries::initial(2, 5.0 / 8.0)
+            };
+            let (closed, feedback): (FixtureConditionedForecast, FixtureTerminalFeedback) =
+                finish_series(&chart, [a, b], settings, false, close, read_close)??;
+            assert_eq!(feedback, FixtureTerminalFeedback::Unissued);
+            Ok(closed)
+        };
+        let age: u64 = 10 * SECOND_NS;
+        let same: FixtureConditionedForecast = observe(0, 0, CLOSE, age)?;
+        // Identical observations and close, but no permission to predict at
+        // the final instant the original profile still admits.
+        let shorter: FixtureConditionedForecast = observe(0, 0, CLOSE, age - 1)?;
+        let changed: FixtureConditionedForecast = observe(0, DENOMINATOR / 4096, CLOSE, age)?;
+        let shifted: FixtureConditionedForecast = observe(DENOMINATOR / 4096, 0, CLOSE, age)?;
+        let earlier: FixtureConditionedForecast = observe(0, 0, CLOSE - 1, age)?;
+        assert_eq!(same.principal_position(), 0);
+        for other in [&changed, &shifted, &earlier, &shorter] {
+            assert_eq!(other.principal_position(), same.principal_position());
+            assert_eq!(other.emitted_round(), same.emitted_round());
+            assert_eq!(other.received_at(), same.received_at());
+            assert_eq!(other.projected_at(), same.projected_at());
+            assert_eq!(other.newest_row().context(), same.newest_row().context());
+            assert_eq!(
+                other.newest_row().observation_key(),
+                same.newest_row().observation_key()
+            );
+        }
+        assert_eq!(
+            changed.newest_row().corrected_phase_numerator(),
+            same.newest_row().corrected_phase_numerator()
+        );
+        assert_eq!(changed.evaluated_at(), same.evaluated_at());
+        assert_ne!(
+            changed.mean_seconds_per_second().to_bits(),
+            same.mean_seconds_per_second().to_bits()
+        );
+        assert!(
+            (shifted.anchor_phase_seconds() - same.anchor_phase_seconds() - 1.0 / 4096.0).abs()
+                < f64::EPSILON
+        );
+        assert_eq!(earlier.evaluated_at(), MonotonicNs::new(CLOSE - 1));
+        assert_eq!(
+            earlier.anchor_phase_seconds().to_bits(),
+            same.anchor_phase_seconds().to_bits()
+        );
+        assert!(prediction.follows(&same));
+        assert!(!prediction.follows(&changed));
+        assert!(!prediction.follows(&shifted));
+        assert!(!prediction.follows(&earlier));
+        assert_eq!(shorter.evaluated_at(), same.evaluated_at());
+        assert_eq!(
+            shorter.mean_seconds_per_second().to_bits(),
+            same.mean_seconds_per_second().to_bits()
+        );
+        assert_eq!(
+            shorter.anchor_phase_seconds().to_bits(),
+            same.anchor_phase_seconds().to_bits()
+        );
+        assert!(!prediction.follows(&shorter));
+        Ok(())
     }
 
     /// # Errors
@@ -974,6 +1080,7 @@ mod phase {
                 8.0 * f64::EPSILON,
             );
             if !half {
+                check_prediction_origin(&prediction, at)?;
                 let growth: f64 = (1.125 + (1.0 + 3.0_f64.sqrt()) / 2048.0) * 131.0 / 128.0;
                 assert!((prediction.added_growth_seconds() - growth).abs() < 32.0 * f64::EPSILON);
                 assert!(prediction.added_growth_upper_seconds() >= growth);
@@ -1056,10 +1163,433 @@ mod phase {
             assert_eq!(
                 outcome,
                 FixtureTerminalFeedback::Settled {
+                    ordinal: label(17)?,
+                    observed_at: MonotonicNs::new(at),
+                    replacement: (cause == FixtureFrequencyError::NoModel)
+                        .then_some(delivered_frames()?),
                     readiness: FixtureReferenceReadiness::CoordinateChanged,
                     retirement: None,
                     prediction: Some(Err(cause)),
                 }
+            );
+        }
+        Ok(())
+    }
+
+    /// Construct two independent series in the next association.
+    fn fresh_pair(start: u64) -> [RefreshSeries; 2] {
+        [1, 2].map(|id: u64| -> RefreshSeries {
+            RefreshSeries {
+                start,
+                generation: 3,
+                ..RefreshSeries::initial(id, 1.0 / 16.0)
+            }
+        })
+    }
+
+    /// Project two independently labelled operators on the new
+    /// chart. Both fault budgets produce the same hull, so a crossed budget
+    /// cannot hide behind unequal numbers. The caller sees the actual
+    /// support separately from the historical result.
+    /// # Errors
+    /// Preserve setup errors separately from the attempted comparison.
+    /// # Panics
+    /// Check the equal-hull premise for every trial.
+    fn successor(
+        prior: &FixtureSettledPrediction,
+        [configuration, clock, mapping]: [u64; 3],
+        pair: [RefreshSeries; 2],
+        at: u64,
+        closing: u64,
+        budget: FixtureOperatorFaultBudget,
+    ) -> TestResult<(
+        FixtureOperatorSupport,
+        Result<FixtureSettledDifference, CombineError>,
+    )> {
+        super::super::with_chart_views(
+            &pair,
+            [label(configuration)?, label(clock)?, label(mapping)?],
+            MonotonicNs::new(at),
+            2,
+            1.0,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             _: &[FixturePrincipalStratum]|
+             -> TestResult<(
+                FixtureOperatorSupport,
+                Result<FixtureSettledDifference, CombineError>,
+            )> {
+                let prepared: Result<time_core::FixturePendingSettledDifference<'_>, CombineError> =
+                    prior.prepare_difference(agreement);
+                let current: FixtureOperatorSupport = agreement.operator_support(budget)?;
+                assert!(current.bounds_q33().is_some());
+                assert_eq!(
+                    current.bounds_q33(),
+                    agreement.operator_support(NoFaults)?.bounds_q33()
+                );
+                let result: Result<FixtureSettledDifference, CombineError> = match prepared {
+                    Ok(value) => value.close(current, MonotonicNs::new(closing)),
+                    Err(reason) => Err(reason),
+                };
+                Ok((current, result))
+            },
+        )
+    }
+
+    /// Use a coherent whole replacement configuration, then move just the
+    /// second source's first midpoint backwards half a nanosecond. Both
+    /// changes preserve a valid fresh agreement and trailing receive times.
+    /// # Errors
+    /// Propagate setup or delivery failure before checking either refusal.
+    /// # Panics
+    /// Accept equality at acknowledgement, reject both foreign histories.
+    #[test]
+    fn checks_original_successor_chart_and_first_midpoint() -> TestResult {
+        let at: u64 = 12 * SECOND_NS;
+        let prior: FixtureSettledPrediction = predict_delivered(
+            false,
+            false,
+            frequency_profile(2.0, 12.0, 10 * SECOND_NS)?,
+            9 * SECOND_NS,
+            at,
+        )??;
+        let healthy: [RefreshSeries; 2] = fresh_pair(9);
+        let mut early: [RefreshSeries; 2] = healthy;
+        early[1].half_early = true;
+        let chart: [u64; 3] = [1, 9, 11];
+        let (_, result): (
+            FixtureOperatorSupport,
+            Result<FixtureSettledDifference, CombineError>,
+        ) = successor(&prior, chart, healthy, at, at, NoFaults)?;
+        assert_eq!(result?.projected_at(), MonotonicNs::new(at));
+        let foreign: Option<CombineError> =
+            successor(&prior, [2, 9, 11], healthy, at, at, NoFaults)?
+                .1
+                .err();
+        let stale: Option<CombineError> =
+            successor(&prior, chart, early, at, at, NoFaults)?.1.err();
+        assert_eq!(
+            (foreign, stale),
+            (
+                Some(CombineError::Frequency(
+                    FixtureFrequencyError::ClockContextMismatch
+                )),
+                Some(CombineError::Frequency(
+                    FixtureFrequencyError::QueryBeforeReference
+                )),
+            )
+        );
+        Ok(())
+    }
+
+    /// Translate C27's prune by nine seconds. The first midpoint precedes
+    /// acknowledgement by one tick, but the receive is exactly current.
+    /// The twelfth input uses that row and discards it. Only the thirteenth
+    /// may clear the refusal, despite identical final query and chart.
+    /// # Errors
+    /// Return acquisition, fitting and comparison errors independently.
+    /// # Panics
+    /// Check both the numerical population and the actual eligibility change.
+    #[test]
+    fn checks_midpoint_until_its_last_contribution() -> TestResult {
+        use time_core::{
+            ConfiguredQuorum, DeclaredObservationContext, DeclaredOperator, ExactObservationRow,
+            FixtureConditionedSource, FixtureConditionedView, FixtureProjectionTerms,
+            FixtureRootDistanceLimit,
+        };
+        let start: u64 = 9 * SECOND_NS;
+        let at: MonotonicNs = MonotonicNs::new(21 * SECOND_NS + 1);
+        let prior: FixtureSettledPrediction = predict_delivered(
+            false,
+            false,
+            frequency_profile(2.0, 24.0, 20 * SECOND_NS)?,
+            start + 1,
+            at.nanoseconds(),
+        )??;
+        let make = |id: u64| -> TestResult<FixtureConditionedSource> {
+            Ok(FixtureConditionedSource::new(
+                DeclaredObservationContext::new(
+                    label(id)?,
+                    label(1)?,
+                    label(3)?,
+                    label(9)?,
+                    label(11)?,
+                    label(1)?,
+                ),
+                3,
+            )?)
+        };
+        let mut sources: Box<[FixtureConditionedSource]> =
+            vec![make(1)?, make(2)?].into_boxed_slice();
+        let terms: FixtureProjectionTerms = FixtureProjectionTerms::new(1.0 / 16.0, 0.0, 0.0)?;
+        let input: Vec<ExactObservationRow> =
+            super::super::append_trajectory(&[0, 0, 35, 49, 42, 43, 25, 16, 9, 4, 1, 0, 0])?;
+        let mut inspected: usize = 0;
+        for row in input {
+            let time: u64 = start + row.reference_whole_ns();
+            let receive: MonotonicNs = MonotonicNs::new(time + 1);
+            for source in &mut sources {
+                let shifted: ExactObservationRow = ExactObservationRow::new(
+                    source.history().context(),
+                    row.observation_key(),
+                    time,
+                    false,
+                    row.corrected_phase_numerator(),
+                    1.0,
+                )?;
+                source.append(shifted, 0.25, receive, at, receive, terms)?;
+            }
+            let key: u64 = row.observation_key().get();
+            if key < 12 {
+                continue;
+            }
+            // C27 predicts both the previous input and next decision independently.
+            let (original, decision): (u64, u64) = match key {
+                12 => (1, 5),
+                13 => (5, 6),
+                _ => return Err("unexpected prune step".into()),
+            };
+            let mut views: Vec<FixtureConditionedView<'_>> = Vec::new();
+            for source in &sources {
+                let retained: &[ExactObservationRow] = source.history().decision_rows();
+                assert_eq!(
+                    retained.first().ok_or("empty decision")?.observation_key(),
+                    label(decision)?
+                );
+                let newest: &ExactObservationRow = retained.last().ok_or("missing newest")?;
+                let operator: DeclaredOperator =
+                    DeclaredOperator::new(newest.context().logical_source());
+                let view: FixtureConditionedView<'_> = source
+                    .project_latest(newest, at, horizon(2 * SECOND_NS)?)?
+                    .for_operator(operator);
+                assert_eq!(
+                    view.contributors().first().ok_or("empty input")?.key(),
+                    label(original)?
+                );
+                views.push(view);
+            }
+            let agreement: FixtureConditionedAgreement<'_, '_> = FixtureRootDistanceLimit::new(
+                1.0,
+            )?
+            .compare(&views, at, ConfiguredQuorum::new(2)?)?;
+            let current: FixtureOperatorSupport = agreement.operator_support(NoFaults)?;
+            assert!(current.bounds_q33().is_some());
+            let result: Result<FixtureSettledDifference, CombineError> =
+                match prior.prepare_difference(&agreement) {
+                    Ok(pending) => pending.close(current, at),
+                    Err(reason) => Err(reason),
+                };
+            if key == 12 {
+                assert_eq!(
+                    result,
+                    Err(CombineError::Frequency(
+                        FixtureFrequencyError::QueryBeforeReference
+                    ))
+                );
+            } else {
+                assert_eq!(result?.projected_at(), at);
+            }
+            inspected += 1;
+        }
+        assert_eq!(inspected, 2);
+        Ok(())
+    }
+
+    /// Compare close neighbors and a wrong premise against one actual receipt.
+    /// # Errors
+    /// Preserve delivery, new source and comparison failure.
+    /// # Panics
+    /// Require prior age, original displacement, signed movement and growth
+    /// from the learned epoch, independently of when the new inputs close.
+    #[test]
+    fn compares_settled_support_before_learning() -> TestResult {
+        let at: u64 = 12 * SECOND_NS;
+        let prior: FixtureSettledPrediction = predict_delivered(
+            false,
+            false,
+            frequency_profile(2.0, 12.0, 10 * SECOND_NS)?,
+            CLOSE + 3 * SECOND_NS / 128,
+            at + SECOND_NS,
+        )??;
+        let (support, result): (
+            FixtureOperatorSupport,
+            Result<FixtureSettledDifference, CombineError>,
+        ) = successor(&prior, [1, 9, 11], fresh_pair(9), at, at, NoFaults)?;
+        let value: FixtureSettledDifference = result?;
+        assert_eq!(value.ordinal(), label(17)?);
+        assert_eq!(value.prior_round(), label(3)?);
+        assert_eq!(value.projected_at(), MonotonicNs::new(at));
+        assert_eq!(value.evidence_age(), horizon(7 * SECOND_NS)?);
+        assert_eq!(
+            successor(
+                &prior,
+                [1, 9, 11],
+                fresh_pair(9),
+                at,
+                at + SECOND_NS,
+                NoFaults
+            )?
+            .1?,
+            value
+        );
+
+        // Phase 9/1024 - 3/524288 + 5*(3/2048). The old raw principal
+        // projects to 8/1024 with radius 1/32. For five elapsed seconds
+        // growth is 5*(9/8 + (1 + sqrt(3))/2048), rounded up in Q33.
+        let center: i128 = (33 << 22) - (3 << 14);
+        let displacement: i128 = 33 << 23;
+        let scale: i128 = 5 << 22;
+        let growth: i128 = (45_i128 << 30) + scale + (3 * scale * scale).isqrt() + 1;
+        let radius: i128 = displacement + growth;
+        let (low, high): (i64, i64) = support.bounds_q33().ok_or("current hull")?;
+        // The new pulse has zero slope but a nonzero enclosure at one
+        // second. At these lattice points the old support, learned phase
+        // and projected phase each contribute one further outward tick.
+        let fresh_radius: i64 = (1 << 29) + 1;
+        assert_eq!((low, high), (-fresh_radius, fresh_radius));
+        assert_eq!(
+            value.bounds_q33(),
+            (
+                i128::from(low) - center - radius - 3,
+                i128::from(high) - center + radius + 3
+            )
+        );
+        assert_eq!(
+            successor(&prior, [1, 9, 11], fresh_pair(9), at, at, OneFault)?.1,
+            Err(CombineError::IncompatibleSupport)
+        );
+        for chart in [[1, 9, 1], [1, 1, 11]] {
+            assert_eq!(
+                successor(&prior, chart, fresh_pair(9), at, at, NoFaults)?.1,
+                Err(CombineError::Frequency(
+                    FixtureFrequencyError::ClockContextMismatch
+                ))
+            );
+        }
+        assert_eq!(
+            successor(&prior, [1, 9, 11], fresh_pair(8), at, at, NoFaults)?.1,
+            Err(CombineError::Frequency(
+                FixtureFrequencyError::QueryBeforeReference
+            ))
+        );
+        assert_eq!(
+            successor(&prior, [1, 9, 11], fresh_pair(9), at, at - 1, NoFaults)?.1,
+            Err(CombineError::Closing(
+                time_core::FixtureConditionedError::Chronology
+            ))
+        );
+        Ok(())
+    }
+
+    /// Keep the seed when the final skew was refused. Its earlier receive
+    /// sets the boundary for comparison, even with newer operator evidence.
+    /// # Errors
+    /// Propagate acquisition, delivery or comparison failure.
+    /// # Panics
+    /// Verify signed displacement, drift and expiry from round one alone.
+    #[test]
+    fn compares_retained_seed_after_delivery() -> TestResult {
+        let at: u64 = 12 * SECOND_NS;
+        let end: u64 = at + SECOND_NS;
+        let prior: FixtureSettledPrediction = predict_delivered(
+            false,
+            true,
+            frequency_profile(7.0 / 8.0, 12.0, 10 * SECOND_NS)?,
+            CLOSE + 3 * SECOND_NS / 128,
+            end,
+        )??;
+        let compare = |close: u64| -> TestResult<Result<FixtureSettledDifference, CombineError>> {
+            Ok(successor(&prior, [1, 9, 11], fresh_pair(9), at, close, NoFaults)?.1)
+        };
+        let value: FixtureSettledDifference = compare(at)??;
+        assert_eq!(value.prior_round(), label(1)?);
+        assert_eq!(value.evidence_age(), horizon(9 * SECOND_NS)?);
+        // Seed B has phase and slope -1/1024, support half-width 5/8
+        // and zero initial extrapolation. Delivery shifts by 3/524288.
+        // Growth is 9*(1/8+1/sqrt(2)). Round the irrational term up.
+        let phase: i128 = -(10 << 23) - (3 << 14);
+        let displacement: i128 = (5 << 30) + (1 << 23) + 1;
+        let growth: i128 = (9 << 30) + (81_i128 << 65).isqrt() + 1;
+        let radius: i128 = (1 << 29) + 1 + displacement + growth + 1;
+        assert_eq!(value.bounds_q33(), (-phase - radius, -phase + radius));
+        assert_eq!(compare(end - 1)??, value);
+        assert_eq!(
+            compare(end)?,
+            Err(CombineError::Frequency(FixtureFrequencyError::Expired))
+        );
+        Ok(())
+    }
+
+    /// Test the original exclusive age and growth limits separately from
+    /// the inclusive composed domain. Neither starts anew at settlement.
+    /// # Errors
+    /// Propagate any failed fixture setup or unexpected healthy refusal.
+    /// # Panics
+    /// Reject expiry at either check, including exactly at the growth cap.
+    #[test]
+    fn rechecks_settled_prediction_at_close() -> TestResult {
+        let receipt: u64 = CLOSE + 3 * SECOND_NS / 128;
+        let edge: u64 = 12 * SECOND_NS;
+        let delivered = |age: u64, cap: f64, end: u64| -> TestResult<FixtureSettledPrediction> {
+            Ok(predict_delivered(
+                false,
+                false,
+                frequency_profile(2.0, cap, age)?,
+                receipt,
+                end,
+            )??)
+        };
+        let compare = |prior: &FixtureSettledPrediction,
+                       projection: u64,
+                       close: u64|
+         -> TestResult<Result<FixtureSettledDifference, CombineError>> {
+            Ok(successor(
+                prior,
+                [1, 9, 11],
+                fresh_pair(9),
+                projection,
+                close,
+                NoFaults,
+            )?
+            .1)
+        };
+        let age: u64 = 7 * SECOND_NS;
+        let aged: FixtureSettledPrediction = delivered(age, 12.0, edge + 1)?;
+        let fresh: FixtureSettledPrediction = delivered(age + 1, 12.0, edge + 1)?;
+        assert_eq!(
+            aged.nominal_phase_seconds().to_bits(),
+            fresh.nominal_phase_seconds().to_bits()
+        );
+        let still_valid: FixtureSettledDifference = compare(&fresh, edge, edge)??;
+        assert_eq!(still_valid.evidence_age(), horizon(age)?);
+        let inside: FixtureSettledDifference = compare(&aged, edge - 1, edge - 1)??;
+        assert_eq!(inside.evidence_age(), horizon(age - 1)?);
+        let cap: f64 = predict_delivered(
+            false,
+            false,
+            frequency_profile(2.0, 12.0, age + 1)?,
+            edge,
+            edge,
+        )??
+        .added_growth_upper_seconds();
+        assert!((5.63..5.64).contains(&cap));
+        let open: FixtureSettledPrediction = delivered(age + 1, cap.next_up(), edge)?;
+        assert_eq!(compare(&open, edge, edge)??, still_valid);
+        for prior in [aged, delivered(age + 1, cap, edge + 1)?] {
+            for at in [edge - 1, edge] {
+                assert_eq!(
+                    compare(&prior, at, edge)?,
+                    Err(CombineError::Frequency(FixtureFrequencyError::Expired))
+                );
+            }
+        }
+        let limited: FixtureSettledPrediction = delivered(age + 1, 12.0, edge)?;
+        assert_eq!(compare(&limited, edge, edge)??, still_valid);
+        for at in [edge, edge + 1] {
+            assert_eq!(
+                compare(&limited, at, edge + 1)?,
+                Err(CombineError::Frequency(
+                    FixtureFrequencyError::QueryOutsideDomain
+                ))
             );
         }
         Ok(())
@@ -1167,6 +1697,18 @@ mod phase {
     /// Preserve clock failures.
     fn duration(ns: u64) -> TestResult<ActiveAwakeDurationNs> {
         Ok(ActiveAwakeNs::new(ns).duration_since(ActiveAwakeNs::new(0))?)
+    }
+
+    /// Compose the input and delivered endpoints independently of Core.
+    /// # Errors
+    /// Preserve invalid fixture labels.
+    fn delivered_frames() -> TestResult<FixtureChartFrames> {
+        Ok(FixtureChartFrames::new(
+            label(1)?,
+            label(1)?,
+            label(9)?,
+            label(11)?,
+        )?)
     }
 
     /// Four active seconds, sixteen monotonic seconds and explicit caps.
@@ -1360,6 +1902,9 @@ mod phase {
             earned(
                 half,
                 &FixtureTerminalFeedback::Settled {
+                    ordinal: label(17)?,
+                    observed_at: MonotonicNs::new(10 * SECOND_NS),
+                    replacement: Some(delivered_frames()?),
                     readiness: FixtureReferenceReadiness::CoordinateChanged,
                     retirement: half.then_some(FixturePhaseRetirementReason::Stop),
                     prediction: (!half).then_some(Err(FixtureFrequencyError::Disabled)),
@@ -1447,6 +1992,9 @@ mod phase {
             earned(
                 false,
                 &FixtureTerminalFeedback::Settled {
+                    ordinal: label(17)?,
+                    observed_at: MonotonicNs::new(CLOSE + elapsed),
+                    replacement: (elapsed == 0).then_some(delivered_frames()?),
                     readiness: FixtureReferenceReadiness::CoordinateChanged,
                     retirement: None,
                     prediction: Some(Err(FixtureFrequencyError::Disabled)),
@@ -1677,6 +2225,8 @@ mod phase {
     /// Reject later issue on either clock, even after permission or retirement.
     #[test]
     fn restricts_issue_to_close() -> TestResult {
+        use FixturePhaseRetirementReason::{Conflict, Generation, Stop};
+
         for (active, elapsed, clock) in [
             (ACTIVE + 1, CLOSE, FixtureRateClock::ActiveAwake),
             (ACTIVE, CLOSE + 1, FixtureRateClock::Monotonic),
@@ -1715,21 +2265,24 @@ mod phase {
                 },
             )?;
         }
-        earned(
-            false,
-            &FixtureTerminalFeedback::Unissued,
-            |mut owner: FixturePhasePlanOwner<'_, '_>| -> TestResult {
-                owner.retire(FixturePhaseRetirementReason::Conflict);
-                assert_eq!(
-                    owner.issue(owner.current_time(), Allow).err(),
-                    Some(FixturePhaseError::Retired {
-                        reason: FixturePhaseRetirementReason::Conflict,
-                    })
-                );
-                assert!(owner.proposal().is_none() && owner.catalogue_reference().is_some());
-                Ok(())
-            },
-        )
+        for (reason, later) in [(Conflict, Generation), (Generation, Stop), (Stop, Conflict)] {
+            earned(
+                false,
+                &FixtureTerminalFeedback::RetiredBeforeIssue { reason },
+                |mut owner: FixturePhasePlanOwner<'_, '_>| -> TestResult {
+                    owner.retire(reason);
+                    owner.retire(later);
+                    assert_eq!(
+                        owner.issue(owner.current_time(), Allow).err(),
+                        Some(FixturePhaseError::Retired { reason })
+                    );
+                    assert!(owner.proposal().is_none() && owner.catalogue_reference().is_some());
+                    assert_eq!(owner.cursor().next_ordinal(), Some(label(17)?));
+                    Ok(())
+                },
+            )?;
+        }
+        Ok(())
     }
 
     /// An independently ready receiver is only observer output. A forgotten
@@ -1782,6 +2335,9 @@ mod phase {
             earned(
                 true,
                 &FixtureTerminalFeedback::Settled {
+                    ordinal: label(17)?,
+                    observed_at: MonotonicNs::new(CLOSE),
+                    replacement: None,
                     readiness: if unknown {
                         FixtureReferenceReadiness::Unknown
                     } else {

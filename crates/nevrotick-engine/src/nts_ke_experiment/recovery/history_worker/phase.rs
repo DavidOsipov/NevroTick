@@ -4,9 +4,10 @@
 //! No native clock, Broker request, source correction or wait runs in the callback.
 
 use std::cell::{Cell, OnceCell};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::num::NonZeroU64;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use time_core::{
     FixtureAffineChart, FixtureChartFrames, FixtureConditionedCombination,
@@ -29,15 +30,19 @@ use super::{
     check_refresh_gates, operator_catalogue, pass_epochs, pass_leases, run_refresh,
 };
 use crate::nts_ke_experiment::managed_preview::{CatalogueComparison, CatalogueRead};
-use crate::nts_ke_experiment::receiving::history::HistoryClockClosing;
+use crate::nts_ke_experiment::receiving::history::{ClockDisposition, HistoryClockClosing};
+use crate::source_policy::{FixtureRequest, SourceBinding, fixture_control, fixture_send};
 use crate::{
     ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport, ManagedProtectedTerminal,
-    ProtectedHistoryError, ProtectedOperatorObservation, ProtectedReceiptAdmission,
+    ProtectedHistoryError, ProtectedOperatorObservation, ProtectedReceiptAdmission, SourceHandle,
+    SourcePolicySnapshot,
 };
 
 /// Preserve the typed Core failures across the synchronous observer.
 type Check<T = ()> = Result<T, Box<dyn std::error::Error>>;
 const SECOND: u64 = 1_000_000_000;
+/// The second position has its own authenticated RATE restriction.
+const RESTRICTED: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 2)), 123);
 
 /// Declare fixture identities independently of the readback.
 /// # Errors
@@ -65,7 +70,7 @@ fn settle(
             .monotonic()
             .checked_add(reading_from_zero.duration_since(MonotonicNs::new(0))?)?)
     };
-    let brief: bool = delivery == Delivery::Brief;
+    let brief: bool = matches!(delivery, Delivery::Brief | Delivery::DelayedBrief);
     let active_span: u64 = if brief { SECOND / 128 } else { SECOND };
     let end: FixturePhaseNow = FixturePhaseNow::new(
         context,
@@ -94,6 +99,11 @@ fn settle(
             end.active(),
             after(MonotonicNs::new(3 * SECOND / 128))?,
         ),
+        Delivery::DelayedBrief => FixturePhaseNow::new(
+            context,
+            end.active(),
+            after(MonotonicNs::new(super::MODEL_AGE_NS))?,
+        ),
         Delivery::Partial => end,
         Delivery::ActiveLimit => {
             FixturePhaseNow::new(context, active, after(MonotonicNs::new(5 * SECOND))?)
@@ -111,8 +121,11 @@ fn settle(
     };
     assert_eq!(
         retired.debt_error(),
-        (!matches!(delivery, Delivery::Brief | Delivery::Partial))
-            .then_some(&FixturePhaseError::Expired),
+        (!matches!(
+            delivery,
+            Delivery::Brief | Delivery::DelayedBrief | Delivery::Partial
+        ))
+        .then_some(&FixturePhaseError::Expired),
         "settlement limit {delivery:?}"
     );
     let actual: f64 = retired.remaining_phase_seconds().ok_or("remaining debt")?;
@@ -150,6 +163,8 @@ fn settle(
 enum Delivery {
     /// Actual movement and delayed acknowledgement inside forecast limits.
     Brief,
+    /// Same applied change, but acknowledgement outlives the learned frequency.
+    DelayedBrief,
     /// A partial correction really moved the original coordinates.
     Partial,
     /// Active time reaches its exclusive limit with monotonic time still valid.
@@ -162,6 +177,8 @@ enum Delivery {
     NoEffect,
     /// The loan ends before anyone requests a correction.
     NotIssued,
+    /// The original generation was lost before proposal issuance.
+    RetiredBeforeIssue,
     /// The issued operation left no terminal record.
     Abandoned,
     /// The only reply did not name the issued operation.
@@ -193,13 +210,14 @@ fn acknowledge(
     let ordinal: NonZeroU64 = label(41)?;
     match delivery {
         Delivery::Brief
+        | Delivery::DelayedBrief
         | Delivery::Partial
         | Delivery::Late
         | Delivery::ActiveLimit
         | Delivery::MonotonicLimit => {
             return settle(owner, context, baseline, debt, delivery);
         }
-        Delivery::NotIssued => return Err("unexpected issue".into()),
+        Delivery::NotIssued | Delivery::RetiredBeforeIssue => return Err("unexpected issue".into()),
         Delivery::Unknown => {
             let event: FixtureRateSettlement = FixtureRateSettlement::Unknown { context, ordinal };
             let FixturePhaseSettlement::Unknown(blocked) = owner.settle(event, None, start) else {
@@ -314,7 +332,17 @@ fn issue(
             .remaining_phase_seconds()
             .is_some_and(|value: f64| value.to_bits() == debt.to_bits())
     );
-    if delivery == Delivery::NotIssued {
+    if matches!(delivery, Delivery::NotIssued | Delivery::RetiredBeforeIssue) {
+        if delivery == Delivery::RetiredBeforeIssue {
+            let reason: FixturePhaseRetirementReason = FixturePhaseRetirementReason::Generation;
+            owner.retire(reason);
+            assert_eq!(
+                owner
+                    .issue(owner.current_time(), FixturePhaseResidualPermission::Deny)
+                    .err(),
+                Some(FixturePhaseError::Retired { reason })
+            );
+        }
         assert_eq!(owner.cursor().next_ordinal(), Some(label(41)?));
         assert!(owner.proposal().is_none());
         return Ok(());
@@ -368,7 +396,7 @@ fn originals(leases: &[Option<HistoryMappingLease>]) -> Vec<Arc<HistoryMappingOw
         .collect()
 }
 
-/// Repeat both passes on an unchanged clock. Fresh comparisons can still
+/// Repeat both passes on one eligible clock. Fresh comparisons can still
 /// commit. A second terminal loan would allow a consumed ordinal to restart.
 /// # Errors
 /// Preserve any setup, worker or history refusal.
@@ -380,12 +408,20 @@ fn challenge_loan(
     clock: &Arc<HistoryClock>,
     start: Instant,
     delivery: Delivery,
-) -> Result<(), Failure> {
+) -> Result<ProtectedOperatorObservation, Failure> {
     let previous: Vec<PassEpoch> = pass_epochs(prior.authority, prior.positions)?;
-    let mut leases: Vec<Option<HistoryMappingLease>> =
-        pass_leases(prior.positions, clock, start..prior.cutoff, prior.trial)?;
-    let next: Vec<Option<HistoryMappingLease>> =
-        pass_leases(prior.positions, clock, start..prior.cutoff, prior.trial)?;
+    let issue_pass = || -> Result<Vec<Option<HistoryMappingLease>>, Failure> {
+        super::pass_leases_with(
+            prior.positions,
+            clock,
+            start..prior.cutoff,
+            prior.trial,
+            if delivery == Delivery::Brief { 47 } else { 23 },
+            |_: usize, _: &HistoryMappingOwner| -> () {},
+        )
+    };
+    let mut leases: Vec<Option<HistoryMappingLease>> = issue_pass()?;
+    let next: Vec<Option<HistoryMappingLease>> = issue_pass()?;
     let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&leases);
     let later: Vec<Arc<HistoryMappingOwner>> = originals(&next);
     leases.extend(next);
@@ -398,8 +434,11 @@ fn challenge_loan(
         prior.cutoff,
     );
     probe.frequency = true;
+    if delivery == Delivery::Brief {
+        probe.expected_clock = super::forecast::ExpectedClock::Replacement;
+    }
     let loans: Cell<usize> = Cell::new(0);
-    run_refresh(
+    let pair: ManagedProtectedCataloguePairReport = super::collect_refresh(
         &probe,
         RefreshTrial::Equal,
         leases,
@@ -429,7 +468,22 @@ fn challenge_loan(
             .map(|proof: HistoryClockClosing<'_>| proof.unused()),
         Ok(unused)
     );
-    Ok(())
+    let second: ProtectedOperatorObservation = pair
+        .second()
+        .and_then(ManagedProtectedCatalogueReport::operator_decision)
+        .and_then(Result::ok)
+        .ok_or(Failure::Control)?;
+    assert!(
+        pair.intermediate_decision(1)
+            .ok_or(Failure::Control)?
+            .settled_difference()
+            .is_none()
+    );
+    assert!(second.settled_difference().is_none());
+    pair.first()
+        .operator_decision()
+        .and_then(Result::ok)
+        .ok_or(Failure::Control)
 }
 
 /// Attempt another full collection on the same clock. The first lease
@@ -446,8 +500,13 @@ fn next_collection(
     clock: &Arc<HistoryClock>,
     start: Instant,
     delivery: Delivery,
+    restricted: Option<SourcePolicySnapshot>,
 ) -> Result<(), Failure> {
     let before: Vec<PassEpoch> = pass_epochs(prior.authority, prior.positions)?;
+    let initial_charge: Option<(SourceHandle, SourcePolicySnapshot)> = restricted
+        .as_ref()
+        .map(|seed: &SourcePolicySnapshot| first_retry(prior, seed, &before))
+        .transpose()?;
     let mut fresh: Vec<Option<HistoryMappingLease>> =
         pass_leases(prior.positions, clock, start..prior.cutoff, prior.trial)?;
     assert_eq!(leases.len(), 2);
@@ -493,6 +552,37 @@ fn next_collection(
     } else {
         ProtectedReceiptAdmission::MappingWithdrawn
     };
+    check_collection(&next, pass, expected)?;
+    if let Some((principal, debit)) = initial_charge {
+        check_debit(&principal, &debit, pass)?;
+    }
+    let after: Vec<PassEpoch> = pass_epochs(prior.authority, prior.positions)?;
+    check_epoch_prefix(&before, &after, if reuse { sent } else { 0 });
+    // Only voluntary nonissuance leaves this chart available for another loan.
+    assert_eq!(
+        clock
+            .closing()
+            .map(|proof: HistoryClockClosing<'_>| proof.unused()),
+        if reuse {
+            Ok(delivery == Delivery::NotIssued)
+        } else {
+            Err(ProtectedHistoryError::MappingWithdrawn)
+        }
+    );
+    Ok(())
+}
+
+/// Read the configuration, debit and all receipt decisions after worker retirement.
+/// # Errors
+/// Preserve a missing terminal report or incomplete series.
+/// # Panics
+/// Refusing a new chart must never refund the actual send or hide a lost lease.
+fn check_collection(
+    prior: &PassProbe<'_>,
+    pass: &ManagedProtectedCatalogueReport,
+    expected: ProtectedReceiptAdmission,
+) -> Result<(), Failure> {
+    let issuers: &[Arc<HistoryMappingOwner>] = prior.issuers;
     for (position, member) in pass.series().iter().enumerate() {
         assert_eq!(Arc::strong_count(&issuers[position]), 1);
         assert!(!issuers[position].gate_is_held());
@@ -514,27 +604,13 @@ fn next_collection(
             member.middle().ok_or(Failure::Control)?,
             last,
         ] {
-            assert_eq!(
-                receipt.admission(),
-                expected,
-                "history reuse after {delivery:?}"
-            );
+            assert_eq!(receipt.admission(), expected);
         }
-        assert_eq!(member.evidence().is_some(), reuse);
+        assert_eq!(
+            member.evidence().is_some(),
+            expected == ProtectedReceiptAdmission::HistoryCommitted
+        );
     }
-    let after: Vec<PassEpoch> = pass_epochs(prior.authority, prior.positions)?;
-    check_epoch_prefix(&before, &after, if reuse { sent } else { 0 });
-    // Only a loan that never issued the plan leaves the ordinal available.
-    assert_eq!(
-        clock
-            .closing()
-            .map(|proof: HistoryClockClosing<'_>| proof.unused()),
-        if reuse {
-            Ok(delivery == Delivery::NotIssued)
-        } else {
-            Err(ProtectedHistoryError::MappingWithdrawn)
-        }
-    );
     Ok(())
 }
 
@@ -557,7 +633,7 @@ fn history_worker_delivers_terminal_phase() -> Result<(), Failure> {
     ];
     static SLOTS: [Workers; CASES.len()] = [const { Workers::new() }; CASES.len()];
     for ((trial, delivery), workers) in CASES.into_iter().zip(&SLOTS) {
-        exercise(trial, delivery, workers)?;
+        exercise(trial, delivery, workers, None)?;
     }
     Ok(())
 }
@@ -577,7 +653,7 @@ fn history_worker_refuses_uncertain_delivery() -> Result<(), Failure> {
     ];
     static SLOTS: [Workers; CASES.len()] = [const { Workers::new() }; CASES.len()];
     for (delivery, workers) in CASES.into_iter().zip(&SLOTS) {
-        exercise(RefreshTrial::Equal, delivery, workers)?;
+        exercise(RefreshTrial::Equal, delivery, workers, None)?;
     }
     Ok(())
 }
@@ -589,17 +665,116 @@ fn history_worker_refuses_uncertain_delivery() -> Result<(), Failure> {
 /// Distinguish proof before and after retirement from a usable proof.
 #[test]
 fn history_worker_checks_authority_after_no_effect() -> Result<(), Failure> {
-    const CASES: [Delivery; 4] = [
+    const CASES: [Delivery; 5] = [
         Delivery::NotIssued,
+        Delivery::RetiredBeforeIssue,
         Delivery::Retired,
         Delivery::Conflict,
         Delivery::NoEffect,
     ];
     static SLOTS: [Workers; CASES.len()] = [const { Workers::new() }; CASES.len()];
     for (delivery, workers) in CASES.into_iter().zip(&SLOTS) {
-        exercise(RefreshTrial::Equal, delivery, workers)?;
+        exercise(RefreshTrial::Equal, delivery, workers, None)?;
     }
     Ok(())
+}
+
+/// What the first fresh acquisition asks Core to report. Each case starts
+/// with an independently earned, delivered and acknowledged operation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum FirstSupport {
+    /// An actual estimate, but no support was requested.
+    Unrequested,
+    /// Disjoint measured groups give no common no-fault hypothesis.
+    Empty,
+    /// Nonempty support under a different premise from the old model.
+    ChangedBudget,
+    /// A matching standalone request on the replacement chart.
+    Matching,
+    /// Close one nanosecond before the original model expires.
+    Inside,
+    /// Reach the original exclusive age limit only at close.
+    Expired,
+    /// No historical value was available even at acknowledgement.
+    ExpiredAtReceipt,
+}
+
+impl FirstSupport {
+    /// Declare the request before issuing the replacement leases.
+    const fn request(self) -> PassTrial {
+        use FixtureOperatorFaultBudget::{NoFaults, OneFault};
+        match self {
+            Self::Unrequested => PassTrial::Ranked {
+                preferred: 1,
+                end: None,
+                calculation: PassCalculation::Pulses,
+            },
+            Self::ChangedBudget => PassTrial::Support {
+                budget: OneFault,
+                split: false,
+            },
+            Self::Empty
+            | Self::Matching
+            | Self::Inside
+            | Self::Expired
+            | Self::ExpiredAtReceipt => PassTrial::Support {
+                budget: NoFaults,
+                split: false,
+            },
+        }
+    }
+}
+
+/// Empty and unrequested support leave the comparison for the first
+/// eligible update. An incompatible assumption spends it without credit.
+/// # Errors
+/// Propagate actual measurement, comparison or renewal failure.
+/// # Panics
+/// Match the earned history once and never lend the old terminal a second time.
+#[test]
+fn history_worker_reserves_first_nonempty_support() -> Result<(), Failure> {
+    const CASES: [FirstSupport; 4] = [
+        FirstSupport::Unrequested,
+        FirstSupport::Empty,
+        FirstSupport::ChangedBudget,
+        FirstSupport::Matching,
+    ];
+    static SLOTS: [Workers; CASES.len()] = [const { Workers::new() }; CASES.len()];
+    for (case, owners) in CASES.into_iter().zip(&SLOTS) {
+        exercise(RefreshTrial::Equal, Delivery::Brief, owners, Some(case))?;
+    }
+    Ok(())
+}
+
+/// Advance only the closing sample of the fresh operator pass.
+/// # Errors
+/// Keep acquisition and deadline errors separate from old-model refusal.
+/// # Panics
+/// Both neighbors retain fresh support, but only one may expose a difference.
+#[test]
+fn history_worker_closes_at_original_prediction_limit() -> Result<(), Failure> {
+    const CASES: [FirstSupport; 2] = [FirstSupport::Inside, FirstSupport::Expired];
+    static SLOTS: [Workers; CASES.len()] = [const { Workers::new() }; CASES.len()];
+    for (case, owners) in CASES.into_iter().zip(&SLOTS) {
+        exercise(RefreshTrial::Equal, Delivery::Brief, owners, Some(case))?;
+    }
+    Ok(())
+}
+
+/// The movement remains usable even when the earlier forecast is unavailable.
+/// # Errors
+/// Propagate failed handoff, fresh measurement and owner retirement.
+/// # Panics
+/// Preserve the explicit earlier refusal once and still accept a fresh fit.
+#[test]
+fn history_worker_carries_expired_receipt_to_first_support() -> Result<(), Failure> {
+    static OWNERS: Workers = Workers::new();
+    exercise(
+        RefreshTrial::Equal,
+        Delivery::DelayedBrief,
+        &OWNERS,
+        Some(FirstSupport::ExpiredAtReceipt),
+    )
 }
 
 /// Keep one provider per invocation across issue, collection and renewal.
@@ -639,6 +814,7 @@ fn check_projection(probe: &PassProbe<'_>, delivery: Delivery) -> Result<(), Fai
         match delivery {
             Delivery::NotIssued | Delivery::NoEffect | Delivery::Corrected => None,
             Delivery::Brief
+            | Delivery::DelayedBrief
             | Delivery::Partial
             | Delivery::Late
             | Delivery::ActiveLimit
@@ -646,6 +822,7 @@ fn check_projection(probe: &PassProbe<'_>, delivery: Delivery) -> Result<(), Fai
             | Delivery::Unknown
             | Delivery::Abandoned
             | Delivery::WrongOrdinal
+            | Delivery::RetiredBeforeIssue
             | Delivery::Retired
             | Delivery::Conflict => Some(ProtectedHistoryError::MappingWithdrawn),
         }
@@ -667,17 +844,26 @@ fn observe_settlement(
     initial: &ProtectedOperatorObservation,
     last: &ProtectedOperatorObservation,
 ) -> Check<Option<FixtureSettledPrediction>> {
-    let held: std::sync::RwLockReadGuard<'_, FixtureTerminalFeedback> =
+    let held: std::sync::RwLockReadGuard<'_, ClockDisposition> =
         clock.terminal().ok_or("history busy")?;
     let FixtureTerminalFeedback::Settled {
+        ordinal,
+        replacement,
+        observed_at,
         readiness,
         retirement,
         prediction,
-    } = &*held
+    } = &held.feedback
     else {
         assert!(matches!(
-            (delivery, &*held),
+            (delivery, &held.feedback),
             (Delivery::NotIssued, FixtureTerminalFeedback::Unissued)
+                | (
+                    Delivery::RetiredBeforeIssue,
+                    FixtureTerminalFeedback::RetiredBeforeIssue {
+                        reason: FixturePhaseRetirementReason::Generation
+                    }
+                )
                 | (
                     Delivery::Abandoned | Delivery::WrongOrdinal,
                     FixtureTerminalFeedback::Unsettled
@@ -685,15 +871,37 @@ fn observe_settlement(
         ));
         return Ok(None);
     };
+    let delay: u64 = match delivery {
+        Delivery::Brief => 3 * SECOND / 128,
+        Delivery::DelayedBrief => super::MODEL_AGE_NS,
+        Delivery::Partial => 2 * SECOND,
+        Delivery::ActiveLimit => 5 * SECOND,
+        Delivery::MonotonicLimit | Delivery::Late => 16 * SECOND,
+        _ => 0,
+    };
+    assert_eq!(*ordinal, label(41)?);
+    assert_eq!(
+        *observed_at,
+        MonotonicNs::new(last.closing_coordinate().nanoseconds() + delay)
+    );
+    let delivered: FixtureChartFrames =
+        FixtureChartFrames::new(label(11)?, label(23)?, label(43)?, label(47)?)?;
+    assert_eq!(*replacement, (delay != 0).then_some(delivered));
     match delivery {
         Delivery::Brief => {}
-        Delivery::Partial | Delivery::ActiveLimit | Delivery::MonotonicLimit => {
+        Delivery::DelayedBrief
+        | Delivery::Partial
+        | Delivery::ActiveLimit
+        | Delivery::MonotonicLimit => {
             assert_eq!(*readiness, FixtureReferenceReadiness::CoordinateChanged);
             assert!(retirement.is_none());
             assert_eq!(*prediction, Some(Err(FixtureFrequencyError::Expired)));
             return Ok(None);
         }
-        Delivery::NotIssued | Delivery::Abandoned | Delivery::WrongOrdinal => {
+        Delivery::NotIssued
+        | Delivery::RetiredBeforeIssue
+        | Delivery::Abandoned
+        | Delivery::WrongOrdinal => {
             return Err("invented settlement".into());
         }
         Delivery::NoEffect
@@ -744,12 +952,11 @@ fn observe_settlement(
 /// Require both estimates and a short, supported monotonic span.
 /// # Panics
 /// Distinguish drift, delivered movement and separate growth.
-fn check_movement(
-    actual: &FixtureSettledPrediction,
+fn expected_movement(
     initial: &ProtectedOperatorObservation,
     last: &ProtectedOperatorObservation,
     at: u64,
-) -> Check {
+) -> Check<(f64, f64)> {
     let old: &FixtureConditionedCombination = initial
         .reference_update()
         .and_then(time_core::FixtureReferenceUpdate::estimate)
@@ -769,11 +976,78 @@ fn check_movement(
     let growth: f64 = (skew + (rate - mean).abs() + 0.125) * elapsed;
     let tolerance: f64 = 32.0 * f64::EPSILON * phase.abs().max(1.0);
     assert!((elapsed * mean).abs() > tolerance);
+    Ok((phase, growth))
+}
+
+/// Check the historical result at acknowledgement, independently of later support.
+/// # Errors
+/// Preserve missing or inconsistent upstream estimates.
+/// # Panics
+/// Require both roundoff and oscillator growth around the shifted mean.
+fn check_movement(
+    actual: &FixtureSettledPrediction,
+    initial: &ProtectedOperatorObservation,
+    last: &ProtectedOperatorObservation,
+    at: u64,
+) -> Check {
+    let new: &FixtureConditionedCombination = last
+        .reference_update()
+        .and_then(time_core::FixtureReferenceUpdate::estimate)
+        .ok_or("renewal estimate")?;
+    let (phase, growth): (f64, f64) = expected_movement(initial, last, at)?;
+    let tolerance: f64 = 32.0 * f64::EPSILON * phase.abs().max(1.0);
     assert!((actual.nominal_phase_seconds() - phase).abs() <= tolerance);
     assert!(actual.phase_roundoff_seconds() >= new.phase_roundoff_seconds());
     assert!(actual.phase_roundoff_seconds() < 1.0 / 65_536.0);
     assert!((actual.added_growth_seconds() - growth).abs() <= 64.0 * f64::EPSILON * growth);
     assert!(actual.added_growth_upper_seconds() >= actual.added_growth_seconds());
+    Ok(())
+}
+
+/// Remove the exact Q33 support endpoints and original displacement before
+/// comparing the two remaining terms independently in seconds. The fixture
+/// allows 2^16 ticks for outward rounding, one sixth of the delivered 393216
+/// ticks. The delivery is neither the remaining debt nor the refunded baseline.
+/// # Errors
+/// Preserve missing evidence and reject results outside the fixture's scale.
+/// # Panics
+/// Require the old age, actual ordinal, pre-learning model and both signed ends.
+fn check_difference(
+    initial: &ProtectedOperatorObservation,
+    last: &ProtectedOperatorObservation,
+    current: &ProtectedOperatorObservation,
+    support: FixtureOperatorSupport,
+) -> Check {
+    let value: time_core::FixtureSettledDifference =
+        current.settled_difference().ok_or("no comparison")??;
+    let received: MonotonicNs = last.emission().ok_or("old emission")?.received_at();
+    let projected: MonotonicNs = current.projection_coordinate();
+    assert_eq!(value.ordinal(), label(41)?);
+    assert_eq!(value.prior_round(), label(3)?);
+    assert_eq!(value.projected_at(), projected);
+    assert_eq!(value.evidence_age(), projected.duration_since(received)?);
+    assert_eq!(format!("{value:?}"), "FixtureSettledDifference { .. }");
+    assert!(initial.settled_difference().is_none() && last.settled_difference().is_none());
+    let previous: &FixtureConditionedCombination = last
+        .reference_update()
+        .and_then(time_core::FixtureReferenceUpdate::estimate)
+        .ok_or("old estimate")?;
+    let distance: i128 = i128::from(previous.maximum_displacement_q33().ok_or("old distance")?);
+    let (low, high): (i64, i64) = support.bounds_q33().ok_or("fresh support")?;
+    let (lower, upper): (i128, i128) = value.bounds_q33();
+    let seconds = |ticks: i128| -> Check<f64> {
+        let whole: i32 = i32::try_from(ticks >> 32)?;
+        let remainder: u32 = u32::try_from(ticks & i128::from(u32::MAX))?;
+        Ok(f64::from(whole) / 2.0 + f64::from(remainder) / 8_589_934_592.0)
+    };
+    let (phase, growth): (f64, f64) = expected_movement(initial, last, projected.nanoseconds())?;
+    let below: f64 = seconds(i128::from(low) - lower - distance)? - (phase + growth);
+    let above: f64 = seconds(upper - i128::from(high) - distance)? - (growth - phase);
+    // Independent binary64 centers may round in either direction.
+    let slack: f64 = 32.0 * f64::EPSILON * (phase.abs() + growth).max(1.0);
+    assert!(slack < 1.0 / 131_072.0);
+    assert!((-slack..1.0 / 131_072.0).contains(&below));
+    assert!((-slack..1.0 / 131_072.0).contains(&above));
     Ok(())
 }
 
@@ -784,7 +1058,7 @@ fn check_movement(
 /// # Panics
 /// No mismatch can retain the point or grant reuse, even on claimed Ready.
 fn require_origin(
-    value: FixtureSettledPrediction,
+    value: &FixtureSettledPrediction,
     initial: &ProtectedOperatorObservation,
     last: &ProtectedOperatorObservation,
 ) -> Result<(), Failure> {
@@ -814,6 +1088,72 @@ fn require_origin(
     Ok(())
 }
 
+/// Independently supplied leases for the original catalogue and refresh,
+/// plus a lease obtained before settlement for the old-clock challenge.
+struct PhaseLeases {
+    start: Instant,
+    cutoff: Instant,
+    jobs: Vec<Option<HistoryMappingLease>>,
+    issuers: Vec<Arc<HistoryMappingOwner>>,
+    later: Vec<Arc<HistoryMappingOwner>>,
+    reserved: Vec<Option<HistoryMappingLease>>,
+}
+
+/// The permitted fault count is fixed before the first authenticated job.
+const INITIAL: PassTrial = PassTrial::Ranked {
+    preferred: 1,
+    end: None,
+    calculation: PassCalculation::Supported(FixtureOperatorFaultBudget::NoFaults),
+};
+
+/// Supply the same three independent sets to the positive and crossed joins.
+/// # Errors
+/// Preserve deadline and issuance failures, dropping earlier leases on error.
+fn phase_leases(
+    positions: &[SourceConfigurationSnapshot],
+    clock: &Arc<HistoryClock>,
+) -> Result<PhaseLeases, Failure> {
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start
+        .checked_add(super::super::WAIT)
+        .ok_or(Failure::Deadline)?;
+    let issue = || -> Result<Vec<Option<HistoryMappingLease>>, Failure> {
+        pass_leases(positions, clock, start..cutoff, INITIAL)
+    };
+    let mut jobs: Vec<Option<HistoryMappingLease>> = issue()?;
+    let next: Vec<Option<HistoryMappingLease>> = issue()?;
+    let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&jobs);
+    let later: Vec<Arc<HistoryMappingOwner>> = originals(&next);
+    jobs.extend(next);
+    Ok(PhaseLeases {
+        start,
+        cutoff,
+        jobs,
+        issuers,
+        later,
+        reserved: issue()?,
+    })
+}
+
+/// Observe the identical request and profile in every terminal trial.
+fn phase_probe<'a>(
+    authority: &'a SourcePolicyAuthority,
+    positions: &'a [SourceConfigurationSnapshot],
+    issuers: &'a [Arc<HistoryMappingOwner>],
+    cutoff: Instant,
+) -> PassProbe<'a> {
+    let mut probe: PassProbe<'a> = PassProbe::new(
+        authority,
+        positions,
+        issuers,
+        INITIAL,
+        PassDecision::Compare(2),
+        cutoff,
+    );
+    probe.frequency = true;
+    probe
+}
+
 /// Seed genuine histories before supplying one inconsistent decision at
 /// the record boundary. Neither projection nor six more receipts can undo it.
 /// # Errors
@@ -822,7 +1162,7 @@ fn require_origin(
 /// Observe healthy use first and the same retained refusal on both sides
 /// of downstream operations, including unchanged source epochs.
 fn reject_join(
-    value: FixtureSettledPrediction,
+    value: &FixtureSettledPrediction,
     readiness: FixtureReferenceReadiness,
     closing: MonotonicNs,
     model: Option<&FixtureConditionedFrequency>,
@@ -832,38 +1172,13 @@ fn reject_join(
     let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
         operator_catalogue([44, 22])?;
     let clock: Arc<HistoryClock> = super::super::persistent_source::history_clock()?;
-    let start: Instant = Instant::now();
-    let cutoff: Instant = start
-        .checked_add(super::super::WAIT)
-        .ok_or(Failure::Deadline)?;
-    let request: PassTrial = PassTrial::Ranked {
-        preferred: 1,
-        end: None,
-        calculation: PassCalculation::Supported(FixtureOperatorFaultBudget::NoFaults),
-    };
-    let mut leases: Vec<Option<HistoryMappingLease>> =
-        pass_leases(&positions, &clock, start..cutoff, request)?;
-    let next: Vec<Option<HistoryMappingLease>> =
-        pass_leases(&positions, &clock, start..cutoff, request)?;
-    let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&leases);
-    let later: Vec<Arc<HistoryMappingOwner>> = originals(&next);
-    let reserved: Vec<Option<HistoryMappingLease>> =
-        pass_leases(&positions, &clock, start..cutoff, request)?;
-    leases.extend(next);
-    let mut probe: PassProbe<'_> = PassProbe::new(
-        &authority,
-        &positions,
-        &issuers,
-        request,
-        PassDecision::Compare(2),
-        cutoff,
-    );
-    probe.frequency = true;
+    let passes: PhaseLeases = phase_leases(&positions, &clock)?;
+    let probe: PassProbe<'_> = phase_probe(&authority, &positions, &passes.issuers, passes.cutoff);
     run_refresh(
         &probe,
         RefreshTrial::Equal,
-        leases,
-        &later,
+        passes.jobs,
+        &passes.later,
         (&slots[0], &claims[0]),
         None,
     )?;
@@ -874,19 +1189,26 @@ fn reject_join(
     assert!(permit.unused());
     permit.record(
         FixtureTerminalFeedback::Settled {
+            ordinal: value.ordinal(),
+            observed_at: value.evaluated_at(),
+            replacement: Some(value.frames()),
             readiness,
             retirement: None,
-            prediction: Some(Ok(value)),
+            prediction: Some(Ok(*value)),
         },
         closing,
         model,
+        None,
     );
     let expected: FixtureTerminalFeedback = FixtureTerminalFeedback::Settled {
+        ordinal: value.ordinal(),
+        observed_at: value.evaluated_at(),
+        replacement: None,
         readiness,
         retirement: None,
         prediction: Some(Err(FixtureFrequencyError::ValidationInvariant)),
     };
-    assert_eq!(clock.terminal().as_deref(), Some(&expected));
+    assert_eq!(clock.terminal().ok_or(Failure::Control)?.feedback, expected);
     assert_eq!(
         clock.closing().err(),
         Some(ProtectedHistoryError::MappingWithdrawn)
@@ -895,12 +1217,924 @@ fn reject_join(
     next_collection(
         &probe,
         (&slots[1], &claims[1]),
-        reserved,
+        passes.reserved,
         &clock,
-        start,
+        passes.start,
         Delivery::Brief,
+        None,
     )?;
-    assert_eq!(clock.terminal().as_deref(), Some(&expected));
+    assert_eq!(clock.terminal().ok_or(Failure::Control)?.feedback, expected);
+    Ok(())
+}
+
+/// Supply independent expected frames for the changed clock.
+/// # Errors
+/// Reject invalid labels before requesting a supplier.
+fn next_frames(source: u64, revision: u64) -> Result<FixtureChartFrames, Failure> {
+    let id = |n: u64| -> Result<NonZeroU64, Failure> { NonZeroU64::new(n).ok_or(Failure::Control) };
+    FixtureChartFrames::new(id(source)?, id(revision)?, id(53)?, id(59)?)
+        .map_err(|_| Failure::Control)
+}
+
+/// Submit the ordered passes and retain the two actual closed decisions.
+/// # Errors
+/// Preserve the first failed acquisition or missing terminal observation.
+/// # Panics
+/// Require the precise callback order and original guards through settlement.
+fn deliver(
+    probe: &PassProbe<'_>,
+    clock: &HistoryClock,
+    leases: Vec<Option<HistoryMappingLease>>,
+    later: &[Arc<HistoryMappingOwner>],
+    owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    trial: RefreshTrial,
+    delivery: Delivery,
+) -> Result<Option<(ProtectedOperatorObservation, ProtectedOperatorObservation)>, Failure> {
+    let committed: Cell<usize> = Cell::new(0);
+    let outcome: Cell<Option<Check>> = Cell::new(None);
+    let seed: OnceCell<ProtectedOperatorObservation> = OnceCell::new();
+    let renewed: OnceCell<ProtectedOperatorObservation> = OnceCell::new();
+    let requested: FixtureChartFrames = next_frames(43, 47)?;
+    assert_eq!(
+        clock.successor(requested).err(),
+        Some(ProtectedReceiptAdmission::MappingWithdrawn)
+    );
+    run_refresh(
+        probe,
+        trial,
+        leases,
+        later,
+        owners,
+        Some(&|report: &ProtectedOperatorObservation,
+               terminal: Option<FixtureTerminalReference<'_, '_>>|
+         -> () {
+            let prefix: usize = committed.get();
+            assert!(clock.terminal().is_none());
+            if prefix == 0 {
+                assert!(seed.set(*report).is_ok());
+            } else if prefix == 2 {
+                assert!(renewed.set(*report).is_ok());
+            }
+            check_refresh_gates(probe, later, prefix, true);
+            assert!(clock.in_use());
+            assert_eq!(report.emission().is_some(), matches!(prefix, 0 | 2));
+            assert_eq!(terminal.is_some(), prefix == 2);
+            if let Some(input) = terminal {
+                let result: Check = issue(probe, later, &clock.reference, report, input, delivery);
+                assert!(outcome.replace(Some(result)).is_none());
+            }
+            committed.set(prefix + 1);
+        }),
+    )?;
+    if trial == RefreshTrial::RenewedWithdrawn {
+        assert_eq!(committed.get(), 2);
+        assert!(outcome.take().is_none());
+        return Ok(None);
+    }
+    assert_eq!(committed.get(), 3);
+    let settled: Check = outcome.take().ok_or(Failure::Control)?;
+    assert!(settled.is_ok(), "terminal settlement failed: {settled:?}");
+
+    Ok(Some((
+        seed.into_inner().ok_or(Failure::Control)?,
+        renewed.into_inner().ok_or(Failure::Control)?,
+    )))
+}
+
+/// Check the independent supplier at the actual post-settlement boundary.
+/// # Errors
+/// Require exactly one issuance for every confirmed replacement frame.
+/// # Panics
+/// Even a numerically expired prediction cannot erase known movement.
+fn authorize_successor(
+    clock: &HistoryClock,
+    delivery: Delivery,
+) -> Result<Option<Arc<HistoryClock>>, Failure> {
+    let requested: FixtureChartFrames = next_frames(43, 47)?;
+    if matches!(
+        delivery,
+        Delivery::Brief
+            | Delivery::DelayedBrief
+            | Delivery::Partial
+            | Delivery::ActiveLimit
+            | Delivery::MonotonicLimit
+    ) {
+        for crossed in [
+            next_frames(11, 23)?,
+            next_frames(11, 47)?,
+            next_frames(43, 23)?,
+        ] {
+            assert_eq!(
+                clock.successor(crossed).err(),
+                Some(ProtectedReceiptAdmission::ForeignMapping)
+            );
+        }
+        let next: Arc<HistoryClock> = clock.successor(requested).map_err(|_| Failure::Control)?;
+        assert_eq!(next.reference.frames(), requested);
+        assert_eq!(
+            clock.successor(requested).err(),
+            Some(ProtectedReceiptAdmission::HistoryDuplicate)
+        );
+        Ok(Some(next))
+    } else {
+        assert_eq!(
+            clock.successor(requested).err(),
+            Some(ProtectedReceiptAdmission::MappingWithdrawn)
+        );
+        Ok(None)
+    }
+}
+
+/// Capture both original counters immediately after the stronger restriction.
+/// # Errors
+/// Preserve missing policy, endpoint, send or authenticated control failures.
+fn restrict(authority: &SourcePolicyAuthority) -> Result<SourcePolicySnapshot, Failure> {
+    let principal: SourceHandle = authority.source(1).map_err(Failure::SourcePolicy)?;
+    let binding: SourceBinding = principal.bind(RESTRICTED).map_err(Failure::SourcePolicy)?;
+    let mut pending: FixtureRequest =
+        fixture_send(&binding, &Arc::new(()), Instant::now()).map_err(Failure::SourcePolicy)?;
+    fixture_control(
+        &binding,
+        &mut pending,
+        u32::from_be_bytes(*b"RATE"),
+        Instant::now(),
+    )
+    .map_err(Failure::SourcePolicy)?;
+    principal
+        .policy_snapshot(RESTRICTED)
+        .map_err(Failure::SourcePolicy)
+}
+
+/// Each acquisition uses the same two source slots and distinct packet owners.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Reentry {
+    Copied,
+    ForeignEarly,
+    ForeignSuccessor,
+    Early,
+    OldRevision,
+    WithdrawBeforePublication,
+    WithdrawAfterProjection,
+    Current,
+    Original,
+}
+
+/// Verify the new evidence directly against the two retained Core allocations.
+/// # Errors
+/// Reject any missing receipt, cutoff or report.
+/// # Panics
+/// Detect stale context, borrowed lifetime or authority, and a retained estimate
+/// after late withdrawal. A standalone pass cannot learn a new model.
+fn read_fresh(
+    pass: &ManagedProtectedCatalogueReport,
+    epochs: &[PassEpoch],
+    acknowledged: Instant,
+    withdrawn: bool,
+) -> Result<(), Failure> {
+    use time_core::FixtureCombinationSourceStatus::{Contributor, Principal};
+    assert_eq!(epochs.len(), 2);
+    for (member, epoch) in pass.series().iter().zip(epochs) {
+        super::check_series_evidence(member, epoch)?;
+        let evidence: &crate::ProtectedSeriesEvidence =
+            member.evidence().ok_or(Failure::Control)?;
+        assert_eq!(evidence.context().clock_generation().get(), 43);
+        assert_eq!(evidence.context().mapping_generation().get(), 47);
+        assert_eq!(
+            evidence.context().association_generation(),
+            epoch.association
+        );
+        let first: &crate::ManagedProtectedReceipt = member.first().ok_or(Failure::Control)?;
+        assert!(first.application_clock_captures()[0].monotonic() >= acknowledged);
+        for input in evidence.inputs() {
+            assert!(
+                input.received_at() <= epoch.published && epoch.published <= input.valid_through()
+            );
+        }
+    }
+    if withdrawn {
+        assert_eq!(
+            pass.operator_decision(),
+            Some(Err(ProtectedHistoryError::MappingWithdrawn))
+        );
+        assert!(pass.combined_estimate().is_none() && pass.initial_principal().is_none());
+        return Ok(());
+    }
+    let result: ProtectedOperatorObservation = pass
+        .operator_decision()
+        .and_then(Result::ok)
+        .ok_or(Failure::Control)?;
+    assert_eq!(result.comparison().threshold().working(), 2);
+    super::check_comparison_times(&result, &[&epochs[0], &epochs[1]])?;
+    assert!(result.frequency().is_none() && result.emission().is_none());
+    let estimate: &FixtureConditionedCombination =
+        pass.combined_estimate().ok_or(Failure::Control)?;
+    assert_eq!(estimate.principal_position(), 1);
+    assert_eq!(estimate.statuses(), [Contributor, Principal]);
+    assert!(
+        estimate
+            .operator_support()
+            .as_ref()
+            .and_then(FixtureOperatorSupport::bounds_q33)
+            .is_some()
+    );
+    Ok(())
+}
+
+/// Wait for the independently timed acknowledgement before another collection.
+/// # Errors
+/// Refuse an unrepresentable instant or an exhausted wait budget.
+fn brief_movement(
+    delivery: Delivery,
+    last: &ProtectedOperatorObservation,
+) -> Result<Option<Instant>, Failure> {
+    let delay: u64 = match delivery {
+        Delivery::Brief => 3 * SECOND / 128,
+        Delivery::DelayedBrief => super::MODEL_AGE_NS,
+        _ => return Ok(None),
+    };
+    let acknowledged: Instant = last
+        .checked_at()
+        .checked_add(Duration::from_nanos(delay))
+        .ok_or(Failure::Deadline)?;
+    super::super::persistent_source::await_processing_floor(acknowledged)?;
+    Ok(Some(acknowledged))
+}
+
+/// Anchor the first retry in the last actual reservation and the original
+/// post-RATE counters. Later paid attempts could hide a shortened first floor.
+/// # Errors
+/// Preserve unavailable evidence and refusal to exercise the sender.
+/// # Panics
+/// Both records must include exactly two paid triplets before this attempt.
+fn first_retry(
+    prior: &PassProbe<'_>,
+    seed: &SourcePolicySnapshot,
+    epochs: &[PassEpoch],
+) -> Result<(SourceHandle, SourcePolicySnapshot), Failure> {
+    let principal: SourceHandle = prior.authority.source(1).map_err(Failure::SourcePolicy)?;
+    let paid: SourcePolicySnapshot = principal
+        .policy_snapshot(RESTRICTED)
+        .map_err(Failure::SourcePolicy)?;
+    let sent: Instant = epochs
+        .get(1)
+        .and_then(|epoch: &PassEpoch| epoch.terminal.upgrade())
+        .ok_or(Failure::Control)?
+        .history()
+        .captures()[0]
+        .monotonic_after();
+    let due: Instant = sent
+        .checked_add(Duration::from_millis(4))
+        .ok_or(Failure::Deadline)?;
+    for (initial, retained) in [
+        (seed.source(), paid.source()),
+        (seed.endpoint(), paid.endpoint()),
+    ] {
+        assert_eq!(initial.interval(), Duration::from_millis(4));
+        assert_eq!(retained.revision(), initial.revision() + 6);
+        assert_eq!(retained.floor(), Some(due));
+    }
+    challenge_spacing(prior, &principal, &paid)?;
+    Ok((principal, paid))
+}
+
+/// Observe the original source and endpoint debits across the new acquisition.
+/// # Errors
+/// Preserve unavailable policy, time conversion or sender failures.
+/// # Panics
+/// Neither loss of the chart nor its replacement permits one early send.
+fn challenge_spacing(
+    prior: &PassProbe<'_>,
+    principal: &SourceHandle,
+    original: &SourcePolicySnapshot,
+) -> Result<(), Failure> {
+    const SPACING: Duration = Duration::from_millis(4);
+    let due: Instant = original.source().floor().ok_or(Failure::Control)?;
+    assert_eq!(original.endpoint().floor(), Some(due));
+    assert_eq!(original.source().interval(), SPACING);
+    assert_eq!(original.endpoint().interval(), SPACING);
+    super::poll::attempt(
+        prior.authority,
+        &prior.positions[1],
+        principal,
+        due.checked_sub(SPACING).ok_or(Failure::Deadline)?,
+        due.checked_sub(Duration::from_nanos(1))
+            .ok_or(Failure::Deadline)?,
+        super::poll::Attempt::Early,
+    )
+}
+
+/// Bind a replacement to an explicit revision and inclusive start. Keep
+/// the optional withdrawal at the original slot's publication edge.
+/// # Errors
+/// Preserve incomplete declarations and deadline conversion failures.
+/// # Panics
+/// Both selected issuers must withdraw exactly once in request order.
+fn replacement_leases(
+    prior: &PassProbe<'_>,
+    clock: &Arc<HistoryClock>,
+    acknowledged: Instant,
+    trial: Reentry,
+    observed: Arc<std::sync::atomic::AtomicUsize>,
+) -> Result<Vec<Option<HistoryMappingLease>>, Failure> {
+    let start: Instant = if matches!(trial, Reentry::Early | Reentry::ForeignEarly) {
+        acknowledged
+            .checked_sub(Duration::from_nanos(1))
+            .ok_or(Failure::Deadline)?
+    } else {
+        acknowledged
+    };
+    let revision: u64 = if matches!(trial, Reentry::Original | Reentry::OldRevision) {
+        23
+    } else {
+        47
+    };
+    super::pass_leases_with(
+        prior.positions,
+        clock,
+        start..prior.cutoff,
+        prior.trial,
+        revision,
+        move |index: usize, owner: &HistoryMappingOwner| -> () {
+            if trial == Reentry::WithdrawBeforePublication {
+                assert_eq!(owner.replace(None), Ok(()));
+                assert_eq!(
+                    observed.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+                    index
+                );
+            }
+        },
+    )
+}
+
+/// Submit the real jobs even on refusal. Separate slot publication from
+/// the subsequent decision about the population as a whole.
+/// # Errors
+/// Preserve setup, retirement, source and comparison errors.
+/// # Panics
+/// Observe the actual injection, both independent work budgets, disposition,
+/// replacement or preservation of each epoch, and the closing read count.
+fn after_movement(
+    prior: &PassProbe<'_>,
+    clock: &Arc<HistoryClock>,
+    acknowledged: Instant,
+    trial: Reentry,
+    owners: (&'static WorkerSlot, &'static ProcessAdmission),
+) -> Result<Option<(ProtectedOperatorObservation, FixtureOperatorSupport)>, Failure> {
+    use ProtectedReceiptAdmission::{
+        ForeignMapping, HistoryCommitted, MappingValidity, MappingWithdrawn,
+    };
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let expected: ProtectedReceiptAdmission = match trial {
+        Reentry::Early => MappingValidity,
+        Reentry::OldRevision | Reentry::ForeignSuccessor | Reentry::ForeignEarly => ForeignMapping,
+        Reentry::Copied | Reentry::Original | Reentry::WithdrawBeforePublication => {
+            MappingWithdrawn
+        }
+        Reentry::WithdrawAfterProjection | Reentry::Current => HistoryCommitted,
+    };
+    let revoked: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let leases: Vec<Option<HistoryMappingLease>> =
+        replacement_leases(prior, clock, acknowledged, trial, Arc::clone(&revoked))?;
+    let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&leases);
+    let compare: bool = expected == HistoryCommitted;
+    let decision: PassDecision = if compare {
+        prior.decision
+    } else {
+        PassDecision::CollectionOnly
+    };
+    let probe: PassProbe<'_> = PassProbe::new(
+        prior.authority,
+        prior.positions,
+        &issuers,
+        prior.trial,
+        decision,
+        prior.cutoff,
+    );
+    let before: Vec<PassEpoch> = pass_epochs(prior.authority, prior.positions)?;
+    let principal: SourceHandle = prior.authority.source(1).map_err(Failure::SourcePolicy)?;
+    let debit: SourcePolicySnapshot = principal
+        .policy_snapshot(RESTRICTED)
+        .map_err(Failure::SourcePolicy)?;
+    if trial == Reentry::Current {
+        challenge_spacing(prior, &principal, &debit)?;
+    }
+    let late: bool = trial == Reentry::WithdrawAfterProjection;
+    let staged: Cell<bool> = Cell::new(false);
+    let mut reads: Vec<CatalogueRead> = Vec::new();
+    let (pair, sent): (ManagedProtectedCataloguePairReport, usize) = probe.run(
+        owners,
+        None,
+        leases,
+        None,
+        &mut |edge: CatalogueRead| -> Instant {
+            assert_eq!(staged.get(), edge == CatalogueRead::Closing);
+            reads.push(edge);
+            Instant::now()
+        },
+        &mut |estimate: Option<&FixtureConditionedCombination>,
+              support: Option<&FixtureOperatorSupport>|
+         -> () {
+            assert!(estimate.is_some() && support.is_none() && !staged.replace(true));
+            if late {
+                assert_eq!(issuers[1].replace(None), Ok(()));
+            }
+        },
+    )?;
+    let pass: &ManagedProtectedCatalogueReport = pair.first();
+    assert_eq!(sent, 2);
+    assert!(pair.second().is_none() && pass.series().len() == sent);
+    assert!(pass.interruption().is_none() && pass.idle_interruption().is_none());
+    assert!(pass.power_unregistration_error().is_none());
+    assert_eq!(
+        revoked.load(Ordering::Relaxed),
+        2 * usize::from(trial == Reentry::WithdrawBeforePublication)
+    );
+    assert_eq!(staged.get(), compare);
+    assert_eq!(
+        reads.len(),
+        usize::from(compare) + usize::from(trial == Reentry::Current)
+    );
+    check_collection(&probe, pass, expected)?;
+    let after: Vec<PassEpoch> = pass_epochs(prior.authority, prior.positions)?;
+    check_epoch_prefix(&before, &after, if compare { 2 } else { 0 });
+    if compare {
+        read_fresh(pass, &after, acknowledged, late)?;
+    } else {
+        assert!(pass.operator_decision().is_none());
+    }
+    check_debit(&principal, &debit, pass)?;
+    let observation: Option<ProtectedOperatorObservation> =
+        pass.operator_decision().and_then(Result::ok);
+    Ok(observation.zip(
+        pass.combined_estimate()
+            .and_then(FixtureConditionedCombination::operator_support),
+    ))
+}
+
+/// Read actual protected reservations on the retained, RATE-restricted endpoint.
+/// # Errors
+/// Reject missing captures or unavailable policy state.
+/// # Panics
+/// Only three new sends may advance either floor, even on a refused pass.
+fn check_debit(
+    source: &SourceHandle,
+    debit: &SourcePolicySnapshot,
+    pass: &ManagedProtectedCatalogueReport,
+) -> Result<(), Failure> {
+    let member: &crate::ManagedProtectedSeriesReport = &pass.series()[1];
+    let first: &crate::ManagedProtectedReceipt = member.first().ok_or(Failure::Control)?;
+    let ManagedProtectedTerminal::Ordinary(last) = member.terminal() else {
+        return Err(Failure::Control);
+    };
+    let next: SourcePolicySnapshot = source
+        .policy_snapshot(RESTRICTED)
+        .map_err(Failure::SourcePolicy)?;
+    let sent: Instant = last.application_clock_captures()[0].monotonic_after();
+    let actual: Instant = first.application_clock_captures()[0].monotonic_after();
+    for (old, new) in [
+        (debit.source(), next.source()),
+        (debit.endpoint(), next.endpoint()),
+    ] {
+        assert!(actual >= old.floor().ok_or(Failure::Control)?);
+        assert_eq!(old.interval(), Duration::from_millis(4));
+        assert_eq!(new.interval(), old.interval());
+        assert_eq!(new.revision(), old.revision() + 3);
+        assert_eq!(new.floor(), sent.checked_add(old.interval()));
+    }
+    Ok(())
+}
+
+/// Detached terminal data cannot recover the original catalogue close.
+/// # Errors
+/// Preserve missing feedback and clock custody failures.
+/// # Panics
+/// Both an absent forecast and a copied numerical refusal must leave the
+/// clock spent without making the announced replacement available.
+fn reject_detached(old: &HistoryClock) -> Result<(), Failure> {
+    let held: std::sync::RwLockReadGuard<'_, ClockDisposition> =
+        old.terminal().ok_or(Failure::Control)?;
+    let FixtureTerminalFeedback::Settled {
+        ordinal,
+        observed_at,
+        replacement,
+        ..
+    } = &held.feedback
+    else {
+        return Err(Failure::Control);
+    };
+    for prediction in [None, Some(Err(FixtureFrequencyError::Expired))] {
+        let other: Arc<HistoryClock> = super::super::persistent_source::history_clock()?;
+        other.closing().map_err(|_| Failure::Control)?.record(
+            FixtureTerminalFeedback::Settled {
+                ordinal: *ordinal,
+                observed_at: *observed_at,
+                replacement: *replacement,
+                readiness: FixtureReferenceReadiness::CoordinateChanged,
+                retirement: None,
+                prediction,
+            },
+            *observed_at,
+            None,
+            None,
+        );
+        assert_eq!(
+            other.successor(next_frames(43, 47)?).err(),
+            Some(ProtectedReceiptAdmission::MappingWithdrawn)
+        );
+        assert_eq!(
+            other.closing().err(),
+            Some(ProtectedHistoryError::MappingWithdrawn)
+        );
+    }
+    Ok(())
+}
+
+/// A copy of the declared replacement has no succession right. The original
+/// and its prediction stay historical through all subsequent jobs.
+/// # Errors
+/// Preserve clock, job and settlement errors.
+/// # Panics
+/// A fresh acquisition on the new chart must not restart the old ordinal.
+fn reacquire(
+    prior: &PassProbe<'_>,
+    old: &Arc<HistoryClock>,
+    next: &Arc<HistoryClock>,
+    acknowledged: Instant,
+    previous: (&ProtectedOperatorObservation, &ProtectedOperatorObservation),
+) -> Result<(), Failure> {
+    use Reentry::{
+        Copied, Current, Early, OldRevision, Original, WithdrawAfterProjection,
+        WithdrawBeforePublication,
+    };
+    const TRIALS: [Reentry; 8] = [
+        Copied,
+        Early,
+        OldRevision,
+        WithdrawBeforePublication,
+        WithdrawAfterProjection,
+        Current,
+        Current,
+        Original,
+    ];
+    static SLOTS: [WorkerSlot; TRIALS.len()] = [const { WorkerSlot::new() }; TRIALS.len()];
+    static CLAIMS: [ProcessAdmission; TRIALS.len()] =
+        [const { ProcessAdmission::new() }; TRIALS.len()];
+    static RENEW: WorkerSlot = WorkerSlot::new();
+    static CLAIM: ProcessAdmission = ProcessAdmission::new();
+    let copy: Arc<HistoryClock> = Arc::new(HistoryClock::controlled(
+        next.profile,
+        next.generation,
+        FixtureAffineChart::new(next_frames(43, 47)?, next.reference.domain(), 0.0, 0.0)
+            .map_err(|_| Failure::Control)?,
+    ));
+    reject_detached(old)?;
+    let mut published: usize = 0;
+    for ((trial, slot), claim) in TRIALS.into_iter().zip(&SLOTS).zip(&CLAIMS) {
+        let chart: &Arc<HistoryClock> = match trial {
+            Copied => &copy,
+            Original => old,
+            _ => next,
+        };
+        let report: Option<(ProtectedOperatorObservation, FixtureOperatorSupport)> =
+            after_movement(prior, chart, acknowledged, trial, (slot, claim))?;
+        assert_eq!(report.is_some(), trial == Current);
+        if let Some((fresh, support)) = report {
+            if published == 0 {
+                let result: Check = check_difference(previous.0, previous.1, &fresh, support);
+                assert!(result.is_ok(), "comparison failed: {result:?}");
+            } else {
+                assert!(fresh.settled_difference().is_none());
+            }
+            published += 1;
+        }
+        assert_eq!(next.prior_prediction().is_some(), published == 0);
+        assert_eq!(
+            old.closing().err(),
+            Some(ProtectedHistoryError::MappingWithdrawn)
+        );
+    }
+    assert_eq!(published, 2);
+    let seed: ProtectedOperatorObservation =
+        challenge_loan(prior, (&RENEW, &CLAIM), next, acknowledged, Delivery::Brief)?;
+    assert!(seed.settled_difference().is_none());
+    Ok(())
+}
+
+/// Seed a separate actual policy root on the same original clock before
+/// the moving root exists. Equal operators and addresses confer no ownership.
+/// # Errors
+/// Preserve original source, acquisition or supervision failures.
+/// # Panics
+/// Require two independent full histories without requesting a comparison.
+fn other_catalogue(
+    clock: &Arc<HistoryClock>,
+) -> Result<(SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static CLAIM: ProcessAdmission = ProcessAdmission::new();
+    let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+        operator_catalogue([44, 22])?;
+    let seed: SourcePolicySnapshot = restrict(&authority)?;
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start
+        .checked_add(super::super::WAIT)
+        .ok_or(Failure::Deadline)?;
+    let leases: Vec<Option<HistoryMappingLease>> =
+        pass_leases(&positions, clock, start..cutoff, PassTrial::Complete)?;
+    let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&leases);
+    let probe: PassProbe<'_> = PassProbe::new(
+        &authority,
+        &positions,
+        &issuers,
+        PassTrial::Complete,
+        PassDecision::CollectionOnly,
+        cutoff,
+    );
+    let observed: Cell<bool> = Cell::new(false);
+    let (pair, sent): (ManagedProtectedCataloguePairReport, usize) = probe.run(
+        (&SLOT, &CLAIM),
+        None,
+        leases,
+        None,
+        &mut |_: CatalogueRead| -> Instant {
+            observed.set(true);
+            Instant::now()
+        },
+        &mut |_: Option<&FixtureConditionedCombination>,
+              _: Option<&FixtureOperatorSupport>|
+         -> () {
+            observed.set(true);
+        },
+    )?;
+    assert!(!observed.get() && pair.second().is_none() && sent == 2);
+    super::check_pass_jobs(
+        pair.first(),
+        &positions,
+        PassTrial::Complete,
+        sent,
+        None,
+        None,
+    )?;
+    let principal: SourceHandle = authority.source(1).map_err(Failure::SourcePolicy)?;
+    check_debit(&principal, &seed, pair.first())?;
+    Ok((authority, positions))
+}
+
+/// A different owner cannot move the acknowledgement time backwards or
+/// adopt another catalogue's chart at the correct instant.
+/// # Errors
+/// Preserve history, observation and authority failures.
+/// # Panics
+/// Refuse a comparison on both attempts by the foreign catalogue.
+fn challenge_catalogue(
+    other: &(SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>),
+    prior: &PassProbe<'_>,
+    next: &Arc<HistoryClock>,
+    acknowledged: Instant,
+) -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    let probe: PassProbe<'_> = PassProbe::new(
+        &other.0,
+        &other.1,
+        &[],
+        prior.trial,
+        PassDecision::CollectionOnly,
+        prior.cutoff,
+    );
+    for ((trial, slot), claim) in [Reentry::ForeignEarly, Reentry::ForeignSuccessor]
+        .into_iter()
+        .zip(&SLOTS)
+        .zip(&CLAIMS)
+    {
+        assert!(after_movement(&probe, next, acknowledged, trial, (slot, claim))?.is_none());
+    }
+    Ok(())
+}
+
+/// Derive the exclusive age boundary from the original receive and the
+/// independently observed close, never from the shifted prediction.
+/// # Errors
+/// Reject missing input, reversed time or an unrepresentable deadline.
+fn comparison_close(
+    last: &ProtectedOperatorObservation,
+    case: FirstSupport,
+) -> Result<Option<Instant>, Failure> {
+    if !matches!(case, FirstSupport::Inside | FirstSupport::Expired) {
+        return Ok(None);
+    }
+    let received: MonotonicNs = last.emission().ok_or(Failure::Control)?.received_at();
+    let age: u64 = last
+        .closing_coordinate()
+        .duration_since(received)
+        .map_err(|_| Failure::Deadline)?
+        .nanoseconds();
+    let delay: u64 = super::MODEL_AGE_NS
+        .checked_sub(age)
+        .and_then(|ns: u64| -> Option<u64> {
+            ns.checked_sub(u64::from(case == FirstSupport::Inside))
+        })
+        .ok_or(Failure::Deadline)?;
+    last.checked_at()
+        .checked_add(Duration::from_nanos(delay))
+        .map(Some)
+        .ok_or(Failure::Deadline)
+}
+
+/// Read the first independent pass and its actual standalone or omitted
+/// support. Alter only the two authenticated wall inputs for the empty case.
+/// # Errors
+/// Preserve setup, clock and source failures separately from the observation.
+/// # Panics
+/// Require both committed histories, their original charges and retirement.
+fn first_support(
+    prior: &PassProbe<'_>,
+    next: &Arc<HistoryClock>,
+    acknowledged: Instant,
+    owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    case: FirstSupport,
+    closing: Option<Instant>,
+) -> Result<ProtectedOperatorObservation, Failure> {
+    use FixtureOperatorFaultBudget::OneFault;
+    use std::time::SystemTime;
+    let trial: PassTrial = case.request();
+    let leases: Vec<Option<HistoryMappingLease>> = super::pass_leases_with(
+        prior.positions,
+        next,
+        acknowledged..prior.cutoff,
+        trial,
+        47,
+        |_: usize, _: &HistoryMappingOwner| -> () {},
+    )?;
+    let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&leases);
+    let mut probe: PassProbe<'_> = PassProbe::new(
+        prior.authority,
+        prior.positions,
+        &issuers,
+        trial,
+        prior.decision,
+        prior.cutoff,
+    );
+    if case == FirstSupport::Empty {
+        let middle: SystemTime = super::series_vector(super::SeriesTrial::Aligned)?
+            .1
+            .ok_or(Failure::Control)?;
+        let shift: Duration = Duration::from_secs(1 << 28);
+        probe.pass_walls = Some([
+            middle.checked_sub(shift).ok_or(Failure::Deadline)?,
+            middle.checked_add(shift).ok_or(Failure::Deadline)?,
+            middle,
+            middle,
+        ]);
+    }
+    let principal: SourceHandle = prior.authority.source(1).map_err(Failure::SourcePolicy)?;
+    let debit: SourcePolicySnapshot = principal
+        .policy_snapshot(RESTRICTED)
+        .map_err(Failure::SourcePolicy)?;
+    let mut staged: bool = false;
+    let (pair, sent): (ManagedProtectedCataloguePairReport, usize) = probe.run(
+        owners,
+        None,
+        leases,
+        None,
+        &mut |edge: CatalogueRead| -> Instant {
+            if edge == CatalogueRead::Closing
+                && let Some(at) = closing
+            {
+                return at;
+            }
+            Instant::now()
+        },
+        &mut |estimate: Option<&FixtureConditionedCombination>,
+              support: Option<&FixtureOperatorSupport>|
+         -> () {
+            assert!(!std::mem::replace(&mut staged, true));
+            assert_eq!(estimate.is_some(), case == FirstSupport::Unrequested);
+            assert_eq!(support.is_some(), case != FirstSupport::Unrequested);
+            assert!(next.prior_prediction().is_some());
+        },
+    )?;
+    let pass: &ManagedProtectedCatalogueReport = pair.first();
+    assert!(staged && pair.second().is_none());
+    assert_eq!(sent, 2);
+    assert_eq!(pass.series().len(), sent);
+    assert!(pass.interruption().is_none() && pass.idle_interruption().is_none());
+    assert!(pass.power_unregistration_error().is_none());
+    check_collection(&probe, pass, ProtectedReceiptAdmission::HistoryCommitted)?;
+    check_debit(&principal, &debit, pass)?;
+    let report: ProtectedOperatorObservation = pass
+        .operator_decision()
+        .and_then(Result::ok)
+        .ok_or(Failure::Control)?;
+    assert_eq!(report.comparison().threshold().working(), 2);
+    assert!(report.frequency().is_none() && report.emission().is_none());
+    if let Some(at) = closing {
+        assert!(report.projected_at() < at);
+        assert_eq!(report.checked_at(), at);
+    }
+    if case == FirstSupport::Unrequested {
+        let estimate: &FixtureConditionedCombination =
+            pass.combined_estimate().ok_or(Failure::Control)?;
+        assert!(estimate.operator_support().is_none() && report.operator_support().is_none());
+    } else {
+        let current: FixtureOperatorSupport = report.operator_support().ok_or(Failure::Control)?;
+        assert_eq!(
+            current.budget() == OneFault,
+            case == FirstSupport::ChangedBudget
+        );
+        assert_eq!(current.bounds_q33().is_none(), case == FirstSupport::Empty);
+    }
+    Ok(report)
+}
+
+/// Observe one difference at the first nonempty successful close. The
+/// successor may learn, but the old feedback must never seed its new fit.
+/// # Errors
+/// Reject missing observations, lifetime errors and failed acquisition.
+/// # Panics
+/// Check exclusion, spend, renewed model and the signed discrepancy.
+fn compare_first(
+    prior: &PassProbe<'_>,
+    next: &Arc<HistoryClock>,
+    acknowledged: Instant,
+    previous: (&ProtectedOperatorObservation, &ProtectedOperatorObservation),
+    workers: &'static Workers,
+    case: FirstSupport,
+) -> Result<(), Failure> {
+    use time_core::FixtureConditionedCombinationError::{Frequency, IncompatibleSupport};
+    let Workers { slots, claims } = workers;
+    let (initial, last): (&ProtectedOperatorObservation, &ProtectedOperatorObservation) = previous;
+    let prior_result: &Result<FixtureSettledPrediction, FixtureFrequencyError> =
+        next.prior_prediction().ok_or(Failure::Control)?;
+    if case == FirstSupport::ExpiredAtReceipt {
+        assert_eq!(*prior_result, Err(FixtureFrequencyError::Expired));
+    } else {
+        assert!(prior_result.is_ok());
+    }
+    let close: Option<Instant> = comparison_close(last, case)?;
+    let current: ProtectedOperatorObservation = first_support(
+        prior,
+        next,
+        acknowledged,
+        (&slots[1], &claims[1]),
+        case,
+        close,
+    )?;
+    let available: bool = matches!(case, FirstSupport::Unrequested | FirstSupport::Empty);
+    assert_eq!(next.prior_prediction().is_some(), available);
+    match case {
+        FirstSupport::Unrequested | FirstSupport::Empty => {
+            assert!(current.settled_difference().is_none());
+        }
+        FirstSupport::ChangedBudget => {
+            assert_eq!(current.settled_difference(), Some(Err(IncompatibleSupport)));
+        }
+        FirstSupport::Expired | FirstSupport::ExpiredAtReceipt => assert_eq!(
+            current.settled_difference(),
+            Some(Err(Frequency(FixtureFrequencyError::Expired)))
+        ),
+        FirstSupport::Matching | FirstSupport::Inside => {
+            let support: FixtureOperatorSupport =
+                current.operator_support().ok_or(Failure::Control)?;
+            let result: Check = check_difference(initial, last, &current, support);
+            assert!(result.is_ok(), "standalone comparison failed: {result:?}");
+        }
+    }
+    // The age trials intentionally close in the future. Never schedule a
+    // real-time retry behind the sampled closing instant.
+    if close.is_none() {
+        let seed: ProtectedOperatorObservation = challenge_loan(
+            prior,
+            (&slots[2], &claims[2]),
+            next,
+            acknowledged,
+            Delivery::Brief,
+        )?;
+        let frequency: &FixtureConditionedFrequency = seed.frequency().ok_or(Failure::Control)?;
+        assert!(frequency.forecast_difference().is_none());
+        assert_eq!(
+            frequency
+                .forecast()
+                .map_err(|_| Failure::Control)?
+                .emitted_round()
+                .get(),
+            1
+        );
+        let support: FixtureOperatorSupport = seed
+            .reference_update()
+            .and_then(time_core::FixtureReferenceUpdate::estimate)
+            .and_then(FixtureConditionedCombination::operator_support)
+            .ok_or(Failure::Control)?;
+        if available {
+            let result: Check = check_difference(initial, last, &seed, support);
+            assert!(
+                result.is_ok(),
+                "initial update comparison failed: {result:?}"
+            );
+        } else {
+            assert!(seed.settled_difference().is_none());
+        }
+        assert!(next.prior_prediction().is_none());
+    }
     Ok(())
 }
 
@@ -913,119 +2147,108 @@ fn exercise(
     trial: RefreshTrial,
     delivery: Delivery,
     workers: &'static Workers,
+    comparison: Option<FirstSupport>,
 ) -> Result<(), Failure> {
     let Workers { slots, claims } = workers;
+    let clock: Arc<HistoryClock> = super::super::persistent_source::history_clock()?;
+    let other: Option<(SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>)> =
+        (delivery == Delivery::Brief && comparison.is_none())
+            .then(|| other_catalogue(&clock))
+            .transpose()?;
     let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
         operator_catalogue([44, 22])?;
-    let clock: Arc<HistoryClock> = super::super::persistent_source::history_clock()?;
-    let start: Instant = Instant::now();
-    let cutoff: Instant = start
-        .checked_add(super::super::WAIT)
-        .ok_or(Failure::Deadline)?;
-    let request: PassTrial = PassTrial::Ranked {
-        preferred: 1,
-        end: None,
-        calculation: PassCalculation::Supported(FixtureOperatorFaultBudget::NoFaults),
-    };
-    let mut leases: Vec<Option<HistoryMappingLease>> =
-        pass_leases(&positions, &clock, start..cutoff, request)?;
-    let next: Vec<Option<HistoryMappingLease>> =
-        pass_leases(&positions, &clock, start..cutoff, request)?;
-    let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&leases);
-    let later: Vec<Arc<HistoryMappingOwner>> = originals(&next);
-    let reserved: Vec<Option<HistoryMappingLease>> =
-        pass_leases(&positions, &clock, start..cutoff, request)?;
-    leases.extend(next);
-    let mut probe: PassProbe<'_> = PassProbe::new(
-        &authority,
-        &positions,
-        &issuers,
-        request,
-        PassDecision::Compare(2),
-        cutoff,
-    );
-    probe.frequency = true;
-    let committed: Cell<usize> = Cell::new(0);
-    let outcome: Cell<Option<Check>> = Cell::new(None);
-    let seed: OnceCell<ProtectedOperatorObservation> = OnceCell::new();
-    let renewed: OnceCell<ProtectedOperatorObservation> = OnceCell::new();
-    run_refresh(
+    let restricted: Option<SourcePolicySnapshot> =
+        matches!(delivery, Delivery::Brief | Delivery::DelayedBrief)
+            .then(|| restrict(&authority))
+            .transpose()?;
+    let passes: PhaseLeases = phase_leases(&positions, &clock)?;
+    let probe: PassProbe<'_> = phase_probe(&authority, &positions, &passes.issuers, passes.cutoff);
+    let Some((initial, last)) = deliver(
         &probe,
-        trial,
-        leases,
-        &later,
+        &clock,
+        passes.jobs,
+        &passes.later,
         (&slots[0], &claims[0]),
-        Some(&|report: &ProtectedOperatorObservation,
-               terminal: Option<FixtureTerminalReference<'_, '_>>|
-         -> () {
-            let prefix: usize = committed.get();
-            assert!(clock.terminal().is_none());
-            if prefix == 0 {
-                assert!(seed.set(*report).is_ok());
-            } else if prefix == 2 {
-                assert!(renewed.set(*report).is_ok());
-            }
-            check_refresh_gates(&probe, &later, prefix, true);
-            assert!(clock.in_use());
-            assert_eq!(report.emission().is_some(), matches!(prefix, 0 | 2));
-            assert_eq!(terminal.is_some(), prefix == 2);
-            if let Some(input) = terminal {
-                let result: Check =
-                    issue(&probe, &later, &clock.reference, report, input, delivery);
-                assert!(outcome.replace(Some(result)).is_none());
-            }
-            committed.set(prefix + 1);
-        }),
-    )?;
-    if trial == RefreshTrial::RenewedWithdrawn {
-        assert_eq!(committed.get(), 2);
-        assert!(outcome.take().is_none());
-    } else {
-        assert_eq!(committed.get(), 3);
-        let settled: Check = outcome.take().ok_or(Failure::Control)?;
-        assert!(settled.is_ok(), "terminal settlement failed: {settled:?}");
-        let initial: &ProtectedOperatorObservation = seed.get().ok_or(Failure::Control)?;
-        let last: &ProtectedOperatorObservation = renewed.get().ok_or(Failure::Control)?;
-        let recorded: Option<FixtureSettledPrediction> =
-            observe_settlement(&clock, delivery, initial, last)
-                .map_err(|_| -> Failure { Failure::Control })?;
-        check_projection(&probe, delivery)?;
-        next_collection(
+        trial,
+        delivery,
+    )?
+    else {
+        return Ok(());
+    };
+    let read_back = || -> Result<Option<FixtureSettledPrediction>, Failure> {
+        observe_settlement(&clock, delivery, &initial, &last).map_err(|_| Failure::Control)
+    };
+    let recorded: Option<FixtureSettledPrediction> = read_back()?;
+    let successor: Option<Arc<HistoryClock>> = authorize_successor(&clock, delivery)?;
+    check_projection(&probe, delivery)?;
+    let movement: Option<Instant> = brief_movement(delivery, &last)?;
+    if let Some(case) = comparison {
+        let next: &Arc<HistoryClock> = successor.as_ref().ok_or(Failure::Control)?;
+        compare_first(
             &probe,
-            (&slots[1], &claims[1]),
-            reserved,
+            next,
+            movement.ok_or(Failure::Control)?,
+            (&initial, &last),
+            workers,
+            case,
+        )?;
+        assert_eq!(read_back()?, recorded);
+        assert_eq!(
+            clock.closing().err(),
+            Some(ProtectedHistoryError::MappingWithdrawn)
+        );
+        return Ok(());
+    }
+    next_collection(
+        &probe,
+        (&slots[1], &claims[1]),
+        passes.reserved,
+        &clock,
+        passes.start,
+        delivery,
+        restricted,
+    )?;
+    assert_eq!(read_back()?, recorded);
+    if matches!(
+        delivery,
+        Delivery::NoEffect | Delivery::Corrected | Delivery::NotIssued
+    ) {
+        let seed: ProtectedOperatorObservation = challenge_loan(
+            &probe,
+            (&slots[2], &claims[2]),
             &clock,
-            start,
+            passes.start,
             delivery,
         )?;
-        assert_eq!(
-            observe_settlement(&clock, delivery, initial, last)
-                .map_err(|_| -> Failure { Failure::Control })?,
-            recorded
-        );
-        if matches!(
-            delivery,
-            Delivery::NoEffect | Delivery::Corrected | Delivery::NotIssued
-        ) {
-            challenge_loan(&probe, (&slots[2], &claims[2]), &clock, start, delivery)?;
-        }
-        // Each invalid join has its own cutoff. Keep these trials outside the first one.
-        if let Some(value) = recorded {
-            require_origin(value, initial, last)?;
-        }
+        assert!(seed.settled_difference().is_none());
+    }
+    if let Some(acknowledged) = movement {
+        let next: &Arc<HistoryClock> = successor.as_ref().ok_or(Failure::Control)?;
+        challenge_catalogue(
+            other.as_ref().ok_or(Failure::Control)?,
+            &probe,
+            next,
+            acknowledged,
+        )?;
+        reacquire(&probe, &clock, next, acknowledged, (&initial, &last))?;
+        assert_eq!(read_back()?, recorded);
+    }
+    // Each invalid join has its own cutoff. Keep these trials outside the first one.
+    if let Some(value) = &recorded {
+        require_origin(value, &initial, &last)?;
     }
     Ok(())
 }
 
-/// Block the original clock when the first operator reported an authenticated
-/// absence. Losing that clock must not turn into a numerical shortage or a
-/// successful two-operator estimate. Earlier admissions remain historical.
+/// Block the common clock or withdraw one issuer when the first operator
+/// reported an authenticated absence. Earlier admissions remain historical.
 /// # Errors
 /// Propagate failures obtaining real controlled receipts and preparing the pass.
 /// # Panics
 /// Require the selected edge, exact refusal, retained history and full cleanup.
 fn blocked_chart(
     edge: CatalogueRead,
+    withdraw: Option<usize>,
     owners: (&'static WorkerSlot, &'static ProcessAdmission),
 ) -> Result<(), Failure> {
     use super::{MissingStamp, OpeningRequest, assert_quorum, check_pass_jobs};
@@ -1055,7 +2278,14 @@ fn blocked_chart(
     let probe: PassProbe<'_> =
         PassProbe::new(&authority, &positions, &issuers, trial, decision, cutoff);
     let held: Cell<Option<HistoryClockClosing<'_>>> = Cell::new(None);
+    let projected: Cell<bool> = Cell::new(false);
+    let prepared: Cell<bool> = Cell::new(false);
     let block = || -> () {
+        if let Some(index) = withdraw {
+            assert!(issuers[index].lease().is_some());
+            assert_eq!(issuers[index].replace(None), Ok(()));
+            return;
+        }
         let busy: Option<HistoryClockClosing<'_>> = clock.closing().ok();
         assert!(busy.is_some() && held.replace(busy).is_none());
     };
@@ -1066,6 +2296,7 @@ fn blocked_chart(
         None,
         &mut |read: CatalogueRead| -> Instant {
             assert_eq!(read, CatalogueRead::Projection);
+            assert!(!projected.replace(true));
             if edge == read {
                 block();
             }
@@ -1075,10 +2306,13 @@ fn blocked_chart(
               _: Option<&FixtureOperatorSupport>|
          -> () {
             assert_eq!(edge, CatalogueRead::Closing);
+            assert!(!prepared.replace(true));
             block();
         },
     )?;
-    assert!(held.take().is_some());
+    assert!(projected.get());
+    assert_eq!(prepared.get(), edge == CatalogueRead::Closing);
+    assert_eq!(held.take().is_some(), withdraw.is_none());
     let pass: &ManagedProtectedCatalogueReport = pair.first();
     check_pass_jobs(pass, &positions, trial, sent, None, None)?;
     assert_eq!(pass.series()[0].unmeasured_admission(), Some(Ok(())));
@@ -1091,9 +2325,13 @@ fn blocked_chart(
         pass,
         Some((minimum, crate::ProtectedAgreementKind::AvailabilityUnknown)),
     );
-    for issuer in &issuers {
+    assert!(pass.operator_members().is_none());
+    assert!(pass.initial_principal().is_none());
+    assert!(pass.combined_estimate().is_none());
+    for (index, issuer) in issuers.iter().enumerate() {
         assert_eq!(Arc::strong_count(issuer), 1);
         assert!(!issuer.gate_is_held());
+        assert_eq!(issuer.lease().is_none(), withdraw == Some(index));
     }
     assert!(
         clock
@@ -1104,12 +2342,19 @@ fn blocked_chart(
 }
 
 /// Refuse a busy clock before deriving the population and after staging.
+/// At a short count check the absent issuer and each measured one separately.
 /// # Errors
-/// Preserve setup and collection failures from either independent pass.
+/// Preserve setup and collection failures from each independent pass.
 #[test]
 fn history_worker_requires_available_chart() -> Result<(), Failure> {
     static OWNERS: Workers = Workers::new();
+    static WITHDRAWALS: Workers = Workers::new();
     let Workers { slots, claims } = &OWNERS;
-    blocked_chart(CatalogueRead::Projection, (&slots[0], &claims[0]))?;
-    blocked_chart(CatalogueRead::Closing, (&slots[1], &claims[1]))
+    blocked_chart(CatalogueRead::Projection, None, (&slots[0], &claims[0]))?;
+    blocked_chart(CatalogueRead::Closing, None, (&slots[1], &claims[1]))?;
+    let Workers { slots, claims } = &WITHDRAWALS;
+    for (position, owners) in slots.iter().zip(claims).enumerate() {
+        blocked_chart(CatalogueRead::Projection, Some(position), owners)?;
+    }
+    Ok(())
 }

@@ -4674,6 +4674,87 @@ fn conditioned_receipts_survive_pruning() -> TestResult {
     check_timed_capacity()
 }
 
+/// Exercise the public delay operands without the enclosing Core fit.
+/// # Errors
+/// Fail on refusal of a valid half-delay or multiplier.
+/// # Panics
+/// Reject any invalid operand before it can hide in a minimum.
+#[test]
+fn conditioned_peer_delay_checks_every_operand() -> TestResult {
+    use FixtureConditionedError::{InvalidDelayRatio, InvalidPeerDelay};
+    use time_core::{FixtureDelayRatio, FixturePeerHalfDelay};
+
+    let smallest: f64 = f64::MIN_POSITIVE;
+    let _valid: FixturePeerHalfDelay = FixturePeerHalfDelay::new(smallest, smallest)?;
+    for invalid in [
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        -1.0,
+        -0.0,
+        0.0,
+        smallest.next_down(),
+    ] {
+        assert_eq!(
+            FixturePeerHalfDelay::new(invalid, 1.0).err(),
+            Some(InvalidPeerDelay)
+        );
+        assert_eq!(
+            FixturePeerHalfDelay::new(0.25, invalid).err(),
+            Some(InvalidPeerDelay)
+        );
+        assert_eq!(
+            FixtureDelayRatio::new(invalid).err(),
+            Some(InvalidDelayRatio)
+        );
+    }
+    assert_eq!(
+        FixturePeerHalfDelay::new(0.25, 0.25_f64.next_down()).err(),
+        Some(InvalidPeerDelay)
+    );
+    assert_eq!(
+        FixtureDelayRatio::new(1.0_f64.next_down()).err(),
+        Some(InvalidDelayRatio)
+    );
+    assert!(FixtureDelayRatio::new(1.0).is_ok());
+    Ok(())
+}
+
+/// Six prior half-delays are independent of the arriving one and its distance.
+/// # Errors
+/// Preserve any unexpected public constructor or arithmetic refusal.
+/// # Panics
+/// Refuse a minimum computed without any one prior or an invalid product.
+#[test]
+fn conditioned_peer_delay_checks_six_prior_values() -> TestResult {
+    use FixtureConditionedError::{DelayArithmetic, ExcessDelay};
+    use time_core::{FixtureDelayRatio, FixturePeerHalfDelay};
+
+    let ratio: FixtureDelayRatio = FixtureDelayRatio::new(1.125)?;
+    let limit: f64 = 0.28125;
+    for index in 0..6 {
+        let mut previous: [FixturePeerHalfDelay; 6] = [FixturePeerHalfDelay::new(0.375, 0.5)?; 6];
+        previous[index] = FixturePeerHalfDelay::new(0.25, 1.0)?;
+        for incoming in [limit.next_down(), limit] {
+            ratio.check_six(&previous, FixturePeerHalfDelay::new(incoming, 0.5)?)?;
+        }
+        assert_eq!(
+            ratio.check_six(&previous, FixturePeerHalfDelay::new(limit.next_up(), 0.5)?),
+            Err(ExcessDelay)
+        );
+    }
+    let large: FixturePeerHalfDelay = FixturePeerHalfDelay::new(2.0, 2.0)?;
+    // Including the smaller arrival in the minimum would mask overflow.
+    let small: FixturePeerHalfDelay = FixturePeerHalfDelay::new(0.25, 0.5)?;
+    let last: f64 = f64::MAX / 2.0;
+    FixtureDelayRatio::new(last)?.check_six(&[large; 6], small)?;
+    assert_eq!(
+        FixtureDelayRatio::new(last.next_up())?.check_six(&[large; 6], small),
+        Err(DelayArithmetic(ConditionedFitIssue::NonFinite))
+    );
+    Ok(())
+}
+
 /// Hold dispersion and growth fixed while varying the original peer half-delay.
 /// # Errors
 /// Preserve malformed projection terms at their constructor.
@@ -5953,13 +6034,16 @@ impl RefreshSeries {
     /// Fit from all exact inputs, including a pulse at the second observation.
     /// # Errors
     /// Preserve fixture construction and history failures.
-    fn collect(self) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
+    fn collect(
+        self,
+        [configuration, clock, mapping]: [NonZeroU64; 3],
+    ) -> TestResult<(FixtureConditionedSource, ExactObservationRow)> {
         let context: DeclaredObservationContext = DeclaredObservationContext::new(
             NonZeroU64::new(self.label).ok_or("source")?,
-            NonZeroU64::MIN,
+            configuration,
             NonZeroU64::new(self.generation).ok_or("association")?,
-            NonZeroU64::MIN,
-            NonZeroU64::MIN,
+            clock,
+            mapping,
             NonZeroU64::MIN,
         );
         let mut source: FixtureConditionedSource = FixtureConditionedSource::new(context, 3)?;
@@ -6030,11 +6114,34 @@ fn with_refresh_views<T>(
         &[FixturePrincipalStratum],
     ) -> TestResult<T>,
 ) -> TestResult<T> {
-    let at: MonotonicNs = MonotonicNs::new(at_seconds * SECOND_NS);
+    with_chart_views(
+        series,
+        [NonZeroU64::MIN; 3],
+        MonotonicNs::new(at_seconds * SECOND_NS),
+        minimum,
+        ceiling,
+        inspect,
+    )
+}
+
+/// Bind the actual observation rows to a chosen chart before any projection.
+/// # Errors
+/// Preserve original source, time, comparison and observer failures.
+fn with_chart_views<T>(
+    series: &[RefreshSeries],
+    chart: [NonZeroU64; 3],
+    at: MonotonicNs,
+    minimum: u8,
+    ceiling: f64,
+    inspect: impl FnOnce(
+        &FixtureConditionedAgreement<'_, '_>,
+        &[FixturePrincipalStratum],
+    ) -> TestResult<T>,
+) -> TestResult<T> {
     let mut histories: Vec<(FixtureConditionedSource, ExactObservationRow)> = Vec::new();
     let mut strata: Vec<FixturePrincipalStratum> = Vec::new();
     for &input in series {
-        histories.push(input.collect()?);
+        histories.push(input.collect(chart)?);
         strata.push(FixturePrincipalStratum::new(
             NonZeroU64::new(input.label).ok_or("label")?,
             input.stratum,

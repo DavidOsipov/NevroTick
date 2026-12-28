@@ -29,6 +29,8 @@
 //! lines 270–329 and 556–598. On 15 December 2026 the same authors adapted
 //! the optional delay comparison from ntp_core.c 1716–1734, 2239 and
 //! sourcestats.c 817–846. See the additive ledger and ../../PROVENANCE.md.
+//! On 28 December 2026 the same authors shared the comparison with the
+//! bounded peer-only input from protected reauthentication.
 //! A single 64-row bound covers the decision prefix and current population.
 //! Refusal preserves committed state. No ambient clock, physical calibration,
 //! source authentication, correction authority, persistence or I/O is implied.
@@ -999,7 +1001,7 @@ pub(crate) mod agreement {
         RestartUnavailable,
         /// The declared delay multiplier must be finite and at least one.
         InvalidDelayRatio,
-        /// The adjusted half-delay is zero or exceeds the peer distance.
+        /// Invalid peer half-delay, invalid peer distance or half-delay above distance.
         InvalidPeerDelay,
         /// An inclusive final chart tick would preclude observing expiry.
         UnboundedLifetime,
@@ -1129,6 +1131,9 @@ pub(crate) mod agreement {
 
     /// Timing for the entire most recent successful numerical input.
     struct InputTimes {
+        /// Whole part of the earliest contributing midpoint before pruning.
+        /// An integral lower bound never needs the additional half tick.
+        first_midpoint_floor: MonotonicNs,
         /// Occupied prefix includes contributors removed by this commit.
         stamps: [FixtureContributor; MAX_ROWS],
         /// Input length before the suffix search discarded any rows.
@@ -1177,7 +1182,11 @@ pub(crate) mod agreement {
             } else if !kept.is_empty() {
                 return Err(FixtureConditionedError::Invariant);
             }
+            // The append enforces strictly increasing half-tick midpoints.
+            // Keep the first even if suffix selection drops its numerical row.
+            let first: &ExactObservationRow = kept.first().unwrap_or(newest);
             let next: Self = Self {
+                first_midpoint_floor: MonotonicNs::new(first.reference_whole_ns()),
                 stamps,
                 len: append.input_rows().len(),
                 admitted,
@@ -1319,9 +1328,51 @@ pub(crate) mod agreement {
         }
     }
 
-    /// Dimensionless input to the optional fixture comparison. No implicit default.
-    #[derive(Validate)]
-    struct DelayRatio {
+    /// A positive adjusted peer half-delay in seconds. Construct this from
+    /// the absolute-quality result, before adding any advertised root delay.
+    /// The distance guard checks the numerical relation, not provenance.
+    #[derive(Clone, Copy, Validate)]
+    #[garde(context(f64))]
+    #[must_use = "keep the checked half-delay with its original path and cutoff"]
+    pub struct FixturePeerHalfDelay {
+        /// Checked against this receipt's own peer distance, including in warmup.
+        #[garde(custom(|half: &f64, distance: &f64| peer_delay_rule(*half, *distance)))]
+        seconds: f64,
+    }
+
+    /// # Errors
+    /// Reject unsupported seconds or a half-delay larger than its peer distance.
+    fn peer_delay_rule(half: f64, distance: f64) -> garde::Result {
+        if half.is_normal() && half > 0.0 && distance.is_normal() && half <= distance {
+            Ok(())
+        } else {
+            Err(garde::Error::new("invalid peer delay"))
+        }
+    }
+
+    impl FixturePeerHalfDelay {
+        /// Check both original quantities before storing even one observation.
+        /// # Errors
+        /// Require finite positive normal seconds and half-delay at most distance.
+        pub fn new(
+            half_delay_seconds: f64,
+            peer_distance_seconds: f64,
+        ) -> Result<Self, FixtureConditionedError> {
+            let delay: Self = Self {
+                seconds: half_delay_seconds,
+            };
+            delay
+                .validate_with(&peer_distance_seconds)
+                .map_err(|_| FixtureConditionedError::InvalidPeerDelay)?;
+            Ok(delay)
+        }
+    }
+
+    /// Dimensionless ceiling on the ratio to the prior minimum. This
+    /// laboratory comparison supplies no default, lifetime or path evidence.
+    #[derive(Clone, Copy, Validate)]
+    #[must_use = "keep the declared delay ratio fixed across a path"]
+    pub struct FixtureDelayRatio {
         /// Maximum multiplier of the minimum carried half-delay.
         #[garde(custom(|value: &f64, (): &()| ratio_rule(*value)))]
         multiplier: f64,
@@ -1338,14 +1389,65 @@ pub(crate) mod agreement {
         }
     }
 
-    impl DelayRatio {
+    impl FixtureDelayRatio {
+        /// Fix a multiplier before admitting any peer delay on a path.
+        /// # Errors
+        /// Reject a nonfinite multiplier or one below one.
+        pub fn new(multiplier: f64) -> Result<Self, FixtureConditionedError> {
+            let ratio: Self = Self { multiplier };
+            ratio
+                .validate()
+                .map_err(|_| FixtureConditionedError::InvalidDelayRatio)?;
+            Ok(ratio)
+        }
+
+        /// Check a new observation against the six preceding adjusted
+        /// peer half-delays, before eviction. The caller owns the ordered
+        /// path population, original lifetimes and admission decision.
+        /// # Errors
+        /// Refuse an unrepresentable limit or a delay above that limit.
+        pub fn check_six(
+            self,
+            previous: &[FixturePeerHalfDelay; 6],
+            incoming: FixturePeerHalfDelay,
+        ) -> Result<(), FixtureConditionedError> {
+            self.compare(
+                previous
+                    .iter()
+                    .map(|delay: &FixturePeerHalfDelay| -> f64 { delay.seconds }),
+                incoming,
+            )
+        }
+
+        /// Compare once against the inclusive rounded product, without growth.
+        /// Both callers supply only positive, previously checked observations.
+        /// # Errors
+        /// Refuse an empty population, arithmetic failure or excess delay.
+        fn compare(
+            self,
+            prior: impl Iterator<Item = f64>,
+            incoming: FixturePeerHalfDelay,
+        ) -> Result<(), FixtureConditionedError> {
+            let minimum: f64 = prior
+                .reduce(f64::min)
+                .ok_or(FixtureConditionedError::Invariant)?;
+            let limit: f64 =
+                point_mul(minimum, self.multiplier).map_err(|cause: super::ArithmeticError| {
+                    FixtureConditionedError::DelayArithmetic(super::super::arithmetic_issue(cause))
+                })?;
+            if incoming.seconds > limit {
+                return Err(FixtureConditionedError::ExcessDelay);
+            }
+            Ok(())
+        }
+
         /// Check the incoming sample against this operation's aligned prior
         /// inputs. The auxiliary prefix contributes to the minimum only.
         /// # Errors
         /// Reject an invalid declaration even in warmup. Refuse an impossible
         /// population, failed product or excessive delay before publication.
         fn check(
-            &self,
+            self,
             times: &InputTimes,
             prefix: usize,
             peer_distance: f64,
@@ -1357,11 +1459,8 @@ pub(crate) mod agreement {
             if incoming.through.nanoseconds() == u64::MAX {
                 return Err(FixtureConditionedError::UnboundedLifetime);
             }
-            // FixtureProjectionTerms already excludes nonfinite and negative inputs.
-            let delay: f64 = incoming.half_delay_seconds;
-            if delay <= 0.0 || delay > peer_distance {
-                return Err(FixtureConditionedError::InvalidPeerDelay);
-            }
+            let delay: FixturePeerHalfDelay =
+                FixturePeerHalfDelay::new(incoming.half_delay_seconds, peer_distance)?;
             let current: usize = carried
                 .len()
                 .checked_sub(prefix)
@@ -1369,19 +1468,12 @@ pub(crate) mod agreement {
             if current < 6 {
                 return Ok(());
             }
-            let minimum: f64 = carried
-                .iter()
-                .map(|stamp: &FixtureContributor| stamp.half_delay_seconds)
-                .reduce(f64::min)
-                .ok_or(FixtureConditionedError::Invariant)?;
-            let limit: f64 =
-                point_mul(minimum, self.multiplier).map_err(|cause: super::ArithmeticError| {
-                    FixtureConditionedError::DelayArithmetic(super::super::arithmetic_issue(cause))
-                })?;
-            if delay > limit {
-                return Err(FixtureConditionedError::ExcessDelay);
-            }
-            Ok(())
+            self.compare(
+                carried
+                    .iter()
+                    .map(|stamp: &FixtureContributor| -> f64 { stamp.half_delay_seconds }),
+                delay,
+            )
         }
     }
 
@@ -1391,7 +1483,7 @@ pub(crate) mod agreement {
         /// The only numerical owner. Mutation must go through the paired append.
         history: ConditionedHistory,
         /// Comparison fixed at construction across path changes and expiry.
-        delay_ratio: Option<DelayRatio>,
+        delay_ratio: Option<FixtureDelayRatio>,
         /// Earliest permitted midpoint since creation, path change or restart.
         path_start: MonotonicNs,
         /// Empty exactly until the first successful append on this path.
@@ -1436,10 +1528,7 @@ pub(crate) mod agreement {
             minimum: usize,
             multiplier: f64,
         ) -> Result<Self, FixtureConditionedError> {
-            let ratio: DelayRatio = DelayRatio { multiplier };
-            ratio
-                .validate()
-                .map_err(|_| FixtureConditionedError::InvalidDelayRatio)?;
+            let ratio: FixtureDelayRatio = FixtureDelayRatio::new(multiplier)?;
             let mut source: Self = Self::new(context, minimum)?;
             source.delay_ratio = Some(ratio);
             Ok(source)
@@ -1590,7 +1679,7 @@ pub(crate) mod agreement {
                 .map_err(FixtureConditionedError::History)?;
             let times: InputTimes =
                 InputTimes::prepare(self.times.as_ref(), &prepared, incoming, prepared_at, terms)?;
-            if let Some(ratio) = &self.delay_ratio {
+            if let Some(ratio) = self.delay_ratio {
                 ratio.check(&times, prepared.input_prefix(), row.peer_distance_seconds())?;
             }
             Ok(PreparedFixtureConditionedAppend {
@@ -1934,6 +2023,13 @@ pub(crate) mod agreement {
         #[must_use]
         pub const fn fit(&self) -> &ConditionedProjection<'source> {
             &self.fit
+        }
+
+        /// Test the whole contributing series against an integral instant.
+        /// Every trailing receive is at least its own midpoint by admission.
+        /// This does not attest to the start of the original capture bracket.
+        pub(crate) fn measured_since(&self, floor: MonotonicNs) -> bool {
+            self.times.first_midpoint_floor >= floor
         }
 
         /// Inspect all original timing records in numerical input order.

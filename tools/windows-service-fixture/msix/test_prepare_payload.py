@@ -216,7 +216,21 @@ class InertSourceStagingTests(unittest.TestCase):
         image, _ = write_inert_static_build(build)
         receipt_path: Path = build / "receipt.json"
         healthy: bytes = receipt_path.read_bytes()
+        self.assertEqual(producer.inert_image(
+            build / "Inert.exe", sha256(healthy).hexdigest(), sha256(image).hexdigest()), image)
+        # Independent 1.100.0 component digests. Keep the current paths and
+        # the other two tools intact to isolate a stale tool in either reader.
+        previous: dict[str, str] = {
+            "rust-lld": "9fe419ad20d121580a5289b36b4c32a1d4ce13cf6c5d113d71d890a1a43cdeba",
+            "llvm-readobj": "867e1f5d2a6d277d4ba5d01ba8205f301d1734ff6e7bb64663e2c8aaa2b35d63",
+            "llvm-objdump": "cdaa6148ae4317023a3658dba98f153b8433ca343690d35b17100dde2b985353",
+        }
+        case: str
+        reason: str
         for case, reason in (
+            ("rust-lld", "Inert build tool or library roles differ"),
+            ("llvm-readobj", "Inert build tool or library roles differ"),
+            ("llvm-objdump", "Inert build tool or library roles differ"),
             ("compiler", "Inert build tool or library roles differ"),
             ("library", "Inert build tool or library roles differ"),
             ("missing-crt-pdb", "Inert source or build-input inventory differs from current source"),
@@ -239,6 +253,9 @@ class InertSourceStagingTests(unittest.TestCase):
                 crt_pdb: str = next(name for name in inputs if name.endswith("/inert-crt-symbols/libcmt.amd64.pdb"))
                 if case == "compiler":
                     inputs["/usr/lib/llvm-18/bin/clang"] = "0" * 64
+                elif case in previous:
+                    tool: str = next(name for name in inputs if name.endswith("/" + case))
+                    inputs[tool] = previous[case]
                 elif case == "library":
                     crt: str = next(name for name in inputs if name.endswith("/crt/lib/x86_64/libcmt.lib"))
                     kernel: str = commands[2]["argv"][-1]

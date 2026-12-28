@@ -130,7 +130,7 @@ jobs:
       - name: Read the actual portable Rust timing writer output
         run: |
           env -u RUSTUP_TOOLCHAIN python3 -X dev -Werror -B scripts/verify-timing-writer.py \
-            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu" \
             --output-dir "${RUNNER_TEMP}/timing-writer-controls"
       - name: Verify dependency resolution and metadata-only registry refresh
         run: |
@@ -142,7 +142,7 @@ jobs:
           ACCESSKIT_CONTROLS: ${{ runner.temp }}/accesskit-subclass-controls
         run: |
           env -u RUSTUP_TOOLCHAIN python3 -B scripts/verify-accesskit-subclass.py \
-            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu" \
             --output-dir "${ACCESSKIT_CONTROLS}"
       - name: Acquire the reviewed vendor bytes without executing package code
         env:
@@ -182,7 +182,7 @@ jobs:
       - name: Exercise strict compiler and runner rejection controls
         run: |
           env -u RUSTUP_TOOLCHAIN PATH=/usr/bin:/bin python3 -X dev -Werror -B scripts/check-strict.py --fixtures \
-            --fixture-toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+            --fixture-toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu" \
             --fixture-nextest "${RUNNER_TEMP}/nextest-tool/cargo-nextest" \
             --json "${RUNNER_TEMP}/strict-fixtures.json"
       - name: Acquire current advisory and registry metadata separately
@@ -212,7 +212,7 @@ jobs:
             --acquisition-root "${metadata_quota}" \
             --cargo-home "${METADATA_HOME}" --receipt "${METADATA_RECEIPT}" \
             --deny "${DENY_BINARY}" \
-            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu"
+            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu"
       - name: Check the frozen dependency graph before package code executes
         env:
           PRODUCT_SCRATCH: ${{ runner.temp }}
@@ -222,14 +222,14 @@ jobs:
           DEPENDENCY_RECEIPT: ${{ runner.temp }}/ui-m0-dependencies.json
         run: |
           env -u RUSTUP_TOOLCHAIN python3 -B scripts/verify.py --lane dependencies \
-            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu" \
             --vendor-dir "${VENDOR_DIR}" --scratch-root "${PRODUCT_SCRATCH}" \
             --deny "${DENY_BINARY}" --advisory-receipt "${METADATA_RECEIPT}" \
             --json "${DEPENDENCY_RECEIPT}"
           for dependency_profile in engine-roughtime-verification engine-ke-roughtime-verification; do
             env -u RUSTUP_TOOLCHAIN python3 -B scripts/verify.py --lane dependencies \
               --profile "${dependency_profile}" \
-              --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+              --toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu" \
               --vendor-dir "${VENDOR_DIR}" --scratch-root "${PRODUCT_SCRATCH}" \
               --deny "${DENY_BINARY}" --advisory-receipt "${METADATA_RECEIPT}" \
               --json "${RUNNER_TEMP}/${dependency_profile}-dependencies.json"
@@ -242,7 +242,7 @@ jobs:
           PRODUCT_RECEIPT: ${{ runner.temp }}/ui-m0-portable.json
         run: |
           env -u RUSTUP_TOOLCHAIN -u NEXTEST_BINARY python3 -B scripts/verify.py --lane portable \
-            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu" \
             --vendor-dir "${VENDOR_DIR}" --scratch-root "${PRODUCT_SCRATCH}" \
             --nextest "${NEXTEST_BINARY}" --json "${PRODUCT_RECEIPT}"
       - name: Check the explicit KE dependency graph before its package code executes
@@ -255,7 +255,7 @@ jobs:
         run: |
           env -u RUSTUP_TOOLCHAIN python3 -B scripts/verify.py --lane dependencies \
             --profile engine-ke-association \
-            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu" \
             --vendor-dir "${VENDOR_DIR}" --scratch-root "${PRODUCT_SCRATCH}" \
             --deny "${DENY_BINARY}" --advisory-receipt "${METADATA_RECEIPT}" \
             --json "${DEPENDENCY_RECEIPT}"
@@ -268,7 +268,7 @@ jobs:
         run: |
           env -u RUSTUP_TOOLCHAIN -u NEXTEST_BINARY python3 -B scripts/verify.py --lane portable \
             --profile engine-ke-association \
-            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.100.0-x86_64-unknown-linux-gnu" \
+            --toolchain-dir "${RUSTUP_HOME}/toolchains/1.101.0-x86_64-unknown-linux-gnu" \
             --vendor-dir "${VENDOR_DIR}" --scratch-root "${PRODUCT_SCRATCH}" \
             --nextest "${NEXTEST_BINARY}" --json "${PRODUCT_RECEIPT}"
 

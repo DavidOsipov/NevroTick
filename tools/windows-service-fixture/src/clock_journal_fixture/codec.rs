@@ -203,17 +203,15 @@ pub(super) fn body(slot: &[u8; SLOT_BYTES]) -> Result<Option<&[u8]>, ReadFailure
 /// Decode an occupied header slot into checked domain values.
 ///
 /// # Errors
-/// Returns `ReadFailure::Unsupported` for a different schema version. Returns
-/// `ReadFailure::Corrupt` for empty or malformed framing/JSON, a wrong field set
-/// or integer representation, rejected installation/limits, or a record cap that
-/// disagrees with the checked operation cap.
+/// Refuse a different version as `Unsupported` after bounded integer decoding.
+/// Malformed slots and invalid fields or limits in a known header are `Corrupt`.
 pub(super) fn decode_header(slot: &[u8; SLOT_BYTES]) -> Result<JournalHeader, ReadFailure> {
     let document: &[u8] = body(slot)?.ok_or(ReadFailure::Corrupt)?;
     let raw: RawObject = decode(document)?;
-    raw.require_fields(&[0, 1, 2, 3, 4, 5])?;
     if raw.unsigned(0)? != 1 {
         return Err(ReadFailure::Unsupported);
     }
+    raw.require_fields(&[0, 1, 2, 3, 4, 5])?;
     let installation: InstallationId =
         InstallationId::new(raw.unsigned(1)?).map_err(|_| ReadFailure::Corrupt)?;
     let operations: u32 = u32::try_from(raw.unsigned(4)?).map_err(|_| ReadFailure::Corrupt)?;
@@ -228,14 +226,16 @@ pub(super) fn decode_header(slot: &[u8; SLOT_BYTES]) -> Result<JournalHeader, Re
 /// Decode an occupied record; empty storage is handled by the whole-file reader.
 ///
 /// # Errors
-/// Returns `ReadFailure::Unsupported` for a different schema version. Returns
-/// `ReadFailure::Corrupt` for empty or malformed framing/JSON, a wrong field set
-/// or integer representation, rejected operation values, or an unsupported
-/// reservation/outcome code combination.
+/// Refuse a different version as `Unsupported` before interpreting its fields.
+/// Malformed framing, duplicate or unknown keys, invalid integer tokens and
+/// invalid records in a known version are `Corrupt`.
 pub(super) fn decode_record(slot: &[u8; SLOT_BYTES]) -> Result<JournalRecord, ReadFailure> {
     let document: &[u8] = body(slot)?.ok_or(ReadFailure::Corrupt)?;
     let raw: RawObject = decode(document)?;
     let version: u64 = raw.unsigned(0)?;
+    if !matches!(version, 1..=4) {
+        return Err(ReadFailure::Unsupported);
+    }
     let kind: u64 = raw.unsigned(6)?;
     let code: u64 = raw.unsigned(12)?;
     match (version, kind, code) {
@@ -245,9 +245,6 @@ pub(super) fn decode_record(slot: &[u8; SLOT_BYTES]) -> Result<JournalRecord, Re
         (4, _, _) => raw.require_fields(&[0, 1, 6, 7, 8, 9, 10, 12, 14, 15, 16, 17, 18, 19])?,
         (3, _, _) => raw.require_fields(&[0, 1, 6, 7, 8, 9, 10, 11, 12, 13])?,
         _ => raw.require_fields(&[0, 1, 6, 7, 8, 9, 10, 11, 12])?,
-    }
-    if !matches!(version, 1..=4) {
-        return Err(ReadFailure::Unsupported);
     }
     let installation: InstallationId =
         InstallationId::new(raw.unsigned(1)?).map_err(|_| ReadFailure::Corrupt)?;

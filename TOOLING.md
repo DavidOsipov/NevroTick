@@ -26,20 +26,12 @@ establish current native/backend qualification; this correction grants no new
 execution authority.
 
 Prepared on 28 October 2026 for the initial NevroTick development stage.
-The selected repository compiler is Rust **1.100.0**, installed and admitted in
-WSL on 13 November against its official distribution manifest and complete
-component inventory. Product compatibility results and remaining gates belong to
-the [build task](tasks/build-optimization.md#rust-1100-implementation--13-november-2026).
-Rust **1.99.1** remains installed for rollback and is still the recorded native
-Windows installation; no Windows-host upgrade or native pass follows.
-WSL Rustup is **1.29.3**, independently
-matched to its official archive/checksum after David's 6 November update;
-the separately pinned Windows manager remains1.29.2.
-
-The existing [Rust 1.100 candidate admission](tasks/build-optimization.md#rust-1100-candidate-admission--11-november-2026)
-owns this toolchain change and affected receiver qualification. Follow its
-exact tool/source admission and separate MSRV decision. Native execution retains
-its existing holds.
+The workspace and Linux CI select Rust **1.101.0**. [C424](tasks/build-optimization.md#c424-update-the-admitted-compiler-and-product-dependencies--28-december-2026)
+records the 28 December WSL installation, compiler checks and remaining
+qualification. Keep [Rust 1.100.0](tasks/build-optimization.md#rust-1100-implementation--13-november-2026)
+for rollback and historical evidence. The recorded Windows installation
+remains **1.99.1** and requires separate admission. The pinned Rustup
+versions are **1.29.3** on WSL and **1.29.2** on Windows.
 
 The initial setup used temporary, dependency-free fixtures outside the checkout.
 On 29 October, the separate UI-M0 implementation added a minimal real Cargo
@@ -71,15 +63,14 @@ the original bootstrap results.
 [rust-toolchain.toml](rust-toolchain.toml) selects the compiler, minimal profile,
 Clippy, rustfmt, rust-analyzer, rust-src, LLVM tools, and the
 `x86_64-pc-windows-msvc` standard library. It governs this checkout without
-changing other projects' default compiler. UI-M0 declares edition 2024 and
-`rust-version = "1.99"`; David raised the workspace declaration to1.99.1 on
-6 November. The 13 November migration deliberately raises it to **1.100.0**,
-matching the sole selected build/CI admission cohort. This does not establish compatibility
-with a lower compiler or a separately tested production support commitment.
+changing other projects' default compiler. The workspace uses edition 2024
+and sets `rust-version = "1.101.0"`. Independent workspaces retain their
+own declared floors. A lower declaration alone supplies no compatibility
+evidence.
 
 | Tool | Installed stable version | Initial scope |
 | --- | --- | --- |
-| Rust / Cargo | 1.100.0 (WSL); native Windows remains 1.99.1 | Host compilation and Windows MSVC cross-target |
+| Rust / Cargo | 1.101.0 (WSL), last recorded native Windows 1.99.1 | Host compilation and Windows MSVC cross-target |
 | rustup | WSL1.29.3; Windows1.29.2 | Separately pinned toolchain managers |
 | cargo-nextest | 0.9.150 | Optional test runner; doctests remain separate |
 | cargo-deny | 0.20.2 | Frozen UI-M0 dependency rows and separate bootstrap controls |
@@ -1430,8 +1421,8 @@ The selected route is **LLVM + xwin in WSL**, retaining the documented MSVC ABI.
 Visual Studio workloads remain absent. The original cross-build preparation did
 not install a system SDK; the separate diagnostic components described below
 were installed on 29 October 2026 without changing the build route.
-The selected Rust 1.100.0 linker is bundled rust-lld, matching LLVM **23.1.5**.
-Earlier 23.1.1 bootstrap receipts retain their historical scope. Microsoft CRT/SDK
+The selected Rust 1.101.0 linker is bundled rust-lld, matching LLVM **23.1.8**.
+Earlier linker receipts retain their historical scope. Microsoft CRT/SDK
 library acquisition remains subject to Microsoft's terms independently of
 xwin's own licence. The compact route's exact inputs and checks are recorded in
 the tool manifest.
@@ -1588,8 +1579,7 @@ Use the admitted commands below rather than ambient `RUSTFLAGS` or a host-build
 fallback. A configured profile, cross-link or fixture pass establishes no native
 performance, complete mitigation, installation or release result.
 
-The selected Rust 1.100.0 compiler embeds LLVM 23.1.5 (the previous 1.99.1
-cohort used 23.1.1). Its optimized pass pipeline
+The selected Rust 1.101.0 compiler embeds LLVM 23.1.8. Its optimized pass pipeline
 and rustc-managed MSVC linker defaults remain selected; no extra raw LLVM flags,
 forced inlining/unrolling/SIMD widths or relaxed floating-point assumptions are
 adopted. [Hardening section 6.6](docs/windows-time-development-hardening.md#66-llvm-settings-for-this-workload)
@@ -4341,7 +4331,7 @@ or native Windows observation.
 
 [OD-19](docs/nevrotick-owner-decisions.md#23-od-19--14-day-registry-dependency-cooldown)
 requires routine registry selection to use **14 days / deny** on admitted Cargo
-1.100. `.cargo/config.toml` and the shared exact context guard reject weaker,
+1.101.0. `.cargo/config.toml` and the shared exact context guard reject weaker,
 additional, inherited or ancestral policy. CI explicitly removes its compiler
 manager's inherited `RUSTUP_TOOLCHAIN` before direct guarded entrypoints; other
 unreviewed overrides remain visible and rejected.

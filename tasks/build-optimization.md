@@ -9419,3 +9419,75 @@ then a compiler SIGKILL of uncertain cause, then the storage guard
 more output space before repeating. Private receipts include C394
 `age-output.sha` 48f8bd06, `deps.sha` f250191a and C397 `slint2.outcome`
 32f1c66b. Native Windows and hosted verification need the actual successor.
+
+### C424 Update the admitted compiler and product dependencies — 28 December 2026
+
+**S0.1 · R4-B-02, CHECK-19/20/26, OD-19.** David requested Rust 1.101
+and dependency updates after C423. Start at `5d738b55` plus C422–C423
+(`d7f05e77…` working patch). Keep the 610-package lock `272a03ec…` as
+the comparator and the installed 1.100 cohort for rollback. No exception,
+new feature, updater linkage or change to native execution holds.
+
+Stage | §5 skills and trigger | Action and evidence | Owner and next condition
+--- | --- | --- | ---
+Scope | plan-code-change, plan-architecture, plan-threat-model, plan-independent-review, qa-subagent-dispatch and qa-context-checkpoint | Trace the compiler through setup, inventory, guarded resolution, CI and actual callers. Review the plan before implementation. | Coordinator owns the checkout and private C424 packet. Preserve historical, analysis and proof cohorts.
+Environment | dependency-updates, wsl-cleanup, security-build-deployment, security-crypto-secrets and §5 common QA | Verify official 1.101.0, components, Windows target and linker. Compare the unchanged lock first. Survey enabled packages, retained patches, build inputs, features and grants. | Admit exact bounded changes only through the guarded resolver with complete age and licence evidence. Preserve 14-day denial and yank checks.
+Integration | implement-rust, implement-rust-contracts, §5 common and P0 graph QA, qa-integration-tests, qa-security-boundaries, qa-fault-recovery, qa-performance-resources and qa-final-qualification | Exercise admitted and mismatched tools, frozen graph rows, collectors, affected Rust tests, Clippy and service thread controls. | Reconcile the changed identities before promotion. Keep native, package, coverage, mutation and release gates separate.
+
+**Compiler and graph.** The [Rust 1.101.0 release](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/)
+now supplies the workspace minimum, compiler, Cargo and bundled LLVM/LLD
+23.1.8 on WSL. The verified distribution and 4,047-file inventory
+(`87cbf0ff…`) sit alongside 1.100.0. The default outside this checkout
+is unchanged. Stable analysis admits the new pointer and rejects the old
+one. Historical C394 controls retain their exact inputs.
+
+The isolated compiler transition reproduced the old lock byte for byte.
+Two guarded resolutions changed only these packages.
+
+| Package | Previous | Selected | Reach |
+| --- | --- | --- | --- |
+| `ab_glyph` | 0.2.32 | 0.2.33 | GNU metadata |
+| `owned_ttf_parser` | 0.25.1 | 0.25.3 | Required by that update, GNU metadata |
+| `sha2` | 0.11.1 | 0.11.3 | Engine Roughtime verification |
+
+Lock `a0bde08d…` retains 610 packages, 595 registry sources and 1,819
+edges. No new exception, execution feature or build grant. Keep the
+shared service, peer, toolkit and held fuzz graphs on their separate
+admission paths.
+
+**Verification.** Independent plan, resolver, compiler, graph, roster and
+final input reviews covered the transition. The Slint, native UI, CPU and
+Windows metadata skills covered the additional consumers. Rust 1.101
+flagged a redundant closure in a writer test and the placement of a UI
+test module. Matching the writer outcomes and moving the scroll tests
+resolved both with the lints intact.
+
+- Before the UI test move, product `cf78eeab…` passed GNU Core 743 and KE
+  840 ordinary tests, KE optimized 840 with Nextest identity readback,
+  and Core/default Engine/KE documentation 154/102/103. Strict Clippy
+  covered Core and four Engine profiles on GNU and the MSVC target.
+  Roughtime passed 41 library and 69 integration cases with and without
+  KE in debug and without KE optimized. The combined optimized build
+  stopped on SIGKILL before listing. Its 69 optimized integration cases
+  passed separately. Keep that library run incomplete.
+- The final 877-input product `f8ef5dca…` passed 30 dependency checks
+  per profile across both targets in default, KE, Roughtime and combined
+  configurations. The 204 direct bindings matched and all 772 analysis
+  tests passed. Rustdoc controls refused the wrong compiler roster even
+  with equal counts. GNU optimized Core 743, both default Engine profiles
+  353 each and both fixture profiles 271 each passed. GNU and MSVC-target
+  Clippy covered the corrected writer and UI tests. The GNU scroll case
+  and 172 text and native UI checks passed.
+- The first service graph stopped below the 4 GiB reserve with no receipt.
+  C424-S independently checked and archived four C342 compiler caches,
+  preserving all 187 partial output files. The archive `2c07f001…`
+  restored all 1,279 entries. Net WSL recovery was 479,842,304 bytes.
+  The campaign remains incomplete. On the final 1,031-input service
+  `0f036565…`, the new graph `490b6fb5…` passed six commands. The ordinary
+  single-thread fixture receipt `14e0e918…` matched all 271 expected tests.
+
+The private C424 packet retains first failures, identities and raw results.
+The full portable workflow still needs sustainable build space. Repeat
+affected checks on the next frozen product. Hosted, coverage, mutation,
+native, installation and release gates remain separate. Resume the
+[Engine–Core comparison](../docs/plans/development-plan.md#current-v1-continuation).

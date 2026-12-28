@@ -114,6 +114,10 @@ HISTORICAL_REVIEWED_INPUTS: dict[str, str] = {
 # Independently captured C168 semantic paths and reviewed proof. The later root
 # dependency and journal changes do not make these historical bytes current.
 C168_REVIEWED_FIXTURES: dict[str, str] = {
+    "Cargo.toml": "rust-1.100/Cargo.toml.txt",
+    "rust-toolchain.toml": "rust-1.100/rust-toolchain.toml.txt",
+    "policy/analysis-tools.json": "rust-1.100/analysis-tools.json.txt",
+    "policy/tool-manifest.json": "rust-1.100/tool-manifest.json.txt",
     "Cargo.lock": "service-journal-c168-root.lock",
     JOURNAL_SOURCE: "service-journal-c168-owner.rs.txt",
     "policy/verification-manifest.toml": "service-journal-c168-verification-manifest.toml.txt",

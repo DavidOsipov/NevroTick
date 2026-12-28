@@ -64,7 +64,7 @@
   },
   "common_nightly": "common/rustup/toolchains/nightly-2026-10-28-x86_64-unknown-linux-gnu",
   "common_nightly_pin": "nightly-2026-10-28",
-  "shipping_toolchain": "1.100.0",
+  "shipping_toolchain": "1.101.0",
   "profiles": {
     "miri_flags": [
       "-Zmiri-strict-provenance",
@@ -125,8 +125,8 @@
     },
     {
       "name": "stable",
-      "path": "evidence/stable-1.100.0-complete-payload-inventory.json",
-      "sha256": "ee3099ad012b8b779bb7b3e4d6c5b2bc735009e535d2add2c51127af010c0d90",
+      "path": "evidence/stable-1.101.0-complete-payload-inventory.json",
+      "sha256": "87cbf0ff6d2b195e75dcc07e2b78da4a29eef9c369cafd78989d6dca50376a0e",
       "root": "stable",
       "scopes": [
         "bin",

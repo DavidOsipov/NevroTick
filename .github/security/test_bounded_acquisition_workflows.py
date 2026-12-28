@@ -161,7 +161,7 @@ class WorkflowAcquisitionControls(unittest.TestCase):
                 if profile is not None:
                     expected += ["--profile", profile]
                 expected += ["--toolchain-dir", environment["RUSTUP_HOME"] +
-                             "/toolchains/1.100.0-x86_64-unknown-linux-gnu",
+                             "/toolchains/1.101.0-x86_64-unknown-linux-gnu",
                              "--vendor-dir", environment["VENDOR_DIR"],
                              "--scratch-root", environment["PRODUCT_SCRATCH"]]
                 if lane == "dependencies":
@@ -232,14 +232,14 @@ class WorkflowAcquisitionControls(unittest.TestCase):
                     run = subprocess.run(
                         argv, cwd=base, env={"PATH": str(base) + ":/usr/bin:/bin",
                                              "RUNNER_TEMP": str(base), "RUSTUP_HOME": str(base / "rustup"),
-                                             "CONTROL_STATUS": str(status), "RUSTUP_TOOLCHAIN": "1.100.0"},
+                                             "CONTROL_STATUS": str(status), "RUSTUP_TOOLCHAIN": "1.101.0"},
                         capture_output=True, timeout=10,
                     )
                     self.assertEqual(run.returncode, status, run.stderr.decode())
                     self.assertEqual(json.loads(run.stdout), [
                         "-u", "RUSTUP_TOOLCHAIN", "PATH=/usr/bin:/bin", "python3",
                         "-X", "dev", "-Werror", "-B", "scripts/check-strict.py", "--fixtures",
-                        "--fixture-toolchain-dir", str(base / "rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu"),
+                        "--fixture-toolchain-dir", str(base / "rustup/toolchains/1.101.0-x86_64-unknown-linux-gnu"),
                         "--fixture-nextest", str(base / "nextest-tool/cargo-nextest"),
                         "--json", str(base / "strict-fixtures.json"),
                     ])
@@ -292,7 +292,7 @@ class WorkflowAcquisitionControls(unittest.TestCase):
                 "assert 'RUSTUP_TOOLCHAIN' not in os.environ, 'manager selection reached direct runner'\n"
                 "assert os.environ['RUSTFLAGS']=='rejection-control-remains-visible'\n"
                 "assert '--toolchain-dir' in sys.argv\n"
-                "assert sys.argv[sys.argv.index('--toolchain-dir')+1]=='/pinned-rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu'\n"
+                "assert sys.argv[sys.argv.index('--toolchain-dir')+1]=='/pinned-rustup/toolchains/1.101.0-x86_64-unknown-linux-gnu'\n"
             )
             probe.chmod(0o700)
             environment = {"PATH": str(root) + ":/usr/bin:/bin", "RUSTUP_TOOLCHAIN": "1.99.1",

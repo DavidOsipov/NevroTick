@@ -852,39 +852,6 @@ fn resolve_leave(
     }
 }
 
-#[cfg(test)]
-mod scroll_tests {
-    //! Adversarial geometry is bounded independently of any renderer behavior.
-
-    use super::{MAX_SCROLL_DISTANCE, ScrollPosition};
-
-    /// Invalid UI geometry cannot enter a retained Back context.
-    ///
-    /// # Panics
-    /// Fails when `NaN`/infinity/positive/overbudget values can be restored.
-    #[test]
-    fn captured_scroll_is_finite_bounded_and_retains_ordinary_neighbors() {
-        assert_eq!(
-            ScrollPosition::admit(-420.0).0.to_bits(),
-            (-420.0_f32).to_bits()
-        );
-        assert_eq!(
-            ScrollPosition::admit(-MAX_SCROLL_DISTANCE).0.to_bits(),
-            (-MAX_SCROLL_DISTANCE).to_bits()
-        );
-        assert_eq!(ScrollPosition::admit(0.0).0.to_bits(), 0.0_f32.to_bits());
-        for raw in [
-            f32::NAN,
-            f32::INFINITY,
-            f32::NEG_INFINITY,
-            0.5,
-            -MAX_SCROLL_DISTANCE - 1.0,
-        ] {
-            assert_eq!(ScrollPosition::admit(raw).0.to_bits(), 0.0_f32.to_bits());
-        }
-    }
-}
-
 /// Closed recovery/navigation rejection retaining no rejected input.
 #[derive(Clone, Copy)]
 struct RecoveryProblem {
@@ -916,4 +883,37 @@ pub(super) fn stay_for_emergency(window: &AppWindow, state: &RefCell<BindingStat
         RecoveryProjection::from_owner(&owner)
     };
     projection.apply(window, state);
+}
+
+#[cfg(test)]
+mod scroll_tests {
+    //! Adversarial geometry is bounded independently of any renderer behavior.
+
+    use super::{MAX_SCROLL_DISTANCE, ScrollPosition};
+
+    /// Invalid UI geometry cannot enter a retained Back context.
+    ///
+    /// # Panics
+    /// Fails when `NaN`/infinity/positive/overbudget values can be restored.
+    #[test]
+    fn captured_scroll_is_finite_bounded_and_retains_ordinary_neighbors() {
+        assert_eq!(
+            ScrollPosition::admit(-420.0).0.to_bits(),
+            (-420.0_f32).to_bits()
+        );
+        assert_eq!(
+            ScrollPosition::admit(-MAX_SCROLL_DISTANCE).0.to_bits(),
+            (-MAX_SCROLL_DISTANCE).to_bits()
+        );
+        assert_eq!(ScrollPosition::admit(0.0).0.to_bits(), 0.0_f32.to_bits());
+        for raw in [
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            0.5,
+            -MAX_SCROLL_DISTANCE - 1.0,
+        ] {
+            assert_eq!(ScrollPosition::admit(raw).0.to_bits(), 0.0_f32.to_bits());
+        }
+    }
 }

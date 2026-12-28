@@ -138,7 +138,7 @@ cd NevroTick
 ```
 
 Follow [TOOLING.md](TOOLING.md#starting-implementation) to configure the pinned
-Rust **1.100.0** toolchain, Python **3.11+**, dependencies and verification tools.
+Rust **1.101.0** toolchain, Python **3.11+**, dependencies and verification tools.
 Once the documented prerequisites and tool-admission checks are satisfied, run:
 
 ```sh

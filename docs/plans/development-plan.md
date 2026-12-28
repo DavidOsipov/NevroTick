@@ -550,7 +550,7 @@ discipline ahead of its selection prerequisites or reopen qualified pure kernels
 | --- | --- |
 | S1.2 consumers → S1.3/S1.4, numerical owner | Carry estimate reference time, observation identity/age and distinct uncertainty terms through common-time projection. Repeated selection creates no fresh evidence; uncertain updates and drift changes have declared trajectories. CHECK-7/8/14. |
 | S1.3 selection, then S1.4 discipline | Finish eligibility/majority → principal hysteresis → compatible combination before correction. Compare stable and remapped physical traces for known/refused/unknown effects; distinguish isolated anomalies from fresh sustained agreement without adopting another controller. CHECK-7/8/10. |
-| P1 model → S2.1 transport, numerical/engine owners | A permanent admissible route-delay increase plus spikes reaches bounded relearning/reacquisition; a route exceeding fixed limits stays diagnosed unavailable. Qualify association port isolation/lifecycle under §7.3. No threshold relaxation or copied quantile default. CHECK-6/7/11/27. |
+| P1 model → S2.1 transport, numerical/engine owners | A permanent admissible route-delay increase plus spikes reaches bounded relearning/reacquisition; a route exceeding fixed limits stays diagnosed unavailable. [C426](../../tasks/engine-transport-pilot.md#c426-screen-adjusted-peer-delay-before-history-publication--28-december-2026) covers the controlled receiver. [C427](../../tasks/engine-transport-pilot.md#c427-keep-a-delay-refusal-through-catalogue-renewal--28-december-2026) covers controlled renewal. Qualify association port isolation/lifecycle under §7.3. No threshold relaxation or copied quantile default. CHECK-6/7/11/27. |
 | S2.1–S2.4, engine/protocol owners | One scheduling policy enforces per-operation earliest times, per-source/aggregate budgets and current generations. Flapping/refresh/KE success with failed protected UDP cannot create storms or reset retry success incorrectly. CHECK-6/9/21/27. |
 | S2.2–S2.4, protocol/security owners | Fragment/coalesce KE records, preserve complete-message atomic publication, and inspect actual outgoing packets through cookie exhaustion, failed/cancelled KE and restart. A failed replacement preserves only still-valid old state; an NTS-required sender cannot emit plain fallback. CHECK-6/9/17/27. |
 | S2.3/P3/P4, persistence/platform owners | Qualify [restoration validity](../windows-time-architecture.md#1211-restoration-validity) independently for drift, optional history and NTS state, including a healthy warm restart. Existing bounded status and diagnostic budgets remain required. CHECK-9/11/14/15/17/25. |
@@ -1644,13 +1644,30 @@ includes the baseline rate. The finite debt accounts for that rate
 separately. The prediction keeps the original evidence age and cannot
 authorize another correction.
 
-**Next · S2.1/S2.2 with S1.4 and S4.1, CHECK-6/7/8/9/10/11/14/15/21/25/27.**
-Exercise the first fresh acquisition after a confirmed movement under
-[controller feedback](../../tasks/engine-transport-pilot.md#chrony-engine-follow-through--14-december-2026).
-Keep old leases retired. Require a separately issued controlled chart and
-fresh receipts before accepting new support. Observe retained history,
-the actual next send and its original restrictions, and refusal after
-withdrawal. Keep the old prediction historical throughout.
+[C422–C423](../../tasks/engine-transport-pilot.md#c423-reacquire-operator-support-after-confirmed-movement--28-december-2026)
+bind the prediction to the learned model and close. After a confirmed
+simulated movement the same catalogue can collect fresh receipts on a
+separately issued clock. The old clock stays retired.
+
+[C425](../../tasks/engine-transport-pilot.md#c425-compare-the-first-fresh-support-with-the-settled-prediction--28-december-2026)
+compares first fresh support with the settled prediction before learning
+on [C424’s Rust 1.101.0 baseline](../../tasks/build-optimization.md#c424-update-the-admitted-compiler-and-product-dependencies--28-december-2026).
+The result preserves age and grants no authority.
+
+[C426](../../tasks/engine-transport-pilot.md#c426-screen-adjusted-peer-delay-before-history-publication--28-december-2026)
+screens adjusted peer delay before publishing a fit on an explicitly
+declared path. Relative rejection preserves spent work and the earlier fit.
+
+[C427](../../tasks/engine-transport-pilot.md#c427-keep-a-delay-refusal-through-catalogue-renewal--28-december-2026)
+carries a refused path-delay renewal to the grouped decision.
+The earlier fit stays historical. Fresh acquisition can restore support.
+
+**Next · S2.1/S2.2 with S1.2, CHECK-6/7/8/9/11/14/21/25/27.**
+Handle a fresh authenticated missing timestamp when a previous fit
+has fully expired. Require expiry before acquisition, preserve the
+stored history and charge, and keep the original clock, catalogue,
+operator and withdrawal checks through comparison. A live contributor
+or missing proof must still block exclusion. Test a fresh return.
 Use [bounded experiments](../windows-time-architecture.md#experiments-and-product-decisions)
 for Windows questions that can change the design. Keep alternative estimator
 research under [post-V1 MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments).

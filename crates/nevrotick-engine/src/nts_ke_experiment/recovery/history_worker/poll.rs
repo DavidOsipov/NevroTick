@@ -45,7 +45,7 @@ const OTHER_PORT: u16 = 124;
 
 /// A new association exercises exactly one of these adapter boundaries.
 #[derive(Clone, Copy, Eq, PartialEq)]
-enum Attempt {
+pub(super) enum Attempt {
     Early,
     Failed,
     Delivered,
@@ -57,7 +57,7 @@ enum Attempt {
 /// Propagate missing policy custody and component setup failures.
 /// # Panics
 /// Detect any early adapter call, refund or extra reservation.
-fn attempt(
+pub(super) fn attempt(
     authority: &SourcePolicyAuthority,
     original: &SourceConfigurationSnapshot,
     source: &SourceHandle,
@@ -488,6 +488,7 @@ fn observe(
             &clock,
             start..cutoff,
             request,
+            23,
             move |index: usize, active: &HistoryMappingOwner| -> () {
                 if position == index {
                     withdraw_predecessor(&previous, active, &triggered);

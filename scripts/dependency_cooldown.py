@@ -113,6 +113,42 @@ APPROVED_EXCEPTIONS: dict[str, str] = {
 # same code review as the existing policy pin. This stores no duplicate graph.
 # Prior concrete exception IDs stay attached to that exact accepted checkpoint.
 APPROVED_BASELINES: dict[str, dict] = {
+    # C424 B2 with Rust 1.101.0, update optional Roughtime SHA-2.
+    "b64981336e91ccf1b93af8f46c7f0ac33ca0aab3751b9d3f4af20993ed7548e3": {
+        "lockfile_sha256": "a0bde08d959d457632a16eba0e0d16f00aa3e5ccc57338160141a9861470e55d",
+        "registry_sha256": "ff74f1a2c272e39948737c9b03e36d196ccf0e68071a00a8bb4df23c82068bc2",
+        "exception_decisions": [
+            "OD-04-CURVE25519-DALEK-20261202",
+            FIELD_OFFSET_EXCEPTION,
+            "OD-04-PIN-PROJECT-LITE-20261202",
+            "OD-04-SERDE-JSON-20261207",
+            "OD-04-URL-20261124",
+        ],
+    },
+    # C424 B1 with Rust 1.101.0, update the two metadata-only font packages.
+    "6f3a07b3371f0b6be8d78d395e204cd9444b17f17dd0489d228b5b2675c42efc": {
+        "lockfile_sha256": "251cf727c1f1fa0b9f1e799f8895fe5d8ab06ea6103ef0d39e5319aaaedeae23",
+        "registry_sha256": "f222e43235a44bcd317a1b09fb7de31486302169716db1f7e6cee0c99890ce17",
+        "exception_decisions": [
+            "OD-04-CURVE25519-DALEK-20261202",
+            FIELD_OFFSET_EXCEPTION,
+            "OD-04-PIN-PROJECT-LITE-20261202",
+            "OD-04-SERDE-JSON-20261207",
+            "OD-04-URL-20261124",
+        ],
+    },
+    # C424 reproduces the unchanged C394 graph with Rust 1.101.0.
+    "d1e4d4775de09b437fa38439f084dbfa1c5b9ab7cf4280e9097007456eccf0a6": {
+        "lockfile_sha256": FIELD_OFFSET_PROPOSAL,
+        "registry_sha256": "35c3d2ee9b3db8963e70b37b1943cab233c00f009fd276f0572ce6ce93ee3376",
+        "exception_decisions": [
+            "OD-04-CURVE25519-DALEK-20261202",
+            FIELD_OFFSET_EXCEPTION,
+            "OD-04-PIN-PROJECT-LITE-20261202",
+            "OD-04-SERDE-JSON-20261207",
+            "OD-04-URL-20261124",
+        ],
+    },
     # Carry the one completed field-offset decision into ordinary successor resolutions.
     "9bb52e3cddebcbc497c3c56ebcb5a4e332be07d47a188f5798bc9eec31e4a9eb": {
         "lockfile_sha256": FIELD_OFFSET_PROPOSAL,
@@ -737,6 +773,8 @@ def validate_resolution(record, candidate, *, scope="product", baseline_lock=Non
             if (raw.get("yanked") is not False or item["index_record_sha256"] != FIELD_OFFSET_INDEX
                     or _utc(published) > start):
                 raise Incomplete("Field-offset exception requires the reviewed unyanked sparse record.")
+        if scope == "product" and raw.get("yanked") is not False:
+            raise Incomplete("Product resolution requires an explicitly unyanked selected sparse record.")
         if exception is None and (published is None or _utc(published) > cutoff):
             raise Incomplete("New registry version has unverified or insufficient publication age.")
         if published is not None:

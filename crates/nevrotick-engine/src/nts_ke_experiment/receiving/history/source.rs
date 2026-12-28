@@ -3,14 +3,15 @@
 //! Live mapping, Stop, power and policy authority remain with the receiving owner.
 
 use std::fmt;
+use std::net::SocketAddr;
 use std::num::NonZeroU64;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 
 use time_core::{
     DeclaredObservationContext, ExactObservationRow, FixtureConditionedError,
-    FixtureConditionedSource, FixtureConditionedView, FixtureContributor, FixturePositionRole,
-    FixtureProjectionTerms, PreparedFixtureConditionedAppend,
+    FixtureConditionedSource, FixtureConditionedView, FixtureContributor, FixturePeerHalfDelay,
+    FixturePositionRole, FixtureProjectionTerms, PreparedFixtureConditionedAppend,
 };
 use time_domain::{MonotonicDurationNs, MonotonicNs};
 
@@ -24,9 +25,13 @@ use crate::{
 
 use super::super::{ProtectedReceiptAdmission, ReceivedOrdinaryReceipt};
 use super::mapping::{
-    HistoryClock, HistoryMappingGuard, HistoryMappingLease, HistoryMappingRevision,
+    HistoryClock, HistoryDeclaration, HistoryMappingGuard, HistoryMappingLease,
+    HistoryMappingOwner, HistoryMappingRevision,
 };
-use super::{ActivePower, ManagedReceivingContext, Preparation, prepare_inputs, prepare_sample};
+use super::{
+    ActivePower, ManagedReceivingContext, Preparation, ReceivingGuards, prepare_inputs,
+    prepare_sample,
+};
 
 /// The bounded committed epoch, retaining the exact original receipt without worker custody.
 struct CommittedSource {
@@ -36,6 +41,78 @@ struct CommittedSource {
     original: Arc<ManagedProtectedHistory>,
     /// The committed numerical owner, including the original cutoff and admission instant.
     core: FixtureConditionedSource,
+    /// Optional bounded path evidence independent of this association's fit.
+    delays: Option<PathDelays>,
+}
+
+/// Delay evidence can cross a new association only on a declared continuous
+/// path. It never supplies an extra fit row, a new cutoff or a live lease.
+#[derive(Clone)]
+struct PathDelays {
+    /// Compare allocation identity without keeping the issuer alive.
+    issuer: Weak<HistoryMappingOwner>,
+    /// Oldest first. Only the occupied prefix participates in a decision.
+    rows: [Delay; 6],
+    /// Warm up on exactly six accepted observations.
+    used: usize,
+}
+
+/// One measured peer value with its original inclusive eligibility end.
+#[derive(Clone, Copy)]
+struct Delay {
+    /// Half the adjusted local peer delay, excluding advertised root terms.
+    half: FixturePeerHalfDelay,
+    /// Independent of later admissions, including on this same path.
+    through: MonotonicNs,
+}
+
+impl PathDelays {
+    /// Fold in acquisition order on a private proposal. Compare before eviction.
+    /// # Errors
+    /// Refuse an unbounded end, invalid arithmetic or an excessive sample.
+    /// A failed suffix discards the entire proposal, including accepted prefixes.
+    fn propose<const N: usize>(
+        previous: Option<&Self>,
+        prepared: &Preparation<N>,
+        inputs: &[HistoryInput; N],
+    ) -> Result<Option<Self>, ProtectedReceiptAdmission> {
+        let Some(ratio) = prepared.declaration.delay_ratio else {
+            return Ok(None);
+        };
+        let mut proposal: Option<Self> = previous.cloned();
+        for input in inputs {
+            if input.through == MonotonicNs::new(u64::MAX) {
+                return Err(ProtectedReceiptAdmission::Deadline);
+            }
+            let incoming: Delay = Delay {
+                half: input.half,
+                through: input.through,
+            };
+            let path: &mut Self = proposal.get_or_insert_with(|| -> Self {
+                Self {
+                    issuer: prepared.mapping.issuer(),
+                    rows: [incoming; 6],
+                    used: 0,
+                }
+            });
+            if let Some(slot) = path.rows.get_mut(path.used) {
+                *slot = incoming;
+                path.used += 1;
+            } else {
+                ratio
+                    .check_six(
+                        &path
+                            .rows
+                            .map(|row: Delay| -> FixturePeerHalfDelay { row.half }),
+                        incoming.half,
+                    )
+                    .map_err(core_error)?;
+                path.rows.rotate_left(1);
+                path.rows[5] = incoming;
+            }
+        }
+        Ok(proposal)
+    }
 }
 
 /// One original contribution to a protected three-reply fit.
@@ -175,6 +252,22 @@ impl SourceHistory {
         })
     }
 
+    /// Match the retained donor path for refusal attribution only. This
+    /// grants neither a projection nor a fresh lease on the older fit.
+    pub(in crate::nts_ke_experiment) fn retains_path(
+        &self,
+        expected: &SourceConfigurationSnapshot,
+        peer: SocketAddr,
+    ) -> bool {
+        self.committed
+            .as_ref()
+            .is_some_and(|epoch: &CommittedSource| -> bool {
+                epoch.delays.is_some()
+                    && epoch.original.configuration().same_configuration(expected)
+                    && epoch.original.history().endpoints().1 == peer
+            })
+    }
+
     /// Identify this installed slot independently of which views still project.
     #[must_use]
     pub(crate) const fn logical_source(&self) -> NonZeroU64 {
@@ -285,7 +378,7 @@ impl SourceHistory {
     #[must_use]
     pub(in crate::nts_ke_experiment) fn terminal_witness(
         &self,
-    ) -> Option<std::sync::Weak<ManagedProtectedHistory>> {
+    ) -> Option<Weak<ManagedProtectedHistory>> {
         self.committed
             .as_ref()
             .map(|epoch: &CommittedSource| Arc::downgrade(&epoch.original))
@@ -457,6 +550,8 @@ impl CatalogueBinding {
 pub(super) struct HistorySample {
     /// Checked nominal phase in rational nanoseconds, retained until Core conversion.
     pub(super) phase: NominalPhaseNs,
+    /// Original peer half-delay before advertised root contributions.
+    pub(super) half: FixturePeerHalfDelay,
     /// Peer distance used for weighting, in seconds.
     pub(super) peer_distance: f64,
     /// Total root delay and root dispersion, separately retained in seconds.
@@ -464,6 +559,13 @@ pub(super) struct HistorySample {
 }
 
 impl SourceAttempt<'_> {
+    /// Keep the old allocation available for a nonblocking read through the
+    /// final swap. The caller retains the exclusive source slot throughout.
+    pub(super) fn previous_clock(&self) -> Option<Arc<HistoryClock>> {
+        let previous: &Arc<HistoryClock> = self.owner.reference_clock()?.1;
+        Some(Arc::clone(previous))
+    }
+
     /// Snapshot this attempt's actual publication before transferring its
     /// mapping. Never fall back to history left in the slot by a previous job.
     #[must_use]
@@ -681,6 +783,113 @@ impl SourceAttempt<'_> {
         })
     }
 
+    /// Determine the prior population from immutable inputs and the exclusively
+    /// held source. A later decision can expire that population, never shrink it.
+    /// # Errors
+    /// Refuse crossed peers, a regressed path, overlapping acquisitions or a
+    /// changed issuer/revision on a live path. Restart on a new declared chart
+    /// or after every old cutoff has passed before the first new send.
+    fn delay_donors<const N: usize>(
+        &self,
+        prepared: &Preparation<N>,
+    ) -> Result<Option<(&ManagedProtectedHistory, &PathDelays)>, ProtectedReceiptAdmission> {
+        use ProtectedReceiptAdmission::{
+            Deadline, ForeignMapping, ForeignReceipt, HistoryNumerics,
+        };
+
+        let current: &HistoryDeclaration = &prepared.declaration;
+        let first: &ManagedProtectedHistory = prepared.originals.first().ok_or(ForeignReceipt)?;
+        let peer: SocketAddr = first.history().endpoints().1;
+        if current.delay_ratio.is_some()
+            && prepared
+                .originals
+                .iter()
+                .any(|row: &Arc<ManagedProtectedHistory>| -> bool {
+                    row.history().endpoints().1 != peer
+                })
+        {
+            return Err(ForeignMapping);
+        }
+        let Some(previous) = &self.owner.committed else {
+            return Ok(None);
+        };
+        if !previous
+            .original
+            .configuration()
+            .same_configuration(&self.expected)
+            || !Arc::ptr_eq(&previous.clock, &current.clock)
+        {
+            return Ok(None);
+        }
+        let context: DeclaredObservationContext = previous.core.history().context();
+        // A path is ordered on this source and clock even when the last
+        // association did not arm delay screening. Keep that generation floor.
+        if current.path_generation < context.path_generation() {
+            return Err(ForeignMapping);
+        }
+        let Some(delays) = &previous.delays else {
+            return Ok(None);
+        };
+        let sent: MonotonicNs =
+            coordinate(self.owner.origin, first.history().captures()[0].monotonic())?;
+        let (admitted, _, _): (MonotonicNs, &[FixtureContributor], FixtureProjectionTerms) =
+            previous.core.committed_timing().ok_or(HistoryNumerics)?;
+        if sent < admitted {
+            return Err(Deadline);
+        }
+        if current.path_generation > context.path_generation()
+            || delays
+                .rows
+                .iter()
+                .take(delays.used)
+                .all(|row: &Delay| -> bool { sent > row.through })
+        {
+            return Ok(None);
+        }
+        if current.delay_ratio.is_none()
+            || previous.original.history().endpoints().1 != peer
+            || !delays.issuer.ptr_eq(&prepared.mapping.issuer())
+            || context.mapping_generation() != prepared.mapping.revision()
+        {
+            return Err(ForeignMapping);
+        }
+        Ok(Some((&previous.original, delays)))
+    }
+
+    /// Run under the original preparation and closing guards. The previous
+    /// terminal binds both restriction epochs across every accepted handoff.
+    /// # Errors
+    /// Reject stale policy or any expired donor, even a proposed eviction.
+    pub(super) fn check_delay_path<const N: usize>(
+        &self,
+        prepared: &Preparation<N>,
+        guards: &ReceivingGuards<'_>,
+        at: Instant,
+    ) -> Result<(), ProtectedReceiptAdmission> {
+        let Some((terminal, delays)) = self.delay_donors(prepared)? else {
+            return Ok(());
+        };
+        guards
+            .policy
+            .check_receipt(
+                terminal.history().endpoints().1,
+                terminal
+                    .receipt_policy()
+                    .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?,
+            )
+            .map_err(ProtectedReceiptAdmission::SourcePolicy)?;
+        let now: MonotonicNs = coordinate(self.owner.origin, at)?;
+        if delays
+            .rows
+            .iter()
+            .take(delays.used)
+            .any(|row: &Delay| -> bool { now > row.through })
+        {
+            return Err(ProtectedReceiptAdmission::Deadline);
+        }
+        Ok(())
+    }
+
     /// Prepare a private new epoch without relabeling any previous row.
     /// # Errors
     /// Refuse duplicate or foreign inputs, chronology or invalid Core numerics.
@@ -700,7 +909,11 @@ impl SourceAttempt<'_> {
         for (index, receipt) in earlier.iter().enumerate() {
             inputs[index] = HistoryInput::new(origin, chart, receipt, prepared, index)?;
         }
+        let prior: Option<&PathDelays> = self
+            .delay_donors(prepared)?
+            .map(|(_, delays): (&ManagedProtectedHistory, &PathDelays)| -> &PathDelays { delays });
         Ok(HistoryDraft {
+            delays: PathDelays::propose(prior, prepared, &inputs)?,
             clock: Arc::clone(&prepared.declaration.clock),
             original: Arc::clone(&terminal.history),
             origin,
@@ -742,6 +955,7 @@ impl SourceAttempt<'_> {
             clock: draft.clock,
             original: draft.original,
             core: draft.core,
+            delays: draft.delays,
         });
         self.binding = Some(Ok(CatalogueBinding {
             mapping: mapping.retain_revision(),
@@ -762,6 +976,8 @@ pub(super) struct HistoryDraft<const N: usize> {
     origin: Instant,
     /// Private warmup until the final consuming decision succeeds.
     core: FixtureConditionedSource,
+    /// Staged together with the new observations and discarded on any refusal.
+    delays: Option<PathDelays>,
     /// All original numerical and timing records in acquisition order.
     inputs: [HistoryInput; N],
     /// Common guarded preparation instant.
@@ -779,6 +995,8 @@ struct HistoryInput {
     received: MonotonicNs,
     /// Original inclusive contributor cutoff.
     through: MonotonicNs,
+    /// Adjusted peer half-delay for the path comparison only.
+    half: FixturePeerHalfDelay,
     /// Exact original admitted root geometry.
     terms: FixtureProjectionTerms,
 }
@@ -833,6 +1051,7 @@ impl HistoryInput {
             row,
             received: coordinate(origin, original.history().received_at())?,
             through: coordinate(origin, through)?,
+            half: sample.half,
             terms,
         })
     }
@@ -987,6 +1206,7 @@ fn core_error(error: FixtureConditionedError) -> ProtectedReceiptAdmission {
         FixtureConditionedError::Chronology | FixtureConditionedError::Expired => {
             ProtectedReceiptAdmission::Deadline
         }
+        FixtureConditionedError::ExcessDelay => ProtectedReceiptAdmission::ExcessPeerDelay,
         _ => ProtectedReceiptAdmission::HistoryNumerics,
     }
 }

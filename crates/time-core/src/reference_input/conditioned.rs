@@ -330,16 +330,33 @@ struct RawClosing<'value> {
 /// Terminal use of one loan, independent of the observer's return value.
 /// Preserves the predecessor disposition and optional historical estimate.
 /// Neither is correction permission.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Eq, PartialEq)]
 #[must_use = "reconcile the original chart before releasing catalogue custody"]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep the fixed closing forecast inline. Reconciliation after an acknowledged movement must not require allocation."
+)]
 pub enum FixtureTerminalFeedback {
-    /// The terminal loan ended without issuing an operation.
+    /// The loan ended without issuance or independent retirement.
     Unissued,
+    /// Authority was lost before issuance. No ordinal was spent, but this
+    /// chart cannot be reused for a new observation or proposal.
+    RetiredBeforeIssue {
+        /// The first stop, conflict or generation loss on this loan.
+        reason: super::FixturePhaseRetirementReason,
+    },
     /// An issued operation has no admitted terminal record.
     Unsettled,
     /// One terminal record consumed the original ordinal. A retired
     /// controller can still account for delivery, including no effect.
     Settled {
+        /// Operation actually consumed, including no effect and unknown delivery.
+        ordinal: NonZeroU64,
+        /// Actual acknowledgement on the original monotonic coordinate.
+        observed_at: MonotonicNs,
+        /// Composed frames only after successful translation of a known
+        /// interval. These labels alone cannot authorize a new measurement.
+        replacement: Option<FixtureChartFrames>,
         /// The actual old chart after receipt, even on failed replacement.
         readiness: FixtureReferenceReadiness,
         /// The first independent stop, conflict or generation change.
@@ -350,14 +367,26 @@ pub enum FixtureTerminalFeedback {
     },
 }
 
+impl fmt::Debug for FixtureTerminalFeedback {
+    /// Classify the outcome without disclosing timing, chart or operation labels.
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(match self {
+            Self::Unissued => "Unissued",
+            Self::RetiredBeforeIssue { .. } => "RetiredBeforeIssue { .. }",
+            Self::Unsettled => "Unsettled",
+            Self::Settled { .. } => "Settled { .. }",
+        })
+    }
+}
+
 impl<'chart> FixturePendingReference<'_, 'chart> {
     /// End the entire ordered pass at its final replacement. Close once
     /// at the guarded instant, then lend the producer to one synchronous
     /// consumer. Neither an earlier estimate nor a stored report suffices.
     /// The acquisition owner must hold its external guards through the
     /// consumer and reconcile the returned feedback before releasing them.
-    /// Only an unissued loan or unretired proof of no effect can preserve
-    /// the predecessor. Neither permits a new operation from this close.
+    /// Only an unretired loan with no issuance or proof of no effect can
+    /// preserve the predecessor. Neither permits another issue from this close.
     /// # Errors
     /// Reject a partial population or failed close before calling the
     /// consumer. A later controller refusal cannot refund the comparison.

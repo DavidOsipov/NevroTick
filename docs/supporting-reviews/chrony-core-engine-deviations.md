@@ -288,6 +288,12 @@ through the gap and assumes no skew-based growth or known delay
 floor. Production thresholds, path evidence and clock continuity
 remain open.
 
+[C426](../../tasks/engine-transport-pilot.md#c426-screen-adjusted-peer-delay-before-history-publication--28-december-2026)
+applies that comparison before replacing a controlled association.
+Across associations the six retained values carry only delay and original
+cutoffs. The phase fit starts fresh. A partially expired window prevents
+replacement on that path until all contributors have expired.
+
 New lower-envelope, QR/compensated, Kalman/noise and alternative asymmetry/filter
 comparisons beyond the retained V1 contract remain with
 [MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments)

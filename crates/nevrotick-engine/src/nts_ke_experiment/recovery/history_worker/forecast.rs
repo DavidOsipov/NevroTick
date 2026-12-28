@@ -26,25 +26,17 @@ use super::{
     check_renewal_slots, operator_catalogue, pass_leases, read_refresh, run_refresh,
 };
 
-/// Compare a closed reference with the principal captured before the projection
-/// locks, independently of the optional rate model and its own admission.
-/// # Errors
-/// Reject missing evidence or a closing instant before the original capture.
+/// Independent declarations at the original close and after confirmed movement.
+#[derive(Clone, Copy)]
+pub(super) enum ExpectedClock {
+    Original,
+    Replacement,
+}
+
+/// Compare the readback with the actual principal captured before selection.
 /// # Panics
-/// Require the exact selected input, chart, round and age only when earned.
-pub(super) fn check_emission(
-    decision: &ProtectedOperatorObservation,
-    round: NonZeroU64,
-    earned: Option<&RateSample>,
-) -> Result<(), Failure> {
-    let Some(source) = earned else {
-        assert!(decision.emission().is_none());
-        return Ok(());
-    };
-    let reference: &time_core::FixtureConditionedEmission =
-        decision.emission().ok_or(Failure::Control)?;
-    assert_eq!(reference.emitted_round(), round);
-    let row: &time_core::ExactObservationRow = reference.newest_row();
+/// Match the original context, identity, exact midpoint, phase and peer distance.
+pub(super) fn check_row(row: &time_core::ExactObservationRow, source: &RateSample) {
     assert_eq!(row.context(), source.row.context);
     assert_eq!(row.observation_key(), source.row.key);
     let same_midpoint: bool = row.reference_whole_ns() == source.row.midpoint_ns;
@@ -56,6 +48,28 @@ pub(super) fn check_emission(
         row.peer_distance_seconds().to_bits(),
         source.row.peer_distance_bits
     );
+}
+
+/// Compare a closed reference with the principal captured before the projection
+/// locks, independently of the optional rate model and its own admission.
+/// # Errors
+/// Reject missing evidence or a closing instant before the original capture.
+/// # Panics
+/// Require the exact selected input, chart, round and age only when earned.
+pub(super) fn check_emission(
+    decision: &ProtectedOperatorObservation,
+    round: NonZeroU64,
+    earned: Option<&RateSample>,
+    clock: ExpectedClock,
+) -> Result<(), Failure> {
+    let Some(source) = earned else {
+        assert!(decision.emission().is_none());
+        return Ok(());
+    };
+    let reference: &time_core::FixtureConditionedEmission =
+        decision.emission().ok_or(Failure::Control)?;
+    assert_eq!(reference.emitted_round(), round);
+    check_row(reference.newest_row(), source);
     assert_coordinate(reference.received_at(), source.received);
     assert_coordinate(reference.projected_at(), source.at);
     let close: MonotonicNs = decision.closing_coordinate();
@@ -66,10 +80,19 @@ pub(super) fn check_emission(
         .ok_or(Failure::Control)?;
     assert_eq!(reference.evidence_age().nanoseconds(), age);
     let frames: time_core::FixtureChartFrames = reference.frames();
-    assert_eq!(frames.source_frame().get(), 11);
-    assert_eq!(frames.source_generation().get(), 23);
-    assert_eq!(frames.target_frame().get(), 31);
-    assert_eq!(frames.target_generation().get(), 37);
+    let expected: [u64; 4] = match clock {
+        ExpectedClock::Original => [11, 23, 31, 37],
+        ExpectedClock::Replacement => [43, 47, 53, 59],
+    };
+    assert_eq!(
+        [
+            frames.source_frame().get(),
+            frames.source_generation().get(),
+            frames.target_frame().get(),
+            frames.target_generation().get(),
+        ],
+        expected
+    );
     let domain: time_core::FixtureChartDomain = reference.domain();
     assert_coordinate(domain.start(), MonotonicNs::new(0));
     assert_coordinate(domain.common_reference(), MonotonicNs::new(0));

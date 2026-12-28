@@ -7957,8 +7957,8 @@ CONDITIONED_WINDOW_FIXED: dict[str, object] = {
 # fail even when the submitted log repeats them. Keep case names below as a
 # separate minimum for the selected owners when renewing the full roster.
 CONDITIONED_GROUPED_ROSTERS = {
-    "coverage": (743, "2ad4ba2028dce19b13d8db70cc3c542e94915f894b85b2eb72c80c3c5702fe8d"),
-    "baseline": (897, "d6fc7b689fc1cccdb1624f409b26efd436f75b9163fe902259aa1af1c13574c6"),
+    "coverage": (750, "5b3d386386b53ad995238853cc6909d458fed67b1e63464086fa232f393acdf6"),
+    "baseline": (904, "502620577e22051751b6cdb563e045e8130c796746b0c6e44eeaaf80e4d7f325"),
 }
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
     "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",
@@ -8045,6 +8045,8 @@ CONDITIONED_FIT_REQUIRED_TESTS = frozenset({
     'conditioned_fit::arithmetic::tests::scalar_raw_faults_cannot_bypass_mandatory_output_admission',
     'conditioned_fit::conditional_peer_distance_uses_current_precision',
     'conditioned_fit::conditioned_agreement_keeps_population',
+    'conditioned_fit::conditioned_peer_delay_checks_every_operand',
+    'conditioned_fit::conditioned_peer_delay_checks_six_prior_values',
     'conditioned_fit::reference::accepts_earned_source',
     'conditioned_fit::reference::closes_current_members',
     'conditioned_fit::reference::guards_earned_renewal',

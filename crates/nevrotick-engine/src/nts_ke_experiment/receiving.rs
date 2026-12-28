@@ -115,6 +115,8 @@ pub enum ProtectedReceiptAdmission {
     HistoryCalendar,
     /// Original numerical input or its checked Core preparation refused.
     HistoryNumerics,
+    /// The adjusted peer delay exceeded the relative limit on this declared path.
+    ExcessPeerDelay,
     /// The original association or invocation already consumed its history opportunity.
     HistoryDuplicate,
     /// The slot already has committed history. Even a single row precludes

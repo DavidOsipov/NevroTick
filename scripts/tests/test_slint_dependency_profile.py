@@ -1117,7 +1117,7 @@ def roughtime_policy_control() -> dict:
         ("curve25519-dalek-derive", "0.1.1", "MIT", "host", [], False, True),
         ("ed25519", "3.0.0", "MIT", "target", [], False, False),
         ("ed25519-dalek", "3.0.0", "BSD-3-Clause", "target", [], False, False),
-        ("sha2", "0.11.1", "MIT", "target", [], False, False),
+        ("sha2", "0.11.3", "MIT", "target", [], False, False),
         ("signature", "3.0.0", "MIT", "target", [], False, False),
         ("digest", "0.11.3", "MIT", "target", ["block-api", "default"], False, False),
         ("subtle", "2.6.1", "MIT", "target", ["const-generics"], False, False),
@@ -1225,7 +1225,7 @@ class RoughtimeProfileControls(unittest.TestCase):
                                    if record["name"] == "curve25519-dalek-derive")
                 macro["proc_macro"] = False
             elif change == "unrelated-scope":
-                row["package_scopes"]["time-domain"]["features"]["sha2@0.11.1"] = {"target": [[]]}
+                row["package_scopes"]["time-domain"]["features"]["sha2@0.11.3"] = {"target": [[]]}
             with self.subTest(change=change), self.assertRaisesRegex(PROFILE.Incomplete, diagnostic):
                 PROFILE.validate_policy_shape(value)
 
@@ -1244,8 +1244,8 @@ class RoughtimeProfileControls(unittest.TestCase):
             "|   |   `-- rustc_version v0.4.1|\n"
             "|   |-- ed25519 v3.0.0|\n"
             "|   |   `-- signature v3.0.0|\n"
-            "|   `-- sha2 v0.11.1|\n"
-            "`-- sha2 v0.11.1| (*)\n"
+            "|   `-- sha2 v0.11.3|\n"
+            "`-- sha2 v0.11.3| (*)\n"
         )
         with patch.object(PROFILE, "REVIEWED_POLICY_SHA256", PROFILE.canonical_policy_sha256(policy)), \
                 patch.object(PROFILE.COOLDOWN, "validate_policy_admission"):

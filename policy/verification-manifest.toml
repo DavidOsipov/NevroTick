@@ -453,9 +453,9 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/inert_admission.h", sha256 = "91ee558b6f4b8de80a1f339461437a4a0c84b93fa599c07c25f6344e51f93a47" },
     { path = "tools/windows-service-fixture/msix/inert_v3.c", sha256 = "e3dc8af8e931437fb825e8e5b1c916a0b7b7ca5ae61e8bdbf66b772f2234050d" },
     { path = "tools/windows-service-fixture/msix/AppxManifest.xml", sha256 = "76f52cde2c3fc40b39a2150f3529df0bcab76d99886293fef81e71e33881b41c" },
-    { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "e5fe36dd189e430b4f26cc300e2ef0dcff43c59a46f52f88992586128391f49e" },
+    { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "c886f6946b4f6d965f8f748fa645bea12cb768efa1a3637a17f80b314b21f506" },
     { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "b8f9b239a3dd019b4643f643204b086c8824f5fd3feb58c648f90394590e7739" },
-    { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "4049ddcfdebf3fe03d488a5f7e77c76f0b76c225248c244da8099bcdf7806fe9" },
+    { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "72932dbeb01bdfdb14d83f9d814dc381d258c2cc74444b4375b9394d62c7effa" },
 ]
 
 # The W11 pre-start observer launches an OS-owned System32 Windows PowerShell

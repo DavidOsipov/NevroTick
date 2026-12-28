@@ -2081,6 +2081,8 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
     HISTORY_HELPERS: tuple[str, ...] = (
         "crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs",
         "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence.rs",
+        "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/delay.rs",
+        "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/delay/renewal.rs",
         "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/forecast.rs",
         "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs",
         "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs",
@@ -3269,15 +3271,15 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         legacy: list[str] = binding["test_inventory"]
         old_docs: list[str] = binding["doctest_inventory"]
         with patch.object(MODULE, "ENGINE_KE_CATALOGUE_ROSTER", self.catalogue):
-            self.assertEqual(MODULE.engine_ke_case_counts(candidate), (840, 474))
+            self.assertEqual(MODULE.engine_ke_case_counts(candidate), (855, 489))
             self.assertEqual(self.catalogue.doctests, 103)
-            with self.assertRaisesRegex(MODULE.Incomplete, "840 actual"):
+            with self.assertRaisesRegex(MODULE.Incomplete, "855 actual"):
                 MODULE.validate_engine_ke_policy(self.policy)
             with self.assertRaisesRegex(MODULE.Incomplete, "Rustdoc"):
                 MODULE.validate_engine_ke_doctest_inventory(old_docs, candidate=candidate)
         names: list[str] = sorted([
             *legacy, *(f"ordinary_current_{i}" for i in range(82)),
-            *(f"nts_ke_experiment::current_{i}" for i in range(182))])
+            *(f"nts_ke_experiment::current_{i}" for i in range(197))])
         docs: list[str] = sorted([*old_docs, *(f"src/lib.rs - Latest::case_{i} (line 12)" for i in range(13))])
         binding.update(test_inventory=names, doctest_inventory=docs)
         first: str = "tests/execute_entered.rs"
@@ -3289,7 +3291,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
         self.write_ep1_reference(binaries=binaries)
         # Correct counts and shape cannot satisfy the published digests.
         with patch.object(MODULE, "ENGINE_KE_CATALOGUE_ROSTER", self.catalogue):
-            self.invoke(refusal="840 actual")
+            self.invoke(refusal="855 actual")
             with self.assertRaisesRegex(MODULE.Incomplete, "Rustdoc"):
                 MODULE.validate_engine_ke_doctest_inventory(docs, candidate=candidate)
         synthetic = self.catalogue._replace(
@@ -3301,7 +3303,7 @@ class EngineKeAnalysisRoleTests(unittest.TestCase):
             MODULE._admit_engine_ke_retirement_execution(self.policy, baseline)
             combined: dict = MODULE.validate_engine_ke_execution(
                 self.execution(names) + self.execution(docs), binding, include_doctests=True)
-            self.assertEqual(combined["tests_executed"], 943)
+            self.assertEqual(combined["tests_executed"], 958)
             for key, replacement in (
                 ("test_inventory", sorted([*names[:-1], "unrelated_fixture"])),
                 ("doctest_inventory", sorted(name.removesuffix(" fail") for name in docs)),

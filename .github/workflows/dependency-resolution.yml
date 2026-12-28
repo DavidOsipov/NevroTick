@@ -102,7 +102,7 @@ jobs:
           quota: Path = job_root / 'quota'
           quota.mkdir(mode=0o700)
           output: Path = job_root / 'result'
-          toolchain: Path = Path(os.environ['RUSTUP_HOME']) / 'toolchains/1.100.0-x86_64-unknown-linux-gnu'
+          toolchain: Path = Path(os.environ['RUSTUP_HOME']) / 'toolchains/1.101.0-x86_64-unknown-linux-gnu'
           environment: dict[str, str] = dict(os.environ)
           environment.pop('RUSTUP_TOOLCHAIN', None)
           primary: int = 1

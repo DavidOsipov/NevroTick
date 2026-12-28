@@ -267,6 +267,7 @@ fn widest_delivery_fits_and_the_physical_limit_is_enforced() -> Result<(), TestE
 /// Panic if a changed record becomes actionable or recovery edits the file.
 #[test]
 fn inconsistent_records_refuse_recovery_without_rewriting_the_file() -> Result<(), TestError> {
+    check_future_versions()?;
     let lab: Lab = Lab::new()?;
     drop(LabFile::create_new(&lab.journal(), header(4)?)?);
     replace_slot(&lab, 1, &raw_slot(RESERVATION.as_bytes())?)?;
@@ -322,6 +323,76 @@ fn inconsistent_records_refuse_recovery_without_rewriting_the_file() -> Result<(
     }
     replace_slot(&lab, 2, &valid)?;
     drop(LabFile::recover(&lab.journal())?);
+    lab.finish()
+}
+
+/// An unknown version does not promise any current header or record shape.
+/// Compare the exact slot refusal with two cold opens before restoring it.
+/// # Errors
+/// Preserve fixture setup, file access, recovery and cleanup failures.
+/// # Panics
+/// Reject a changed file, a new actuator trace or a misclassified version.
+fn check_future_versions() -> Result<(), TestError> {
+    // A version tag cannot override a failure in the common slot decoder.
+    for malformed in [
+        r#"{"schema_version":5,"schema_\u0076ersion":5}"#,
+        r#"{"schema_version":5,"other":1}"#,
+        r#"{"schema_version":5,"kind":1.0}"#,
+        r#"{"schema_version":-1}"#,
+    ] {
+        let slot: [u8; SLOT_BYTES] = raw_slot(malformed.as_bytes())?;
+        assert_eq!(codec::decode_header(&slot), Err(ReadFailure::Corrupt));
+        assert_eq!(codec::decode_record(&slot), Err(ReadFailure::Corrupt));
+    }
+    let lab: Lab = Lab::new()?;
+    drop(LabFile::create_new(&lab.journal(), header(4)?)?);
+    for (index, original) in [
+        (0, super::HEADER),
+        (1, RESERVATION.as_bytes()),
+        (2, CANCELLED.as_bytes()),
+        (2, COMPLETED.as_bytes()),
+    ] {
+        let valid: [u8; SLOT_BYTES] = raw_slot(original)?;
+        replace_slot(&lab, index, &valid)?;
+        drop(LabFile::recover(&lab.journal())?);
+        let text: &str = std::str::from_utf8(original).map_err(|_| TestError::Construction)?;
+        let version: &str = if index == 0 {
+            "\"schema_version\":1"
+        } else {
+            "\"schema_version\":4"
+        };
+        let future: String = text.replacen(version, "\"schema_version\":5", 1);
+        assert_ne!(text, future);
+        for document in [future.as_str(), r#"{"schema_version":5}"#] {
+            let unsupported: [u8; SLOT_BYTES] = raw_slot(document.as_bytes())?;
+            if index == 0 {
+                assert_eq!(
+                    codec::decode_header(&unsupported),
+                    Err(ReadFailure::Unsupported)
+                );
+            } else {
+                assert_eq!(
+                    codec::decode_record(&unsupported),
+                    Err(ReadFailure::Unsupported)
+                );
+            }
+            replace_slot(&lab, index, &unsupported)?;
+            let before: Vec<u8> = std::fs::read(lab.journal()).map_err(|_| TestError::Io)?;
+            for _ in 0..2 {
+                assert!(matches!(
+                    LabFile::recover(&lab.journal()),
+                    Err(StoreError::Read(ReadFailure::Unsupported))
+                ));
+                assert_eq!(
+                    std::fs::read(lab.journal()).map_err(|_| TestError::Io)?,
+                    before
+                );
+                assert!(!lab.trace().try_exists().map_err(|_| TestError::Io)?);
+            }
+            replace_slot(&lab, index, &valid)?;
+            drop(LabFile::recover(&lab.journal())?);
+        }
+    }
     lab.finish()
 }
 

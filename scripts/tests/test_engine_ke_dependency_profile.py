@@ -689,6 +689,22 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                                      "history_worker_guarded_core_rechecks_receipt_ages",
                                      "history_worker_guarded_core_rechecks_authority",
                                      "whole_job_protected_history_retains_nonzero_and_zero_timestamps"],
+        "recovery/history_worker/delay.rs": [
+            "history_worker_screens_adjusted_peer_delay",
+            "history_worker_relearns_delay_after_full_expiry",
+            "history_worker_checks_delay_donor_at_close",
+            "history_worker_requires_original_delay_path",
+            "history_worker_checks_delay_restriction_epochs",
+            "history_worker_retains_path_across_unfiltered_series",
+            "history_worker_keeps_precision_floor_on_path",
+            "history_worker_rolls_back_a_mixed_delay_window",
+            "history_worker_rejects_send_during_partial_delay_expiry",
+            "history_worker_restarts_only_after_last_delay_cutoff",
+        ],
+        "recovery/history_worker/delay/renewal.rs": [
+            "history_worker_refuses_delayed_catalogue_member",
+            "history_worker_stops_scored_renewal_on_delay",
+        ],
         "recovery/history_worker/forecast.rs": ["history_worker_requires_reference_revision"],
         "recovery/history_worker/phase.rs": [
             "history_worker_delivers_terminal_phase",
@@ -732,6 +748,10 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                    "power_target.rs": "power_target::tests",
                    "recovery/receiving_tests.rs": "recovery::receiving_tests",
                    "recovery/worker_tests.rs": "datagram::tests::recovery_tests::worker_tests",
+                   "recovery/history_worker/delay.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::delay"),
+                   "recovery/history_worker/delay/renewal.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::delay::renewal"),
                    "recovery/history_worker/forecast.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::forecast"),
                    "recovery/history_worker/phase.rs": (

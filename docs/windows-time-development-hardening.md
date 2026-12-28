@@ -236,13 +236,11 @@ rewrite, new dependency requirement or prerequisite for unrelated work.
 
 ## 4. Pinning and admitting the toolchain
 
-**13 November current selection:** Rust **1.100.0** is now the selected WSL
-build compiler and workspace minimum, with LLVM/LLD **23.1.5**. The
-[existing upgrade task](../tasks/build-optimization.md#rust-1100-implementation--13-november-2026)
-records exact admission, executed compatibility checks and remaining resource,
-SDK and native gates. The initial 1.99.1 candidate and source-bound surveys below
-retain their historical scopes. Actual native Windows installation remains
-1.99.1; a source or cross-target result supplies no native qualification.
+**28 December selection.** [C424](../tasks/build-optimization.md#c424-update-the-admitted-compiler-and-product-dependencies--28-december-2026)
+selects Rust **1.101.0** for the WSL compiler and workspace minimum with
+LLVM/LLD **23.1.8**. Preserve earlier surveys and tool receipts at their
+original versions. The last recorded Windows installation uses 1.99.1.
+Cross-target compilation leaves native mitigation checks open.
 
 ### 4.1 Initial stable candidate
 
@@ -439,7 +437,7 @@ For optimization tasks, use [the performance optimization skill](../.agents/skil
 The following required target settings are selected in
 [`.cargo/config.toml`](../.cargo/config.toml) and its exact admission controls.
 Use the [selected LLVM+xwin route](../TOOLING.md#windows-development-route):
-pinned Rust 1.100.0, bundled LLD 23.1.5 and admitted Microsoft CRT/SDK inputs,
+pinned Rust 1.101.0, bundled LLD 23.1.8 and admitted Microsoft CRT/SDK inputs,
 retaining the MSVC ABI. The adopted CET switches require that exact admitted
 linker; an arbitrary native `link.exe` is not an interchangeable admitted lane.
 Record and verify the actual linker identity. Historical std-only PE/native

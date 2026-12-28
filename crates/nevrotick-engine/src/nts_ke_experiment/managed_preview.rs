@@ -41,12 +41,12 @@ use crate::{
 };
 
 mod catalogue;
-pub(crate) use catalogue::SupportedPoll;
 #[cfg(test)]
 pub(super) use catalogue::{
     CatalogueChoice, CatalogueComparison, CatalogueInputs, CataloguePasses, CatalogueRead,
     ReferenceObserver,
 };
+pub(crate) use catalogue::{CatalogueMovement, SupportedPoll};
 pub use catalogue::{
     ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport, ProtectedAgreementKind,
     ProtectedOperatorObservation,
@@ -1823,6 +1823,25 @@ impl ManagedProtectedSeriesReport {
             return false;
         };
         slot.series_for(&last.history).as_ref() == Some(evidence)
+    }
+
+    /// Identify one completed delay refusal on this position. The receiver
+    /// records the same decision on all three originals. Neither a mixed
+    /// disposition nor a checked absence describes a failed delay proposal.
+    pub(crate) fn refused_path_delay(&self, slot: &SourceHistory) -> bool {
+        let Some(receipts): Option<[&ManagedProtectedReceipt; 3]> = self.completed_series() else {
+            return false;
+        };
+        let peer: SocketAddr = receipts[2].peer_endpoint();
+        self.evidence.is_none()
+            && self.unmeasured.is_none()
+            && receipts
+                .into_iter()
+                .all(|receipt: &ManagedProtectedReceipt| -> bool {
+                    receipt.admission() == ProtectedReceiptAdmission::ExcessPeerDelay
+                        && receipt.peer_endpoint() == peer
+                })
+            && slot.retains_path(&self.configuration, peer)
     }
 
     /// Borrow this series' original Core inputs and admission, if committed.

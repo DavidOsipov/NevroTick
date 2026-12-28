@@ -252,6 +252,7 @@ pub(super) fn mapping_for_claims(
             precision: PRECISION,
             skew: SKEW,
             receive_limit,
+            delay_ratio: None,
             path_generation: label(PATH_GENERATION)?,
         },
     )
@@ -441,6 +442,7 @@ pub(super) fn await_processing_floor(at: Instant) -> Result<(), Failure> {
 
 /// Original joined coordinates retained independently of the publication consumer.
 struct OriginalTimes {
+    prepare: Instant,
     original: Arc<ManagedProtectedHistory>,
     accepted: Instant,
     terminal: Instant,
@@ -765,6 +767,30 @@ fn run_worker(
     finish_worker_readback(fixture, slot, trial, &visits, &power, readback)
 }
 
+/// Observe the same two-request handoff while a path also admits triplets.
+/// # Errors
+/// Preserve the existing pair's refusal, original terminal and closing instant.
+/// # Panics
+/// Require actual retirement and the two submitted sends.
+pub(super) fn observed_terminal(
+    joined: &crate::nts_ke_experiment::job::JoinedOutcome,
+    receiving: ManagedReceivingContext,
+    cutoff: Instant,
+) -> Result<
+    (
+        ManagedReceivingContext,
+        Arc<ManagedProtectedHistory>,
+        [Instant; 2],
+    ),
+    Failure,
+> {
+    assert_eq!(joined.datagram_work_snapshot(), Some((2, 2, 58)));
+    assert!(joined.middle_receipt().is_none());
+    let (context, times): (ManagedReceivingContext, OriginalTimes) =
+        original_receiving(joined, receiving, cutoff, ClosingRead::Ordinary)?;
+    Ok((context, times.original, [times.prepare, times.close]))
+}
+
 /// Model the checked original native brackets at the actual joined allocations,
 /// and select deterministic processing reads relative to the real terminal commit.
 /// # Errors
@@ -834,6 +860,7 @@ fn original_receiving(
     Ok((
         context,
         OriginalTimes {
+            prepare,
             original: Arc::clone(last),
             accepted,
             terminal,
