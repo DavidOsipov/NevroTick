@@ -7,6 +7,8 @@ private string point(Expr e) { result = member(e.(FieldExpr).getContainer()) + "
 private string boundRole(Function f, Expr use) {
   exists(string role | role = ["lower", "upper"] and checkedBindingUse(f, use, role) and result = role)
   or
+  // Evaluate the fallback only in the function that contains this use.
+  use.getEnclosingCallable() = f and
   not exists(string role | checkedBindingUse(f, use, role)) and result = "unverified bound"
 }
 

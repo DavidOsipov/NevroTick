@@ -40,10 +40,13 @@ private string operand(Function f, Expr e) {
   (
     result = timestampRole(f, e.(MethodCallExpr).getReceiver())
     or
+    e.getEnclosingCallable() = f and
     not exists(timestampRole(f, e.(MethodCallExpr).getReceiver())) and result = "unverified timestamp"
   )
   or
   e instanceof PathExpr and
+  // Restrict negative lookups to the owner before considering unrelated declarations.
+  e.getEnclosingCallable() = f and
   not exists(string role | checkedBindingUse(f, e, role)) and result = "unverified operand"
 }
 
