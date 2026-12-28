@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Deterministic bookend permutations and record-writer custody.
 
-use std::time::{Duration, Instant};
+use std::{
+    cell::RefCell,
+    time::{Duration, Instant},
+};
 
 use crate::adjustment_observation_tests::{REFUSAL_CODE, RecordSink};
 
@@ -11,6 +14,18 @@ use super::{AdjustmentObservation, AdjustmentState, observe_with_clock};
 const EQUAL: &str = concat!(
     "event=clock_adjustment point=before bracket_start_ns=0 bracket_end_ns=0 status=observed adjustment=21 increment=7 periodic_disabled=1\n",
     "event=clock_adjustment point=after bracket_start_ns=0 bracket_end_ns=0 status=unavailable error=0\n",
+    "event=clock_adjustment_summary state=unavailable ordering=ordered mapping=unavailable\n",
+);
+/// Offsets from 11 ns distinguish every endpoint and retain single nanoseconds.
+const DISTINCT: &str = concat!(
+    "event=clock_adjustment point=before bracket_start_ns=0 bracket_end_ns=3 status=observed adjustment=21 increment=7 periodic_disabled=1\n",
+    "event=clock_adjustment point=after bracket_start_ns=11 bracket_end_ns=18 status=unavailable error=0\n",
+    "event=clock_adjustment_summary state=unavailable ordering=ordered mapping=unavailable\n",
+);
+/// The brackets touch and the final offset exceeds the range of a u32.
+const TOUCHING: &str = concat!(
+    "event=clock_adjustment point=before bracket_start_ns=0 bracket_end_ns=3 status=observed adjustment=21 increment=7 periodic_disabled=1\n",
+    "event=clock_adjustment point=after bracket_start_ns=3 bracket_end_ns=4294967326 status=unavailable error=0\n",
     "event=clock_adjustment_summary state=unavailable ordering=ordered mapping=unavailable\n",
 );
 /// Any ordering refusal removes both offset pairs and retains original facts.
@@ -25,7 +40,7 @@ const UNORDERED: &str = concat!(
 /// # Errors
 /// Refuse an unrepresentable fixture clock before capturing.
 /// # Panics
-/// Fail if the capture path uses any different number of reads or time observations.
+/// Fail if either read falls outside its bracket or any call is skipped or repeated.
 fn observe_at(coordinates: [u64; 4]) -> Result<AdjustmentObservation, &'static str> {
     let origin: Instant = Instant::now();
     let [a, b, c, d]: [Option<Instant>; 4] =
@@ -43,26 +58,36 @@ fn observe_at(coordinates: [u64; 4]) -> Result<AdjustmentObservation, &'static s
         Err(0),
     ]
     .into_iter();
+    let expected =
+        RefCell::new(["now", "read", "now", "operation", "now", "read", "now"].into_iter());
+    let step = |event: &str| assert_eq!(expected.borrow_mut().next(), Some(event));
     let (operation, observation): (u16, AdjustmentObservation) = observe_with_clock(
-        || reads.next().unwrap_or(Err(19)),
-        || 73_u16,
         || {
-            assert_ne!(times.len(), 0);
+            step("read");
+            reads.next().unwrap_or(Err(19))
+        },
+        || {
+            step("operation");
+            73_u16
+        },
+        || {
+            step("now");
             times.next().unwrap_or(origin)
         },
     );
     assert_eq!(operation, 73);
+    assert_eq!(expected.into_inner().len(), 0);
     assert_eq!(reads.len(), 0);
     assert_eq!(times.len(), 0);
     Ok(observation)
 }
 
-/// Refuse individually reversed brackets or overlap while admitting equality.
+/// Check exact ordered offsets and refuse individually reversed brackets or overlap.
 ///
 /// # Errors
 /// Preserve fixture, capture or writer refusal.
 /// # Panics
-/// Fail if any invalid history exposes even one offset, or loses raw facts.
+/// Fail on changed offsets, lost raw facts or offsets published for an invalid history.
 #[test]
 fn adjustment_order_rejects_each_inversion_and_admits_equal_instants()
 -> Result<(), Box<dyn std::error::Error>> {
@@ -71,6 +96,8 @@ fn adjustment_order_rejects_each_inversion_and_admits_equal_instants()
         ([0, 2, 1, 3], UNORDERED),
         ([0, 1, 3, 2], UNORDERED),
         ([0, 0, 0, 0], EQUAL),
+        ([11, 14, 22, 29], DISTINCT),
+        ([11, 14, 14, 4_294_967_337], TOUCHING),
     ] {
         let mut output: Vec<u8> = Vec::new();
         observe_at(sequence)?.write(&mut output)?;
