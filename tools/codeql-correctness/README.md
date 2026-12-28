@@ -19,7 +19,7 @@ do not change the [frozen audit bundle](../codeql-audit/README.md).
 | time-core | Closed witness bounds, intersection reductions, spread floor, divisor order, weighted regression, coefficient order and physical units | 22 |
 | ntp-wire | Big-endian decoding and the ordered byte positions of header words, four timestamps and their component halves | 10 |
 | ntp-exchange | T1/T4 roles and receive/transmit seconds, fractions and era windows linked through local bindings to T2/T3 | 4 |
-| nevrotick-engine | Inner/outer elapsed endpoints, bound order, send and peer getters and the trailing reading used for commit age | 8 |
+| nevrotick-engine | Elapsed bounds, transport getters, commit age, half-nanosecond midpoints, signed relative times and peer versus root distance | 30 |
 | nevrotick-ui | Current versus stale or unknown status, the conjunction and negation in the availability test, label versus host | 6 |
 | windows-platform | Pending timeout units, wait hint and checkpoint projection | 4 |
 | windows-platform-native | QPC endpoint order including equality, endpoint getters and FILETIME high/low assembly | 5 |
@@ -75,6 +75,34 @@ These checks compare selected operations and their inputs. They do not
 execute floating-point calculations, check every possible exit or establish
 the numerical accuracy of the fits.
 
+### Engine arithmetic
+
+Three queries check 22 expressions in the experimental measurement and quality calculations.
+
+- [ReferenceMidpoint](queries/ReferenceMidpoint.ql) checks the two midpoint parts
+  passed to `publish_reference` and their encoding in `reference_ticks`. For bounds
+  of 10 and 15 ns, the result is 12 whole nanoseconds plus one half, or 25 ticks.
+- [RelativeDifference](queries/RelativeDifference.ql) follows the row and anchor
+  parameters to the comparison and the three sign and magnitude cases that feed
+  `convert_seconds`. Equality uses positive zero. It resolves the actual integer
+  divisor through immutable copies. The reference uses 2,000,000,000 ticks per
+  second and the phase uses 2³² times as many.
+- [QualityDistance](queries/QualityDistance.ql) checks seven operations in
+  `compute_quality` and follows both distance values into the returned
+  `ComputedQuality`. Peer distance uses half the adjusted delay plus peer
+  dispersion. Root distance also includes the advertised terms. With the
+  [dyadic test inputs](../../crates/nevrotick-engine/src/quality/tests.rs#L213-L279),
+  the two distances are 19/512 and 53/512 seconds. Swapping the dispersions
+  gives 21/512 and 51/512 seconds.
+
+Each equality fault introduces a nonzero tick because the
+[seconds converter](../../crates/time-domain/src/rational_seconds.rs#L532-L540)
+normalizes either sign of zero. Three extra fixtures change a divisor by one tick, read both references from the
+anchor, or shadow the peer distance with the root distance. Every other row in
+each fixture must keep its original meaning. The queries check the selected
+expressions and local bindings. They do not evaluate the numerical routines,
+the conversion implementation or the full set of callers.
+
 ### General checks
 
 Two additional queries look beyond the named sites across member source trees.
@@ -116,7 +144,7 @@ descendants outside that group require separate evidence.
 The runner checks BQRS counts against the full decoded tables. It requires
 each named site exactly once in each of three separate source trees.
 [Independent literal oracles](oracles.toml) specify the healthy and particular
-faulty meanings for all 69 sites. The query's expected column must equal the
+faulty meanings for all 91 sites. The query's expected column must equal the
 healthy literal, and its observed column must equal the literal for that variant.
 An unrelated diagnostic or synchronized expectation change fails. Two files also have regression variants with four
 additional faults and eight unchanged neighboring sites. The runner requires

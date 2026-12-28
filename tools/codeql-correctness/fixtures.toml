@@ -236,6 +236,81 @@ impl ApplicationCaptureSpan {
 }
 '''
 
+["nevrotick-engine/src/relative.rs"]
+sites = ["midpoint-whole", "midpoint-half", "reference-ticks",
+         "phase-order", "phase-Less", "phase-Equal", "phase-Greater", "phase-scale",
+         "reference-order", "reference-Less", "reference-Equal", "reference-Greater", "reference-scale"]
+controls.scale-value = [["8_589_934_592_000_000_000", "8_589_934_592_000_000_001"]]
+controls.tick-origin = [["let row = reference_ticks(row);", "let row = reference_ticks(anchor);"]]
+source = '''
+use std::cmp::Ordering;
+const PHASE_SECONDS_DENOMINATOR: u64 = 8_589_934_592_000_000_000;
+const REFERENCE_SECONDS_DENOMINATOR: u64 = 2_000_000_000;
+enum RationalSign { Positive, Negative }
+#[derive(Clone, Copy)]
+struct ExperimentalReferenceNs { whole_ns: u64, half: bool }
+fn reference_from_bounds(lower: u64, upper: u64) -> Result<ExperimentalReferenceNs, ()> {
+    let width = upper.checked_sub(lower).ok_or(())?;
+    let whole = {{lower=>upper}}.checked_add(width / 2).ok_or(())?;
+    publish_reference(MidpointParts { lower, upper, whole, half: width {{%=>/}} 2 })
+}
+fn reference_ticks(value: ExperimentalReferenceNs) -> u128 {
+    u128::from(value.whole_ns) * {{2=>3}} + u128::from(value.half)
+}
+fn convert_seconds(sign: RationalSign, n: u128, d: u64) -> (RationalSign, u128, u64) {
+    (sign, n, d)
+}
+fn phase_difference(row: i128, anchor: i128) -> (RationalSign, u128, u64) {
+    let (sign, magnitude) = match {{row.cmp(&anchor)=>anchor.cmp(&row)}} {
+        Ordering::Less => (RationalSign::{{Negative=>Positive}}, row.abs_diff(anchor)),
+        Ordering::Equal => (RationalSign::Positive, {{0=>1}}),
+        Ordering::Greater => (RationalSign::Positive, row.abs_diff({{anchor=>row}})),
+    };
+    let divisor = {{PHASE_SECONDS_DENOMINATOR=>REFERENCE_SECONDS_DENOMINATOR}};
+    convert_seconds(sign, magnitude, divisor)
+}
+fn reference_difference(row: ExperimentalReferenceNs, anchor: ExperimentalReferenceNs)
+    -> (RationalSign, u128, u64)
+{
+    let row = reference_ticks(row);
+    let anchor = reference_ticks(anchor);
+    let (sign, magnitude) = match {{row.cmp(&anchor)=>anchor.cmp(&row)}} {
+        Ordering::Less => (RationalSign::Negative, {{row=>anchor}}.abs_diff(anchor)),
+        Ordering::Equal => (RationalSign::Positive, {{0=>1}}),
+        Ordering::Greater => (RationalSign::{{Positive=>Negative}}, row.abs_diff(anchor)),
+    };
+    let ticks = magnitude;
+    convert_seconds(sign, ticks, {{REFERENCE_SECONDS_DENOMINATOR=>PHASE_SECONDS_DENOMINATOR}})
+}
+'''
+
+["nevrotick-engine/src/quality.rs"]
+sites = ["quality-root_delay", "quality-root_dispersion", "quality-half_delay", "quality-half_root_delay",
+         "quality-peer_distance", "quality-root_distance", "quality-delay_minus_dispersion",
+         "publish-peer_distance", "publish-root_distance"]
+controls.distance-shadow = [["let published = peer_distance;", "let peer_distance = root_distance; let published = peer_distance;"]]
+source = '''
+fn compute_quality(claims: Claims, intervals: Intervals) -> Result<ComputedQuality, ()> {
+    let adjusted_delay = intervals.adjusted();
+    let (frequency_half_width, peer_dispersion) = local_dispersion(intervals)?;
+    let [advertised_root_delay, advertised_root_dispersion, distance] = advertised_terms(claims)?;
+    let root_delay = finite(Stage::RootDelay, {{advertised_root_delay=>advertised_root_dispersion}} + adjusted_delay)?;
+    let root_dispersion = finite(Stage::RootDispersion, {{advertised_root_dispersion=>advertised_root_delay}} + peer_dispersion)?;
+    let half_delay = finite(Stage::PeerDistance, adjusted_delay / {{2.0=>4.0}})?;
+    let peer_distance = finite(Stage::PeerDistance, half_delay + {{peer_dispersion=>root_dispersion}})?;
+    let half_root_delay = finite(Stage::RootDistance, {{root_delay=>adjusted_delay}} / 2.0)?;
+    let root_distance = finite(Stage::RootDistance, half_root_delay + {{root_dispersion=>peer_dispersion}})?;
+    let delay_minus_dispersion = finite(Stage::AdjustedDelay, adjusted_delay {{-=>+}} peer_dispersion)?;
+    let published = peer_distance;
+    let candidate = ComputedQuality {
+        peer_distance: {{published=>root_distance}},
+        root_distance: {{root_distance=>published}},
+        delay_minus_dispersion,
+    };
+    Ok(candidate)
+}
+'''
+
 ["nevrotick-engine/src/lib.rs"]
 sites = ["engine-send_before", "engine-send_after", "engine-peer_receive_bits",
          "engine-peer_transmit_bits", "commit-age"]

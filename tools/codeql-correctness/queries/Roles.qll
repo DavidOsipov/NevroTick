@@ -10,7 +10,8 @@ predicate owner(Function f, string path, string canonical) {
         "", "healthy/", "faulty/", "regression/", "shadow-final/", "shadow-intermediate/",
         "shadow-final-checked/", "shadow-intermediate-checked/", "timestamp-reassigned/",
         "timestamp-copy/", "capture-swap/", "capture-shadow/", "capture-shadow-checked/",
-        "interval-swap/", "fit-shadow/", "fit-reset/", "lift-swap/", "negation/"
+        "scale-value/", "tick-origin/", "distance-shadow/", "interval-swap/",
+        "fit-shadow/", "fit-reset/", "lift-swap/", "negation/"
       ] + "crates/" + path
 }
 
@@ -50,6 +51,11 @@ Expr initializer(Expr use) {
 Variable immutableVariable(Expr use) {
   result = initializer*(use).(VariableReadAccess).getVariable() and
   result.isImmutable()
+}
+
+/** Resolve the immutable input parameter by position, including through local copies. */
+predicate inputAt(Function f, Expr use, int i) {
+  immutableVariable(use).getParameter() = f.getParam(i)
 }
 
 /** A copy must resolve to the designated initializer, never a later checked transformation. */

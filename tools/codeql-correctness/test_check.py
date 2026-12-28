@@ -534,7 +534,8 @@ class EvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
             root: Path = Path(folder)
             sites: set[check.Site] = check.project(root, root)
-            self.assertEqual(len(sites), 69)
+            self.assertEqual(len(sites), 91)
+            self.assertEqual(sum(path.startswith("crates/nevrotick-engine/") for _, path in sites), 30)
             self.assertEqual(len({path.split("/")[1] for _, path in sites}), 8)
             exchange: str = (root / "regression/crates/time-domain/src/exchange.rs").read_text()
             self.assertIn("numerator: if offset_numerator >= 0 { offset_numerator } else { 0 }", exchange)
@@ -566,6 +567,16 @@ class EvidenceTests(unittest.TestCase):
             self.assertIn("let upper_copy = lower;", swapped)
             capture_checked: str = (root / "capture-shadow-checked/crates/nevrotick-engine/src/measurement.rs").read_text()
             self.assertIn("let lower = lower.checked_add(Duration::from_nanos(1)).ok_or(())?;", capture_checked)
+            relative: str = "crates/nevrotick-engine/src/relative.rs"
+            scale: str = (root / "scale-value" / relative).read_text()
+            self.assertIn("PHASE_SECONDS_DENOMINATOR: u64 = 8_589_934_592_000_000_001;", scale)
+            self.assertIn("let divisor = PHASE_SECONDS_DENOMINATOR;", scale)
+            origin: str = (root / "tick-origin" / relative).read_text()
+            self.assertIn("let row = reference_ticks(anchor);", origin)
+            self.assertEqual(origin.count("match row.cmp(&anchor)"), 2)
+            distance: str = (root / "distance-shadow/crates/nevrotick-engine/src/quality.rs").read_text()
+            self.assertIn("let peer_distance = root_distance; let published = peer_distance;", distance)
+            self.assertIn("peer_distance: published,", distance)
             interval: str = (root / "interval-swap/crates/time-core/src/selection.rs").read_text()
             self.assertIn("Some((upper, lower))", interval)
             fit: str = (root / "fit-shadow/crates/time-core/src/regression.rs").read_text()
@@ -728,7 +739,7 @@ class SemanticOracleTests(unittest.TestCase):
                          for path, wanted, got in check.GETTERS)
 
     def test_all_literal_semantics_and_neighbor_controls(self) -> None:
-        self.assertEqual(len(self.sites), 69)
+        self.assertEqual(len(self.sites), 91)
         self.assertTrue(all(healthy != faulty for healthy, faulty in check.ORACLES.values()))
         with redirect_stdout(io.StringIO()):
             check.verify(self.sites, self.rows)

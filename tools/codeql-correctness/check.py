@@ -140,6 +140,17 @@ CONTROLS: dict[str, ControlOwners] = {
     "capture-shadow-checked": {"crates/nevrotick-engine/src/measurement.rs": {
         "elapsed-order": "unverified bound,upper",
     }},
+    "scale-value": {"crates/nevrotick-engine/src/relative.rs": {
+        "phase-scale": "8589934592000000001",
+    }},
+    "tick-origin": {"crates/nevrotick-engine/src/relative.rs": {
+        "reference-order": "anchor.cmp(&anchor)",
+        "reference-Less": "Negative,anchor.abs_diff(anchor)",
+        "reference-Greater": "Positive,anchor.abs_diff(anchor)",
+    }},
+    "distance-shadow": {"crates/nevrotick-engine/src/quality.rs": {
+        "publish-peer_distance": "root_distance",
+    }},
     "interval-swap": {"crates/time-core/src/selection.rs": {
         "intersection-lower": "upper.max(lower)",
         "intersection-upper": "lower.min(upper)",
