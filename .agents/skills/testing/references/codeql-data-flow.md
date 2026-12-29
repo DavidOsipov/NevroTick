@@ -37,6 +37,9 @@ consumed representation and violated requirement.
 
 ## Prepare the evidence
 
+Plan [first-run retention](#preserve-the-first-run) before launching a
+temporary runner. Keep the selected product observations in the same task.
+
 1. Identify the input, event or intermediate value, expected propagation,
    relevant decisions, observable result and affected owners. Distinguish value flow,
    taint flow, control-flow reachability and authorization: different questions.
@@ -72,6 +75,19 @@ Keep query packs in `/work/queries`, outputs/logs below `/work/results`, and use
 the admitted offline tool pack `/work/packs/rust-tools` explicitly for built-ins.
 
 ### Rust extraction scope
+
+For each requested outcome, compare the actual build or projection with
+the configuration its caller needs. Check module inclusion, body and call
+resolution, and the relevant branch or macro expansion against extraction
+logs and query results. Distinguish archived text, resolved code, modeled
+steps and missing semantics. Record affected modules and locations. For a
+broad review, group diagnostics by cause and count distinct affected files
+against the stated source set. File counts cannot measure path coverage.
+
+For example, if a Tokio selection macro failed to expand, identify which
+completion or cancellation decision is missing. Preserve evidence for
+resolved neighboring calculations. Use source review or a focused event
+history for that decision and keep its CodeQL coverage gap explicit.
 
 Rust supports `none` extraction; no Rust `autobuild`/`manual` recipes copied from
 other languages. Inspect pinned extractor defaults:
@@ -172,6 +188,33 @@ failed expansions, missing generated code or unmodeled native behavior as gaps.
 Caller/callee tools such as Serena or SocratiCode can locate the owners, but their
 call graphs do not substitute for the requested data-flow analysis.
 
+## Preserve the first run
+
+Use the task's existing evidence area outside disposable build directories.
+Before launch, check the output location and storage limit. Have the runner
+save the applicable outputs on success and failure before temporary cleanup.
+Keep originals separate from summaries, corrections and retries.
+
+- Bind the candidate, projection, configuration, extraction diagnostics,
+  tool versions, commands, query and model sources, runner, independent
+  expectations and comparisons to their hashes or exact versioned inputs.
+- Keep original logs and exits, BQRS, metadata, full decodes and any
+  generated SARIF. For behavioral runs keep discovery, filters, output,
+  exact executed identities and original JUnit XML when produced.
+- Verify the retained files against a relative checksum manifest before
+  cleanup. For handoff, resolve report links and replay inputs from a fresh
+  location. Map original absolute paths without rewriting the originals.
+  Check that every file needed to recompute a reported fingerprint is
+  present or identified by an external commit and path. Document required
+  tools and replay commands relative to the evidence root. Exclude
+  credentials, private runtime data and caches from exports. Record any
+  omissions and the checks they prevent.
+
+If evidence was lost, retain the surviving receipt and name the gap.
+Give a replay its own run identity and compare inputs and executed cases.
+Count repeated cases once for distinct coverage. A later XML file or an
+earlier digest cannot recover the missing original.
+
 ## Finish and retain limits
 
 Report the database/source/target identity, query/model version, extracted
@@ -191,8 +234,9 @@ ledger. Retain all applicable query evidence.
 | Question/expectation | Requirement ID, source, sink, forbidden effect and valid neighboring case. |
 | Trace | Producer/location → representation or stored field → checked result/branch → actual consumer; guard owner and changing context at each relevant hop. |
 | Identity/scope | Dirty candidate inputs; database/source archive; CLI, Rust library and model hashes; declared/requested/effective compiler; target/features/cfg/dependency-body coverage. |
-| Controls/results | Expected endpoint pairs and absences; actual selection/result counts; sensitivity-control failure; exit/log/BQRS/SARIF paths and hashes. |
-| Verdict | Confirmed path, blocked under the stated model, or incomplete; source inspection and independent behavioral reproduction separately. |
+| Analyzer controls | Expected and actual endpoint pairs, absences, deliberately broken controls, model contribution, path limits and raw result links. |
+| Product observation | Consumer and condition, [selected test and assertion](../qa-regression-selection/SKILL.md), observed value or transition, original or replay evidence. |
+| Verdict | State what source inspection, resolved or modeled paths and execution each establish. Mark untested requested outcomes explicitly. |
 | Gaps/next action | Missing configurations, models, bounded-path truncation, unresolved external/native seams and their owner. |
 
 Single rendered path is no exhaustive inventory. Multiple routes may collapse to

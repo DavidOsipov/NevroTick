@@ -1,10 +1,18 @@
 # Explore functional correctness with CodeQL for Rust
 
 Use with [data-flow analysis](../qa-data-flow-analysis/SKILL.md) when correct
-local calculations could still produce a wrong result together. For a change,
-follow affected callers. For a broad review, inventory the requested outputs,
-rank by consequence and uncertainty, and complete one investigation before
-expanding. A local edit with clear behavior and adequate tests needs no scan.
+local calculations could still produce a wrong result together. Follow the
+requested change or question through its callers. A local edit with clear
+behavior and adequate tests needs no scan.
+
+For broad exploration, list the requested outcomes in the existing task.
+Rank them by consequence, recent changes and uncertainty after inspecting
+current tests and prior evidence. Before trying a worked example, derive a
+question those checks leave open. If using a pilot to calibrate the tools,
+return to that question afterwards. Recalculating a known vector checks its
+expectation. State what additional behavior a new case distinguishes. On
+continuation, take the highest-ranked open outcome that can be checked
+within scope. A focused reproduction can stop at its requested case.
 
 ## Start with a result that can distinguish two explanations
 
@@ -18,10 +26,15 @@ expanding. A local edit with clear behavior and adequate tests needs no scan.
    from each producer through its callers. Include alternate returns, defaults,
    partial completion and recovery where relevant. Distinguish shipped,
    experimental and fixture paths in the selected target and feature set.
-3. Name the unresolved link and set a finite budget. Use the
-   [current cloud handoff](../../../../tasks/codeql-cloud-handoff.md) for
-   execution scope. Keep the local audit stopped. Preserve the frozen audit
-   bundle and keep exploratory queries outside the recurring CI pack.
+3. Choose the [direct tests](../qa-regression-selection/SKILL.md) and plan
+   [evidence retention](codeql-data-flow.md#preserve-the-first-run) before
+   execution. Set a finite total budget and reserve time for observing the
+   result. Cap extraction, query and model work within that budget. Stop tuning
+   once it answers the open question or reaches that limit. Record any
+   unresolved edge and continue independent checks within scope.
+4. Use the [current cloud handoff](../../../../tasks/codeql-cloud-handoff.md)
+   for execution scope. Keep the local audit stopped. Preserve the frozen
+   audit bundle and keep exploratory queries outside the recurring CI pack.
 
 ## Choose the method by the remaining question
 
@@ -44,9 +57,9 @@ flow. A missing endpoint leaves the question open.
 
 ## Engine example · preserve a relative measurement
 
-Recheck current symbols in [relative.rs](../../../../crates/nevrotick-engine/src/relative.rs)
-and [session.rs](../../../../crates/nevrotick-engine/src/session.rs). For a broad
-Engine review start here if applicable. A specific change takes priority.
+This optional example illustrates the method. Recheck current symbols in
+[relative.rs](../../../../crates/nevrotick-engine/src/relative.rs) and
+[session.rs](../../../../crates/nevrotick-engine/src/session.rs) if relevant.
 
 - Trace the published row and anchor references and signed difference to
   their respective send/read pairs and shared run origin. Check the phase
@@ -81,6 +94,12 @@ Move one event across the decision, observe intermediate state and compare
 the final report with the original decision. Check ordinary success and
 failure after partial progress. Distinguish a reachable history from a
 schedule merely suggested by source order.
+
+For each requested outcome, separate what the analyzer could follow from
+what the product did. A modeled dependency can survive a reversed sign.
+An independent calculation supplies an expectation until the same inputs
+reach the product and its output is compared. Count query variants and
+displayed routes as work on the same question when the outcome is unchanged.
 
 Reproduce credible discrepancies at the real consumer within task scope.
 Challenge the strongest competing explanation. Use the existing

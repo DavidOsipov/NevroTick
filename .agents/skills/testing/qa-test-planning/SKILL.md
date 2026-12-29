@@ -69,4 +69,7 @@ release observations across repeats/failure/recovery before process teardown;
 instrumented fault detection does not replace uninstrumented CHECK-21 budgets.
 Record unsupported paths and unavailable Windows execution as remaining gaps.
 
-Map change to existing tests; add only missing evidence. Preserve release coverage/mutation obligations; no every-technique-per-file mandate. Finish plan with executable selections/explicit gaps; proposed tests have not passed.
+Use [regression selection](../qa-regression-selection/SKILL.md) to map each
+behavioral claim to a distinguishing assertion before setting the test filter.
+Add only missing evidence. Preserve release coverage and mutation obligations.
+Finish with executable selections and explicit gaps. Proposed tests remain unrun.

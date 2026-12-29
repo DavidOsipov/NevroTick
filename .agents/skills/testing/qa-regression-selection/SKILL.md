@@ -9,7 +9,22 @@ Read [the testing contract](../CONTRACT.md).
 
 Inspect actual patch/producer → state → consumer paths: serializers, constructors, OS adapters, generated code, fixtures, features/dependencies, installer/UI consumers. Test names alone are no impact map.
 
-Map each changed guarantee/plausible regression to existing check/specific new case. Retain original failure/valid earlier controls; include failure/recovery seams/cross-worker interactions. Separate host/core checks/required Windows configurations.
+For each changed guarantee or material claim in an exploratory review,
+check both the producing module's tests and its consumers in the selected
+target and feature set. Compare their inputs, calls and assertions with
+the discovery list before selecting tests. Prefer the smallest set
+that would distinguish the expected result from a plausible wrong one at
+the consumer. Equal inputs can hide swapped roles. Use unequal inputs and
+check the signed result when direction matters. Retain a healthy neighbor,
+original failures and relevant recovery or cross-worker cases. Separate
+host results from required Windows observations.
+
+For executed checks, link the claim to the exact binary and test ID,
+distinguishing input or event order, expected observation and actual result.
+Reconcile discovery, selection and execution. If a more direct test was
+filtered, ignored or unavailable, explain which executed assertion covers
+the same distinction or leave it open. A helper call without that assertion
+provides only indirect evidence. Propose a focused case for a remaining gap.
 
 For Windows service or pipe changes, map the relevant
 [upstream cases](../../../../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#pipe-lifecycle-comparisons)
@@ -31,4 +46,5 @@ history/convenience insufficient. Unknown impact needs broader applicable
 selection/explicit unresolved gap. Preserve declared full checkpoint gates;
 no invented all-features/whole-suite mandate.
 
-Verify discovery and actual execution for the selected tests, preserve doctests where in scope and invalidate prior evidence only for relevant changed state. Use [Rust techniques](../references/rust-techniques.md) for target/feature/runner selection.
+Preserve doctests where in scope. Use [Rust techniques](../references/rust-techniques.md)
+for target, feature and runner selection.

@@ -111,9 +111,15 @@ semantic controls, tooling. Historical fixed campaign is no current repeatable g
 Retain [post-V1 debt](../../../../tasks/development-backlog.md#product-guarantees-still-open);
 review lifts no V1 execution/consumer-repair deferral.
 
-For paths/empty results, apply [CodeQL evidence checks](../references/codeql-data-flow.md):
-verify source/database/query/models, real endpoints and guards yourself. Diagram,
-compilation or alert count is no independent defect reproduction.
+For CodeQL reviews, check [extraction scope](../references/codeql-data-flow.md#rust-extraction-scope)
+against the actual callers. For paths and empty results, verify the database,
+query, endpoints and guards yourself. Identify modeled steps and unresolved
+branches. Report which conclusions the extraction diagnostics limit.
+Verify the [original evidence](../references/codeql-data-flow.md#preserve-the-first-run)
+and label replays. Compare discovery with the [executed assertions](../qa-regression-selection/SKILL.md).
+For each material gap, name the most direct omitted test if available and
+the result it would distinguish. Credit a passing tool control only for
+the capability it demonstrated. Report any requested product outcome still open.
 
 Plausible finding: location, violated guarantee, reachable scenario, consequence,
 evidence, uncertainty. Use authorized bounded discriminating check. No speculative
