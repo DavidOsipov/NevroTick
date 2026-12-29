@@ -10,8 +10,8 @@ predicate owner(Function f, string path, string canonical) {
         "", "healthy/", "faulty/", "regression/", "shadow-final/", "shadow-intermediate/",
         "shadow-final-checked/", "shadow-intermediate-checked/", "timestamp-reassigned/",
         "timestamp-copy/", "capture-swap/", "capture-shadow/", "capture-shadow-checked/",
-        "scale-value/", "tick-origin/", "distance-shadow/", "interval-swap/",
-        "fit-shadow/", "fit-reset/", "lift-swap/", "negation/"
+        "scale-value/", "tick-origin/", "tick-sign/", "midpoint-shadow/", "distance-shadow/",
+        "distance-terms/", "interval-swap/", "fit-shadow/", "fit-reset/", "lift-swap/", "negation/"
       ] + "crates/" + path
 }
 

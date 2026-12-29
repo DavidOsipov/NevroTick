@@ -68,13 +68,11 @@ where
       got = operand(f, op.getLhs()) + op.getOperatorName() + operand(f, op.getRhs())
     )
     or
-    exists(StructExpr candidate, Expr tail |
+    exists(StructExpr candidate |
       wanted = ["peer_distance", "root_distance"] and
       rule = "publish-" + wanted and
-      tail = f.getBody().getTailExpr() and
-      callee(tail) = "Ok" and
-      not exists(ReturnExpr r | r.getEnclosingCallable() = f and not callee(r.getExpr()) = "Err") and
-      candidate = initializer*(arg(tail, 0)) and
+      // QualityOutputs separately checks publication of this candidate and extra success exits.
+      candidate = binding(f, "candidate") and
       candidate.getPath().getText() = "ComputedQuality" and
       e = candidate.getFieldExpr(wanted).getExpr() and
       got = operand(f, e)

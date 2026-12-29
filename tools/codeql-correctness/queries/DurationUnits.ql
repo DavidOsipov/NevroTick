@@ -42,21 +42,58 @@ private Expr unscaledInput(Expr value) {
   )
 }
 
-from CallExpr e, Path constructor, MethodCallExpr getter, string expected, string actual
+/** A direct conversion or an immutable copy retains the original count's unit. */
+private string countUnit(Expr value) {
+  exists(MethodCallExpr getter |
+    durationUnit(result) and
+    getter = unscaledInput*(value) and
+    getter.getIdentifier().getText() = "as_" + result and
+    getter.getArgList().getNumberOfArgs() = 0
+  )
+}
+
+/** Arithmetic and comparisons require the two counts to have the same scale. */
+private predicate pair(Expr e, Expr lhs, Expr rhs) {
+  exists(BinaryExpr op |
+    e = op and
+    op.getOperatorName() = ["+", "-", "==", "!=", "<", "<=", ">", ">="] and
+    lhs = op.getLhs() and
+    rhs = op.getRhs()
+  )
+  or
+  exists(MethodCallExpr call |
+    e = call and
+    call.getIdentifier().getText() =
+      ["min", "max", "abs_diff", "checked_add", "checked_sub", "saturating_add", "saturating_sub"] and
+    call.getArgList().getNumberOfArgs() = 1 and
+    lhs = call.getReceiver() and
+    rhs = call.getPositionalArgument(0)
+  )
+}
+
+from Expr e, string rule, string expected, string actual
 where
   (
     e.getLocation().getFile().getRelativePath().matches("crates/%/src/%.rs") or
     e.getLocation().getFile().getRelativePath() = "units.rs"
   ) and
   durationUnit(expected) and
-  durationUnit(actual) and
   expected != actual and
-  constructor = e.getFunction().(PathExpr).getPath() and
-  durationType(constructor.getQualifier()) and
-  constructor.getText() = "from_" + expected and
-  e.getArgList().getNumberOfArgs() = 1 and
-  getter = unscaledInput*(e.getSyntacticPositionalArgument(0)) and
-  getter.getIdentifier().getText() = "as_" + actual and
-  getter.getArgList().getNumberOfArgs() = 0
-select "duration-unit", e.getLocation().getFile().getRelativePath(), e.getLocation().getStartLine(),
+  (
+    rule = "duration-unit" and
+    exists(CallExpr call, Path constructor |
+      e = call and
+      constructor = call.getFunction().(PathExpr).getPath() and
+      durationType(constructor.getQualifier()) and
+      constructor.getText() = "from_" + expected and
+      call.getArgList().getNumberOfArgs() = 1 and
+      actual = countUnit(call.getSyntacticPositionalArgument(0))
+    )
+    or
+    rule = "duration-arithmetic" and
+    exists(Expr lhs, Expr rhs |
+      pair(e, lhs, rhs) and expected = countUnit(lhs) and actual = countUnit(rhs)
+    )
+  )
+select rule, e.getLocation().getFile().getRelativePath(), e.getLocation().getStartLine(),
   e.getLocation().getStartColumn(), expected, actual

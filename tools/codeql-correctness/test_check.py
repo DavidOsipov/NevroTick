@@ -1,7 +1,9 @@
 """Challenge the result consumer independently of Rust extraction and compilation."""
 from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
 import io
+import json
 import os
 from pathlib import Path
 import signal
@@ -474,6 +476,8 @@ class EvidenceTests(unittest.TestCase):
                      for prefix, value in [("", "lower"), ("healthy/", "lower"), ("faulty/", "upper")]]
         self.rows.extend(check.Row("duration-unit", "units.rs", line, 1, wanted, got)
                          for line, wanted, got in check.UNITS)
+        self.rows.extend(check.Row("duration-arithmetic", "units.rs", line, 1, lhs, rhs)
+                         for line, lhs, rhs in check.MIXED)
 
         self.rows.extend(check.Row("getter-field", path, 1, 2, wanted, got)
                          for path, wanted, got in check.GETTERS)
@@ -530,13 +534,47 @@ class EvidenceTests(unittest.TestCase):
             "::error file=crates/test/src/lib.rs,line=3,col=4::span query column expected 'lower', got 'shift%25\\n'"
         ])
 
+    def test_engine_inventory_requires_exact_files_and_counts(self) -> None:
+        """A second file without functions still needs its own row, separate from behavior."""
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            root = Path(folder)
+            src = root / "crates/nevrotick-engine/src"
+            (src / "bin").mkdir(parents=True)
+            (src / "lib.rs").touch()
+            (src / "bin/tool.rs").touch()
+            lib = check.Row("engine-file", "crates/nevrotick-engine/src/lib.rs", 1, 1, "3", "2")
+            binary = check.Row("engine-file", "crates/nevrotick-engine/src/bin/tool.rs", 1, 1, "0", "0")
+            self.assertEqual(check.check_engine_projection(root, [lib, *self.rows, binary]), self.rows)
+            for bad in ([lib], [lib, binary, binary], [lib, binary._replace(actual="-1")],
+                        [lib._replace(expected="1.0"), binary], [lib, binary._replace(path="fake.rs")]):
+                with self.subTest(rows=bad), self.assertRaises(ValueError):
+                    check.check_engine_projection(root, bad)
+
+    def test_mixed_duration_units_require_exact_controls_and_no_product_hits(self) -> None:
+        mixed = [row for row in self.rows if row.rule == "duration-arithmetic"]
+        self.assertEqual(len(mixed), 4)
+        hit = mixed[0]._replace(path="crates/nevrotick-engine/src/series.rs")
+        for bad in (self.rows + [hit], self.rows + mixed, [r for r in self.rows if r != mixed[0]]):
+            with redirect_stderr(io.StringIO()), self.assertRaises(ValueError):
+                self.verify(self.sites, bad)
+
     def test_inventory_matches_workspace(self) -> None:
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
             root: Path = Path(folder)
             sites: set[check.Site] = check.project(root, root)
-            self.assertEqual(len(sites), 91)
-            self.assertEqual(sum(path.startswith("crates/nevrotick-engine/") for _, path in sites), 30)
+            self.assertEqual(len(sites), 210)
             self.assertEqual(len({path.split("/")[1] for _, path in sites}), 8)
+            engine = [path for _, path in sites if path.startswith("crates/nevrotick-engine/")]
+            self.assertEqual((len(engine), len(set(engine))), (125, 9))
+            crates = json.loads((root / "rust-project.json").read_text())["crates"]
+            binaries = {crate["root_module"] for crate in crates
+                        if crate["display_name"] == "nevrotick_engine_nevrotick_observe"}
+            binary = "crates/nevrotick-engine/src/bin/nevrotick-observe.rs"
+            self.assertEqual(binaries, {binary, "healthy/" + binary, "faulty/" + binary})
+            for variant in ("healthy", "faulty"):
+                src = root / variant / "crates/nevrotick-engine/src"
+                self.assertTrue((src / "bin/nevrotick_observe/adjustment_observation.rs").is_file())
+                self.assertNotIn("adjustment_observation", (src / "lib.rs").read_text())
             exchange: str = (root / "regression/crates/time-domain/src/exchange.rs").read_text()
             self.assertIn("numerator: if offset_numerator >= 0 { offset_numerator } else { 0 }", exchange)
             self.assertIn("let mut delay_copy = round_trip_numerator; delay_copy = 0;", exchange)
@@ -735,11 +773,13 @@ class SemanticOracleTests(unittest.TestCase):
                                                paths[path].get(rule, healthy)))
         self.rows.extend(check.Row("duration-unit", "units.rs", line, 1, wanted, got)
                          for line, wanted, got in check.UNITS)
+        self.rows.extend(check.Row("duration-arithmetic", "units.rs", line, 1, lhs, rhs)
+                         for line, lhs, rhs in check.MIXED)
         self.rows.extend(check.Row("getter-field", path, 1, 1, wanted, got)
                          for path, wanted, got in check.GETTERS)
 
     def test_all_literal_semantics_and_neighbor_controls(self) -> None:
-        self.assertEqual(len(self.sites), 91)
+        self.assertEqual(len(self.sites), 210)
         self.assertTrue(all(healthy != faulty for healthy, faulty in check.ORACLES.values()))
         with redirect_stdout(io.StringIO()):
             check.verify(self.sites, self.rows)
@@ -754,6 +794,51 @@ class SemanticOracleTests(unittest.TestCase):
         with redirect_stderr(errors), self.assertRaisesRegex(ValueError, "^1 mismatches"):
             check.verify(self.sites, rows)
         self.assertIn(f"Missing Counter({{('lift-frequency_ratio', '{path}'): 1}})", errors.getvalue())
+
+    def test_engine_scales_match_exact_nanosecond_units(self) -> None:
+        """Each second holds a billion nanoseconds, each split into Q33 or Q32 ticks."""
+        path = "crates/nevrotick-engine/src/measurement.rs"
+        for role, bits in (("phase", 33), ("round-trip", 32)):
+            with self.subTest(role=role):
+                self.assertEqual(check.ORACLES[f"nominal-{role}-denominator", path][0],
+                                 f"1u64<<{bits}")
+                self.assertEqual(check.ORACLES[f"nominal-{role}-seconds", path][0],
+                                 f"nominal_seconds(self.numerator,{(1 << bits) * 1_000_000_000})")
+
+    def test_epoch_offsets_and_interval_units_have_independent_anchors(self) -> None:
+        """Anchor the declared units in calendar days, decimal SI units and binary ticks."""
+        unix = date(1970, 1, 1)
+        seconds = 24 * 60 * 60
+        nanos = 10**9
+        ticks = 1 << 32
+        engine = "crates/nevrotick-engine/src/"
+        anchors = {
+            ("clock_capture.rs", "filetime-epoch"): (unix - date(1601, 1, 1)).days * seconds * (nanos // 100),
+            ("clock_capture.rs", "filetime-frequency"): nanos // 100,
+            ("measurement.rs", "wall-epoch-seconds"): (unix - date(1900, 1, 1)).days * seconds,
+            ("measurement.rs", "wall-nanos-per-second"): nanos,
+            ("quality.rs", "interval-NANOS_PER_SECOND"): nanos,
+            ("quality.rs", "interval-Q32_SECONDS_DENOMINATOR"): ticks,
+            ("quality.rs", "interval-CORRECTED_SECONDS_DENOMINATOR"): ticks * nanos,
+        }
+        for (file, rule), number in anchors.items():
+            with self.subTest(rule=rule):
+                self.assertEqual(check.ORACLES[rule, engine + file][0], str(number))
+
+    def test_missing_engine_arithmetic_evidence_fails(self) -> None:
+        """Losing a selector must fail even when both fixture rows are intact."""
+        for rule in ("nominal-phase-seconds", "midpoint-half", "observe-offset-1", "filetime-magnitude",
+                     "quality-root_delay", "chart-read", "series-done_elapsed_ns", "wall-coordinate",
+                     "wall-before", "interval-phase", "quality-get-peer_distance", "quality-return-path",
+                     "quality-field-root_delay", "quality-publish-intervals", "interval-seconds-server",
+                     "rounding-round_up", "window-sum", "window-square"):
+            with self.subTest(rule=rule):
+                rows = [row for row in self.rows if not (row.rule == rule and row.path.startswith("crates/"))]
+                errors = io.StringIO()
+                with redirect_stderr(errors), self.assertRaisesRegex(ValueError, "^1 mismatches"):
+                    check.verify(self.sites, rows)
+                self.assertIn("Selection changed. Missing", errors.getvalue())
+                self.assertIn(rule, errors.getvalue())
 
     def test_missed_t2_reassignment_reports_the_required_variant(self) -> None:
         """Compare the real collector's diagnostic to the independently specified T2 role."""

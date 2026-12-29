@@ -9,38 +9,51 @@ private string endpoint(Function f, Expr use) {
   inputAt(f, use, 1) and result = "upper"
 }
 
-/** Both parts must use the same checked upper-minus-lower width. */
+/** Report the width operation separately and trace each use to that immutable binding. */
 private string widthPart(Function f, BinaryExpr part) {
-  exists(MethodCallExpr width |
-    width = checkedOperation(binding(f, "width")) and
-    method(width) = "checked_sub" and
-    endpoint(f, width.getReceiver()) = "upper" and
-    endpoint(f, width.getPositionalArgument(0)) = "lower" and
-    checkedBindingUse(f, part.getLhs(), "width") and
-    result = "width" + part.getOperatorName() + part.getRhs().(LiteralExpr).getTextValue()
+  part.getEnclosingCallable() = f and
+  exists(string origin |
+    (
+      if checkedBindingUse(f, part.getLhs(), "width")
+      then origin = "width"
+      else origin = "unverified width"
+    ) and
+    result = origin + part.getOperatorName() + part.getRhs().(LiteralExpr).getTextValue()
   )
 }
 
 private predicate midpoint(Function f, Expr e, string rule, string wanted, string got) {
   owner(f, "nevrotick-engine/src/relative.rs", "nevrotick_engine::relative::reference_from_bounds") and
-  exists(StructExpr parts |
-    callee(f.getBody().getTailExpr()) = "publish_reference" and
-    parts = arg(f.getBody().getTailExpr(), 0) and
+  exists(StructExpr parts, CallExpr publish |
+    publish = f.getBody().getTailExpr() and
+    callee(publish) = "publish_reference" and
+    parts = arg(publish, 0) and
+    parts.getPath().getText() = "MidpointParts" and
     (
+      exists(MethodCallExpr width |
+        rule = "midpoint-width" and
+        wanted = "upper.checked_sub(lower)" and
+        width = checkedOperation(binding(f, "width")) and
+        e = width and
+        got =
+          endpoint(f, width.getReceiver()) + "." + method(width) + "(" +
+            endpoint(f, width.getPositionalArgument(0)) + ")"
+      )
+      or
       exists(MethodCallExpr whole |
+        rule = "midpoint-whole" and
+        wanted = "lower.checked_add(width/2)" and
         checkedBindingUse(f, parts.getFieldExpr("whole").getExpr(), "whole") and
         whole = checkedOperation(binding(f, "whole")) and
         e = whole and
-        rule = "midpoint-whole" and
-        wanted = "lower.checked_add(width/2)" and
         got =
           endpoint(f, whole.getReceiver()) + "." + method(whole) + "(" +
             widthPart(f, whole.getPositionalArgument(0)) + ")"
       )
       or
-      e = parts.getFieldExpr("half").getExpr() and
       rule = "midpoint-half" and
       wanted = "width%2" and
+      e = parts.getFieldExpr("half").getExpr() and
       got = widthPart(f, e)
     )
   )

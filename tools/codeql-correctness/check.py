@@ -25,8 +25,12 @@ CREATE_TIMEOUT: float = 600
 QUERY_TIMEOUT: float = 900
 RETIRE_TIMEOUT: float = 5
 MARKER = re.compile(r"\{\{([^{}\n]+?)=>([^{}\n]+?)\}\}")
+# Flat library modules plus the observe binary and its explicit Rust module path.
+FIXTURE_PATH = re.compile(
+    r"[a-z0-9-]+/src/[a-z_]+\.rs|nevrotick-engine/src/bin/(?:nevrotick-observe|nevrotick_observe/adjustment_observation)\.rs"
+)
 DURATION = """use std::time::Duration;
-fn units(d: Duration) -> Result<(), std::num::TryFromIntError> {
+fn units(d: Duration, other: Duration) -> Result<(), std::num::TryFromIntError> {
     let _ = Duration::from_millis(d.as_secs());
     let _ = std::time::Duration::from_nanos(d.as_micros() as u64);
     let n = d.as_nanos();
@@ -40,10 +44,22 @@ fn units(d: Duration) -> Result<(), std::num::TryFromIntError> {
     let mut count = d.as_secs();
     count *= 1_000;
     let _ = Duration::from_millis(count);
+    let elapsed = d.as_nanos();
+    let _ = elapsed + other.as_micros();
+    let _ = (d.as_millis() as u64) < other.as_secs();
+    let _ = other.as_millis().abs_diff(elapsed);
+    let _ = d.as_secs().checked_sub(u64::try_from(other.as_micros())?);
+    let _ = elapsed - other.as_nanos();
+    let _ = elapsed.max(other.as_micros() * 1_000);
+    let _ = d.as_millis() == other.as_nanos() / 1_000_000;
+    let _ = d.as_secs().min(other.as_secs());
     Ok(())
 }
 """
 UNITS: set[tuple[int, str, str]] = {(3, "millis", "secs"), (4, "nanos", "micros"), (6, "micros", "nanos")}
+MIXED: set[tuple[int, str, str]] = {
+    (17, "nanos", "micros"), (18, "millis", "secs"), (19, "millis", "nanos"), (20, "secs", "micros"),
+}
 GETTERS: set[tuple[str, str, str]] = {
     ("faulty/crates/nevrotick-ui/src/model.rs", "label", "host"),
     ("faulty/crates/nevrotick-ui/src/model.rs", "host", "label"),
@@ -67,7 +83,8 @@ def semantic_oracles() -> SemanticOracles:
     rule: str
     pair: object
     for path, rules in decoded.items():
-        if not re.fullmatch(r"crates/[a-z0-9-]+/src/[a-z_]+\.rs", path) or not isinstance(rules, dict):
+        if (not path.startswith("crates/") or not FIXTURE_PATH.fullmatch(path.removeprefix("crates/"))
+                or not isinstance(rules, dict)):
             raise ValueError("Invalid semantic oracle owner")
         for rule, pair in rules.items():
             if (not re.fullmatch(r"[A-Za-z0-9_-]+", rule) or not isinstance(pair, list) or len(pair) != 2
@@ -150,6 +167,16 @@ CONTROLS: dict[str, ControlOwners] = {
     }},
     "distance-shadow": {"crates/nevrotick-engine/src/quality.rs": {
         "publish-peer_distance": "root_distance",
+    }},
+    "distance-terms": {"crates/nevrotick-engine/src/quality.rs": {
+        "quality-root_dispersion": "advertised_root_dispersion+adjusted_delay",
+        "quality-half_delay": "root_delay/2.0",
+    }},
+    "tick-sign": {"crates/nevrotick-engine/src/relative.rs": {
+        "reference-ticks": "u128::from(whole_ns)*2-u128::from(half)",
+    }},
+    "midpoint-shadow": {"crates/nevrotick-engine/src/relative.rs": {
+        "midpoint-half": "unverified width%2",
     }},
     "interval-swap": {"crates/time-core/src/selection.rs": {
         "intersection-lower": "upper.max(lower)",
@@ -273,15 +300,15 @@ def project(source: Path, sysroot: Path) -> set[Site]:
                     continue
                 if variant in CONTROLS and "crates/" + key not in CONTROLS[variant]:
                     continue
-                if not re.fullmatch(r"[a-z0-9-]+/src/[a-z_]+\.rs", key):
+                if not FIXTURE_PATH.fullmatch(key):
                     raise ValueError(f"Invalid fixture path {key}")
                 relative: str = "crates/" + key
                 if not (source / relative).is_file():
                     raise ValueError(f"Missing source {relative}")
-                directory.mkdir(parents=True, exist_ok=True)
-                dest = directory / Path(key).name
+                dest = source / variant / relative
+                dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(render_control(key, spec, variant))
-                if dest.name != "lib.rs":
+                if dest.parent == directory and dest.name != "lib.rs":
                     modules.append(f"mod {dest.stem};\n")
                 if variant == "healthy":
                     rule: str
@@ -295,6 +322,8 @@ def project(source: Path, sysroot: Path) -> set[Site]:
             with root.open("a") as stream:
                 stream.writelines(modules)
             add(name, root)
+            for binary in sorted((directory / "bin").glob("*.rs")):
+                add(name + "_" + binary.stem.replace("-", "_"), binary)
     if not all((rule, path) in captured for path, rules in REGRESSIONS.items() for rule in rules):
         raise ValueError("Missing regression control site")
     if captured != set(ORACLES):
@@ -476,9 +505,36 @@ def read_rows(database: Path, custody: CommandCustody) -> list[Row]:
                     any(not isinstance(fields[i], str) or not 0 < len(fields[i]) <= 512
                         for i in (0, 1, 4, 5))):
                 raise ValueError(f"Malformed evidence from {name}")
+            if (name == "EngineProjection") != (fields[0] == "engine-file"):
+                raise ValueError(f"Misclassified file inventory from {name}")
             rows.append(Row(*fields))
         print(f"{name} = {count} rows")
     return rows
+
+
+def check_engine_projection(source: Path, rows: list[Row]) -> list[Row]:
+    """Require one inventory row per projected Engine file, then return only correctness evidence."""
+    expected = {path.relative_to(source).as_posix()
+                for path in (source / "crates/nevrotick-engine/src").rglob("*.rs")}
+    observed: dict[str, tuple[int, int]] = {}
+    evidence: list[Row] = []
+    for row in rows:
+        if row.rule != "engine-file":
+            evidence.append(row)
+            continue
+        if row.path in observed:
+            raise ValueError(f"Duplicate Engine file {row.path}")
+        if not all(re.fullmatch(r"0|[1-9][0-9]{0,8}", value) for value in (row.expected, row.actual)):
+            raise ValueError(f"Invalid Engine file counts for {row.path}")
+        observed[row.path] = (int(row.expected), int(row.actual))
+    if not expected or observed.keys() != expected:
+        raise ValueError(f"Engine file inventory changed. Missing {sorted(expected - observed.keys())}. "
+                         f"Extra {sorted(observed.keys() - expected)}.")
+    with_bodies = sum(bodies > 0 for bodies, _ in observed.values())
+    with_counts = sum(counts > 0 for _, counts in observed.values())
+    print(f"Engine projection: {len(expected)} source files, {with_bodies} with function bodies, "
+          f"{with_counts} with duration getter spellings. Runtime coverage is unmeasured.")
+    return evidence
 
 
 def verify(sites: set[Site], rows: list[Row],
@@ -491,6 +547,7 @@ def verify(sites: set[Site], rows: list[Row],
                     for rule, path in sites if path in paths)
     seen: Counter[Site] = Counter()
     units: Counter[tuple[int, str, str]] = Counter()
+    mixed: Counter[tuple[int, str, str]] = Counter()
     getters: Counter[tuple[str, str, str]] = Counter()
     truth: SemanticOracles = ORACLES if oracles is None else oracles
     problems: list[str] = [] if sites <= truth.keys() else ["Missing independent semantic oracle"]
@@ -503,11 +560,14 @@ def verify(sites: set[Site], rows: list[Row],
         if row.rule == "duration-unit" and row.path == "units.rs":
             units[row.line, row.expected, row.actual] += 1
             continue
+        if row.rule == "duration-arithmetic" and row.path == "units.rs":
+            mixed[row.line, row.expected, row.actual] += 1
+            continue
         if row.rule == "getter-field" and row.path.startswith("faulty/"):
             getters[row.path, row.expected, row.actual] += 1
             continue
         message: str
-        if row.rule not in ("duration-unit", "getter-field"):
+        if row.rule not in ("duration-unit", "duration-arithmetic", "getter-field"):
             seen[row.rule, row.path] += 1
             variant, _, remainder = row.path.partition("/")
             relative: str = remainder if variant in ("healthy", "faulty", "regression", *CONTROLS) else row.path
@@ -531,6 +591,8 @@ def verify(sites: set[Site], rows: list[Row],
             if row.actual != wanted:
                 differences.append(f"expected {wanted!r}, observed {row.actual!r}")
             message = f"{row.rule} {'. '.join(differences)}"
+        elif row.rule == "duration-arithmetic":
+            message = f"{row.rule} combines {row.expected!r} and {row.actual!r} without scaling"
         else:
             message = f"{row.rule} expected {row.expected!r}, observed {row.actual!r}"
         problems.append(f"{row.path}:{row.line}:{row.column} {message}")
@@ -543,6 +605,8 @@ def verify(sites: set[Site], rows: list[Row],
         problems.append(f"Getter controls changed. Observed {getters!r}")
     if units != Counter(UNITS):
         problems.append(f"Duration controls changed. Observed {units!r}")
+    if mixed != Counter(MIXED):
+        problems.append(f"Mixed duration controls changed. Observed {mixed!r}")
     if problems:
         issue: str
         for issue in problems[:100]:
@@ -553,7 +617,8 @@ def verify(sites: set[Site], rows: list[Row],
                         for path, rules in paths.items() for rule in rules)
     summary: str = (f"PASS {len(sites)} source sites, {len(sites)} healthy and {len(sites)} faulty controls, "
                f"plus {regressions} targeted regression cases and {controls} semantic controls. "
-               "The two general checks found only the three duration and four getter controls.")
+               f"The general checks found only the {len(UNITS)} duration constructor, "
+               f"{len(MIXED)} arithmetic and {len(GETTERS)} getter controls.")
     print(summary)
 
 
@@ -577,7 +642,7 @@ def run(work: Path, custody: CommandCustody) -> None:
     check_inputs(source, database)
     run_command([CODEQL, "database", "run-queries", *limits, database, PACK / "queries"],
                 custody=custody, env=env, timeout=QUERY_TIMEOUT)
-    verify(sites, read_rows(database, custody))
+    verify(sites, check_engine_projection(source, read_rows(database, custody)))
 
 
 def main() -> None:
