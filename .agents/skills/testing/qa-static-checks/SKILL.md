@@ -73,6 +73,10 @@ verify named sites, both control variants and general query results. Review
 missing, duplicate and changed selections before accepting a refactor.
 Keep macro diagnostics and unmodeled paths visible in the handoff.
 
+For a new question about which value, branch or event produced a result,
+use [exploratory analysis](../references/codeql-functional-correctness.md)
+before proposing another fixed CI check.
+
 For source-to-sink or taint questions, use
 [CodeQL data-flow analysis](../references/codeql-data-flow.md). Admit the actual
 Rust database and query/model coverage, challenge the requested path property

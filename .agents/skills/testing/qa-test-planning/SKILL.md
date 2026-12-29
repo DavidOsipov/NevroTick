@@ -56,9 +56,10 @@ actual product instrumentation/execution, semantic checks and native resource
 measurements. Routine local edits need no sanitizer campaign; an earlier bounded
 diagnosis or prerequisite needs a named question. Schedule missing or invalidated
 required rows and retain justified evidence reuse; holds remain incomplete.
-For uncertain source-to-sink paths, use
-[CodeQL data-flow analysis](../references/codeql-data-flow.md) and retain database,
-query-model and native/process coverage gaps in the same plan.
+For uncertain propagation or conditional results across functions, use
+[data-flow analysis](../qa-data-flow-analysis/SKILL.md). Pair the static
+question with an independent expected value or event history at the consumer.
+Keep database, model and native coverage gaps in the same plan.
 
 For changed native allocation, handle, callback or cancellation ownership, use
 [Windows memory diagnostics](../references/windows-memory.md). Plan the reached

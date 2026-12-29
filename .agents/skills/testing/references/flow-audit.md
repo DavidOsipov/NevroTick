@@ -30,8 +30,10 @@ concurrent ownership, numerical/time boundaries. Retain accepted neighbors and
 lower-risk roots awaiting review. Priority changes order, never evidence credit
 or permission to omit open branches.
 
-Choose by remaining uncertainty: direct invariant review for state/semantic
-questions; CodeQL for unresolved propagation or recurring caller patterns.
+For uncertain numerical provenance, conditional outcomes or event ordering,
+use [functional analysis](codeql-functional-correctness.md) to choose a
+discriminating case. Select CodeQL for unresolved propagation, recurring
+caller patterns or an explicit query request.
 Use local flow within one callable, global when propagation crosses functions.
 Disputed transitions need deterministic histories
 at the actual consumer; use [generated-test selection](generated-testing-selection.md)

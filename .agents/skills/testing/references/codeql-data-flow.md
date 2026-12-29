@@ -11,8 +11,13 @@ owns pins, allowed tools, limits and retained advisories. The four SAST jobs in
 [security.yml](../../../../.github/workflows/security.yml) remain deferred.
 Read the GitHub-managed run separately. The
 [Rust correctness workflow](../../../../tools/codeql-correctness/README.md)
-checks named source roles and broader duration and getter patterns. Its
+checks named source roles and general Rust patterns. Its
 source projection cannot qualify the full application flow questions below.
+
+For functional questions, start with [method and case selection](codeql-functional-correctness.md).
+Follow the [current cloud handoff](../../../../tasks/codeql-cloud-handoff.md)
+for product analysis. Its local stop remains in force. The local commands
+below describe the installed profile and grant no permission to resume it.
 
 This reference describes pinned local profile. Separate
 [15 November cloud scan](../../../../tasks/codeql-cloud-handoff.md#cloud-refresh-and-completed-scan--15-november-2026)
@@ -32,8 +37,8 @@ consumed representation and violated requirement.
 
 ## Prepare the evidence
 
-1. State suspected flow: external or secret source, value/taint propagation,
-   intended guards, observable sink, affected owners. Distinguish value flow,
+1. Identify the input, event or intermediate value, expected propagation,
+   relevant decisions, observable result and affected owners. Distinguish value flow,
    taint flow, control-flow reachability and authorization: different questions.
    Keep applicable architecture REQ/BND/THR/CHECK identities.
 2. Record checkout/source identity, manifest/lockfile, target, features, cfgs,

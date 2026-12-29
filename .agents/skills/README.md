@@ -45,7 +45,7 @@ and evidence, with shared decisions and integration reconciled centrally.
 | Explore semantic states that revisit familiar code paths | [qa-state-guided-fuzzing](testing/qa-state-guided-fuzzing/SKILL.md), with an independent transition oracle |
 | Evaluate new or materially revised skills, or demonstrated agent failures; wording-only edits need no campaign | [qa-skill-evaluations](testing/qa-skill-evaluations/SKILL.md) |
 | Investigate native heap/handle faults or retained resources | [Windows memory diagnostics](testing/references/windows-memory.md), then [resource QA](testing/qa-performance-resources/SKILL.md) for retention |
-| Audit logical data/state chains or trace Rust inputs and secrets to effects | [qa-data-flow-analysis](testing/qa-data-flow-analysis/SKILL.md) |
+| Investigate Rust results that depend on units, branches or event order, explore CodeQL paths, or trace inputs and secrets to effects | [qa-data-flow-analysis](testing/qa-data-flow-analysis/SKILL.md) |
 | Compare new commits or check a specific fix | [Routine review](../../AGENTS.md#review-commits) with targeted checks and an explicit scope |
 | Independently audit commits for logic, security, code standards, contracts, skill alignment, QA and overengineering with four specialists and a fresh judge | [qa-independent-commit-audit](testing/qa-independent-commit-audit/SKILL.md) |
 | Assess or change Cargo dependencies | [dependency-updates](environment/dependency-updates/SKILL.md) |
@@ -110,10 +110,11 @@ When selecting existing compiler, lint, test, security or inventory commands, us
 changed guarantees to current entry points and their execution/evidence limits.
 Select Miri, cargo-fuzz, Loom, Lockbud or cargo-vet only for their relevant
 memory, input, concurrency or dependency-review obligation. Kani/formal proof
-work follows the post-V1 deferral below. For uncertain
-source-to-sink propagation, use the data-flow skill and its local CodeQL MCP
-profile. Installed tools and fixture controls establish no product qualification;
-hosted CodeQL scanning remains deferred.
+work follows the post-V1 deferral below. For uncertain propagation or functional
+behavior across callers, use [data-flow analysis](testing/qa-data-flow-analysis/SKILL.md).
+Keep [Rust correctness CI](../../tools/codeql-correctness/README.md), GitHub
+default setup and [exploratory cloud analysis](../../tasks/codeql-cloud-handoff.md)
+separate. The four repository SAST jobs remain deferred.
 
 Apply [OD-10’s first-release deferral](../../docs/nevrotick-owner-decisions.md#141-first-release-deferral--6-november-2026): formal proof work,
 verifier extensions and pending proof admission/metadata repairs resume after V1.

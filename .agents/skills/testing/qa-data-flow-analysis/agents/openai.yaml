@@ -1,4 +1,4 @@
 interface:
-  display_name: "Analyze Rust data flows"
-  short_description: "Audit Rust data, state and lifecycle chains"
-  default_prompt: "Use $qa-data-flow-analysis to audit selected NevroTick data/control/lifecycle chains against explicit invariants; build source-backed slices, reuse unchanged qualified segments, validate CodeQL paths when needed, and report counterexamples and coverage gaps."
+  display_name: "Analyze Rust data flows and correctness"
+  short_description: "Trace Rust values, branches and event order with CodeQL"
+  default_prompt: "Use $qa-data-flow-analysis to trace an observed result to its inputs and decisions. Select relevant CodeQL techniques, check a contrasting case at the consumer and separate static evidence, reproduced behavior and remaining gaps."

@@ -1,18 +1,25 @@
 ---
 name: "qa-data-flow-analysis"
-description: "Audit Rust data, control and lifecycle paths against invariants with source-backed slices and independent counterexamples; add qualified CodeQL or targeted DFSan when needed."
+description: "Investigate Rust functional correctness across callers, including Engine timing, numerical provenance, conditional results and lifecycle ordering. Trace data and control paths, use CodeQL or targeted DFSan where applicable, and check behavior at the consumer."
 ---
 
-# Analyze Rust source-to-sink paths
+# Trace Rust values and decisions to observable results
 
 Formal/Kani proofs, pending proof admission/metadata repairs: post-V1 under
 [OD-10 §14.1](../../../../docs/nevrotick-owner-decisions.md#141-first-release-deferral--6-november-2026).
 Tools below grant no pre-V1 proof execution or acceptance gate.
 
-Read [testing contract](../CONTRACT.md); choose the method with
-[source-backed flow audits](../references/flow-audit.md). Use for uncertain
-propagation, guard bypass or secret disclosure. Preserve requested review/tests/
-implementation scope and current candidate identity.
+Read the [testing contract](../CONTRACT.md) and
+[source-backed flow audits](../references/flow-audit.md). Preserve requested
+review, test or implementation scope and current candidate identity.
+
+For exploratory correctness work or a review where units, branch choice,
+data origin or event order could change an observed result, use
+[functional analysis with CodeQL](../references/codeql-functional-correctness.md).
+Start with the affected consumer even if CI is green and no query was named.
+For an explicit CodeQL investigation, run a discriminating query when admitted.
+Otherwise use the smallest method that resolves the question. Keep existing
+input, lifecycle and disclosure reviews in scope where applicable.
 
 For recurring time, interval, service and presentation invariants, inspect the
 [Rust correctness checks](../../../../tools/codeql-correctness/README.md).
@@ -50,8 +57,8 @@ changed dependencies and affected transitive consumers. Check new callers even
 with unchanged callees. Record reuse reasons/gaps; claim no measured speed or
 exhaustive paths.
 
-1. Name path question, allowed/forbidden result: attacker/secret source, derived
-   representations, stored state, guards, protected/output sink. Trace actual
+1. Name the path question, allowed and forbidden results, originating value
+   or event, derived representations, stored state, guards and final effect. Trace actual
    producers/consumers, consumed fields/values and enforcing owners. Include
    errors, callbacks, async and alternate constructors. Separate value flow,
    taint, call reachability and current authorization.

@@ -11,7 +11,10 @@ Receive bounded requirements/scope, frozen inputs, raw evidence. Implementer
 conclusion is no oracle. Inspect changed paths, selection, expectations, valid
 controls, reached effects and platform gaps.
 
-Logical/long chains: challenge [flow/invariant audit](../references/flow-audit.md)
+For results sensitive to data origin, branch choice or event order, apply
+[data-flow analysis](../qa-data-flow-analysis/SKILL.md). Independently choose
+a case where two plausible interpretations predict different outcomes.
+For long chains, challenge the [flow/invariant audit](../references/flow-audit.md)
 against actual callers, complete relevant bodies, boundary contracts. Independently
 seek omitted roots, alternate constructors, bypasses, errors, changing context.
 Trace checked versus consumed object, exact units, ownership, acknowledgements,
