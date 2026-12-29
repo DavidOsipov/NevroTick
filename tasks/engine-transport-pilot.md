@@ -70179,3 +70179,26 @@ combinations of terminal, socket-drop and completion readings.
 Run the guarded portable suite against current dependencies and advisory
 receipts before claiming integration coverage. Native Windows clock and
 socket behavior remain unverified by these checks.
+
+### Clock adjustment brackets in the observe CLI
+
+The [deterministic test](../crates/nevrotick-engine/tests/private/adjustment_observation_clock.rs)
+now checks that each adjustment read falls between its own two clock calls
+and that the operation separates the two brackets. At 11, 14, 22 and 29 ns,
+the [writer](../crates/nevrotick-engine/src/bin/nevrotick_observe/adjustment_observation.rs)
+must emit offsets of 0, 3, 11 and 18 ns. Touching brackets remain valid,
+including a final offset of 4,294,967,326 ns. Equal and reversed cases remain
+in the same test.
+
+On Linux with Rust 1.101.0, the five isolated writer tests passed before and
+after the change. At `e1268deb` they caught two of eleven deliberate writer
+faults. The revised tests caught all eleven, including incorrect units,
+repeated endpoints, a shifted origin, truncated durations, a read outside its
+bracket and an extra read after failure. Four focused CodeQL queries checked
+the clock calls, offset calculations, fixture inputs and midpoint observations.
+This test change leaves the CLI output and native reads unchanged.
+
+The isolated run excludes the Tokio CLI test. The local vendor snapshot
+contained 23 of 595 locked registry versions. Run the guarded integration
+suite with the current dependency set and advisory receipts. Native Windows
+execution and the full per-file mutation gate remain open.
