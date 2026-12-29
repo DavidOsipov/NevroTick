@@ -1080,6 +1080,21 @@ fn terminal_case(
                     .as_nanos(),
         "historical processing time was replaced with series completion time",
     )?;
+    for attempt in report.attempts() {
+        let Some(timing) = attempt.timing() else {
+            continue;
+        };
+        let elapsed = timing
+            .terminal_at()
+            .checked_duration_since(report.origin())
+            .ok_or_else(|| io::Error::other("terminal before origin"))?;
+        check(
+            report
+                .checked_done_elapsed_ns()
+                .is_some_and(|done| elapsed.as_nanos() <= done),
+            "checked elapsed excludes a terminal",
+        )?;
+    }
     Ok(())
 }
 

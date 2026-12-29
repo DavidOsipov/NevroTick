@@ -70202,3 +70202,21 @@ The isolated run excludes the Tokio CLI test. The local vendor snapshot
 contained 23 of 595 locked registry versions. Run the guarded integration
 suite with the current dependency set and advisory receipts. Native Windows
 execution and the full per-file mutation gate remain open.
+
+### Engine report checks for quality, series and session fixtures
+
+The [quality test](../crates/nevrotick-engine/tests/quality.rs) requires zero
+rejections when the peer delivers one ordinary header. The
+[series test](../crates/nevrotick-engine/tests/series.rs) checks that every
+retained attempt ends within the reported elapsed time, including equality
+at the boundary. The [session test](../crates/nevrotick-engine/tests/session.rs)
+checks both the attempt index and the result slot against the planned
+position and compares both timestamps down to the peer's fixed fractions.
+
+At `cadc7a01`, the three helpers accepted six inconsistent reports in
+isolated replays using synthetic getter values. They missed one extra
+rejection, a terminal one nanosecond late, two position changes and a
+one-tick change to either peer timestamp. On Linux with Rust 1.101.0 the
+revised helpers rejected all 14 inconsistent examples and accepted all
+four valid examples with and without optimization. The replays exercised
+test assertions only. Production code is unchanged.

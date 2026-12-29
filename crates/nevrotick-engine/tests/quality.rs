@@ -299,6 +299,7 @@ fn check_report(report: &SeriesReport, observed: &PeerObservations) -> Check<()>
             record.status() == Status::Header && record.sent() && record.received() == 1,
             "quality fixture did not deliver one ordinary completion",
         )?;
+        check(record.rejected() == 0, "invalid committed header counters")?;
         check(
             Some(record.local_endpoint()) == observed.clients[index],
             "quality report lost its actual queried endpoint",
