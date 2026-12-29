@@ -876,6 +876,7 @@ impl FixtureConditionedAgreement<'_, '_> {
         let limit: FixtureRootDistanceLimit = self.distance_limit().ok_or(Failure::Catalogue)?;
         let views: &[FixtureConditionedView<'_>] = self.views();
         let anchor: &FixtureConditionedView<'_> = views.first().ok_or(Failure::Catalogue)?;
+        let mut first_midpoint: MonotonicNs = anchor.first_midpoint_floor();
         let population: usize = catalogue.map_or(views.len(), <[_]>::len);
         let mut originals: [Option<OriginalSeries>; MAX_SUPPORTERS] =
             [const { None }; MAX_SUPPORTERS];
@@ -906,6 +907,7 @@ impl FixtureConditionedAgreement<'_, '_> {
                 return Err(Failure::Catalogue);
             }
             *position = index;
+            first_midpoint = first_midpoint.min(view.first_midpoint_floor());
             *slot = Some(OriginalSeries::capture(view).ok_or(Failure::Series { index })?);
         }
         if live.next().is_some() {
@@ -923,6 +925,7 @@ impl FixtureConditionedAgreement<'_, '_> {
             settings,
             limit,
             originals,
+            first_midpoint,
             order: if catalogue.is_some() {
                 RefreshOrder::Catalogue
             } else {
@@ -1061,6 +1064,10 @@ pub struct FixtureConditionedRefresh {
     limit: FixtureRootDistanceLimit,
     /// Bounded original declarations, replaced at exactly one position per event.
     originals: [Option<OriginalSeries>; MAX_SUPPORTERS],
+    /// Earliest measured input to the original scores, including dissenters.
+    /// Renewals cannot predate the preceding evaluation. Replacing the last
+    /// seed series therefore never moves this bound.
+    first_midpoint: MonotonicNs,
     /// One-based catalogues require a stratum for each live view in order.
     order: RefreshOrder,
     /// Same score and credit owner as the checked single-source event path.
@@ -1156,15 +1163,10 @@ impl FixtureConditionedRefresh {
             .ok_or(Failure::Invariant)
     }
 
-    /// Require every retained observation series to start at or after the
-    /// receipt, including rows outside the principal and untouched positions.
-    /// Gaps add no measurement. Qualifying the receiver's actual capture
-    /// brackets remains the acquisition owner's job.
+    /// Include the measurements behind the scores even after replacement.
+    /// Gaps make no contribution until a checked renewal supplies a series.
     pub(crate) fn measured_since(&self, bound: MonotonicNs) -> bool {
-        self.originals
-            .iter()
-            .flatten()
-            .all(|entry: &OriginalSeries| -> bool { entry.measured_since(bound) })
+        self.first_midpoint >= bound
     }
 
     /// Borrow the original input at the restored principal position. An
@@ -1581,7 +1583,7 @@ impl FixtureSettledPrediction {
             .views()
             .iter()
             .any(|view: &FixtureConditionedView<'_>| -> bool {
-                !view.measured_since(self.point.at)
+                view.first_midpoint_floor() < self.point.at
             })
         {
             return Err(Failure::Frequency(

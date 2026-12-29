@@ -5660,13 +5660,13 @@ class EngineKeRoster(NamedTuple):
     binaries_sha256: str
 
 
-# C458 launches and Rustdoc (Rust 1.101.0). Include binaries without ordinary tests.
+# C460 launches and Rustdoc (Rust 1.101.0). Include binaries without ordinary tests.
 # A new roster needs an independent readback before this expectation changes.
 ENGINE_KE_CATALOGUE_ROSTER: EngineKeRoster = EngineKeRoster(
-    884, 515, 103,
-    "3c15d31dba0c51c908a355de5828ca8029ea5f21d1aadfd95faeb46ca53b6726",
+    893, 524, 103,
+    "412185afabcdc7b3f351f1664a4063507eb02d5965eb77ae4a90d282f330406a",
     "5642da025700aef38d215aa097c337f0c6c685d010d17777bcd8425a2351050d",
-    "db7516d978d07ec7736f7fbca36445749c313cd0dde0014e2f4c3faca4114d77",
+    "b38ecbae60c1c94047ecb7add47ff154e74203819d90a416c6ab1841b9a1c4a3",
 )
 ENGINE_REVIEW_CANDIDATE = "eb0468583ee1c6a08e045296beec8d7fdf181c7a5154fbb36868cc4665422195"
 ENGINE_REVIEW_INPUT_COUNT = 619
@@ -6095,6 +6095,7 @@ ENGINE_KE_HISTORY_TEST_SOURCES: tuple[str, ...] = (
     "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/forecast.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs",
+    "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle/handoff.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs",
     "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs",
 )

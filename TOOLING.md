@@ -3004,12 +3004,15 @@ with an independently reviewed, bounded JSON prediction bound to the complete
 current product, runner/helper hashes, MSVC target and explicit KE feature. The
 full sorted library/KE lists, selected KE list and exact code-owned held cases
 are frozen with the build; native discovery cannot supply its own expected list.
-The KE roster also retains nine code-owned `manual_native_tests` requiring
-separate peer/trust/dedicated-process controllers. Its ordinary selection excludes
-exactly those nine and the three separately executed nested cases. The result
-lists the manual fixtures as unexecuted; future ignored cases are not automatically
-excluded. The complete library must still be discovered exactly, and every
-selected scripted case must succeed with zero ignored results.
+The ordinary KE lane verifies the single `ke-association-prototype` feature,
+the complete product MSVC flags and successful build bookends before staging.
+It excludes exactly fifteen `manual_native_tests` and three separately executed
+nested cases. Manual cases require their own peer, trust or process controller.
+The [power observer](tasks/engine-transport-pilot.md#c461-keep-one-windows-power-observer-for-the-fresh-request--29-december-2026)
+requires an isolated ordinary-user process. Report all manual cases as
+unexecuted in this lane. Future ignored cases require explicit review.
+Discover the complete library exactly and require every selected scripted
+case to pass with zero ignored results.
 The explicit `--default-cohort` on both lanes selects a separate closed
 guard/lifecycle child with empty Engine features (`--no-default-features`). Its
 strict independent roster uses `selected_default_tests` instead of KE fields,

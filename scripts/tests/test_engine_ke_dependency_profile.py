@@ -588,7 +588,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         "series::tests::post_commit_control_preserves_header_and_measurement_refusal",
         "series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration",
     )
-    PILOT_OBSERVERS: tuple[str, str] = (
+    PILOT_OBSERVERS: tuple[str, ...] = (
+        "cli_worker_binary_preserves_literal_transport_contracts",
         "cli_result_balances_variable_receive_history",
         "cli_measurement_bounds_share_the_same_timeline",
     )
@@ -745,6 +746,11 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             "working::history_worker_requires_fresh_support_at_settlement",
             "working::history_worker_settles_under_the_default_quorum",
         ],
+        "recovery/history_worker/phase/cycle/handoff.rs": [
+            "history_worker_checks_both_readings_on_the_original_chart",
+            "history_worker_rejects_a_successor_after_late_acknowledgement",
+            "history_worker_reports_unmapped_initial_score_acquisition",
+        ],
         "recovery/history_worker/phase/cycle.rs": [
             "history_worker_continues_settled_catalogue_sequence",
             "history_worker_spends_refused_sequences_under_renewed_gates",
@@ -753,6 +759,12 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             "acquisition::history_worker_requires_reserved_successor",
             "acquisition::history_worker_recovers_support_after_missing_stamp",
             "acquisition::history_worker_retains_paid_handoff_after_missing_stamp",
+            "acquisition::history_worker_accepts_a_fresh_request_on_the_original_watch",
+            "acquisition::history_worker_declines_new_work_on_the_original_watch",
+            "acquisition::history_worker_blocks_a_fresh_request_during_suspension",
+            "acquisition::history_worker_keeps_idle_resume_and_watch_retirement_failure",
+            "acquisition::history_worker_keeps_a_completed_idle_power_cycle",
+            "acquisition::history_worker_keeps_pending_rights_on_watch_withdrawal",
         ],
         "recovery/history_worker/poll.rs": [
             "history_worker_checks_poll_against_input_cutoff",
@@ -804,6 +816,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                        "datagram::tests::recovery_tests::worker_tests::history_worker::forecast"),
                    "recovery/history_worker/phase.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::phase"),
+                   "recovery/history_worker/phase/cycle/handoff.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff"),
                    "recovery/history_worker/phase/cycle.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle"),
                    "recovery/history_worker/poll.rs": (
@@ -923,13 +937,14 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     self._check_engine_replacement(self.OBSERVERS, rebind=substituted, unit_copy=unit_copy)
 
     def test_pilot_timing_observers_require_the_runtime_binary(self) -> None:
-        """Keep both names and the suite size. Move one observer to the unit suite."""
+        """Preserve cardinality while substituting a unit for one runtime case."""
         for missing in self.PILOT_OBSERVERS:
             changed: tuple[str, ...] = tuple(
                 "cli_worker_binary_rejects_arguments_and_observes_sink_failures" if case == missing else case
                 for case in self.PILOT_OBSERVERS)
-            with self.subTest(missing=missing):
-                self._check_engine_replacement(self.OBSERVERS, pilot=changed, unit_copy=missing)
+            for unit_copy in (None, missing):
+                with self.subTest(missing=missing, unit_copy=unit_copy):
+                    self._check_engine_replacement(self.OBSERVERS, pilot=changed, unit_copy=unit_copy)
 
     def test_udp_timing_cases_cannot_be_replaced_in_both_rosters(self) -> None:
         """Hold the count and all neighbors fixed across discovery and execution."""
@@ -1047,7 +1062,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     VERIFY.validate_test_result(lane, "", self.work, profile="engine-ke-association")
         # The original no-feature row continues to admit its own healthy report.
         self.junit_with(set())
-        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 27)
+        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 28)
 
     def test_names_from_other_binary_or_skipped_cases_cannot_stand_in_for_units(self):
         for suite, outcome in (("nevrotick-engine::unrelated", None), ("foreign", None),

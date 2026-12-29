@@ -554,12 +554,20 @@ impl HistoryClock {
         }
     }
 
+    /// Check an original monotonic observation against this transformation's
+    /// inclusive bounds. This neither extends the mapping nor attests custody.
+    pub(in crate::nts_ke_experiment) fn covers_coordinate(&self, at: MonotonicNs) -> bool {
+        let domain: time_core::FixtureChartDomain = self.reference.domain();
+        domain.start() <= at && at <= domain.end()
+    }
+
     /// Issue a standalone measurement chart after a confirmed change.
     /// A failed forecast cannot erase the receipt. A reserved transfer
     /// always requires the original catalogue and its guarded handoff.
     /// # Errors
-    /// Refuse contention, uncertain delivery, invalidation, a crossed frame,
-    /// or a second issuance without disturbing the original disposition.
+    /// Refuse contention, uncertain delivery, a late acknowledgement,
+    /// invalidation, a crossed frame or a second issuance. Leave the original
+    /// disposition intact.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(in crate::nts_ke_experiment) fn successor(
         &self,
@@ -588,6 +596,7 @@ impl HistoryClock {
             readiness: FixtureReferenceReadiness::CoordinateChanged,
             retirement: None,
             replacement: Some(delivered),
+            observed_at,
             prediction: Some(prediction),
             ..
         } = &state.feedback
@@ -612,6 +621,12 @@ impl HistoryClock {
                 return Err(ProtectedReceiptAdmission::MappingUnavailable);
             }
         } else if state.reservation.is_some() {
+            return Err(ProtectedReceiptAdmission::MappingUnavailable);
+        }
+        // The standalone caller has no reserved handoff sample. A confirmed
+        // movement stays spent, even when its acknowledgement is outside the
+        // chart. Expiry of the forecast alone does not retire the chart.
+        if !self.covers_coordinate(*observed_at) {
             return Err(ProtectedReceiptAdmission::MappingUnavailable);
         }
         let original: time_core::FixtureChartFrames = self.reference.frames();

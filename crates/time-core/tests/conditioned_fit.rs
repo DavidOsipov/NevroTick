@@ -6000,6 +6000,8 @@ struct RefreshSeries {
     distance: f64,
     /// The intermediate cutoff must survive even when it is not the earliest.
     middle_end: u64,
+    /// Independent validity of the first and final rows, in whole seconds.
+    outer_end: u64,
     /// A sign-only change still changes the declaration.
     growth: f64,
     stratum: u8,
@@ -6023,6 +6025,7 @@ impl RefreshSeries {
             center: 0,
             distance,
             middle_end: 16,
+            outer_end: 14,
             growth: 0.0,
             stratum: 2,
             precision: 1.0,
@@ -6066,7 +6069,11 @@ impl RefreshSeries {
                 1.0,
             )?;
             let at: MonotonicNs = MonotonicNs::new(received);
-            let end: u64 = if key == 2 { self.middle_end } else { 14 };
+            let end: u64 = if key == 2 {
+                self.middle_end
+            } else {
+                self.outer_end
+            };
             source.append(
                 row,
                 self.precision,

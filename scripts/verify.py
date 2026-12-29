@@ -239,6 +239,15 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_requires_reserved_successor",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_recovers_support_after_missing_stamp",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_retains_paid_handoff_after_missing_stamp",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_accepts_a_fresh_request_on_the_original_watch",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_declines_new_work_on_the_original_watch",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_blocks_a_fresh_request_during_suspension",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_idle_resume_and_watch_retirement_failure",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_a_completed_idle_power_cycle",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_pending_rights_on_watch_withdrawal",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff::history_worker_checks_both_readings_on_the_original_chart",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff::history_worker_rejects_a_successor_after_late_acknowledgement",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff::history_worker_reports_unmapped_initial_score_acquisition",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::poll::history_worker_checks_poll_against_input_cutoff",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::poll::history_worker_defers_one_supported_poll",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::poll::history_worker_keeps_poll_after_lost_confirmation",
@@ -2293,6 +2302,7 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
                       "actual_series_quality_retains_signed_intervals_source_and_original_age"))
         required.update(("nevrotick-engine::series", case) for case in ENGINE_SERIES_REBIND_CASES)
         required.update((package, case) for case in ENGINE_UDP_TIMING_CASES)
+        required.add(("nevrotick-engine::runtime_boundary", "cli_worker_binary_preserves_literal_transport_contracts"))
         required.add(("nevrotick-engine::runtime_boundary", "cli_result_balances_variable_receive_history"))
         required.add(("nevrotick-engine::runtime_boundary", "cli_measurement_bounds_share_the_same_timeline"))
         required.update((package, case) for case in {ENGINE_PROCESSING_GUARD, *ENGINE_RETAINED_REPLY_CASES})

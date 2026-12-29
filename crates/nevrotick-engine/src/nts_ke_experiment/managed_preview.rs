@@ -47,7 +47,7 @@ pub(super) use catalogue::{
     ReferenceObserver, ReferenceTurn,
 };
 #[cfg(all(test, any(windows, target_os = "linux")))]
-pub(super) use catalogue::{CatalogueContinuation, CatalogueInstallation};
+pub(super) use catalogue::{CatalogueContinuation, CatalogueInstallation, CatalogueTransition};
 pub(crate) use catalogue::{CatalogueMovement, SupportedPoll};
 pub use catalogue::{
     ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport, ProtectedAgreementKind,

@@ -2600,17 +2600,51 @@ mod phase {
         )
     }
 
-    /// Use the complete successor views. The earliest fit starts at 9s.
-    /// The final principal timestamp and guarded close are later.
+    /// Vary only the seed of the successor's selection scores. Both
+    /// positions are replaced before the terminal reference is presented.
+    #[derive(Clone, Copy, Debug)]
+    enum Opening {
+        /// Original 1–3 s measurements followed by new 9–13 s observations.
+        Historical,
+        /// Both measurements start at 9 s.
+        Fresh,
+        /// The first position starts half a tick before 9 s.
+        EarlyFirst,
+        /// Only the second position starts half a tick before 9 s.
+        EarlySecond,
+    }
+
+    impl Opening {
+        /// Build both inputs on the same validity interval. Shift only the
+        /// specified original midpoint, leaving the receive times unchanged.
+        fn seeds(self, start: u64, close: u64) -> [RefreshSeries; 2] {
+            let initial: RefreshSeries = RefreshSeries {
+                start,
+                outer_end: close,
+                half_early: matches!(self, Opening::EarlyFirst),
+                ..RefreshSeries::initial(1, 21.0 / 32.0)
+            };
+            let other: RefreshSeries = RefreshSeries {
+                start,
+                outer_end: close,
+                half_early: matches!(self, Opening::EarlySecond),
+                ..RefreshSeries::initial(2, 5.0 / 8.0)
+            };
+            [initial, other]
+        }
+    }
+
+    /// Present a complete renewed reference, including the original seed.
     /// # Errors
     /// Preserve the new chart, loan and deployment refusals separately.
     /// # Panics
     /// Only the estimate from the new system may mature into ordinal 18.
-    fn next_catalogue(
+    fn renew_catalogue(
         receipt: u64,
         frame: u64,
         original: Demand,
         demand: Demand,
+        opening: Opening,
     ) -> TestResult<Result<(), FixturePhaseError>> {
         use super::FixtureCatalogueReference;
         let saved: time_core::FixtureCatalogueHandoff = escrow(receipt, original)?;
@@ -2624,28 +2658,38 @@ mod phase {
             label(101)?,
             label(107)?,
         );
-        let initial: RefreshSeries = RefreshSeries::initial(1, 21.0 / 32.0);
-        let other: RefreshSeries = RefreshSeries::initial(2, 5.0 / 8.0);
+        let (start, renewal, close): (u64, u64, u64) = match opening {
+            Opening::Historical => (1, 9, 14),
+            Opening::Fresh | Opening::EarlyFirst | Opening::EarlySecond => (9, 11, 16),
+        };
+        let [initial, other]: [RefreshSeries; 2] = opening.seeds(start, close);
         let principal: RefreshSeries = RefreshSeries {
-            start: 9,
+            start: renewal,
+            half_early: false,
             generation: 2,
             increment: DENOMINATOR / 512,
             distance: 1.0 / 32.0,
             ..initial
         };
         let update: RefreshSeries = RefreshSeries {
-            start: 11,
+            start: renewal + 2,
+            half_early: false,
             generation: 2,
             ..other
         };
         let first: FixtureCatalogueReference<'_> =
-            catalogue_stage(&chart, None, &[initial, other], 3, demand)?;
-        let rotated: FixtureCatalogueReference<'_> =
-            catalogue_stage(&chart, Some(first), &[principal, other], 11, demand)?;
+            catalogue_stage(&chart, None, &[initial, other], start + 2, demand)?;
+        let rotated: FixtureCatalogueReference<'_> = catalogue_stage(
+            &chart,
+            Some(first),
+            &[principal, other],
+            renewal + 2,
+            demand,
+        )?;
         super::super::with_chart_views(
             &[principal, update],
             [label(1)?, label(frame)?, label(11)?],
-            MonotonicNs::new(13 * SECOND_NS),
+            MonotonicNs::new((renewal + 4) * SECOND_NS),
             demand.quorum,
             demand.ceiling,
             |agreement: &FixtureConditionedAgreement<'_, '_>,
@@ -2660,7 +2704,7 @@ mod phase {
                  -> TestResult<Result<(), FixturePhaseError>> {
                     assert!(current.emission().is_some_and(
                         |value: &FixtureConditionedEmission| -> bool {
-                            value.received_at() >= MonotonicNs::new(11 * SECOND_NS)
+                            value.received_at() >= MonotonicNs::new((renewal + 2) * SECOND_NS)
                         },
                     ));
                     let support: FixtureOperatorSupport = current.estimate()
@@ -2685,7 +2729,7 @@ mod phase {
                 let (report, feedback): (
                     TestResult<Result<(), FixturePhaseError>>,
                     FixtureTerminalFeedback,
-                ) = pending.finish(MonotonicNs::new(14 * SECOND_NS), inspect)?;
+                ) = pending.finish(MonotonicNs::new(close * SECOND_NS), inspect)?;
                 let admission: Result<(), FixturePhaseError> = report?;
                 assert_eq!(
                     feedback,
@@ -2723,8 +2767,27 @@ mod phase {
             ceiling: standard.ceiling.next_up(),
             ..standard
         };
+        let next_catalogue = |at: u64,
+                              frame: u64,
+                              before: Demand,
+                              after: Demand|
+         -> TestResult<Result<(), FixturePhaseError>> {
+            renew_catalogue(at, frame, before, after, Opening::Fresh)
+        };
         for same in [standard, lower, tighter, wider] {
             next_catalogue(first, 9, same, same)??;
+        }
+        next_catalogue(first - 1, 9, standard, standard)??;
+        for opening in [
+            Opening::Historical,
+            Opening::EarlyFirst,
+            Opening::EarlySecond,
+        ] {
+            assert_eq!(
+                renew_catalogue(first, 9, standard, standard, opening)?,
+                Err(FixturePhaseError::NoReference),
+                "{opening:?}"
+            );
         }
         assert_eq!(
             next_catalogue(first + 1, 9, standard, standard)?.err(),
@@ -2733,7 +2796,7 @@ mod phase {
         // Reject chronology and chart errors before deciding support.
         for demand in [standard, lower] {
             assert_eq!(
-                next_catalogue(14 * SECOND_NS + 1, 9, standard, demand)?.err(),
+                next_catalogue(16 * SECOND_NS + 1, 9, standard, demand)?.err(),
                 Some(FixturePhaseError::TimeRegression {
                     clock: FixtureRateClock::Monotonic
                 })

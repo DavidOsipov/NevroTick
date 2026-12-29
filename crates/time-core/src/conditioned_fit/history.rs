@@ -2081,11 +2081,11 @@ pub(crate) mod agreement {
             &self.fit
         }
 
-        /// Test the whole contributing series against an integral instant.
-        /// Every trailing receive is at least its own midpoint by admission.
-        /// This does not attest to the start of the original capture bracket.
-        pub(crate) fn measured_since(&self, floor: MonotonicNs) -> bool {
-            self.times.first_midpoint_floor >= floor
+        /// Return the original earliest midpoint rounded down. This preserves
+        /// comparison against an integral lower bound even at a half tick.
+        /// The acquisition owner still checks the entire capture bracket.
+        pub(crate) const fn first_midpoint_floor(&self) -> MonotonicNs {
+            self.times.first_midpoint_floor
         }
 
         /// Inspect all original timing records in numerical input order.

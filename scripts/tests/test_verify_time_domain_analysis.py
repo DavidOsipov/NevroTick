@@ -862,7 +862,7 @@ class DomainExternalContractAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.Incomplete, "Fuzz source"):
             MODULE.read_policy(root)
         self.assertEqual(path.read_bytes(), original)
-        self.assertEqual(healthy["source_file_count"], 882)
+        self.assertEqual(healthy["source_file_count"], 883)
         self.assertEqual(healthy["candidate_sha256"], hashlib.sha256(
             json.dumps(self.identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
         self.assertEqual(healthy["critical_files"], list(MODULE.SUBJECTS.values()))

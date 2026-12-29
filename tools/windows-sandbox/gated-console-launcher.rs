@@ -410,9 +410,9 @@ impl Mode {
             Self::FacadeManagedProtectedEof => {
                 ("engine-facade-consumer.exe", &["managed-protected-eof"])
             }
-            // The three nested cases execute in separate supervised modes. The
-            // nine manual native fixtures retain their own isolated controllers;
-            // the ordinary scripted selection keeps its existing process cap.
+            // Run the three nested cases in separate supervised modes.
+            // Manual fixtures need their own reviewed controllers. Neither
+            // group belongs to this bounded scripted process.
             Self::Ke => (
                 "engine-tests.exe",
                 &[
@@ -442,6 +442,18 @@ impl Mode {
                     "nts_ke_experiment::transport::managed_close_fixture::managed_protected_public_probe_joins_one_authenticated_reply",
                     "--skip",
                     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::native_provider_managed_loopback_successor_commits_exact_deny_after_normal_join",
+                    "--skip",
+                    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_history_reaches_actual_candidate",
+                    "--skip",
+                    "nts_ke_experiment::transport::native_acceptance_fixture::native_missing_bracket_keeps_history_unavailable",
+                    "--skip",
+                    "nts_ke_experiment::transport::native_acceptance_fixture::native_different_original_name_cannot_take_complete_history",
+                    "--skip",
+                    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_candidate_cannot_publish_after_cancellation",
+                    "--skip",
+                    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_candidate_cannot_publish_after_original_expiry",
+                    "--skip",
+                    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_the_native_watch_through_a_fresh_request",
                 ],
             ),
             Self::ControlHealthy => ("gate-control.exe", &["healthy"]),

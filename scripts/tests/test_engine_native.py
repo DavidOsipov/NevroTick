@@ -1,6 +1,8 @@
 """Host-only controls for native-test admission; never launch Windows or Cargo."""
 from __future__ import annotations
 
+from argparse import Namespace
+from collections.abc import Callable
 import contextlib
 import difflib
 import hashlib
@@ -40,7 +42,7 @@ def emit_windows_fixture(path: Path, *, pdb_page_size: int = 4096) -> None:
     symbols.write_bytes(_pdb(guid=guid, block=pdb_page_size))
 
 # Separate peer/trust/isolated-process cases retained by their canonical native owners.
-MANUAL_NATIVE_EXPECTATIONS = (
+MANUAL_NATIVE_EXPECTATIONS: tuple[str, ...] = (
     "nts_ke_experiment::transport::certificate_time_fixture::pre_epoch_certificate_handshake_preserves_local_clock_failure",
     "nts_ke_experiment::transport::certificate_time_fixture::ordinary_certificate_handshake_preserves_certificate_failure",
     "nts_ke_experiment::transport::certificate_time_fixture::above_range_certificate_handshake_preserves_local_clock_failure",
@@ -50,6 +52,12 @@ MANUAL_NATIVE_EXPECTATIONS = (
     "nts_ke_experiment::transport::managed_close_fixture::managed_protected_native_read_keeps_stale_revision_as_its_only_tls_failure",
     "nts_ke_experiment::transport::managed_close_fixture::managed_protected_public_probe_joins_one_authenticated_reply",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::native_provider_managed_loopback_successor_commits_exact_deny_after_normal_join",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_history_reaches_actual_candidate",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_missing_bracket_keeps_history_unavailable",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_different_original_name_cannot_take_complete_history",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_candidate_cannot_publish_after_cancellation",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_candidate_cannot_publish_after_original_expiry",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_the_native_watch_through_a_fresh_request",
 )
 REQUEST = {"image_sha256": HASH, "child_sha256": HASH, "gate": "good", "mode": "control-healthy",
            "image_path": "C:\\fixture\\NevroTick-" + "a" * 32 + ".exe"}
@@ -1362,61 +1370,75 @@ class TestRosterAdmission(unittest.TestCase):
                 with self.subTest(raw=bad[:50]), self.assertRaises((NATIVE.Incomplete, NATIVE.PE.Incomplete, ValueError)):
                     NATIVE.read_test_roster(path, HASH, value["extra_inputs_sha256"])
 
-    def test_listing_requires_exact_full_source_bound_identities(self):
+    def test_listing_requires_exact_full_source_bound_identities(self) -> None:
         value = self.roster()
         names_only = "\n".join(name + ": test" for name in value["tests"]) + "\n"
         self.assertEqual(NATIVE.validate_test_listing(names_only, value), value["tests"])
-        output = names_only + "\n15 tests, 0 benchmarks\n"
+        output = names_only + "\n21 tests, 0 benchmarks\n"
         self.assertEqual(NATIVE.validate_test_listing(output, value), value["tests"])
         for bad in (output.replace("common::neighbor", "common::same_count_substitute"),
                     output.replace("nts_ke_experiment::second", "nts_ke_experiment::first"),
-                    output.replace("15 tests", "14 tests"), output + "unattributed output\n",
-                    output + "15 tests, 0 benchmarks\n", output.replace("0 benchmarks", "1 benchmark")):
+                    output.replace("21 tests", "20 tests"), output + "unattributed output\n",
+                    output + "21 tests, 0 benchmarks\n", output.replace("0 benchmarks", "1 benchmark")):
             with self.subTest(output=bad[:100]), self.assertRaises(NATIVE.Incomplete):
                 NATIVE.validate_test_listing(bad, value)
 
-    def test_selected_results_require_exact_successes_and_filtered_count(self):
+    def test_selected_results_require_exact_successes_and_filtered_count(self) -> None:
         value = self.roster()
         output = "running 2 tests\n" + "\n".join("test " + name + " ... ok" for name in value["selected_ke_tests"])
-        output += "\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.01s\n"
+        output += "\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.01s\n"
         NATIVE.validate_ke_execution(output, value)
         NATIVE.validate_ke_execution(output.replace("\n", "\r\n"), value)
         for bad in (output.replace("::second", "::first"), output.replace("::second", "::unexpected"),
-                    output.replace("13 filtered", "12 filtered"), output.replace("0 ignored", "1 ignored"),
+                    output.replace("19 filtered", "18 filtered"), output.replace("0 ignored", "1 ignored"),
                     output.replace("second ... ok", "second ... ignored"),
                     output + "test common::unexpected ... ok\n", output + output,
                     output.replace("2 passed", "0 passed")):
             with self.subTest(output=bad[:100]), self.assertRaises(NATIVE.Incomplete):
                 NATIVE.validate_ke_execution(bad, value)
 
-    def test_missing_stale_or_changed_manifest_refuses_before_windows_staging(self):
-        inputs = {"actual-source": HASH}
-        candidate = NATIVE.ALLOCATION.canonical_digest(inputs)
-        extras = self.roster()["extra_inputs_sha256"]
+    def test_missing_stale_or_changed_manifest_refuses_before_windows_staging(self) -> None:
+        """Refuse each roster defect at its own guard on an otherwise valid KE profile."""
+        inputs: dict[str, str] = {"actual-source": HASH}
+        candidate: str = NATIVE.ALLOCATION.canonical_digest(inputs)
+        extras: dict[str, str] = {name: HASH for name in NATIVE.EXTRAS}
         with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            manifest = dict(self.roster(), candidate_sha256=candidate)
-            roster_path = directory / NATIVE.TEST_ROSTER_NAME
-            raw = json.dumps(manifest).encode(); roster_path.write_bytes(raw)
-            build = {"status": "passed", "lane": "build", "product_source_sha256": inputs,
-                     "candidate_sha256": candidate,
-                     "extra_inputs_sha256": extras,
-                     "test_roster": {"path": str(roster_path), "sha256": "b" * 64}}
-            args = type("Arguments", (), {"build_receipt": directory / "verification.json",
-                                         "native_dir": directory / "never-created"})()
-            for fault in ("missing", "changed", "stale"):
-                bad = json.loads(json.dumps(build))
-                if fault == "missing": del bad["test_roster"]
+            directory: Path = Path(temporary)
+            manifest: dict[str, object] = dict(self.roster(), candidate_sha256=candidate)
+            roster_path: Path = directory / NATIVE.TEST_ROSTER_NAME
+            raw: bytes = json.dumps(manifest).encode()
+            build: dict[str, object] = {
+                "status": "passed", "lane": "build", "product_source_sha256": inputs,
+                "candidate_sha256": candidate, "extra_inputs_sha256": extras,
+                "test_features": ["ke-association-prototype"], "bookends_passed": True,
+                "product_target_flags": NATIVE.ENV.MSVC_FLAGS,
+                "test_roster": {"path": str(roster_path), "sha256": hashlib.sha256(raw).hexdigest()},
+            }
+            args: Namespace = Namespace(build_receipt=directory / "verification.json",
+                                        native_dir=directory / "never-created")
+            expected: dict[str, str] = {
+                "missing": "Native build lacks its frozen independent test roster",
+                "changed": "Native independent test roster differs from the build binding",
+                "stale": "Windows test roster does not bind the exact source",
+            }
+            for fault, reason in expected.items():
+                bad: dict[str, object] = build.copy()
+                roster_path.write_bytes(raw + b" " if fault == "changed" else raw)
+                if fault == "missing":
+                    del bad["test_roster"]
                 if fault == "stale":
-                    roster_path.write_text(json.dumps(dict(manifest, candidate_sha256=HASH)))
+                    stale: bytes = json.dumps(dict(manifest, candidate_sha256=HASH)).encode()
+                    roster_path.write_bytes(stale)
+                    bad["test_roster"] = {"path": str(roster_path), "sha256": hashlib.sha256(stale).hexdigest()}
                 args.build_receipt.write_text(json.dumps(bad))
-                with self.subTest(fault=fault), \
-                     patch.object(NATIVE.PRODUCT, "admit_product", return_value=({}, inputs)), \
-                     patch.object(NATIVE.PRODUCT, "sha256", return_value=HASH), \
-                     patch.object(NATIVE, "native_directory") as staging:
-                    with self.assertRaises(NATIVE.Incomplete):
+                with (self.subTest(fault=fault),
+                      patch.object(NATIVE.PRODUCT, "admit_product", return_value=({}, inputs)),
+                      patch.object(NATIVE.PRODUCT, "sha256", return_value=HASH),
+                      patch.object(NATIVE, "native_directory") as staging):
+                    with self.assertRaisesRegex(NATIVE.Incomplete, reason):
                         NATIVE.native(args, {})
                     staging.assert_not_called()
+            self.assertFalse(args.native_dir.exists())
 
     def test_fixed_launcher_selection_matches_exact_required_nested_child_holds(self):
         source = (ROOT / NATIVE.LAUNCHER).read_text()
@@ -1446,11 +1468,20 @@ class ManualNativePartitionAdmission(unittest.TestCase):
         self.assertEqual(value["held_ke_tests"], list(NATIVE.HELD_KE_TESTS))
 
 
-    def test_manual_partition_refuses_omissions_substitutions_promotions_and_overlap(self):
+    def test_manual_partition_refuses_omissions_substitutions_promotions_and_overlap(self) -> None:
         good = self.explicit_roster()
         self.assertEqual(NATIVE.MANUAL_NATIVE_TESTS, MANUAL_NATIVE_EXPECTATIONS)
-        self.assertEqual(len(set(MANUAL_NATIVE_EXPECTATIONS)), 9)
+        self.assertEqual(len(set(MANUAL_NATIVE_EXPECTATIONS)), 15)
         for name in MANUAL_NATIVE_EXPECTATIONS:
+            # Reclassifying an ignored test must not count as a scripted pass,
+            # even if the complete library and KE discovery lists are intact.
+            promoted: dict[str, object] = {
+                **good,
+                "manual_native_tests": [item for item in MANUAL_NATIVE_EXPECTATIONS if item != name],
+                "selected_ke_tests": sorted([*good["selected_ke_tests"], name]),
+            }
+            with self.subTest(promoted=name), self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_test_roster(promoted, HASH, good["extra_inputs_sha256"])
             for field in ("manual_native_tests", "ke_tests", "tests"):
                 value = json.loads(json.dumps(good))
                 value[field].remove(name)
@@ -1530,15 +1561,21 @@ class ManualNativePartitionAdmission(unittest.TestCase):
             with self.subTest(kind=type(bad)), self.assertRaises(NATIVE.Incomplete):
                 NATIVE.validate_ke_launcher_selection(bad)
 
-    def test_manual_source_owners_remain_explicitly_ignored_with_specific_controller_contracts(self):
-        owners = (
+    def test_manual_source_owners_remain_explicitly_ignored_with_specific_controller_contracts(self) -> None:
+        owners: tuple[tuple[str, tuple[str, ...], str], ...] = (
             ("transport.rs", MANUAL_NATIVE_EXPECTATIONS[:4], "certificate-bearing NTS-KE peer"),
             ("transport.rs", MANUAL_NATIVE_EXPECTATIONS[4:6], "NTS-KE peer and admitted laboratory trust"),
             ("transport/managed_close_fixture.rs", MANUAL_NATIVE_EXPECTATIONS[6:7],
              "dedicated Windows process for native managed KE retirement"),
             ("transport/managed_close_fixture.rs", MANUAL_NATIVE_EXPECTATIONS[7:8],
              "one-leg TLS and UDP peer"),
-            ("recovery/worker_tests.rs", MANUAL_NATIVE_EXPECTATIONS[8:], "TLS and UDP successor peer"),
+            ("recovery/worker_tests.rs", MANUAL_NATIVE_EXPECTATIONS[8:9], "TLS and UDP successor peer"),
+            ("transport/native_acceptance_fixture.rs", MANUAL_NATIVE_EXPECTATIONS[9:10], "temporary guest trust"),
+            ("transport/native_acceptance_fixture.rs", MANUAL_NATIVE_EXPECTATIONS[10:11], "paired complete-history"),
+            ("transport/native_acceptance_fixture.rs", MANUAL_NATIVE_EXPECTATIONS[11:13], "temporary guest trust"),
+            ("transport/native_acceptance_fixture.rs", MANUAL_NATIVE_EXPECTATIONS[13:14], "60-second deadline"),
+            ("recovery/history_worker/phase/cycle.rs", MANUAL_NATIVE_EXPECTATIONS[14:],
+             "isolated Windows process for the persistent power observer"),
         )
         directory = ROOT / "crates/nevrotick-engine/src/nts_ke_experiment"
         for relative, names, reason in owners:
@@ -1549,40 +1586,68 @@ class ManualNativePartitionAdmission(unittest.TestCase):
                 self.assertRegex(prefix, r'#\[test\]\s*#\[ignore = "[^"]+"\]\s*$')
 
 
-    def test_native_entry_records_manual_cases_without_running_or_promoting_them(self):
+    def test_native_entry_records_manual_cases_without_running_or_promoting_them(self) -> None:
+        """Check the build profile before staging. Stop the healthy route before Windows."""
         with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            inputs = {"actual-source": HASH}
-            candidate = NATIVE.ALLOCATION.canonical_digest(inputs)
-            sha256 = NATIVE.PRODUCT.sha256
-            extras = {name: sha256(ROOT / name) for name in NATIVE.EXTRAS}
-            value = dict(self.explicit_roster(), candidate_sha256=candidate, extra_inputs_sha256=extras)
-            roster_path = directory / NATIVE.TEST_ROSTER_NAME
+            directory: Path = Path(temporary)
+            inputs: dict[str, str] = {"actual-source": HASH}
+            candidate: str = NATIVE.ALLOCATION.canonical_digest(inputs)
+            sha256: Callable[[Path], str] = NATIVE.PRODUCT.sha256
+            extras: dict[str, str] = {name: sha256(ROOT / name) for name in NATIVE.EXTRAS}
+            value: dict[str, object] = dict(self.explicit_roster(), candidate_sha256=candidate, extra_inputs_sha256=extras)
+            roster_path: Path = directory / NATIVE.TEST_ROSTER_NAME
             roster_path.write_text(json.dumps(value))
-            artifacts = {}
+            artifacts: dict[str, dict[str, str]] = {}
             for name in ("engine-tests.exe", "cpu-v3-probe.exe", "gated-launcher.exe", "gate-control.exe"):
-                path = directory / name
+                path: Path = directory / name
                 path.write_bytes(name.encode("ascii"))
                 artifacts[name] = {"path": str(path), "sha256": sha256(path)}
-            built = {"status": "passed", "lane": "build", "product_source_sha256": inputs,
+            built: dict[str, object] = {"status": "passed", "lane": "build", "product_source_sha256": inputs,
                      "candidate_sha256": candidate, "extra_inputs_sha256": extras,
-                     "artifacts": artifacts,
+                     "test_features": ["ke-association-prototype"], "bookends_passed": True,
+                     "product_target_flags": NATIVE.ENV.MSVC_FLAGS, "artifacts": artifacts,
                      "test_roster": {"path": str(roster_path), "sha256": sha256(roster_path)}}
-            receipt = directory / "verification.json"
-            receipt.write_text(json.dumps(built))
-            stage = directory / "fresh-stage"
-            args = type("Arguments", (), {"build_receipt": receipt, "native_dir": stage})()
-            report = {}
-            def digest(path):
+            receipt: Path = directory / "verification.json"
+            stage: Path = directory / "fresh-stage"
+            args: Namespace = Namespace(build_receipt=receipt, native_dir=stage)
+            report: dict[str, object] = {}
+            ordinary_flags: list[str] = ["target-cpu=x86-64" if flag == "target-cpu=x86-64-v3" else flag
+                                         for flag in NATIVE.ENV.MSVC_FLAGS]
+            self.assertNotEqual(ordinary_flags, NATIVE.ENV.MSVC_FLAGS)
+            changes: dict[str, tuple[object, ...]] = {
+                "test_features": ([], ["ke-association-prototype", "extra"]),
+                "bookends_passed": (False, 1),
+                "product_target_flags": (ordinary_flags,),
+            }
+
+            def digest(path: Path) -> str:
+                """Supply only the missing Windows shell identity on this host."""
                 return HASH if str(path).endswith("/powershell.exe") else sha256(path)
             with patch.object(NATIVE.PRODUCT, "admit_product", return_value=({}, inputs)), \
                  patch.object(NATIVE.PRODUCT, "sha256", side_effect=digest), \
-                 patch.object(NATIVE, "native_directory", return_value=stage), \
+                 patch.object(NATIVE, "native_directory", return_value=stage) as staging, \
                  patch.object(NATIVE.shutil, "disk_usage", return_value=type("Disk", (), {"free": 3 * 1024**3})()), \
                  patch.object(NATIVE, "native_supervisor", side_effect=NATIVE.Incomplete("stop before Windows")), \
                  patch.object(NATIVE.ENV, "run", side_effect=AssertionError("No Windows process permitted")) as dispatch:
+                staging.side_effect = NATIVE.Incomplete("unexpected staging")
+                for field, changes_to_try in changes.items():
+                    for replacement in (None, *changes_to_try):
+                        bad: dict[str, object] = built.copy()
+                        if replacement is None:
+                            del bad[field]
+                        else:
+                            bad[field] = replacement
+                        receipt.write_text(json.dumps(bad))
+                        with self.subTest(field=field, replacement=replacement):
+                            with self.assertRaisesRegex(NATIVE.Incomplete, "Native test build lacks exact features"):
+                                NATIVE.native(args, {})
+                            staging.assert_not_called()
+                            self.assertFalse(stage.exists())
+                staging.side_effect = None
+                receipt.write_text(json.dumps(built))
                 with self.assertRaisesRegex(NATIVE.Incomplete, "stop before Windows"):
                     NATIVE.native(args, report)
+                staging.assert_called_once_with(stage)
                 dispatch.assert_not_called()
             self.assertEqual(report["manual_native_tests"], list(MANUAL_NATIVE_EXPECTATIONS))
             self.assertEqual(report["unexecuted_manual_native_tests"], list(MANUAL_NATIVE_EXPECTATIONS))

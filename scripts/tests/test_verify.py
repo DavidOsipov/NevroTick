@@ -4191,7 +4191,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                 _write_nextest_fixture(self.junit, report)
                 if suite == 'nevrotick-engine' and case == queued:
                     result = VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)
-                    self.assertEqual(result["executed"], 26)
+                    self.assertEqual(result["executed"], 27)
                     self.assertIn(("nevrotick-engine::quality", ENGINE_SERIES_QUALITY), result["executed_cases"])
                 else:
                     with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "mandatory qualified"):
@@ -4325,7 +4325,7 @@ class ExecutionAccountingTests(unittest.TestCase):
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
                               '</testsuite></testsuites>')
         self.assertEqual(VERIFY.validate_test_result("optimized-tests:nevrotick-engine", "", self.work)
-                         ["executed"], 27)
+                         ["executed"], 28)
         _write_nextest_fixture(self.junit, '<testsuites>' + self.ENGINE_COMMON_SUITES +
                               '<testsuite name="nevrotick-engine::runtime_boundary">'
                               '<testcase name="prepare_rejects_entered_runtime_before_native_startup"/>'
@@ -4352,7 +4352,7 @@ class ExecutionAccountingTests(unittest.TestCase):
         for lane in ("product-tests:nevrotick-engine", "optimized-tests:nevrotick-engine"):
             with self.subTest(lane=lane):
                 result = VERIFY.validate_test_result(lane, "", self.work)
-                self.assertEqual(result["executed"], 28)
+                self.assertEqual(result["executed"], 29)
                 self.assertIn("future_additional_cli_case", result["test_names"])
 
     def test_engine_processing_name_does_not_override_failed_or_wrong_owner_junit(self):

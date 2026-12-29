@@ -2,6 +2,8 @@
 //! Keep the correction sequence through one coordinate change. Measure again
 //! after the second, with fresh support and no further controller permission.
 
+mod handoff;
+
 use std::cell::{Cell, OnceCell};
 use std::num::{NonZeroU32, NonZeroU64};
 use std::sync::Arc;
@@ -1255,7 +1257,7 @@ mod acquisition {
     use crate::nts_ke_experiment::job::Observation;
     use crate::nts_ke_experiment::managed_preview::{
         CatalogueContinuation, CatalogueInputs, CatalogueInstallation, CataloguePasses,
-        CatalogueRead,
+        CatalogueRead, CatalogueTransition,
     };
     use crate::nts_ke_experiment::power_target::PowerEvent;
     use crate::{ManagedProtectedCatalogueReport, SourcePolicyError, SourceProtectedProbeFailure};
@@ -1266,6 +1268,24 @@ mod acquisition {
     const AFTER: Duration = Duration::from_millis(32);
     /// Smallest unit for the preparation boundary.
     const TICK: Duration = Duration::from_nanos(1);
+
+    /// Caller decision or injected event after the missing timestamp has
+    /// been observed, while the original watch is still installed.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum Request {
+        /// The caller observes the gap without requesting another pass.
+        Decline,
+        /// Reacquire all measurements on the already issued clock.
+        Measure,
+        /// The original observer is still suspended when preparation starts.
+        Suspend,
+        /// A resume alone invalidates the idle interval.
+        Resume,
+        /// A completed power cycle must not appear continuous.
+        PowerCycle,
+        /// Withdraw the new mapping after staging, before publication.
+        Withdraw,
+    }
 
     /// Change one condition at one of the two acquisition boundaries.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -1279,7 +1299,11 @@ mod acquisition {
         /// Lose a receive stamp on the first new clock. Only an explicit
         /// second request may restore support, subject to a fresh close.
         MissingStamp { withdraw_return: bool },
-        /// Original power target receives an event between turns.
+        /// A missing stamp with the original registration retained.
+        Watched(Request),
+        /// The delivered suspension still blocks a new preparation.
+        IdleSuspend,
+        /// A completed resume was observed before the next activation.
         IdleResume,
         /// No movement at the second settlement.
         Stationary,
@@ -1512,7 +1536,7 @@ mod acquisition {
     /// its receipt. A scripted age replaces only the final clock samples.
     /// # Panics
     /// Refuse a comparison on a wrong position or outside the active subscription.
-    fn read(
+    pub(super) fn read(
         probe: &PassProbe<'_>,
         later: &[Arc<HistoryMappingOwner>],
         position: usize,
@@ -1631,7 +1655,7 @@ mod acquisition {
         for (index, after) in debits.iter().enumerate() {
             check_charges(renewal, reports, index, after)?;
         }
-        if matches!(gap, Gap::MissingStamp { .. }) {
+        if matches!(gap, Gap::MissingStamp { .. } | Gap::Watched(_)) {
             return check_gap(renewal, reports, rows);
         }
         check_epoch_prefix(&renewal.before, rows, if accepted { 2 } else { 0 });
@@ -1925,6 +1949,28 @@ mod acquisition {
         Ok((phase, delay + dispersion + age * skew))
     }
 
+    /// The scripted registrar may return a chosen close status. Windows
+    /// owns the actual subscription and must confirm its own release.
+    #[derive(Clone, Copy)]
+    enum Watch {
+        /// Keep the deliberate close failure separate from the job result.
+        Scripted(Option<NonZeroU32>),
+        /// Use the single process registration in a dedicated test process.
+        #[cfg(windows)]
+        Windows,
+    }
+
+    impl Watch {
+        /// Only the scripted path permits a failed close in these trials.
+        const fn expected_error(self) -> Option<NonZeroU32> {
+            match self {
+                Self::Scripted(error) => error,
+                #[cfg(windows)]
+                Self::Windows => None,
+            }
+        }
+    }
+
     /// Observe the original process, provider and single retirement edge.
     struct Dispatch {
         /// Slot shared across every submission.
@@ -1935,6 +1981,8 @@ mod acquisition {
         witness: Arc<OnceLock<Weak<()>>>,
         /// Observe the moved-wall trial without changing the static cases.
         wall: Option<SettledWall>,
+        /// Absolute submission count just before the current pair.
+        start: Cell<usize>,
         /// Applied calls to the real submit edge.
         sent: Cell<usize>,
         /// Actual reading supplied to the first handoff, even on refusal.
@@ -1942,16 +1990,16 @@ mod acquisition {
         /// Independent handoff after the second response, even on reversal.
         second_handoff: OnceCell<Instant>,
         /// Observer closure after this invocation retires its worker loan or owner.
-        closed: Cell<bool>,
-        /// Optional independent failure of observer release.
-        error: Option<NonZeroU32>,
+        closed: OnceCell<(Observation, Option<usize>)>,
+        /// Binding selected before the first submission.
+        watch: Watch,
     }
 
     impl Dispatch {
         /// Start with no provider, observed handoffs, submissions or cleanup.
         fn new(
             worker: &PassWorker<ManagedWorker>,
-            error: Option<NonZeroU32>,
+            watch: Watch,
             wall: Option<SettledWall>,
         ) -> Self {
             Self {
@@ -1959,11 +2007,12 @@ mod acquisition {
                 admission: worker.admission,
                 witness: Arc::clone(&worker.witness),
                 wall,
+                start: Cell::new(0),
                 sent: Cell::new(0),
                 first_handoff: OnceCell::new(),
                 second_handoff: OnceCell::new(),
-                closed: Cell::new(false),
-                error,
+                closed: OnceCell::new(),
+                watch,
             }
         }
 
@@ -1982,6 +2031,7 @@ mod acquisition {
             (gap, onward): (Gap, Option<Gap>),
         ) {
             assert_eq!(self.sent.get(), if onward.is_some() { 4 } else { 8 });
+            self.start.set(self.sent.get());
             let result: Result<(), Failure> = parent
                 .ok_or(Failure::Control)
                 .and_then(|probe: &'a PassProbe<'_>| {
@@ -1997,11 +2047,72 @@ mod acquisition {
             assert_eq!(result, Ok(()));
         }
 
+        /// Decide once after observing the missing stamp, before final cleanup.
+        /// No new chart or accounting credit follows from requesting the work.
+        /// # Errors
+        /// Propagate an unavailable issuer, watch, lease or power delivery.
+        /// # Panics
+        /// Require the original live observer, debits and ordered final take.
+        fn request<'a>(
+            &self,
+            reports: &ManagedProtectedCataloguePairReport,
+            renewal: Option<&'a Replacement<'_>>,
+            jobs: &RefCell<Vec<Option<HistoryMappingLease>>>,
+            issuers: &'a OnceCell<Vec<Arc<HistoryMappingOwner>>>,
+            fresh: &OnceCell<Replacement<'a>>,
+            trial: Request,
+        ) -> Result<bool, Failure> {
+            let gap: &Replacement<'_> = renewal.ok_or(Failure::Control)?;
+            self.between(gap.probe.cutoff);
+            assert_eq!(self.sent.get(), 6);
+            inspect(gap, reports, None, Gap::Watched(trial), None)?;
+            check_successor(&gap.issued, gap.probe.positions)?;
+            let target: &Arc<PowerTarget> = gap.probe.observer.get().ok_or(Failure::Control)?;
+            assert!(target.lock_after_pass().is_ok());
+            // At the join only the acquisition and the two observed passes
+            // hold this target. The persistent callback owns one more claim.
+            let owners: usize = match self.watch {
+                Watch::Scripted(_) => 3,
+                #[cfg(windows)]
+                Watch::Windows => 4,
+            };
+            assert_eq!(Arc::strong_count(target), owners);
+            match trial {
+                Request::Decline => return Ok(false),
+                Request::Suspend => target.deliver(PowerEvent::Suspending)?,
+                Request::Resume => target.deliver(PowerEvent::AutomaticResume)?,
+                Request::PowerCycle => {
+                    target.deliver(PowerEvent::Suspending)?;
+                    target.deliver(PowerEvent::AutomaticResume)?;
+                }
+                Request::Measure | Request::Withdraw => {}
+            }
+            let (measured, leases): (Replacement<'a>, Vec<Option<HistoryMappingLease>>) =
+                return_inputs(
+                    gap,
+                    self.wall.as_ref().ok_or(Failure::Control)?,
+                    reports.first(),
+                    issuers,
+                )?;
+            measured
+                .probe
+                .observer
+                .set(Arc::clone(target))
+                .map_err(|_| Failure::Control)?;
+            fresh.set(measured).map_err(|_| Failure::Control)?;
+            let unused: Vec<Option<HistoryMappingLease>> = jobs.replace(leases);
+            assert_eq!(unused.len(), 4);
+            assert!(unused[..2].iter().all(Option::is_none));
+            assert!(unused[2..].iter().all(Option::is_some));
+            assert_eq!(self.start.replace(self.sent.get()), 4);
+            Ok(true)
+        }
+
         /// Confirm that only this process's provider remains between jobs.
         /// # Panics
         /// Reject premature retirement or any outstanding worker.
         fn between(&self, cutoff: Instant) {
-            assert!(!self.closed.get());
+            assert!(self.closed.get().is_none());
             assert_eq!(self.slot.observer().poll_until(cutoff), Observation::Taken);
             assert_eq!(self.witness.get().map(Weak::strong_count), Some(1));
         }
@@ -2025,13 +2136,13 @@ mod acquisition {
                 wall.snapshot(probe, sent);
             }
             let at: Instant = if let Some(next) = fresh {
-                read(&next.probe, &next.renewed, 1 + (sent - 1) % 4, edge)
+                read(&next.probe, &next.renewed, sent - self.start.get(), edge)
             } else {
                 read(probe, later, sent, edge)
             };
             if edge == CatalogueRead::Handoff {
                 assert!(
-                    matches!(sent, 4 | 8),
+                    sent == self.start.get() + 4 && matches!(sent, 4 | 8 | 10),
                     "unexpected controller after {sent} jobs"
                 );
                 let record: &OnceCell<Instant> = if sent == 4 {
@@ -2062,11 +2173,11 @@ mod acquisition {
             current.prepare_position(
                 (self.slot, &self.witness),
                 jobs,
-                (count % 4, index),
+                (count - self.start.get(), index),
                 RENEW,
                 config,
             );
-            if matches!(count, 4 | 8)
+            if count == self.start.get()
                 && let Some(next) = fresh
             {
                 self.between(probe.cutoff);
@@ -2100,6 +2211,55 @@ mod acquisition {
             }
         }
 
+        /// Arm the original target while the first reservation is dormant.
+        /// # Errors
+        /// Reject duplicate attachment or failed native registration. Return
+        /// the original native close result to the common retirement path.
+        /// # Panics
+        /// Reject a duplicate close or a retained native callback after release.
+        fn register(
+            &self,
+            probe: &PassProbe<'_>,
+            target: Arc<PowerTarget>,
+        ) -> Result<impl FnOnce() -> Result<(), NonZeroU32>, ()> {
+            let cutoff: Instant = probe.cutoff;
+            assert_eq!(self.slot.observer().poll_until(cutoff), Observation::Busy);
+            probe
+                .observer
+                .set(target)
+                .map_err(|_: Arc<PowerTarget>| ())?;
+            #[cfg(windows)]
+            let (scripted, native) = match self.watch {
+                Watch::Scripted(error) => (error, None),
+                Watch::Windows => {
+                    let original: &Arc<PowerTarget> = probe.observer.get().ok_or(())?;
+                    let close =
+                        crate::nts_ke_experiment::subscribe_managed_power(Arc::clone(original))?;
+                    (None, Some((Arc::downgrade(original), close)))
+                }
+            };
+            #[cfg(not(windows))]
+            let Watch::Scripted(scripted) = self.watch;
+            Ok(move || -> Result<(), NonZeroU32> {
+                // Even a rejected spawn or a Stop before provider entry owns
+                // this close. Judge the observations after the original result.
+                let observed: (Observation, Option<usize>) = (
+                    self.slot.observer().poll_until(cutoff),
+                    self.witness.get().map(Weak::strong_count),
+                );
+                #[cfg(windows)]
+                if let Some((capture, close)) = native {
+                    let before: usize = capture.strong_count();
+                    let result: Result<(), NonZeroU32> = close();
+                    assert!(self.closed.set(observed).is_ok());
+                    assert_eq!(capture.strong_count().checked_add(1), Some(before));
+                    return result;
+                }
+                assert!(self.closed.set(observed).is_ok());
+                scripted.map_or(Ok(()), Err)
+            })
+        }
+
         /// Invoke the real owner. Vary only the worker's controlled edges.
         /// # Errors
         /// Preserve setup or worker errors before the first report.
@@ -2124,30 +2284,16 @@ mod acquisition {
                         CataloguePasses::Refresh,
                     ),
                     || -> Owner { worker.owner },
-                    |target: Arc<PowerTarget>| {
-                        assert_eq!(
-                            self.slot.observer().poll_until(probe.cutoff),
-                            Observation::Busy
-                        );
-                        assert!(probe.observer.set(target).is_ok());
-                        Ok(|| -> Result<(), NonZeroU32> {
-                            assert!(!self.closed.replace(true));
-                            assert_eq!(
-                                self.slot.observer().poll_until(probe.cutoff),
-                                Observation::Taken
-                            );
-                            assert_eq!(
-                                self.witness.get().map(Weak::strong_count),
-                                Some(usize::from(retained))
-                            );
-                            self.error.map_or(Ok(()), Err)
-                        })
-                    },
+                    |target: Arc<PowerTarget>| self.register(probe, target),
                     |reservation: SubmissionReservation,
                      selection: ProtectedRequests|
                      -> Result<SubmittedJob, SubmitError> {
                         let count: usize = self.sent.get();
-                        assert!(count < 12 && !self.closed.get() && probe.observer.get().is_some());
+                        assert!(
+                            count < 12
+                                && self.closed.get().is_none()
+                                && probe.observer.get().is_some()
+                        );
                         assert!(matches!(selection, ProtectedRequests::History));
                         let position: usize = count % 2;
                         assert!(matches!(
@@ -2163,14 +2309,16 @@ mod acquisition {
                                 .authority
                                 .source(position)
                                 .map_err(|_| SubmitError::Control)?,
-                            if count == 4 && matches!(gap, Gap::MissingStamp { .. }) {
+                            if count == 4
+                                && matches!(gap, Gap::MissingStamp { .. } | Gap::Watched(_))
+                            {
                                 (
                                     position,
                                     PassTrial::Complete,
                                     PassReplies::Missing(MissingStamp::Receive),
                                 )
                             } else {
-                                probe.submission_position(count % 4, RENEW)?
+                                probe.submission_position(count - self.start.get(), RENEW)?
                             },
                             (
                                 case,
@@ -2184,8 +2332,34 @@ mod acquisition {
                     },
                     inputs,
                 )
-                .map_err(|_| Failure::Control)?;
-            assert!(self.closed.get());
+                .map_err(|error: SourceProtectedProbeFailure| -> Failure {
+                    eprintln!(
+                        "catalogue {:?}, primary {:?}, stop failed {}, close {:?}",
+                        error.labels(),
+                        error.primary_labels(),
+                        error.power_stop_failed(),
+                        error.power_unregistration_error()
+                    );
+                    Failure::Control
+                })?;
+            // A cancellation after spawn is a joined terminal, not a launch
+            // error. Surface its own cause and the independent observer close.
+            if self.witness.get().is_none()
+                && let [member] = result.first().series()
+                && let super::ManagedProtectedTerminal::Refused(error) = member.terminal()
+            {
+                eprintln!(
+                    "first job {:?}, power {:?}, close {:?}",
+                    error.labels(),
+                    member.power_observation(),
+                    result.first().power_unregistration_error()
+                );
+                return Err(Failure::Control);
+            }
+            assert_eq!(
+                self.closed.get(),
+                Some(&(Observation::Taken, Some(usize::from(retained))))
+            );
             assert_eq!(self.admission.claim().err(), Some(Failure::ProcessUsed));
             Ok(result)
         }
@@ -2196,7 +2370,7 @@ mod acquisition {
     /// Refuse missing or unsuccessful comparisons.
     /// # Panics
     /// Reject any incomplete or substituted operation.
-    fn check_pair(
+    pub(super) fn check_pair(
         pair: &ManagedProtectedCataloguePairReport,
         close: Option<NonZeroU32>,
     ) -> Result<(), Failure> {
@@ -2271,20 +2445,148 @@ mod acquisition {
     /// An admitted pair still retains all individual refusal details.
     type Outcome = Result<ManagedProtectedCataloguePairReport, ProtectedReceiptAdmission>;
 
-    /// Exercise all automatic turns under one observer. Only the explicitly
-    /// requested return borrows the provider across registrations.
+    /// The two turns borrow their original issuers for the whole measurement.
+    /// Keep each result slot separately accessible after that turn completes.
+    type TurnSlots<'leases, 'view, 'result> = (
+        &'leases OnceCell<Vec<Arc<HistoryMappingOwner>>>,
+        &'view OnceCell<Replacement<'leases>>,
+        &'result mut Option<Outcome>,
+    );
+
+    /// Keep the leases, observer and individual reports with the same
+    /// submitter through both transitions. No caller can hold the worker
+    /// after a final take, except the separate subscription trial.
+    /// # Errors
+    /// Propagate chart preparation or an unavailable initial invocation.
+    /// # Panics
+    /// Require each request, withdrawal and controller only at its own edge.
+    fn drive<'first, 'next>(
+        dispatch: &Dispatch,
+        worker: PassWorker<ManagedWorker>,
+        original: (
+            &'first PassProbe<'_>,
+            &[Arc<HistoryMappingOwner>],
+            &HistoryClock,
+        ),
+        [gap, last]: [Gap; 2],
+        jobs: &RefCell<Vec<Option<HistoryMappingLease>>>,
+        (issuers, fresh, follow): TurnSlots<'first, 'next, '_>,
+        (observers, measured, final_read): TurnSlots<'next, '_, '_>,
+    ) -> Result<CompletedDispatch, Failure> {
+        let operations: Cell<usize> = Cell::new(0);
+        let probe: &PassProbe<'_> = original.0;
+        let active = || -> Option<&Replacement<'_>> { measured.get().or_else(|| fresh.get()) };
+        let mut install_last = |installed: CatalogueInstallation| -> () {
+            let parent: Option<&PassProbe<'_>> =
+                fresh.get().map(|pass: &Replacement<'_>| &pass.probe);
+            dispatch.activate(parent, installed, jobs, (observers, measured), (last, None));
+        };
+        let requested: Cell<bool> = Cell::new(false);
+        let mut ask = |reports: &ManagedProtectedCataloguePairReport| -> bool {
+            assert!(!requested.replace(true));
+            let Gap::Watched(trial) = gap else {
+                return false;
+            };
+            let choice: Result<bool, Failure> =
+                dispatch.request(reports, fresh.get(), jobs, observers, measured, trial);
+            assert!(choice.is_ok(), "inspect the original gap: {choice:?}");
+            choice == Ok(true)
+        };
+        let transition: CatalogueTransition<'_> = match (gap, last) {
+            // A rejected early lease lacks the authenticated missing stamp.
+            // Its explicit request must stop before the callback.
+            (Gap::Watched(_), _) | (Gap::EarlyMapping, Gap::AtHandoff) => {
+                CatalogueTransition::Request(&mut ask)
+            }
+            _ => CatalogueTransition::Successor(last.chart()?, &mut install_last),
+        };
+        let withdrawn: Cell<bool> = Cell::new(false);
+        let mut inputs: CatalogueInputs<'_> = CatalogueInputs {
+            prepare: &mut |index: usize, config: &mut Config| {
+                dispatch.prepare(
+                    probe,
+                    active(),
+                    &mut jobs.borrow_mut(),
+                    if measured.get().is_some() { last } else { gap },
+                    index,
+                    config,
+                );
+            },
+            read: Some(&mut |edge: CatalogueRead| -> Instant {
+                dispatch.sample(probe, original.1, active(), edge)
+            }),
+            capture: pass_captures,
+            before_close: Some(&mut |estimate: Option<
+                &time_core::FixtureConditionedCombination,
+            >,
+                                     support: Option<&time_core::FixtureOperatorSupport>|
+             -> () {
+                if gap == Gap::Watched(Request::Withdraw)
+                    && let Some(pass) = measured.get()
+                {
+                    assert_eq!(dispatch.sent.get(), 8);
+                    assert!(!withdrawn.replace(true) && estimate.is_some() && support.is_none());
+                    assert_eq!(pass.probe.issuers[0].replace(None), Ok(()));
+                }
+            }),
+            after_reference: Some(&|report: &ProtectedOperatorObservation,
+                                    loan: Option<ReferenceTurn<'_, '_>>|
+             -> () {
+                if let Some(turn) = loan {
+                    assert!(
+                        measured.get().is_none() || gap == Gap::Watched(Request::Measure),
+                        "unexpected third loan"
+                    );
+                    let result: Check =
+                        settle(original, active(), report, turn, [gap, last], &operations);
+                    assert!(result.is_ok(), "settlement {gap:?} {last:?} {result:?}");
+                }
+            }),
+            transpose_absence: None,
+            continuation: Some([
+                CatalogueContinuation {
+                    transition: CatalogueTransition::Successor(
+                        next_frames(43, if gap == Gap::WrongChart { 46 } else { 47 })?,
+                        &mut |installed: CatalogueInstallation| -> () {
+                            dispatch.activate(
+                                Some(probe),
+                                installed,
+                                jobs,
+                                (issuers, fresh),
+                                (gap, Some(last)),
+                            );
+                        },
+                    ),
+                    result: follow,
+                },
+                CatalogueContinuation {
+                    transition,
+                    result: final_read,
+                },
+            ]),
+        };
+        let (pair, retained): CompletedDispatch =
+            dispatch.submit(probe, &mut inputs, worker, gap)?;
+        assert_eq!(requested.get(), matches!(gap, Gap::Watched(_)));
+        assert_eq!(withdrawn.get(), gap == Gap::Watched(Request::Withdraw));
+        check_attempts(probe, dispatch, [gap, last], operations.get())?;
+        Ok((pair, retained))
+    }
+
+    /// Exercise one declared sequence. Only the separate subscription
+    /// controls lend the provider beyond the single observer retirement.
     /// # Errors
     /// Propagate setup, admission or comparison failures.
     /// # Panics
     /// Require first-turn chronology, fresh-only work and single cleanup.
     fn exercise(
         owners: (&'static WorkerSlot, &'static ProcessAdmission),
-        error: Option<NonZeroU32>,
+        watch: Watch,
         wall: Option<SettledWall>,
         [gap, last]: [Gap; 2],
     ) -> Result<(), Failure> {
         let worker: PassWorker<ManagedWorker> = PassWorker::new(owners);
-        let dispatch: &Dispatch = &Dispatch::new(&worker, error, wall);
+        let dispatch: &Dispatch = &Dispatch::new(&worker, watch, wall);
         let original: Arc<HistoryClock> =
             super::super::super::super::persistent_source::history_clock()?;
         let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
@@ -2296,83 +2598,21 @@ mod acquisition {
         let jobs: RefCell<Vec<Option<HistoryMappingLease>>> = RefCell::new(passes.jobs);
         let issuers: OnceCell<Vec<Arc<HistoryMappingOwner>>> = OnceCell::new();
         let fresh: OnceCell<Replacement<'_>> = OnceCell::new();
-        let operations: Cell<usize> = Cell::new(0);
         let observers: OnceCell<Vec<Arc<HistoryMappingOwner>>> = OnceCell::new();
         let measured: OnceCell<Replacement<'_>> = OnceCell::new();
         let mut follow: Option<Outcome> = None;
         let mut final_read: Option<Outcome> = None;
-        let active = || -> Option<&Replacement<'_>> { measured.get().or_else(|| fresh.get()) };
-        let original_inputs: (&PassProbe<'_>, &[Arc<HistoryMappingOwner>], &HistoryClock) =
-            (&probe, &passes.later, &original);
-        let mut inputs: CatalogueInputs<'_> = CatalogueInputs {
-            prepare: &mut |index: usize, config: &mut Config| {
-                dispatch.prepare(
-                    &probe,
-                    active(),
-                    &mut jobs.borrow_mut(),
-                    if measured.get().is_some() { last } else { gap },
-                    index,
-                    config,
-                );
-            },
-            read: Some(&mut |edge: CatalogueRead| -> Instant {
-                dispatch.sample(&probe, &passes.later, active(), edge)
-            }),
-            capture: pass_captures,
-            before_close: None,
-            after_reference: Some(&|report: &ProtectedOperatorObservation,
-                                    loan: Option<ReferenceTurn<'_, '_>>|
-             -> () {
-                if let Some(turn) = loan {
-                    assert!(measured.get().is_none(), "unexpected third loan");
-                    let result: Check = settle(
-                        original_inputs,
-                        fresh.get(),
-                        report,
-                        turn,
-                        [gap, last],
-                        &operations,
-                    );
-                    assert!(result.is_ok(), "settlement {gap:?} {last:?} {result:?}");
-                }
-            }),
-            transpose_absence: None,
-            continuation: Some([
-                CatalogueContinuation {
-                    frames: next_frames(43, if gap == Gap::WrongChart { 46 } else { 47 })?,
-                    install: &mut |installed: CatalogueInstallation| -> () {
-                        dispatch.activate(
-                            Some(&probe),
-                            installed,
-                            &jobs,
-                            (&issuers, &fresh),
-                            (gap, Some(last)),
-                        );
-                    },
-                    result: &mut follow,
-                },
-                CatalogueContinuation {
-                    frames: last.chart()?,
-                    install: &mut |installed: CatalogueInstallation| -> () {
-                        let parent: Option<&PassProbe<'_>> =
-                            fresh.get().map(|pass: &Replacement<'_>| &pass.probe);
-                        dispatch.activate(
-                            parent,
-                            installed,
-                            &jobs,
-                            (&observers, &measured),
-                            (last, None),
-                        );
-                    },
-                    result: &mut final_read,
-                },
-            ]),
-        };
-        let (pair, retained): CompletedDispatch =
-            dispatch.submit(&probe, &mut inputs, worker, gap)?;
+        let (pair, retained): CompletedDispatch = drive(
+            dispatch,
+            worker,
+            (&probe, &passes.later, &original),
+            [gap, last],
+            &jobs,
+            (&issuers, &fresh, &mut follow),
+            (&observers, &measured, &mut final_read),
+        )?;
         verify_first(&pair, dispatch, gap)?;
         challenge_handoff(&original, fresh.get(), &positions, [gap, last], dispatch)?;
-        check_attempts(&probe, dispatch, [gap, last], operations.get())?;
         verify_next(
             &pair,
             follow.as_ref(),
@@ -2464,24 +2704,24 @@ mod acquisition {
         [gap, last]: [Gap; 2],
         operations: usize,
     ) -> Result<(), Failure> {
-        let submitted: usize = match (gap, last) {
-            (Gap::AtHandoff, Gap::AtHandoff) => 12,
-            (Gap::AtHandoff, Gap::Detached | Gap::EarlyMapping) => 10,
-            (Gap::EarlyMapping | Gap::MissingStamp { .. }, _) => 6,
-            (Gap::AtHandoff, _) => 8,
-            _ => 4,
+        // Submissions and controller calls do not include a rejected dormant
+        // reservation. The next invocation identifier does account for it.
+        let (submitted, issued, counts): (usize, usize, [u64; 2]) = match (gap, last) {
+            (Gap::Watched(request), _) => match request {
+                Request::Measure => (10, 2, [6, 6]),
+                Request::Withdraw => (8, 1, [5, 5]),
+                Request::Decline => (6, 1, [4, 4]),
+                Request::Suspend | Request::Resume | Request::PowerCycle => (6, 1, [5, 4]),
+            },
+            (Gap::AtHandoff, Gap::AtHandoff) => (12, 2, [7, 7]),
+            (Gap::AtHandoff, Gap::Detached | Gap::EarlyMapping) => (10, 2, [6, 6]),
+            (Gap::AtHandoff, Gap::BeforeHandoff | Gap::IdleResume) => (8, 2, [6, 5]),
+            (Gap::AtHandoff, _) => (8, 2, [5, 5]),
+            (Gap::EarlyMapping | Gap::MissingStamp { .. }, _) => (6, 1, [4, 4]),
+            (Gap::BeforeHandoff | Gap::IdleResume, _) => (4, 1, [4, 3]),
+            _ => (4, 1, [3, 3]),
         };
-        let issued: usize = if gap == Gap::AtHandoff { 2 } else { 1 };
         assert_eq!(operations, issued);
-        let counts: [u64; 2] = match (gap, last) {
-            (Gap::AtHandoff, Gap::AtHandoff) => [7, 7],
-            (Gap::AtHandoff, Gap::Detached | Gap::EarlyMapping) => [6, 6],
-            (Gap::EarlyMapping | Gap::MissingStamp { .. }, _) => [4, 4],
-            (Gap::AtHandoff, Gap::BeforeHandoff | Gap::IdleResume) => [6, 5],
-            (Gap::AtHandoff, _) => [5, 5],
-            (Gap::BeforeHandoff | Gap::IdleResume, _) => [4, 3],
-            _ => [3, 3],
-        };
         assert_eq!(dispatch.sent.get(), submitted);
         for (source, count) in probe.positions.iter().zip(counts) {
             let next: Option<NonZeroU64> = probe
@@ -2508,7 +2748,7 @@ mod acquisition {
         use crate::ProtectedCorrectionObservation::{Acknowledged, Outstanding};
         let sample: Readback = gap.accounting(AFTER);
 
-        let error: Option<NonZeroU32> = dispatch.error;
+        let error: Option<NonZeroU32> = dispatch.watch.expected_error();
         check_pair(pair, error)?;
         let last: ProtectedOperatorObservation = pair
             .second()
@@ -2646,7 +2886,17 @@ mod acquisition {
         let reports: &ManagedProtectedCataloguePairReport =
             outcome.as_ref().map_err(|_| Failure::Control)?;
         let renewal: &Replacement<'_> = fresh.ok_or(Failure::Control)?;
-        inspect(renewal, reports, measured, gap, dispatch.error)?;
+        if let Gap::Watched(trial) = gap {
+            assert!(retained.is_none());
+            return check_watch(pair, (renewal, reports), (next, measured), dispatch, trial);
+        }
+        inspect(
+            renewal,
+            reports,
+            measured,
+            gap,
+            dispatch.watch.expected_error(),
+        )?;
         let final_result: &Outcome = next.ok_or(Failure::Control)?;
         if gap != Gap::AtHandoff {
             assert!(measured.is_none() && dispatch.second_handoff.get().is_none());
@@ -2697,7 +2947,7 @@ mod acquisition {
             renewal.issued.for_handoff().err(),
             Some(crate::ProtectedHistoryError::MappingWithdrawn)
         );
-        inspect(new, acquired, None, last, dispatch.error)?;
+        inspect(new, acquired, None, last, dispatch.watch.expected_error())?;
         check_observer(&new.issued, positions)?;
         if last == Gap::AtHandoff {
             compare(reports, acquired, 42)?;
@@ -2731,7 +2981,7 @@ mod acquisition {
         error: Option<NonZeroU32>,
     ) -> Result<(), Failure> {
         for ((slot, admission), gaps) in slots.iter().zip(claims).zip(cases) {
-            exercise((slot, admission), error, None, gaps)?;
+            exercise((slot, admission), Watch::Scripted(error), None, gaps)?;
         }
         Ok(())
     }
@@ -2948,30 +3198,33 @@ mod acquisition {
         Ok(pair)
     }
 
-    /// Exercise another request after the first subscription retired. The
-    /// provider stays alive, the earlier displacement applies just once, and
-    /// neither the original cutoff nor the pending transfer is renewed.
+    /// Prepare a separate request with all-new leases on the already
+    /// issued chart. Preserve the original paid floors and exclusive cutoff.
     /// # Errors
-    /// Preserve any failure to prepare, acquire or retire the owned work.
+    /// Refuse missing source history, jobs or wall measurement.
     /// # Panics
-    /// Check the first comparison against 41 and the sole no-effect 42.
-    fn recover(
-        worker: PassWorker<ManagedWorker>,
+    /// Require exactly one movement before any new observation.
+    fn return_inputs<'a>(
+        gap: &'a Replacement<'_>,
         wall: &SettledWall,
-        original: &ManagedProtectedCataloguePairReport,
-        gap: &Replacement<'_>,
         refused: &ManagedProtectedCatalogueReport,
-        withdraw: bool,
-    ) -> Result<(), Failure> {
+        issuers: &'a OnceCell<Vec<Arc<HistoryMappingOwner>>>,
+    ) -> Result<(Replacement<'a>, Vec<Option<HistoryMappingLease>>), Failure> {
         let old: &PassProbe<'_> = &gap.probe;
         let paid: [SourcePolicySnapshot; 2] = charges(old.authority)?;
         let before: Vec<PassEpoch> = pass_epochs(old.authority, old.positions)?;
         let at: Instant = Instant::now();
         let jobs: Vec<Option<HistoryMappingLease>> = fresh_jobs(gap, &paid, at)?;
-        let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&jobs[..2]);
+        issuers
+            .set(originals(&jobs[..2]))
+            .map_err(|_| Failure::Control)?;
         let renewed: Vec<Arc<HistoryMappingOwner>> = originals(&jobs[2..]);
-        let mut probe: PassProbe<'_> =
-            phase_probe(old.authority, old.positions, &issuers, old.cutoff);
+        let mut probe: PassProbe<'a> = phase_probe(
+            old.authority,
+            old.positions,
+            issuers.get().ok_or(Failure::Control)?,
+            old.cutoff,
+        );
         // The immediate zero-effect reply has its own accounting origin.
         let sample: Readback = Readback::Elapsed(Duration::from_micros(31_250));
         probe.accounting = Some(sample);
@@ -2991,16 +3244,23 @@ mod acquisition {
             probe,
             renewed,
         };
-        let witness: Arc<OnceLock<Weak<()>>> = Arc::clone(&worker.witness);
-        assert_eq!(witness.get().map(Weak::strong_count), Some(1));
-        let reports: ManagedProtectedCataloguePairReport =
-            request_again(worker, &fresh, jobs, withdraw)?;
-        assert_eq!(witness.get().map(Weak::strong_count), Some(0));
-        assert!(!Arc::ptr_eq(
-            old.observer.get().ok_or(Failure::Control)?,
-            fresh.probe.observer.get().ok_or(Failure::Control)?
-        ));
-        check_gap_report(old, refused)?;
+        Ok((fresh, jobs))
+    }
+
+    /// Read both the withdrawn and completed return using the same oracle
+    /// regardless of whether the caller retained the first subscription.
+    /// # Errors
+    /// Propagate missing history, charges, decisions and settlement.
+    /// # Panics
+    /// Require exact movement, stable controller ownership and a single 42.
+    fn check_return(
+        original: &ManagedProtectedCataloguePairReport,
+        fresh: &Replacement<'_>,
+        reports: &ManagedProtectedCataloguePairReport,
+        withdraw: bool,
+    ) -> Result<(), Failure> {
+        let old: &PassProbe<'_> = &fresh.probe;
+        let shifted: SystemTime = fresh.probe.pass_walls.ok_or(Failure::Control)?[0];
         check_shift(reports.first(), shifted)?;
         if let Some(last) = reports.second() {
             check_shift(last, shifted)?;
@@ -3020,12 +3280,12 @@ mod acquisition {
             check_epoch_prefix(&fresh.before, &rows, 2);
             for (index, after) in charges(old.authority)?.iter().enumerate() {
                 check_series_evidence(&pass.series()[index], &rows[index])?;
-                check_charges(&fresh, &reports, index, after)?;
+                check_charges(fresh, reports, index, after)?;
             }
             return check_successor(&fresh.issued, old.positions);
         }
-        inspect(&fresh, &reports, None, Gap::AtHandoff, None)?;
-        compare(original, &reports, 41)?;
+        inspect(fresh, reports, None, Gap::AtHandoff, None)?;
+        compare(original, reports, 41)?;
         let report: ProtectedOperatorObservation =
             observation(reports.second().ok_or(Failure::Control)?)?;
         check_receipt(
@@ -3044,6 +3304,391 @@ mod acquisition {
         Ok(())
     }
 
+    /// Exercise another request after the first subscription retired. The
+    /// provider stays alive, the earlier displacement applies just once, and
+    /// neither the original cutoff nor the pending transfer is renewed.
+    /// # Errors
+    /// Preserve any failure to prepare, acquire or retire the owned work.
+    /// # Panics
+    /// Check the first comparison against 41 and the sole no-effect 42.
+    fn recover(
+        worker: PassWorker<ManagedWorker>,
+        wall: &SettledWall,
+        original: &ManagedProtectedCataloguePairReport,
+        gap: &Replacement<'_>,
+        refused: &ManagedProtectedCatalogueReport,
+        withdraw: bool,
+    ) -> Result<(), Failure> {
+        let old: &PassProbe<'_> = &gap.probe;
+        let issuers: OnceCell<Vec<Arc<HistoryMappingOwner>>> = OnceCell::new();
+        let (fresh, jobs): (Replacement<'_>, Vec<Option<HistoryMappingLease>>) =
+            return_inputs(gap, wall, refused, &issuers)?;
+        let witness: Arc<OnceLock<Weak<()>>> = Arc::clone(&worker.witness);
+        assert_eq!(witness.get().map(Weak::strong_count), Some(1));
+        let reports: ManagedProtectedCataloguePairReport =
+            request_again(worker, &fresh, jobs, withdraw)?;
+        assert_eq!(witness.get().map(Weak::strong_count), Some(0));
+        assert!(!Arc::ptr_eq(
+            old.observer.get().ok_or(Failure::Control)?,
+            fresh.probe.observer.get().ok_or(Failure::Control)?
+        ));
+        check_gap_report(old, refused)?;
+        check_return(original, &fresh, &reports, withdraw)
+    }
+
+    /// Check the original gap after retirement. A power event must stop
+    /// before submission, and the watch closes once even on an empty attempt.
+    /// # Errors
+    /// Propagate missing reports, leases, submission facts or settlement.
+    /// # Panics
+    /// Preserve original power, identity, charge and retirement evidence.
+    fn check_watch(
+        original: &ManagedProtectedCataloguePairReport,
+        (gap, refused): (&Replacement<'_>, &ManagedProtectedCataloguePairReport),
+        (result, measured): (Option<&Outcome>, Option<&Replacement<'_>>),
+        dispatch: &Dispatch,
+        trial: Request,
+    ) -> Result<(), Failure> {
+        let old: &PassProbe<'_> = &gap.probe;
+        assert_eq!(dispatch.witness.get().map(Weak::strong_count), Some(0));
+        assert_eq!(
+            dispatch.slot.observer().poll_until(old.cutoff),
+            Observation::Taken
+        );
+        assert_eq!(
+            refused.first().power_unregistration_error(),
+            dispatch.watch.expected_error()
+        );
+        assert!(refused.second().is_none());
+        check_gap_report(old, refused.first())?;
+        if trial == Request::Decline {
+            assert!(
+                result.is_none() && measured.is_none() && dispatch.second_handoff.get().is_none()
+            );
+            inspect(
+                gap,
+                refused,
+                None,
+                Gap::Watched(trial),
+                dispatch.watch.expected_error(),
+            )?;
+            return check_successor(&gap.issued, old.positions);
+        }
+        let fresh: &Replacement<'_> = measured.ok_or(Failure::Control)?;
+        let reports: &ManagedProtectedCataloguePairReport = result
+            .and_then(|outcome: &Outcome| outcome.as_ref().ok())
+            .ok_or(Failure::Control)?;
+        assert_eq!(fresh.probe.cutoff, old.cutoff);
+        assert!(Arc::ptr_eq(&gap.issued, &fresh.issued));
+        assert!(Arc::ptr_eq(
+            old.observer.get().ok_or(Failure::Control)?,
+            fresh.probe.observer.get().ok_or(Failure::Control)?
+        ));
+        assert_eq!(
+            reports.first().power_unregistration_error(),
+            dispatch.watch.expected_error()
+        );
+        match trial {
+            Request::Measure | Request::Withdraw => {
+                if trial == Request::Measure {
+                    check_second(dispatch, fresh, reports, Gap::Stationary)?;
+                } else {
+                    assert!(dispatch.second_handoff.get().is_none());
+                }
+                check_return(original, fresh, reports, trial == Request::Withdraw)
+            }
+            Request::Suspend | Request::Resume | Request::PowerCycle => {
+                assert!(dispatch.second_handoff.get().is_none());
+                // The request asked for comparison. An interrupted empty pass
+                // retains its explicit refusal separately from the worker error.
+                assert_eq!(
+                    reports.first().operator_decision(),
+                    Some(Err(crate::ProtectedHistoryError::Policy(
+                        SourcePolicyError::InvalidSelection
+                    )))
+                );
+                assert_quorum(
+                    reports.first(),
+                    Some((2, crate::ProtectedAgreementKind::AvailabilityUnknown)),
+                );
+                let event: Gap = if trial == Request::Suspend {
+                    // Suspended preparation leaves the delivery pending. Resume
+                    // instead reaches activation and returns its idle marker.
+                    let target: &Arc<PowerTarget> = old.observer.get().ok_or(Failure::Control)?;
+                    assert_eq!(
+                        target.lock_after_pass().err(),
+                        Some(ManagedPowerObservation::Invalidated)
+                    );
+                    Gap::IdleSuspend
+                } else {
+                    Gap::IdleResume
+                };
+                inspect(fresh, reports, None, event, dispatch.watch.expected_error())?;
+                check_successor(&fresh.issued, old.positions)
+            }
+            Request::Decline => Err(Failure::Control),
+        }
+    }
+
+    /// # Errors
+    /// Preserve setup, preparation and settlement failures.
+    /// # Panics
+    /// Only a fresh request may issue 42 on the original watch.
+    #[test]
+    fn history_worker_accepts_a_fresh_request_on_the_original_watch() -> Result<(), Failure> {
+        static SLOT: WorkerSlot = WorkerSlot::new();
+        static CLAIM: ProcessAdmission = ProcessAdmission::new();
+        exercise(
+            (&SLOT, &CLAIM),
+            Watch::Scripted(None),
+            Some(SettledWall::default()),
+            [Gap::Watched(Request::Measure), Gap::Stationary],
+        )
+    }
+
+    /// # Errors
+    /// Preserve acquisition and settlement failures on the real subscription.
+    /// # Panics
+    /// Require one live observer across the joined gap, one successful close
+    /// after job ten and permanent refusal of a second registration.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "requires an isolated Windows process for the persistent power observer"]
+    fn history_worker_keeps_the_native_watch_through_a_fresh_request() -> Result<(), Failure> {
+        use windows_platform_native::{ResumeEvent, ResumeRegistrationError, ResumeWatch};
+
+        static SLOT: WorkerSlot = WorkerSlot::new();
+        static CLAIM: ProcessAdmission = ProcessAdmission::new();
+        exercise(
+            (&SLOT, &CLAIM),
+            Watch::Windows,
+            Some(SettledWall::default()),
+            [Gap::Watched(Request::Measure), Gap::Stationary],
+        )?;
+        assert!(matches!(
+            ResumeWatch::subscribe_persistent(|_: ResumeEvent| -> Result<(), ()> { Ok(()) }),
+            Err(ResumeRegistrationError::AlreadyUsed)
+        ));
+        Ok(())
+    }
+
+    /// # Errors
+    /// Preserve setup, preparation and settlement failures.
+    /// # Panics
+    /// A joined refusal must not schedule a retry on its own.
+    #[test]
+    fn history_worker_declines_new_work_on_the_original_watch() -> Result<(), Failure> {
+        static SLOT: WorkerSlot = WorkerSlot::new();
+        static CLAIM: ProcessAdmission = ProcessAdmission::new();
+        exercise(
+            (&SLOT, &CLAIM),
+            Watch::Scripted(None),
+            Some(SettledWall::default()),
+            [Gap::Watched(Request::Decline), Gap::Stationary],
+        )
+    }
+
+    /// # Errors
+    /// Preserve setup, preparation and settlement failures.
+    /// # Panics
+    /// Suspension must prevent the first new submission.
+    #[test]
+    fn history_worker_blocks_a_fresh_request_during_suspension() -> Result<(), Failure> {
+        static SLOT: WorkerSlot = WorkerSlot::new();
+        static CLAIM: ProcessAdmission = ProcessAdmission::new();
+        exercise(
+            (&SLOT, &CLAIM),
+            Watch::Scripted(None),
+            Some(SettledWall::default()),
+            [Gap::Watched(Request::Suspend), Gap::Stationary],
+        )
+    }
+
+    /// Keep a refused launch distinct from a collected, cancelled first job.
+    /// # Errors
+    /// Refuse a missing result, missing refusal or unexpected series count.
+    /// # Panics
+    /// Require the original cause, independent close and no datagram work.
+    fn startup_disposition(
+        attempted: Result<ManagedProtectedCataloguePairReport, SourceProtectedProbeFailure>,
+        refusal: Option<std::io::ErrorKind>,
+    ) -> Result<Observation, Failure> {
+        let expected: Observation = if let Some(kind) = refusal {
+            let failure: SourceProtectedProbeFailure = attempted.err().ok_or(Failure::Control)?;
+            assert_eq!(failure.labels(), ("worker-submission", "interrupted"));
+            assert_eq!(failure.power_unregistration_error(), NonZeroU32::new(87));
+            Observation::NotSubmitted(SubmitError::Spawn(kind))
+        } else {
+            let pair: ManagedProtectedCataloguePairReport =
+                attempted.map_err(|_| Failure::Control)?;
+            let [member] = pair.first().series() else {
+                return Err(Failure::Control);
+            };
+            let super::ManagedProtectedTerminal::Refused(error) = member.terminal() else {
+                return Err(Failure::Control);
+            };
+            assert_eq!(error.labels(), ("currentness", "cancelled"));
+            assert_eq!(
+                member.power_observation(),
+                Some(ManagedPowerObservation::Invalidated)
+            );
+            assert_eq!(
+                pair.first().power_unregistration_error(),
+                NonZeroU32::new(87)
+            );
+            assert!(
+                pair.second().is_none() && member.first().is_none() && member.middle().is_none()
+            );
+            assert_eq!((member.driver_work().0, member.driver_work().1), (0, 0));
+            Observation::Taken
+        };
+        Ok(expected)
+    }
+
+    /// Interrupt the very first job on each side of the spawn boundary
+    /// using the same registrar as the successful acquisition.
+    /// # Errors
+    /// Refuse setup failure or an unexpected report.
+    /// # Panics
+    /// Require the original refusal, one close with code 87, no provider
+    /// entry and no history for either position.
+    fn check_refused_start() -> Result<(), Failure> {
+        use super::super::super::{
+            Control, Failed, FirstReceiptWriter, Hooks, Operation, ProviderScope,
+            component_provider,
+        };
+        use std::io::ErrorKind;
+
+        static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+        static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+        let close: NonZeroU32 = NonZeroU32::new(87).ok_or(Failure::Control)?;
+        for ((slot, admission), refusal) in SLOTS
+            .iter()
+            .zip(&CLAIMS)
+            .zip([Some(ErrorKind::Interrupted), None])
+        {
+            let worker: PassWorker<ManagedWorker> = PassWorker::new((slot, admission));
+            let dispatch: Dispatch = Dispatch::new(&worker, Watch::Scripted(Some(close)), None);
+            let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+                operator_catalogue([44, 22])?;
+            let cutoff: Instant = Instant::now()
+                .checked_add(super::super::super::super::WAIT)
+                .ok_or(Failure::Deadline)?;
+            let probe: PassProbe<'_> = phase_probe(&authority, &positions, &[], cutoff);
+            let attempted: Result<
+                ManagedProtectedCataloguePairReport,
+                SourceProtectedProbeFailure,
+            > = authority.invoke_catalogue_for_test(
+                (&positions, cutoff, None, CataloguePasses::One),
+                || -> ManagedWorker { worker.owner },
+                |target: Arc<PowerTarget>| {
+                    let retire = dispatch.register(&probe, target)?;
+                    if refusal.is_none() {
+                        probe
+                            .observer
+                            .get()
+                            .ok_or(())?
+                            .deliver(PowerEvent::AutomaticResume)
+                            .map_err(|_| ())?;
+                    }
+                    Ok(retire)
+                },
+                |reservation: SubmissionReservation,
+                 selection: ProtectedRequests|
+                 -> Result<SubmittedJob, SubmitError> {
+                    assert_eq!(dispatch.sent.replace(1), 0);
+                    let mut hooks: Hooks = Hooks::none();
+                    hooks.spawn_refusal = refusal;
+                    reservation.submit_selected_fixture(
+                        selection,
+                        admission,
+                        component_provider,
+                        |_: &Config,
+                         _: &ProviderScope<'_>,
+                         _: Control,
+                         _: FirstReceiptWriter<'_>|
+                         -> Operation {
+                            Err(Failed::from(Failure::Control))
+                        },
+                        hooks,
+                    )
+                },
+                &mut CatalogueInputs {
+                    prepare: &mut |index: usize, _: &mut Config| assert_eq!(index, 0),
+                    capture: pass_captures,
+                    read: None,
+                    before_close: None,
+                    after_reference: None,
+                    transpose_absence: None,
+                    continuation: None,
+                },
+            );
+            let expected: Observation = startup_disposition(attempted, refusal)?;
+            assert_eq!(dispatch.sent.get(), 1);
+            assert_eq!(dispatch.closed.get(), Some(&(expected, None)));
+            assert!(admission.claim().is_ok());
+            for position in &positions {
+                assert!(
+                    authority
+                        .history_slot(position)
+                        .map_err(Failure::SourcePolicy)?
+                        .committed()
+                        .is_none()
+                );
+            }
+        }
+        Ok(())
+    }
+
+    /// # Errors
+    /// Preserve setup, preparation and settlement failures.
+    /// # Panics
+    /// Retirement error 87 must leave the resume observation intact.
+    #[test]
+    fn history_worker_keeps_idle_resume_and_watch_retirement_failure() -> Result<(), Failure> {
+        static SLOT: WorkerSlot = WorkerSlot::new();
+        static CLAIM: ProcessAdmission = ProcessAdmission::new();
+        check_refused_start()?;
+        exercise(
+            (&SLOT, &CLAIM),
+            Watch::Scripted(NonZeroU32::new(87)),
+            Some(SettledWall::default()),
+            [Gap::Watched(Request::Resume), Gap::Stationary],
+        )
+    }
+
+    /// # Errors
+    /// Preserve setup, preparation and settlement failures.
+    /// # Panics
+    /// An automatic resume must not erase the preceding suspension.
+    #[test]
+    fn history_worker_keeps_a_completed_idle_power_cycle() -> Result<(), Failure> {
+        static SLOT: WorkerSlot = WorkerSlot::new();
+        static CLAIM: ProcessAdmission = ProcessAdmission::new();
+        exercise(
+            (&SLOT, &CLAIM),
+            Watch::Scripted(None),
+            Some(SettledWall::default()),
+            [Gap::Watched(Request::PowerCycle), Gap::Stationary],
+        )
+    }
+
+    /// # Errors
+    /// Preserve setup, preparation and settlement failures.
+    /// # Panics
+    /// A staged withdrawal must not consume either pending right.
+    #[test]
+    fn history_worker_keeps_pending_rights_on_watch_withdrawal() -> Result<(), Failure> {
+        static SLOT: WorkerSlot = WorkerSlot::new();
+        static CLAIM: ProcessAdmission = ProcessAdmission::new();
+        exercise(
+            (&SLOT, &CLAIM),
+            Watch::Scripted(None),
+            Some(SettledWall::default()),
+            [Gap::Watched(Request::Withdraw), Gap::Stationary],
+        )
+    }
+
     /// # Errors
     /// Preserve acquisition and retirement failures.
     /// # Panics
@@ -3054,7 +3699,7 @@ mod acquisition {
         static CLAIM: ProcessAdmission = ProcessAdmission::new();
         exercise(
             (&SLOT, &CLAIM),
-            None,
+            Watch::Scripted(None),
             Some(SettledWall::default()),
             [
                 Gap::MissingStamp {
@@ -3075,7 +3720,7 @@ mod acquisition {
         static CLAIM: ProcessAdmission = ProcessAdmission::new();
         exercise(
             (&SLOT, &CLAIM),
-            None,
+            Watch::Scripted(None),
             Some(SettledWall::default()),
             [
                 Gap::MissingStamp {
@@ -3093,12 +3738,13 @@ mod acquisition {
     #[test]
     fn history_worker_reacquires_at_original_handoff() -> Result<(), Failure> {
         use Gap::{AtHandoff, BeforeHandoff, EarlyMapping, Stationary};
-        const CASES: [[Gap; 2]; 6] = [
+        const CASES: [[Gap; 2]; 7] = [
             [AtHandoff, Stationary],
             [BeforeHandoff, Stationary],
             [AtHandoff, AtHandoff],
             [AtHandoff, BeforeHandoff],
             [EarlyMapping, Stationary],
+            [EarlyMapping, AtHandoff],
             [AtHandoff, EarlyMapping],
         ];
         static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
@@ -3109,7 +3755,7 @@ mod acquisition {
         trials(&SLOTS, &CLAIMS, CASES, None)?;
         exercise(
             (&SLOT, &CLAIM),
-            None,
+            Watch::Scripted(None),
             Some(SettledWall::default()),
             [AtHandoff, AtHandoff],
         )

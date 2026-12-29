@@ -71053,8 +71053,8 @@ mutation and package gates remain open.
 The [client](../tools/windows-sandbox/engine-facade-consumer.rs) now requests
 a grouped decision on the [C382 pair](#c382-pair-the-three-reply-peer-and-catalogue-client--27-december-2026).
 Both endpoints declare operator 44. Two is the laboratory minimum here.
-Three would exceed the two-position limit before submission. The old
-command still requires no decision. Both check six original unmapped
+With a minimum of three the owner can finish both jobs before
+comparison refuses the quorum. The old command still requires no decision. Both check six original unmapped
 receipts, debits and retirement. A requested comparison must return
 `AvailabilityUnknown` and an explicit refusal. No fresh sample or vote.
 
@@ -71328,3 +71328,96 @@ All 204 pins and 1,096 reader cases passed. The updated roster refused
 the original 32 ms versus 31.25 ms fixture failure and lint corrections.
 Native, physical timing, original Broker withdrawal, coverage, mutation
 and production gates remain open.
+
+### C459 Keep the original observer across an explicit fresh request — 29 December 2026
+
+**S2.1/S2.2, simulated S4.1 · C440 checks.** The [catalogue owner](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+now retains one worker, provider, power observer and cutoff through the
+[C458 gap](#c458-recover-measured-support-after-a-post-correction-gap--29-december-2026).
+The controlled caller can decline after six jobs. A fresh request after
+the joined gap takes four more jobs. The 45,800 ns backward movement
+under 41 occurs once and 42 settles without movement. Refusing an
+ineligible predecessor never asks for new work. Idle suspension, resume
+or both prevent another submission. Withdrawal in fresh preparation
+leaves eight jobs charged and both rights pending. Retirement and the
+original close result remain observable.
+
+Two isolated changes to idle event handling and close reporting failed
+the expected two and one controls respectively. All eight passed before
+and after. This exercise uses a controlled registrar. Production clock
+authority and native notification delivery remain open.
+
+### C460 Limit clock transfer and retain the first scored measurement — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · REQ-8/10/14, BND-1/2, C440 checks.**
+The [handoff tests](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle/handoff.rs)
+reproduced late transfer, late standalone issue and the stale diagnosis
+on a fully unmapped scored pass. Accounting and handoff now require
+the original chart through its inclusive endpoint. A reading 1 ns late
+cannot release another clock. The delivered movement stays spent.
+A current, fully unmapped seed reports `MappingUnavailable`. A configured
+quorum of three over two positions can instead fail at comparison after
+both jobs. This corrects the C448 timing claim.
+
+[Core](../crates/time-core/src/combination/conditioned.rs) preserves the
+earliest measured midpoint behind the initial scores, including dissent.
+Replacing both series cannot hide the original 1–3 s inputs from a 9 s
+acknowledgement. A half tick early in either seed refuses issuance.
+Equality permits ordinal 18 with the fresh 9–15 s sequence.
+
+**§5 Rust contracts, regression selection, integration and independent
+review.** The real loopback CLI case is now mandatory in
+`nevrotick-engine::runtime_boundary`. Omission changed from eight
+acceptances to eight refusals across discovery and execution, both
+profiles and both build modes. Review caught the Windows small-reversal
+duration behavior in a test and four stale synthetic report counts.
+The test compares instants before subtraction. All four counts now
+include the real CLI case.
+
+On WSL with Rust 1.101.0, product `041196d47389…`, Core passed 751
+cases. Engine passed 356 default and 893 KE cases, with matching test names
+and binary IDs in optimized execution. Doctests passed 155/102/103.
+Formatting, Clippy, MSVC target static checks, 204 direct pins and
+1,096 verification cases passed. The current roster refused 32 directed
+discrepancies. Private evidence `2d47c7c918504bcd…` retains the first failures
+and cleanup. All four hosted workflows passed on the earlier
+[7d60fa2f](https://github.com/DavidOsipov/NevroTick/commit/7d60fa2fe1fba8d5d81411fe1856d5ef56ba3730).
+The subsequent `5e7e1770` CodeQL update is separate from this test run.
+Native, physical timing, original Broker withdrawal, production,
+coverage, mutation and release gates remain open.
+
+### C461 Keep one Windows power observer for the fresh request — 29 December 2026
+
+**S2.1/S2.2 and simulated S4.1 · C440 checks.** The dedicated Windows
+[test](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs)
+uses the real Windows subscription for C459's ten jobs. It checks
+the original capture at the gap, release after close and refusal of a
+second registration. Portable controls distinguish a refused first spawn
+from a resume delivered during registration. Both retain the independent
+close failure 87. Neither admits the provider or commits history.
+
+**§5 Rust contracts, lifecycle, integration, artifact and independent
+review.** On base `61aa45e7`, product `fd820a00c84b…`, WSL passed
+893 KE cases in each build mode with identical binary and case names,
+103 doctests and 32 discrepancy checks. Formatting, Clippy, MSVC target
+checks, 204 policy bindings and 1,096 reader tests passed. The separate 89 role
+checks and 107 native-runner controls passed. Eight malformed KE build
+records previously reached staging. The [reader](../scripts/verify-engine-native.py)
+now rejects all eight beforehand and admits the restored profile to
+the controlled Windows boundary.
+
+The cross-build passed 17 commands. Static inspection confirmed four
+PE/PDB pairs and 890 compiled names after two module paths were corrected
+in the prediction. Of 554 KE names, 536 are scripted, three require nested
+processes and fifteen need separate dispatch. A secondary log check stopped
+on multiline descriptions after the successful build. Both original logs
+match the 107 named results including their descriptions. Private manifest
+`a3b7525362adf36b…` retains failures, corrected checks and cleanup. Wall time
+moved backwards during sampling. Durations use the monotonic clock.
+
+No Windows discovery or execution. The elevated Sandbox session cannot
+stand in for the ordinary user. Require an independently admitted ordinary
+actor, a reviewed single-case controller and confirmed retirement in the
+owned offline guest. Retain C278's separate peer controls. Physical timing,
+Broker withdrawal, production and the 90% line and 95% per-file mutation
+gates remain open.

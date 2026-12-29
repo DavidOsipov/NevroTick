@@ -637,8 +637,6 @@ fn poll_clock(
     position: &SourceConfigurationSnapshot,
     sent: Instant,
 ) -> Result<Arc<HistoryClock>, Failure> {
-    use time_core::{FixtureAffineChart, FixtureChartDomain};
-    use time_domain::MonotonicNs;
     let clock: Arc<HistoryClock> = super::super::persistent_source::history_clock()?;
     let Trial::Chart(order) = trial else {
         return Ok(clock);
@@ -651,6 +649,21 @@ fn poll_clock(
     let end: Instant = sent
         .checked_add(Duration::from_nanos(span))
         .ok_or(Failure::Deadline)?;
+    clock_until(authority, position, &clock, end)
+}
+
+/// Use the original measurement clock's frames and policy origin. Only the
+/// inclusive end of the mathematical chart changes.
+/// # Errors
+/// Propagate an unavailable source, invalid coordinate or chart construction.
+pub(super) fn clock_until(
+    authority: &SourcePolicyAuthority,
+    position: &SourceConfigurationSnapshot,
+    clock: &HistoryClock,
+    end: Instant,
+) -> Result<Arc<HistoryClock>, Failure> {
+    use time_core::{FixtureAffineChart, FixtureChartDomain};
+    use time_domain::MonotonicNs;
     let limit: MonotonicNs = authority
         .history_slot(position)
         .map_err(Failure::SourcePolicy)?

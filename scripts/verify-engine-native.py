@@ -109,7 +109,7 @@ HELD_KE_TESTS = (
 )
 # These deliberate ignored fixtures need their own peer/trust/isolated-process
 # controllers. They remain required native work outside this scripted selection.
-MANUAL_NATIVE_TESTS = (
+MANUAL_NATIVE_TESTS: tuple[str, ...] = (
     "nts_ke_experiment::transport::certificate_time_fixture::pre_epoch_certificate_handshake_preserves_local_clock_failure",
     "nts_ke_experiment::transport::certificate_time_fixture::ordinary_certificate_handshake_preserves_certificate_failure",
     "nts_ke_experiment::transport::certificate_time_fixture::above_range_certificate_handshake_preserves_local_clock_failure",
@@ -119,6 +119,12 @@ MANUAL_NATIVE_TESTS = (
     "nts_ke_experiment::transport::managed_close_fixture::managed_protected_native_read_keeps_stale_revision_as_its_only_tls_failure",
     "nts_ke_experiment::transport::managed_close_fixture::managed_protected_public_probe_joins_one_authenticated_reply",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::native_provider_managed_loopback_successor_commits_exact_deny_after_normal_join",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_history_reaches_actual_candidate",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_missing_bracket_keeps_history_unavailable",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_different_original_name_cannot_take_complete_history",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_candidate_cannot_publish_after_cancellation",
+    "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_candidate_cannot_publish_after_original_expiry",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_the_native_watch_through_a_fresh_request",
 )
 NESTED_TEST_MODES = dict(zip(("job-native-foreign", "provider-native-once", "provider-native-foreign"),
                            HELD_KE_TESTS, strict=True))
@@ -718,14 +724,14 @@ def validate_test_roster(value, candidate, extras, *, default_cohort=False, plac
             "Windows KE roster must be the complete exact selected library subset.")
     nested, manual = set(HELD_KE_TESTS), set(MANUAL_NATIVE_TESTS)
     require(len(HELD_KE_TESTS) == len(nested) == 3
-            and len(MANUAL_NATIVE_TESTS) == len(manual) == 9
+            and len(MANUAL_NATIVE_TESTS) == len(manual) == 15
             and nested.isdisjoint(manual)
             and (nested | manual).issubset(expected_ke)
             and value["held_ke_tests"] == list(HELD_KE_TESTS)
             and value["manual_native_tests"] == list(MANUAL_NATIVE_TESTS)
             and value["selected_ke_tests"] == [name for name in expected_ke if name not in nested | manual]
             and value["selected_ke_tests"],
-            "Windows KE selection must retain its exact three nested and nine separate manual native cases.")
+            "Windows KE selection must retain its exact three nested and fifteen separate manual native cases.")
     return value
 
 
@@ -1959,14 +1965,12 @@ def native(args, report):
     require(type(build.get("default_cohort", False)) is bool
             and build.get("default_cohort", False) is default,
             "Native default selection differs from the exact build profile.")
-    if default:
-        require(build.get("test_features") == [] and build.get("bookends_passed") is True
+    if not facade:
+        # The roster predicts names. It cannot establish which library was built.
+        expected_features: list[str] = [] if default or placement else ["ke-association-prototype"]
+        require(build.get("test_features") == expected_features and build.get("bookends_passed") is True
                 and build.get("product_target_flags") == ENV.MSVC_FLAGS,
-                "Default build lacks exact empty features, custody or product v3 flags.")
-    if placement:
-        require(build.get("test_features") == [] and build.get("bookends_passed") is True
-                and build.get("product_target_flags") == ENV.MSVC_FLAGS,
-                "Placement build lacks exact empty features, custody or product v3 flags.")
+                "Native test build lacks exact features, completed custody or product v3 flags.")
     if (build.get("status") != "passed" or build.get("lane") != "build"
             or build.get("product_source_sha256") != source_before
             or build.get("extra_inputs_sha256") != extras_before
@@ -2031,7 +2035,7 @@ def native(args, report):
                   selected_default_tests=roster["selected_default_tests"] if default else [],
                   facade_consumer=facade, facade_refusal_cases_complete=False,
                   token_scope="Supervisor and launcher directly observed; fixed child inherits primary token.",
-                  scope="Scripted KE component tests and controlled loopback UDP with three separately checked nested-child cases. Manual native TLS/provider fixtures remain separate; no full native, production, service or clock qualification.")
+                  scope="Scripted KE component tests and controlled loopback UDP with three separately checked nested-child cases. Manual native cases need separate controllers. No full native, production, service or clock qualification.")
     if placement:
         report.update(placement_cohort=True, placement_cohort_complete=False, completed_placement_tests=[],
                       selected_placement_tests=roster["selected_placement_tests"])

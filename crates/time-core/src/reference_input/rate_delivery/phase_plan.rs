@@ -2362,11 +2362,11 @@ impl fmt::Debug for FixtureCatalogueHandoff {
 
 impl FixtureCatalogueHandoff {
     /// Consume the sole transfer at a guarded close on the newly measured chart.
-    /// Require new support under the original configured quorum, distance
-    /// ceiling and fault budget. The working population may change. Every
-    /// measured series must start at or after acknowledgement.
-    /// The acquisition owner must verify the full capture
-    /// brackets, real clock allocation and unchanged roster through this call.
+    /// Preserve the configured quorum, distance ceiling and fault budget.
+    /// The working population may change. Every measured series, including
+    /// replaced inputs to the scores, must start at or after acknowledgement.
+    /// The acquisition owner must verify the full capture brackets,
+    /// real clock allocation and unchanged roster through this call.
     /// A failure spends the transfer and keeps the charged cursor inaccessible.
     ///
     /// # Errors

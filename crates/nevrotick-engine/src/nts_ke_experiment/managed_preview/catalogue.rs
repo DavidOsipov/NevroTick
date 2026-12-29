@@ -990,6 +990,11 @@ impl ProtectedOperatorObservation {
         if sampled < self.checked || at > self.input_cutoff {
             return None;
         }
+        // A valid lease and projection can both outlast the original chart.
+        let (_, clock): (Instant, &Arc<HistoryClock>) = first.reference_clock()?;
+        if !clock.covers_coordinate(at) {
+            return None;
+        }
         agreement.check_closing_time(at).ok()?;
         Some(at)
     }
@@ -2120,16 +2125,26 @@ pub(in crate::nts_ke_experiment) type ReferenceObserver<'a> =
 pub(in crate::nts_ke_experiment) type CatalogueInstallation =
     (Arc<HistoryClock>, Instant, time_core::FixtureRateReceipt);
 
-/// One predeclared additional refresh in the controlled clock experiment.
-/// The supplier receives only the allocation issued by the preceding clock.
-/// Retain a separate result so an early refusal cannot erase the first pair.
+/// The caller must distinguish a new clock from a new measurement request.
+/// Only an acknowledged movement can issue a successor. A new request reuses
+/// the same observer and cutoff without reapplying a delivery.
+#[cfg(all(test, any(windows, target_os = "linux")))]
+pub(in crate::nts_ke_experiment) enum CatalogueTransition<'a> {
+    /// Install the sole clock issued by the actual guarded handoff.
+    Successor(
+        time_core::FixtureChartFrames,
+        &'a mut dyn FnMut(CatalogueInstallation),
+    ),
+    /// Inspect the joined gap before explicitly choosing fresh work.
+    /// Declining spends no attempt and leaves the result absent.
+    Request(&'a mut dyn FnMut(&ManagedProtectedCataloguePairReport) -> bool),
+}
+
+/// One bounded continuation. An early refusal cannot erase an earlier pair.
 #[cfg(all(test, any(windows, target_os = "linux")))]
 pub(in crate::nts_ke_experiment) struct CatalogueContinuation<'a> {
-    /// Expected replacement generation and independent new target frames.
-    pub(in crate::nts_ke_experiment) frames: time_core::FixtureChartFrames,
-    /// Install fresh leases only after the preceding publication guards leave.
-    /// Carry that handoff's historical delivery to the simulated wall source.
-    pub(in crate::nts_ke_experiment) install: &'a mut dyn FnMut(CatalogueInstallation),
+    /// Never infer a request from a failed measurement or a missing successor.
+    pub(in crate::nts_ke_experiment) transition: CatalogueTransition<'a>,
     /// Absent before preflight. Admission refusal is distinct from an
     /// interruption of an already admitted acquisition.
     pub(in crate::nts_ke_experiment) result:
@@ -2138,16 +2153,44 @@ pub(in crate::nts_ke_experiment) struct CatalogueContinuation<'a> {
 
 #[cfg(all(test, any(windows, target_os = "linux")))]
 impl CatalogueContinuation<'_> {
-    /// Use the actual terminal decision and clock. The historical reading
-    /// alone can never restore an expired, detached or unreserved controller.
+    /// Return the actual joined predecessor, including its latest processing
+    /// floor. Refusing a new request makes no change to the existing watch.
     /// # Errors
-    /// Reject uncertain movement, lost handoff or a mismatched successor.
-    fn begin(
+    /// Reject an incomplete pass, lost handoff or a mismatched successor.
+    fn begin<'pass>(
         &mut self,
-        reports: &ManagedProtectedCataloguePairReport,
+        reports: &'pass ManagedProtectedCataloguePairReport,
         original: &OnceCell<(Instant, Arc<HistoryClock>)>,
         expected: &[SourceConfigurationSnapshot],
-    ) -> Result<(), ProtectedReceiptAdmission> {
+    ) -> Result<Option<&'pass ManagedProtectedCatalogueReport>, ProtectedReceiptAdmission> {
+        let (frames, install): (
+            time_core::FixtureChartFrames,
+            &mut dyn FnMut(CatalogueInstallation),
+        ) = match &mut self.transition {
+            CatalogueTransition::Successor(frames, install) => (*frames, *install),
+            CatalogueTransition::Request(request) => {
+                let gap: &ManagedProtectedCatalogueReport = reports.first();
+                if reports.second().is_some()
+                    || gap.series.len() != expected.len()
+                    || gap.interruption().is_some()
+                    || gap.idle_interruption().is_some()
+                    || !matches!(
+                        gap.operator_decision(),
+                        Some(Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale)))
+                    )
+                    || !gap
+                        .series
+                        .iter()
+                        .any(|series: &ManagedProtectedSeriesReport| -> bool {
+                            series.unmeasured_admission()
+                                == Some(Err(ProtectedReceiptAdmission::ForeignMapping))
+                        })
+                {
+                    return Err(ProtectedReceiptAdmission::MappingUnavailable);
+                }
+                return Ok(request(reports).then_some(gap));
+            }
+        };
         let Some(Ok(ProtectedOperatorObservation {
             handoff:
                 Some((
@@ -2169,10 +2212,9 @@ impl CatalogueContinuation<'_> {
         let (_, clock): &(Instant, Arc<HistoryClock>) = original
             .get()
             .ok_or(ProtectedReceiptAdmission::MappingUnavailable)?;
-        let next: Arc<HistoryClock> =
-            clock.issue_successor(self.frames, Some((expected, *through)))?;
-        (self.install)((next, *through, *receipt));
-        Ok(())
+        let next: Arc<HistoryClock> = clock.issue_successor(frames, Some((expected, *through)))?;
+        install((next, *through, *receipt));
+        Ok(reports.second())
     }
 }
 
@@ -2195,8 +2237,8 @@ pub(in crate::nts_ke_experiment) struct CatalogueInputs<'a> {
     pub(in crate::nts_ke_experiment) after_reference: Option<&'a ReferenceObserver<'a>>,
     /// Change only this retained nonvoter's receipt order after the first pass.
     pub(in crate::nts_ke_experiment) transpose_absence: Option<usize>,
-    /// Controlled sequence only. A second change can lead to a final
-    /// measurement pair under the original registration and deadline.
+    /// At most two more pairs on the same registration and deadline.
+    /// Initial capacity alone never authorizes a further request.
     #[cfg(any(windows, target_os = "linux"))]
     pub(in crate::nts_ke_experiment) continuation: Option<[CatalogueContinuation<'a>; 2]>,
 }
@@ -2856,18 +2898,26 @@ impl SourcePolicyAuthority {
             inputs,
         )?;
         #[cfg(all(test, any(windows, target_os = "linux")))]
+        let mut attempted: usize = 0;
+        #[cfg(all(test, any(windows, target_os = "linux")))]
         if let Some(steps) = &mut renewals {
             let mut previous: &ManagedProtectedCataloguePairReport = &reports;
             let mut current: OnceCell<(Instant, Arc<HistoryClock>)> = original;
             for (next, pair) in steps {
-                if let Err(reason) = next.begin(previous, &current, expected) {
-                    *next.result = Some(Err(reason));
-                    break;
-                }
+                let preceding: &ManagedProtectedCatalogueReport =
+                    match next.begin(previous, &current, expected) {
+                        Ok(Some(tail)) => tail,
+                        Ok(None) => break,
+                        Err(reason) => {
+                            *next.result = Some(Err(reason));
+                            break;
+                        }
+                    };
+                attempted += 1;
                 current = OnceCell::new();
                 if let Err(failure) = run.collect(
                     pair,
-                    previous.second(),
+                    Some(preceding),
                     &current,
                     &mut submit,
                     #[cfg(windows)]
@@ -2884,10 +2934,7 @@ impl SourcePolicyAuthority {
         let close: Option<NonZeroU32> = unregister.and_then(|close: Close| close().err());
         #[cfg(all(test, any(windows, target_os = "linux")))]
         if let Some(steps) = renewals {
-            for (next, mut pair) in steps {
-                if next.result.is_some() {
-                    break;
-                }
+            for (next, mut pair) in steps.into_iter().take(attempted) {
                 pair.record_close(close);
                 *next.result = Some(Ok(pair));
             }
@@ -2949,8 +2996,12 @@ impl SourcePolicyAuthority {
             (inputs, CatalogueRead::Projection),
         )?;
         let selection: HistorySelection<'pass> = request.selection(members, step, mappings)?;
-        if !matches!(selection, HistorySelection::Working(..))
-            || mappings.len() != members.len()
+        // Both the ordinary decision and the seed of a scored refresh can
+        // lack every mapping. A renewal must still prove its predecessor.
+        if !matches!(
+            selection,
+            HistorySelection::Working(..) | HistorySelection::Renewal(_, _, _, None)
+        ) || mappings.len() != members.len()
             || mappings.iter().any(Option::is_some)
             || members
                 .iter()

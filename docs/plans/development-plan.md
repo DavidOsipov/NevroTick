@@ -1704,18 +1704,23 @@ guarded no-effect settlement at the default quorum.
 [C456](../../tasks/engine-transport-pilot.md#c456-pair-two-catalogue-passes-on-the-same-laboratory-endpoints--29-december-2026) statically pairs the two-pass client and
 peers. Windows execution requires the C278 controls.
 
-[C458](../../tasks/engine-transport-pilot.md#c458-recover-measured-support-after-a-post-correction-gap--29-december-2026) exercises a separately requested
-measured return after a missing timestamp on the replacement clock.
-The controlled requests use two subscriptions. The Engine's Windows watch permits
-one registration attempt per process.
+[C459](../../tasks/engine-transport-pilot.md#c459-keep-the-original-observer-across-an-explicit-fresh-request--29-december-2026)
+keeps one controlled power observer across an explicit fresh request after
+a post-correction gap. [C460](../../tasks/engine-transport-pilot.md#c460-limit-clock-transfer-and-retain-the-first-scored-measurement--29-december-2026)
+keeps both handoff reads in the original clock domain and checks all
+evidence that influenced the successor's scores.
+
+[C461](../../tasks/engine-transport-pilot.md#c461-keep-one-windows-power-observer-for-the-fresh-request--29-december-2026)
+cross-links the Windows observer for the fresh request. Native discovery
+and execution remain open.
 
 **Next · P2 S2.1/S2.2 with S1.2–S1.4, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
-Keep the original power watch across the gap and an explicit request
-for fresh measurements. Require one registration, one retirement and
-no replay of movement, charges or authority. An intervening suspension
-or resume must invalidate stale work before the next submission.
-Preserve the deadline and the existing controls. No automatic retry
-or clock write.
+Require a verified ordinary user in the offline guest and a reviewed
+controller for exactly the isolated observer test. Retain one registration
+across the gap, the same cutoff, one close after ten jobs and refusal of
+a second registration. The elevated Sandbox actor cannot supply this
+observation. No actual suspend, clock change or automatic retry. Preserve
+C278 for the separate client and peer.
 
 Use [bounded experiments](../windows-time-architecture.md#experiments-and-product-decisions)
 for Windows questions that can change the design. Keep alternative estimator
