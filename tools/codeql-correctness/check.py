@@ -22,12 +22,15 @@ CODEQL = "./codeql/codeql"
 PACK = Path(__file__).resolve().parent
 ROOT = PACK.parents[1]
 CREATE_TIMEOUT: float = 600
-QUERY_TIMEOUT: float = 900
+# Include cold compilation of the history queries within the 45-minute CI job.
+QUERY_TIMEOUT: float = 1200
 RETIRE_TIMEOUT: float = 5
 MARKER = re.compile(r"\{\{([^{}\n]+?)=>([^{}\n]+?)\}\}")
-# Flat library modules plus the observe binary and its explicit Rust module path.
+# Library module paths are identifiers, never filesystem expressions. The
+# observe binary has its own explicit module wiring, separate from lib.rs.
 FIXTURE_PATH = re.compile(
-    r"[a-z0-9-]+/src/[a-z_]+\.rs|nevrotick-engine/src/bin/(?:nevrotick-observe|nevrotick_observe/adjustment_observation)\.rs"
+    r"[a-z0-9-]+/src/(?!bin/)(?:[a-z_]+/)*[a-z_]+\.rs"
+    r"|nevrotick-engine/src/bin/(?:nevrotick-observe|nevrotick_observe/adjustment_observation)\.rs"
 )
 DURATION = """use std::time::Duration;
 fn units(d: Duration, other: Duration) -> Result<(), std::num::TryFromIntError> {
@@ -55,7 +58,50 @@ fn units(d: Duration, other: Duration) -> Result<(), std::num::TryFromIntError> 
     let _ = d.as_secs().min(other.as_secs());
     Ok(())
 }
+fn operands(a: u64, b: u64, start: std::time::Instant, end: std::time::Instant) {
+    let _ = a - a;
+    let _ = a.checked_sub(a);
+    let _ = a.saturating_sub(a);
+    let _ = a.abs_diff(a);
+    let _ = a.min(a);
+    let _ = a.max(a);
+    let _ = start.duration_since(start);
+    let _ = start.checked_duration_since(start);
+    let _ = start.saturating_duration_since(start);
+    let _ = (a - b, a.checked_sub(b), a.saturating_sub(b), a.abs_diff(b), a.min(b), a.max(b));
+    let _ = (end.duration_since(start), end.checked_duration_since(start), end.saturating_duration_since(start));
+    let _ = (a + a, a * a);
+}
+fn comparisons(a: i64, b: i64, c: i64, mut m: i64) {
+    let _ = a < b && a < b;
+    let _ = (a <= b) || (b >= a);
+    let _ = a > b && a <= b;
+    let _ = a != b && b == a;
+    let _ = a < b && b < a;
+    let _ = a == b && a > b;
+    let _ = a <= b && b < c;
+    let _ = a <= b && b <= a;
+    let _ = a < b || b < a;
+    let _ = a < b && a != b;
+    let _ = m < b && m >= b;
+    let _ = a.abs() < b && a.abs() < b;
+}
 """
+COMPARISONS: set[tuple[int, str, str]] = {
+    (42, "distinct compatible comparisons", "duplicate (a < b && a < b)"),
+    (43, "distinct compatible comparisons", "duplicate (a <= b || a <= b)"),
+    (44, "distinct compatible comparisons", "incompatible (a > b && a <= b)"),
+    (45, "distinct compatible comparisons", "incompatible (a != b && a == b)"),
+    (46, "distinct compatible comparisons", "incompatible (a < b && a > b)"),
+    (47, "distinct compatible comparisons", "incompatible (a == b && a > b)"),
+}
+REPEATED: set[tuple[int, str, str]] = {
+    (28, "different operands", "-"), (29, "different operands", "checked_sub"),
+    (30, "different operands", "saturating_sub"), (31, "different operands", "abs_diff"),
+    (32, "different operands", "min"), (33, "different operands", "max"),
+    (34, "different operands", "duration_since"), (35, "different operands", "checked_duration_since"),
+    (36, "different operands", "saturating_duration_since"),
+}
 UNITS: set[tuple[int, str, str]] = {(3, "millis", "secs"), (4, "nanos", "micros"), (6, "micros", "nanos")}
 MIXED: set[tuple[int, str, str]] = {
     (17, "nanos", "micros"), (18, "millis", "secs"), (19, "millis", "nanos"), (20, "secs", "micros"),
@@ -231,6 +277,24 @@ def render_control(key: str, spec: Fixture, variant: str) -> str:
     return rendered
 
 
+def wire_modules(directory: Path) -> None:
+    """Connect each fixture to lib.rs, sharing its ancestors with sibling modules."""
+    root = directory / "lib.rs"
+    edges: set[tuple[Path, str]] = set()
+    for module in directory.rglob("*.rs"):
+        if module.relative_to(directory).parts[0] == "bin":
+            continue
+        while module != root:
+            parent = module.parent
+            owner = root if parent == directory else parent.with_suffix(".rs")
+            edges.add((owner, module.stem))
+            module = owner
+    root.touch(exist_ok=True)
+    for owner, name in sorted(edges):
+        with owner.open("a") as stream:
+            stream.write(f"\nmod {name};\n")
+
+
 def project(source: Path, sysroot: Path) -> set[Site]:
     """Copy member source bytes and generate disjoint control roots without Cargo builds."""
     workspace = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]
@@ -290,7 +354,6 @@ def project(source: Path, sysroot: Path) -> set[Site]:
         variant: str
         for variant in ("healthy", "faulty", "regression", *CONTROLS):
             directory: Path = source / variant / member / "src"
-            modules: list[str] = []
             key: str
             spec: Fixture
             for key, spec in fixtures.items():
@@ -308,8 +371,6 @@ def project(source: Path, sysroot: Path) -> set[Site]:
                 dest = source / variant / relative
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(render_control(key, spec, variant))
-                if dest.parent == directory and dest.name != "lib.rs":
-                    modules.append(f"mod {dest.stem};\n")
                 if variant == "healthy":
                     rule: str
                     for rule in spec["sites"]:
@@ -318,10 +379,8 @@ def project(source: Path, sysroot: Path) -> set[Site]:
                         captured.add((rule, relative))
             if not directory.exists():
                 continue
-            root = directory / "lib.rs"
-            with root.open("a") as stream:
-                stream.writelines(modules)
-            add(name, root)
+            wire_modules(directory)
+            add(name, directory / "lib.rs")
             for binary in sorted((directory / "bin").glob("*.rs")):
                 add(name + "_" + binary.stem.replace("-", "_"), binary)
     if not all((rule, path) in captured for path, rules in REGRESSIONS.items() for rule in rules):
@@ -505,35 +564,40 @@ def read_rows(database: Path, custody: CommandCustody) -> list[Row]:
                     any(not isinstance(fields[i], str) or not 0 < len(fields[i]) <= 512
                         for i in (0, 1, 4, 5))):
                 raise ValueError(f"Malformed evidence from {name}")
-            if (name == "EngineProjection") != (fields[0] == "engine-file"):
+            if (name == "MemberProjection") != (fields[0] == "member-file"):
                 raise ValueError(f"Misclassified file inventory from {name}")
             rows.append(Row(*fields))
         print(f"{name} = {count} rows")
     return rows
 
 
-def check_engine_projection(source: Path, rows: list[Row]) -> list[Row]:
-    """Require one inventory row per projected Engine file, then return only correctness evidence."""
-    expected = {path.relative_to(source).as_posix()
-                for path in (source / "crates/nevrotick-engine/src").rglob("*.rs")}
+def check_member_projection(source: Path, rows: list[Row]) -> list[Row]:
+    """Require exactly one inventory row per Engine and Core file, separate from findings."""
+    expected: dict[str, set[str]] = {
+        label: {path.relative_to(source).as_posix()
+                for path in (source / "crates" / member / "src").rglob("*.rs")}
+        for label, member in (("Engine", "nevrotick-engine"), ("Core", "time-core"))
+    }
     observed: dict[str, tuple[int, int]] = {}
     evidence: list[Row] = []
     for row in rows:
-        if row.rule != "engine-file":
+        if row.rule != "member-file":
             evidence.append(row)
             continue
         if row.path in observed:
-            raise ValueError(f"Duplicate Engine file {row.path}")
+            raise ValueError(f"Duplicate projected file {row.path}")
         if not all(re.fullmatch(r"0|[1-9][0-9]{0,8}", value) for value in (row.expected, row.actual)):
-            raise ValueError(f"Invalid Engine file counts for {row.path}")
+            raise ValueError(f"Invalid file counts for {row.path}")
         observed[row.path] = (int(row.expected), int(row.actual))
-    if not expected or observed.keys() != expected:
-        raise ValueError(f"Engine file inventory changed. Missing {sorted(expected - observed.keys())}. "
-                         f"Extra {sorted(observed.keys() - expected)}.")
-    with_bodies = sum(bodies > 0 for bodies, _ in observed.values())
-    with_counts = sum(counts > 0 for _, counts in observed.values())
-    print(f"Engine projection: {len(expected)} source files, {with_bodies} with function bodies, "
-          f"{with_counts} with duration getter spellings. Runtime coverage is unmeasured.")
+    files = set().union(*expected.values())
+    if not all(expected.values()) or observed.keys() != files:
+        raise ValueError(f"Engine or Core inventory changed. Missing {sorted(files - observed.keys())}. "
+                         f"Extra {sorted(observed.keys() - files)}.")
+    for label, paths in expected.items():
+        with_bodies = sum(observed[path][0] > 0 for path in paths)
+        with_counts = sum(observed[path][1] > 0 for path in paths)
+        print(f"{label} projection: {len(paths)} source files, {with_bodies} with function bodies, "
+              f"{with_counts} with duration getter spellings. Runtime coverage is unmeasured.")
     return evidence
 
 
@@ -548,6 +612,8 @@ def verify(sites: set[Site], rows: list[Row],
     seen: Counter[Site] = Counter()
     units: Counter[tuple[int, str, str]] = Counter()
     mixed: Counter[tuple[int, str, str]] = Counter()
+    repeated: Counter[tuple[int, str, str]] = Counter()
+    comparisons: Counter[tuple[int, str, str]] = Counter()
     getters: Counter[tuple[str, str, str]] = Counter()
     truth: SemanticOracles = ORACLES if oracles is None else oracles
     problems: list[str] = [] if sites <= truth.keys() else ["Missing independent semantic oracle"]
@@ -563,11 +629,18 @@ def verify(sites: set[Site], rows: list[Row],
         if row.rule == "duration-arithmetic" and row.path == "units.rs":
             mixed[row.line, row.expected, row.actual] += 1
             continue
+        if row.rule == "repeated-operand" and row.path == "units.rs":
+            repeated[row.line, row.expected, row.actual] += 1
+            continue
+        if row.rule == "compared-pair" and row.path == "units.rs":
+            comparisons[row.line, row.expected, row.actual] += 1
+            continue
         if row.rule == "getter-field" and row.path.startswith("faulty/"):
             getters[row.path, row.expected, row.actual] += 1
             continue
         message: str
-        if row.rule not in ("duration-unit", "duration-arithmetic", "getter-field"):
+        if row.rule not in ("duration-unit", "duration-arithmetic", "getter-field",
+                            "repeated-operand", "compared-pair"):
             seen[row.rule, row.path] += 1
             variant, _, remainder = row.path.partition("/")
             relative: str = remainder if variant in ("healthy", "faulty", "regression", *CONTROLS) else row.path
@@ -591,6 +664,10 @@ def verify(sites: set[Site], rows: list[Row],
             if row.actual != wanted:
                 differences.append(f"expected {wanted!r}, observed {row.actual!r}")
             message = f"{row.rule} {'. '.join(differences)}"
+        elif row.rule == "repeated-operand":
+            message = f"{row.rule} uses the same immutable variable twice with {row.actual!r}"
+        elif row.rule == "compared-pair":
+            message = f"{row.rule} {row.actual} after ordering both operands consistently"
         elif row.rule == "duration-arithmetic":
             message = f"{row.rule} combines {row.expected!r} and {row.actual!r} without scaling"
         else:
@@ -607,6 +684,10 @@ def verify(sites: set[Site], rows: list[Row],
         problems.append(f"Duration controls changed. Observed {units!r}")
     if mixed != Counter(MIXED):
         problems.append(f"Mixed duration controls changed. Observed {mixed!r}")
+    if repeated != Counter(REPEATED):
+        problems.append(f"Repeated operand controls changed. Observed {repeated!r}")
+    if comparisons != Counter(COMPARISONS):
+        problems.append(f"Comparison controls changed. Observed {comparisons!r}")
     if problems:
         issue: str
         for issue in problems[:100]:
@@ -618,7 +699,8 @@ def verify(sites: set[Site], rows: list[Row],
     summary: str = (f"PASS {len(sites)} source sites, {len(sites)} healthy and {len(sites)} faulty controls, "
                f"plus {regressions} targeted regression cases and {controls} semantic controls. "
                f"The general checks found only the {len(UNITS)} duration constructor, "
-               f"{len(MIXED)} arithmetic and {len(GETTERS)} getter controls.")
+               f"{len(MIXED)} arithmetic, {len(REPEATED)} repeated operand, {len(COMPARISONS)} comparison "
+               f"and {len(GETTERS)} getter controls.")
     print(summary)
 
 
@@ -642,7 +724,7 @@ def run(work: Path, custody: CommandCustody) -> None:
     check_inputs(source, database)
     run_command([CODEQL, "database", "run-queries", *limits, database, PACK / "queries"],
                 custody=custody, env=env, timeout=QUERY_TIMEOUT)
-    verify(sites, check_engine_projection(source, read_rows(database, custody)))
+    verify(sites, check_member_projection(source, read_rows(database, custody)))
 
 
 def main() -> None:

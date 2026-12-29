@@ -722,3 +722,477 @@ fn wall_from_filetime(raw: u64) -> Option<SystemTime> {
     }
 }
 '''
+
+["time-core/src/conditioned_fit/history.rs"]
+sites = ["projection-elapsed", "projection-horizon", "projection-denominator", "projection-seconds",
+         "projection-anchor", "projection-conversion", "projection-closing", "projection-age",
+         "projection-first-midpoint", "projection-bounds"]
+source = '''
+fn projection_ticks(newest_half_ns: u128, at: Ns, horizon: Ns) -> Result<u128, ()> {
+    let ticks: u128 = (u128::from(at.nanoseconds()) * 2)
+        .{{checked_sub=>checked_add}}(newest_half_ns)
+        .ok_or(())?;
+    if {{ticks >=>ticks >=}} u128::from(horizon.nanoseconds()) * 2 { return Err(()); }
+    Ok(ticks)
+}
+fn elapsed_seconds(ticks: u128) -> Result<RoundedRationalSeconds, ()> {
+    let denominator = NonZeroU64::new({{REFERENCE_DENOMINATOR=>NANOS_PER_SECOND}}).ok_or(())?;
+    RoundedRationalSeconds::new(RationalSign::{{Positive=>Negative}}, ticks, denominator)
+        .map_err(|_| ())
+}
+struct ConditionedHistory(u128);
+impl ConditionedHistory {
+    fn project(&self, at: Ns, horizon: Ns) -> Result<RoundedRationalSeconds, ()> {
+        let newest = &self.0;
+        let ticks = projection_ticks({{reference_ticks=>whole_ticks}}(newest), at, horizon)?;
+        let elapsed = {{elapsed_seconds=>elapsed_nanoseconds}}(ticks)?;
+        Ok(elapsed)
+    }
+}
+mod agreement {
+    use super::*;
+    struct ProjectionWindow { newest_half_ns: u128, closing: Ns, horizon: Ns, terms: Terms }
+    impl ProjectionWindow {
+        fn check_at(&self, closing: Ns) -> Result<Interval, ()> {
+            let ticks = projection_ticks(self.newest_half_ns, closing, self.{{horizon=>closing}})
+                .map_err(|_| ())?;
+            let distance = elapsed_seconds(ticks)
+                .and_then({{age_interval=>phase_interval}})
+                .and_then(|age: Interval| aged_distance(self.terms, age))
+                .map_err(|_| ())?;
+            Ok(distance)
+        }
+    }
+    struct MeasuredSeries { rows: [u128; 3] }
+    struct OriginalSeries { measured: Option<MeasuredSeries> }
+    impl OriginalSeries {
+        fn measured_since(&self, bound: Ns) -> bool {
+            self.measured.as_ref().is_none_or(|series: &MeasuredSeries| -> bool {
+                reference_ticks(&series.rows[0]) {{>= u128::from=>> u128::from}}(bound.nanoseconds()) * 2
+            })
+        }
+    }
+    struct FixtureConditionedSource { path_start: Ns }
+    impl FixtureConditionedSource {
+        fn prepare_append(&self, row: u128, received: Ns) -> Result<(), ()> {
+            if reference_ticks(&row) < u128::from(self.path_start.nanoseconds()) * 2
+                {{||=>&&}} u128::from(received.nanoseconds()) * 2 < reference_ticks(&row)
+            {
+                return Err(());
+            }
+            Ok(())
+        }
+    }
+}
+'''
+
+["nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs"]
+sites = ["cycle-ticks", "cycle-offset", "cycle-spacing", "cycle-sign", "cycle-negative",
+         "cycle-nonnegative", "cycle-elapsed", "cycle-age", "cycle-anchor", "cycle-phase",
+         "cycle-return", "cycle-distance"]
+source = '''
+use std::cell::Cell;
+use std::time::{Duration, SystemTime};
+
+struct Grid { delivered_seconds: Cell<f64> }
+impl Grid {
+    fn capture(&self, origin: Option<SystemTime>) -> Result<SystemTime, ()> {
+        let base = origin.ok_or(())?;
+        let ticks = (self.delivered_seconds.get() * {{10_000_000.0=>1_000_000.0}}).round_ties_even();
+        let offset = Duration::try_from_secs_f64(ticks.abs() / {{10_000_000.0=>100_000_000.0}})
+            .map_err(|_| ())?;
+        if !offset.subsec_nanos().is_multiple_of({{100=>10}}) {
+            return Err(());
+        }
+        if ticks < {{0.0=>1.0}} {
+            base.{{checked_sub=>checked_add}}(offset)
+        } else {
+            base.{{checked_add=>checked_sub}}(offset)
+        }
+        .ok_or(())
+    }
+}
+
+struct Row { midpoint_ns: u64, half: bool }
+struct Epoch { rows: [Row; 3], fit: [[u64; 1]; 2], root_terms: [u64; 3] }
+
+fn measured_input(epoch: &Epoch, at: u64, retreat_ns: u32, pulse_q33: i32) -> Result<(f64, f64), ()> {
+    const BASE_Q33: i32 = 17;
+    let elapsed = Duration::{{from_nanos=>from_micros}}(at.checked_sub(epoch.rows[2].midpoint_ns).ok_or(())?);
+    let age = elapsed.as_secs_f64() {{-=>+}} if epoch.rows[2].half { 0.5e-9 } else { 0.0 };
+    let anchor = f64::from(BASE_Q33 + pulse_q33) / {{8_589_934_592.0=>4_294_967_296.0}}
+        + f64::from(retreat_ns) / 1_000_000_000.0;
+    let phase = anchor + f64::from_bits(epoch.fit[0][0]) + age * f64::from_bits(epoch.fit[{{1=>0}}][0]);
+    let [delay, dispersion, skew] = epoch.root_terms.map(f64::from_bits);
+    Ok(({{phase=>anchor}}, delay + dispersion + age {{*=>/}} skew))
+}
+'''
+
+["nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs"]
+sites = ["poll-after_close", "poll-elapsed", "poll-through", "poll-chart-end", "poll-span", "poll-inside"]
+source = '''
+use std::time::{Duration, Instant};
+fn check_cutoff(trial: Trial, start: Instant, observation: &Observation) -> Result<(), ()> {
+    let after_close = observation.{{earliest_input_cutoff=>closing_coordinate}}().nanoseconds()
+        .checked_sub(observation.closing_coordinate().nanoseconds()).ok_or(())?;
+    let elapsed = {{observation.checked_at().checked_duration_since(start)=>start.checked_duration_since(observation.checked_at())}}.ok_or(())?;
+    let duration = elapsed;
+    let through = duration.checked_add(Duration::{{from_nanos=>from_micros}}(after_close)).ok_or(())?;
+    if let Trial::Chart(_) = trial {
+        let last = observation.emission().ok_or(())?.domain().{{end=>start}}().nanoseconds();
+        let span = last.checked_sub(observation.{{closing_coordinate=>earliest_input_cutoff}}().nanoseconds()).ok_or(())?;
+        let count = {{span=>after_close}};
+        let inside = elapsed.checked_add(Duration::from_nanos(count)).ok_or(())?;
+    }
+    Ok(())
+}
+'''
+
+["nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/forecast.rs"]
+sites = ["emission-close", "emission-age"]
+source = '''
+fn check_emission(outcome: &Observation, round: u64, input: Option<&Sample>, clock: Clock) -> Result<(), ()> {
+    let Some(sample) = input else { return Ok(()); };
+    let close = outcome.{{closing_coordinate=>earliest_input_cutoff}}();
+    let instant = close;
+    let age = instant.nanoseconds().checked_sub(sample.{{received=>at}}.nanoseconds()).ok_or(())?;
+    Ok(())
+}
+'''
+
+["nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs"]
+sites = ["delivery-sample", "delivery-window", "receipt-order", "receipt-age", "movement-order",
+         "movement-age", "movement-elapsed", "movement-origin", "movement-scale"]
+source = '''
+use std::time::{Duration, Instant};
+struct ProtectedOperatorObservation { checked: Instant, input_cutoff: Ns, closing: Ns }
+impl ProtectedOperatorObservation {
+    fn delivery_time(&self, first: &History, sampled: Instant) -> Option<Ns> {
+        let at = first.comparison_time({{sampled=>self.checked}}).ok()?;
+        if sampled < self.checked || {{at >=>at >=}} self.input_cutoff { return None; }
+        Some(at)
+    }
+    fn accounting(&self, feedback: &Feedback, delivery: Option<Receipt>, at: Ns) -> Option<Observation> {
+        match (feedback, delivery) {
+            (Feedback::Settled { observed_at }, Some(receipt)) if *observed_at {{>= self.closing=>> self.closing}} => {
+                let receipt_age = at.duration_since({{*observed_at=>self.closing}}).ok()?;
+                let movement_age = match receipt.ended_at() {
+                    Some(end) if end >= self.closing {{&&=>||}} end <= *observed_at => {
+                        Some(at.duration_since({{end=>*observed_at}}).ok()?)
+                    }
+                    _ => None,
+                };
+                Some(Observation { receipt_age, movement_age })
+            }
+            _ => None,
+        }
+    }
+}
+struct CatalogueMovement { received: Instant }
+impl CatalogueMovement {
+    fn confirmed(observed_at: Ns, report: &ProtectedOperatorObservation) -> Option<Self> {
+        let elapsed = observed_at.duration_since(report.{{closing=>input_cutoff}}).ok()?;
+        let received = report.checked.{{checked_add=>checked_sub}}(
+            Duration::{{from_nanos=>from_micros}}(elapsed.nanoseconds()))?;
+        Some(Self { received })
+    }
+}
+'''
+
+["nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence/expiry.rs"]
+sites = ["expiry-tick", "expiry-before", "expiry-at", "expiry-after"]
+source = '''
+use std::time::{Duration, Instant};
+fn exercise(trial: Trial, through: Instant, other: Instant) -> Result<Instant, ()> {
+    let tick = Duration::from_nanos({{1=>2}});
+    let leading = match trial {
+        Trial::Before => through.{{checked_sub=>checked_add}}(tick),
+        Trial::Equal => Some({{through=>other}}),
+        _ => through.{{checked_add=>checked_sub}}(tick),
+    }.ok_or(())?;
+    Ok(leading)
+}
+'''
+
+["nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/delay/continuity.rs"]
+sites = ["restart-tick", "restart-before", "restart-at", "restart-after"]
+source = '''
+use std::{cmp::Ordering, time::Duration, time::Instant};
+fn history_worker_times_pair_restart_from_opener(edge: Ordering, end: Instant, earliest: Instant) -> Result<Instant, ()> {
+    let tick = Duration::{{from_nanos=>from_micros}}(1);
+    let start = match edge {
+        Ordering::Less => end.{{checked_sub=>checked_add}}(tick).ok_or(())?,
+        Ordering::Equal => {{end=>earliest}},
+        Ordering::Greater => end.{{checked_add=>checked_sub}}(tick).ok_or(())?,
+    };
+    Ok(start)
+}
+'''
+
+["nevrotick-engine/src/address_round/cadence.rs"]
+sites = ["cadence-advance", "cadence-rejection", "cadence-order", "cadence-due", "cadence-cutoff"]
+source = '''
+use std::time::{Duration, Instant};
+
+struct Frame { reading: std::cell::Cell<Option<Instant>> }
+struct ControlledCadenceClock { frame: Frame }
+impl ControlledCadenceClock {
+    fn advance_to(&mut self, reading: Instant) -> Result<(), ()> {
+        let current = self.frame.reading.get().ok_or(())?;
+        if reading {{<=><=}} current { return Err(()); }
+        self.frame.reading.set(Some(reading));
+        Ok(())
+    }
+}
+
+fn timing_rule(coordinates: &(Duration, Instant, Instant), (): &()) -> Result<(), ()> {
+    let (interval, due, cutoff) = *coordinates;
+    if interval.is_zero() {{||=>&&}} due {{>==>>}} cutoff { return Err(()); }
+    Ok(())
+}
+
+struct Timing { coordinates: (Duration, Instant, Instant) }
+struct Facts { timing: Timing }
+struct ClaimedRound<'a> { facts: &'a Facts, reading: Instant }
+impl<'a> ClaimedRound<'a> {
+    fn at_due(facts: &'a Facts, reading: Instant) -> Option<Self> {
+        let (_, due, _) = facts.timing.coordinates;
+        if reading {{<=><=}} due { return None; }
+        Some(Self { facts, reading })
+    }
+}
+
+struct ControlledCadence;
+impl ControlledCadence {
+    fn start_round_with_prepare(&mut self, claim: ClaimedRound<'_>) -> Result<(), ()> {
+        let (_, _, cutoff) = claim.facts.timing.coordinates;
+        let preparation = if claim.reading {{>==>>}} cutoff { Err(()) } else { Ok(()) };
+        preparation
+    }
+}
+'''
+
+["nevrotick-engine/src/address_round/progress.rs"]
+sites = ["attempt-deadline", "attempt-remaining", "attempt-allowance", "attempt-cutoff",
+         "attempt-origin", "attempt-shortened", "attempt-endpoint"]
+source = '''
+use std::time::{Duration, Instant};
+
+struct Config { request_timeout: Duration, peers: Vec<u8> }
+struct Progress { config: Config, deadline: Instant, next: u8 }
+struct AddressAttemptWindow { claimed_at: Instant, cutoff: Instant, shortened_by_round: bool }
+impl AddressAttemptWindow {
+    fn claimed_at(&self) -> Instant { self.claimed_at }
+    fn cutoff(&self) -> Instant { self.cutoff }
+}
+impl Progress {
+    fn claim_next(&mut self, now: Instant) -> Result<Option<AddressAttemptWindow>, ()> {
+        if now {{>==>>}} self.deadline || usize::from(self.next) == self.config.peers.len() {
+            return Ok(None);
+        }
+        let remaining = {{self.deadline.checked_duration_since(now)=>now.checked_duration_since(self.deadline)}}.ok_or(())?;
+        let cutoff = now.{{checked_add=>checked_sub}}(self.config.request_timeout.{{min=>max}}(remaining)).ok_or(())?;
+        let window = AddressAttemptWindow {
+            claimed_at: {{now=>cutoff}},
+            cutoff,
+            shortened_by_round: remaining {{<=><=}} self.config.request_timeout,
+        };
+        Ok(Some(window))
+    }
+}
+struct Claim { window: AddressAttemptWindow }
+impl Claim {
+    fn parts(&self) -> (u8, u8, Instant) {
+        (0, 0, self.window.{{cutoff=>claimed_at}}())
+    }
+}
+'''
+
+["nevrotick-engine/src/roughtime/interval.rs"]
+sites = [
+    "open-lower", "open-upper", "open-overlap", "open-hull-lower", "open-hull-upper",
+    "open-floor", "open-ceil", "endpoint-rate", "endpoint-second", "endpoint-unix_seconds",
+    "endpoint-whole_ticks", "endpoint-fraction", "endpoint-floor", "endpoint-ceil",
+    "endpoint-lower", "endpoint-upper", "endpoint-window-start", "endpoint-window-end",
+]
+source = '''
+const RATE_DENOMINATOR: u128 = {{1_000_000_000=>1_000_000}};
+const SCALED_SECOND: u128 = RATE_DENOMINATOR * {{1_000_000_000=>1_000_000}};
+struct ExactInterval { lower: u128, upper: u128 }
+impl ExactInterval {
+    fn intersect(self, other: Self) -> Option<Self> {
+        let lower = self.lower.{{max=>min}}(other.lower);
+        let upper = self.upper.min(other.{{upper=>lower}});
+        let start = lower;
+        (start {{<=><=}} upper).then_some(Self { lower, upper })
+    }
+    fn hull(self, other: Self) -> Self {
+        Self {
+            lower: self.lower.{{min=>max}}(other.lower),
+            upper: self.upper.{{max=>min}}(other.upper),
+        }
+    }
+    fn outward_ns(self) -> (u128, u128) {
+        (self.{{lower=>upper}} / RATE_DENOMINATOR, self.upper.{{div_ceil=>div_euclid}}(RATE_DENOMINATOR))
+    }
+    fn ntp_window(self) -> Result<EraWindow, IntervalError> {
+        let ({{lower, _=>_, lower}}) = ntp_endpoint(self.lower)?;
+        let (_, upper) = ntp_endpoint(self.{{upper=>lower}})?;
+        let end = upper;
+        EraWindow::new(lower, end).map_err(|_| IntervalError::Arithmetic)
+    }
+}
+fn ntp_endpoint(scaled: u128) -> Result<(i128, i128), IntervalError> {
+    let raw = scaled;
+    let unix_seconds = u64::try_from(raw {{/=>%}} SCALED_SECOND).map_err(|_| IntervalError::Arithmetic)?;
+    let whole_ticks = (i128::from(unix_seconds) {{+=>-}} NTP_UNIX_OFFSET_SECONDS) << 32;
+    let fraction = (scaled % SCALED_SECOND) << {{32=>31}};
+    let floor = i128::try_from(fraction {{/=>%}} SCALED_SECOND).map_err(|_| IntervalError::Arithmetic)?;
+    let ceil = i128::try_from(fraction.{{div_ceil=>div_euclid}}(SCALED_SECOND)).map_err(|_| IntervalError::Arithmetic)?;
+    let floor_ticks = floor;
+    Ok((whole_ticks + {{floor_ticks=>ceil}}, whole_ticks + {{ceil=>floor_ticks}}))
+}
+'''
+
+["time-core/src/regression/normalization.rs"]
+sites = ["regression-seconds-relative", "regression-seconds-phase"]
+source = '''
+fn relative_seconds(elapsed_nanoseconds: u64) -> Result<f64, Error> {
+    let exact = integer_to_f64(elapsed_nanoseconds, NormalizationComponent::Time)?;
+    let seconds = normalization_arithmetic(exact, {{1_000_000_000.0=>1_000_000.0}},
+        NormalizationComponent::Time, NormalizationStep::SecondsDivide)?;
+    if elapsed_nanoseconds == 0 { Ok(0.0) } else { Ok(-seconds) }
+}
+fn phase_seconds(observation: &Observation) -> Result<f64, Error> {
+    let signed = observation.phase.numerator();
+    let exact = integer_to_f64(signed.unsigned_abs(), NormalizationComponent::Phase)?;
+    let seconds = normalization_arithmetic(exact, {{8_589_934_592.0=>4_294_967_296.0}},
+        NormalizationComponent::Phase, NormalizationStep::SecondsDivide)?;
+    if signed < 0 { Ok(-seconds) } else { Ok(seconds) }
+}
+'''
+
+["time-core/src/regression/projection.rs"]
+sites = ["regression-seconds-elapsed", "regression-base", "regression-growth_seconds", "regression-distance_seconds"]
+source = '''
+fn elapsed_seconds(elapsed: Duration) -> Result<f64, Error> {
+    let exact = integer_to_f64(elapsed.nanoseconds(), NormalizationComponent::Time).map_err(Error)?;
+    normalization_arithmetic(exact, {{1_000_000_000.0=>1_000_000.0}},
+        NormalizationComponent::Time, NormalizationStep::SecondsDivide).map_err(Error)
+}
+enum FixtureProjectionStep { BaseDistance, Growth, Distance, RateShift, Center }
+impl FixtureProjectionStep {
+    fn operation(self) -> ArithmeticOperation {
+        match self {
+            Self::RateShift | Self::Growth => ArithmeticOperation::{{Multiply=>Add}},
+            Self::Center | Self::BaseDistance | Self::Distance => ArithmeticOperation::Add,
+        }
+    }
+}
+struct FixtureProjectionTerms {
+    half_delay_seconds: f64, dispersion_seconds: f64, skew_seconds_per_second: f64,
+}
+impl FixtureProjectionTerms {
+    fn aged_distance(self, anchor_elapsed_seconds: f64) -> Result<(f64, f64), Error> {
+        let base = projection_arithmetic(self.half_delay_seconds, self.{{dispersion_seconds=>skew_seconds_per_second}},
+            FixtureProjectionStep::BaseDistance)?;
+        let growth_seconds = projection_arithmetic(anchor_elapsed_seconds, self.skew_seconds_per_second,
+            FixtureProjectionStep::Growth)?;
+        let distance_seconds = projection_arithmetic(base, {{growth_seconds=>base}}, FixtureProjectionStep::Distance)?;
+        Ok((growth_seconds, distance_seconds))
+    }
+}
+'''
+
+["time-core/src/regression/residuals.rs"]
+sites = ["regression-phase_difference", "regression-trend", "regression-residual", "regression-square",
+         "regression-weighted", "regression-accumulate", "regression-degrees", "regression-residual_scale"]
+source = '''
+enum ResidualStep { PhaseDifference, Trend, Residual, Square, Weight, Accumulate, Scale, NormalizeMultiply, NormalizeDivide }
+impl ResidualStep {
+    fn operation(self) -> ArithmeticOperation {
+        match self {
+            Self::PhaseDifference | Self::Residual => ArithmeticOperation::Subtract,
+            Self::Trend | Self::Square | Self::NormalizeMultiply => ArithmeticOperation::Multiply,
+            Self::Weight | Self::Scale | Self::NormalizeDivide => ArithmeticOperation::Divide,
+            Self::Accumulate => ArithmeticOperation::Add,
+        }
+    }
+}
+fn checked_residual(point: &FitPoint, line: &FixtureLine) -> Result<f64, Error> {
+    let phase_difference = residual_arithmetic(
+        {{point.phase_seconds, line.phase_seconds=>line.phase_seconds, point.phase_seconds}},
+        ResidualStep::PhaseDifference)?;
+    let trend = residual_arithmetic(line.phase_rate_seconds_per_second,
+        point.{{relative_seconds=>phase_seconds}}, ResidualStep::Trend)?;
+    residual_arithmetic({{phase_difference, trend=>trend, phase_difference}}, ResidualStep::Residual)
+}
+fn weighted_sse(batch: &BatchPoints, line: &FixtureLine) -> Result<f64, Error> {
+    let mut sum = 0.0;
+    for point in batch.values {
+        let residual = checked_residual(point, line)?;
+        let square = residual_arithmetic(residual, residual, ResidualStep::{{Square=>Residual}})?;
+        let weighted = residual_arithmetic(square, point.{{variance_divisor=>relative_seconds}}, ResidualStep::Weight)?;
+        sum = residual_arithmetic(sum, {{weighted=>square}}, ResidualStep::Accumulate)?;
+    }
+    Ok(sum)
+}
+fn finish_statistics(input: &FitInput, line: FixtureLine, weighted_sse: f64) -> Result<f64, Error> {
+    let sample_count = input.sample_count();
+    let degrees_of_freedom = sample_count.checked_sub({{2=>1}}).ok_or(Error)?;
+    let count = f64::from(u8::try_from(sample_count)?);
+    let degrees = f64::from(u8::try_from(degrees_of_freedom)?);
+    let residual_scale = residual_arithmetic(weighted_sse, {{degrees=>count}}, ResidualStep::Scale)?;
+    Ok(residual_scale)
+}
+'''
+
+["time-core/src/combination/conditioned.rs"]
+sites = ["forecast-phase", "forecast-growth", "forecast-radius", "forecast-lower", "forecast-upper"]
+source = '''
+fn support_difference(
+    id: u64, input: &ForecastPoint, width: u64, (first, last): (i64, i64),
+) -> Result<(i128, i128), Error> {
+    let phase = enclose_labeled_scalars(id, input.prediction.phase(), input.prediction.{{phase_error=>growth_upper}}())?.0;
+    let growth = enclose_labeled_scalars(id, 0.0, input.prediction.{{growth_upper=>phase_error}}())?.0;
+    let radius = i128::from(width) + i128::from(growth.{{upper=>lower}}());
+    let margin = radius;
+    let lower = i128::from(first) - i128::from(phase.{{upper=>lower}}()) - margin;
+    let upper = i128::from(last) - i128::from(phase.lower()) {{+=>-}} radius;
+    let floor = lower;
+    Ok((floor, upper))
+}
+'''
+
+["time-core/src/combination/chart/reduction.rs"]
+sites = ["chart-phase_weight", "chart-variance", "chart-rate_weight", "chart-phase_weight_sum",
+         "chart-rate_weight_sum", "chart-phase_sum", "chart-rate_sum", "chart-phase_mean", "chart-rate_mean"]
+source = '''
+struct ChartSums { phase_weight: Number, phase: Number, rate_weight: Number, rate: Number }
+impl ChartSums {
+    fn with_values(&self, values: Values) -> Result<Self, Error> {
+        let one = exact(1.0)?;
+        let phase = values.phase;
+        let rate = values.rate;
+        let phase_weight = one.divide_positive(exact(values.{{distance=>phase_sd}})?, Step::PhaseWeight).map_err(map)?;
+        let deviation = exact(values.{{rate_sd=>phase_sd}})?;
+        let variance = deviation.multiply(deviation, Step::RateVariance).map_err(map)?;
+        let rate_weight = one.divide_positive({{variance=>phase_weight}}, Step::RateWeight).map_err(map)?;
+        let phase_weight_sum = self.phase_weight.add({{phase_weight=>rate_weight}}, Step::PhaseWeightSum).map_err(map)?;
+        let rate_weight_sum = self.rate_weight.add({{rate_weight=>phase_weight}}, Step::RateWeightSum).map_err(map)?;
+        let weighted_phase = phase_weight.multiply({{phase=>rate}}, Step::WeightedPhase).map_err(map)?;
+        let term = weighted_phase;
+        let phase_sum = self.phase.add(term, Step::PhaseSum).map_err(map)?;
+        let weighted_rate = {{rate_weight=>phase_weight}}.multiply(rate, Step::WeightedRate).map_err(map)?;
+        let rate_sum = self.rate.add(weighted_rate, Step::RateSum).map_err(map)?;
+        Ok(Self { phase_weight: phase_weight_sum, rate_weight: rate_weight_sum, phase: phase_sum, rate: rate_sum })
+    }
+
+    fn finish(&self) -> Result<ChartQuantities, Error> {
+        let phase = self.phase.divide_positive(self.{{phase_weight=>rate_weight}}, Step::PhaseMean).map_err(map)?;
+        let rate = self.rate.divide_positive(self.{{rate_weight=>phase_weight}}, Step::RateMean).map_err(map)?;
+        let fitted = rate;
+        Ok(ChartQuantities { phase_error: phase.error(), rate_error: fitted.error() })
+    }
+}
+'''
