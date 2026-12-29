@@ -2278,24 +2278,28 @@ mod comparison {
             // binding from this pass can supply the shared clock.
             let anchor: Result<&SourceHistory, ProtectedHistoryError> =
                 if let Some(records) = bindings {
-                    slots
-                        .iter()
-                        .zip(records)
-                        .find_map(|(slot, binding)| {
-                            (binding.as_ref()?.absence_through().is_none()
-                                && slot.committed().is_some())
-                            .then_some(&**slot)
-                        })
-                        .ok_or(ProtectedHistoryError::Policy(SourcePolicyError::Stale))
+                    let mut measured: Option<&SourceHistory> = None;
+                    for (slot, binding) in slots.iter().zip(records) {
+                        if let Some(current) = binding
+                            && current.absence_through().is_none()
+                            && slot.committed().is_some()
+                        {
+                            measured = Some(slot);
+                            break;
+                        }
+                    }
+                    measured.ok_or(ProtectedHistoryError::Policy(SourcePolicyError::Stale))
                 } else {
                     Ok(original)
                 };
             // Defer an absent anchor or bad coordinate until needed. A
             // retained path-delay refusal must still report its own cause.
-            let point: Result<MonotonicNs, ProtectedHistoryError> = anchor.and_then(|slot| {
-                slot.comparison_time(at)
-                    .map_err(ProtectedHistoryError::Core)
-            });
+            let point: Result<MonotonicNs, ProtectedHistoryError> = anchor.and_then(
+                |slot: &SourceHistory| -> Result<MonotonicNs, ProtectedHistoryError> {
+                    slot.comparison_time(at)
+                        .map_err(ProtectedHistoryError::Core)
+                },
+            );
             for (index, ((report, slot), role)) in
                 originals.iter().zip(slots).zip(excluded).enumerate()
             {
@@ -2425,6 +2429,8 @@ mod comparison {
         PowerInvalidated,
         /// The closing decision could not establish uninterrupted observer custody.
         PowerUnavailable,
+        /// No timing mapping was supplied for any of the still-current original series.
+        MappingUnavailable,
         /// An original publication's mapping was unavailable, withdrawn or reissued.
         MappingWithdrawn,
     }
@@ -2441,6 +2447,7 @@ mod comparison {
                 Self::PowerUnavailable => {
                     formatter.write_str("protected catalogue observer unavailable")
                 }
+                Self::MappingUnavailable => formatter.write_str("protected catalogue unmapped"),
                 Self::MappingWithdrawn => {
                     formatter.write_str("protected catalogue mapping unavailable")
                 }
@@ -2553,6 +2560,33 @@ mod comparison {
             )
         }
 
+        /// Validate quorum and lock the complete installed population in order on both paths.
+        /// # Errors
+        /// Refuse invalid quorum, allocation or contention without retaining a prefix.
+        pub(crate) fn lock_comparison(
+            &self,
+            quorum: ConfiguredQuorum,
+        ) -> Result<Vec<MutexGuard<'_, SourceHistory>>, ProtectedHistoryError> {
+            let count: usize = self.histories.len();
+            let population: u8 = u8::try_from(count)
+                .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::InvalidLimits))?;
+            quorum
+                .threshold_for_count(Some(population))
+                .map_err(FixtureConditionedError::Quorum)
+                .map_err(ProtectedHistoryError::Core)?;
+            let mut slots: Vec<MutexGuard<'_, SourceHistory>> = Vec::new();
+            slots
+                .try_reserve_exact(count)
+                .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::Allocation))?;
+            for index in 0..count {
+                slots.push(
+                    self.lock_history(index)
+                        .map_err(ProtectedHistoryError::Policy)?,
+                );
+            }
+            Ok(slots)
+        }
+
         /// Give the synchronous consumer the measured anchor, locked histories, exclusions,
         /// common projection instant and the comparison result. A live
         /// consumer must check original custody even for a short population.
@@ -2574,27 +2608,12 @@ mod comparison {
                 Result<&FixtureConditionedAgreement<'_, '_>, FixtureConditionedError>,
             ) -> Result<T, ProtectedHistoryError>,
         ) -> Result<T, ProtectedHistoryError> {
-            let count: usize = self.histories.len();
-            let population: u8 = u8::try_from(count)
-                .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::InvalidLimits))?;
-            quorum
-                .threshold_for_count(Some(population))
-                .map_err(FixtureConditionedError::Quorum)
-                .map_err(ProtectedHistoryError::Core)?;
-            let mut slots: Vec<MutexGuard<'_, SourceHistory>> = Vec::new();
+            let slots: Vec<MutexGuard<'_, SourceHistory>> = self.lock_comparison(quorum)?;
+            let count: usize = slots.len();
             let mut views: Vec<FixtureConditionedView<'_>> = Vec::new();
-            slots
-                .try_reserve_exact(count)
-                .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::Allocation))?;
             views
                 .try_reserve_exact(count)
                 .map_err(|_| ProtectedHistoryError::Policy(SourcePolicyError::Allocation))?;
-            for index in 0..count {
-                slots.push(
-                    self.lock_history(index)
-                        .map_err(ProtectedHistoryError::Policy)?,
-                );
-            }
             let mut exclusions: [Option<FixturePositionRole>; super::MAX_SOURCES] =
                 [None; super::MAX_SOURCES];
             let opening: &mut [Option<FixturePositionRole>] =
@@ -2615,26 +2634,18 @@ mod comparison {
                 HistorySelection::Installed | HistorySelection::Positions(_) => None,
             };
             for (index, (slot, excluded)) in slots.iter().zip(opening.iter_mut()).enumerate() {
-                let operator: Option<time_core::DeclaredOperator> =
-                    if let Some(reports) = &mut operators {
-                        // Use exactly the declarations whose receipts matched the
-                        // slots above. Never regroup using a new definition.
-                        let source: &SourceConfigurationSnapshot = reports
-                            .next()
-                            .ok_or(ProtectedHistoryError::Policy(
-                                SourcePolicyError::InvalidSelection,
-                            ))?
-                            .configuration();
-                        Some(
-                            source
-                                .declared_operator()
-                                .ok_or(ProtectedHistoryError::Policy(
-                                    SourcePolicyError::InvalidSelection,
-                                ))?,
-                        )
-                    } else {
-                        None
-                    };
+                let operator: Option<time_core::DeclaredOperator> = if let Some(reports) =
+                    &mut operators
+                {
+                    // Use exactly the declarations whose receipts matched the
+                    // slots above. Never regroup using a new definition.
+                    let invalid: ProtectedHistoryError =
+                        ProtectedHistoryError::Policy(SourcePolicyError::InvalidSelection);
+                    let report: &ManagedProtectedSeriesReport = reports.next().ok_or(invalid)?;
+                    Some(report.configuration().declared_operator().ok_or(invalid)?)
+                } else {
+                    None
+                };
                 if *excluded == Some(FixturePositionRole::Unmeasured) {
                     continue;
                 }

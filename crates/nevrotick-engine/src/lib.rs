@@ -12,9 +12,13 @@
 #![forbid(unsafe_code)]
 
 mod clock_capture;
+#[cfg(feature = "ke-association-prototype")]
+mod ke_preview_target;
 mod measurement;
 #[cfg(any(windows, test, feature = "roughtime-verification"))]
 mod native_network_job;
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+mod nts_ke_experiment;
 mod quality;
 mod relative;
 #[cfg(feature = "roughtime-verification")]
@@ -23,40 +27,38 @@ mod series;
 mod session;
 mod source_policy;
 
-#[cfg(feature = "ke-association-prototype")]
-mod ke_preview_target;
-#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-mod nts_ke_experiment;
-
-#[cfg(all(feature = "ke-association-prototype", windows))]
-pub use clock_capture::NativeClockObservation as ProtectedNativeClockObservation;
 #[cfg(windows)]
 pub use clock_capture::NativeClockObservation;
-#[cfg(all(feature = "ke-association-prototype", windows))]
-pub use clock_capture::ProtectedNativeCaptureSpan;
 #[cfg(all(
     feature = "ke-association-prototype",
     any(windows, all(test, target_os = "linux"))
 ))]
 pub use clock_capture::ProtectedNativeJobCaptureRefusal;
-#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-pub use clock_capture::{ProtectedNativeCaptureRefusal, ProtectedNativePairRefusal};
 #[cfg(feature = "ke-association-prototype")]
 pub use ke_preview_target::{KePreviewTarget, KePreviewTargetError};
 #[cfg(all(feature = "ke-association-prototype", windows))]
-pub use nts_ke_experiment::managed_preview::ProtectedTimingObservationRefusal;
-#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-pub use nts_ke_experiment::managed_preview::{
-    CertificateCause, CertificateTimeProvenance, ManagedPowerObservation,
-    ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport,
-    ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
-    ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedSeriesReport,
-    ManagedProtectedTerminal, ProtectedAgreementKind, ProtectedOperatorObservation,
-    ProtectedReceiptAdmission, ProtectedSeriesEvidence, ProtectedSeriesInput,
-    SourceProtectedProbeFailure, SourceProtectedProbeReport, TlsCause,
+pub use {
+    clock_capture::NativeClockObservation as ProtectedNativeClockObservation,
+    clock_capture::ProtectedNativeCaptureSpan,
+    nts_ke_experiment::managed_preview::ProtectedTimingObservationRefusal,
+    time_core::{ConfiguredQuorum, DeclaredOperator},
+    time_domain::{MonotonicDurationNs, MonotonicNs},
 };
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-pub use nts_ke_experiment::managed_preview::{SourceKePreviewFailure, SourceKePreviewReport};
+pub use {
+    clock_capture::{ProtectedNativeCaptureRefusal, ProtectedNativePairRefusal},
+    nts_ke_experiment::managed_preview::{
+        CertificateCause, CertificateTimeProvenance, ManagedPowerObservation,
+        ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport,
+        ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
+        ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedSeriesReport,
+        ManagedProtectedTerminal, ProtectedAgreementKind, ProtectedCorrectionObservation,
+        ProtectedOperatorObservation, ProtectedReceiptAdmission, ProtectedSeriesEvidence,
+        ProtectedSeriesInput, SourceKePreviewFailure, SourceKePreviewReport,
+        SourceProtectedProbeFailure, SourceProtectedProbeReport, TlsCause,
+    },
+    source_policy::{ProtectedHistoryComparison, ProtectedHistoryError},
+};
 
 /// Run the explicitly selected, controlled-loopback KE association prototype.
 ///
@@ -117,8 +119,6 @@ pub use session::{
     AcquisitionSession, BoundedAcquisitionError, CoherenceUnavailable, PreparedAcquisition,
     SeriesCoherence,
 };
-#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
-pub use source_policy::{ProtectedHistoryComparison, ProtectedHistoryError};
 pub use source_policy::{
     SourceAddressSet, SourceConfigurationSnapshot, SourceHandle, SourceIdentity,
     SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits, SourcePolicySnapshot,
@@ -1061,12 +1061,23 @@ pub struct SlotReport {
 }
 impl SlotReport {
     /// Check the run or registration lower bound and the first terminal
-    /// before transferring the report. The optional ordered
-    /// send summary can be absent even when a header retains all raw reads.
+    /// before transferring the report. Send and response summaries also
+    /// survive non-header outcomes. Their constructors already order each
+    /// bracket. The original cutoff is a limit, not an observed reading.
     /// In-window reversals remain evidence for the measurement diagnostic.
     fn timing_within_attempt(&self, earliest: Instant) -> bool {
         let attempt: std::ops::RangeInclusive<Instant> = earliest..=self.terminal_at;
         earliest <= self.terminal_at
+            && self
+                .confirmed_send_timing
+                .is_none_or(|send: ConfirmedSendTiming| -> bool {
+                    attempt.contains(&send.before[0]) && attempt.contains(&send.after[1])
+                })
+            && self.first_correlated_response_timing.is_none_or(
+                |response: CorrelatedResponseTiming| -> bool {
+                    attempt.contains(&response.capture[0]) && attempt.contains(&response.capture[1])
+                },
+            )
             && self.facts().is_none_or(|facts: &TransportFacts| {
                 attempt.contains(&facts.processing)
                     && [&facts.send_before, &facts.send_after, &facts.read_return]

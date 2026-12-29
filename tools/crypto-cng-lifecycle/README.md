@@ -252,8 +252,33 @@ environment fields as `managed-protected-pair`. Each peer returns a
 38-byte KE response and serves three ordinary protected exchanges on
 that association within its original 60 seconds. The client has a single
 45-second cutoff and requires six unmapped receipts and observer retirement.
+Use `managed-protected-quorum` with the same setup to request two
+operators under a two-second projection horizon. The two peers share
+one declared operator. Both positions must retain all three authenticated
+replies. Only a checked `MappingUnavailable` result can print
+`quorum=2 agreement=availability-unknown`. A stale policy, a power event
+or a missed deadline fails the trial. The original collection
+mode expects `quorum=unrequested`. Both require `fresh_sync=0`.
 The controller must reap the client before recording `client-exited=1\n`
 in each new `peer.client-exited`. An extra queued datagram fails the peer.
+Use `managed-protected-catalogue-pair` only with two peers selected by
+`--protected-series-pair-observe-exit`. Keep the same four addresses and
+separate directories. One 45-second client request acquires both positions
+twice, without a quorum. Each peer accepts two full KE connections on the
+original listener, shares its 60-second deadline and separate 65,536-byte
+TLS input and output limits across them, and serves three replies per
+association on the original UDP endpoint. Its completion counts total both
+sessions. Fixed public fixture cookies repeat across sessions. They provide
+no evidence of production cookie rotation or privacy.
+
+The client checks all four job and association identities, twelve unmapped
+receipts, ordered processing across the pass boundary, six retained send
+charges per source and endpoint, and the shared observer result. Only
+after reaping the whole client may the controller acknowledge exit to
+each peer. Reject incomplete output, a peer failure, a late result or an
+unexpected datagram. No current controller or native execution is admitted
+by adding these selectors.
+
 Keep the guest, controller, trust and clock admission gates separate.
 
 The separately [reviewed guest controller](../windows-sandbox/nts-ke-healthy-peer.ps1)

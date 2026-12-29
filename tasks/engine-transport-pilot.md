@@ -70275,3 +70275,1056 @@ invocations ended without summaries and were repeated by module.
 No native Windows, production clock or new metric qualification follows.
 The fresh return used a separate acquisition on the same catalogue.
 Scoring an ordered return under one continuous owner remains open.
+
+### C428 Check an authenticated absence after expiry — 28 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+A fresh authenticated missing timestamp can now exclude a previously
+measured operator from a controlled decision once every contributor and
+delay donor expired before acquisition. The old fit and charge remain.
+The [comparison](../crates/nevrotick-engine/src/source_policy.rs) uses
+a measured member's chart and retains the original withdrawal checks.
+
+Stage | §5 method and action | Evidence and next condition
+--- | --- | ---
+Plan and implementation | Contract, threat and independent review of [expiry at acquisition and comparison](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs) | One nanosecond before and at the last inclusive cutoff still block exclusion. Clock, projection chart, association and path checks survive expiry.
+Integration | [Worker boundary, lifecycle and recovery trials](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence/expiry.rs) | One nanosecond later four of five groups worked. Three agreed. Quorum four refused. Withdrawal still vetoed a shortage. No measured anchor gave unknown availability. Five fresh groups returned. Scored replacement still requires measurement.
+Exit | Fault, roster and raw receipt reviews | Removing the chart check failed only the changed revision control. Six neighbors passed after restoration. The later-send fault initially exposed an additional retained donor. The complete predicted set was then reproduced. No generated mutation credit.
+
+On Rust 1.101.0 over `452a5530`, GNU default and KE passed 353 and 865
+tests respectively in ordinary and optimized profiles, plus 102 and 103
+doctests. Format, selected Clippy and rustdoc passed. MSVC-target metadata
+checks accepted 13 trials including restoration and rejected 212 as expected.
+The frozen Rust inputs (`c8a54ad6…`) precede the reader update. The updated
+maps cover 880 product inputs (`d4be6f44…`) and 1,034 service inputs
+(`450e53de…`). Nine policies and 1,093 Python checks reconciled.
+Private C428 `checks.sha` (`fbbca57c…`) retains first failures,
+sensitivity, review and cleanup. Combined optimized Roughtime and KE,
+physical timing, original Broker withdrawal, native operation, continuous
+production history and the 90% line and 95% per-file mutation gates remain open.
+
+### C429 Retain the configured delay rule on restart — 28 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The [persistent source](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs) keeps the same optional delay multiplier across expiry and chart replacement on the same path.
+A restart on this path needs the opening send strictly beyond every
+retained cutoff. Only the terminal of a pair contributes a measurement.
+
+Stage | §5 method and action | Evidence and next condition
+--- | --- | ---
+Design and receipt | Rust contracts, identity, lifetime and independent review | [Pairs](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs) retain the opener through closing. First attempts exposed policy loss, a premature pair restart and a changed refusal order. Guarded mapping checks keep their original priority.
+Integration | [Worker path](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/delay/continuity.rs) and timing edges | Before and at the cutoff the pair refused. One tick later screening warmed through six contributors and refused the seventh spike. Missing or extra admission failed this control alone. Restoration passed.
+Verification | [Product tests](../scripts/verify.py) and [Core reader](../scripts/verify-core-analysis.py) | Both CI profiles now require the eight settlement identities. Equal-size replacements that previously passed failed across 52 CI and ten Core analysis checks. Healthy neighbors passed.
+
+On Rust 1.101.0 over `452a5530`, all 750 Core, 353 Engine default
+and 871 KE identities passed ordinary and optimized runs. Doctests
+passed 154, 102 and 103 respectively. Format, selected Clippy, rustdoc
+and MSVC-target consumer checks passed. Fourteen compile controls
+included restoration and 213 produced the expected diagnostics.
+
+The source runs bind `935a7c0e…`. The refreshed reader changes one service
+input. The final identities cover 881 product files (`84140104…`) and
+1,035 service files (`a9664191…`). Reconciled nine policies, 204 direct
+pins and 1,094 Python checks. The initial local reader comparison used
+an earlier proposal. Final hashes, the saved transcript and an
+input-checked repeat agree. The external caller total initially
+omitted the additional typed equality case and passed after correction.
+
+C429 receipt 35fd92fcb2e6ef44c9cf9270b83dfb88f4ac8e0c074ce9ba1252c32f63cb0954 retains early failures, review, restoration and
+cleanup. Directed faults used disposable copies with shared target paths.
+Keep joint optimized Roughtime and KE, physical timing,
+original Broker withdrawal, native operation, persistent production
+history, 90% line coverage and 95% mutation per critical file open.
+
+### C430 Keep the correction sequence on the successor clock — 29 December 2026
+
+**S2.1/S2.2 with S1.2/1.4 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The controlled [Engine worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs) takes a second request to
+settlement on fresh data. The [Core handoff](../crates/time-core/src/reference_input/rate_delivery/phase_plan.rs) consumes the original
+settlement and keeps its cursor, both acknowledgement times, confirmed
+baseline, profile, operator budget and successor chart. The new estimate
+supplies the new phase error.
+
+The first operation settles at 41. Fresh support authorizes 42. Another
+issue while 42 is outstanding fails. Proof of no effect leaves 43 next.
+An early active reading, a different clock association or generation,
+replacement of the last catalogue member, late withdrawal and replay
+cannot publish a second request on a refused transfer. The checks observe
+consumer calls, terminal feedback and outstanding ownership.
+
+C430 R1–R6 examined design and implementation slices. The first Core
+floor trial used successor inputs on the wrong charts. The original
+compiler controls, revised catalogue checks and caller evidence retain
+their source identities in packet `1a131b70e946d…`. Removing the original
+catalogue comparison in isolation broke both cycle tests. Restoration
+recovered both. Keep the interrupted joint optimized build as incomplete.
+
+### C431 Check retained pilot timing before publication — 29 December 2026
+
+**S2.1 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+Fast-forwarded `452a5530` to [`e1268deb`](https://github.com/DavidOsipov/NevroTick/commit/e1268debf90988b0fb3cfe7e2c80101a4e68f893)
+and preserved all 48 pending paths, including both owner entries.
+The [incoming pilot change](#pilot-elapsed-time-through-runtime-cleanup--29-december-2026)
+keeps cleanup failure precedence, equal readings and early budget exhaustion.
+A stopped slot can retain send and response readings even without a
+header. Registration alone cannot enclose them if the clock reversed
+between start and registration. [Report publication](../crates/nevrotick-engine/src/lib.rs)
+now checks the retained brackets too. A future cutoff remains a limit.
+The synthetic time reversal and an extra packet with balanced counters
+both escaped before repair. Their direct controls now refuse them. The
+[CLI](../crates/nevrotick-engine/tests/runtime_boundary.rs) also checks scheduled minima to
+one nanosecond, the accepted peer's 80 ms delay and the five-packet and
+48-attempt limits. Timing faults were injected into controlled reports.
+
+[CI](../scripts/verify.py) binds all three new cases to their actual
+binaries. For both Engine profiles and build modes, discovery and JUnit
+at the prior reader accepted 24 misplaced and 24 renamed cases. The
+current reader refused all 48 substitutions and accepted all 48 healthy
+and restored controls. The [hosted service reader](https://github.com/DavidOsipov/NevroTick/actions/runs/52384640685/job/162033643857)
+refused stale candidate inputs on the incoming tree. Its exact journal
+test passed on the reconciled tree. Updated nine candidate identities
+and checked 204 direct pins, preserving coverage and campaign limits.
+
+**Execution on Rust 1.101.0, GNU host under WSL.** Ordinary and optimized
+runs each passed 751 Core, 356 default Engine and 876 KE tests. Optimized KE
+used a separate Nextest archive with 876 matching JUnit identities.
+Rustdoc passed 155, 102 and 103 tests respectively. Engine formatting,
+all-target Clippy with warnings denied and scoped documentation passed.
+The actual CLI ran against owned peers on both loopback families.
+The product identity covers 882 inputs (`07b94685…`), the service
+1,036 (`7f0e76c1…`). The controlled correction changes no host clock.
+
+**Corrections and custody.** Ten Phase/Step controls first refused the
+changed Core dependency. The historical reader retains the reviewed
+preimage and refuses rebinding today's source. The next comparison
+found a duplicate cursor assertion. Scoping the witness to its original
+test restored all 123 Phase/Step controls. Matched 1,096 distinct
+Python test identities across 23 groups. Replayed the 233 affected
+Engine analysis cases after independently checking seven relocated
+Rustdoc examples. The current reader refused the stale set and seven
+individual substitutions and accepted the restored set.
+
+The C431 packet `98a6209bd361c…` binds the pre-note checkout and retained
+receipts, including the disk-reserve stop, stale runner label and stale
+Rustdoc location failure. Two independent source reads covered the
+incoming producer and CLI. The coordinator checked the integrated
+repair. Keep integrated independent sign-off, full hosted admission,
+native Windows timing and retirement, production mapping, original Broker
+withdrawal, live authority, line and mutation qualification, packaging,
+signing and release open.
+
+### C432 Reconcile a missing second reply at the catalogue close — 29 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The [guarded worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs)
+now drives five responses through the real Core owner after the first
+coordinate change. This exercises the controlled handoff under test.
+
+| Request 42 | Observable outcome |
+| --- | --- |
+| Immediate or delayed proof of no effect | Only the matching proof advances to 43. The prior interval endpoints survive. The same proof cannot settle twice. A fresh comparison grants no further correction. |
+| Missing acknowledgement | The original chart retains an unsettled operation. The worker cannot assume zero delivery or retry. |
+| Explicit unknown effect | The cursor blocks without a next ordinal and the chart retains unknown readiness. |
+| Generation retired in flight | A late cancellation accounts for the delivered interval. A rate of −1/1024 for 1/128 active second against +1/512 baseline adds 3/131072 seconds to debt. Generation loss blocks any new request or clock replacement through the worker. |
+
+In each delayed path, a reply for 41 fails and 42 remains outstanding
+even with residual permission. On the last three paths a new pass against
+the same allocation sends both jobs. Both series refuse admission before
+history publication. Source and endpoint debits advance, their prior
+observations stay intact and the original feedback survives. Accounting
+for a late delivery never authorizes another correction.
+
+**Evidence · GNU target under WSL, Rust 1.101.0.** The first successor challenge used
+identical frame labels. The first reacquisition expected an earlier 4 ms
+poll floor after renewal had already reached 2 ms. The late interval
+initially described the predecessor transition. The corrected receipt
+maps 53/59 to 61/67. Two lint stops led to smaller helpers.
+Both required cycle identities passed individually and in the 876-case
+KE suite. The default suite passed 356 and KE Rustdoc passed 103.
+Workspace format and both Engine Clippy profiles passed. Packet
+`379b7ef3696f…` binds the pre-note tree and products `4196d407…`
+and `a7c3f81b…` for 882 product and 1,036 service files. Six guarded
+invocations used 477 seconds between start and stop. Retain earlier
+failed inputs separately. Keep optimized execution, independent review,
+native observation, all qualification thresholds and release open.
+
+### C433 Account the second partial delivery under live authority — 29 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The [guarded worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs)
+settles operation 42 after a catalogue renewal in the controlled fixture. With the original authority
+current, cancellation confirms 7.8125 ms active in a 15.625 ms monotonic
+interval. Notification arrives 7.8125 ms later. Core accounts for the
+delivered rate relative to baseline. The outstanding correction shrinks
+by 7.62939453125 µs. The cursor retains both endpoints and 43 next.
+
+After the guard closes, the worker reads the historical prediction. An
+independent calculation uses both renewed fits to derive drift and
+dispersion growth. The delivered rate times the active interval shifts
+the phase. Receipt age runs through notification. Checks cover round 3,
+ordinal 42, the closing fit, original reception and the 43/47 → 61/67
+frames. A new paid acquisition after acknowledgement refuses both series
+on the prior chart. The feedback survives. Retirement still permits only
+historical accounting. Core accepts reservation of the live handoff.
+Engine permits one successor and grants no operation 43.
+
+**Evidence · GNU target under WSL with Rust 1.101.0.** On the `5d21d1cd…`
+pre-note checkout both cycle cases passed directly and inside 876 KE
+tests. Default passed 356. Rustdoc passed 103 KE and 102 default. Matched
+all four discovery and execution lists. Workspace format and both Engine
+Clippy runs passed. Earlier focused passes preserved the large-argument
+and function-length lint failures. The `9c221b3a…` product covers 882
+inputs. Service `5635234b…` covers 1,036. Checked all 204 direct pins.
+
+**Optimized KE remains open.** A missing path export stopped the first
+launcher. The next attempt supplied the discovery roster in the historical
+input slot and failed the digest check. The final coordinator appended its
+dispatch before checking the preceding ledger digest. The original prefix
+matched. Zero optimized tests ran. A fresh admission needs distinct pinned
+inputs and a separate immutable dispatch snapshot. Four guarded invocations
+used 343 seconds by start and stop readings. Retain the variance from four
+planned to six coordinator reservations including both preflight stops.
+Keep integrated independent review, coverage, mutation, physical timing,
+original withdrawal, native execution, installation and release open.
+
+### C434 Observe the settled effect under the original guards — 29 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The [controlled worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs)
+reads correction 42 from the same closed catalogue. One partial cancellation
+ended 15.625 ms before inspection. Its acknowledgement arrived 7.8125 ms
+before inspection. [Core](../crates/time-core/src/reference_input/rate_delivery.rs)
+retains total signed movement and roundoff independently of the prediction.
+The report distinguishes a pending reply, unknown movement and proof of
+no effect. An absent observation establishes none of them. The read grants
+no successor or authority. Only the controlled test path issues.
+
+**Decision and counterexample.** The design review separated movement from
+debt and forecast. Two independent reads of B required a failed-model
+control, final-age checks and withdrawal with a reply pending. C exposed
+an outstanding indication after controller retirement. The producer now
+records withdrawal on the original loan even before settlement. The
+[reader](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+checks projection lifetime and input expiry at the final guarded sample.
+The last projection tick passes. One tick later, one tick before receipt,
+at the work deadline or after generation retirement it withholds status.
+Accounting and the spent ordinal survive.
+
+**Partial verification · Rust 1.101.0, GNU under WSL.** On F, workspace
+format and the exact settled-sequence test passed with 837 filtered.
+The disk guard retired the lane at 4,276,621,312 bytes free against a
+4 GiB floor. D had both cycle cases green before lint and a reserve stop.
+Keep those as earlier results. Core integration, the refusal sibling,
+both Clippy profiles, full and optimized runs, current policy readers
+and integrated independent review remain due. Keep physical timing,
+original withdrawal, native, coverage, mutation, package and release open.
+
+**Handoff · C434 local packet e7c3285d599a….**
+Planning, Rust contracts, integration, failure triage and lifecycle controls
+follow §5 and C433. F covers 882 product inputs and 1,036 service inputs.
+Checked 204 direct pins. Preserve the first launcher refusal, mutable loan
+error, zero-roundoff oracle, stale status, two lint failures and the E
+coordinator timeout. Seven reservations used 4,199 of 4,210 seconds
+including one preflight stop. Six units retired and released their own
+scratch. Re-enter on a stable reserve with a separately admitted budget
+and a supervisor that outlives its unit. Check this exact source first.
+
+### C436 Preserve the poll floor through receipt readback — 29 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The [polling control](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs) now observes one receipt after
+the third guarded comparison when the controller loses confirmation.
+The report acknowledges uncertainty about the effect. The next
+actual send still pays the full restriction.
+Neighboring trials without a request publish no effect record.
+
+**C435 · F retained.** The two worker cycles passed. The first Core
+command named a module as its test target. With the declared integration
+target the exact signed-movement case, 751 Core tests, 155 doctests and
+strict lint passed. Engine then stopped at 836 of 838 KE library tests.
+The loss observer mistook accounting for another projection and expected open gates.
+The phase test reported only a control failure. Preserve the first run
+`c9cbabc7a553…` and its complete command ledger.
+
+**C436 · Diagnosis and repair.** Four exact tests exposed the first brief
+delivery as the remaining failure. The [negative join](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs)
+retained its write guard from injection through a nonblocking history read.
+The read correctly refused contention. Ending that scope before readback
+restores the independent check of all four mismatches and the comparison
+after another collection. The injected write still holds the original
+guard. All four tests passed on K. Clippy then refused 101 lines in the
+poll helper. L checks trial and stage together and checks cardinality
+separately. Both probes and two neighboring controls passed again.
+
+**Integration · GNU host under WSL, ordinary profile.** On L,
+workspace format and both Engine all-target Clippy lanes with warnings
+denied passed. Matched discovery, execution and the expected names for
+876 KE and 356 default Engine cases plus 103 and 102 respective doctests.
+These are profile counts. The focused four belong to the 876.
+F → L changes only two Rust test modules and ten verification bindings.
+Keep Core execution on F with identical Core inputs. Reconciled 204
+direct pins across the five lists. Product `e3a3cff889cd…`, service
+`90350551f317…`, pre-handoff tree `370a61f0227d…`. Local command records
+`49d8432cdc04…` and readback `678349fa0f30…`.
+
+**Custody and next check.** §5 as C434, with failure triage, lifecycle,
+integration, regression selection and WSL storage controls. Storage admission
+followed verified recovery of two retired C406 projections. A second drop
+required shelving the old C403c generated control. Its 1,028 files matched
+the original input map and independent extraction. Retain the private recovery
+instructions and archive `ebd15c565d7c…`. Linux free space rose by
+29,437,952 bytes across that operation. Replaying those projections requires
+restoration and fresh admission. Preserve authored work, dirty trees,
+original outcomes and receipts. Two user managers restricted inspection.
+The observed defunct shell stayed in state Z.
+
+Keep G's parent mismatch, J's pre-unit environment refusal, H's wrong
+target and all first failures. Seven controller intakes included two
+pre-unit refusals. Five units retired with scratch released. The revised
+2,681-second envelope retained both refusals and charged the elapsed K
+stop before L. L finished in 242.1 seconds. The sampled root minimum
+was 4,393,512,960 bytes. Keep updated policy-reader execution, optimized
+checks and independent integrated review open. The 90% security primitive
+line and 95% per-critical-file mutation gates stand. Keep original Broker
+withdrawal, physical timing, native execution, package and release open.
+The next consumer needs a later observation under the original authority.
+
+### C437 Read the correction again before catalogue handoff — 29 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs) now reports the observed operation at
+close and again at handoff. It releases the writer, then reacquires
+power, policy, every original mapping and the same chart for reading.
+The same histories stay locked. The second sample checks the first sample
+as a floor, the original work deadline, every input limit and Core's
+projection. Withdrawal between reads keeps the first historical receipt
+and suppresses the second. A later allocation cannot supply the status.
+Neither snapshot authorizes work or proves current time after return.
+
+The [second worker turn](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs) checks the same ordinal and movement.
+One tick advances both ages. The movement age still starts at the effective end,
+7.8125 ms before acknowledgement in the scripted partial delivery.
+The last projection tick passes. The next tick, a one-tick reversal,
+an exact deadline and withdrawal of the last renewed issuer withhold
+handoff. Unknown effect, proof of no movement and a missing reply remain
+distinct. The lost-confirmation poll requires accounting, release and handoff
+in that order after the third collection. The next send still pays its debit.
+
+**Execution · 1.101.0, ordinary GNU host under WSL.** On T, workspace
+format, strict all-target Clippy in both Engine profiles and exact
+discovery, execution and expected rosters passed. KE ran 876 cases and
+103 doctests. Default ran 356 and 102 respectively. Four focused cases
+are included in KE. Keep C435 Core evidence on its original tree.
+Checked nine current product bindings and 204 direct pins. Product
+`820363e2d2cb7…` (882 inputs), service `a721d256024f8…`
+(1,036), pre-note carrier `6a43699af73d6…`. Only controlled cases issue. No host clock write or Broker action ran.
+
+**Failure ownership.** L ran 1,096 methods. A historical frequency
+test expected a mismatched patch where the current blank line cannot
+contain the old operator. Its [negative control](../scripts/tests/test_frequency_prior_analysis.py) now requires
+the specific span refusal on a short line and the exact patch refusal
+when the span fits. Preserve the old diagnostic pins. The 33 controls passed
+on M and T. Initial resource and controller intakes refused before
+execution. O failed to compile two shadowed fixture patterns. P and R
+passed the focused four then strict lint refused the poll driver at
+103 and 102 lines. T checks every expected read and separates the
+pre-close input intervention. Two preliminary receipt reconciliation assumptions
+omitted the service mirror and transposed the doctest roles. Correcting
+the inventory and matching each role by name reconciled T.
+
+**Verification remains partial.** On T, 16 of 18 selected reader groups
+finished cleanly (716 identities). The bounded worker ended with status 1
+during Engine analysis group 0. Its cause remains unconfirmed. Keep its partial output, last resource
+samples and the unstarted semantic cases. Re-enter on a fresh scoped
+admission for the 119 Engine analysis cases and 14 semantic controls as separate, serialized groups.
+Preserve regression review of the other five earlier groups on L.
+Do not transfer coverage or campaigns between identities.
+
+**Custody and next consumer.** §5 as C434 with lifecycle, diagnosis,
+preflight, static, regression and integration checks. Private C437 command
+ledger `c3c156a5dfa1f…`, carrier readback `21ca3b0cb2047…`.
+Compiler jobs retired with private scratch released. The service and Engine
+receipts remain separate. Reversible storage custody of the superseded
+C395 generated C406/C408 input copies verified all 136 paths before
+retiring the expanded copies. Restore from `inputs.zip`
+(`d207b0e952dfc…`) and recheck both input lists before replay.
+Net WSL recovery for that operation was 26,124,288 bytes. Keep independent
+integrated review, optimized builds, Windows, original Broker withdrawal,
+physical calibration, coverage, mutation, packaging and release open.
+Check the actual report after observer and worker retirement.
+Check that a refusal there cannot revive the last accepted age.
+
+### C438 Keep both correction readings through worker retirement — 29 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+The [second worker turn](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs) now checks
+the report after the provider drops. Observer close succeeds or returns
+995 once. Both passes keep that result, the original acknowledgement,
+distinct movement and receipt ages and all six charges on the observed
+source and endpoint. A missing reply stays outstanding. Withdrawal or
+deadline loss suppresses handoff. No return grants current authority
+or another successor.
+
+**Integration.** Fast-forwarded to [cadc7a01](https://github.com/DavidOsipov/NevroTick/commit/cadc7a0156da7232f3a5da0f1c396e429ac4f71a) after confirming the stale
+predecessor binding. All 55 pending paths survived. Kept the [ordered
+read and exact offset controls](#clock-adjustment-brackets-in-the-observe-cli)
+and named the iterator and callback types. On Rust 1.101.0 under WSL the
+six adjustment cases, including the Tokio caller, and five worker controls
+are included in 876 KE passes. Default ran 356. Rustdoc ran 103 and 102
+respectively. Workspace format and strict all-target Engine Clippy passed
+in both configurations. Product `582ec637202c…` (882 inputs), service
+`d96f2d110841…` (1,036), carrier `1503692a4112…`. Nine product bindings
+and 204 direct pins matched. The 23 portable reader groups matched
+1,096 distinct identities. C437's earlier service timed out. The separate
+119 and 14 cases completed its 849 on that earlier source.
+
+**Limits and next checks.** §5 as C437 with independent planning and
+integration review. The initial focused build passed five cases, then
+Clippy rejected a 102-line helper. Moving the final observation checks
+to their existing owner fixed it. Preflight caught an invalid generated
+command before launch. The optimized KE compiler received SIGKILL during
+discovery under the bootstrap limits. Zero tests ran there. Retain that
+failure and use the admitted EP1 release archive on the next candidate.
+Review confirmed the cleanup path and raised C438-R3 on overlapping
+deadline checks and C431-R3/R4 on Stop packet counts and the delayed
+slot's own span. Check these alongside the next poll after movement.
+
+The private C438 manifest `ceab7caeb24f0a…` binds commands, review,
+failures and retirement. Reversible C395 storage recovery retained 216
+generated inputs in `inputs.zip` (`dd10e806efbb…`) and recovered
+40,116,224 WSL bytes. No new native, coverage, mutation, package or
+production qualification follows.
+
+### C439 Keep the ordinary poll after a settled forecast gap — 29 December 2026
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+Two agreeing fresh estimates could postpone a protected send even
+when the first contradicted the settled prediction. The [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+now checks that first comparison before raising the source floor.
+Disjoint support in either direction or an expired comparison keeps
+the ordinary 8 ms interval. Overlap with full fresh support allows
+16 ms once. [Sender controls](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs) exercise the real
+reservation with controlled transport one nanosecond early, at eligibility
+and on the following debit. Current support, original age, endpoint
+restrictions and independent schedules survive. An old forecast never
+earns a delay or a vote.
+
+**Evidence and repair.** A reproduced the early deferral and two CLI
+observer gaps. C431-R3/R4 now bound receives by actual peer submissions
+and check both capture spans against the delayed slot's 80 ms wait.
+Independent integration review identified C439-R1 after the upper
+check passed. F still accepted an inner span one nanosecond short.
+G rejects it with a valid upper span, accepts equality and retains the
+untimed neighbor. The [actual CLI](../crates/nevrotick-engine/tests/runtime_boundary.rs) ran over IPv4
+and IPv6 loopback. For C438-R3 changing the shared cutoff comparison
+on a disposable copy changed the exact closing refusal from deadline
+to expiry. The accounting and handoff checks still overlap at expiry.
+
+**G · Rust 1.101.0 on WSL.** GNU Engine passed 876 KE cases in ordinary
+and EP1 optimized runs with matching discovery and JUnit for EP1.
+Default passed 356. Rustdoc passed 103 and 102 respectively. Format,
+both strict all-target Clippy runs and 1,096 distinct portable reader
+cases passed. Product `11fd9fc443f9…`, service `c90ec19626ca…`,
+carrier `c11b8465c63a…`. Nine policies and 204 direct hashes matched.
+The C438 compiler interruption stays on that earlier attempt.
+
+**Custody and next step.** §5 as C438 with P2 independent plan and
+integration reviews and focused R1 recheck. Private C439 manifest
+`63bcbada293459…` binds first failures, command records and retirement.
+A's cleanup first refused an inherited label. Verified owner and group
+retirement before removing its scratch. Nine superseded projections
+round-tripped in `superseded.tar.xz` (`80c5cf62434b…`), recovering
+76,496,896 WSL bytes. The two acquisition turns still use separate
+worker owners. Keep the original provider and power observer across
+movement next. No new structured fuzz, native, line, mutation, installed
+or production credit. Physical timing and Broker withdrawal remain held.
+
+### C440 Reacquire under the original worker after a confirmed movement — 29 December 2026
+
+**S2.1/S2.2 with S1.2/S1.4 · REQ-8, BND-1/2, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+The [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs) retains one worker, provider,
+power registration and deadline across a simulated correction and fresh
+acquisition. The real preparation floor includes the guarded handoff
+sample. [Seven cases](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs) cover two controlled
+groups. Equality permits eight jobs and 24 sends in four passes.
+One tick early or an intervening resume leaves four jobs and the first
+histories and charges intact. Retirement precedes one observer close,
+including a separate cleanup error. A crossed chart, missing reservation,
+lost reply or reversed read cannot authorize the next acquisition.
+The Windows lab keeps its existing pass choices. Movement, mapping
+issuance and this extra turn remain controlled.
+
+**Evidence.** An isolated substitution of the earlier closing time
+admitted eight jobs instead of four. Only the boundary test failed.
+The initial assertion missed one earned scheduling revision. It now uses
+the actual last send and closing time. Both Clippy failures were repaired.
+The independent plan and integration reviews followed §5 as C439.
+C440-R1 now requires the actual handoff reading, the original cancellation
+of operation 41 or an explicit outstanding request. Source recheck and
+all five focused cases passed.
+
+**Rust 1.101.0 · WSL.** Candidate I passed 879 KE and 356 default tests, 103 and 102
+doctests, format and both strict Clippy selections on product `0d4eae9348b3…`.
+Candidate J adds the three required CI identities with unchanged Rust inputs.
+Its optimized EP1 discovery and JUnit matched all 879, including 510 KE
+cases. All 36 changed discovery and execution controls that passed before
+were refused in the two lanes. Twelve neighbors passed. Both full runs
+matched the same ten binaries. The analysis reader checks the new roster
+separately from historical receipts. All 1,096 selected Python cases passed.
+J product `d6957a27c525…`, service `6fa1c2dced22…`, carrier `15f60ad69571…`.
+Nine policies and 204 direct hashes matched. The earlier C MSVC-target
+check, Clippy and Rustdoc preceded the test refinements.
+
+Private C440 manifest `5b34969cfd6e3d…` retains commands, failures,
+review and retirement. Next, reacquire measurements after a second
+confirmed movement without granting another correction. Physical timing,
+original Broker withdrawal, native execution, production admission,
+structured fuzzing, line and mutation gates and packaging remain open.
+
+### C441 Compare fresh support after the second confirmed movement — 29 December 2026
+
+**S2.1/S2.2 with S1.2/S1.4 · REQ-8, BND-1/2, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+After simulated operations 41 and 42 the same [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+uses two operators on the second replacement clock. One worker, power
+registration and deadline cover 12 jobs and 36 sends. The second
+reservation permits one acquisition for measurement only. Neither earlier chart can
+return. The [cycle cases](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs) check the signed
+prediction against fresh support, retained charges, lost and early
+handoffs, detached ownership, reuse, absence of a third correction and
+one cleanup including an independent error. The replacement supplier
+and simulated corrections stay test-only.
+
+**Evidence.** A missed caller first stopped compilation. Three tests then
+exposed the missing second handoff. An isolated omission of the second
+prediction shift failed the intended case with four neighbors passing.
+Independent plan and integration reviews followed §5 as C440. C441-R1
+found that a direct supplier call with the correct roster could succeed
+after a reversed handoff read. The new test failed there alone. Both
+joined issuances now require the exact instant recorded under the
+original guards. Source recheck and all five focused cases passed.
+
+Rust 1.101.0 on WSL passed format, strict Clippy, 879 KE and 356 default
+Engine tests and 103 and 102 doctests. The optimized EP1 run matched
+all 879 identities. The analysis reader refused ten altered records.
+All 1,096 selected Python cases passed. Product `3d428b290fbe…`,
+service `1d4d12006750…`, carrier `2a02bfe04a56…`. Nine policies and
+204 direct hashes matched. Private C441 manifest `cbc3daa23e3955…`
+retains first results, commands, reviews and retirement. MSVC-target
+check, Clippy and Rustdoc preceded C441-R1. Physical timing, original
+Broker withdrawal, production admission, native runs, structured fuzzing,
+line and mutation gates and packaging remain open.
+
+Next, retain the learned reference across another ordered renewal on
+one unchanged clock and distinguish fresh confirmation from replay.
+
+### C442 Retain the learned reference through a second ordered renewal — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · REQ-8/10/14, BND-1/2, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+An explicitly selected measurement pass can now renew twice on one
+clock. The [Core reference](../crates/time-core/src/reference_input/conditioned.rs) carries scores,
+observation identities and the learned rate across the ordered boundary.
+With two operators the [Engine](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs) compares
+round five with round three before learning again. One worker covers six
+jobs and 18 authenticated sends. The second renewal is test-selected.
+Ordinary Windows callers still request one. No new correction follows.
+
+[Sender cases](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs) retain the first earned 16 ms
+floor. A new disagreement in either direction keeps the next interval
+at 8 ms. Later overlap cannot erase an earlier veto. Controls exercised
+the actual debit one nanosecond early and at equality, plus expiry,
+peer change, withdrawal and retirement. An isolated witness reset
+failed one of six Core cases. A broad poll reset failed three cases
+against two predicted and remains incomplete. Resetting only at the
+completed boundary failed exactly two of twelve. Ignoring the last
+comparison failed only the late disagreement case.
+
+**Verification.** Independent plan, integration and C442-R1 reviews
+followed §5 as C441. Kept the initial score, lease, timing and lint
+failures, a disk stop before execution and original reader diagnostics.
+After verified cleanup the joined WSL runs on Rust 1.101.0 passed 751
+Core and 879 KE cases in both profiles, 356 default Engine cases and
+155/103/102 doctests respectively. Optimized KE matched the ordinary
+binary identities. Format, strict Clippy, x64 MSVC-target check, Clippy
+and Rustdoc, 1,096 Python tests and ten roster refusals passed.
+Product `8a1493cf1026…`, service `bd3cbaa8fcad…`, carrier `b15f566c3f41…`.
+Nine policies and 204 direct hashes matched. Private C442 manifest
+`1219541057ae4a…` retains first failures and recovery of 129 duplicate
+logs. The C393 overlay was rebuilt before retiring that worktree.
+
+Next, check forecast lifetime through the proposed poll. Physical timing,
+original Broker withdrawal, production admission, native execution,
+structured fuzzing, line and mutation gates and packaging remain open.
+
+### C443 Check the learned forecast at the proposed poll — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · REQ-8/10/14, BND-1/2, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+The [sender](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+used to defer a poll to 16 ms even when uncertainty in the newly
+learned rate exceeded its limit by then. Engine now checks the actual
+capped proposal on the original chart. [Core](../crates/time-core/src/combination/conditioned.rs)
+keeps age from receipt and growth from projection. Only the new model
+must survive the delay. Refusal preserves the comparison, ordinary
+charge and any stronger restriction.
+
+With a common rate change the [actual sender](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs)
+kept 8 ms under the tight limit and used 16 ms under the wider one.
+A 12 ms cap could reach the chart end exactly. The input cutoff
+remains strict. The [Core controls](../crates/time-core/tests/conditioned_fit/reference.rs)
+check the analytic growth separately and use the full refresh as a
+comparison for the outward bound. They isolate age expiry. Three
+ordered sends already force the preceding model to survive longer
+than the new receipt's age at the proposed floor in this sender case.
+
+**Evidence.** Applied §5 as C442 with independent plan and joined review.
+Preserved the original scheduling failure and a fixture length lint.
+In isolated copies reusing the close, ignoring later growth and excluding
+the chart endpoint each failed the predicted case alone. Ordinary and
+optimized WSL runs on Rust 1.101.0 passed 751 Core and 879 KE cases.
+GNU default Engine passed 356 and Core/KE/default doctests passed
+155/103/102. Format, strict Clippy, MSVC x64 target check, lint and
+Rustdoc, 1,096 Python controls and ten roster refusals passed. Product
+`17adbdee0356…`, service `fff3e465474e…`, carrier `ddd1ca776d6d…`.
+Nine policy bindings and 204 direct hashes matched. Private C443
+manifest `aaa531191a69d8…` retains the commands and outcomes.
+
+Next, check the final contributors' own projection and distance limits
+at the proposed floor. Physical timing, original Broker withdrawal,
+production admission, native execution, structured fuzzing, required
+coverage and mutation results and packaging remain open.
+
+### C444 Check every contributor at the proposed poll — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · REQ-8/10/14, BND-1/2, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+The [Engine](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+now borrows the same closing agreement when deciding whether to defer
+a send. [Core](../crates/time-core/src/conditioned_fit/history.rs)
+checks each original projection horizon and aged root distance at the
+capped due time. Losing support preserves the historical close, paid
+ordinary schedule and stronger restrictions. No votes are replaced.
+
+In the [controlled acquisition](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs)
+the nonprincipal reached its last eligible whole nanosecond at the
+16 ms poll. Crossing that limit by 1 ns kept the actual sender at
+8 ms. The run does not establish both midpoint parities. Separately,
+an outward distance one representable step above the ceiling kept
+8 ms. The tighter 12 ms cap stayed within the same ceiling. Raising
+the ceiling by one step allowed 16 ms. These six cases exercised the
+terminal path. Separate confirmation cases use the same scheduling
+call. This result covers final contributors only. In the 250 ms
+traces the replaced principal may already have lost support before
+handoff. Check that separately before relying on the longer interval.
+
+**Evidence.** Applied §5 as C443 with independent plan and joined review.
+Retained a missed fallible test caller, both original scheduling
+failures and a length lint. A disposable presence-only check reproduced
+exactly those two failures with ten neighbors passing. The fixed
+candidate passed all twelve. Ordinary and optimized WSL runs on
+Rust 1.101.0 passed 751 Core and 879 KE cases. GNU default Engine passed
+356 and Core/KE/default doctests passed 155/103/102. Format, strict
+Clippy, MSVC x64 target check, lint and Rustdoc, 1,096 Python controls
+and ten roster refusals passed. Product `23a17d59a559…`, service
+`b09ef9b1441b…`, carrier `a43735c79d5f…`. Nine policy bindings and
+204 direct hashes matched. Private C444 manifest `571cd9a73e1ffb…`
+retains commands and outcomes.
+
+Next, check uninterrupted support through the actual replacement
+decision under C409. Physical timing, original Broker withdrawal,
+production admission, native execution, structured fuzzing, required
+coverage and mutation results and packaging remain open.
+
+### C445 Require uninterrupted support through the replacement close — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · REQ-8/10/14, BND-1/2, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+C409 requires support through each handoff. [Core](../crates/time-core/src/reference_input/conditioned.rs)
+keeps the outgoing midpoint, horizon and distance terms for that
+transition. The [Engine](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+checks them at the actual close. A gap prevents deferral through
+the rest of this acquisition. Fresh estimates, charges and endpoint
+restrictions survive.
+
+With the second operator still supported, closing at the first
+operator’s last eligible whole nanosecond allowed a 16 ms interval.
+One nanosecond later the [sender](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs)
+kept 8 ms. Exceeding the outward distance ceiling by one step did the
+same. In C444’s three horizon traces the outgoing second operator had
+already expired. All three now keep 8 ms. An independent comparison
+still distinguishes the renewed measurements at the proposed poll.
+
+**Evidence.** Applied §5 as C444, including fresh planning and joined
+review. Four sender cases first exposed the gap. A [Core control](../crates/time-core/tests/conditioned_fit/reference.rs)
+first changed the horizon on renewal and failed before the boundary.
+Keeping that declaration fixed isolated whole and half nanoseconds.
+In separate copies, sampling early failed three cases, rounding up the
+midpoint failed one and omitting the current contributor check failed
+one. Healthy neighbors and both restored selections passed. C445-R1
+made four local types explicit after independent review. The directed
+faults used D (`361908eae6e0…`), the checks below used the revised N.
+
+Rust 1.101.0 on WSL passed 751 Core and 879 KE cases in ordinary and
+optimized profiles, 356 default Engine cases and 155/103/102 doctests.
+Format, strict Clippy, MSVC x64 target check, lint and Rustdoc, 1,096
+Python controls and ten roster refusals passed. Product `5ff50262b091…`,
+service `d929c89cdc5f…`, carrier `8033f1493410…`. Nine policy bindings
+and 204 direct hashes matched. Private C445 manifest `53133f9ac226c3…`
+retains commands, failures and retirement. Physical timing, original
+Broker withdrawal, production admission, native execution, structured
+fuzzing, line and mutation thresholds and packaging remain open.
+
+Next, carry the two acknowledged movements into the subsequent
+controlled wall readings and check the measurements against Core.
+
+### C446 Observe the delivered correction in fresh measurements — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · REQ-8/10/14, BND-1/2, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+After checking each ordinal, the [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+passes the issued clock, guarded instant and historical receipt together.
+The [simulated clock](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs)
+adds the two signed movements, −3/65536 and +1/131072 seconds, before
+rounding at capture. Including the baseline makes the second movement
+positive. Subsequent readings are 45,800 then 38,100 ns behind the origin.
+
+One worker retained both operators across six passes. Checked all 108
+wall readings, 36 committed phase numerators and six combinations
+against the authenticated peer vectors, measured fits and root terms.
+The fit itself was not independently recomputed. No third correction.
+
+**Evidence.** Fast-forwarded to [9a0ee85e](https://github.com/DavidOsipov/NevroTick/commit/9a0ee85e12ecb6e1232e7906609fe546560c508d)
+with all 57 pending paths preserved. Verified the incoming counter,
+timing and session assertions against their callers. Applied §5 as C445
+with independent planning and joined review. The fixed wall first failed
+after movement 41. Losing 41, substituting the second transient, rounding
+each delivery, doubling movement and shifting the expected phase 100 ns
+each failed only the intended case among twelve. Kept the initial lint
+failure and the disk guard stop. The identical retry passed.
+
+Rust 1.101.0 on WSL passed 879 KE cases per profile, 356 default and
+751 Core ordinary cases, 103/102/155 doctests, strict Clippy, format,
+MSVC x64 target checks, lint and Rustdoc. C445 retains its original
+optimized Core result. Reconciled 1,096 Python cases, ten roster
+refusals and 204 direct pins across nine policies. Product
+`3cecf65423f8…`, service `a6d89eeb8e49…`, carrier `45edc7e0f07c…`.
+Private C446 manifest `60f5b63c45be33…` binds receipts and retirement.
+Physical timing, original Broker withdrawal, production admission, native
+execution, line, mutation, fuzz and package gates remain open.
+
+Next, test whether an older clock supplier can transfer a reserved
+continuation after a missing or reversed handoff. Keep standalone
+measurement after confirmed settlement separate from controller transfer.
+
+### C447 Bind the reserved successor to the original guarded handoff — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · REQ-8/10/14, BND-1/2, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+The [clock owner](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/mapping.rs)
+now refuses a standalone request for either reserved transfer. The
+original ordered catalogue and exact validated reading are required.
+Both successor mappings must start at or after that reading. Independent
+measurement still uses the actual acknowledgement as its lower bound.
+The [worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs)
+retains both paid turns and gives the last clock measurement only.
+
+**Evidence.** A standalone call first obtained the reserved controller
+after a lost read. With that fixed, a mapping starting one tick early
+still enabled a second loan. Both now fail. Equality succeeds. Both
+mapping starts were challenged one tick early. Direct substitutions
+used a tick early on the first handoff and a tick late on the second.
+Removing the reservation, start or roster check in isolation failed
+exactly 3, 1 and 2 of 20 tests. Applying the later floor to every
+measurement masked a changed delay rule in one. Independent planning
+and joined review followed §5 as C446.
+
+The disk guard retired one attempt before formatting. A twice-restored
+archive of the obsolete C394 source copy freed 75,427,840 bytes net.
+The same candidate passed on retry. Rust 1.101.0 on WSL passed 879 KE
+cases in each profile, 356 default, 751 Core ordinary and 103/102/155
+doctests, format, strict Clippy and MSVC x64 static checks and Rustdoc.
+C445 retains optimized Core credit on its inputs. Reconciled 1,096 Python
+cases, ten roster refusals and 204 direct pins. Product
+`4dd632c9fc37…`, service `31d757320acb…`, carrier `575d3f9352da…`.
+Private C447 manifest `6d2d8f293764bf…` binds checks and retirement.
+
+Next, consume a grouped decision in the C382 laboratory client.
+Preserve the collection-only case. Physical timing, original Broker
+withdrawal, native execution, production synchronization, fuzz, coverage,
+mutation and package gates remain open.
+
+### C448 Read the grouped decision in the Windows laboratory client — 29 December 2026
+
+**S2.1/S2.2, PEER-01 · REQ-8/14, BND-1/2, CHECK-6/7/8/9/11/14/17/19/21/24/25/26/27.**
+The [client](../tools/windows-sandbox/engine-facade-consumer.rs) now requests
+a grouped decision on the [C382 pair](#c382-pair-the-three-reply-peer-and-catalogue-client--27-december-2026).
+Both endpoints declare operator 44. Two is the laboratory minimum here.
+Three would exceed the two-position limit before submission. The old
+command still requires no decision. Both check six original unmapped
+receipts, debits and retirement. A requested comparison must return
+`AvailabilityUnknown` and an explicit refusal. No fresh sample or vote.
+
+**Checks.** Applied §5 as C447 with the CLI, packaging and dependency
+contracts. Independent planning and joined reviews covered the actual
+selector, worker and linked files. The unmeasured controls refused
+both label sets. With measured inputs, siblings fell short and distinct
+operators agreed. Retained the first length lint failure and regrouped
+the controls. On WSL with Rust 1.101.0, 879 KE cases per profile matched
+by name and binary. Default Engine 356, Core ordinary 751, doctests
+103/102/155, format, strict Clippy, MSVC x64 target checks, Rustdoc,
+1,096 Python checks, ten roster refusals and 204 direct pins passed.
+Optimized Core stays on C445.
+
+The cross-link passed 20 commands, four executable and PDB pairs,
+34 reader, five writer and 107 build controls. Ten argument vectors
+and 96 modeled results exercised the original parser and selector.
+Product `a6c45eb3ed26…`, service `3660184060d0…`, carrier `7c7301ae5721…`.
+Private manifest `a46c2913b03e6a…` includes archive `539bacbad0dc…`.
+Three wall reversals in the link monitor preclude elapsed wall claims.
+
+Next, distinguish an unavailable mapping from stale policy at this
+consumer. The prior peer has different Core and compiler inputs.
+Retain [C278](#c278-link-the-current-engine-facade-and-match-its-standalone-peer--22-december-2026)
+and controller prerequisites. No native execution, physical reference,
+original Broker withdrawal, production admission, fuzz, coverage,
+mutation, packaging or release credit.
+
+### C449–C451 Restore a vote only on fresh measurement — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · PEER-01, BND-1/2, REQ-8/10/14,
+CHECK-6/7/8/9/11/14/17/19/21/24/25/26/27.**
+The [laboratory client](../tools/windows-sandbox/engine-facade-consumer.rs)
+now requires the exact missing-mapping refusal for its two positions
+under one operator. The [Engine](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+rechecks both original triplets and latest attempts, policy, power,
+processing floors and deadline under the same custody. Six authenticated
+replies give no vote, fresh model or clock effect.
+
+C450 [fast-forwarded to bf2ab23d](https://github.com/DavidOsipov/NevroTick/commit/bf2ab23d363adb15a242dd698a251daaeefaf234)
+and integrated the incoming expiry, timer and forecast changes over `9a0ee85e`.
+All 61 pending paths survived, including 23 overlaps. Both C428 records
+remain. A prior complete terminal or fit and every delay donor must
+expire strictly before the first send. Only a measured binding in this
+pass can supply the shared chart. An abandoned attempt supersedes its
+earlier absence. Both timer slots retire before runtime teardown.
+
+[C451](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence/expiry.rs)
+uses one worker and provider across warmup and a new subscription for
+the gap and replacements. At one tick past expiry, a missing stamp
+leaves four working groups with three agreeing. Saved quorum four
+withholds learning. A fresh measurement restores the vote at its own
+replacement, with first credit in round two or four. The same principal
+observation earns credit once. Issuer withdrawal after the first
+replacement preserves the paid attempt and unmodified prior fit.
+
+**Evidence.** Used §5 as C448 with independent plan, integration and
+roster reviews. A pre-pull run first missed the guarded closing read.
+Kept both lint failures and the storage stop. The original 73 changes
+of C395 matched `5d738b55` before retirement. Preserved them and 2,997
+journal entries separately, recovering 350,998,528 bytes net. Blocking
+the expired position or omitting the latest-attempt check in isolation
+each failed just its intended case among 40. The restored source passed.
+
+Rust 1.101.0 on WSL passed all 880 KE identities in both profiles, 356
+default and 751 Core ordinary, 103/102/155 doctests, strict Clippy and
+format. The [reader](../scripts/verify-engine-analysis.py) binds 511
+protected cases and ten launches. Independent readback found one new
+case and nine shifted Rustdoc sites. Reconciled 1,096 Python cases and
+204 policy pins. Six older Core doctest locations still need alignment
+before Phase/Step, fit or window analysis. Prior optimized Core remains C445.
+
+MSVC x64 checks and the static link passed on product `c16faad374f4…`,
+service `4fbbe655d659…`. Checked 20 commands, four executable/PDB pairs,
+141 reader and build cases and five writer cases. A stale private directory
+check stopped the first launch before compilation. Preserved 32 archive
+entries (`fe2bdc2a991a…`). A separate projection exercised ten argument
+vectors and 108 outcomes, refusing 106. Wall time reversed during sampling.
+Only the monotonic limits apply. Private C450 manifest `8bd16316be1306…`
+binds raw results and cleanup. No new native, physical, Broker, production,
+coverage, mutation, structured fuzzing, packaging or release credit.
+
+Next, check the configured quorum and the distance ceiling on Core's
+consuming correction handoff. The Engine currently keeps one request
+across its joined acquisition.
+
+### C452 Preserve the configured limits after a correction — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · BND-1/2, REQ-8/10/14,
+CHECK-6/7/8/9/11/14/17/19/21/24/25/27.** On two working groups,
+quorums one and two require the same two votes. Before this change,
+[Core](../crates/time-core/src/reference_input/rate_delivery/phase_plan.rs)
+issued ordinal 18 across that substitution. The
+[controlled Engine](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs)
+also admitted new support under a distance ceiling one representable
+step higher after settling 41. That trial stopped before issue.
+
+Core now carries the original quorum and exact ceiling across settlement.
+A mismatch spends the handoff with `NoReference`. The settled movement,
+charged work and fresh observations stand. Replaying with the original
+settings reaches no callback. Both directions and identical limits
+passed. The joined Engine acquisition uses one request throughout.
+These cases hold the working count at two.
+
+**Evidence.** Applied §5 as C449, including independent plan and
+integration review. Kept initial qualification lint failures and both
+behavioral failures. Restored 20 Core and 32 Engine cases. On product
+`c91bfb153646…`, Rust 1.101.0 passed 751 Core and 880 KE tests in both
+profiles, 356 ordinary default Engine, 155/103/102 doctests, format,
+strict Clippy and Windows x64 MSVC static checks. No new Windows run.
+
+Reconciled six shifted compile-fail coordinates in the three Core lists.
+Their 906 exact identities passed. Each reader refused the old list,
+all six individual substitutions and four stale or incomplete input
+controls. The audit distinguishes two shifts since C450 execution
+from six since the policy freeze. Checked 204 pins and 1,096 distinct
+reader cases. Private C452 manifest `145b18edfd3bc41d…` retains raw
+logs, first failures, review and retirement. No campaign or threshold
+change. Coverage, mutation, production and release stay open.
+
+Next, check the prior forecast used for poll spacing separately from
+permission to issue a correction. Preserve ordinary spacing across
+changed limits and distinguish legitimate changes in working groups.
+
+### C453 Keep the ordinary poll after a change in limits — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · C452 acceptance set.** The
+[learned forecast](../crates/time-core/src/combination/conditioned.rs)
+retains the saved quorum and exact distance ceiling. Substitution
+refuses the first comparison after simulated movement while preserving
+fresh measurements. Four working groups can become three under quorum
+two, changing the required majority from three to two.
+
+**§5 planning, Rust contracts and integrated review.** Before the fix,
+Core accepted a crossed quorum. In separate trials the
+[protected sender](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs)
+missed its 8 ms send after a quorum change or a one-step ceiling change.
+Both trials used the same call-count assertion with independently checked
+case order. Afterward, both sent at 8 ms. Unchanged limits and overlapping
+support deferred one send to 16 ms. One nanosecond early failed and the
+following send resumed ordinary spacing. The other source kept its debit.
+
+**Verification.** Rust 1.101.0 on `97d825331be7…` passed 20 focused Core
+and 39 focused Engine cases, 751 Core and 880 KE in both GNU profiles,
+356 default Engine, 155/103/102 doctests, format, strict Clippy and x64
+MSVC static checks. Reconciled two moved compile-fail sites in all
+three 906-case Core baselines. Each reader refused both individual
+substitutions and four stale or incomplete bindings. Checked 204 pins
+and 1,096 reader cases. Private C453 manifest `6adea85ce9b0e50e…` retains
+first failures, reviews, receipts and cleanup. No new native, coverage,
+mutation or production credit.
+
+Next, check changed path declarations with the same remote endpoint.
+
+### C454 Keep the ordinary poll when the path changes — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 · C453 acceptance set.** The
+[protected sender](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs)
+kept 8 ms spacing after either contributor changed path at the same
+endpoint. The existing Core association check stopped the first crossed
+renewal. Both positions kept their fits and actual charges. A send one
+nanosecond early failed. Two fresh passes on the new path earned one
+16 ms interval before ordinary spacing resumed.
+
+**§5 planning, Rust contracts and integrated review.** A controlled
+substitution of the new path for the old one initially failed only on
+a later issuer check. The stronger control caught the first unintended
+stage at position zero. Restoration passed all 39 focused cases. The
+first positive setup needed a corrected capture schedule.
+
+Rust 1.101.0 on product `3d9ed9fa964d…` passed 751 Core,
+880 KE in both GNU profiles, 356 default Engine and 155/103/102 doctests.
+Format, strict Clippy, x64 MSVC static checks, 204 pins and 1,096 reader
+cases passed. Private C454 manifest `d6859ec71c67770d…` retains the trials
+and receipts. Native, coverage, mutation and production gates remain open.
+
+Next, take the default quorum through a measured return to settlement.
+
+### C455 Settle after a measured return at the default quorum — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 and simulated S4.1 · C454 acceptance set.**
+In the [five-operator trial](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase.rs),
+three of four working groups agreed. One group dissented throughout.
+A measured return raised support to four of five. Default quorum three
+earned estimates in rounds 1 and 6. Quorum four earned them in 4 and 6.
+
+A second absence on a scored replacement stopped at job eight. A separate
+request retained the worker, provider and both policy debits. Withdrawal
+of the returning operator before close prevented issuance. Withdrawal
+after accounting kept the no-effect receipt for ordinal 41 and withheld
+handoff. Replacing the current issuer with its retired predecessor in
+the withdrawal control let a sixth decision close instead of five. Only
+the intended case failed. Restoring the input passed all 41 controls.
+
+**§5 planning, Rust contracts, integration and independent review.**
+Checked transfer of the emitted debt and one guarded offer per successful
+request. The two new controls do not independently recompute the fit.
+Independent readback caught a stale combined count before application.
+On product `088267a77bfa…`, Rust 1.101.0 passed 751 Core,
+882 KE in each GNU profile, 356 default Engine, 155/103/102 doctests,
+format, strict Clippy and x64 MSVC static checks. All 204 pins matched.
+The reader accepted the measured roster and refused 11 discrepancies.
+All 1,096 reader cases passed. Private C455 manifest `7d200ac8ff3175fa…`
+retains the initial compile and lint failures. Native execution, coverage,
+mutation and production gates remain open.
+
+### C456 Pair two catalogue passes on the same laboratory endpoints — 29 December 2026
+
+**S2.1/S2.2, PEER-01 · C448 checks.** The [client](../tools/windows-sandbox/engine-facade-consumer.rs)
+now calls the existing paired acquisition once. It requires four different
+jobs and associations, twelve ordered unmapped receipts, six charges per
+source and endpoint, and one observer close within the 45 s operation.
+The [peer](../tools/crypto-cng-lifecycle/README.md) serves two series on
+the same listeners. Each peer keeps its original 60 s budget and 65,536
+TLS bytes per direction across both connections. Exit observation still
+requires an independent controller to reap the entire client first.
+
+**§5 planning, Rust contracts, integration and independent review.**
+On carrier `49c39a30702f…` at `bf2ab23d`, both frozen dependency checks,
+GNU and MSVC Clippy and both GNU profiles passed on Rust 1.101.0.
+Each profile passed all 37 peer tests, including real UDP with a controlled
+renewal callback. The MSVC cross-links and independent readback matched
+five PE/PDB pairs. The client build covered 20 commands,
+107 harness and 34 timing checks and five projected writer cases.
+The facade consumed the ordinary Engine library despite the generic
+libtest caption. Corrected two private readback assumptions about PDB
+spelling and contiguous optimized strings. Preserved reversed wall
+samples and used monotonic durations. Raw receipts `7a9d50de17dc1a2c…`,
+paired readback `0268e4b045ce2432…`. All owned scratch retired.
+No Windows execution, trust, vote or clock effect. C278 remains required.
+
+### C457 Reconcile the Engine timing checks — 29 December 2026
+
+Fast-forwarded to `bd4dfaf5` with 69 pending changes preserved.
+The incoming correctness checks alone changed. Reconciled all 40 runner
+tests and all 96 projected Engine sources byte for byte. Hosted query
+results cover the 93 committed sources. Product `088267a77bfa…` and
+service `61d321ce4db7…` still match. The private C457 manifest
+`4db6c20a3e771b3a…` preserves raw logs, including first readback errors.
+C456 storage recovery archived 4,082 old reports with verified restoration
+and recovered 892,063,744 bytes net. Native and production admission,
+coverage, mutation and release remain open.
+
+Next, check a missing timestamp immediately after a confirmed movement
+and the next independently requested measured acquisition.
+
+### C458 Recover measured support after a post-correction gap — 29 December 2026
+
+**S2.1/S2.2 with S1.2–S1.4 and simulated S4.1 · C440 checks.**
+In the [two-operator regression](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs),
+the fifth job authenticated a reply without a receive timestamp. The sixth
+measured its neighbor. The old chart prevented exclusion. The first
+movement and both debits survived without another comparison or issue.
+A separate request on the same worker and provider compared fresh support
+with the prediction from 41 before learning. The 45,800 ns backward
+movement applied once. Request 42 settled with no effect after ten jobs.
+
+Withdrawal during fresh preparation stopped at eight jobs. Both pending
+rights survived. Withdrawing the later issuer instead allowed a third
+submission in that request and failed only that control. A separate scripted poll one
+nanosecond early reached no adapter. The requests shared the cutoff
+and used distinct power subscriptions. NevroTick's Windows watch allows one
+registration attempt per process. Continuous native observation remains open.
+
+**§5 Rust contracts, integration and independent review.** On product
+`ad63f67d3aff…`, Rust 1.101.0 passed 751 Core, 356 default
+Engine and 884 KE tests, 155/102/103 doctests, optimized KE with the
+same 884 identities, formatting, Clippy and MSVC target static checks.
+All 204 pins and 1,096 reader cases passed. The updated roster refused
+11 discrepancies. Private C458 manifest `7fbf152c99ef0108…` includes
+the original 32 ms versus 31.25 ms fixture failure and lint corrections.
+Native, physical timing, original Broker withdrawal, coverage, mutation
+and production gates remain open.

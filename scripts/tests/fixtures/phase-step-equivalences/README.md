@@ -72,6 +72,7 @@ delivery module as a dependency and the roundoff module as a mutation subject.
 | Source under `crates/time-core/src/` | Fixture | SHA-256 |
 | --- | --- | --- |
 | `regression/projection.rs` | `projection-cb5af00a.rs.txt` | `cb5af00a9dfb731b5d2b95fd2cd69f6e08b856097948e5b1c3719a6ee9b23dc5` |
+| `reference_input/rate_delivery.rs` | `rate_delivery-517a9d3d.rs.txt` | `517a9d3d91af14eabb02efc1f6621a246447fe8df2b232b6e8e23d746281c407` |
 | `reference_input/rate_delivery/frequency_prior.rs` | [Existing baseline feedback fixture](../baseline-feedback/crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs.txt) | `81810b88c2e856e8bcd861a53b775deee2d479f7ed494281659ed70dffd536c7` |
 | `regression/chart/roundoff/frequency_prior.rs` | `roundoff-frequency_prior-9bef563f.rs.txt` | `9bef563fe624d0b43eb8a546a59b1567a40264a36d52c433e35e3117829528f8` |
 

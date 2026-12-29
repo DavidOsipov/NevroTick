@@ -1512,6 +1512,25 @@ class PhaseStepAnalysisControls(unittest.TestCase):
                               for member in row["files"] if member == path],
                              [("time-core", "fixture-finite-phase-plan")])
 
+    def test_catalogue_handoff_requires_its_own_move_refusal(self) -> None:
+        """Exercise the current owner before campaign admission and reject an equal-size swap."""
+        owner: str = "reference_input::rate_delivery::phase_plan::FixtureCatalogueHandoff"
+        self.assertEqual(ROLE.required_doctests.count((OWNERS["phase_plan"], owner, True, 1)), 1)
+        policy: dict = campaign_policy()
+        MODULE._conditioned_test_inventories(policy, ROLE)
+        docs: list[str] = policy["test_inventories"]["baseline"]
+        matching: list[str] = [case for case in docs if f" - {owner} (line " in case]
+        self.assertEqual(len(matching), 1)
+        original: str = matching[0]
+        for altered in (original.replace(owner, owner + "Other"), original.removesuffix(" - compile fail")):
+            with self.subTest(altered=altered):
+                policy["test_inventories"]["baseline"] = sorted(
+                    altered if case == original else case for case in docs)
+                with self.assertRaisesRegex(MODULE.Incomplete, "source-owned legal/privacy doctests"):
+                    MODULE._conditioned_test_inventories(policy, ROLE)
+        policy["test_inventories"]["baseline"] = docs
+        MODULE._conditioned_test_inventories(policy, ROLE)
+
     def test_clock_map_doctests_reject_old_parent_locations_and_preserve_legacy_role(self) -> None:
         prefix: str = "reference_input::rate_delivery::phase_plan::"
         child: str = "crates/time-core/src/reference_input/rate_delivery/phase_plan/clock_map.rs"
@@ -3611,6 +3630,7 @@ def equivalence_source_bytes(name: str) -> bytes:
             phase / "roundoff-frequency_prior-9bef563f.rs.txt",
         "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs":
             fixtures / "baseline-feedback/crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs.txt",
+        "crates/time-core/src/reference_input/rate_delivery.rs": phase / "rate_delivery-517a9d3d.rs.txt",
         "crates/time-core/src/reference_input/rate_delivery/phase_plan.rs": phase / "phase_plan-06e86faf.rs.txt",
         "crates/time-core/src/reference_input/rate_delivery/phase_plan/automatic.rs": phase / "automatic-541bab83.rs.txt",
         "crates/time-core/src/reference_input/rate_delivery/phase_plan/step.rs": phase / "step-48121db9.rs.txt",
@@ -4371,9 +4391,14 @@ class GroupedPhaseStepReaderControls(unittest.TestCase):
             nested: str = "conditioned_fit::reference::phase::consumes_once_without_delivery"
             source: str = (root / child).read_text()
             site: str = "assert_eq!(owner.cursor().next_ordinal(), Some(label(18)?));"
-            self.assertEqual(source.count(site), 1)
-            before: str = source[:source.index(site)]
-            self.assertIn("fn consumes_once_without_delivery()", before)
+            # The same cursor assertion is legal in other transitions.
+            # Derive the witness from this test's body in the captured child.
+            signature: str = "    fn consumes_once_without_delivery() -> TestResult {\n"
+            self.assertEqual(source.count(signature), 1)
+            offset: int = source.index(signature) + len(signature)
+            body: str = source[offset:source.index("\n    }", offset)]
+            self.assertEqual(body.count(site), 1)
+            before: str = source[:offset + body.index(site)]
             line: int = before.count("\n") + 1
             column: int = len(before.rsplit("\n", 1)[-1]) + 1
 
@@ -6256,6 +6281,7 @@ class CurrentNineEquivalenceAdmissionTests(unittest.TestCase):
         name: str
         for name in ("crates/time-core/src/regression.rs",
                      "crates/time-core/src/regression/projection.rs",
+                     "crates/time-core/src/reference_input/rate_delivery.rs",
                      "crates/time-core/src/reference_input/rate_delivery/frequency_prior.rs"):
             with self.subTest(dependency=name):
                 assert_live_input_refused(self, name, "dependency differs from its current product bytes")

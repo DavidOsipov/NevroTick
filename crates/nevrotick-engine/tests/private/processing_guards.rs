@@ -4810,6 +4810,39 @@ fn pilot_completion_encloses_both_terminals_and_socket_drop() -> Result<(), Pilo
             Err(PilotError::InternalState)
         ));
     }
+    // Stop can retain send and selected response readings without a header.
+    // Check each lower bound independently. The cutoff is a future limit.
+    for slot in [0, 1] {
+        let stopped = |sent: Instant, captured: Option<Instant>| -> RetiredPilot {
+            let mut retired: RetiredPilot = pilot([deadline, deadline]);
+            let report: &mut SlotReport = &mut retired.slots[slot];
+            report.send_disposition = SendDisposition::ConfirmedComplete;
+            report.confirmed_send_timing = Some(ConfirmedSendTiming {
+                before: [sent, started],
+                after: [started; 2],
+            });
+            report.first_correlated_response_timing =
+                captured.map(|opening: Instant| -> CorrelatedResponseTiming {
+                    CorrelatedResponseTiming {
+                        capture: [opening, started],
+                        cutoff: deadline,
+                    }
+                });
+            retired
+        };
+        assert_eq!(
+            stopped(started, Some(started))
+                .complete_at(drop_at)?
+                .done_elapsed_ns(),
+            11
+        );
+        for reversed in [stopped(before, None), stopped(started, Some(before))] {
+            assert!(matches!(
+                reversed.complete_at(drop_at),
+                Err(PilotError::InternalState)
+            ));
+        }
+    }
     let mut timeout: RetiredPilot = pilot([started, deadline]);
     timeout.slots[1].outcome = TerminalOutcome::Timeout;
     assert_eq!(timeout.complete_at(late)?.done_elapsed_ns(), 12);

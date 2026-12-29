@@ -6,8 +6,10 @@
 //! Exactly one closed mode selects an Engine operation. The managed successor
 //! modes obtain canonical IPv4 loopback endpoints from the private harness
 //! environment and install them with a fixed TLS identity. The pair and catalogue
-//! each run two separately configured acquisitions through one owner and one cutoff.
-//! Catalogue success describes authenticated packets with no usable mapping.
+//! use two installed positions under one cutoff. A single catalogue takes six
+//! authenticated unmapped receipts. The explicit catalogue pair takes twelve
+//! through one owner. Only the quorum case requests a grouped decision, with
+//! both endpoints representing one declared laboratory operator.
 //! Missing arguments reach admission refusal. Valid fixed loopback arguments
 //! under an entered current-thread runtime reach caller-context refusal before
 //! Engine preparation. The EOF mode owns one loopback listener and presents no
@@ -66,17 +68,19 @@ use std::{
     ffi::{OsStr, OsString},
     io::{self, Read, Write},
     net::{Ipv4Addr, Shutdown, SocketAddr, SocketAddrV4, TcpListener, TcpStream, UdpSocket},
-    num::NonZeroU16,
+    num::{NonZeroU16, NonZeroU64},
     process::ExitCode,
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use nevrotick_engine::{
-    CertificateTimeProvenance, ExperimentalReferenceNs, KePreviewTarget, ManagedPowerObservation,
+    CertificateTimeProvenance, ConfiguredQuorum, DeclaredOperator, ExperimentalReferenceNs,
+    KePreviewTarget, ManagedPowerObservation, ManagedProtectedCataloguePairReport,
     ManagedProtectedCatalogueReport, ManagedProtectedPairReport, ManagedProtectedPlan,
     ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedRestriction,
-    ManagedProtectedSeriesReport, ManagedProtectedTerminal, ProtectedNativeCaptureSpan,
+    ManagedProtectedSeriesReport, ManagedProtectedTerminal, MonotonicDurationNs, MonotonicNs,
+    ProtectedAgreementKind, ProtectedHistoryError, ProtectedNativeCaptureSpan,
     ProtectedNativeClockObservation, ProtectedNativeJobCaptureRefusal, ProtectedNativePairRefusal,
     ProtectedReceiptAdmission, SoftwareClock, SourceAddressSet, SourceConfigurationSnapshot,
     SourceHandle, SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits,
@@ -101,7 +105,7 @@ const SUCCESSOR_UDP_PEER: &str = "NV_NTS_SUCCESSOR_UDP_PEER";
 const PAIR_SECOND_KE_PEER: &str = "NV_NTS_PAIR_SECOND_KE_PEER";
 /// Separate owned UDP endpoint for the second job in the pair.
 const PAIR_SECOND_UDP_PEER: &str = "NV_NTS_PAIR_SECOND_UDP_PEER";
-/// One fixture deadline for both jobs, within the standalone peers' lifetime.
+/// One deadline for all selected jobs, within the standalone peers' lifetime.
 const PAIR_WINDOW: Duration = Duration::from_secs(45);
 /// The identity verified by the Engine against the owned KE peer's certificate.
 const SUCCESSOR_TLS_IDENTITY: &str = "ke-a7e40ec4eade477dbaba6ca9e9f975a4.invalid";
@@ -148,7 +152,7 @@ enum SetupFailure {
     ManagedPairOrder,
     /// The pair's single observer retirement returned a native error.
     ManagedPairClose,
-    /// The catalogue failed to retain two complete, distinct, unmapped jobs.
+    /// A catalogue pass did not retain two distinct, complete, unmapped jobs.
     ManagedCatalogue,
     /// An operation failed before returning the entire catalogue. Preserve
     /// any secondary cleanup failures without exposing the operating system code.
@@ -175,6 +179,32 @@ enum PeerFailure {
 }
 
 impl SetupFailure {
+    /// Classify one or two ordered passes before examining their receipts.
+    /// Each interruption retains its own Stop result. Observer close is shared.
+    ///
+    /// # Errors
+    /// Preserve an interrupted attempt even if the first pass also reports the
+    /// common close failure. Missing, empty and partial passes cannot succeed.
+    fn catalogue_completion<const PASSES: usize>(
+        lengths: [Option<usize>; PASSES],
+        interrupted: [Option<bool>; PASSES],
+        close_failed: bool,
+    ) -> Result<(), Self> {
+        if interrupted.iter().any(Option::is_some) {
+            return Err(Self::ManagedCatalogueInterrupted {
+                stop_failed: interrupted.contains(&Some(true)),
+                close_failed,
+            });
+        }
+        if close_failed {
+            return Err(Self::ManagedCatalogueClose);
+        }
+        if !matches!(PASSES, 1 | 2) || lengths != [Some(2); PASSES] {
+            return Err(Self::ManagedCatalogue);
+        }
+        Ok(())
+    }
+
     /// Attempt one bounded fixed diagnostic and preserve its distinct setup exit.
     /// Diagnostic failure never replaces the original setup classification.
     fn report(self) -> ExitCode {
@@ -253,8 +283,19 @@ enum Mode {
     ManagedProtectedSuccessor(SuccessorWitness),
     /// Observe two managed protected invocations in the same acquisition owner.
     ManagedProtectedPair,
-    /// Collect two three-reply histories without requesting any clock decision.
-    ManagedProtectedCatalogue,
+    /// Repeat the two-position pass through the same catalogue owner.
+    ManagedProtectedCataloguePair,
+    /// Collect two three-reply histories with the selected decision request.
+    ManagedProtectedCatalogue(CatalogueRequest),
+}
+
+/// Fixed comparison policy for the same bounded two-position pass.
+#[derive(Clone, Copy)]
+enum CatalogueRequest {
+    /// Keep the original positional request without a quorum.
+    Collect,
+    /// Request two operators while declaring both peers as one laboratory group.
+    Quorum,
 }
 
 /// Select the output of the explicitly invoked protected successor fixture.
@@ -290,7 +331,13 @@ impl Mode {
                 Self::ManagedProtectedPair
             }
             Some(value) if value == OsStr::new("managed-protected-catalogue") => {
-                Self::ManagedProtectedCatalogue
+                Self::ManagedProtectedCatalogue(CatalogueRequest::Collect)
+            }
+            Some(value) if value == OsStr::new("managed-protected-catalogue-pair") => {
+                Self::ManagedProtectedCataloguePair
+            }
+            Some(value) if value == OsStr::new("managed-protected-quorum") => {
+                Self::ManagedProtectedCatalogue(CatalogueRequest::Quorum)
             }
             _ => return Err(SetupFailure::Arguments),
         };
@@ -466,6 +513,7 @@ fn managed_definition_inputs(
     tls_identity: &str,
     sources: usize,
     endpoints: usize,
+    operator: Option<DeclaredOperator>,
 ) -> Result<
     (
         SourcePolicyAuthority,
@@ -489,8 +537,8 @@ fn managed_definition_inputs(
         .map_err(|_| SetupFailure::ManagedPolicy)?;
     let addresses: SourceAddressSet =
         SourceAddressSet::new(&[udp_address]).map_err(|_| SetupFailure::ManagedPolicy)?;
-    let target: KePreviewTarget =
-        KePreviewTarget::new(address, tls_identity).map_err(|_| SetupFailure::ManagedPolicy)?;
+    let target: KePreviewTarget = KePreviewTarget::for_catalogue(address, tls_identity, operator)
+        .map_err(|_| SetupFailure::ManagedPolicy)?;
     Ok((authority, source, addresses, target))
 }
 
@@ -506,7 +554,7 @@ fn managed_definition(
         SourceHandle,
         SourceAddressSet,
         KePreviewTarget,
-    ) = managed_definition_inputs(address, udp_address, "localhost", 1, 1)?;
+    ) = managed_definition_inputs(address, udp_address, "localhost", 1, 1, None)?;
     let stale: SourceConfigurationSnapshot = authority
         .install_ke_preview_configuration(&source, addresses.clone(), target.clone())
         .map_err(|_| SetupFailure::ManagedPolicy)?;
@@ -1504,8 +1552,32 @@ mod timing_rows {
         ///
         /// # Panics
         /// Fail if a primary or secondary fact changes, leaks details or goes missing.
+        ///
+        /// # Errors
+        /// Report an interrupted catalogue incorrectly admitted as a complete pair.
         #[test]
-        fn catalogue_interruption_preserves_independent_cleanup() {
+        fn catalogue_interruption_preserves_independent_cleanup() -> std::io::Result<()> {
+            for short in [None, Some(0), Some(1), Some(3)] {
+                for lengths in [[short, Some(2)], [Some(2), short]] {
+                    assert!(matches!(
+                        SetupFailure::catalogue_completion(lengths, [None; 2], false),
+                        Err(SetupFailure::ManagedCatalogue)
+                    ));
+                }
+            }
+            assert!(SetupFailure::catalogue_completion([Some(2); 2], [None; 2], false).is_ok());
+            assert!(SetupFailure::catalogue_completion([Some(2)], [None], false).is_ok());
+            assert!(matches!(
+                SetupFailure::catalogue_completion([Some(2); 2], [None; 2], true),
+                Err(SetupFailure::ManagedCatalogueClose)
+            ));
+            assert!(matches!(
+                SetupFailure::catalogue_completion([Some(1), None], [Some(true), None], true),
+                Err(SetupFailure::ManagedCatalogueInterrupted {
+                    stop_failed: true,
+                    close_failed: true
+                })
+            ));
             for (stop_failed, close_failed, suffix) in [
                 (false, false, ""),
                 (
@@ -1525,14 +1597,18 @@ mod timing_rows {
                 ),
             ] {
                 let mut diagnostic: Vec<u8> = Vec::new();
-                let failure: SetupFailure = SetupFailure::ManagedCatalogueInterrupted {
-                    stop_failed,
+                let failure: SetupFailure = SetupFailure::catalogue_completion(
+                    [Some(2), Some(0)],
+                    [None, Some(stop_failed)],
                     close_failed,
-                };
+                )
+                .err()
+                .ok_or_else(|| std::io::Error::other("second interruption lost"))?;
                 assert_eq!(failure.report_to(&mut diagnostic), ExitCode::from(124));
                 let expected: String = format!("facade-consumer-stage=managed-catalogue\n{suffix}");
                 assert_eq!(diagnostic, expected.as_bytes());
             }
+            Ok(())
         }
 
         /// Missing or refused pairs and inconsistent TLS histories keep the generic diagnostic.
@@ -1829,7 +1905,7 @@ fn managed_protected_successor(witness: SuccessorWitness) -> Result<ExitCode, Se
         SourceHandle,
         SourceAddressSet,
         KePreviewTarget,
-    ) = managed_definition_inputs(ke_peer, udp_peer, SUCCESSOR_TLS_IDENTITY, 2, 1)?;
+    ) = managed_definition_inputs(ke_peer, udp_peer, SUCCESSOR_TLS_IDENTITY, 2, 1, None)?;
     let alias: SourceHandle = authority
         .source(1)
         .map_err(|_| SetupFailure::ManagedPolicy)?;
@@ -1954,11 +2030,12 @@ struct ManagedSources {
     peers: [SocketAddr; 2],
 }
 
-/// Install the two owned peer endpoints with the original unknown time scale.
+/// Install both owned endpoints with unknown scale and the same optional
+/// declaration. An endpoint or TLS name never supplies an operator label.
 ///
 /// # Errors
 /// Refuse malformed or crossed endpoints or policy installation failure before acquisition.
-fn managed_sources() -> Result<ManagedSources, SetupFailure> {
+fn managed_sources(operator: Option<DeclaredOperator>) -> Result<ManagedSources, SetupFailure> {
     let first_ke: SocketAddr = successor_peer(SUCCESSOR_KE_PEER)?;
     let first_udp: SocketAddr = successor_peer(SUCCESSOR_UDP_PEER)?;
     let second_ke: SocketAddr = successor_peer(PAIR_SECOND_KE_PEER)?;
@@ -1972,7 +2049,7 @@ fn managed_sources() -> Result<ManagedSources, SetupFailure> {
         SourceHandle,
         SourceAddressSet,
         KePreviewTarget,
-    ) = managed_definition_inputs(first_ke, first_udp, SUCCESSOR_TLS_IDENTITY, 2, 2)?;
+    ) = managed_definition_inputs(first_ke, first_udp, SUCCESSOR_TLS_IDENTITY, 2, 2, operator)?;
     let first_expected: SourceConfigurationSnapshot = authority
         .install_ke_preview_configuration(&first, addresses, target)
         .map_err(|_| SetupFailure::ManagedPolicy)?;
@@ -1981,8 +2058,9 @@ fn managed_sources() -> Result<ManagedSources, SetupFailure> {
         .map_err(|_| SetupFailure::ManagedPolicy)?;
     let second_addresses: SourceAddressSet =
         SourceAddressSet::new(&[second_udp]).map_err(|_| SetupFailure::ManagedPolicy)?;
-    let second_target: KePreviewTarget = KePreviewTarget::new(second_ke, SUCCESSOR_TLS_IDENTITY)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
+    let second_target: KePreviewTarget =
+        KePreviewTarget::for_catalogue(second_ke, SUCCESSOR_TLS_IDENTITY, operator)
+            .map_err(|_| SetupFailure::ManagedPolicy)?;
     let second_expected: SourceConfigurationSnapshot = authority
         .install_ke_preview_configuration(&second, second_addresses, second_target)
         .map_err(|_| SetupFailure::ManagedPolicy)?;
@@ -2003,7 +2081,7 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
         authority,
         expected: [first_expected, second_expected],
         peers: [first_udp, second_udp],
-    } = managed_sources()?;
+    } = managed_sources(None)?;
     let cutoff: Instant = Instant::now()
         .checked_add(PAIR_WINDOW)
         .ok_or(SetupFailure::ManagedDeadline)?;
@@ -2092,6 +2170,7 @@ fn catalogue_receipts<'a>(
     };
     if !job.configuration().same_configuration(expected)
         || expected.declared_scale() != SourceScale::UnsmearedUtc
+        || job.configuration().declared_operator() != expected.declared_operator()
         || job.power_observation() != Some(ManagedPowerObservation::NoEventObserved)
         || job.evidence().is_some()
         || job.unmeasured_admission().is_some()
@@ -2107,55 +2186,100 @@ fn catalogue_receipts<'a>(
     Ok([first, middle, last])
 }
 
-/// Keep any cleanup failure that accompanied a first-job or partial-pass
-/// interruption. An empty pass attaches closure directly to the failure.
-fn catalogue_interruption(
-    failure: &SourceProtectedProbeFailure,
-    pass_close_failed: bool,
-) -> SetupFailure {
+/// Preserve the primary empty-pass refusal and its own cleanup facts.
+fn catalogue_interruption(failure: &SourceProtectedProbeFailure) -> SetupFailure {
     SetupFailure::ManagedCatalogueInterrupted {
         stop_failed: failure.power_stop_failed(),
-        close_failed: failure.power_unregistration_error().is_some() || pass_close_failed,
+        close_failed: failure.power_unregistration_error().is_some(),
     }
 }
 
-/// Inspect both complete jobs in catalogue order. Each job has its own full
-/// handshake, association and processing reads. All six receipts must retain
-/// native captures and report the absence of a qualified clock mapping.
+/// Read every available pass and joined refusal before accepting shared cleanup.
+/// A series can fail at its terminal without interrupting the catalogue itself.
 ///
 /// # Errors
-/// Refuse a short or interrupted pass, a clock decision, any borrowed identity
-/// mismatch, reversal or late read. A close failure never earns a success record.
-fn check_catalogue(
-    report: &ManagedProtectedCatalogueReport,
+/// Refuse interrupted or short passes, an observer failure, an idle event,
+/// or a decision effect outside the selected bare or unmapped quorum requests.
+fn check_catalogue_completion<const PASSES: usize>(
+    reports: [Option<&ManagedProtectedCatalogueReport>; PASSES],
+) -> Result<(), SetupFailure> {
+    let mut close_failed: bool = false;
+    let interrupted: [Option<bool>; PASSES] = reports.map(
+        |report: Option<&ManagedProtectedCatalogueReport>| -> Option<bool> {
+            let report: &ManagedProtectedCatalogueReport = report?;
+            close_failed |= report.power_unregistration_error().is_some();
+            close_failed |=
+                report
+                    .series()
+                    .iter()
+                    .any(|job: &ManagedProtectedSeriesReport| -> bool {
+                        job.power_unregistration_error().is_some()
+                    });
+            let mut stop: Option<bool> = None;
+            let mut observe = |failure: &SourceProtectedProbeFailure| {
+                close_failed |= failure.power_unregistration_error().is_some();
+                stop = Some(stop.unwrap_or(false) || failure.power_stop_failed());
+            };
+            if let Some(failure) = report.interruption() {
+                observe(failure);
+            }
+            for job in report.series() {
+                if let ManagedProtectedTerminal::Refused(failure) = job.terminal() {
+                    observe(failure);
+                }
+            }
+            stop
+        },
+    );
+    let lengths: [Option<usize>; PASSES] = reports.map(
+        |report: Option<&ManagedProtectedCatalogueReport>| -> Option<usize> {
+            Some(report?.series().len())
+        },
+    );
+    SetupFailure::catalogue_completion(lengths, interrupted, close_failed)?;
+    for report in reports.into_iter().flatten() {
+        if report.population() != 2
+            || report.idle_interruption().is_some()
+            || report.operator_members().is_some()
+            || report.initial_principal().is_some()
+            || report.combined_estimate().is_some()
+        {
+            return Err(SetupFailure::ManagedCatalogue);
+        }
+    }
+    Ok(())
+}
+
+/// Inspect both positions in every requested pass in order. Each job needs
+/// a fresh handshake, association and processing reads. Retain the previous
+/// application's span and processing floor across the pass boundary.
+///
+/// # Errors
+/// Refuse a short or interrupted pass, borrowed identity mismatch, reversal
+/// or late read. A close failure never earns a success record.
+fn check_catalogue<const PASSES: usize>(
+    reports: [Option<&ManagedProtectedCatalogueReport>; PASSES],
     sources: &ManagedSources,
     start: Instant,
     cutoff: Instant,
-) -> Result<(), SetupFailure> {
-    let close_failed: bool = report.power_unregistration_error().is_some();
-    if let Some(failure) = report.interruption() {
-        return Err(catalogue_interruption(failure, close_failed));
-    }
-    if close_failed {
-        return Err(SetupFailure::ManagedCatalogueClose);
-    }
-    if report.population() != sources.expected.len()
-        || report.series().len() != sources.expected.len()
-        || report.idle_interruption().is_some()
-        || report.quorum_status().is_some()
-        || report.operator_decision().is_some()
-    {
-        return Err(SetupFailure::ManagedCatalogue);
-    }
+) -> Result<Instant, SetupFailure> {
+    check_catalogue_completion(reports)?;
     let mut floor: Instant = start;
     let mut previous: Option<&ManagedProtectedReceipt> = None;
     let mut prior_span: Option<ProtectedNativeCaptureSpan> = None;
-    for ((job, expected), peer) in report
-        .series()
-        .iter()
-        .zip(&sources.expected)
-        .zip(sources.peers)
-    {
+    let mut originals: [Option<&ManagedProtectedReceipt>; 4] = [None; 4];
+    let jobs =
+        reports
+            .into_iter()
+            .flatten()
+            .flat_map(|report: &ManagedProtectedCatalogueReport| {
+                report
+                    .series()
+                    .iter()
+                    .zip(&sources.expected)
+                    .zip(sources.peers)
+            });
+    for (index, ((job, expected), peer)) in jobs.enumerate() {
         let receipts: [&ManagedProtectedReceipt; 3] = catalogue_receipts(job, expected)?;
         let [first, _, last]: [&ManagedProtectedReceipt; 3] = receipts;
         let [opening, authenticated]: [Instant; 2] = first
@@ -2163,12 +2287,18 @@ fn check_catalogue(
             .ok_or(SetupFailure::ManagedCatalogue)?;
         if opening < floor
             || opening > authenticated
-            || previous.is_some_and(|prior: &ManagedProtectedReceipt| {
-                prior.same_invocation(first) || prior.same_ke_association(first)
-            })
+            || originals
+                .iter()
+                .flatten()
+                .any(|prior: &&ManagedProtectedReceipt| -> bool {
+                    prior.same_invocation(first) || prior.same_ke_association(first)
+                })
         {
             return Err(SetupFailure::ManagedCatalogue);
         }
+        *originals
+            .get_mut(index)
+            .ok_or(SetupFailure::ManagedCatalogue)? = Some(first);
         floor = last.committed_at();
         for receipt in receipts {
             let [before_send, ..]: [SoftwareClock; 3] = receipt.application_clock_captures();
@@ -2213,17 +2343,37 @@ fn check_catalogue(
             prior_span = Some(span);
         }
     }
-    Ok(())
+    Ok(floor)
 }
 
-/// Collect the two fixed three-reply jobs using one acquisition owner.
-/// Only this laboratory mode declares the controlled peer's unsmeared input.
-/// The declaration confers neither production trust nor a time mapping.
+/// Select the fixed diagnostic only for the original request and exact outcome.
+/// Call after checking every receipt and the observer's retirement.
 ///
 /// # Errors
-/// Preserve setup, original catalogue and output refusals. Do not retry.
-fn managed_protected_catalogue() -> Result<ExitCode, SetupFailure> {
-    let mut sources: ManagedSources = managed_sources()?;
+/// An unknown availability label alone also covers an absent decision, a
+/// missed deadline or interrupted power observation. Refuse each of those.
+fn catalogue_outcome(
+    request: CatalogueRequest,
+    report: &ManagedProtectedCatalogueReport,
+) -> Result<&'static str, SetupFailure> {
+    match (request, report.quorum_status(), report.operator_decision()) {
+        (CatalogueRequest::Collect, None, None) => Ok("unrequested"),
+        (
+            CatalogueRequest::Quorum,
+            Some((minimum, ProtectedAgreementKind::AvailabilityUnknown)),
+            Some(Err(ProtectedHistoryError::MappingUnavailable)),
+        ) if minimum.value() == 2 => Ok("2 agreement=availability-unknown"),
+        _ => Err(SetupFailure::ManagedCatalogue),
+    }
+}
+
+/// Install the two loopback positions with the selected operator declarations.
+/// These laboratory declarations confer neither a mapping nor production trust.
+///
+/// # Errors
+/// Preserve invalid setup or inconsistent replacement of the original scale.
+fn catalogue_sources(operator: Option<DeclaredOperator>) -> Result<ManagedSources, SetupFailure> {
+    let mut sources: ManagedSources = managed_sources(operator)?;
     for original in &mut sources.expected {
         let replacement: SourceConfigurationSnapshot = sources
             .authority
@@ -2232,23 +2382,143 @@ fn managed_protected_catalogue() -> Result<ExitCode, SetupFailure> {
         if original.same_configuration(&replacement) {
             return Err(SetupFailure::ManagedStale);
         }
+        if replacement.declared_operator() != operator
+            || replacement.declared_scale() != SourceScale::UnsmearedUtc
+        {
+            return Err(SetupFailure::ManagedPolicy);
+        }
         *original = replacement;
     }
+    Ok(sources)
+}
+
+/// Collect the two fixed three-reply jobs through one acquisition owner.
+///
+/// # Errors
+/// Preserve setup, original catalogue and output refusals. Do not retry.
+fn managed_protected_catalogue(request: CatalogueRequest) -> Result<ExitCode, SetupFailure> {
+    let operator: Option<DeclaredOperator> = match request {
+        CatalogueRequest::Collect => None,
+        CatalogueRequest::Quorum => Some(DeclaredOperator::new(
+            NonZeroU64::new(44).ok_or(SetupFailure::ManagedPolicy)?,
+        )),
+    };
+    let sources: ManagedSources = catalogue_sources(operator)?;
     let start: Instant = Instant::now();
     let cutoff: Instant = start
         .checked_add(PAIR_WINDOW)
         .ok_or(SetupFailure::ManagedDeadline)?;
-    let report: ManagedProtectedCatalogueReport = sources
-        .authority
-        .invoke_nts_protected_catalogue_before(&sources.expected, cutoff)
-        .map_err(|failure: SourceProtectedProbeFailure| catalogue_interruption(&failure, false))?;
-    check_catalogue(&report, &sources, start, cutoff)?;
+    let report: ManagedProtectedCatalogueReport = match request {
+        CatalogueRequest::Collect => sources
+            .authority
+            .invoke_nts_protected_catalogue_before(&sources.expected, cutoff),
+        CatalogueRequest::Quorum => {
+            // Match the controlled projection horizon, independent of transport time.
+            let horizon: MonotonicDurationNs = MonotonicNs::new(2_000_000_000)
+                .duration_since(MonotonicNs::new(0))
+                .map_err(|_| SetupFailure::ManagedDeadline)?;
+            let quorum: ConfiguredQuorum =
+                ConfiguredQuorum::new(2).map_err(|_| SetupFailure::ManagedPolicy)?;
+            sources.authority.invoke_nts_protected_quorum_before(
+                &sources.expected,
+                cutoff,
+                horizon,
+                quorum,
+            )
+        }
+    }
+    .map_err(|failure: SourceProtectedProbeFailure| catalogue_interruption(&failure))?;
+    check_catalogue([Some(&report)], &sources, start, cutoff)?;
+    let outcome: &str = catalogue_outcome(request, &report)?;
     writeln!(
         io::stderr().lock(),
         "scope=managed-protected-catalogue-native jobs=2 receipts=6 associations=2 \
          attempted_sends=6 fully_submitted_sends=6 configuration=original receipt_order=valid \
-         measurement=mapping-unavailable eligible=0 quorum=unrequested fresh_sync=0 \
+         measurement=mapping-unavailable eligible=0 quorum={outcome} fresh_sync=0 \
          observer_close_error=none"
+    )
+    .map_err(|_| SetupFailure::PeerWitness)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Inspect both original policy records after the final joined processing read.
+/// Six ordinary attempted sends must advance each record from one to seven.
+/// Only the last pre-send bracket anchors its one-millisecond spacing floor.
+///
+/// # Errors
+/// Refuse a missing, late, reset or inconsistent record without changing the debit.
+fn check_catalogue_debits(
+    sources: &ManagedSources,
+    last: &ManagedProtectedCatalogueReport,
+    processed: Instant,
+    cutoff: Instant,
+) -> Result<(), SetupFailure> {
+    for (position, (job, peer)) in last.series().iter().zip(sources.peers).enumerate() {
+        let ManagedProtectedTerminal::Ordinary(receipt) = job.terminal() else {
+            return Err(SetupFailure::ManagedCatalogue);
+        };
+        let [sent, ..]: [SoftwareClock; 3] = receipt.application_clock_captures();
+        let interval: Duration = Duration::from_millis(1);
+        let due: Instant = sent
+            .monotonic_after()
+            .checked_add(interval)
+            .ok_or(SetupFailure::ManagedDeadline)?;
+        let snapshot: SourcePolicySnapshot = sources
+            .authority
+            .source(position)
+            .and_then(|source: SourceHandle| source.policy_snapshot(peer))
+            .map_err(|_| SetupFailure::ManagedPolicy)?;
+        if snapshot.captured_at() < processed || snapshot.captured_at() >= cutoff {
+            return Err(SetupFailure::ManagedDeadline);
+        }
+        for record in [snapshot.source(), snapshot.endpoint()] {
+            if record.revision() != 7
+                || record.floor() != Some(due)
+                || record.interval() != interval
+                || record.maximum_interval() != Duration::from_millis(4)
+                || record.unavailable()
+                || record.refused()
+            {
+                return Err(SetupFailure::ManagedPolicy);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Acquire both positions twice using one Engine owner and no quorum.
+/// Both rounds must retain complete, authenticated but unmapped histories.
+///
+/// # Errors
+/// Preserve initial or later interruption and shared retirement before any
+/// success record. A missing second pass never starts a replacement request.
+fn managed_protected_catalogue_pair() -> Result<ExitCode, SetupFailure> {
+    let sources: ManagedSources = catalogue_sources(None)?;
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start
+        .checked_add(PAIR_WINDOW)
+        .ok_or(SetupFailure::ManagedDeadline)?;
+    let pair: ManagedProtectedCataloguePairReport = sources
+        .authority
+        .invoke_nts_protected_catalogue_pair_before(&sources.expected, cutoff)
+        .map_err(|failure: SourceProtectedProbeFailure| catalogue_interruption(&failure))?;
+    let processed: Instant =
+        check_catalogue([Some(pair.first()), pair.second()], &sources, start, cutoff)?;
+    let second: &ManagedProtectedCatalogueReport =
+        pair.second().ok_or(SetupFailure::ManagedCatalogue)?;
+    if pair.intermediate_decision(1).is_some() || pair.intermediate_members(1).is_some() {
+        return Err(SetupFailure::ManagedCatalogue);
+    }
+    for report in [pair.first(), second] {
+        catalogue_outcome(CatalogueRequest::Collect, report)?;
+    }
+    check_catalogue_debits(&sources, second, processed, cutoff)?;
+    writeln!(
+        io::stderr().lock(),
+        "scope=managed-protected-catalogue-pair-native passes=2 jobs=4 receipts=12 associations=4 \
+         attempted_sends=12 fully_submitted_sends=12 configuration=original receipt_order=valid \
+         policy_debits=retained measurement=mapping-unavailable eligible=0 quorum=unrequested \
+         fresh_sync=0 observer_close_error=none"
     )
     .map_err(|_| SetupFailure::PeerWitness)?;
     Ok(ExitCode::SUCCESS)
@@ -2280,7 +2550,8 @@ fn run(mode: &Mode) -> Result<ExitCode, SetupFailure> {
         Mode::ManagedProtectedEof => managed_protected_eof(),
         Mode::ManagedProtectedSuccessor(witness) => managed_protected_successor(*witness),
         Mode::ManagedProtectedPair => managed_protected_pair(),
-        Mode::ManagedProtectedCatalogue => managed_protected_catalogue(),
+        Mode::ManagedProtectedCataloguePair => managed_protected_catalogue_pair(),
+        Mode::ManagedProtectedCatalogue(request) => managed_protected_catalogue(*request),
     }
 }
 

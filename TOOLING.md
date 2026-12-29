@@ -2016,9 +2016,8 @@ results are required.
 
 The [Core manifest](crates/time-core/Cargo.toml) declares one integration
 target. Coverage uses `--lib --test integration`. Both subjects check all
-740 ordinary identities in the current roster. The baseline adds 154
-doctests, including three legal history examples and eleven compile
-failures. The five [paired publication cases](tasks/engine-transport-pilot.md#c69-contributor-checks-at-paired-publication--15-december-2026)
+751 ordinary identities. The [C452 baseline](tasks/engine-transport-pilot.md#c452-preserve-the-configured-limits-after-a-correction--29-december-2026)
+adds 155 doctests, including the legal and compile-fail history examples. The five [paired publication cases](tasks/engine-transport-pilot.md#c69-contributor-checks-at-paired-publication--15-december-2026)
 cover one valid update, double use, overlapping path change, escaping
 timing records and a forwarded preparation ignored by the caller.
 Check the actual diagnostic and primary expression for refused uses.

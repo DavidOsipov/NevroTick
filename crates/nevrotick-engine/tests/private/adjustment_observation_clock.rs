@@ -58,19 +58,21 @@ fn observe_at(coordinates: [u64; 4]) -> Result<AdjustmentObservation, &'static s
         Err(0),
     ]
     .into_iter();
-    let expected =
+    let expected: RefCell<std::array::IntoIter<&'static str, 7>> =
         RefCell::new(["now", "read", "now", "operation", "now", "read", "now"].into_iter());
-    let step = |event: &str| assert_eq!(expected.borrow_mut().next(), Some(event));
+    let step = |event: &str| -> () {
+        assert_eq!(expected.borrow_mut().next(), Some(event));
+    };
     let (operation, observation): (u16, AdjustmentObservation) = observe_with_clock(
-        || {
+        || -> Result<AdjustmentState, u32> {
             step("read");
             reads.next().unwrap_or(Err(19))
         },
-        || {
+        || -> u16 {
             step("operation");
             73_u16
         },
-        || {
+        || -> Instant {
             step("now");
             times.next().unwrap_or(origin)
         },

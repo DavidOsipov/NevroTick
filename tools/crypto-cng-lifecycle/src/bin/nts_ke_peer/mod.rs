@@ -130,7 +130,7 @@ fn resolve<T>(fault: Option<Failure>, result: Result<T, Failure>) -> Result<T, F
     }
 }
 
-/// Select the exact one-connection laboratory behavior.
+/// Select one closed laboratory sequence before any file or socket effect.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Mode {
     /// Complete KE and TLS close without a UDP socket.
@@ -143,6 +143,8 @@ enum Mode {
     ProtectedSuccessorDeny,
     /// Complete the selected successor reply sequence and observe client exit.
     ProtectedSuccessorObserveExit(SuccessorReply),
+    /// Serve two full KE sessions with three replies each on the same endpoints.
+    ProtectedSeriesPairObserveExit,
 }
 
 /// The controller's acknowledged process retirement in the private fixture directory.
@@ -234,6 +236,11 @@ impl Config {
                 Mode::ProtectedSuccessorObserveExit(SuccessorReply::Series)
             }
             Some(flag)
+                if flag == "--protected-series-pair-observe-exit" && arguments.next().is_none() =>
+            {
+                Mode::ProtectedSeriesPairObserveExit
+            }
+            Some(flag)
                 if flag == "--protected-successor-nak-ordinary-observe-exit"
                     && arguments.next().is_none() =>
             {
@@ -254,9 +261,9 @@ impl Config {
             return Err(Failure::Arguments);
         }
         let exit_acknowledgement: Option<PathBuf> = match mode {
-            Mode::ProtectedInitialDenyObserveExit | Mode::ProtectedSuccessorObserveExit(_) => {
-                Some(client_exit_path(&ready)?)
-            }
+            Mode::ProtectedInitialDenyObserveExit
+            | Mode::ProtectedSeriesPairObserveExit
+            | Mode::ProtectedSuccessorObserveExit(_) => Some(client_exit_path(&ready)?),
             Mode::Ke | Mode::Protected | Mode::ProtectedSuccessorDeny => None,
         };
         Ok(Self {
@@ -465,6 +472,9 @@ fn completion_line(mode: Mode) -> &'static str {
         }
         Mode::ProtectedSuccessorObserveExit(SuccessorReply::Ordinary) => {
             "scope=laboratory-ke-peer-protected-successor-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=2 udp_sent=2 client_exited=1 extra_udp_received=0"
+        }
+        Mode::ProtectedSeriesPairObserveExit => {
+            "scope=laboratory-ke-peer-protected-series-pair-observe-exit completed=1 sessions=2 offer_bytes=32 response_bytes=76 exporters=4 peer_close=2 udp_received=6 udp_sent=6 client_exited=1 extra_udp_received=0"
         }
         Mode::ProtectedSuccessorObserveExit(SuccessorReply::Series) => {
             "scope=laboratory-ke-peer-protected-series-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=3 udp_sent=3 client_exited=1 extra_udp_received=0"

@@ -445,7 +445,7 @@ fn inspect(
                 && (3_000_000_000..=4_500_000_000).contains(&transmit),
             "session retained header changed fixed ordinary peer facts",
         )?;
-        let base = (PEER_SECOND + u64::try_from(index)?) << 32;
+        let base: u64 = (PEER_SECOND + u64::try_from(index)?) << 32;
         check(
             header.receive_timestamp().bits() == (base | 0x4000_0000)
                 && header.transmit_timestamp().bits() == (base | 0x6000_0000),

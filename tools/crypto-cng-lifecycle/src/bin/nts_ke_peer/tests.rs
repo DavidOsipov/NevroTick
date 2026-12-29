@@ -386,32 +386,37 @@ fn observed_initial_deny_requires_exact_arguments_and_witness() -> Result<(), Fa
 /// Fail on wrong scope or count, an extra flag or a readiness alias.
 #[test]
 fn observed_ordinary_modes_require_exact_arguments_and_witnesses() -> Result<(), Failure> {
-    for (flag, reply, witness) in [
+    for (flag, expected, witness) in [
         (
             "--protected-successor-ordinary-observe-exit",
-            SuccessorReply::Ordinary,
+            Mode::ProtectedSuccessorObserveExit(SuccessorReply::Ordinary),
             "scope=laboratory-ke-peer-protected-successor-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=2 udp_sent=2 client_exited=1 extra_udp_received=0",
         ),
         (
             "--protected-series-ordinary-observe-exit",
-            SuccessorReply::Series,
+            Mode::ProtectedSuccessorObserveExit(SuccessorReply::Series),
             "scope=laboratory-ke-peer-protected-series-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=3 udp_sent=3 client_exited=1 extra_udp_received=0",
         ),
         (
+            "--protected-series-pair-observe-exit",
+            Mode::ProtectedSeriesPairObserveExit,
+            "scope=laboratory-ke-peer-protected-series-pair-observe-exit completed=1 sessions=2 offer_bytes=32 response_bytes=76 exporters=4 peer_close=2 udp_received=6 udp_sent=6 client_exited=1 extra_udp_received=0",
+        ),
+        (
             "--protected-successor-ordinary-timing-observe-exit",
-            SuccessorReply::OrdinaryTiming,
+            Mode::ProtectedSuccessorObserveExit(SuccessorReply::OrdinaryTiming),
             "scope=laboratory-ke-peer-protected-successor-ordinary-timing-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=2 udp_sent=2 client_exited=1 extra_udp_received=0",
         ),
         (
             "--protected-successor-nak-ordinary-observe-exit",
-            SuccessorReply::NakThenOrdinary,
+            Mode::ProtectedSuccessorObserveExit(SuccessorReply::NakThenOrdinary),
             "scope=laboratory-ke-peer-protected-successor-nak-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=2 udp_sent=3 client_exited=1 extra_udp_received=0",
         ),
     ] {
         let mut exact: Vec<OsString> = arguments();
         exact.push(OsString::from(flag));
         let selected: Config = Config::parse(exact.clone().into_iter())?;
-        assert_eq!(selected.mode, Mode::ProtectedSuccessorObserveExit(reply));
+        assert_eq!(selected.mode, expected);
         assert_eq!(
             selected.exit_acknowledgement,
             Some(selected.ready.with_file_name("peer.client-exited"))

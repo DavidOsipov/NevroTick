@@ -11,7 +11,7 @@ use windows_platform_native::{ClockCoordinates, read_clock_coordinates};
 use zeroize::{Zeroize, Zeroizing};
 
 use super::{
-    Budget, ClientExit, Failure,
+    Budget, ClientExit, Failed, Failure,
     protected_packet::{
         Correlation, DENY_BYTES, IssuedSuccessor, NAK_BYTES, PacketFailure, REPLY_BYTES,
         REQUEST_BYTES, SuccessorCorrelation, admit_and_seal, admit_and_seal_initial_deny,
@@ -402,6 +402,79 @@ impl ProtectedUdp {
             (SuccessorReply::OrdinaryTiming, _, _) => Err(Failure::IncompleteTiming),
             _ => Ok(CompletedExchange::Untimed),
         }
+    }
+
+    /// Finish a full initial series before allowing the second KE on this endpoint.
+    ///
+    /// The renewal consumes the remaining TLS allowance under the original deadline.
+    /// Its only output is the new session's exporters in the two erased slots.
+    /// On failure retire even partially supplied keys. Only the final triplet may
+    /// await and accept client exit.
+    ///
+    /// # Errors
+    /// Preserve the first exchange, renewal (including cleanup), or exit failure.
+    pub(super) fn exchange_series_pair_observe_exit(
+        self,
+        budget: &mut Budget,
+        c2s: &mut Zeroizing<[u8; 32]>,
+        s2c: &mut Zeroizing<[u8; 32]>,
+        mut fill: impl FnMut(&mut [u8; 16]) -> Result<(), Failure>,
+        renew: impl FnOnce(
+            &Self,
+            &mut Budget,
+            &mut Zeroizing<[u8; 32]>,
+            &mut Zeroizing<[u8; 32]>,
+        ) -> Result<(), Failed>,
+        mut read_exit: impl FnMut() -> Result<Option<ClientExit>, Failure>,
+    ) -> Result<CompletedExchange, Failed> {
+        let first: Result<[LegTiming; 2], Failure> = self.reply_to_successor(
+            budget,
+            c2s,
+            s2c,
+            &mut fill,
+            SuccessorReply::Series,
+            &Instant::now,
+        );
+        c2s.zeroize();
+        s2c.zeroize();
+        first?;
+        budget.poll(Instant::now())?;
+        self.refuse_extra_datagram()?;
+        if read_exit()?.is_some() {
+            return Err(Failure::ExitAcknowledgement.into());
+        }
+        if let Err(failure) = renew(&self, budget, c2s, s2c) {
+            c2s.zeroize();
+            s2c.zeroize();
+            return Err(failure);
+        }
+        self.exchange_successor_observe_exit(
+            budget,
+            c2s,
+            s2c,
+            fill,
+            read_exit,
+            SuccessorReply::Series,
+        )
+        .map_err(Failed::from)
+    }
+
+    /// Check for a premature datagram before exposing the second KE response.
+    /// The final send of the first series left this socket nonblocking.
+    ///
+    /// # Errors
+    /// Reject a replaced or expired deadline, extra packet or mode change failure.
+    pub(super) fn prepare_second_series(&self, budget: &Budget) -> Result<(), Failure> {
+        if self.deadline != budget.deadline {
+            return Err(Failure::Deadline);
+        }
+        budget.poll(Instant::now())?;
+        self.refuse_extra_datagram()?;
+        self.socket
+            .set_nonblocking(false)
+            .map_err(|error| Failure::Io(error.kind()))?;
+        budget.poll(Instant::now())?;
+        Ok(())
     }
 
     /// Complete the initial and all selected successor legs before observing exit.

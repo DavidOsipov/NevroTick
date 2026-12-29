@@ -89,8 +89,8 @@ class GroupedConditionedControls(unittest.TestCase):
         for prior in (MODULE.PHASE_PLAN_FIXED, MODULE.FREQUENCY_PRIOR_FIXED, MODULE.BASELINE_FEEDBACK_FIXED):
             self.assertNotIn("mutation_jobserver_tasks", prior)
 
-    def test_full_rosters_reject_simultaneous_name_substitution(self):
-        cases = (
+    def test_full_rosters_reject_simultaneous_name_substitution(self) -> None:
+        cases: tuple[tuple[MODULE.ConditionedAnalysisRole, tuple[str, ...]], ...] = (
             (MODULE._conditioned_fit_role(), (
                 "conditioned_fit::conditioned_append_evicts_auxiliary_before_current",
                 "conditioned_fit::conditioned_append_preserves_late_failure",
@@ -118,6 +118,12 @@ class GroupedConditionedControls(unittest.TestCase):
                 "conditioned_fit::reference::phase::predicts_after_known_delivery",
                 "conditioned_fit::reference::phase::limits_prediction_at_receipt",
                 "conditioned_fit::reference::phase::preserves_failed_prediction",
+                "conditioned_fit::reference::phase::checks_midpoint_until_its_last_contribution",
+                "conditioned_fit::reference::phase::checks_original_successor_chart_and_first_midpoint",
+                "conditioned_fit::reference::phase::compares_retained_seed_after_delivery",
+                "conditioned_fit::reference::phase::compares_settled_support_before_learning",
+                "conditioned_fit::reference::phase::rechecks_settled_prediction_at_close",
+                "conditioned_fit::reference::phase::custody_uses_the_first_input_and_the_original_receipt",
                 "conditioned_fit::reference::terminal_requires_last_replacement",
                 "conditioned_fit::history::tests::commit_overwrites_only_discarded_slots",
                 "conditioned_fit::tests::conditioned_history_follows_pruning",
@@ -131,8 +137,8 @@ class GroupedConditionedControls(unittest.TestCase):
             self.assertEqual(role.test_layout, "grouped")
             policy = json.loads((ROOT / role.scope.policy).read_bytes())
             good = MODULE._conditioned_test_inventories(policy, role)
-            self.assertEqual(len(good["coverage"]), 750)
-            self.assertEqual(len(good["baseline"]), 904)
+            self.assertEqual(len(good["coverage"]), 751)
+            self.assertEqual(len(good["baseline"]), 906)
             for name in required:
                 self.assertIn(name, MODULE._conditioned_required_test_names(role))
                 for replacement in (name.split("::", 1)[1], "foreign::" + name.split("::")[-1]):
@@ -142,7 +148,7 @@ class GroupedConditionedControls(unittest.TestCase):
                             names[names.index(name)] = replacement
                             names.sort()
                         raw = native_log(bad["test_inventories"]["coverage"])
-                        with self.assertRaises(MODULE.Incomplete):
+                        with self.assertRaisesRegex(MODULE.Incomplete, "inventories omit selected"):
                             MODULE._conditioned_test_execution(raw, bad, role, doctests=False)
 
     def test_history_doctests_and_terminal_errors_cannot_disappear(self):

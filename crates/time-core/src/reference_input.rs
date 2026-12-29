@@ -18,8 +18,8 @@ mod conditioned;
 mod rate_delivery;
 
 pub use conditioned::{
-    FixtureCatalogueReference, FixtureConditionedEmission, FixturePendingReference,
-    FixtureTerminalFeedback, FixtureTerminalReference,
+    FixtureCatalogueAccounting, FixtureCatalogueReference, FixtureConditionedEmission,
+    FixturePendingReference, FixtureTerminalFeedback, FixtureTerminalReference,
 };
 
 pub use rate_delivery::{
@@ -28,14 +28,15 @@ pub use rate_delivery::{
     FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection, FixtureAutomaticStatus,
     FixtureAutomaticStepProposal, FixtureBaselineCompletion, FixtureBaselineError,
     FixtureBaselineFeedback, FixtureBaselineProposal, FixtureBaselineRetirement,
-    FixtureBaselineSettlement, FixtureControllerClockMap, FixtureControllerClockMapInput,
-    FixtureFrequencyAdmission, FixtureFrequencyClockAssociation, FixtureFrequencyError,
-    FixtureFrequencyHistory, FixtureFrequencyProfile, FixtureFrequencyProjection,
-    FixturePhaseBaseline, FixturePhaseBlocked, FixturePhaseConstructionRejected, FixturePhaseError,
-    FixturePhaseNow, FixturePhasePlanOwner, FixturePhaseProfile, FixturePhaseProposal,
-    FixturePhaseProvenance, FixturePhaseReferenceAdmission, FixturePhaseResidualPermission,
-    FixturePhaseRetirement, FixturePhaseRetirementReason, FixturePhaseSettlement, FixtureRateClock,
-    FixtureRateClockContext, FixtureRateCursorStatus, FixtureRateDeliveryError,
+    FixtureBaselineSettlement, FixtureCatalogueHandoff, FixtureControllerClockMap,
+    FixtureControllerClockMapInput, FixtureFrequencyAdmission, FixtureFrequencyClockAssociation,
+    FixtureFrequencyError, FixtureFrequencyHistory, FixtureFrequencyProfile,
+    FixtureFrequencyProjection, FixturePhaseBaseline, FixturePhaseBlocked,
+    FixturePhaseConstructionRejected, FixturePhaseError, FixturePhaseNow, FixturePhasePlanOwner,
+    FixturePhaseProfile, FixturePhaseProposal, FixturePhaseProvenance,
+    FixturePhaseReferenceAdmission, FixturePhaseResidualPermission, FixturePhaseRetirement,
+    FixturePhaseRetirementReason, FixturePhaseSettlement, FixtureRateClock,
+    FixtureRateClockContext, FixtureRateCursorStatus, FixtureRateDeliveryError, FixtureRateReceipt,
     FixtureRateSettlement, FixtureRateSettlementCompletion, FixtureRateSettlementCursor,
     FixtureRateSettlementKind, FixtureRateSpan, FixtureSettledRateInterval, FixtureStepCompletion,
     FixtureStepDirections, FixtureStepError, FixtureStepFeedback, FixtureStepLimits,

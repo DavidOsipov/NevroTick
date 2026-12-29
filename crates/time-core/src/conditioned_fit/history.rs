@@ -897,13 +897,13 @@ impl ConditionedHistoryReport {
 /// # Errors
 /// Reject a reversed interval or one beyond the inclusive projection horizon.
 fn projection_ticks(
-    newest: &ExactObservationRow,
+    newest_half_ns: u128,
     at: MonotonicNs,
     horizon: MonotonicDurationNs,
 ) -> Result<u128, ConditionedProjectionError> {
     // Both doubled u64 coordinates and the half-tick anchor fit in 65 bits.
     let ticks: u128 = (u128::from(at.nanoseconds()) * 2)
-        .checked_sub(reference_ticks(newest))
+        .checked_sub(newest_half_ns)
         .ok_or(ConditionedProjectionError::BeforeAnchor)?;
     if ticks > u128::from(horizon.nanoseconds()) * 2 {
         return Err(ConditionedProjectionError::BeyondHorizon);
@@ -943,7 +943,7 @@ impl ConditionedHistory {
         let newest: &ExactObservationRow = self
             .newest_row()
             .ok_or(ConditionedProjectionError::Invariant)?;
-        let ticks: u128 = projection_ticks(newest, at, horizon)?;
+        let ticks: u128 = projection_ticks(reference_ticks(newest), at, horizon)?;
         let elapsed: RoundedRationalSeconds = elapsed_seconds(ticks)?;
         let (correction, phase_error): (ConditionedPhaseSeconds, ConditionedPhaseStandardError) =
             report.projected_line(elapsed)?;
@@ -1370,7 +1370,9 @@ pub(crate) mod agreement {
 
     /// Dimensionless ceiling on the ratio to the prior minimum. This
     /// laboratory comparison supplies no default, lifetime or path evidence.
-    #[derive(Clone, Copy, Validate)]
+    /// Equality compares the exact multiplier. Construction excludes NaN,
+    /// infinities and both zeros, so equal values have identical bits.
+    #[derive(Clone, Copy, PartialEq, Validate)]
     #[must_use = "keep the declared delay ratio fixed across a path"]
     pub struct FixtureDelayRatio {
         /// Maximum multiplier of the minimum carried half-delay.
@@ -1861,7 +1863,51 @@ pub(crate) mod agreement {
         }
     }
 
+    /// Only the numerical terms needed to recheck one original at a later
+    /// instant. No receipt, score or authority survives in this value.
+    pub(crate) struct ProjectionWindow {
+        /// Exact midpoint in half nanoseconds on the original clock.
+        newest_half_ns: u128,
+        /// Inclusive extrapolation limit chosen before the comparison.
+        horizon: MonotonicDurationNs,
+        /// Original delay, dispersion and growth rate.
+        terms: FixtureProjectionTerms,
+    }
+
+    impl ProjectionWindow {
+        /// Apply the same horizon and outward distance at the proposed close
+        /// to a current view or to the one it just replaced.
+        /// # Errors
+        /// Preserve reversal, projection, arithmetic and distance failures.
+        pub(crate) fn check_at(
+            &self,
+            closing: MonotonicNs,
+            limit: Option<FixtureRootDistanceLimit>,
+        ) -> Result<(), FixtureConditionedError> {
+            let ticks: u128 = projection_ticks(self.newest_half_ns, closing, self.horizon)
+                .map_err(FixtureConditionedError::Projection)?;
+            if let Some(ceiling) = limit {
+                let distance: Interval = elapsed_seconds(ticks)
+                    .and_then(age_interval)
+                    .and_then(|age: Interval| aged_distance(self.terms, age))
+                    .map_err(FixtureConditionedError::Projection)?;
+                ceiling.check(distance)?;
+            }
+            Ok(())
+        }
+    }
+
     impl OriginalSeries {
+        /// Retain only this departing series' own projection limits. An
+        /// unmeasured position cannot supply continuous numerical support.
+        pub(crate) fn projection_window(&self) -> Option<ProjectionWindow> {
+            Some(ProjectionWindow {
+                newest_half_ns: reference_ticks(self.newest_input()?.0),
+                horizon: self.declaration.horizon,
+                terms: self.measured.as_ref()?.terms,
+            })
+        }
+
         /// Borrow the actual principal input from the retained position. A gap
         /// has neither an observation nor an independent receipt time.
         pub(crate) fn newest_input(&self) -> Option<(&ExactObservationRow, MonotonicNs)> {
@@ -1930,6 +1976,16 @@ pub(crate) mod agreement {
                 && matches!((&self.measured, &other.measured), (Some(a), Some(b)) if a.same_input(b))
         }
 
+        /// Check the first fitted midpoint with full half-tick precision.
+        /// An unmeasured declaration contributes no earlier observation.
+        pub(crate) fn measured_since(&self, bound: MonotonicNs) -> bool {
+            self.measured
+                .as_ref()
+                .is_none_or(|series: &MeasuredSeries| -> bool {
+                    reference_ticks(&series.rows[0]) >= u128::from(bound.nanoseconds()) * 2
+                })
+        }
+
         /// Require an actual new series on the same chart, starting no earlier
         /// than the prior projection. The acquisition owner also checks its
         /// previous closing time. Both coordinates fit exactly in 65 bits.
@@ -1943,7 +1999,7 @@ pub(crate) mod agreement {
                     .declaration
                     .chart
                     .advances_association_of(prior.declaration.chart)
-                && reference_ticks(&current.rows[0]) >= u128::from(floor.nanoseconds()) * 2
+                && self.measured_since(floor)
                 && prior.measured.as_ref().is_none_or(|old: &MeasuredSeries| {
                     current.contributors[2].received > old.contributors[2].received
                 })
@@ -2584,15 +2640,12 @@ pub(crate) mod agreement {
                     return Err(FixtureConditionedError::Chronology);
                 }
                 view.times.check_at(closing)?;
-                let ticks: u128 = projection_ticks(view.fit.newest_row(), closing, view.horizon)
-                    .map_err(FixtureConditionedError::Projection)?;
-                if let Some(limit) = self.limit {
-                    let distance: Interval = elapsed_seconds(ticks)
-                        .and_then(age_interval)
-                        .and_then(|age: Interval| aged_distance(view.terms(), age))
-                        .map_err(FixtureConditionedError::Projection)?;
-                    limit.check(distance)?;
+                ProjectionWindow {
+                    newest_half_ns: reference_ticks(view.fit.newest_row()),
+                    horizon: view.horizon,
+                    terms: view.terms(),
                 }
+                .check_at(closing, self.limit)?;
             }
             Ok(())
         }

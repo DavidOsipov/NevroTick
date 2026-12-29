@@ -442,6 +442,7 @@ pub(super) fn await_processing_floor(at: Instant) -> Result<(), Failure> {
 
 /// Original joined coordinates retained independently of the publication consumer.
 struct OriginalTimes {
+    opener: Arc<ManagedProtectedHistory>,
     prepare: Instant,
     original: Arc<ManagedProtectedHistory>,
     accepted: Instant,
@@ -605,7 +606,7 @@ fn check_repeated_history(
     if duplicate {
         assert_eq!(
             receiving.repeat_history_fixture(
-                Arc::clone(&times.original),
+                &[&times.opener, &times.original],
                 times.close,
                 active,
                 attempt,
@@ -860,6 +861,7 @@ fn original_receiving(
     Ok((
         context,
         OriginalTimes {
+            opener: Arc::clone(first),
             prepare,
             original: Arc::clone(last),
             accepted,

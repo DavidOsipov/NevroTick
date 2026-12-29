@@ -519,7 +519,7 @@ impl CliTraffic {
     /// Attempt each due datagram once and keep invalid traffic scheduled until exit.
     ///
     /// # Errors
-    /// Preserve send failures and reject stop traffic exhausting its48-attempt bound.
+    /// Preserve send failures and reject stop traffic exhausting its 48-attempt bound.
     fn send(&mut self, case: CliCase, peers: &[UdpSocket; 3]) -> Check<()> {
         for plan in &mut self.plans {
             if !plan.attempted && Instant::now() >= plan.due {
@@ -724,9 +724,17 @@ fn measurement_record(line: &str, case: CliCase, slot: usize) -> Check<u128> {
                 && values["wire_error"] == "unknown",
             "CLI unavailable measurement differs from independent refusal contract",
         )?;
+        // The valid reply is held after the peer sees the query. A delay
+        // between receive and commit cannot make an earlier capture valid.
+        let earliest_ns: u128 = if case == CliCase::RejectedThenHealthy && slot == 0 {
+            80_000_000
+        } else {
+            0
+        };
         return measurement_span(
             &values,
             integer(&values, "receive_to_commit_ns")?,
+            earliest_ns,
             deadline_ns,
         );
     }
@@ -742,7 +750,7 @@ fn measurement_record(line: &str, case: CliCase, slot: usize) -> Check<u128> {
             && values["wire_error"] == "unknown",
         "CLI nominal measurement qualifiers differ",
     )?;
-    let span: u128 = measurement_span(&values, integer(&values, "age_ns")?, 700_000_000)?;
+    let span: u128 = measurement_span(&values, integer(&values, "age_ns")?, 0, 700_000_000)?;
     measurement_arithmetic(&values)?;
     Ok(span)
 }
@@ -750,13 +758,28 @@ fn measurement_record(line: &str, case: CliCase, slot: usize) -> Check<u128> {
 /// The upper bracket ends exactly where receive-to-commit age begins.
 ///
 /// # Errors
-/// Reject a reversed interval or a combined span reaching the exclusive cutoff.
-fn measurement_span(values: &BTreeMap<&str, &str>, age: u128, lifetime: u128) -> Check<u128> {
+/// Reject reversed bounds, an impossible reply time or a span reaching the cutoff.
+fn measurement_span(
+    values: &BTreeMap<&str, &str>,
+    age: u128,
+    earliest_ns: u128,
+    lifetime: u128,
+) -> Check<u128> {
     let minimum: u128 = integer(values, "app_wall_elapsed_min_ns")?;
     let maximum: u128 = integer(values, "app_wall_elapsed_max_ns")?;
     check(
         minimum <= maximum,
         "CLI application elapsed interval is reversed",
+    )?;
+    check(
+        maximum >= earliest_ns,
+        "CLI capture precedes the scheduled reply",
+    )?;
+    // The final pre-send reading precedes the peer seeing the query.
+    // The first receive reading follows the peer sending its valid reply.
+    check(
+        minimum >= earliest_ns,
+        "CLI inner capture excludes the scheduled wait",
     )?;
     let span: u128 = maximum
         .checked_add(age)
@@ -854,7 +877,7 @@ fn measurement_arithmetic(values: &BTreeMap<&str, &str>) -> Check<()> {
 ///
 /// # Errors
 /// Return the first mismatching literal status, count, payload or trust fact.
-fn result_record(line: &str, case: CliCase, slot: usize) -> Check<()> {
+fn result_record(line: &str, case: CliCase, slot: usize, submitted: usize) -> Check<()> {
     check(
         slot < 2,
         "result observer slot exceeds the two associations",
@@ -891,14 +914,15 @@ fn result_record(line: &str, case: CliCase, slot: usize) -> Check<()> {
         "CLI counters exceed receive laboratory budget",
     )?;
     if case == CliCase::RejectedThenHealthy && slot == 0 {
+        // This peer schedules exactly four distinct refusals, then one reply.
         check(
-            received >= 1 && rejected >= 4,
-            "hostile packets lost rejection history or valid neighbor",
+            rejected == 4,
+            "CLI rejection history differs from the planned traffic",
         )?;
     } else if case == CliCase::Stop && slot == 0 {
         check(
-            rejected >= 1,
-            "stop case observed no invalid traffic rejection",
+            (1..=48).contains(&rejected),
+            "CLI rejection history differs from the planned traffic",
         )?;
     } else if matches!(status, "timeout" | "stale") {
         check(
@@ -918,6 +942,10 @@ fn result_record(line: &str, case: CliCase, slot: usize) -> Check<()> {
         received == rejected + commits,
         "CLI receive and rejection totals disagree with the terminal outcome",
     )?;
+    check(
+        received <= u128::try_from(submitted)?,
+        "CLI received more datagrams than the peers sent",
+    )?;
     if status == "header" {
         check(
             integer(&values, "stratum")? == [1, 2][slot],
@@ -931,7 +959,12 @@ fn result_record(line: &str, case: CliCase, slot: usize) -> Check<()> {
 ///
 /// # Errors
 /// Reject nonzero exit/stderr, partial/extra output and any changed promised fact.
-fn transcript(output: &CliOutput, case: CliCase, clients: [SocketAddr; 2]) -> Check<()> {
+fn transcript(
+    output: &CliOutput,
+    case: CliCase,
+    clients: [SocketAddr; 2],
+    submitted: [usize; 2],
+) -> Check<()> {
     check(
         output.status.success() && output.stderr.is_empty(),
         "CLI failed or wrote unexpected stderr",
@@ -964,8 +997,8 @@ fn transcript(output: &CliOutput, case: CliCase, clients: [SocketAddr; 2]) -> Ch
     }
     let mut current = 2;
     let mut longest_span: u128 = 0;
-    for slot in 0..2 {
-        result_record(lines[current], case, slot)?;
+    for (slot, count) in submitted.into_iter().enumerate() {
+        result_record(lines[current], case, slot, count)?;
         current += 1;
         if case.statuses()[slot] == "header" {
             // The slots can overlap. Both must fit inside the whole operation.
@@ -980,6 +1013,8 @@ fn transcript(output: &CliOutput, case: CliCase, clients: [SocketAddr; 2]) -> Ch
         "CLI completion record is invalid/outside budget",
     )?;
     let earliest: u128 = match case {
+        // Slot zero's valid neighbor is scheduled after the observed query.
+        CliCase::RejectedThenHealthy => 80_000_000,
         CliCase::Timeout => 120_000_000,
         CliCase::Stop => 150_000_000,
         CliCase::Invalidate => 100_000_000,
@@ -1006,19 +1041,42 @@ fn cli_result_balances_variable_receive_history() -> Check<()> {
         (CliCase::RejectedThenHealthy, "header stratum=1", 4, 5, 1),
         (CliCase::Stop, "stopped", 1, 1, 0),
     ] {
-        let record = |received: u8| {
+        let record = |received: u8, rejected: u8| -> String {
             format!(
                 "event=result slot=0 status={outcome} sent=1 received={received} rejected={rejected} authentication=none eligible=0"
             )
         };
-        result_record(&record(valid), case, 0)?;
-        let error = result_record(&record(invalid), case, 0)
+        let submitted: usize = if case == CliCase::Stop { 2 } else { 5 };
+        result_record(&record(valid, rejected), case, 0, submitted)?;
+        let error = result_record(&record(invalid, rejected), case, 0, submitted)
             .err()
             .ok_or_else(|| io::Error::other("observer accepted impossible receive totals"))?;
         check(
             error.to_string()
                 == "CLI receive and rejection totals disagree with the terminal outcome",
             "receive totals rejected for an unrelated reason",
+        )?;
+        // Balanced totals can still exceed the peer's entire send plan.
+        let extra: String = if case == CliCase::Stop {
+            result_record(&record(48, 48), case, 0, 48)?;
+            result_record(&record(2, 2), case, 0, submitted)?;
+            let excess: Box<dyn Error> = result_record(&record(3, 3), case, 0, submitted)
+                .err()
+                .ok_or_else(|| io::Error::other("observer credited an unsent Stop datagram"))?;
+            check(
+                excess.to_string() == "CLI received more datagrams than the peers sent",
+                "excess Stop packet rejected for an unrelated reason",
+            )?;
+            record(49, 49)
+        } else {
+            record(6, 5)
+        };
+        let error = result_record(&extra, case, 0, submitted)
+            .err()
+            .ok_or_else(|| io::Error::other("observer accepted more packets than planned"))?;
+        check(
+            error.to_string() == "CLI rejection history differs from the planned traffic",
+            "extra packet rejected for an unrelated reason",
         )?;
     }
     Ok(())
@@ -1052,14 +1110,45 @@ fn cli_measurement_bounds_share_the_same_timeline() -> Check<()> {
     }
     lines.push("event=done elapsed_ns=101000000\n".to_owned());
     let healthy: String = lines.join("\n");
-    let observe = |text: String| {
+    let observe = |text: String| -> Check<()> {
         let output: CliOutput = CliOutput {
             status: ExitStatus::default(),
             stdout: text.into_bytes(),
             stderr: Vec::new(),
         };
-        transcript(&output, CliCase::Measurement, clients)
+        transcript(&output, CliCase::Measurement, clients, [1, 1])
     };
+    // A late commit can make the total long enough even when slot zero's
+    // bracket could never include the scheduled valid reply.
+    let delayed = |slot: usize, lower: u128, upper: u128| -> Check<u128> {
+        let line: String = format!(
+            "event=measurement slot={slot} status=unavailable reason=mapping_unavailable \
+             authentication=none eligible=0 capture=software_bracketed mapping=absent wire_error=unknown \
+             receive_to_commit_ns=1 app_wall_elapsed_min_ns={lower} app_wall_elapsed_max_ns={upper}"
+        );
+        measurement_record(&line, CliCase::RejectedThenHealthy, slot)
+    };
+    delayed(1, 0, 79_999_999)?;
+    delayed(0, 80_000_000, 80_000_000)?;
+    delayed(0, 80_000_000, 80_000_001)?;
+    let early: Box<dyn Error> = delayed(0, 79_999_999, 79_999_999)
+        .err()
+        .ok_or_else(|| io::Error::other("observer accepted a short delayed slot"))?;
+    check(
+        early.to_string() == "CLI capture precedes the scheduled reply",
+        "short delayed slot failed for an unrelated reason",
+    )?;
+    // Keep the outer bracket and commit age valid. The inner endpoints
+    // also surround the entire interval from seeing the query to replying.
+    for lower in [79_999_999_u128, 0] {
+        let short: Box<dyn Error> = delayed(0, lower, 80_000_000)
+            .err()
+            .ok_or_else(|| io::Error::other("observer accepted a short inner bracket"))?;
+        check(
+            short.to_string() == "CLI inner capture excludes the scheduled wait",
+            "short inner bracket failed for an unrelated reason",
+        )?;
+    }
     observe(healthy.clone())?;
     observe(healthy.replacen(
         "observed_residual_ns=25000000",
@@ -1124,7 +1213,7 @@ fn transcript_controls(output: &CliOutput, clients: [SocketAddr; 2]) -> Check<()
             stdout: text.into_bytes(),
             stderr: Vec::new(),
         };
-        match transcript(&changed, CliCase::Healthy, clients) {
+        match transcript(&changed, CliCase::Healthy, clients, [1, 1]) {
             Ok(()) => {
                 return Err(
                     "CLI observer admitted an independently authored faulty transcript".into(),
@@ -1190,7 +1279,7 @@ fn measurement_transcript_controls(output: &CliOutput, clients: [SocketAddr; 2])
             stdout: text.into_bytes(),
             stderr: Vec::new(),
         };
-        match transcript(&changed, CliCase::Measurement, clients) {
+        match transcript(&changed, CliCase::Measurement, clients, [1, 1]) {
             Ok(()) => {
                 return Err(
                     "CLI numerical observer admitted an independently authored fault".into(),
@@ -1214,6 +1303,7 @@ fn scheduled_elapsed_controls(
     output: &CliOutput,
     case: CliCase,
     clients: [SocketAddr; 2],
+    submitted: [usize; 2],
 ) -> Check<()> {
     let healthy = std::str::from_utf8(&output.stdout)?;
     let completion = healthy.rsplit_once("event=done elapsed_ns=");
@@ -1223,13 +1313,20 @@ fn scheduled_elapsed_controls(
     )?;
     let (prefix, _) =
         completion.ok_or_else(|| io::Error::other("actual scheduled completion record absent"))?;
-    for value in ["0", "1"] {
+    let boundary: u128 = match case {
+        CliCase::RejectedThenHealthy => 80_000_000,
+        CliCase::Timeout => 120_000_000,
+        CliCase::Stop => 150_000_000,
+        CliCase::Invalidate => 100_000_000,
+        _ => return Err(io::Error::other("expected a scheduled CLI case").into()),
+    };
+    for value in [0, 1, boundary - 1] {
         let changed = CliOutput {
             status: output.status,
             stdout: format!("{prefix}event=done elapsed_ns={value}\n").into_bytes(),
             stderr: Vec::new(),
         };
-        match transcript(&changed, case, clients) {
+        match transcript(&changed, case, clients, submitted) {
             Ok(()) => {
                 return Err(io::Error::other(
                     "CLI observer admitted an impossible scheduled elapsed value",
@@ -1290,15 +1387,27 @@ fn cli_case(ip: IpAddr, case: CliCase) -> Check<()> {
         first[40..48] != second[40..48],
         "actual association tokens collided",
     )?;
-    transcript(&output, case, clients)?;
+    // The wrong-source peer only targets the first client. Do not count
+    // attempted sends that returned an ICMP error as possible receives.
+    let [first_peer, second_peer, alternate]: [usize; 3] = traffic.sent;
+    let submitted: [usize; 2] = [
+        first_peer
+            .checked_add(alternate)
+            .ok_or_else(|| io::Error::other("peer send count overflow"))?,
+        second_peer,
+    ];
+    transcript(&output, case, clients, submitted)?;
     if case == CliCase::Healthy {
         transcript_controls(&output, clients)?;
     }
     if case == CliCase::Measurement {
         measurement_transcript_controls(&output, clients)?;
     }
-    if matches!(case, CliCase::Timeout | CliCase::Stop | CliCase::Invalidate) {
-        scheduled_elapsed_controls(&output, case, clients)?;
+    if matches!(
+        case,
+        CliCase::RejectedThenHealthy | CliCase::Timeout | CliCase::Stop | CliCase::Invalidate
+    ) {
+        scheduled_elapsed_controls(&output, case, clients, submitted)?;
     }
     // The exact child has exited; ALL peer sockets are still owned/open here.
     let _first_released = UdpSocket::bind(clients[0])?;

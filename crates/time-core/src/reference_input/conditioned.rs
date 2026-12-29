@@ -23,6 +23,7 @@ use crate::{
     FixtureConditionedCombinationError as Failure, FixtureConditionedCombinationParameters,
     FixtureConditionedFrequency, FixtureConditionedRefresh, FixturePrincipalStratum,
     FixtureReferenceUpdate, FixtureSeriesDeclaration,
+    conditioned_fit::history::agreement::ProjectionWindow,
 };
 
 /// Original reference provenance. The sibling estimate retains its measured
@@ -142,6 +143,9 @@ pub struct FixturePendingReference<'step, 'chart> {
     chart: &'step FixtureAffineChart,
     /// Full population, including dissenting observations.
     agreement: &'step FixtureConditionedAgreement<'step, 'step>,
+    /// Departing numerical terms for this handoff alone. Absent on the
+    /// initial comparison and on replacement of an unmeasured position.
+    outgoing: Option<ProjectionWindow>,
     /// Actual consumed transition, never reconstructed from a report.
     scores: FixtureConditionedRefresh,
 }
@@ -192,6 +196,7 @@ impl<'chart> FixtureReferenceInputState<'chart> {
             receiver: self,
             chart,
             agreement,
+            outgoing: None,
             scores: agreement.begin_catalogue_refresh(settings, strata, gaps)?,
         })
     }
@@ -221,6 +226,7 @@ impl<'chart> FixtureCatalogueReference<'chart> {
             receiver: self.receiver,
             chart,
             agreement,
+            outgoing: self.scores.outgoing_projection(),
             scores: self.scores.advance_after(agreement, strata, self.closed)?,
         })
     }
@@ -379,7 +385,45 @@ impl fmt::Debug for FixtureTerminalFeedback {
     }
 }
 
+/// Independent historical returns of one guarded loan. Inspecting a historical
+/// rate receipt cannot create, clone or satisfy the optional continuation.
+#[must_use = "account for the movement and reconcile any continuation under the original gates"]
+pub struct FixtureCatalogueAccounting {
+    /// Consumable historical sequence custody, exclusively from retirement.
+    pub handoff: Option<crate::FixtureCatalogueHandoff>,
+    /// Present only after a rate receipt passed admission on this loan.
+    pub receipt: Option<crate::FixtureRateReceipt>,
+    /// First explicit controller withdrawal on this loan. An unanswered
+    /// request stays spent even if authority ended before any reply.
+    pub retirement: Option<super::FixturePhaseRetirementReason>,
+}
+
+impl fmt::Debug for FixtureCatalogueAccounting {
+    /// Neither loan availability nor numerical results belong in diagnostics.
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str("FixtureCatalogueAccounting { .. }")
+    }
+}
+
 impl<'chart> FixturePendingReference<'_, 'chart> {
+    /// Check the outgoing midpoint's horizon and aged distance at this
+    /// replacement's closing instant. The ordered advance has already
+    /// matched the distance ceiling. No predecessor, no measured input
+    /// or any numerical refusal leaves voluntary delay unsupported.
+    /// A closing sample cannot predate the new comparison.
+    /// This does not close the new agreement or check external leases.
+    #[must_use]
+    pub fn replaced_projection_covers(&self, closing: MonotonicNs) -> bool {
+        let Some(prior): &Option<ProjectionWindow> = &self.outgoing else {
+            return false;
+        };
+        let Some(limit): Option<crate::FixtureRootDistanceLimit> = self.agreement.distance_limit()
+        else {
+            return false;
+        };
+        closing >= self.scores.evaluated_at() && prior.check_at(closing, Some(limit)).is_ok()
+    }
+
     /// End the entire ordered pass at its final replacement. Close once
     /// at the guarded instant, then lend the producer to one synchronous
     /// consumer. Neither an earlier estimate nor a stored report suffices.
@@ -388,11 +432,68 @@ impl<'chart> FixturePendingReference<'_, 'chart> {
     /// Only an unretired loan with no issuance or proof of no effect can
     /// preserve the predecessor. Neither permits another issue from this close.
     /// # Errors
-    /// Reject a partial population or failed close before calling the
-    /// consumer. A later controller refusal cannot refund the comparison.
+    /// Reject a prefix, a measurement-only confirmation or a failed close
+    /// before lending the producer. A refusal cannot refund the comparison.
     pub fn finish<T>(
         self,
         at: MonotonicNs,
+        consume: impl for<'producer> FnOnce(FixtureTerminalReference<'producer, 'chart>) -> T,
+    ) -> Result<(T, FixtureTerminalFeedback), Failure> {
+        let (value, feedback): (T, FixtureTerminalFeedback) = self.close_loan(at, None, consume)?;
+        Ok((value, feedback))
+    }
+
+    /// Lend the terminal producer as in [`Self::finish`], with explicit
+    /// custody of a possible catalogue continuation. The new value can
+    /// come only from retirement of this loan. A callback return value
+    /// supplies no operation authority. Hold the same catalogue locks and
+    /// reconcile feedback and transfer together before releasing them.
+    /// # Errors
+    /// Preserve the roster and closing refusals of [`Self::finish`].
+    pub fn finish_with_handoff(
+        self,
+        at: MonotonicNs,
+        consume: impl for<'producer> FnOnce(FixtureTerminalReference<'producer, 'chart>),
+    ) -> Result<
+        (
+            FixtureTerminalFeedback,
+            Option<crate::FixtureCatalogueHandoff>,
+        ),
+        Failure,
+    > {
+        let (feedback, accounting): (FixtureTerminalFeedback, FixtureCatalogueAccounting) =
+            self.finish_with_accounting(at, consume)?;
+        Ok((feedback, accounting.handoff))
+    }
+
+    /// As in [`Self::finish_with_handoff`], retain the observed effect even
+    /// if retirement, chart composition or prediction prevents continuation.
+    /// Reconcile these outputs together under the original guards. An issued
+    /// operation without a receipt has unresolved effect, never inferred zero.
+    /// # Errors
+    /// Preserve closing refusals before the controlled loan starts.
+    pub fn finish_with_accounting(
+        self,
+        at: MonotonicNs,
+        consume: impl for<'producer> FnOnce(FixtureTerminalReference<'producer, 'chart>),
+    ) -> Result<(FixtureTerminalFeedback, FixtureCatalogueAccounting), Failure> {
+        let mut slot: FixtureCatalogueAccounting = FixtureCatalogueAccounting {
+            handoff: None,
+            receipt: None,
+            retirement: None,
+        };
+        let ((), feedback): ((), FixtureTerminalFeedback) =
+            self.close_loan(at, Some(&mut slot), consume)?;
+        Ok((feedback, slot))
+    }
+
+    /// Keep the return channel private to the actual closing producer.
+    /// # Errors
+    /// Refuse before lending a partial or ineligible staged result.
+    fn close_loan<T>(
+        self,
+        at: MonotonicNs,
+        slot: Option<&mut FixtureCatalogueAccounting>,
         consume: impl for<'producer> FnOnce(FixtureTerminalReference<'producer, 'chart>) -> T,
     ) -> Result<(T, FixtureTerminalFeedback), Failure> {
         self.scores.require_terminal_catalogue()?;
@@ -405,6 +506,7 @@ impl<'chart> FixturePendingReference<'_, 'chart> {
         let mut feedback: FixtureTerminalFeedback = FixtureTerminalFeedback::Unissued;
         let observed: T = consume(FixtureTerminalReference {
             feedback: &mut feedback,
+            slot,
             receiver,
             scores: &mut scores,
             closed,
@@ -416,6 +518,22 @@ impl<'chart> FixturePendingReference<'_, 'chart> {
     /// Inspect the staged choice without receiving or consuming another input.
     pub const fn observation(&self) -> FixtureReferenceUpdate {
         self.scores.observation()
+    }
+
+    /// Close the last replacement of the first catalogue renewal under the
+    /// original guards. Give up the terminal loan and retain the same receiver
+    /// for one more ordered measurement of each original position. Advance
+    /// from position zero on the unchanged chart using [`FixtureCatalogueReference::advance`].
+    /// The extra pass can only close for observation.
+    /// # Errors
+    /// Preserve [`Self::close`] errors. Refuse an incomplete or repeated renewal.
+    pub fn close_for_renewal(
+        self,
+        at: MonotonicNs,
+    ) -> Result<FixtureCatalogueReference<'chart>, Failure> {
+        let mut next: FixtureCatalogueReference<'chart> = self.close(at)?;
+        next.scores.confirm_catalogue()?;
+        Ok(next)
     }
 
     /// Check every original and close exactly once. The caller must hold all
@@ -450,6 +568,8 @@ impl<'chart> FixturePendingReference<'_, 'chart> {
 pub struct FixtureTerminalReference<'producer, 'chart> {
     /// Remains at the original close even if an issued owner is forgotten.
     pub(super) feedback: &'producer mut FixtureTerminalFeedback,
+    /// Optional exclusive return route. Only this loan's retirement may fill it.
+    pub(super) slot: Option<&'producer mut FixtureCatalogueAccounting>,
     /// The receiver checked during this exact close, moved into the controller.
     pub(super) receiver: FixtureReferenceInputState<'chart>,
     /// Retain the actual producer without a second copy of the roster.

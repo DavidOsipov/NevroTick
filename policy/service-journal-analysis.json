@@ -25,8 +25,8 @@
   "maximum_mutants": 512,
   "mutation_equivalences": [],
   "binding": {
-    "source_file_count": 879,
-    "candidate_sha256": "82dc7799f3413e9591429a3e612ead2976a7d762eb36d639a672bc6b8a857315",
+    "source_file_count": 882,
+    "candidate_sha256": "ad63f67d3aff8a468c4fee039ca6504a906f26715d54c92d291bc15ab97fefe9",
     "inputs_sha256": {
       "Cargo.toml": "790a97c61721f7166545138938ed8896aa9fb56e737844e09ea133d5e92ea7be",
       "Cargo.lock": "a0bde08d959d457632a16eba0e0d16f00aa3e5ccc57338160141a9861470e55d",
@@ -44,7 +44,7 @@
       "scripts/verify-service-analysis.py": "58bfc2f9535f653e4d87d71706435d5ba61bc84a961177a86ea6a48e52d41db4",
       "scripts/tests/test_verify_service_analysis.py": "abc980dbe88a4988d55dc2299e2f8c83bf100d8503d04da8861a659fd3f23ab7",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
-      "scripts/portable-analysis.py": "f0ef77a28c45c25d90db2c80bc21f159df9e598e00cf6f4201da891f21049f86",
+      "scripts/portable-analysis.py": "ad1e2cd1f1429625b8e6b8f731719ac9ac023769c42796475c5899e82e819a82",
       "scripts/tests/test_portable_analysis.py": "86b56a425ea8b0ac02c3c795f610d6c8089052a58ebdacbf447ce91e3db863f7",
       "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
       "scripts/check-analysis.py": "b72057df4ffe0dc9567d9e787a39d60d21f84837be165b5669f98928f3b3aad9",
@@ -56,7 +56,7 @@
       "scripts/advisory_snapshot.py": "ecfe75811cb40a1d9c12b842e5bfb3f5b8bf8ffdbfe1a196531ce08c474a9ccd",
       "scripts/tests/test_service_journal_metrics.py": "0fc4561c7541ce36e000a68a6cf32dedd85d1e36a762793c4d87358ba18ff088",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
-      "scripts/verify.py": "6680b0898a84e4e7d4e58523532edb63e1d7039f8351289b419e3e502a08b0f2",
+      "scripts/verify.py": "c62e899f87e46e656fd6711c3fadbf837df1385d322638d5b2cbad0659337874",
       "scripts/slint_dependency_profile.py": "f6bb9b56de1e0632916d4033ec9518a4cb2c4aed315e2b5ac3522e0b4227f915",
       "policy/verification-manifest.toml": "5d41961df3311aa8a2758e539fd77c931638d81f765713e532a430aa19648e1a",
       "policy/analysis-tools.json": "9e92ab1a9201d39eb3d28e281753c494df6110d2455382c31136e0c42473bc8f",

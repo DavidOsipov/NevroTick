@@ -113,6 +113,7 @@ pub(super) fn check_seed_gap(
     bounds: (i64, i64),
     restored: usize,
     learn: bool,
+    working: u8,
 ) -> Result<(), Failure> {
     use time_core::FixturePrincipalOutcomeKind::{
         ReferenceReady, RetainedWithoutNewEstimate, Unavailable,
@@ -134,7 +135,8 @@ pub(super) fn check_seed_gap(
             if replaced == restored {
                 assert_eq!(
                     closed.emitted_round().get(),
-                    if restored == 1 { 2 } else { 4 }
+                    u64::try_from(restored + 1)
+                        .map_err(|_: std::num::TryFromIntError| Failure::Control)?
                 );
                 assert!(model.forecast_difference().is_none());
             }
@@ -169,7 +171,7 @@ pub(super) fn check_seed_gap(
         let support: FixtureOperatorSupport =
             estimate.operator_support().ok_or(Failure::Control)?;
         assert_eq!(Some(support), staged);
-        assert_eq!(support.working(), 5);
+        assert_eq!(support.working(), working);
         assert_eq!(
             support.budget(),
             time_core::FixtureOperatorFaultBudget::OneFault
@@ -364,14 +366,18 @@ impl ClosingTrial {
             Some(ReturnTrial::Refresh(RefreshTrial::ThirdWitness)),
             leases,
             Some(&|report: &ProtectedOperatorObservation,
-                   terminal: Option<time_core::FixtureTerminalReference<'_, '_>>|
+                   terminal: Option<
+                crate::nts_ke_experiment::managed_preview::ReferenceTurn<'_, '_>,
+            >|
              -> () {
                 // A clock observation alone does not establish custody at commit.
                 let prefix: usize = committed.get();
                 check_refresh_gates(probe, later, prefix, true);
                 assert_eq!(report.emission().is_some(), matches!(prefix, 0 | 2));
                 assert_eq!(terminal.is_some(), prefix == 3);
-                if let Some(input) = terminal {
+                if let Some(input) = terminal
+                    .and_then(crate::nts_ke_experiment::managed_preview::ReferenceTurn::initial)
+                {
                     assert!(input.emission().is_none());
                     assert_eq!(input.frequency(), report.frequency());
                     assert_eq!(input.closed_at(), report.closing_coordinate());
@@ -383,19 +389,21 @@ impl ClosingTrial {
                 assert_eq!(projected, closed + usize::from(closing));
                 check_refresh_gates(probe, later, closed, closing);
                 let at: Instant = match (self, closed, closing) {
-                    (Self::RequireThree | Self::AdvancedFloor, 2, false) => {
+                    (
+                        Self::RequireThree | Self::AdvancedFloor | Self::WithdrawExpired,
+                        2,
+                        false,
+                    ) => {
                         // Five real jobs can finish after the third mapping
                         // expires. Project no earlier than their completion.
-                        // Only the second trial advances a floor past that read.
+                        // Only AdvancedFloor moves a floor beyond that reading.
                         let at: Instant = end.max(Instant::now());
                         if self == Self::AdvancedFloor {
                             probe.advance_floor(2, at);
                         }
                         at
                     }
-                    (Self::Replacement(_), 1, _)
-                    | (Self::LateClose, 2, true)
-                    | (Self::WithdrawExpired, 2, _) => end,
+                    (Self::Replacement(_), 1, _) | (Self::LateClose, 2, true) => end,
                     (Self::LateClose, 2, false) => last,
                     (Self::Return, 2, false) => {
                         std::thread::sleep(end.saturating_duration_since(Instant::now()));

@@ -119,8 +119,8 @@ pub enum ProtectedReceiptAdmission {
     ExcessPeerDelay,
     /// The original association or invocation already consumed its history opportunity.
     HistoryDuplicate,
-    /// The slot has history without proof that every contributor of a
-    /// complete fit expired before acquisition on the same clock.
+    /// A contributor or delay donor still covered the first send. Missing
+    /// peer timestamps cannot displace even a single live historical row.
     HistoryPresent,
     /// This original committed one historical row in the source's actual Core history.
     /// The retained report grants no current eligibility or permission to correct the clock.
@@ -181,17 +181,28 @@ pub(super) fn joined_reads_ordered(
     terminal_commit <= first_read && first_read <= terminal_read
 }
 
-/// Require the three original exchanges of one ordered run. Both the
+/// Require the original exchanges of one ordered pair or triplet. Both the
 /// historical probe and the catalogue publication use the same rule.
 /// # Errors
 /// Refuse a read before the final commit, a reversed capture or processing
 /// order, a foreign run, an unexpected serial or a repeated socket identity.
-fn check_joined_series(
-    originals: [&ManagedProtectedHistory; 3],
-    [first, middle, last]: [Instant; 3],
+fn check_joined_series<const N: usize>(
+    originals: [&ManagedProtectedHistory; N],
+    observed: [Option<Instant>; N],
 ) -> Result<(), ProtectedReceiptAdmission> {
-    let terminal: &ManagedProtectedHistory = originals[2];
-    if !joined_reads_ordered(terminal.history().committed_at(), first, middle) || middle > last {
+    let terminal: &ManagedProtectedHistory = match originals.as_slice() {
+        [_, last] | [_, _, last] => last,
+        _ => return Err(ProtectedReceiptAdmission::ForeignReceipt),
+    };
+    let committed: Instant = terminal.history().committed_at();
+    let ordered: bool = match observed.as_slice() {
+        [Some(first), Some(last)] => joined_reads_ordered(committed, *first, *last),
+        [Some(first), Some(middle), Some(last)] => {
+            joined_reads_ordered(committed, *first, *middle) && middle <= last
+        }
+        _ => false,
+    };
+    if !ordered {
         return Err(ProtectedReceiptAdmission::Deadline);
     }
     for (index, original) in originals.iter().enumerate() {
@@ -807,25 +818,54 @@ impl ManagedReceivingContext {
         self
     }
 
-    /// Deliver the same retained ordinary original again to the real history
-    /// consumer, with a separately selected, ordered observation. The normal
-    /// publication guards and the source's spent opportunity still decide.
+    /// Rejoin specified originals against this job's real capture bindings at
+    /// one instant. Challenge the pair opening before admission, or replay the
+    /// entire pair or triplet to test the consumption guard after publication.
     /// # Errors
-    /// Preserve an unordered observation or the actual receiving refusal.
+    /// Preserve an invalid shape or unordered observation. Return the actual
+    /// terminal disposition once the history consumer has been reached.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(super) fn repeat_history_fixture(
         &self,
-        original: Arc<ManagedProtectedHistory>,
+        originals: &[&Arc<ManagedProtectedHistory>],
         observed: Instant,
         power: &ActivePower<'_>,
         attempt: &mut SourceAttempt<'_>,
     ) -> Result<ProtectedReceiptAdmission, ProtectedReceiptAdmission> {
-        let read: JoinedRead =
-            JoinedRead::at(original, observed).map_err(|(_, refusal)| refusal)?;
-        let mut receipt: ReceivedOrdinaryReceipt = read.finish(ReceivingDecision::Complete(
-            ProtectedReceiptAdmission::MappingUnavailable,
-        ));
-        history::finish_originals([&mut receipt], self, power, attempt);
+        use ProtectedReceiptAdmission::{ForeignReceipt, MappingUnavailable};
+        let fixture: &FixtureNativeInputs = self.native_fixture.as_ref().ok_or(ForeignReceipt)?;
+        let rejoin = |item: &Arc<ManagedProtectedHistory>|
+         -> Result<ReceivedOrdinaryReceipt, ProtectedReceiptAdmission> {
+            let read: JoinedRead =
+                JoinedRead::at(Arc::clone(item), observed).map_err(|(_, refusal)| refusal)?;
+            Ok(read.finish(check_fixture_native_inputs(fixture, item, MappingUnavailable)))
+        };
+        let [earlier @ .., last] = originals else {
+            return Err(ForeignReceipt);
+        };
+        let mut receipt: ReceivedOrdinaryReceipt = rejoin(last)?;
+        match earlier {
+            [] => history::finish_originals(None, [&mut receipt], self, power, attempt),
+            [first] => {
+                history::finish_originals(
+                    Some(&rejoin(first)?),
+                    [&mut receipt],
+                    self,
+                    power,
+                    attempt,
+                );
+            }
+            [first, middle] => {
+                history::finish_originals(
+                    None,
+                    [&mut rejoin(first)?, &mut rejoin(middle)?, &mut receipt],
+                    self,
+                    power,
+                    attempt,
+                );
+            }
+            _ => return Err(ForeignReceipt),
+        }
         Ok(receipt.admission())
     }
 

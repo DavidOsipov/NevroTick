@@ -873,6 +873,8 @@ enum PhaseProducer<'producer> {
     Catalogue {
         /// Private terminal disposition retained by the original close.
         feedback: &'producer mut FixtureTerminalFeedback,
+        /// Present only for a terminal close that retains acknowledgement custody.
+        slot: Option<&'producer mut crate::FixtureCatalogueAccounting>,
         /// Exclusive scored roster, including any already learned frequency.
         scores: &'producer mut FixtureConditionedRefresh,
         /// Original row, projection and close for this comparison only.
@@ -1125,6 +1127,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         let now: FixturePhaseNow = FixturePhaseNow::new(context, active, reference.closed);
         let producer: PhaseProducer<'producer> = PhaseProducer::Catalogue {
             feedback: reference.feedback,
+            slot: reference.slot,
             scores: reference.scores,
             emission: reference.emission,
             active,
@@ -1417,7 +1420,12 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         self.frequency.retire(reason);
         if self.authority.is_none() {
             self.authority = Some(reason);
-            if let PhaseProducer::Catalogue { feedback, .. } = &mut self.producer {
+            if let PhaseProducer::Catalogue { feedback, slot, .. } = &mut self.producer {
+                // Pending custody remains outstanding. Preserve withdrawal on
+                // the same return route even if no answer ever arrives.
+                if let Some(accounting) = slot {
+                    accounting.retirement = self.authority;
+                }
                 match &mut **feedback {
                     state @ FixtureTerminalFeedback::Unissued => {
                         *state = FixtureTerminalFeedback::RetiredBeforeIssue { reason };
@@ -2152,15 +2160,22 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
         relation: Option<ControllerClockRelation>,
         now: FixturePhaseNow,
         completion: &super::FixtureRateSettlementCompletion,
-        ordinal: NonZeroU64,
+        event: FixtureRateSettlement,
     ) {
         self.clock_relation = relation;
         self.last_now = now;
         self.issued = None;
         if let PhaseProducer::Catalogue {
-            feedback, scores, ..
+            feedback,
+            scores,
+            slot,
+            ..
         } = &mut self.producer
         {
+            if let Some(custody) = slot {
+                custody.receipt = Some(super::FixtureRateReceipt::recorded(completion, event));
+            }
+            let (_, ordinal): (FixtureRateClockContext, NonZeroU64) = event.identity();
             let prediction: Option<Result<crate::FixtureSettledPrediction, FixtureFrequencyError>> =
                 match (self.authority, completion.kind()) {
                     (
@@ -2235,7 +2250,7 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
                     };
                 }
             };
-        self.record_settlement(relation, now, &completion, issued.ordinal);
+        self.record_settlement(relation, now, &completion, event);
         match completion.kind() {
             FixtureRateSettlementKind::ProvenNoEffect => {
                 if let Some(state) = self.automatic.as_mut() {
@@ -2305,7 +2320,167 @@ impl<'producer, 'chart> FixturePhasePlanOwner<'producer, 'chart> {
     }
 }
 
+/// Owned settlement record for a new controlled catalogue after measured movement.
+///
+/// The earlier decision can no longer issue work. This transfer retains the
+/// original pending ordinal, both clock floors and fixed operating limits.
+/// The acquisition owner must bind this value to the actual clock allocation,
+/// original operator positions and live permissions under the same guards.
+/// It carries no estimate, correction debt or permission to issue.
+///
+/// ```compile_fail,E0382
+/// use time_core::FixtureCatalogueHandoff;
+/// fn duplicate(input: FixtureCatalogueHandoff) {
+///     let first = input;
+///     let second = input;
+/// }
+/// ```
+#[must_use = "retain custody until fresh catalogue closure or retirement"]
+pub struct FixtureCatalogueHandoff {
+    /// Original charged operation sequence with both delivered endpoint floors.
+    cursor: FixtureRateSettlementCursor,
+    /// Last readings at acknowledgement. These can follow the delivery endpoints.
+    acknowledged: FixturePhaseNow,
+    /// Limits of the original fixed correction trial.
+    profile: FixturePhaseProfile,
+    /// The baseline confirmed at that settlement.
+    baseline: FixturePhaseBaseline,
+    /// Original checked quorum and distance ceiling, independent of working votes.
+    limits: crate::combination::CatalogueLimits,
+    /// Required independent support policy at the next guarded turn.
+    budget: crate::FixtureOperatorFaultBudget,
+    /// Actual map returned by the admitted movement.
+    delivered: FixtureAffineChart,
+}
+
+impl fmt::Debug for FixtureCatalogueHandoff {
+    /// Keep the chart, state and clock labels private.
+    fn fmt(&self, sink: &mut fmt::Formatter<'_>) -> fmt::Result {
+        sink.write_str("FixtureCatalogueHandoff { .. }")
+    }
+}
+
+impl FixtureCatalogueHandoff {
+    /// Consume the sole transfer at a guarded close on the newly measured chart.
+    /// Require new support under the original configured quorum, distance
+    /// ceiling and fault budget. The working population may change. Every
+    /// measured series must start at or after acknowledgement.
+    /// The acquisition owner must verify the full capture
+    /// brackets, real clock allocation and unchanged roster through this call.
+    /// A failure spends the transfer and keeps the charged cursor inaccessible.
+    ///
+    /// # Errors
+    /// Reject changed coordinates, a regressed reading, different comparison
+    /// limits, missing support or a refused admission. Never return the prior
+    /// cursor or its stored work.
+    pub fn admit<'producer, 'chart>(
+        self,
+        reference: FixtureTerminalReference<'producer, 'chart>,
+        active: ActiveAwakeNs,
+        association: FixtureFrequencyClockAssociation,
+    ) -> Result<FixturePhasePlanOwner<'producer, 'chart>, FixturePhaseError> {
+        let context: FixtureRateClockContext = self.acknowledged.context;
+        let now: FixturePhaseNow = FixturePhaseNow::new(context, active, reference.closed);
+        check_now(self.acknowledged, &self.cursor, now)?;
+        let issued: &FixtureAffineChart = reference.receiver.chart;
+        super::super::reference_chart_mapping(&self.delivered, issued.frames(), issued.domain())
+            .map_err(
+                |source: FixtureReferenceInputError| FixturePhaseError::Reference { source },
+            )?;
+        if reference.emission().is_none()
+            || self.limits != reference.scores.catalogue_limits()
+            || !reference.scores.measured_since(self.acknowledged.monotonic)
+            || reference
+                .estimate()
+                .and_then(FixtureConditionedCombination::operator_support)
+                .filter(|support: &crate::FixtureOperatorSupport| support.budget() == self.budget)
+                .and_then(|support: crate::FixtureOperatorSupport| support.bounds_q33())
+                .is_none()
+        {
+            return Err(FixturePhaseError::NoReference);
+        }
+        // Keep the delivery sequence and both endpoints. Only the target of
+        // the newly admitted measurement chart replaces the delivered target.
+        let mut cursor: FixtureRateSettlementCursor = self.cursor;
+        cursor.target_frame = issued.frames().target_frame();
+        cursor.target_generation = issued.frames().target_generation();
+        let (owner, admission): (
+            FixturePhasePlanOwner<'producer, 'chart>,
+            FixturePhaseReferenceAdmission,
+        ) = FixturePhasePlanOwner::from_catalogue(
+            reference,
+            cursor,
+            context,
+            active,
+            association,
+            self.profile,
+            self.baseline,
+        )
+        .map_err(|rejected: FixturePhaseConstructionRejected| rejected.into_parts().1)?;
+        match admission {
+            FixturePhaseReferenceAdmission::Accepted { .. } => Ok(owner),
+            FixturePhaseReferenceAdmission::AdmittedNoPlan { reason, .. } => Err(reason),
+        }
+    }
+}
+
 impl<'producer> FixturePhaseRetirement<'producer> {
+    /// Finish this terminal loan and carry its charged cursor to fresh evidence.
+    /// Return custody only to the enclosing [`crate::FixturePendingReference::finish_with_handoff`].
+    /// The callback never receives a transferable continuation. The caller
+    /// must retain custody of the actual chart change and catalogue membership.
+    /// Refusal consumes this retirement and permanently ends local transfer.
+    ///
+    /// # Errors
+    /// Require a known, timely catalogue settlement with consistent accounting,
+    /// a usable successor and an unspent, live operation sequence.
+    pub fn reserve_catalogue_handoff(self) -> Result<(), FixturePhaseError> {
+        let (_, estimate): (&FixtureConditionedEmission, &FixtureConditionedCombination) = self
+            .catalogue_reference()
+            .ok_or(FixturePhaseError::NoReference)?;
+        let support: crate::FixtureOperatorSupport = estimate
+            .operator_support()
+            .ok_or(FixturePhaseError::NoReference)?;
+        if support.bounds_q33().is_none() {
+            return Err(FixturePhaseError::NoReference);
+        }
+        let prior: Continuation<'producer> = self
+            .continuation
+            .ok_or(FixturePhaseError::TransferConsumed)?;
+        if let Some(reason) = prior.authority {
+            return Err(FixturePhaseError::Retired { reason });
+        }
+        let _: PhaseDebt = self.debt?;
+        if let Some(error) = self.refusal {
+            return Err(error);
+        }
+        let delivered: FixtureAffineChart = self
+            .replacement
+            .map_err(|source: FixtureChartError| FixturePhaseError::Chart { source })?;
+        cursor_mapping(&prior.cursor, &delivered)?;
+        let PhaseProducer::Catalogue {
+            slot: Some(onward),
+            scores,
+            ..
+        } = prior.producer
+        else {
+            return Err(FixturePhaseError::TerminalCatalogue);
+        };
+        if onward.handoff.is_some() {
+            return Err(FixturePhaseError::TransferConsumed);
+        }
+        onward.handoff = Some(FixtureCatalogueHandoff {
+            cursor: prior.cursor,
+            acknowledged: prior.last_now,
+            profile: prior.profile,
+            baseline: prior.baseline,
+            limits: scores.catalogue_limits(),
+            budget: support.budget(),
+            delivered,
+        });
+        Ok(())
+    }
+
     /// Actual conditioned source history, independent of delivery success.
     #[must_use]
     pub fn catalogue_reference(

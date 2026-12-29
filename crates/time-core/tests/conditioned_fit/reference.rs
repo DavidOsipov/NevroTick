@@ -61,6 +61,8 @@ fn reference_chart(
 /// live source chart and the complete population. End all view borrows on return.
 /// # Errors
 /// Preserve constructor errors and return the genuine closure decision separately.
+/// # Panics
+/// Require a seed to have no outgoing projection.
 fn reference_seed<'chart>(
     receiver: time_core::FixtureReferenceInputState<'chart>,
     chart: &time_core::FixtureAffineChart,
@@ -78,6 +80,8 @@ fn reference_seed<'chart>(
          -> TestResult<Result<FixtureCatalogueReference<'chart>, CombineError>> {
             let staged: time_core::FixturePendingReference<'_, 'chart> =
                 receiver.prepare_catalogue(chart, agreement, settings, strata, &[None, None])?;
+            // The first comparison has no departing measurement.
+            assert!(!staged.replaced_projection_covers(MonotonicNs::new(close)));
             Ok(staged.close(MonotonicNs::new(close)))
         },
     )
@@ -132,6 +136,32 @@ fn check_whole_tick_estimate(current: &FixtureConditionedCombination) {
     );
 }
 
+/// Check the initial principal, receipt and single retained event before renewal.
+/// # Errors
+/// Refuse a missing emission.
+/// # Panics
+/// Require a single original B event at three seconds.
+fn check_seed(seed: &FixtureCatalogueReference<'_>) -> TestResult {
+    let initial: &time_core::FixtureConditionedEmission = seed.emission().ok_or("initial")?;
+    assert_eq!(initial.emitted_round().get(), 1);
+    assert_eq!(initial.newest_row().context().logical_source().get(), 2);
+    assert_eq!(initial.received_at(), MonotonicNs::new(3 * SECOND_NS));
+    assert!(ptr::eq(initial, seed.emission().ok_or("original")?));
+    Ok(())
+}
+
+/// Require retention without a second estimate or fresh credit.
+/// # Panics
+/// Fail on a changed event, estimate or emission at the first replacement.
+fn check_pending(middle: &FixtureCatalogueReference<'_>) {
+    assert_eq!(
+        middle.observation().kind(),
+        FixturePrincipalOutcomeKind::RetainedWithoutNewEstimate
+    );
+    assert!(middle.observation().estimate().is_none());
+    assert!(middle.emission().is_none());
+}
+
 /// Return a closed renewal with a pending principal but no new estimate.
 /// # Errors
 /// Propagate the original history, ranking or closing error.
@@ -151,19 +181,10 @@ fn retained_reference<'chart>(
         options,
         3 * SECOND_NS,
     )??;
-    let initial: &time_core::FixtureConditionedEmission = seed.emission().ok_or("initial")?;
-    assert_eq!(initial.emitted_round().get(), 1);
-    assert_eq!(initial.newest_row().context().logical_source().get(), 2);
-    assert_eq!(initial.received_at(), MonotonicNs::new(3 * SECOND_NS));
-    assert!(ptr::eq(initial, seed.emission().ok_or("original")?));
+    check_seed(&seed)?;
     let middle: FixtureCatalogueReference<'_> =
         reference_renew(seed, chart, &[incoming, originals[1]], 5, close)??;
-    assert_eq!(
-        middle.observation().kind(),
-        FixturePrincipalOutcomeKind::RetainedWithoutNewEstimate
-    );
-    assert!(middle.observation().estimate().is_none());
-    assert!(middle.emission().is_none());
+    check_pending(&middle);
     Ok(middle)
 }
 
@@ -448,7 +469,394 @@ fn guards_earned_renewal() -> TestResult {
             reference_renew(seed(close)?, &chart, &[first, b], 6, through)??;
         assert_eq!(next.emission().ok_or("boundary")?.emitted_round().get(), 2);
     }
+    check_consecutive_renewals()?;
+    check_departing_projection()?;
     healthy()
+}
+
+/// Check the old and new series at the same closing sample. Neither
+/// current series can hit its horizon or distance limit at six seconds.
+/// # Errors
+/// Preserve construction, comparison and admission failures.
+/// # Panics
+/// Check the original limits independently of the replacement's validity.
+fn check_departing_projection() -> TestResult {
+    let edge: u64 = 6 * SECOND_NS;
+    let chart: time_core::FixtureAffineChart = reference_chart(edge + 1, 0, [1, 1], 0.0, 0.0)?;
+    let b: RefreshSeries = RefreshSeries::initial(2, 5.0 / 8.0);
+    let whole: RefreshSeries = RefreshSeries {
+        horizon_ns: 3 * SECOND_NS,
+        ..RefreshSeries::initial(1, 3.0 / 4.0)
+    };
+    let half: RefreshSeries = RefreshSeries {
+        terminal_half: true,
+        ..whole
+    };
+    let growing: RefreshSeries = RefreshSeries {
+        growth: 1.0 / 8.0,
+        ..RefreshSeries::initial(1, 5.0 / 8.0)
+    };
+    // At six seconds the first age is exactly 3 s, the second 3 s + 0.5 ns.
+    // The third distance is 5/8 + 3/8 before outward rounding. Its upper
+    // endpoint exceeds one. A nanosecond earlier the margin is 1.25e-10.
+    for (departing, at_edge) in [(whole, true), (half, false), (growing, false)] {
+        let fresh: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 3,
+            horizon_ns: departing.horizon_ns,
+            ..RefreshSeries::initial(1, 1.0 / 64.0)
+        };
+        let original: FixtureCatalogueReference<'_> = reference_seed(
+            time_core::FixtureReferenceInputState::new(&chart),
+            &chart,
+            &[departing, b],
+            reference_settings()?,
+            3 * SECOND_NS,
+        )??;
+        with_refresh_views(
+            &[fresh, b],
+            5,
+            2,
+            1.0,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult {
+                let next: time_core::FixturePendingReference<'_, '_> =
+                    original.advance(&chart, agreement, strata)?;
+                for (stamp, allowed) in [
+                    (5 * SECOND_NS - 1, false),
+                    (5 * SECOND_NS, true),
+                    (edge - 1, true),
+                    (edge, at_edge),
+                    (edge + 1, false),
+                ] {
+                    assert_eq!(
+                        next.replaced_projection_covers(MonotonicNs::new(stamp)),
+                        allowed,
+                        "outgoing support at {stamp}, half {}, growth {}",
+                        departing.terminal_half,
+                        departing.growth
+                    );
+                }
+                // Losing old support need not discard healthy replacement data.
+                let next_series: FixtureCatalogueReference<'_> =
+                    next.close(MonotonicNs::new(edge + 1))?;
+                assert_eq!(next_series.observation().principal_position(), Some(0));
+                Ok(())
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// Complete the original renewal with or without the measurement handoff.
+/// # Errors
+/// Preserve setup and renewal errors.
+/// # Panics
+/// Require B's replacement to earn the third round.
+fn complete_first_renewal(
+    chart: &time_core::FixtureAffineChart,
+    [a, b]: [RefreshSeries; 2],
+    [first, last]: [RefreshSeries; 2],
+    confirm: bool,
+) -> TestResult<FixtureCatalogueReference<'_>> {
+    use time_core::FixturePendingReference;
+    let settings: CombineSettings =
+        reference_settings()?.with_frequency_profile(frequency_profile(1.0, 12.0, 10 * SECOND_NS)?);
+    let prefix: FixtureCatalogueReference<'_> =
+        retained_reference(chart, &[a, b], first, settings, 5 * SECOND_NS)?;
+    with_refresh_views(
+        &[first, last],
+        7,
+        2,
+        1.0,
+        |views: &FixtureConditionedAgreement<'_, '_>,
+         strata: &[FixturePrincipalStratum]|
+         -> TestResult<FixtureCatalogueReference<'_>> {
+            let update: FixturePendingReference<'_, '_> = prefix.advance(chart, views, strata)?;
+            let at: MonotonicNs = MonotonicNs::new(7 * SECOND_NS);
+            let closed: FixtureCatalogueReference<'_> = if confirm {
+                update.close_for_renewal(at)?
+            } else {
+                update.close(at)?
+            };
+            assert_eq!(
+                closed.emission().ok_or("missing B")?.emitted_round().get(),
+                3
+            );
+            Ok(closed)
+        },
+    )
+}
+
+/// Replace both positions one more time on the original chart. The first
+/// renewal changes A's score from one to two to four while B stays principal.
+/// # Errors
+/// Preserve consumer and setup errors.
+/// # Panics
+/// Reject an implicit restart, an old series, a new chart or a premature origin.
+/// Distinguish retention at exactly ten from a switch above ten.
+fn check_consecutive_renewals() -> TestResult {
+    use time_core::{FixtureAffineChart, FixtureReferenceInputError};
+
+    let end: u64 = 14 * SECOND_NS;
+    let chart: FixtureAffineChart = reference_chart(end, 0, [1, 1], 0.0, 0.0)?;
+    let other: FixtureAffineChart = reference_chart(end, 0, [1, 1], 0.0, 0.0)?;
+    let a: RefreshSeries = RefreshSeries::initial(1, 3.0 / 4.0);
+    let b: RefreshSeries = RefreshSeries::initial(2, 5.0 / 8.0);
+    let first: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        distance: 9.0 / 32.0,
+        ..a
+    };
+    let last: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 5,
+        ..b
+    };
+    let complete = |confirm: bool| -> TestResult<FixtureCatalogueReference<'_>> {
+        complete_first_renewal(&chart, [a, b], [first, last], confirm)
+    };
+    let replace: RefreshSeries = RefreshSeries {
+        generation: 3,
+        start: 7,
+        ..first
+    };
+    let at: u64 = 9 * SECOND_NS;
+    assert_eq!(
+        reference_renew(complete(false)?, &chart, &[replace, last], 9, at)?.err(),
+        Some(CombineError::Complete)
+    );
+    for stale in [
+        first,
+        RefreshSeries {
+            generation: 2,
+            ..replace
+        },
+        RefreshSeries {
+            half_early: true,
+            ..replace
+        },
+    ] {
+        assert_eq!(
+            reference_renew(complete(true)?, &chart, &[stale, last], 9, at)?.err(),
+            Some(CombineError::Renewal { index: 0 })
+        );
+    }
+    assert_eq!(
+        reference_renew(complete(true)?, &other, &[replace, last], 9, at)?.err(),
+        Some(CombineError::Reference(
+            FixtureReferenceInputError::ForeignChartView
+        ))
+    );
+    let changed: RefreshSeries = RefreshSeries {
+        distance: 0.5,
+        ..last
+    };
+    assert_eq!(
+        reference_renew(complete(true)?, &chart, &[replace, changed], 9, at)?.err(),
+        Some(CombineError::Changed { index: 1 })
+    );
+    for (distance, switch) in [(7.0 / 32.0, false), (6.0 / 32.0, true)] {
+        // Four times (20 / 8) is ten. Four times (20 / 7) exceeds ten.
+        let next: RefreshSeries = RefreshSeries {
+            distance,
+            ..replace
+        };
+        let closed: FixtureCatalogueReference<'_> =
+            reference_renew(complete(true)?, &chart, &[next, last], 9, at)??;
+        assert_eq!(
+            closed.observation().principal_position(),
+            Some(usize::from(!switch))
+        );
+        assert_eq!(closed.emission().is_some(), switch);
+        if switch {
+            check_new_votes(&closed, 4, &[true, false])?;
+        }
+    }
+    check_confirmation_end(&chart, [replace, last], complete)?;
+    check_straddling_votes(&chart, [a, b], [first, last])
+}
+
+/// B earns round three. Renewing C and then A across the boundary
+/// changes exactly those two votes before A wins at round five.
+/// # Errors
+/// Preserve actual view, acquisition and frequency errors.
+/// # Panics
+/// Require the original principal until A passes the switching threshold
+/// and distinguish both renewed votes from B's retained one.
+fn check_straddling_votes(
+    chart: &time_core::FixtureAffineChart,
+    [a, b]: [RefreshSeries; 2],
+    [first, last]: [RefreshSeries; 2],
+) -> TestResult {
+    use time_core::{FixturePendingReference, FixtureReferenceInputState};
+    let settings: CombineSettings =
+        reference_settings()?.with_frequency_profile(frequency_profile(1.0, 12.0, 10 * SECOND_NS)?);
+    let c: RefreshSeries = RefreshSeries::initial(3, 7.0 / 8.0);
+    let mut state: FixtureCatalogueReference<'_> = with_refresh_views(
+        &[a, b, c],
+        3,
+        3,
+        1.0,
+        |views: &FixtureConditionedAgreement<'_, '_>,
+         strata: &[FixturePrincipalStratum]|
+         -> TestResult<FixtureCatalogueReference<'_>> {
+            let seed: FixturePendingReference<'_, '_> = FixtureReferenceInputState::new(chart)
+                .prepare_catalogue(chart, views, settings, strata, &[None; 3])?;
+            Ok(seed.close(MonotonicNs::new(3 * SECOND_NS))?)
+        },
+    )?;
+    let third: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 7,
+        ..c
+    };
+    // C cannot update the A/B pair. A still has four points. Its
+    // fresh distance now makes the score four times 20/7, above ten.
+    let winner: RefreshSeries = RefreshSeries {
+        distance: 6.0 / 32.0,
+        generation: 3,
+        start: 9,
+        ..first
+    };
+    for (at, inputs) in [
+        (5, [first, b, c]),
+        (7, [first, last, c]),
+        (9, [first, last, third]),
+        (11, [winner, last, third]),
+    ] {
+        assert_eq!(state.observation().principal_position(), Some(1));
+        state = with_refresh_views(
+            &inputs,
+            at,
+            3,
+            1.0,
+            |views: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<FixtureCatalogueReference<'_>> {
+                let pending: FixturePendingReference<'_, '_> =
+                    state.advance(chart, views, strata)?;
+                let close: MonotonicNs = MonotonicNs::new(at * SECOND_NS);
+                if at == 9 {
+                    Ok(pending.close_for_renewal(close)?)
+                } else {
+                    Ok(pending.close(close)?)
+                }
+            },
+        )?;
+    }
+    assert_eq!(state.observation().principal_position(), Some(0));
+    check_new_votes(&state, 5, &[true, false, true])
+}
+
+/// Check the model that actually supplied the prior and which positions
+/// have changed since it was learned, including across the roster boundary.
+/// # Errors
+/// Propagate missing evidence and enclosure failures.
+/// # Panics
+/// Require a new emission without losing the preceding model's identity.
+fn check_new_votes(
+    state: &FixtureCatalogueReference<'_>,
+    round: u64,
+    changed: &[bool],
+) -> TestResult {
+    use time_core::FixtureForecastWitness::{Renewed, Retained};
+    let model: &FixtureConditionedFrequency = state.frequency().ok_or("no model")?;
+    assert_eq!(model.forecast()?.emitted_round().get(), round);
+    assert_eq!(
+        state.emission().ok_or("emission")?.emitted_round().get(),
+        round
+    );
+    let comparison: time_core::FixtureForecastDifference =
+        model.forecast_difference().ok_or("prior")??;
+    assert_eq!(comparison.prior_round().get(), 3);
+    for (position, &new) in changed.iter().enumerate() {
+        assert_eq!(
+            comparison.witness(position),
+            Some(if new { Renewed } else { Retained })
+        );
+    }
+    assert_eq!(comparison.witness(changed.len()), None);
+    Ok(())
+}
+
+/// A's score doubles again to eight and then sixteen. B's arrival
+/// releases A's pending observation from two seconds earlier.
+/// # Errors
+/// Preserve ordered comparison and model failures.
+/// # Panics
+/// Require A's original age and deny both a loan and another renewal.
+fn check_confirmation_end<'chart>(
+    chart: &'chart time_core::FixtureAffineChart,
+    [a, b]: [RefreshSeries; 2],
+    complete: impl Fn(bool) -> TestResult<FixtureCatalogueReference<'chart>>,
+) -> TestResult {
+    use time_core::{FixturePendingReference, FixtureTerminalReference};
+    let prefix = || -> TestResult<FixtureCatalogueReference<'chart>> {
+        let state: FixtureCatalogueReference<'_> =
+            reference_renew(complete(true)?, chart, &[a, b], 9, 9 * SECOND_NS)??;
+        assert_eq!(state.observation().principal_position(), Some(1));
+        assert!(state.emission().is_none());
+        assert_eq!(
+            state
+                .frequency()
+                .ok_or("model")?
+                .forecast()?
+                .emitted_round()
+                .get(),
+            3
+        );
+        Ok(state)
+    };
+    let last: RefreshSeries = RefreshSeries {
+        generation: 3,
+        start: 9,
+        ..b
+    };
+    with_refresh_views(
+        &[a, last],
+        11,
+        2,
+        1.0,
+        |views: &FixtureConditionedAgreement<'_, '_>,
+         strata: &[FixturePrincipalStratum]|
+         -> TestResult {
+            let at: MonotonicNs = MonotonicNs::new(11 * SECOND_NS);
+            let repeated: FixturePendingReference<'_, '_> =
+                prefix()?.advance(chart, views, strata)?;
+            assert_eq!(
+                repeated.close_for_renewal(at).err(),
+                Some(CombineError::Catalogue)
+            );
+            let attempt: FixturePendingReference<'_, '_> =
+                prefix()?.advance(chart, views, strata)?;
+            let mut called: bool = false;
+            let refused: Result<((), FixtureTerminalFeedback), CombineError> =
+                attempt.finish(at, |_: FixtureTerminalReference<'_, '_>| -> () {
+                    called = true;
+                });
+            assert_eq!(refused, Err(CombineError::Catalogue));
+            assert!(!called);
+            let closed: FixtureCatalogueReference<'_> =
+                prefix()?.advance(chart, views, strata)?.close(at)?;
+            assert_eq!(closed.observation().principal_position(), Some(0));
+            let emission: &time_core::FixtureConditionedEmission =
+                closed.emission().ok_or("pending A")?;
+            assert_eq!(
+                emission
+                    .newest_row()
+                    .context()
+                    .association_generation()
+                    .get(),
+                3
+            );
+            assert_eq!(emission.received_at(), MonotonicNs::new(9 * SECOND_NS));
+            assert_eq!(emission.evidence_age(), horizon(2 * SECOND_NS)?);
+            check_new_votes(&closed, 5, &[true, true])
+        },
+    )
 }
 
 /// A half tick outside the common chart on an older nonprincipal input
@@ -528,13 +936,26 @@ fn finish_earned<T>(
     let a: RefreshSeries = RefreshSeries::initial(1, 21.0 / 32.0);
     let b: RefreshSeries = RefreshSeries::initial(2, 5.0 / 8.0);
     match finish_series(chart, [a, b], reference_settings()?, half, close, inspect)? {
-        Ok((result, feedback)) => {
+        Ok((result, feedback, _)) => {
             assert_eq!(&feedback, expected);
             Ok(Ok(result))
         }
         Err(reason) => Ok(Err(reason)),
     }
 }
+
+/// One controlled close with the actual feedback and every historical
+/// return. Keep the original loan refusal separate from a callback error.
+type SeriesClose<T> = TestResult<
+    Result<
+        (
+            T,
+            FixtureTerminalFeedback,
+            time_core::FixtureCatalogueAccounting,
+        ),
+        CombineError,
+    >,
+>;
 
 /// Carry a controlled initial pair and profile through the same two
 /// replacements. Return the actual feedback independently of the callback.
@@ -547,7 +968,7 @@ fn finish_series<T>(
     half: bool,
     close: u64,
     inspect: impl FnOnce(time_core::FixtureTerminalReference<'_, '_>) -> TestResult<T>,
-) -> TestResult<Result<(T, FixtureTerminalFeedback), CombineError>> {
+) -> SeriesClose<T> {
     let next: RefreshSeries = RefreshSeries {
         start: 3,
         generation: 2,
@@ -571,15 +992,42 @@ fn finish_series<T>(
         1.0,
         |agreement: &FixtureConditionedAgreement<'_, '_>,
          strata: &[FixturePrincipalStratum]|
-         -> TestResult<Result<(T, FixtureTerminalFeedback), CombineError>> {
+         -> SeriesClose<T> {
             let pending: time_core::FixturePendingReference<'_, '_> =
                 retained.advance(chart, agreement, strata)?;
-            match pending.finish(MonotonicNs::new(close), inspect) {
-                Ok((result, feedback)) => Ok(Ok((result?, feedback))),
+            let mut result: Option<TestResult<T>> = None;
+            match pending.finish_with_accounting(
+                MonotonicNs::new(close),
+                |loan: time_core::FixtureTerminalReference<'_, '_>| -> () {
+                    result = Some(inspect(loan));
+                },
+            ) {
+                Ok((feedback, accounting)) => Ok(Ok((
+                    result.ok_or("missing terminal loan")??,
+                    feedback,
+                    accounting,
+                ))),
                 Err(reason) => Ok(Err(reason)),
             }
         },
     )
+}
+
+/// Inspect an earned result before the final replacement.
+/// # Panics
+/// The pending estimate cannot lend the original reference early.
+fn check_early_terminal(pending: time_core::FixturePendingReference<'_, '_>, at: u64) {
+    use time_core::FixtureTerminalReference;
+    assert!(pending.observation().estimate().is_some());
+    let mut seen: bool = false;
+    let result: Result<((), FixtureTerminalFeedback), CombineError> = pending.finish(
+        MonotonicNs::new(at * SECOND_NS),
+        |_: FixtureTerminalReference<'_, '_>| -> () {
+            seen = true;
+        },
+    );
+    assert_eq!(result, Err(CombineError::Catalogue));
+    assert!(!seen);
 }
 
 /// A rank change may earn an estimate before the last position, just
@@ -608,19 +1056,6 @@ fn terminal_requires_last_replacement() -> TestResult {
         generation: 2,
         ..b
     };
-    let early = |pending: FixturePendingReference<'_, '_>, at: u64| -> TestResult {
-        assert!(pending.observation().estimate().is_some());
-        let mut seen: bool = false;
-        let result: Result<((), FixtureTerminalFeedback), CombineError> = pending.finish(
-            MonotonicNs::new(at * SECOND_NS),
-            |_: FixtureTerminalReference<'_, '_>| -> () {
-                seen = true;
-            },
-        );
-        assert_eq!(result, Err(CombineError::Catalogue));
-        assert!(!seen);
-        Ok(())
-    };
     with_refresh_views(
         &[a, b],
         3,
@@ -629,7 +1064,7 @@ fn terminal_requires_last_replacement() -> TestResult {
         |views: &FixtureConditionedAgreement<'_, '_>,
          strata: &[FixturePrincipalStratum]|
          -> TestResult {
-            early(
+            check_early_terminal(
                 FixtureReferenceInputState::new(&chart).prepare_catalogue(
                     &chart,
                     views,
@@ -638,7 +1073,8 @@ fn terminal_requires_last_replacement() -> TestResult {
                     &[None, None],
                 )?,
                 3,
-            )
+            );
+            Ok(())
         },
     )?;
     let seed = || -> TestResult<FixtureCatalogueReference<'_>> {
@@ -657,7 +1093,18 @@ fn terminal_requires_last_replacement() -> TestResult {
         1.0,
         |views: &FixtureConditionedAgreement<'_, '_>,
          strata: &[FixturePrincipalStratum]|
-         -> TestResult { early(seed()?.advance(&chart, views, strata)?, 5) },
+         -> TestResult {
+            let at: MonotonicNs = MonotonicNs::new(5 * SECOND_NS);
+            assert_eq!(
+                seed()?
+                    .advance(&chart, views, strata)?
+                    .close_for_renewal(at)
+                    .err(),
+                Some(CombineError::Catalogue)
+            );
+            check_early_terminal(seed()?.advance(&chart, views, strata)?, 5);
+            Ok(())
+        },
     )?;
     let switched: FixtureCatalogueReference<'_> =
         reference_renew(seed()?, &chart, &[next, b], 5, 5 * SECOND_NS)??;
@@ -686,6 +1133,95 @@ fn terminal_requires_last_replacement() -> TestResult {
     Ok(())
 }
 
+/// Two earned models, received at 3 s and 5 s. Only the new model
+/// needs to survive a later poll once the comparison has closed at 7 s.
+/// # Errors
+/// Preserve any loss of genuine support or checked history.
+/// # Panics
+/// Detect a reset age, a reset growth epoch, a rechecked predecessor
+/// or rounding away the exclusive upper limit.
+fn check_poll_limits() -> TestResult {
+    use super::{FrequencySequence, frequency_of, frequency_sequence};
+    use time_core::FixtureFrequencyError::{Expired, QueryBeforeReference, ValidationInvariant};
+    let a: RefreshSeries = RefreshSeries::initial(41, 3.0 / 4.0);
+    let b: RefreshSeries = RefreshSeries::initial(17, 5.0 / 8.0);
+    let next: RefreshSeries = RefreshSeries {
+        generation: 2,
+        start: 3,
+        distance: 1.0 / 32.0,
+        increment: DENOMINATOR / 512,
+        ..a
+    };
+    let end: u64 = 7 * SECOND_NS;
+    let (_, _, state): FrequencySequence =
+        frequency_sequence(a, b, next, frequency_profile(1.0, 12.0, 4 * SECOND_NS + 1)?)?;
+    let projected: FixtureConditionedFrequency = frequency_of(&state)?;
+    assert_eq!(
+        projected.check_forecast_at(MonotonicNs::new(end)),
+        Err(ValidationInvariant)
+    );
+    let closed: FixtureConditionedFrequency = state
+        .frequency_at_close(MonotonicNs::new(end))?
+        .ok_or("profile")?;
+    let point: FixtureConditionedForecast = closed.closing_forecast().ok_or("close")?;
+    assert_eq!(point.received_at(), MonotonicNs::new(5 * SECOND_NS));
+    assert_eq!(
+        state.check_frequency_at_close(MonotonicNs::new(end + 1)),
+        Err(CombineError::Frequency(Expired))
+    );
+    let age_limit: u64 = 9 * SECOND_NS + 1;
+    for (at, expected) in [
+        (end, Ok(())),
+        (end + 1, Ok(())),
+        (age_limit - 1, Ok(())),
+        (age_limit, Err(Expired)),
+        (age_limit + 1, Err(Expired)),
+        (end, Ok(())),
+    ] {
+        assert_eq!(closed.check_forecast_at(MonotonicNs::new(at)), expected);
+        assert_eq!(closed.closing_forecast(), Some(point));
+    }
+    // Both models survive to 12s under a wide cap. Use the independent
+    // call to the full refresh to obtain the outward enclosure at 12s.
+    let (_, _, wide): FrequencySequence =
+        frequency_sequence(a, b, next, frequency_profile(1.0, 12.0, 10 * SECOND_NS)?)?;
+    let later: u64 = 12 * SECOND_NS;
+    let predicted: FixtureConditionedForecast = wide
+        .frequency_at_close(MonotonicNs::new(later))?
+        .as_ref()
+        .and_then(FixtureConditionedFrequency::closing_forecast)
+        .ok_or("12s")?;
+    let expected: f64 = 5.0 * (1.125 + (1.0 + 3.0_f64.sqrt()) / 2048.0);
+    let cap: f64 = predicted.added_growth_upper_seconds();
+    assert!((predicted.added_growth_seconds() - expected).abs() <= 8.0 * f64::EPSILON * expected);
+    assert!(cap > predicted.added_growth_seconds());
+    for (bound, outcome) in [
+        (cap.next_down(), Err(Expired)),
+        (cap, Err(Expired)),
+        (cap.next_up(), Ok(())),
+    ] {
+        let (_, _, active): FrequencySequence =
+            frequency_sequence(a, b, next, frequency_profile(1.0, bound, 10 * SECOND_NS)?)?;
+        let close: u64 = end + SECOND_NS / 2;
+        let retained: FixtureConditionedFrequency = active
+            .frequency_at_close(MonotonicNs::new(close))?
+            .ok_or("active")?;
+        assert_eq!(
+            retained.check_forecast_at(MonotonicNs::new(close - 1)),
+            Err(QueryBeforeReference)
+        );
+        retained.check_forecast_at(MonotonicNs::new(close))?;
+        retained.check_forecast_at(MonotonicNs::new(later - 1))?;
+        assert_eq!(retained.check_forecast_at(MonotonicNs::new(later)), outcome);
+        assert_eq!(
+            retained.check_forecast_at(MonotonicNs::new(later + 1)),
+            Err(Expired)
+        );
+        retained.check_forecast_at(MonotonicNs::new(later - 1))?;
+    }
+    Ok(())
+}
+
 /// The last replacement must still satisfy every earlier contribution.
 /// # Errors
 /// Preserve setup errors and unexpected closure refusals.
@@ -694,6 +1230,7 @@ fn terminal_requires_last_replacement() -> TestResult {
 #[test]
 fn closes_at_individual_limit() -> TestResult {
     use time_core::FixtureTerminalReference;
+    check_poll_limits()?;
     let chart: time_core::FixtureAffineChart =
         reference_chart(25 * SECOND_NS, 0, [1, 1], 0.0, 0.0)?;
     let mut calls: usize = 0;
@@ -783,12 +1320,29 @@ mod phase {
             matches!(admission, FixturePhaseReferenceAdmission::Accepted { emitted_round }
             if emitted_round.get() == 3)
         );
-        let start: FixturePhaseNow = owner.current_time();
         check_proposal(&mut owner, half)?;
+        settle_issued(owner, CLOSE, completed, rate, received)
+    }
+
+    /// Apply one measured interval to the outstanding proposal, with
+    /// a later acknowledgement and the same active duration on both charts.
+    /// # Errors
+    /// Preserve interval, chart and settlement failures.
+    /// # Panics
+    /// Require the exact issuing instant, consumed ordinal and expiry behavior.
+    fn settle_issued<'producer>(
+        owner: FixturePhasePlanOwner<'producer, '_>,
+        issued: u64,
+        completed: bool,
+        rate: f64,
+        received: u64,
+    ) -> TestResult<time_core::FixturePhaseRetirement<'producer>> {
+        let start: FixturePhaseNow = owner.current_time();
+        assert_eq!(start.monotonic(), MonotonicNs::new(issued));
         let end: FixturePhaseNow = FixturePhaseNow::new(
             context()?,
             ActiveAwakeNs::new(ACTIVE + SECOND_NS / 128),
-            MonotonicNs::new(CLOSE + SECOND_NS / 64),
+            MonotonicNs::new(issued.checked_add(SECOND_NS / 64).ok_or("end")?),
         );
         let interval: FixtureSettledRateInterval = FixtureSettledRateInterval::new(
             context()?,
@@ -799,7 +1353,7 @@ mod phase {
             )?,
             rate,
             FixtureChartFrames::new(label(5)?, label(7)?, label(9)?, label(11)?)?,
-            chart.domain(),
+            owner.chart().domain(),
         )?;
         let event: FixtureRateSettlement = if completed {
             FixtureRateSettlement::Completed(interval)
@@ -910,11 +1464,20 @@ mod phase {
         };
         let settings: super::CombineSettings =
             reference_settings()?.with_frequency_profile(profile);
-        let (prior, outcome): (FixtureConditionedForecast, FixtureTerminalFeedback) =
-            finish_series(&chart, [a, b], settings, half, CLOSE,
-                |terminal: FixtureTerminalReference<'_, '_>| -> TestResult<FixtureConditionedForecast> {
-                    settle_brief(&chart, terminal, half, retain, received)
-                })??;
+        let (prior, outcome, _): (
+            FixtureConditionedForecast,
+            FixtureTerminalFeedback,
+            time_core::FixtureCatalogueAccounting,
+        ) = finish_series(
+            &chart,
+            [a, b],
+            settings,
+            half,
+            CLOSE,
+            |terminal: FixtureTerminalReference<'_, '_>| -> TestResult<FixtureConditionedForecast> {
+                settle_brief(&chart, terminal, half, retain, received)
+            },
+        )??;
         let FixtureTerminalFeedback::Settled {
             ordinal,
             observed_at,
@@ -987,8 +1550,11 @@ mod phase {
                 increment: rate,
                 ..RefreshSeries::initial(2, 5.0 / 8.0)
             };
-            let (closed, feedback): (FixtureConditionedForecast, FixtureTerminalFeedback) =
-                finish_series(&chart, [a, b], settings, false, close, read_close)??;
+            let (closed, feedback, _): (
+                FixtureConditionedForecast,
+                FixtureTerminalFeedback,
+                time_core::FixtureCatalogueAccounting,
+            ) = finish_series(&chart, [a, b], settings, false, close, read_close)??;
             assert_eq!(feedback, FixtureTerminalFeedback::Unissued);
             Ok(closed)
         };
@@ -1105,6 +1671,44 @@ mod phase {
         Ok(())
     }
 
+    /// A missing prediction cannot erase completed work. Verify the effect
+    /// from the scripted rate and active span independently of chart reuse.
+    /// # Errors
+    /// Reject a missing receipt or a failed, expected representable movement.
+    /// # Panics
+    /// Check the precise settlement, endpoint and independent failure step.
+    fn check_delivery_history(
+        accounting: &time_core::FixtureCatalogueAccounting,
+        cause: FixtureFrequencyError,
+    ) -> TestResult {
+        assert_eq!(accounting.retirement, None);
+        let receipt: time_core::FixtureRateReceipt = accounting.receipt.ok_or("lost completion")?;
+        assert_eq!(
+            receipt.kind(),
+            time_core::FixtureRateSettlementKind::Completed
+        );
+        assert_eq!(
+            receipt.ended_at(),
+            Some(MonotonicNs::new(CLOSE + SECOND_NS / 64))
+        );
+        if cause == FixtureFrequencyError::NoModel {
+            // The chart exists independently of the missing prediction.
+            let (movement, error): (f64, f64) =
+                receipt.movement_seconds()?.ok_or("missing movement")?;
+            assert_eq!(movement.to_bits(), (3.0_f64 / 524_288.0).to_bits());
+            assert!(error > 0.0 && error <= movement * 4.0 * f64::EPSILON);
+        } else {
+            assert!(matches!(
+                receipt.movement_seconds(),
+                Err(time_core::FixtureChartError::Arithmetic {
+                    step: time_core::FixtureChartStep::RateTimesElapsed,
+                    ..
+                })
+            ));
+        }
+        Ok(())
+    }
+
     /// Keep consumed movement separate from two independently unusable
     /// predictions. No learned row and a failed chart are different refusals.
     /// # Errors
@@ -1158,8 +1762,12 @@ mod phase {
                 }
                 Ok(())
             };
-            let ((), outcome): ((), FixtureTerminalFeedback) =
-                finish_series(&chart, pair, settings, false, CLOSE, inspect)??;
+            let ((), outcome, accounting): (
+                (),
+                FixtureTerminalFeedback,
+                time_core::FixtureCatalogueAccounting,
+            ) = finish_series(&chart, pair, settings, false, CLOSE, inspect)??;
+            check_delivery_history(&accounting, cause)?;
             assert_eq!(
                 outcome,
                 FixtureTerminalFeedback::Settled {
@@ -1394,6 +2002,220 @@ mod phase {
         Ok(())
     }
 
+    /// Apply the confirmed movement after the fourth renewal. Return the
+    /// last forecast separately from the feedback to check provenance.
+    /// # Errors
+    /// Propagate a missing closing forecast or failed movement.
+    /// # Panics
+    /// Detect a stale model, missing issue or lost replacement.
+    fn settle_last(
+        chart: &FixtureAffineChart,
+        loan: FixtureTerminalReference<'_, '_>,
+    ) -> TestResult<FixtureConditionedForecast> {
+        let closed: FixtureConditionedForecast = loan
+            .frequency()
+            .and_then(FixtureConditionedFrequency::closing_forecast)
+            .ok_or("model")?;
+        assert_eq!(closed.principal_position(), 3);
+        let (mut owner, admitted): (
+            FixturePhasePlanOwner<'_, '_>,
+            FixturePhaseReferenceAdmission,
+        ) = receive(chart, loan, 1.0 / 16.0)?;
+        assert!(
+            matches!(admitted, FixturePhaseReferenceAdmission::Accepted { emitted_round } if emitted_round.get() == 5)
+        );
+        assert_eq!(
+            owner.issue(owner.current_time(), Deny)?.ordinal(),
+            label(17)?
+        );
+        let retired: time_core::FixturePhaseRetirement<'_> =
+            settle_issued(owner, 11 * SECOND_NS, true, 3.0 / 4096.0, 12 * SECOND_NS)?;
+        assert!(retired.replacement().is_ok());
+        Ok(closed)
+    }
+
+    /// Settle the principal from an ordered four-operator pass. The
+    /// first operator's middle row expires exactly at the old close.
+    /// # Errors
+    /// Preserve catalogue, learning, issuance and settlement failures.
+    /// # Panics
+    /// Require four working groups, the original last principal and a
+    /// confirmed model from the final renewal.
+    fn settled_quartet(
+        demand: Demand,
+    ) -> TestResult<(FixtureConditionedForecast, FixtureSettledPrediction)> {
+        use super::{FixtureCatalogueReference, with_refresh_views};
+        let chart: FixtureAffineChart = reference_chart(28 * SECOND_NS, 0, [1, 1], 0.0, 0.0)?;
+        let mut rows: [RefreshSeries; 4] = [1, 2, 3, 4].map(|id: u64| -> RefreshSeries {
+            RefreshSeries {
+                center: DENOMINATOR / 128,
+                ..RefreshSeries::initial(id, if id == 4 { 1.0 / 32.0 } else { 3.0 / 4.0 })
+            }
+        });
+        let mut staged: FixtureCatalogueReference<'_> = with_refresh_views(
+            &rows,
+            3,
+            demand.quorum,
+            demand.ceiling,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<FixtureCatalogueReference<'_>> {
+                let settings: super::CombineSettings = reference_settings()?
+                    .with_frequency_profile(frequency_profile(2.0, 12.0, 10 * SECOND_NS)?);
+                let seed: time_core::FixturePendingReference<'_, '_> =
+                    time_core::FixtureReferenceInputState::new(&chart)
+                        .prepare_catalogue(&chart, agreement, settings, strata, &[None; 4])?;
+                Ok(seed.close(MonotonicNs::new(3 * SECOND_NS))?)
+            },
+        )?;
+        rows[0].middle_end = 11;
+        for (index, start) in [3, 5, 7].into_iter().enumerate() {
+            rows[index].generation = 2;
+            rows[index].start = start;
+            staged = catalogue_stage(&chart, Some(staged), &rows, start + 2, demand)?;
+        }
+        rows[3].generation = 2;
+        rows[3].start = 9;
+        let (closed, feedback): (
+            TestResult<FixtureConditionedForecast>,
+            FixtureTerminalFeedback,
+        ) = with_refresh_views(
+            &rows,
+            11,
+            demand.quorum,
+            demand.ceiling,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<(
+                TestResult<FixtureConditionedForecast>,
+                FixtureTerminalFeedback,
+            )> {
+                assert_eq!(agreement.threshold().working(), 4);
+                assert_eq!(agreement.threshold().required(), 3);
+                let last: time_core::FixturePendingReference<'_, '_> =
+                    staged.advance(&chart, agreement, strata)?;
+                let settle = |loan: FixtureTerminalReference<'_, '_>| -> TestResult<FixtureConditionedForecast> {
+                    settle_last(&chart, loan)
+                };
+                Ok(last.finish(MonotonicNs::new(11 * SECOND_NS), settle)?)
+            },
+        )?;
+        let FixtureTerminalFeedback::Settled {
+            prediction: Some(prediction),
+            ordinal,
+            observed_at,
+            ..
+        } = feedback
+        else {
+            return Err("missing prediction".into());
+        };
+        assert_eq!(ordinal, label(17)?);
+        assert_eq!(observed_at, MonotonicNs::new(12 * SECOND_NS));
+        Ok((closed?, prediction?))
+    }
+
+    /// Keep the first declared position unavailable. Its absence lowers
+    /// W from four to three and the majority from three to two. Changing
+    /// the configured minimum or distance bound is a separate decision.
+    /// # Errors
+    /// Propagate acquisition and comparison failures independently.
+    /// # Panics
+    /// Require an actual difference only under the original checked inputs.
+    fn check_working_change() -> TestResult {
+        use time_core::{DeclaredObservationContext, DeclaredOperator, FixtureSeriesDeclaration};
+        let original: Demand = Demand {
+            quorum: 2,
+            ceiling: 1.0,
+        };
+        let (closed, prior): (FixtureConditionedForecast, FixtureSettledPrediction) =
+            settled_quartet(original)?;
+        assert!(prior.follows(&closed));
+        let rows: [RefreshSeries; 3] = [2, 3, 4].map(|id: u64| -> RefreshSeries {
+            RefreshSeries {
+                start: 12,
+                generation: 3,
+                ..RefreshSeries::initial(id, 1.0 / 16.0)
+            }
+        });
+        let at: MonotonicNs = MonotonicNs::new(14 * SECOND_NS);
+        let first: FixtureSeriesDeclaration = FixtureSeriesDeclaration::new(
+            DeclaredObservationContext::new(
+                label(1)?,
+                label(1)?,
+                label(3)?,
+                label(9)?,
+                label(11)?,
+                label(1)?,
+            ),
+            DeclaredOperator::new(label(1)?),
+            horizon(12 * SECOND_NS)?,
+            at,
+        );
+        let compare = |previous: &FixtureSettledPrediction|
+         -> TestResult<Result<FixtureSettledDifference, CombineError>> {
+            let assess = |agreement: &FixtureConditionedAgreement<'_, '_>, strata: &[FixturePrincipalStratum]|
+             -> TestResult<Result<FixtureSettledDifference, CombineError>> {
+                assert_eq!(agreement.threshold().configured(), 2);
+                assert_eq!(agreement.threshold().working(), 3);
+                assert_eq!(agreement.threshold().required(), 2);
+                let comparison: Result<time_core::FixturePendingSettledDifference<'_>, CombineError> =
+                    previous.prepare_difference(agreement);
+                // Require an independent fresh result even if the old comparison failed.
+                let scores: time_core::FixtureConditionedRefresh = agreement.begin_catalogue_refresh(
+                    reference_settings()?, strata, &[Some(first), None, None, None])?;
+                scores.check_frequency_at_close(at)?;
+                let support: FixtureOperatorSupport = scores.observation().estimate()
+                    .and_then(FixtureConditionedCombination::operator_support).ok_or("fresh support")?;
+                assert_eq!(support.working(), 3);
+                Ok(match comparison {
+                    Ok(pending) => pending.close(support, at),
+                    Err(reason) => Err(reason),
+                })
+            };
+            super::super::with_chart_views(&rows, [label(1)?, label(9)?, label(11)?], at, 2, 1.0, assess)
+        };
+        let difference: FixtureSettledDifference = compare(&prior)??;
+        assert_eq!(difference.ordinal(), label(17)?);
+        assert_eq!(difference.prior_round(), label(5)?);
+        assert_eq!(difference.projected_at(), at);
+        assert_eq!(difference.evidence_age(), horizon(3 * SECOND_NS)?);
+        for changed in [
+            Demand {
+                quorum: 1,
+                ..original
+            },
+            Demand {
+                ceiling: original.ceiling.next_down(),
+                ..original
+            },
+            Demand {
+                ceiling: original.ceiling.next_up(),
+                ..original
+            },
+        ] {
+            let (other, prediction): (FixtureConditionedForecast, FixtureSettledPrediction) =
+                settled_quartet(changed)?;
+            assert_eq!(
+                other.anchor_phase_seconds().to_bits(),
+                closed.anchor_phase_seconds().to_bits()
+            );
+            assert_eq!(
+                other.mean_seconds_per_second().to_bits(),
+                closed.mean_seconds_per_second().to_bits()
+            );
+            assert_eq!(
+                compare(&prediction)?,
+                Err(CombineError::IncompatibleSupport),
+                "{changed:?}"
+            );
+            assert!(!prediction.follows(&closed));
+            assert!(!prior.follows(&other));
+            assert!(prediction.follows(&other));
+        }
+        assert_eq!(compare(&prior)??, difference);
+        Ok(())
+    }
+
     /// Compare close neighbors and a wrong premise against one actual receipt.
     /// # Errors
     /// Preserve delivery, new source and comparison failure.
@@ -1402,6 +2224,7 @@ mod phase {
     /// from the learned epoch, independently of when the new inputs close.
     #[test]
     fn compares_settled_support_before_learning() -> TestResult {
+        check_working_change()?;
         let at: u64 = 12 * SECOND_NS;
         let prior: FixtureSettledPrediction = predict_delivered(
             false,
@@ -1661,6 +2484,281 @@ mod phase {
 
     const ACTIVE: u64 = 101 * SECOND_NS;
     const CLOSE: u64 = 8 * SECOND_NS;
+
+    /// Configured comparison inputs. Both quorum settings below need two
+    /// votes, and both neighboring ceilings admit every measured source.
+    #[derive(Clone, Copy, Debug)]
+    struct Demand {
+        /// Saved quorum before calculating the working majority.
+        quorum: u8,
+        /// Inclusive maximum per-source root distance in seconds.
+        ceiling: f64,
+    }
+
+    /// Close the actual two-position controller with a delayed receipt.
+    /// The callback can reserve its own transfer, never supply one.
+    /// # Errors
+    /// Preserve the exact issuance or synchronous closing failure.
+    /// # Panics
+    /// Require explicit operation 17 and the charged origin under its real loan.
+    fn escrow(receipt: u64, original: Demand) -> TestResult<time_core::FixtureCatalogueHandoff> {
+        use super::{FixtureCatalogueReference, with_refresh_views};
+        let chart: FixtureAffineChart = reference_chart(28 * SECOND_NS, 0, [1, 1], 0.0, 0.0)?;
+        let a: RefreshSeries = RefreshSeries::initial(1, 21.0 / 32.0);
+        let b: RefreshSeries = RefreshSeries::initial(2, 5.0 / 8.0);
+        let half: bool = false;
+        let next: RefreshSeries = RefreshSeries {
+            start: 3,
+            generation: 2,
+            distance: 1.0 / 32.0,
+            increment: DENOMINATOR / 512,
+            terminal_half: half,
+            middle_end: 8,
+            ..a
+        };
+        let last: RefreshSeries = RefreshSeries {
+            start: 5,
+            generation: 2,
+            ..b
+        };
+        let seed: FixtureCatalogueReference<'_> =
+            catalogue_stage(&chart, None, &[a, b], 3, original)?;
+        super::check_seed(&seed)?;
+        let retained: FixtureCatalogueReference<'_> =
+            catalogue_stage(&chart, Some(seed), &[next, b], 5, original)?;
+        super::check_pending(&retained);
+        with_refresh_views(
+            &[next, last],
+            7,
+            original.quorum,
+            original.ceiling,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<time_core::FixtureCatalogueHandoff> {
+                let pending: time_core::FixturePendingReference<'_, '_> =
+                    retained.advance(&chart, agreement, strata)?;
+
+                let result: std::cell::OnceCell<TestResult> = std::cell::OnceCell::new();
+                let (feedback, handback): (
+                    FixtureTerminalFeedback,
+                    Option<time_core::FixtureCatalogueHandoff>,
+                ) = pending.finish_with_handoff(
+                    MonotonicNs::new(CLOSE),
+                    |loan: FixtureTerminalReference<'_, '_>| -> () {
+                        let reserve = || -> TestResult {
+                            let last: time_core::FixturePhaseRetirement<'_> =
+                                deliver(&chart, loan, false, false, 3.0 / 4096.0, receipt)?;
+                            last.reserve_catalogue_handoff()?;
+                            Ok(())
+                        };
+                        assert!(result.set(reserve()).is_ok());
+                    },
+                )?;
+                result.into_inner().ok_or("missing delivery")??;
+                assert!(
+                    matches!(feedback,FixtureTerminalFeedback::Settled{ordinal,replacement:Some(labels),..}
+                    if ordinal.get()==17 && Some(labels)==delivered_frames().ok())
+                );
+                handback.ok_or_else(|| "missing charged sequence".into())
+            },
+        )
+    }
+
+    /// Stage a seed or a renewal on its own source frame and fixed demand.
+    /// # Errors
+    /// Return mapping, agreement and terminal admission failures.
+    fn catalogue_stage<'chart, const N: usize>(
+        chart: &'chart FixtureAffineChart,
+        retained: Option<super::FixtureCatalogueReference<'chart>>,
+        rows: &[RefreshSeries; N],
+        at: u64,
+        demand: Demand,
+    ) -> TestResult<super::FixtureCatalogueReference<'chart>> {
+        let frames: FixtureChartFrames = chart.frames();
+        let projected: MonotonicNs = MonotonicNs::new(at * SECOND_NS);
+        super::super::with_chart_views(
+            rows,
+            [label(1)?, frames.source_frame(), frames.source_generation()],
+            projected,
+            demand.quorum,
+            demand.ceiling,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<super::FixtureCatalogueReference<'chart>> {
+                let pending: time_core::FixturePendingReference<'_, 'chart> = match retained {
+                    Some(prior) => prior.advance(chart, agreement, strata)?,
+                    None => time_core::FixtureReferenceInputState::new(chart).prepare_catalogue(
+                        chart,
+                        agreement,
+                        reference_settings()?,
+                        strata,
+                        &[None; N],
+                    )?,
+                };
+                Ok(pending.close(projected)?)
+            },
+        )
+    }
+
+    /// Use the complete successor views. The earliest fit starts at 9s.
+    /// The final principal timestamp and guarded close are later.
+    /// # Errors
+    /// Preserve the new chart, loan and deployment refusals separately.
+    /// # Panics
+    /// Only the estimate from the new system may mature into ordinal 18.
+    fn next_catalogue(
+        receipt: u64,
+        frame: u64,
+        original: Demand,
+        demand: Demand,
+    ) -> TestResult<Result<(), FixturePhaseError>> {
+        use super::FixtureCatalogueReference;
+        let saved: time_core::FixtureCatalogueHandoff = escrow(receipt, original)?;
+        let frames: FixtureChartFrames =
+            FixtureChartFrames::new(label(frame)?, label(11)?, label(13)?, label(19)?)?;
+        let shape: FixtureAffineChart = reference_chart(28 * SECOND_NS, 0, [1, 1], 0.0, 0.0)?;
+        let chart: FixtureAffineChart = FixtureAffineChart::new(frames, shape.domain(), 0.0, 0.0)?;
+        let association: FixtureFrequencyClockAssociation = FixtureFrequencyClockAssociation::new(
+            label(frame)?,
+            label(11)?,
+            label(101)?,
+            label(107)?,
+        );
+        let initial: RefreshSeries = RefreshSeries::initial(1, 21.0 / 32.0);
+        let other: RefreshSeries = RefreshSeries::initial(2, 5.0 / 8.0);
+        let principal: RefreshSeries = RefreshSeries {
+            start: 9,
+            generation: 2,
+            increment: DENOMINATOR / 512,
+            distance: 1.0 / 32.0,
+            ..initial
+        };
+        let update: RefreshSeries = RefreshSeries {
+            start: 11,
+            generation: 2,
+            ..other
+        };
+        let first: FixtureCatalogueReference<'_> =
+            catalogue_stage(&chart, None, &[initial, other], 3, demand)?;
+        let rotated: FixtureCatalogueReference<'_> =
+            catalogue_stage(&chart, Some(first), &[principal, other], 11, demand)?;
+        super::super::with_chart_views(
+            &[principal, update],
+            [label(1)?, label(frame)?, label(11)?],
+            MonotonicNs::new(13 * SECOND_NS),
+            demand.quorum,
+            demand.ceiling,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<Result<(), FixturePhaseError>> {
+                assert_eq!(agreement.threshold().configured(), demand.quorum);
+                assert_eq!(agreement.threshold().working(), 2);
+                assert_eq!(agreement.threshold().required(), 2);
+                let pending: time_core::FixturePendingReference<'_, '_> =
+                    rotated.advance(&chart, agreement, strata)?;
+                let inspect = |current: FixtureTerminalReference<'_, '_>|
+                 -> TestResult<Result<(), FixturePhaseError>> {
+                    assert!(current.emission().is_some_and(
+                        |value: &FixtureConditionedEmission| -> bool {
+                            value.received_at() >= MonotonicNs::new(11 * SECOND_NS)
+                        },
+                    ));
+                    let support: FixtureOperatorSupport = current.estimate()
+                        .and_then(FixtureConditionedCombination::operator_support)
+                        .ok_or("new operator support")?;
+                    assert_eq!(support.budget(), NoFaults);
+                    assert!(support.bounds_q33().is_some());
+                    let active: ActiveAwakeNs = ActiveAwakeNs::new(ACTIVE + SECOND_NS / 128);
+                    let mut owner: FixturePhasePlanOwner<'_, '_> =
+                        match saved.admit(current, active, association) {
+                            Ok(owner) => owner,
+                            Err(reason) => return Ok(Err(reason)),
+                        };
+                    assert_eq!(owner.cursor().next_ordinal(), Some(label(18)?));
+                    assert_eq!(
+                        owner.cursor().last_monotonic_end(),
+                        Some(MonotonicNs::new(CLOSE + SECOND_NS / 64))
+                    );
+                    assert_eq!(owner.issue(owner.current_time(), Deny)?.ordinal(), label(18)?);
+                    Ok(Ok(()))
+                };
+                let (report, feedback): (
+                    TestResult<Result<(), FixturePhaseError>>,
+                    FixtureTerminalFeedback,
+                ) = pending.finish(MonotonicNs::new(14 * SECOND_NS), inspect)?;
+                let admission: Result<(), FixturePhaseError> = report?;
+                assert_eq!(
+                    feedback,
+                    if admission.is_ok() {
+                        FixtureTerminalFeedback::Unsettled
+                    } else {
+                        FixtureTerminalFeedback::Unissued
+                    }
+                );
+                Ok(admission)
+            },
+        )
+    }
+
+    /// # Errors
+    /// Refuse missing or failed custody, input or generation controls.
+    /// # Panics
+    /// Compare independent acknowledgement and evidence edges.
+    #[test]
+    fn custody_uses_the_first_input_and_the_original_receipt() -> TestResult {
+        let first: u64 = 9 * SECOND_NS;
+        let standard: Demand = Demand {
+            quorum: 2,
+            ceiling: 1.0,
+        };
+        let lower: Demand = Demand {
+            quorum: 1,
+            ..standard
+        };
+        let tighter: Demand = Demand {
+            ceiling: standard.ceiling.next_down(),
+            ..standard
+        };
+        let wider: Demand = Demand {
+            ceiling: standard.ceiling.next_up(),
+            ..standard
+        };
+        for same in [standard, lower, tighter, wider] {
+            next_catalogue(first, 9, same, same)??;
+        }
+        assert_eq!(
+            next_catalogue(first + 1, 9, standard, standard)?.err(),
+            Some(FixturePhaseError::NoReference)
+        );
+        // Reject chronology and chart errors before deciding support.
+        for demand in [standard, lower] {
+            assert_eq!(
+                next_catalogue(14 * SECOND_NS + 1, 9, standard, demand)?.err(),
+                Some(FixturePhaseError::TimeRegression {
+                    clock: FixtureRateClock::Monotonic
+                })
+            );
+            assert!(matches!(
+                next_catalogue(first, 8, standard, demand)?,
+                Err(FixturePhaseError::Reference {
+                    source: time_core::FixtureReferenceInputError::Chart {
+                        source: time_core::FixtureChartError::CompositionMappingMismatch
+                    }
+                })
+            ));
+        }
+        // Only the demand differs. Each side earned a usable estimate above.
+        for changed in [lower, tighter, wider] {
+            for (before, after) in [(standard, changed), (changed, standard)] {
+                assert_eq!(
+                    next_catalogue(first, 9, before, after)?,
+                    Err(FixturePhaseError::NoReference),
+                    "{before:?} -> {after:?}"
+                );
+            }
+        }
+        Ok(())
+    }
 
     /// Keep all nonzero identity checks outside the receiver under test.
     /// # Errors

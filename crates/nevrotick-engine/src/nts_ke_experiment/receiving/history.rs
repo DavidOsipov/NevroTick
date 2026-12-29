@@ -15,6 +15,8 @@ use crate::{ConditionalQuality, quality::evaluate_protected_quality};
 pub(super) mod mapping;
 mod source;
 use mapping::HistoryMappingRevision;
+#[cfg(test)]
+pub(in crate::nts_ke_experiment) use mapping::ReferenceTurn;
 pub(in crate::nts_ke_experiment) use mapping::{
     ClockDisposition, HistoryClockClosing, HistoryMappingGuard,
 };
@@ -64,6 +66,8 @@ fn read_under_guards(
 struct Preparation<const N: usize> {
     /// Original policy and exchange allocations held through the final check.
     originals: [Arc<ManagedProtectedHistory>; N],
+    /// Original pair opener. It fixes acquisition time but contributes no row.
+    opener: Option<Arc<ManagedProtectedHistory>>,
     /// Original monotonic observation used for preparation.
     at: Instant,
     /// Inclusive end of the original sample's eligibility.
@@ -124,6 +128,24 @@ fn cutoffs<const N: usize>(
     Ok(through)
 }
 
+/// Require current authority over every original, including a pair opener
+/// which supplies only the acquisition boundary. Reuse this order at closing.
+/// # Errors
+/// Reject a missing contributor or a stale or foreign receipt.
+fn lock_acquisition<'a>(
+    context: &'a ManagedReceivingContext,
+    opener: Option<&ManagedProtectedHistory>,
+    originals: &[Arc<ManagedProtectedHistory>],
+) -> Result<ReceivingGuards<'a>, ProtectedReceiptAdmission> {
+    if let Some(first) = opener {
+        return context.lock_for_originals(first, originals);
+    }
+    let (first, later) = originals
+        .split_first()
+        .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+    context.lock_for_originals(first, later)
+}
+
 /// Check the original mapping, custody and full span before doing Core arithmetic.
 /// No protected numerical effect runs during this first decision.
 /// # Errors
@@ -132,12 +154,19 @@ fn prepare_inputs<const N: usize>(
     context: &ManagedReceivingContext,
     power: &ActivePower<'_>,
     attempt: &mut SourceAttempt<'_>,
+    opener: Option<&ReceivedOrdinaryReceipt>,
     receipts: &[&ReceivedOrdinaryReceipt; N],
     lease: &HistoryMappingLease,
 ) -> Result<Preparation<N>, ProtectedReceiptAdmission> {
-    let terminal: &ReceivedOrdinaryReceipt = match receipts.as_slice() {
-        [single] => single,
-        [first, middle, last] => {
+    let terminal: &ReceivedOrdinaryReceipt = match (opener, receipts.as_slice()) {
+        (Some(first), [last]) => {
+            super::check_joined_series(
+                [first.history.as_ref(), last.history.as_ref()],
+                [first.observed_at, last.observed_at],
+            )?;
+            last
+        }
+        (None, [first, middle, last]) => {
             check_series([first, middle, last])?;
             last
         }
@@ -152,7 +181,9 @@ fn prepare_inputs<const N: usize>(
         receipts.map(|r: &ReceivedOrdinaryReceipt| Arc::clone(&r.history));
     let power_guard: PowerObservationGuard<'_> = power.lock_observed(&context.scope);
     check_receiving_power(power_guard.observation())?;
-    let guards: ReceivingGuards<'_> = context.lock_for_originals(&originals[0], &originals[1..])?;
+    let opening: Option<Arc<ManagedProtectedHistory>> =
+        opener.map(|first: &ReceivedOrdinaryReceipt| Arc::clone(&first.history));
+    let guards: ReceivingGuards<'_> = lock_acquisition(context, opening.as_deref(), &originals)?;
     let mapping_guard: HistoryMappingGuard<'_> = lease.lock()?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
     let previous: Option<Arc<HistoryClock>> = attempt.previous_clock();
@@ -161,8 +192,14 @@ fn prepare_inputs<const N: usize>(
     let chart = mapping.declaration().clock.read()?;
     let at: Instant = read_under_guards(context, attempt, PublicationRead::Preparation)?;
     let through: [Instant; N] = cutoffs(receipts, mapping, at, context.deadline)?;
+    // A pair publishes just its terminal. Preserve its guarded mapping and
+    // age refusals before checking the noncontributing opener's native span.
+    if let Some(first) = opener {
+        check_capture_order([first, terminal])?;
+    }
     let inputs: Preparation<N> = Preparation {
         originals,
+        opener: opening,
         at,
         through,
         declaration: mapping.declaration().clone(),
@@ -215,20 +252,26 @@ fn prepare_sample(
     })
 }
 
-/// Verify that the three individually received originals belong to one
+/// Verify that the individually received originals belong to one
 /// chronological acquisition before making any numerical proposal.
 /// # Errors
 /// Reject substituted, reordered or repeated exchanges and incompatible clocks.
-fn check_series(receipts: [&ReceivedOrdinaryReceipt; 3]) -> Result<(), ProtectedReceiptAdmission> {
-    let [Some(first), Some(middle), Some(last)] =
-        receipts.map(|receipt: &ReceivedOrdinaryReceipt| receipt.observed_at)
-    else {
-        return Err(ProtectedReceiptAdmission::Deadline);
-    };
+fn check_series<const N: usize>(
+    receipts: [&ReceivedOrdinaryReceipt; N],
+) -> Result<(), ProtectedReceiptAdmission> {
     super::check_joined_series(
         receipts.map(|receipt: &ReceivedOrdinaryReceipt| receipt.history.as_ref()),
-        [first, middle, last],
+        receipts.map(|receipt: &ReceivedOrdinaryReceipt| receipt.observed_at),
     )?;
+    check_capture_order(receipts)
+}
+
+/// Confirm native continuity on already identified originals, before Core.
+/// # Errors
+/// Refuse missing, reversed or inconsistent native spans.
+fn check_capture_order<const N: usize>(
+    receipts: [&ReceivedOrdinaryReceipt; N],
+) -> Result<(), ProtectedReceiptAdmission> {
     #[cfg(any(windows, all(test, target_os = "linux")))]
     for [earlier, later] in receipts.array_windows() {
         let (Some(left), Some(right)) = (earlier.native_capture(), later.native_capture()) else {
@@ -282,7 +325,7 @@ fn commit_originals<const N: usize>(
     let power_guard: PowerObservationGuard<'_> = power.lock_observed(&context.scope);
     check_receiving_power(power_guard.observation())?;
     let guards: ReceivingGuards<'_> =
-        context.lock_for_originals(&inputs.originals[0], &inputs.originals[1..])?;
+        lock_acquisition(context, inputs.opener.as_deref(), &inputs.originals)?;
     if !lease.same_issuer(closing_lease) {
         return Err(ProtectedReceiptAdmission::ForeignMapping);
     }
@@ -325,10 +368,11 @@ fn commit_originals<const N: usize>(
     Ok(())
 }
 
-/// Publish either a selected terminal receipt or a complete original series.
+/// Publish a terminal with its pair opener or a complete original triplet.
 /// A missing lease or prior individual refusal preserves all receiving facts.
 /// Report a checked gap separately, without rewriting packet dispositions.
 pub(in crate::nts_ke_experiment) fn finish_originals<const N: usize>(
+    opener: Option<&ReceivedOrdinaryReceipt>,
     receipts: [&mut ReceivedOrdinaryReceipt; N],
     context: &ManagedReceivingContext,
     power: &ActivePower<'_>,
@@ -350,10 +394,13 @@ pub(in crate::nts_ke_experiment) fn finish_originals<const N: usize>(
         return;
     }
     let Some(lease): Option<&HistoryMappingLease> = context.history_mapping.as_ref() else {
+        if N == 3 {
+            attempt.note_missing_mapping();
+        }
         return;
     };
     let prepared: Result<Preparation<N>, ProtectedReceiptAdmission> =
-        prepare_inputs(context, power, attempt, &borrowed, lease);
+        prepare_inputs(context, power, attempt, opener, &borrowed, lease);
     let admission: ProtectedReceiptAdmission = match prepared.and_then(|inputs: Preparation<N>| {
         commit_originals(&borrowed, &inputs, context, power, attempt, lease)
     }) {

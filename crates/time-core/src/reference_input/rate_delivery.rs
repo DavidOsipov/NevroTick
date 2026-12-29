@@ -24,14 +24,14 @@ pub use phase_plan::{
     FixtureAutomaticReferenceAdmission, FixtureAutomaticSelection, FixtureAutomaticStatus,
     FixtureAutomaticStepProposal, FixtureBaselineCompletion, FixtureBaselineError,
     FixtureBaselineFeedback, FixtureBaselineProposal, FixtureBaselineRetirement,
-    FixtureBaselineSettlement, FixtureControllerClockMap, FixtureControllerClockMapInput,
-    FixturePhaseBaseline, FixturePhaseBlocked, FixturePhaseConstructionRejected, FixturePhaseError,
-    FixturePhaseNow, FixturePhasePlanOwner, FixturePhaseProfile, FixturePhaseProposal,
-    FixturePhaseProvenance, FixturePhaseReferenceAdmission, FixturePhaseResidualPermission,
-    FixturePhaseRetirement, FixturePhaseRetirementReason, FixturePhaseSettlement,
-    FixtureStepCompletion, FixtureStepDirections, FixtureStepError, FixtureStepFeedback,
-    FixtureStepLimits, FixtureStepProposal, FixtureStepRetirement, FixtureStepSettlement,
-    FixtureStepUpdateWindow,
+    FixtureBaselineSettlement, FixtureCatalogueHandoff, FixtureControllerClockMap,
+    FixtureControllerClockMapInput, FixturePhaseBaseline, FixturePhaseBlocked,
+    FixturePhaseConstructionRejected, FixturePhaseError, FixturePhaseNow, FixturePhasePlanOwner,
+    FixturePhaseProfile, FixturePhaseProposal, FixturePhaseProvenance,
+    FixturePhaseReferenceAdmission, FixturePhaseResidualPermission, FixturePhaseRetirement,
+    FixturePhaseRetirementReason, FixturePhaseSettlement, FixtureStepCompletion,
+    FixtureStepDirections, FixtureStepError, FixtureStepFeedback, FixtureStepLimits,
+    FixtureStepProposal, FixtureStepRetirement, FixtureStepSettlement, FixtureStepUpdateWindow,
 };
 
 use std::{fmt, num::NonZeroU64};
@@ -501,6 +501,87 @@ pub enum FixtureRateSettlementKind {
     ProvenNoEffect,
     /// Admitted unknown event; no inferred replacement exists.
     Unknown,
+}
+
+/// Historical rate receipt copied from one admitted fixture settlement.
+/// No chart, request, source, cursor, baseline or continuation can be recovered.
+/// Delivery is the total signed displacement, independent of later arithmetic.
+#[derive(Clone, Copy, PartialEq)]
+#[must_use = "inspect actual historical delivery before reporting any correction"]
+pub struct FixtureRateReceipt {
+    /// Completion, cancellation, explicit proof of no effect or uncertainty.
+    kind: FixtureRateSettlementKind,
+    /// Effective end of this interval only. No end is inferred from a prior event.
+    end: Option<MonotonicNs>,
+    /// Admitted displacement and coefficient roundoff in seconds, independent
+    /// of composition. The effect owner admits finite values only.
+    movement: Result<Option<(f64, f64)>, FixtureChartError>,
+}
+
+/// Equality is total because only admitted finite coefficients are retained.
+/// Opposite signed zeros denote the same displacement and bound here.
+impl Eq for FixtureRateReceipt {}
+
+impl fmt::Debug for FixtureRateReceipt {
+    /// Redact operation timing, amount and arithmetic outcome.
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str("FixtureRateReceipt { .. }")
+    }
+}
+
+impl FixtureRateReceipt {
+    /// Retain only the effect of this consumed event. A no-effect or unknown
+    /// answer never inherits the previous operation's delivery endpoint.
+    fn recorded(
+        completion: &FixtureRateSettlementCompletion,
+        event: FixtureRateSettlement,
+    ) -> Self {
+        let end: Option<MonotonicNs> = match event {
+            FixtureRateSettlement::Completed(interval)
+            | FixtureRateSettlement::Cancelled(interval) => Some(interval.span.effective.1),
+            FixtureRateSettlement::ProvenNoEffect { .. }
+            | FixtureRateSettlement::Unknown { .. } => None,
+        };
+        let movement: Result<Option<(f64, f64)>, FixtureChartError> =
+            completion
+                .effect()
+                .map(|effect: Option<&FixtureAffineChart>| {
+                    effect.map(|chart: &FixtureAffineChart| -> (f64, f64) {
+                        (
+                            chart.phase_at_reference_seconds(),
+                            chart.phase_coefficient_roundoff_seconds(),
+                        )
+                    })
+                });
+        Self {
+            kind: completion.kind,
+            end,
+            movement,
+        }
+    }
+
+    /// The admitted outcome, independent of readiness and prediction.
+    #[must_use]
+    pub const fn kind(&self) -> FixtureRateSettlementKind {
+        self.kind
+    }
+
+    /// Effective monotonic end for a known interval, even on numerical
+    /// failure. Neither unknown nor proven absence supplies an interval.
+    #[must_use]
+    pub const fn ended_at(&self) -> Option<MonotonicNs> {
+        self.end
+    }
+
+    /// Total delivered phase in signed seconds and its absolute arithmetic
+    /// roundoff in seconds. Includes the baseline. This is a modeled interval
+    /// effect, never current phase, residual debt or native clock evidence.
+    /// For no interval inspect the kind: unknown is distinct from proof.
+    /// # Errors
+    /// Retain a failed integration even when the ordinal has been spent.
+    pub const fn movement_seconds(&self) -> Result<Option<(f64, f64)>, FixtureChartError> {
+        self.movement
+    }
 }
 
 /// Opaque, non-Clone admitted result with separately retained arithmetic failure.

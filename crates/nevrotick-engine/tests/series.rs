@@ -1084,14 +1084,14 @@ fn terminal_case(
         let Some(timing) = attempt.timing() else {
             continue;
         };
-        let elapsed = timing
+        let elapsed: Duration = timing
             .terminal_at()
             .checked_duration_since(report.origin())
             .ok_or_else(|| io::Error::other("terminal before origin"))?;
         check(
             report
                 .checked_done_elapsed_ns()
-                .is_some_and(|done| elapsed.as_nanos() <= done),
+                .is_some_and(|done: u128| -> bool { elapsed.as_nanos() <= done }),
             "checked elapsed excludes a terminal",
         )?;
     }

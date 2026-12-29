@@ -1382,6 +1382,7 @@ mod lifecycle;
 /// Initial and ordered combinations over actual projected conditioned witnesses.
 mod conditioned;
 
+pub(crate) use conditioned::CatalogueLimits;
 pub use conditioned::{
     FixtureConditionedCombination, FixtureConditionedCombinationError,
     FixtureConditionedCombinationParameters, FixtureConditionedForecast,

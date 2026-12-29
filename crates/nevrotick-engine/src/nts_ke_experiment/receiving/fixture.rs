@@ -477,7 +477,7 @@ impl FixtureMapping {
         let [first, middle, last]: [&JoinedRead; 3] = members;
         super::check_joined_series(
             members.map(|member: &JoinedRead| member.history.as_ref()),
-            [first.observed_at, middle.observed_at, last.observed_at],
+            [first.observed_at, middle.observed_at, last.observed_at].map(Some),
         )?;
         let mut ages: [Duration; 3] = [last.since_acceptance; 3];
         for (index, earlier) in [first, middle].into_iter().enumerate() {

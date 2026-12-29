@@ -127,6 +127,7 @@ ENGINE_UDP_TIMING_CASES: frozenset[str] = frozenset((
     "processing_guard_tests::unmanaged_send_cutoff_uses_both_clock_readings",
     "source_policy::tests::managed_send_cutoff_uses_both_clock_readings",
     "processing_guard_tests::pilot_final_guard_time_cutoff_rejects_selected_reply_once",
+    "processing_guard_tests::pilot_completion_encloses_both_terminals_and_socket_drop",
     "series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint",
     "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect",
     "source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread",
@@ -203,13 +204,41 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_rolls_back_a_mixed_delay_window",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_rejects_send_during_partial_delay_expiry",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_restarts_only_after_last_delay_cutoff",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_requires_the_original_pair_opener",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_times_pair_restart_from_opener",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_keeps_declared_ratio_after_expiry",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_retains_delay_path_across_clock_change",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_checks_delay_rule_for_expired_absence",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::renewal::history_worker_refuses_delayed_catalogue_member",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::renewal::history_worker_stops_scored_renewal_on_delay",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_preserves_singleton_at_missing_stamp",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_preserves_delay_donors_at_missing_stamp",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_keeps_last_live_contributor",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_excludes_only_fully_expired_fit",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_rejects_withdrawn_absence_after_expiry",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_requires_original_clock_for_expired_fit",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_rechecks_expired_absence_on_shortage",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_requires_measured_anchor_after_expiry",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_rechecks_expiry_on_support_replacement",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_demands_measured_scored_replacement",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::forecast::history_worker_requires_reference_revision",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_delivers_terminal_phase",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_refuses_uncertain_delivery",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_checks_authority_after_no_effect",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_requires_available_chart",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_carries_expired_receipt_to_first_support",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_closes_at_original_prediction_limit",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_reserves_first_nonempty_support",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_checks_delay_rule_after_settlement",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::working::history_worker_requires_fresh_support_at_settlement",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::working::history_worker_settles_under_the_default_quorum",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::history_worker_continues_settled_catalogue_sequence",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::history_worker_spends_refused_sequences_under_renewed_gates",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_reacquires_at_original_handoff",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_power_across_movement",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_requires_reserved_successor",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_recovers_support_after_missing_stamp",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_retains_paid_handoff_after_missing_stamp",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::poll::history_worker_checks_poll_against_input_cutoff",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::poll::history_worker_defers_one_supported_poll",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::poll::history_worker_keeps_poll_after_lost_confirmation",
@@ -2251,6 +2280,12 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
         required.add(("time-core::integration", "conditioned_fit::conditioned_receipts_preserve_failed_append"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_agreement_uses_raw_anchor"))
         required.add(("time-core::integration", "conditioned_fit::conditioned_agreement_keeps_population"))
+        required.add(("time-core::integration", "conditioned_fit::reference::phase::checks_midpoint_until_its_last_contribution"))
+        required.add(("time-core::integration", "conditioned_fit::reference::phase::checks_original_successor_chart_and_first_midpoint"))
+        required.add(("time-core::integration", "conditioned_fit::reference::phase::compares_retained_seed_after_delivery"))
+        required.add(("time-core::integration", "conditioned_fit::reference::phase::compares_settled_support_before_learning"))
+        required.add(("time-core::integration", "conditioned_fit::reference::phase::rechecks_settled_prediction_at_close"))
+        required.add(("time-core::integration", "conditioned_fit::reference::phase::custody_uses_the_first_input_and_the_original_receipt"))
     if package == "nevrotick-engine":
         required.add((package, "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint"))
         required.add((package, "quality::tests::conditional_peer_distance_preserves_exchange"))
@@ -2258,6 +2293,8 @@ def planned_test_cases(lane: str, profile: str) -> set[CaseIdentity]:
                       "actual_series_quality_retains_signed_intervals_source_and_original_age"))
         required.update(("nevrotick-engine::series", case) for case in ENGINE_SERIES_REBIND_CASES)
         required.update((package, case) for case in ENGINE_UDP_TIMING_CASES)
+        required.add(("nevrotick-engine::runtime_boundary", "cli_result_balances_variable_receive_history"))
+        required.add(("nevrotick-engine::runtime_boundary", "cli_measurement_bounds_share_the_same_timeline"))
         required.update((package, case) for case in {ENGINE_PROCESSING_GUARD, *ENGINE_RETAINED_REPLY_CASES})
         if profile == SLINT.EP1_PROFILE:
             required.update((package, case) for case in ENGINE_KE_TEST_CASES)

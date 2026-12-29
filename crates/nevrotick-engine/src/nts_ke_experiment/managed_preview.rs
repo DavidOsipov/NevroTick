@@ -4,7 +4,7 @@
 use std::error::Error;
 use std::fmt;
 use std::net::SocketAddr;
-use std::num::NonZeroU32;
+use std::num::{NonZeroU32, NonZeroU64};
 use std::sync::{Arc, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -44,12 +44,14 @@ mod catalogue;
 #[cfg(test)]
 pub(super) use catalogue::{
     CatalogueChoice, CatalogueComparison, CatalogueInputs, CataloguePasses, CatalogueRead,
-    ReferenceObserver,
+    ReferenceObserver, ReferenceTurn,
 };
+#[cfg(all(test, any(windows, target_os = "linux")))]
+pub(super) use catalogue::{CatalogueContinuation, CatalogueInstallation};
 pub(crate) use catalogue::{CatalogueMovement, SupportedPoll};
 pub use catalogue::{
     ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport, ProtectedAgreementKind,
-    ProtectedOperatorObservation,
+    ProtectedCorrectionObservation, ProtectedOperatorObservation,
 };
 
 /// A genuine managed Preview completed and its actual worker returned and joined.
@@ -1685,6 +1687,8 @@ pub struct ManagedProtectedSeriesReport {
     terminal: ManagedProtectedTerminal,
     /// What this exact job committed to the source, independent of pass closure.
     evidence: Option<ProtectedSeriesEvidence>,
+    /// Original attempt without a supplied lease. Never a working vote or a gap.
+    unmapped: Option<NonZeroU64>,
     /// The original local gap check carries no mapping or vote.
     unmeasured: Option<Result<(), ProtectedReceiptAdmission>>,
     /// First admitted NAK, including when its own request later succeeded.
@@ -1726,6 +1730,12 @@ impl ManagedProtectedSeriesReport {
         ) = received.into_parts();
         let (configuration, work): (SourceConfigurationSnapshot, (usize, usize, usize)) =
             work.into_parts();
+        let unmapped: Option<NonZeroU64> = match (&earlier, &terminal.result) {
+            ([Some(first), Some(middle)], Ok(super::ManagedSuccessorEffect::Ordinary(last))) => {
+                attempt.unmapped_invocation([first, middle, last])
+            }
+            _ => None,
+        };
         let outcome: ManagedProtectedTerminal =
             ManagedProtectedTerminal::from_joined(terminal.result, cleanup);
         let evidence: Option<ProtectedSeriesEvidence> = match &outcome {
@@ -1746,6 +1756,7 @@ impl ManagedProtectedSeriesReport {
             }),
             terminal: outcome,
             evidence,
+            unmapped,
             unmeasured: attempt.unmeasured_admission(),
             first_nak_at: terminal.first_nak_at,
             work,

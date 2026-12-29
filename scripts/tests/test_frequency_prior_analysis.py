@@ -1206,7 +1206,14 @@ class FrequencyPriorAnalysisTests(unittest.TestCase):
                         + 'error: could not compile `time-core` (lib) due to 1 previous error\n')
                     return parser_cause(work, row, raw, captured, payload, current=current)
                 self.assertIsNone(read()[0]["code"])
-                with self.assertRaisesRegex(MODULE.Incomplete, "diagnostic diff context/preimage differs"):
+                # The historical operator spans columns 9..11. On a shorter live
+                # line there is no such span to compare with the old patch.
+                filename: str = record["message"]["spans"][0]["file_name"]
+                current_lines: list[str] = (ROOT / filename).read_text(encoding="utf-8").splitlines()
+                refusal: str = ("diagnostic descriptor span escapes its preimage"
+                                if line > len(current_lines) or len(current_lines[line - 1]) < 10
+                                else "diagnostic diff context/preimage differs")
+                with self.assertRaisesRegex(MODULE.Incomplete, refusal):
                     read(current=True)
                 for fault in ("missing_diff", "diff", "descriptor", "missing_context", "message", "span", "end",
                               "byte", "text", "source", "extra_primary", "package", "target"):

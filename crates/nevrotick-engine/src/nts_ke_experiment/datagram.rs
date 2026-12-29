@@ -1176,10 +1176,22 @@ mod reached {
                 match chronology {
                     Ok(()) if self.work.is_history() => {
                         if let [Some(first), Some(middle)] = &mut self.earlier {
-                            finish_originals([first, middle, original], context, power, history);
+                            finish_originals(
+                                None,
+                                [first, middle, original],
+                                context,
+                                power,
+                                history,
+                            );
                         }
                     }
-                    Ok(()) => finish_originals([original], context, power, history),
+                    Ok(()) => {
+                        let opener: Option<&ReceivedOrdinaryReceipt> = match &self.earlier {
+                            [Some(first), None] => Some(first),
+                            _ => None,
+                        };
+                        finish_originals(opener, [original], context, power, history);
+                    }
                     Err(refusal)
                         if original.admission()
                             == ProtectedReceiptAdmission::MappingUnavailable =>

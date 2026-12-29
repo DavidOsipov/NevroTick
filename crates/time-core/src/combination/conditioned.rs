@@ -3,8 +3,9 @@
 //!
 //! The original views own every numerical input except the explicit laboratory
 //! settings. Keep the vote intact, classify first, then reduce in witness order.
-//! The ordered refresh carries mathematical observation credit for one bounded
-//! renewal. Only a newly earned estimate may update the optional drift model
+//! An ordered refresh carries observation credit through one renewal. A guarded
+//! catalogue may keep that owner for one further measurement pass. Only a
+//! newly earned estimate may update the optional drift model
 //! on its unchanged monotonic chart. Neither the state nor a historical result
 //! authorizes a clock effect.
 
@@ -25,7 +26,7 @@ use crate::{
     FixturePrincipalStratum, FixtureProjectionError, FixtureRateSettlementCompletion,
     FixtureRootDistanceLimit, FixtureSeriesDeclaration, FixtureTrackingProjectionError,
     FixtureWitness,
-    conditioned_fit::history::agreement::OriginalSeries,
+    conditioned_fit::history::agreement::{OriginalSeries, ProjectionWindow},
     conditioned_window::PHASE_DENOMINATOR,
     principal::{ConditionedEvent, ConditionedRank},
     projection_enclosure::enclose_labeled_scalars,
@@ -140,7 +141,7 @@ pub enum FixtureConditionedCombinationError {
         /// Bounded original catalogue position.
         index: usize,
     },
-    /// Every original position has already been renewed once.
+    /// Every position has already been replaced in this pass.
     Complete,
     /// A caller requested the ordered drift model on a standalone comparison.
     FrequencyRequiresRefresh,
@@ -922,7 +923,11 @@ impl FixtureConditionedAgreement<'_, '_> {
             settings,
             limit,
             originals,
-            catalogue: catalogue.is_some(),
+            order: if catalogue.is_some() {
+                RefreshOrder::Catalogue
+            } else {
+                RefreshOrder::Views
+            },
             scores,
             next: 0,
             observation,
@@ -999,6 +1004,51 @@ impl FixtureReferenceUpdate {
     }
 }
 
+/// Only a guarded catalogue may trade its single terminal loan for more
+/// measurements. Keep that choice with the scores and original roster.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum RefreshOrder {
+    /// Direct numerical refresh with just the original views.
+    Views,
+    /// Full catalogue with a choice at the last replacement.
+    Catalogue,
+    /// One further pass on the original clock without a terminal loan.
+    Confirmation,
+}
+
+/// The checked rules that earned one catalogue result. The available
+/// population and its effective majority are observations, not settings.
+#[derive(Clone, Copy)]
+pub(crate) struct CatalogueLimits {
+    /// Configured quorum before applying the majority of working operators.
+    minimum: crate::FixtureMinimum,
+    /// Exact inclusive per-source ceiling before compatibility filtering.
+    distance: FixtureRootDistanceLimit,
+}
+
+impl PartialEq for CatalogueLimits {
+    /// Distinguish settings even if they admitted the same measurements.
+    fn eq(&self, other: &Self) -> bool {
+        let Self { minimum, distance } = self;
+        minimum.get() == other.minimum.get() && distance.same_input(other.distance)
+    }
+}
+
+impl Eq for CatalogueLimits {}
+
+impl CatalogueLimits {
+    /// Check fresh settings before using earlier votes or a prediction.
+    /// An agreement without an explicit ceiling cannot establish continuity.
+    fn matches(self, agreement: &FixtureConditionedAgreement<'_, '_>) -> bool {
+        self.minimum.get() == usize::from(agreement.threshold().configured())
+            && agreement
+                .distance_limit()
+                .is_some_and(|limit: FixtureRootDistanceLimit| -> bool {
+                    self.distance.same_input(limit)
+                })
+    }
+}
+
 /// Scores and pending observations for one ordered laboratory refresh.
 /// The mathematical inputs are declarations. The acquisition owner must
 /// also verify original receipts, current authority and comparison closure.
@@ -1012,7 +1062,7 @@ pub struct FixtureConditionedRefresh {
     /// Bounded original declarations, replaced at exactly one position per event.
     originals: [Option<OriginalSeries>; MAX_SUPPORTERS],
     /// One-based catalogues require a stratum for each live view in order.
-    catalogue: bool,
+    order: RefreshOrder,
     /// Same score and credit owner as the checked single-source event path.
     /// Keeps the configured minimum even when the working majority changes.
     scores: FixturePrincipalState,
@@ -1034,12 +1084,28 @@ impl fmt::Debug for FixtureConditionedRefresh {
 }
 
 impl FixtureConditionedRefresh {
+    /// Copy the checked quorum and distance ceiling from the original
+    /// comparison. A correction can replace the chart and all its views,
+    /// so the working majority and measured distances cannot identify these.
+    pub(crate) const fn catalogue_limits(&self) -> CatalogueLimits {
+        CatalogueLimits {
+            minimum: self.scores.minimum(),
+            distance: self.limit,
+        }
+    }
+
+    /// Read exactly the position that the next ordered advance will consume.
+    /// No pending replacement or an unmeasured original gives no window.
+    pub(crate) fn outgoing_projection(&self) -> Option<ProjectionWindow> {
+        self.originals.get(self.next)?.as_ref()?.projection_window()
+    }
+
     /// Only a complete ordered catalogue can transfer its terminal credit.
     /// Check the original roster even if the working population shrank.
     /// # Errors
-    /// A seed, prefix or plain refresh cannot retire the catalogue.
+    /// A seed, prefix, plain refresh or confirmation has no terminal loan.
     pub(crate) fn require_terminal_catalogue(&self) -> Result<(), Failure> {
-        if self.catalogue
+        if self.order == RefreshOrder::Catalogue
             && self.next == self.scores.roster_len()
             && self
                 .observation
@@ -1054,6 +1120,26 @@ impl FixtureConditionedRefresh {
         }
     }
 
+    /// Start again at position zero after a successful guarded close.
+    /// Keep all evidence, comparisons, remaining credit and the learned rate.
+    /// # Errors
+    /// Refuse any state that cannot surrender its original terminal loan.
+    pub(crate) fn confirm_catalogue(&mut self) -> Result<(), Failure> {
+        self.require_terminal_catalogue()?;
+        self.order = RefreshOrder::Confirmation;
+        self.next = 0;
+        Ok(())
+    }
+
+    /// Include the full original pass even if some replacements earned
+    /// no estimate. Two passes of at most sixteen positions fit in usize.
+    fn replacements(&self) -> usize {
+        match self.order {
+            RefreshOrder::Views | RefreshOrder::Catalogue => self.next,
+            RefreshOrder::Confirmation => self.scores.roster_len() + self.next,
+        }
+    }
+
     /// Read the historical result without advancing any score.
     pub const fn observation(&self) -> FixtureReferenceUpdate {
         self.observation
@@ -1063,11 +1149,22 @@ impl FixtureConditionedRefresh {
     /// # Errors
     /// Preserve an impossible ordinal as an invariant failure.
     pub(crate) fn comparison_round(&self) -> Result<NonZeroU64, Failure> {
-        u64::try_from(self.next)
+        u64::try_from(self.replacements())
             .ok()
             .and_then(|index: u64| -> Option<u64> { index.checked_add(1) })
             .and_then(NonZeroU64::new)
             .ok_or(Failure::Invariant)
+    }
+
+    /// Require every retained observation series to start at or after the
+    /// receipt, including rows outside the principal and untouched positions.
+    /// Gaps add no measurement. Qualifying the receiver's actual capture
+    /// brackets remains the acquisition owner's job.
+    pub(crate) fn measured_since(&self, bound: MonotonicNs) -> bool {
+        self.originals
+            .iter()
+            .flatten()
+            .all(|entry: &OriginalSeries| -> bool { entry.measured_since(bound) })
     }
 
     /// Borrow the original input at the restored principal position. An
@@ -1134,11 +1231,7 @@ impl FixtureConditionedRefresh {
         if self.next >= population {
             return Err(Failure::Complete);
         }
-        if usize::from(agreement.threshold().configured()) != self.scores.minimum().get()
-            || !agreement
-                .distance_limit()
-                .is_some_and(|limit: FixtureRootDistanceLimit| self.limit.same_input(limit))
-        {
+        if !self.catalogue_limits().matches(agreement) {
             return Err(Failure::Catalogue);
         }
         // Establish the exact set from prior declarations before inspecting
@@ -1185,7 +1278,7 @@ impl FixtureConditionedRefresh {
             .iter()
             .position(|&index: &usize| index == self.next)
             .ok_or(Failure::Invariant)?;
-        if self.catalogue {
+        if self.order != RefreshOrder::Views {
             agreement.check_catalogue_strata(strata)?;
         }
         (self.scores, self.observation) = agreement.rank_and_combine(
@@ -1249,6 +1342,8 @@ struct LearnedRate {
     epoch: MonotonicNs,
     /// Original admission, growth and age limits, independent of later requests.
     profile: FixtureFrequencyProfile,
+    /// Saved even when a later fit keeps this model instead of replacing it.
+    limits: CatalogueLimits,
     /// Exact fault premise that earned this displacement, including absent support.
     budget: Option<FixtureOperatorFaultBudget>,
     /// Conditional oscillator rate, skew, residual and arithmetic bounds.
@@ -1274,6 +1369,7 @@ impl PartialEq for LearnedRate {
             received,
             epoch,
             profile,
+            limits,
             budget,
             prior,
             anchor,
@@ -1287,6 +1383,7 @@ impl PartialEq for LearnedRate {
             && *received == other.received
             && *epoch == other.epoch
             && *profile == other.profile
+            && *limits == other.limits
             && *budget == other.budget
             && *prior == other.prior
             && *anchor == other.anchor
@@ -1306,6 +1403,7 @@ impl LearnedRate {
     /// before replacing any supported prior.
     fn learn(
         profile: FixtureFrequencyProfile,
+        limits: CatalogueLimits,
         previous: Option<&Self>,
         round: NonZeroU64,
         estimate: &FixtureConditionedCombination,
@@ -1341,6 +1439,7 @@ impl LearnedRate {
             received: latest.received_at(),
             epoch: chosen.fit().projected_at(),
             profile,
+            limits,
             budget: estimate
                 .operator_support()
                 .as_ref()
@@ -1451,11 +1550,14 @@ impl FixtureSettledPrediction {
 
     /// Freeze fresh support minus the historical forecast at the common
     /// projection, before selecting or learning from this population. The
-    /// configuration must be unchanged. The issuer must still cover each
-    /// full capture bracket and hold the original mappings through publication.
+    /// configuration must be unchanged, including the original quorum and
+    /// distance ceiling. The working majority may change. The issuer must
+    /// still cover each full capture bracket and hold the original mappings
+    /// through publication.
     /// # Errors
     /// Refuse a foreign chart, pre-delivery contributor, expired prediction,
-    /// absent support or unsupported arithmetic. No vote or reference changes.
+    /// absent or incompatible support, or unsupported arithmetic. No vote
+    /// or reference changes.
     pub fn prepare_difference<'a>(
         &'a self,
         agreement: &'a FixtureConditionedAgreement<'a, 'a>,
@@ -1493,6 +1595,9 @@ impl FixtureSettledPrediction {
             .operator_support(budget)
             .map_err(Failure::Support)?;
         let bounds: (i64, i64) = support.bounds_q33().ok_or(Failure::IncompatibleSupport)?;
+        if !model.limits.matches(agreement) {
+            return Err(Failure::IncompatibleSupport);
+        }
         let label: u64 = model.row.context().logical_source().get();
         let difference: (i128, i128) = support_difference(label, &point, displacement, bounds)
             .map_err(Failure::Displacement)?;
@@ -1877,7 +1982,7 @@ pub struct FixtureForecastDifference {
     bounds_q33: (i128, i128),
     /// Current outer vote before numerical exclusions, in original order.
     membership: FixtureConditionedMembership,
-    /// Length of the prefix checked by this same ordered refresh.
+    /// Total ordered replacements, including any completed earlier pass.
     replacements: usize,
 }
 
@@ -1904,11 +2009,12 @@ impl FixtureForecastDifference {
         if self.membership.roles().get(position) != Some(&FixturePositionRole::OuterSupporter) {
             return None;
         }
-        // Round one is the seed. Each advance checks exactly the next
-        // replacement and all unchanged positions, even without new credit.
-        // Both prefix lengths are bounded by the original catalogue.
+        // Round one is the seed. The same position can be replaced once in
+        // each pass. Use the complete roster, including absent positions.
         let previous: usize = usize::try_from(self.prior_round.get() - 1).ok()?;
-        if (previous..self.replacements).contains(&position) {
+        let renewed: std::ops::Range<usize> = previous..self.replacements;
+        let second: usize = position.checked_add(self.membership.roles().len())?;
+        if renewed.contains(&position) || renewed.contains(&second) {
             Some(FixtureForecastWitness::Renewed)
         } else {
             Some(FixtureForecastWitness::Retained)
@@ -1983,6 +2089,26 @@ impl FixtureConditionedFrequency {
     #[must_use]
     pub fn closing_forecast(&self) -> Option<FixtureConditionedForecast> {
         self.checked_close().ok()
+    }
+
+    /// Check only the forecast retained at the guarded close, at or after
+    /// that close on the same monotonic axis. Age still starts at receipt
+    /// and growth at projection. The predecessor was needed for comparison
+    /// at close, not for this prediction. This borrows historical evidence
+    /// without extending it or granting a vote, admission or clock authority.
+    /// The caller must separately check the chart and live input limits.
+    /// # Errors
+    /// Preserve an unavailable forecast, missing close, reversal, expiry
+    /// or unsupported arithmetic. No check changes the stored observation.
+    pub fn check_forecast_at(&self, at: MonotonicNs) -> Result<(), FixtureFrequencyError> {
+        let origin: FixtureConditionedForecast = self.checked_close()?;
+        if at < origin.evaluated_at() {
+            return Err(FixtureFrequencyError::QueryBeforeReference);
+        }
+        origin
+            .model
+            .evaluate(&origin.model.anchor, at)
+            .map(|_: ForecastPoint| -> () {})
     }
 
     /// Join the retained model with its one guarded evaluation.
@@ -2077,14 +2203,22 @@ impl FixtureConditionedRefresh {
             let difference: Option<Result<FixtureForecastDifference, FixtureEnclosureError>> =
                 match retained {
                     Ok(prior) => prior
-                        .difference_from(estimate, membership, self.next)
+                        .difference_from(estimate, membership, self.replacements())
                         .transpose(),
                     Err(_) => None,
                 };
             let previous: Option<LearnedRate> = retained
                 .ok()
                 .map(|value: FixtureConditionedForecast| -> LearnedRate { value.model });
-            match LearnedRate::learn(profile, previous.as_ref(), round, estimate, chosen).and_then(
+            match LearnedRate::learn(
+                profile,
+                self.catalogue_limits(),
+                previous.as_ref(),
+                round,
+                estimate,
+                chosen,
+            )
+            .and_then(
                 |model: LearnedRate| -> Result<FixtureConditionedForecast, FixtureFrequencyError> {
                     model.forecast(at)
                 },

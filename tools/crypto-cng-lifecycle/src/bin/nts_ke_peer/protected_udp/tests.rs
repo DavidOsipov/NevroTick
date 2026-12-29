@@ -18,7 +18,7 @@ use ntp_wire::{
 };
 use zeroize::Zeroizing;
 
-use super::super::{OFFER, protected_response};
+use super::super::{Failed, Flow, OFFER, protected_response};
 use super::{Budget, ClientExit, Failure, PacketFailure, ProtectedUdp, SuccessorReply};
 
 /// Public request authentication key for the controlled socket tests.
@@ -57,6 +57,20 @@ fn request_with(
     cookie: &[u8; 12],
     nonce: &[u8; 16],
 ) -> TestResult<[u8; 252]> {
+    request_in_session(&C2S, transmit, uid, cookie, nonce)
+}
+
+/// Encode one request with the chosen session's fixture key only.
+///
+/// # Errors
+/// Refuse incomplete setup or an unrepresentable or unsealed request.
+fn request_in_session(
+    key: &[u8; 32],
+    transmit: [u8; 8],
+    uid: &[u8; 32],
+    cookie: &[u8; 12],
+    nonce: &[u8; 16],
+) -> TestResult<[u8; 252]> {
     let mut header_bytes: [u8; 48] = [0; 48];
     header_bytes[0] = 0x23;
     header_bytes[40..48].copy_from_slice(&transmit);
@@ -66,7 +80,7 @@ fn request_with(
     let prepared: PreparedAlgorithm15Request<'_> =
         prepare_algorithm15_request(&header, uid, cookie, 7, &mut storage, limits)
             .map_err(|_| "fixture-prepare")?;
-    let sealed: NtsClientRequest<'_> = prepared.seal(&C2S, nonce).map_err(|_| "fixture-seal")?;
+    let sealed: NtsClientRequest<'_> = prepared.seal(key, nonce).map_err(|_| "fixture-seal")?;
     sealed
         .packet_bytes()
         .try_into()
@@ -141,6 +155,23 @@ fn open_ordinary(
     uid: &[u8; 32],
     nonce: &[u8; 16],
 ) -> TestResult<[u8; 12]> {
+    open_in_session(&S2C, reply, origin, uid, nonce)
+}
+
+/// Check the response using the client's expected key and original correlation.
+///
+/// # Errors
+/// Preserve any authentication or field-extent error.
+///
+/// # Panics
+/// Fail on the wrong clear fields or decrypted cookie shape.
+fn open_in_session(
+    key: &[u8; 32],
+    reply: &[u8; 140],
+    origin: [u8; 8],
+    uid: &[u8; 32],
+    nonce: &[u8; 16],
+) -> TestResult<[u8; 12]> {
     assert_eq!(&reply[..2], &[0x24, 2]);
     assert_eq!(&reply[24..32], origin);
     assert_eq!(&reply[48..52], &[1, 4, 0, 36]);
@@ -150,7 +181,7 @@ fn open_ordinary(
 
     let tag: &[u8; 16] = reply[108..124].try_into().map_err(|_| "reply-tag")?;
     let mut body: [u8; 16] = reply[124..].try_into().map_err(|_| "reply-body")?;
-    Aes128Siv::new((&S2C).into())
+    Aes128Siv::new(key.into())
         .decrypt_inout_detached(
             [&reply[..84], &reply[92..108]],
             (&mut body[..]).into(),
@@ -670,6 +701,275 @@ fn protected_udp_series_follows_three_senders_until_acknowledged() -> TestResult
             .set_read_timeout(Some(Duration::from_millis(100)))
             .map_err(|_| "timeout")?;
         assert_no_reply(socket);
+    }
+    Ok(())
+}
+
+/// Separate public directional values for the second controlled association.
+const NEXT_C2S: [u8; 32] = [0x72; 32];
+/// The second peer-to-client key differs from all three other directions.
+const NEXT_S2C: [u8; 32] = [0x38; 32];
+
+/// Consume exactly three replies. Start at the public KE cookie and carry
+/// each authenticated replacement into the next actual request.
+///
+/// # Errors
+/// Refuse client setup, encoding, send, response, or independent opening faults.
+///
+/// # Panics
+/// Fail if a cookie did not change or a reply belongs to another exchange.
+fn client_series(
+    clients: &[UdpSocket; 3],
+    endpoint: SocketAddrV4,
+    request_key: &[u8; 32],
+    reply_key: &[u8; 32],
+    ordinals: [u8; 3],
+) -> TestResult {
+    let mut cookie: [u8; 12] = COOKIE;
+    for (socket, ordinal) in clients.iter().zip(ordinals) {
+        let token: [u8; 8] = [ordinal; 8];
+        let uid: [u8; 32] = [ordinal + 10; 32];
+        let nonce: [u8; 16] = [ordinal + 20; 16];
+        let packet: [u8; 252] = request_in_session(request_key, token, &uid, &cookie, &nonce)?;
+        send(socket, &packet, endpoint)?;
+        let reply: [u8; 140] = receive_reply(socket, endpoint)?;
+        let next: [u8; 12] = open_in_session(reply_key, &reply, token, &uid, &[ordinal; 16])?;
+        assert!(cookie != next && next != COOKIE);
+        cookie = next;
+    }
+    Ok(())
+}
+
+/// Keep one endpoint, one lifetime and both previous byte charges through
+/// the actual three-reply boundary. Only the final client signals exit.
+///
+/// # Errors
+/// Preserve fixture setup, IO, exchange and rendezvous failures.
+///
+/// # Panics
+/// Fail if either key pair remains in use, or the renewal count, original
+/// budget, nonce sequence or final acknowledgement differs.
+#[test]
+fn protected_udp_series_pair_changes_session_after_three_checked_replies() -> TestResult {
+    let mut budget: Budget = Budget::new(Instant::now()).map_err(|_| "budget")?;
+    let deadline: Instant = Instant::now()
+        .checked_add(Duration::from_secs(6))
+        .ok_or("limit")?;
+    budget.deadline = deadline;
+    budget.charge(Flow::Read, 111).map_err(|_| "read")?;
+    budget.charge(Flow::Write, 203).map_err(|_| "write")?;
+    let server: ProtectedUdp = ProtectedUdp::bind(&budget).map_err(|_| "bind")?;
+    let endpoint: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, server.port().get());
+    let clients: [UdpSocket; 3] = [client()?, client()?, client()?];
+    for socket in &clients {
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .map_err(|_| "timeout")?;
+    }
+    let (ready, next): (mpsc::SyncSender<()>, mpsc::Receiver<()>) = mpsc::sync_channel(1);
+    let (done, acknowledgement): (mpsc::SyncSender<()>, mpsc::Receiver<()>) = mpsc::sync_channel(1);
+    std::thread::scope(|scope| -> TestResult {
+        let peer: std::thread::ScopedJoinHandle<'_, TestResult> = scope.spawn(move || {
+            let mut c2s: Zeroizing<[u8; 32]> = Zeroizing::new(C2S);
+            let mut s2c: Zeroizing<[u8; 32]> = Zeroizing::new(S2C);
+            let issued: Cell<u8> = Cell::new(0);
+            let mut early_checks: u8 = 0;
+            let result: super::CompletedExchange = server
+                .exchange_series_pair_observe_exit(
+                    &mut budget,
+                    &mut c2s,
+                    &mut s2c,
+                    |nonce: &mut [u8; 16]| -> Result<(), Failure> {
+                        issued.set(issued.get() + 1);
+                        *nonce = [issued.get(); 16];
+                        Ok(())
+                    },
+                    |bound: &ProtectedUdp,
+                     shared: &mut Budget,
+                     request: &mut Zeroizing<[u8; 32]>,
+                     response: &mut Zeroizing<[u8; 32]>|
+                     -> Result<(), Failed> {
+                        assert_eq!(issued.get(), 3);
+                        assert!(**request == [0; 32] && **response == [0; 32]);
+                        assert_eq!(
+                            (shared.deadline, shared.read, shared.written),
+                            (deadline, 111, 203)
+                        );
+                        assert_eq!(bound.port().get(), endpoint.port());
+                        shared.charge(Flow::Read, 5)?;
+                        shared.charge(Flow::Write, 7)?;
+                        **request = NEXT_C2S;
+                        **response = NEXT_S2C;
+                        bound.prepare_second_series(shared)?;
+                        ready.send(()).map_err(|_| Failure::ExitAcknowledgement)?;
+                        Ok(())
+                    },
+                    || -> Result<Option<ClientExit>, Failure> {
+                        if issued.get() == 3 {
+                            early_checks += 1;
+                        } else {
+                            assert_eq!(issued.get(), 6);
+                        }
+                        match acknowledgement.try_recv() {
+                            Ok(()) => ClientExit::admit(b"client-exited=1\n").map(Some),
+                            Err(mpsc::TryRecvError::Empty) => Ok(None),
+                            Err(mpsc::TryRecvError::Disconnected) => {
+                                Err(Failure::ExitAcknowledgement)
+                            }
+                        }
+                    },
+                )
+                .map_err(|_| "series-pair")?;
+            assert!(matches!(result, super::CompletedExchange::Untimed));
+            assert_eq!((issued.get(), early_checks), (6, 1));
+            assert_eq!(
+                (budget.deadline, budget.read, budget.written),
+                (deadline, 116, 210)
+            );
+            assert!(*c2s == [0; 32] && *s2c == [0; 32]);
+            Ok(())
+        });
+        client_series(&clients, endpoint, &C2S, &S2C, [1, 2, 3])?;
+        next.recv_timeout(Duration::from_secs(2))
+            .map_err(|_| "no-renewal")?;
+        client_series(&clients, endpoint, &NEXT_C2S, &NEXT_S2C, [4, 5, 6])?;
+        done.send(()).map_err(|_| "client-exit")?;
+        peer.join().map_err(|_| "peer-panic")?
+    })?;
+    for socket in &clients {
+        socket
+            .set_read_timeout(Some(Duration::from_millis(100)))
+            .map_err(|_| "timeout")?;
+        assert_no_reply(socket);
+    }
+    Ok(())
+}
+
+/// Distinct points where the original socket must retire without a final ACK.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RenewalFault {
+    /// The first series ends in an incomplete request.
+    Short,
+    /// Extra input was already queued before entering renewal.
+    Queued,
+    /// The client had already exited before renewal.
+    Exited,
+    /// Replacement key acquisition fails after supplying one direction.
+    Partial,
+    /// A packet arrived before the new KE response.
+    Premature,
+    /// The old session's otherwise valid first request arrives in the new session.
+    PriorSession,
+}
+
+/// A failed series never advances to another association or waits for exit.
+/// The supplied public cookie alone cannot identify either association.
+///
+/// # Errors
+/// Preserve setup, encoding, send or reply extent failures.
+///
+/// # Panics
+/// Fail on an incorrect transition, unretired key, lost error or extra reply.
+#[test]
+fn protected_udp_series_pair_refuses_on_either_side_of_renewal() -> TestResult {
+    use RenewalFault::{Exited, Partial, Premature, PriorSession, Queued, Short};
+
+    let [first, second, third]: [[u8; 252]; 3] = series_packets(&[0x32; 32])?;
+    for (fault, reason, replies, early, renewed) in [
+        (Short, Failure::Datagram(PacketFailure::Length), 2, 0, false),
+        (Queued, Failure::UnexpectedDatagram, 3, 0, false),
+        (Exited, Failure::ExitAcknowledgement, 3, 1, false),
+        (Partial, Failure::Offer, 3, 1, true),
+        (Premature, Failure::UnexpectedDatagram, 3, 1, true),
+        (
+            PriorSession,
+            Failure::Datagram(PacketFailure::Authentication),
+            3,
+            1,
+            true,
+        ),
+    ] {
+        let mut budget: Budget = Budget::new(Instant::now()).map_err(|_| "budget")?;
+        budget.deadline = Instant::now()
+            .checked_add(Duration::from_secs(3))
+            .ok_or("limit")?;
+        let server: ProtectedUdp = ProtectedUdp::bind(&budget).map_err(|_| "bind")?;
+        let endpoint: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, server.port().get());
+        let socket: UdpSocket = client()?;
+        send(&socket, &first, endpoint)?;
+        send(&socket, &second, endpoint)?;
+        send(
+            &socket,
+            if fault == Short {
+                &third[..251]
+            } else {
+                &third
+            },
+            endpoint,
+        )?;
+        if fault == Queued {
+            send(&socket, &[], endpoint)?;
+        }
+        let mut c2s: Zeroizing<[u8; 32]> = Zeroizing::new(C2S);
+        let mut s2c: Zeroizing<[u8; 32]> = Zeroizing::new(S2C);
+        let mut observed: u8 = 0;
+        let mut entered: bool = false;
+        let mut nonce_count: u8 = 0;
+        let result: Option<Failed> = server
+            .exchange_series_pair_observe_exit(
+                &mut budget,
+                &mut c2s,
+                &mut s2c,
+                |nonce: &mut [u8; 16]| -> Result<(), Failure> {
+                    nonce_count += 1;
+                    *nonce = [nonce_count; 16];
+                    Ok(())
+                },
+                |bound: &ProtectedUdp,
+                 shared: &mut Budget,
+                 request: &mut Zeroizing<[u8; 32]>,
+                 response: &mut Zeroizing<[u8; 32]>|
+                 -> Result<(), Failed> {
+                    entered = true;
+                    assert!(**request == [0; 32] && **response == [0; 32]);
+                    **request = NEXT_C2S;
+                    if fault == Partial {
+                        return Err(Failed {
+                            primary: Failure::Offer,
+                            cleanup: Some(Failure::Budget),
+                        });
+                    }
+                    **response = NEXT_S2C;
+                    if fault == Premature {
+                        send(&socket, &[], endpoint)
+                            .map_err(|_| Failure::Io(ErrorKind::WriteZero))?;
+                    }
+                    bound.prepare_second_series(shared)?;
+                    send(&socket, &first, endpoint)
+                        .map_err(|_| Failure::Io(ErrorKind::WriteZero))?;
+                    Ok(())
+                },
+                || -> Result<Option<ClientExit>, Failure> {
+                    observed += 1;
+                    Ok((fault == Exited).then_some(ClientExit))
+                },
+            )
+            .err();
+        let cleanup: Option<Failure> = (fault == Partial).then_some(Failure::Budget);
+        assert_eq!(
+            result,
+            Some(Failed {
+                primary: reason,
+                cleanup
+            }),
+            "{fault:?}"
+        );
+        assert_eq!((observed, entered), (early, renewed), "{fault:?}");
+        assert!(*c2s == [0; 32] && *s2c == [0; 32]);
+        for _ in 0..replies {
+            let _: [u8; 140] = receive_reply(&socket, endpoint)?;
+        }
+        assert_no_reply(&socket);
     }
     Ok(())
 }

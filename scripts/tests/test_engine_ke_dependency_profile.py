@@ -588,11 +588,16 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         "series::tests::post_commit_control_preserves_header_and_measurement_refusal",
         "series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration",
     )
+    PILOT_OBSERVERS: tuple[str, str] = (
+        "cli_result_balances_variable_receive_history",
+        "cli_measurement_bounds_share_the_same_timeline",
+    )
     UDP_TIMING_CASES: tuple[str, ...] = (
         "processing_guard_tests::unmanaged_send_cutoff_uses_both_clock_readings",
         "source_policy::tests::managed_send_cutoff_uses_both_clock_readings",
         "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect",
         "processing_guard_tests::pilot_final_guard_time_cutoff_rejects_selected_reply_once",
+        "processing_guard_tests::pilot_completion_encloses_both_terminals_and_socket_drop",
         "series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint",
         "source_policy::tests::modeled_final_commit_read_equality_and_original_deadline_preserve_history",
         "source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread",
@@ -701,12 +706,31 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             "history_worker_retains_path_across_unfiltered_series",
             "history_worker_keeps_precision_floor_on_path",
             "history_worker_rolls_back_a_mixed_delay_window",
+            "history_worker_preserves_singleton_at_missing_stamp",
+            "history_worker_preserves_delay_donors_at_missing_stamp",
             "history_worker_rejects_send_during_partial_delay_expiry",
             "history_worker_restarts_only_after_last_delay_cutoff",
+        ],
+        "recovery/history_worker/delay/continuity.rs": [
+            "history_worker_requires_the_original_pair_opener",
+            "history_worker_times_pair_restart_from_opener",
+            "history_worker_keeps_declared_ratio_after_expiry",
+            "history_worker_retains_delay_path_across_clock_change",
+            "history_worker_checks_delay_rule_for_expired_absence",
         ],
         "recovery/history_worker/delay/renewal.rs": [
             "history_worker_refuses_delayed_catalogue_member",
             "history_worker_stops_scored_renewal_on_delay",
+        ],
+        "recovery/history_worker/absence/expiry.rs": [
+            "history_worker_keeps_last_live_contributor",
+            "history_worker_excludes_only_fully_expired_fit",
+            "history_worker_rejects_withdrawn_absence_after_expiry",
+            "history_worker_requires_original_clock_for_expired_fit",
+            "history_worker_rechecks_expired_absence_on_shortage",
+            "history_worker_requires_measured_anchor_after_expiry",
+            "history_worker_rechecks_expiry_on_support_replacement",
+            "history_worker_demands_measured_scored_replacement",
         ],
         "recovery/history_worker/forecast.rs": ["history_worker_requires_reference_revision"],
         "recovery/history_worker/phase.rs": [
@@ -714,6 +738,21 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             "history_worker_refuses_uncertain_delivery",
             "history_worker_checks_authority_after_no_effect",
             "history_worker_requires_available_chart",
+            "history_worker_carries_expired_receipt_to_first_support",
+            "history_worker_closes_at_original_prediction_limit",
+            "history_worker_reserves_first_nonempty_support",
+            "history_worker_checks_delay_rule_after_settlement",
+            "working::history_worker_requires_fresh_support_at_settlement",
+            "working::history_worker_settles_under_the_default_quorum",
+        ],
+        "recovery/history_worker/phase/cycle.rs": [
+            "history_worker_continues_settled_catalogue_sequence",
+            "history_worker_spends_refused_sequences_under_renewed_gates",
+            "acquisition::history_worker_reacquires_at_original_handoff",
+            "acquisition::history_worker_keeps_power_across_movement",
+            "acquisition::history_worker_requires_reserved_successor",
+            "acquisition::history_worker_recovers_support_after_missing_stamp",
+            "acquisition::history_worker_retains_paid_handoff_after_missing_stamp",
         ],
         "recovery/history_worker/poll.rs": [
             "history_worker_checks_poll_against_input_cutoff",
@@ -755,12 +794,18 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                        "datagram::tests::recovery_tests::worker_tests::history_worker::absence"),
                    "recovery/history_worker/delay.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::delay"),
+                   "recovery/history_worker/delay/continuity.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity"),
                    "recovery/history_worker/delay/renewal.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::delay::renewal"),
+                   "recovery/history_worker/absence/expiry.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry"),
                    "recovery/history_worker/forecast.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::forecast"),
                    "recovery/history_worker/phase.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::phase"),
+                   "recovery/history_worker/phase/cycle.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle"),
                    "recovery/history_worker/poll.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::poll"),
                    "recovery/worker_tests/persistent_source.rs": "datagram::tests::recovery_tests::worker_tests::persistent_source",
@@ -776,6 +821,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             units.update(cls.expected_names())
         cases: set[tuple[str, str]] = {("nevrotick-engine", name) for name in units}
         cases.add(("nevrotick-engine::quality", cls.SERIES_QUALITY))
+        cases.update(("nevrotick-engine::runtime_boundary", name) for name in cls.PILOT_OBSERVERS)
         cases.update(("nevrotick-engine::series", name) for name in cls.REBIND_CASES)
         if optimized:
             cases.add(("nevrotick-engine::prepare_entered", "prepare_rejects_entered_runtime_before_native_startup"))
@@ -791,7 +837,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
     def junit_with(self, names: set[str], *, unit_suite: str = "nevrotick-engine",
                    common: tuple[str, ...] = COMMON_NEIGHBORS,
                    outcome: str | None = None, observers: tuple[str, str] = OBSERVERS,
-                   quality: str = SERIES_QUALITY, rebind: tuple[str, ...] = REBIND_CASES) -> None:
+                   quality: str = SERIES_QUALITY, rebind: tuple[str, ...] = REBIND_CASES,
+                   pilot: tuple[str, ...] = PILOT_OBSERVERS) -> None:
         """Write the selected Engine units and integration cases to the owned report."""
         root = ET.Element("testsuites", name="nevrotick")
         units = ET.SubElement(root, "testsuite", name="nevrotick-engine")
@@ -810,6 +857,9 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
         neighbor = ET.SubElement(root, "testsuite", name="nevrotick-engine::prepare_entered")
         ET.SubElement(neighbor, "testcase", name="prepare_rejects_entered_runtime_before_native_startup",
                       classname="nevrotick-engine::prepare_entered")
+        runtime: ET.Element = ET.SubElement(root, "testsuite", name="nevrotick-engine::runtime_boundary")
+        for name in pilot:
+            ET.SubElement(runtime, "testcase", name=name, classname="nevrotick-engine::runtime_boundary")
         for element in root, *root:
             element.attrib.update(tests=str(len(list(element.iter("testcase")))), failures="0", errors="0", skipped="0")
         ET.ElementTree(root).write(self.junit)
@@ -817,7 +867,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
     def discovery(self, unit_names: set[str], *, filtered: str | None = None,
                   common: tuple[str, ...] = COMMON_NEIGHBORS,
                   moved: str | None = None, observers: tuple[str, str] = OBSERVERS,
-                  quality: str = SERIES_QUALITY, rebind: tuple[str, ...] = REBIND_CASES) -> str:
+                  quality: str = SERIES_QUALITY, rebind: tuple[str, ...] = REBIND_CASES,
+                  pilot: tuple[str, ...] = PILOT_OBSERVERS) -> str:
         """Build a fresh listing independently of the reader and execution report."""
         units: set[str] = {*common, *observers, *unit_names}
         neighbor = {"prepare_rejects_entered_runtime_before_native_startup"}
@@ -826,13 +877,14 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             neighbor.add(moved)
         binaries = {}
         for suite, names in (("nevrotick-engine", units), ("nevrotick-engine::quality", {quality}),
-                             ("nevrotick-engine::series", set(rebind)), ("nevrotick-engine::prepare_entered", neighbor)):
+                             ("nevrotick-engine::series", set(rebind)), ("nevrotick-engine::runtime_boundary", set(pilot)),
+                             ("nevrotick-engine::prepare_entered", neighbor)):
             cases = {name: {"ignored": False, "filter-match": {"status": "matches"}} for name in names}
             if filtered in names:
                 cases[filtered] = {"ignored": True, "filter-match": {"status": "mismatch", "reason": "ignored"}}
             binaries[suite] = {"binary-id": suite, "package-name": "nevrotick-engine",
                                "status": "listed", "testcases": cases}
-        return json.dumps({"test-count": len(units) + 1 + len(rebind) + len(neighbor), "rust-suites": binaries})
+        return json.dumps({"test-count": len(units) + 1 + len(rebind) + len(pilot) + len(neighbor), "rust-suites": binaries})
 
     def test_engine_midpoint_cannot_be_replaced_in_both_rosters(self) -> None:
         replacement: str = "relative::tests::shared_origin_distinguishes_equal_values_from_run_identity"
@@ -870,6 +922,15 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                 with self.subTest(case=case, unit_copy=unit_copy):
                     self._check_engine_replacement(self.OBSERVERS, rebind=substituted, unit_copy=unit_copy)
 
+    def test_pilot_timing_observers_require_the_runtime_binary(self) -> None:
+        """Keep both names and the suite size. Move one observer to the unit suite."""
+        for missing in self.PILOT_OBSERVERS:
+            changed: tuple[str, ...] = tuple(
+                "cli_worker_binary_rejects_arguments_and_observes_sink_failures" if case == missing else case
+                for case in self.PILOT_OBSERVERS)
+            with self.subTest(missing=missing):
+                self._check_engine_replacement(self.OBSERVERS, pilot=changed, unit_copy=missing)
+
     def test_udp_timing_cases_cannot_be_replaced_in_both_rosters(self) -> None:
         """Hold the count and all neighbors fixed across discovery and execution."""
         first: str = "relative::tests::shared_origin_distinguishes_equal_values_from_run_identity"
@@ -894,6 +955,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
     def _check_engine_replacement(self, substituted: tuple[str, str], *,
                                   common: tuple[str, ...] = COMMON_NEIGHBORS,
                                   quality: str = SERIES_QUALITY, rebind: tuple[str, ...] = REBIND_CASES,
+                                  pilot: tuple[str, ...] = PILOT_OBSERVERS,
                                   unit_copy: str | None = None) -> None:
         """Change one identity in both inventories while retaining the optimized discriminator."""
         for profile, names in (("default", set[str]()), ("engine-ke-association", self.expected_names())):
@@ -920,8 +982,10 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     if not isinstance(executed, list):
                         self.fail("Expected execution identities")
                     self.assertCountEqual(healthy, executed)
-                listing: str = self.discovery(names, common=common, observers=substituted, quality=quality, rebind=rebind)
-                self.junit_with(names, common=common, observers=substituted, quality=quality, rebind=rebind)
+                listing: str = self.discovery(names, common=common, observers=substituted,
+                                             quality=quality, rebind=rebind, pilot=pilot)
+                self.junit_with(names, common=common, observers=substituted,
+                                             quality=quality, rebind=rebind, pilot=pilot)
                 with self.subTest(profile=profile, lane=lane, control="discovery"), self.assertRaisesRegex(
                         VERIFY.ENV.Incomplete, "discovery lacks mandatory qualified"):
                     VERIFY.validate_test_discovery(lane, listing, profile)
@@ -950,13 +1014,18 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                         VERIFY.ENV.Incomplete, "mandatory qualified"):
                     VERIFY.validate_test_result(lane, "", self.work, profile=profile)
 
-    def test_ke_discriminators_exist_in_actual_migrated_source(self):
+    def test_ke_discriminators_exist_in_actual_migrated_source(self) -> None:
         self.assertEqual(VERIFY.ENGINE_KE_TEST_CASES, self.expected_names())
         for relative, names in self.REQUIRED_BY_SOURCE.items():
-            source = (FIXTURE.ROOT / "crates/nevrotick-engine/src/nts_ke_experiment" / relative).read_text()
+            source: str = (FIXTURE.ROOT / "crates/nevrotick-engine/src/nts_ke_experiment" / relative).read_text()
             for name in names:
                 with self.subTest(source=relative, name=name):
-                    self.assertIn("fn " + name + "(", source)
+                    # Check the inline module and leaf here. The full Rust
+                    # identity must also run in both product profiles.
+                    parts: list[str] = name.split("::")
+                    for module in parts[:-1]:
+                        self.assertIn("mod " + module + " {", source)
+                    self.assertIn("fn " + parts[-1] + "(", source)
 
     def test_feature_report_accepts_required_real_unit_names_in_both_profiles(self):
         self.junit_with(self.expected_names())
@@ -978,7 +1047,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                     VERIFY.validate_test_result(lane, "", self.work, profile="engine-ke-association")
         # The original no-feature row continues to admit its own healthy report.
         self.junit_with(set())
-        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 24)
+        self.assertEqual(VERIFY.validate_test_result("product-tests:nevrotick-engine", "", self.work)["executed"], 27)
 
     def test_names_from_other_binary_or_skipped_cases_cannot_stand_in_for_units(self):
         for suite, outcome in (("nevrotick-engine::unrelated", None), ("foreign", None),

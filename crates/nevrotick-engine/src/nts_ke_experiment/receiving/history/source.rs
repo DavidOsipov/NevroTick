@@ -10,8 +10,9 @@ use std::time::{Duration, Instant};
 
 use time_core::{
     DeclaredObservationContext, ExactObservationRow, FixtureConditionedError,
-    FixtureConditionedSource, FixtureConditionedView, FixtureContributor, FixturePeerHalfDelay,
-    FixturePositionRole, FixtureProjectionTerms, PreparedFixtureConditionedAppend,
+    FixtureConditionedSource, FixtureConditionedView, FixtureContributor, FixtureDelayRatio,
+    FixturePeerHalfDelay, FixturePositionRole, FixtureProjectionTerms,
+    PreparedFixtureConditionedAppend,
 };
 use time_domain::{MonotonicDurationNs, MonotonicNs};
 
@@ -49,6 +50,8 @@ struct CommittedSource {
 /// path. It never supplies an extra fit row, a new cutoff or a live lease.
 #[derive(Clone)]
 struct PathDelays {
+    /// Fixed for this configured path even when every row has expired.
+    ratio: FixtureDelayRatio,
     /// Compare allocation identity without keeping the issuer alive.
     issuer: Weak<HistoryMappingOwner>,
     /// Oldest first. Only the occupied prefix participates in a decision.
@@ -67,6 +70,19 @@ struct Delay {
 }
 
 impl PathDelays {
+    /// The last inclusive donor end must precede the leading capture.
+    /// Incomplete occupancy is never evidence for restarting a path.
+    fn expired_before(&self, sent: MonotonicNs) -> bool {
+        self.rows
+            .get(..self.used)
+            .is_some_and(|occupied: &[Delay]| -> bool {
+                !occupied.is_empty()
+                    && occupied
+                        .iter()
+                        .all(|row: &Delay| -> bool { sent > row.through })
+            })
+    }
+
     /// Fold in acquisition order on a private proposal. Compare before eviction.
     /// # Errors
     /// Refuse an unbounded end, invalid arithmetic or an excessive sample.
@@ -90,6 +106,7 @@ impl PathDelays {
             };
             let path: &mut Self = proposal.get_or_insert_with(|| -> Self {
                 Self {
+                    ratio,
                     issuer: prepared.mapping.issuer(),
                     rows: [incoming; 6],
                     used: 0,
@@ -247,9 +264,20 @@ impl SourceHistory {
             invocation,
             association: None,
             opportunity: Some(invocation),
-            working_pass: false,
+            pass: PassUse::Other,
             binding: None,
         })
+    }
+
+    /// Even an abandoned successor consumes an identity. Exhaustion after
+    /// the final reservation leaves that reservation current.
+    pub(in crate::nts_ke_experiment) fn latest_attempt(
+        &self,
+        expected: &SourceConfigurationSnapshot,
+        invocation: NonZeroU64,
+    ) -> bool {
+        self.source.same_source(expected.source_identity())
+            && self.next == invocation.checked_add(1)
     }
 
     /// Match the retained donor path for refusal attribution only. This
@@ -275,7 +303,7 @@ impl SourceHistory {
     }
 
     /// Borrow the original measured chart and its catalogue origin while the
-    /// source is locked. An unmeasured slot cannot establish a new binding.
+    /// source is locked. An old epoch at an absent position cannot anchor a pass.
     pub(in crate::nts_ke_experiment) fn reference_clock(
         &self,
     ) -> Option<(Instant, &Arc<HistoryClock>)> {
@@ -335,36 +363,7 @@ impl SourceHistory {
         })
     }
 
-    /// A missing stamp cannot displace a live contributor. Prove expiry on
-    /// the original chart at the leading edge of the first send, even if the
-    /// last reply or the eventual comparison is much later. A partial epoch
-    /// cannot supply the three original cutoffs. Keep the stored fit intact.
-    fn permits_absence(&self, first: &ManagedProtectedHistory, clock: &Arc<HistoryClock>) -> bool {
-        let Some(previous) = &self.committed else {
-            return true;
-        };
-        if !Arc::ptr_eq(&previous.clock, clock)
-            || !previous
-                .original
-                .configuration()
-                .same_configuration(first.configuration())
-        {
-            return false;
-        }
-        let Some(series) = self.series_for(&previous.original) else {
-            return false;
-        };
-        let Ok(sent) = coordinate(self.origin, first.history().captures()[0].monotonic()) else {
-            return false;
-        };
-        sent >= series.admitted_at()
-            && series
-                .inputs()
-                .iter()
-                .all(|input: &ProtectedSeriesInput| sent > input.valid_through())
-    }
-
-    /// Borrow this slot's newest committed fit on the measured anchor's clock.
+    /// Borrow this slot's newest committed fit on the measured anchor's original clock.
     /// Equal generation numbers alone cannot identify the same clock declaration.
     /// # Errors
     /// Reject missing history, a foreign chart or Core's projection refusal.
@@ -413,6 +412,65 @@ impl SourceHistory {
             .map(|epoch: &CommittedSource| Arc::downgrade(&epoch.original))
     }
 
+    /// Check a pass-local absence against this locked position, both at
+    /// preparation and at comparison. No old input can expire *during*
+    /// acquisition to make a missing timestamp count as fresh evidence.
+    /// # Errors
+    /// A changed chart, incomplete timing or any live input blocks exclusion.
+    /// The prior epoch remains intact on both success and refusal.
+    fn check_absence(&self, gap: &UnmeasuredSeries) -> Result<(), ProtectedReceiptAdmission> {
+        use ProtectedReceiptAdmission::{
+            Deadline, ForeignMapping, HistoryNumerics, HistoryPresent,
+        };
+
+        let Some(previous): Option<&CommittedSource> = self.committed.as_ref() else {
+            return Ok(());
+        };
+        let first: &ManagedProtectedHistory = &gap.originals[0];
+        let context: DeclaredObservationContext = previous.core.history().context();
+        if previous
+            .original
+            .history()
+            .same_ke_association(first.history())
+        {
+            return Err(ProtectedReceiptAdmission::HistoryDuplicate);
+        }
+        if !previous
+            .original
+            .configuration()
+            .same_configuration(first.configuration())
+            || !Arc::ptr_eq(&previous.clock, &gap.clock)
+            || !context.shares_projection_chart(gap.chart)
+            || gap.chart.path_generation() < context.path_generation()
+        {
+            return Err(ForeignMapping);
+        }
+        let sent: MonotonicNs = coordinate(self.origin, first.history().captures()[0].monotonic())?;
+        let (admitted, stamps, _): (MonotonicNs, &[FixtureContributor], FixtureProjectionTerms) =
+            previous.core.committed_timing().ok_or(HistoryNumerics)?;
+        // A terminal-only job commits one complete row. A fit commits three.
+        // Publication matched every timing entry to its original row.
+        if !matches!(stamps.len(), 1 | 3)
+            || stamps.len() != previous.core.history().original_rows().len()
+        {
+            return Err(HistoryNumerics);
+        }
+        if sent < admitted {
+            return Err(Deadline);
+        }
+        if stamps
+            .iter()
+            .any(|stamp: &FixtureContributor| -> bool { sent <= stamp.valid_through() })
+            || previous
+                .delays
+                .as_ref()
+                .is_some_and(|path: &PathDelays| -> bool { !path.expired_before(sent) })
+        {
+            return Err(HistoryPresent);
+        }
+        Ok(())
+    }
+
     /// Borrow the actual committed numerical owner, if any.
     #[must_use]
     pub(crate) fn committed(&self) -> Option<&FixtureConditionedSource> {
@@ -427,12 +485,32 @@ impl SourceHistory {
         self.greatest
     }
 
+    /// Exercise the last identity without executing every preceding job.
+    /// # Panics
+    /// Refuse to alter a slot that already issued an identity.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn reserve_only_final_for_test(&mut self) {
+        assert_eq!(self.next, Some(NonZeroU64::MIN));
+        self.next = Some(NonZeroU64::MAX);
+    }
+
     /// Observe the unspent association identity without beginning another job.
     #[cfg(test)]
     #[must_use]
     pub(in crate::nts_ke_experiment) const fn next_invocation(&self) -> Option<NonZeroU64> {
         self.next
     }
+}
+
+/// Keep an absent lease distinct from a refusal while using a supplied lease.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum PassUse {
+    /// No independent working-group comparison.
+    Other,
+    /// Requested before the worker receives this job.
+    Working,
+    /// Three ordinary replies reached the receiver with no lease supplied.
+    Unmapped,
 }
 
 /// Exclusive source custody for one invocation. Numerical preparation never publishes
@@ -449,8 +527,8 @@ pub(crate) struct SourceAttempt<'owner> {
     association: Option<Arc<()>>,
     /// The only opportunity to prepare received numerics for this invocation.
     opportunity: Option<NonZeroU64>,
-    /// Requested only for an independent comparison or the first scored pass.
-    working_pass: bool,
+    /// Only an independent comparison or the first scored pass may report a missing mapping.
+    pass: PassUse,
     /// Pass-local publication or absence. A refused absence retains just
     /// the original cause and cannot transfer a binding.
     binding: Option<Result<CatalogueBinding, ProtectedReceiptAdmission>>,
@@ -559,12 +637,9 @@ impl CatalogueBinding {
         let (Some(gap), Some(anchor)) = (&self.missing, &first.committed) else {
             return false;
         };
-        slot.permits_absence(&gap.originals[0], &gap.clock)
-            && slot
-                .source
-                .same_source(report.configuration().source_identity())
+        slot.check_absence(gap).is_ok()
+            && slot.latest_attempt(report.configuration(), gap.chart.association_generation())
             && slot.logical == gap.chart.logical_source()
-            && slot.next == gap.chart.association_generation().checked_add(1)
             && slot.origin == first.origin
             && Arc::ptr_eq(&gap.clock, &anchor.clock)
             && gap
@@ -611,7 +686,33 @@ impl SourceAttempt<'_> {
 
     /// Select working-group comparison before the worker receives the job.
     pub(in crate::nts_ke_experiment) fn request_working_pass(&mut self) {
-        self.working_pass = true;
+        self.pass = PassUse::Working;
+    }
+
+    /// Remember only the missing lease at the receiver. This gives no vote
+    /// and cannot turn a supplied but refused lease into an unmapped job.
+    pub(super) fn note_missing_mapping(&mut self) {
+        if self.pass == PassUse::Working {
+            self.pass = PassUse::Unmapped;
+        }
+    }
+
+    /// Retain the identity only for the complete, ordered originals of
+    /// this attempt. No numerical proposal or later read may stand in.
+    pub(in crate::nts_ke_experiment) fn unmapped_invocation(
+        &self,
+        receipts: [&ReceivedOrdinaryReceipt; 3],
+    ) -> Option<NonZeroU64> {
+        (self.pass == PassUse::Unmapped
+            && self.binding.is_none()
+            && self.opportunity == Some(self.invocation)
+            && receipts[2].observed_at == self.floor()
+            && receipts.iter().all(|r: &&ReceivedOrdinaryReceipt| -> bool {
+                r.admission() == ProtectedReceiptAdmission::MappingUnavailable
+                    && self.belongs_to_original(&r.history)
+            })
+            && super::check_series(receipts).is_ok())
+        .then_some(self.invocation)
     }
 
     /// Snapshot only the local missing-stamp decision before transferring
@@ -752,7 +853,7 @@ impl SourceAttempt<'_> {
         context: &ManagedReceivingContext,
         power: &ActivePower<'_>,
     ) {
-        if self.working_pass && self.binding.is_none() {
+        if self.pass == PassUse::Working && self.binding.is_none() {
             self.binding = Some(self.check_unmeasured(receipts, context, power));
         }
     }
@@ -760,8 +861,8 @@ impl SourceAttempt<'_> {
     /// Bind the unmeasured triplet to the original catalogue. Check complete
     /// neighbors through Core input construction without appending them.
     /// # Errors
-    /// Preserve the first refusal from the lease, slot, original guarded
-    /// preparation, neighboring measurement or cutoff conversion.
+    /// Preserve the first refusal from the lease, guarded inputs, neighboring
+    /// measurement, cutoff conversion or original slot.
     fn check_unmeasured<const N: usize>(
         &mut self,
         receipts: &[&ReceivedOrdinaryReceipt; N],
@@ -775,16 +876,7 @@ impl SourceAttempt<'_> {
         if self.opportunity.is_none() {
             return Err(ProtectedReceiptAdmission::HistoryDuplicate);
         }
-        let prepared: Preparation<N> = prepare_inputs(context, power, self, receipts, lease)?;
-        let [first, middle, last] = prepared.originals.as_slice() else {
-            return Err(ProtectedReceiptAdmission::ForeignReceipt);
-        };
-        if !self
-            .owner
-            .permits_absence(first, &prepared.declaration.clock)
-        {
-            return Err(ProtectedReceiptAdmission::HistoryPresent);
-        }
+        let prepared: Preparation<N> = prepare_inputs(context, power, self, None, receipts, lease)?;
         let chart: DeclaredObservationContext = self.take_chart(receipts, &prepared)?;
         let mut missing: bool = false;
         for (index, receipt) in receipts.iter().enumerate() {
@@ -804,23 +896,29 @@ impl SourceAttempt<'_> {
             .into_iter()
             .min()
             .ok_or(ProtectedReceiptAdmission::Deadline)?;
+        let [first, middle, last] = prepared.originals.as_slice() else {
+            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        };
+        let gap: UnmeasuredSeries = UnmeasuredSeries {
+            originals: [first, middle, last].map(Arc::clone),
+            chart,
+            clock: prepared.declaration.clock,
+            through: coordinate(self.owner.origin, through)?,
+        };
+        self.owner.check_absence(&gap)?;
         Ok(CatalogueBinding {
             mapping: prepared.mapping,
-            missing: Some(UnmeasuredSeries {
-                originals: [first, middle, last].map(Arc::clone),
-                chart,
-                clock: prepared.declaration.clock,
-                through: coordinate(self.owner.origin, through)?,
-            }),
+            missing: Some(gap),
         })
     }
 
     /// Determine the prior population from immutable inputs and the exclusively
     /// held source. A later decision can expire that population, never shrink it.
     /// # Errors
-    /// Refuse crossed peers, a regressed path, overlapping acquisitions or a
-    /// changed issuer/revision on a live path. Restart on a new declared chart
-    /// or after every old cutoff has passed before the first new send.
+    /// Refuse a regressed generation or changed rule on the same path, even
+    /// across clocks. Only a new configuration, an explicit path advance or
+    /// full expiry before acquisition can start a new delay window. Live
+    /// donors require the same peer, clock, issuer and revision.
     fn delay_donors<const N: usize>(
         &self,
         prepared: &Preparation<N>,
@@ -833,12 +931,11 @@ impl SourceAttempt<'_> {
         let first: &ManagedProtectedHistory = prepared.originals.first().ok_or(ForeignReceipt)?;
         let peer: SocketAddr = first.history().endpoints().1;
         if current.delay_ratio.is_some()
-            && prepared
-                .originals
-                .iter()
-                .any(|row: &Arc<ManagedProtectedHistory>| -> bool {
+            && prepared.originals.iter().chain(&prepared.opener).any(
+                |row: &Arc<ManagedProtectedHistory>| -> bool {
                     row.history().endpoints().1 != peer
-                })
+                },
+            )
         {
             return Err(ForeignMapping);
         }
@@ -849,36 +946,37 @@ impl SourceAttempt<'_> {
             .original
             .configuration()
             .same_configuration(&self.expected)
-            || !Arc::ptr_eq(&previous.clock, &current.clock)
         {
             return Ok(None);
         }
         let context: DeclaredObservationContext = previous.core.history().context();
-        // A path is ordered on this source and clock even when the last
-        // association did not arm delay screening. Keep that generation floor.
-        if current.path_generation < context.path_generation() {
+        // Expiry retires measurements, never the configured rule. A new clock
+        // cannot silently disable, enable or relax screening on the same path.
+        let original_ratio: Option<FixtureDelayRatio> =
+            previous.delays.as_ref().map(|path: &PathDelays| path.ratio);
+        if current.path_generation < context.path_generation()
+            || (current.path_generation == context.path_generation()
+                && current.delay_ratio != original_ratio)
+        {
             return Err(ForeignMapping);
         }
         let Some(delays) = &previous.delays else {
             return Ok(None);
         };
-        let sent: MonotonicNs =
-            coordinate(self.owner.origin, first.history().captures()[0].monotonic())?;
+        let opening: &ManagedProtectedHistory = prepared.opener.as_deref().unwrap_or(first);
+        let sent: MonotonicNs = coordinate(
+            self.owner.origin,
+            opening.history().captures()[0].monotonic(),
+        )?;
         let (admitted, _, _): (MonotonicNs, &[FixtureContributor], FixtureProjectionTerms) =
             previous.core.committed_timing().ok_or(HistoryNumerics)?;
         if sent < admitted {
             return Err(Deadline);
         }
-        if current.path_generation > context.path_generation()
-            || delays
-                .rows
-                .iter()
-                .take(delays.used)
-                .all(|row: &Delay| -> bool { sent > row.through })
-        {
+        if current.path_generation > context.path_generation() || delays.expired_before(sent) {
             return Ok(None);
         }
-        if current.delay_ratio.is_none()
+        if !Arc::ptr_eq(&previous.clock, &current.clock)
             || previous.original.history().endpoints().1 != peer
             || !delays.issuer.ptr_eq(&prepared.mapping.issuer())
             || context.mapping_generation() != prepared.mapping.revision()

@@ -2,6 +2,10 @@
 //! Observe the local admission and whole-catalogue decision separately.
 //! Use authenticated replies and actual retained slots. No trial supplies UTC.
 
+mod expiry;
+
+pub(super) use expiry::ExpiredFit;
+
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
@@ -40,6 +44,10 @@ pub(super) enum MissingStamp {
     NoLease,
     AbandonedSuccessor,
     PreviousFit,
+    /// First send on a retained chart, with an incomplete third reply.
+    At(Instant),
+    /// Every position omits the last receive stamp. Script only the first send.
+    AcrossCatalogue(Instant),
     /// Set the leading send and expected local disposition independently.
     Retained {
         position: usize,
@@ -54,6 +62,17 @@ impl MissingStamp {
         match self {
             Self::Retained { position, .. } => position,
             _ => 0,
+        }
+    }
+
+    /// Select the missing member of the ordered refresh trial. A
+    /// replacement normally targets the third position, while an
+    /// expired fit or first-position gap names its own original.
+    pub(super) const fn renewal_position(self) -> usize {
+        match self {
+            Self::First => 0,
+            Self::Retained { position, .. } => position,
+            _ => 2,
         }
     }
 
@@ -74,6 +93,19 @@ impl MissingStamp {
         }
     }
 
+    /// Keep unselected peers intact. In an entirely missing pass only the
+    /// first position needs a scripted send. Later positions follow it.
+    /// # Panics
+    /// Require the normal response template at every substituted position.
+    pub(super) fn configure_position(self, index: usize, transport: &mut Transport) {
+        if index == self.position() {
+            self.configure(transport);
+        } else if matches!(self, Self::AcrossCatalogue(_)) {
+            transport.later_peer = false;
+            Self::Receive.configure(transport);
+        }
+    }
+
     /// Select complete sealed packets and independent wall inputs before
     /// the ordinary authentication and measurement path reads them.
     /// # Panics
@@ -81,10 +113,6 @@ impl MissingStamp {
     pub(super) fn configure(self, transport: &mut Transport) {
         assert!(!transport.later_peer && transport.replies == [None; 3]);
         transport.replies[2] = match self {
-            Self::Retained { send, .. } => {
-                transport.initial_send = Some(send);
-                Some(MISSING_RECEIVE)
-            }
             Self::First => {
                 transport.replies[0] = Some(MISSING_FIRST);
                 None
@@ -99,6 +127,12 @@ impl MissingStamp {
             | Self::NoLease
             | Self::AbandonedSuccessor
             | Self::PreviousFit => Some(MISSING_RECEIVE),
+            Self::At(leading)
+            | Self::AcrossCatalogue(leading)
+            | Self::Retained { send: leading, .. } => {
+                transport.initial_send = Some(leading);
+                Some(MISSING_RECEIVE)
+            }
             Self::Transmit => Some(MISSING_TRANSMIT),
             Self::Both => Some(MISSING_BOTH),
             Self::OutsideClaim => Some(UNSUPPORTED_TRANSMIT),
@@ -238,6 +272,44 @@ fn short_population() -> Result<(), Failure> {
     )
 }
 
+/// The dissenting group still counts. The original threshold can separate
+/// a three-group witness from a completed disagreement.
+/// # Errors
+/// Reject a missing decision or membership list.
+/// # Panics
+/// Check the original ordered positions and fixed majority independently.
+fn check_population(
+    pass: &ManagedProtectedCatalogueReport,
+    positions: &[SourceConfigurationSnapshot],
+    q: u8,
+    gap: Option<usize>,
+) -> Result<(), Failure> {
+    use time_core::FixturePositionRole::{self, ComparedOnly, OuterSupporter, Unmeasured};
+    let working: u8 = if gap.is_some() { 4 } else { 5 };
+    let supporters: u8 = working - 1;
+    let (role, kind): (FixturePositionRole, ProtectedAgreementKind) = if q <= supporters {
+        (OuterSupporter, ProtectedAgreementKind::Witnessed)
+    } else {
+        (ComparedOnly, ProtectedAgreementKind::BelowMinimum)
+    };
+    let mut roles: [FixturePositionRole; 5] = [role, role, role, ComparedOnly, role];
+    if let Some(index) = gap {
+        assert!(matches!(index, 0 | 2));
+        roles[index] = Unmeasured;
+    }
+    check_operator_members(pass, positions, &roles)?;
+    assert_quorum(pass, Some((q, kind)));
+    let observation: crate::ProtectedOperatorObservation = pass
+        .operator_decision()
+        .and_then(Result::ok)
+        .ok_or(Failure::Control)?;
+    let comparison: crate::ProtectedHistoryComparison = observation.comparison();
+    assert_eq!(comparison.threshold().working(), working);
+    assert_eq!(comparison.threshold().required(), q);
+    assert_eq!(comparison.maximum_depth(), usize::from(supporters));
+    Ok(())
+}
+
 /// Exercise authenticated missing stamps on the guarded pass. Every
 /// packet still consumes its original request and retirement budget.
 /// # Errors
@@ -245,13 +317,12 @@ fn short_population() -> Result<(), Failure> {
 /// # Panics
 /// Refuse an invented measurement, a late reduction or a hidden dissenter.
 pub(in super::super) fn missing_groups() -> Result<(), Failure> {
-    use crate::ProtectedAgreementKind::{AvailabilityUnknown, BelowMinimum, Witnessed};
+    use crate::ProtectedAgreementKind::AvailabilityUnknown;
     use crate::ProtectedHistoryError::{Core, MappingWithdrawn};
     use crate::ProtectedOperatorObservation;
     use MissingStamp::{Both, Every, First, Receive, Transmit};
     use PassDecision::{CollectionOnly, Compare, WithdrawMapping};
     use time_core::FixtureConditionedError::Expired;
-    use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Unmeasured};
     static SLOTS: [WorkerSlot; 11] = [const { WorkerSlot::new() }; 11];
     static CLAIMS: [ProcessAdmission; 11] = [const { ProcessAdmission::new() }; 11];
     short_population()?;
@@ -308,37 +379,18 @@ pub(in super::super) fn missing_groups() -> Result<(), Failure> {
             continue;
         }
         let observation: ProtectedOperatorObservation = outcome.map_err(|_| Failure::Control)?;
-        let qualified: bool = decision == Compare(3);
-        assert_quorum(
+        check_population(
             &pass,
-            Some(if qualified {
-                (3, Witnessed)
-            } else {
-                (4, BelowMinimum)
-            }),
-        );
-        assert_eq!(observation.comparison().threshold().working(), 4);
-        assert_eq!(
-            observation.comparison().threshold().required(),
-            if qualified { 3 } else { 4 }
-        );
-        assert_eq!(observation.comparison().maximum_depth(), 3);
+            &positions,
+            if decision == Compare(3) { 3 } else { 4 },
+            Some(0),
+        )?;
         assert_eq!(observation.projected_at(), at);
         assert_eq!(observation.checked_at(), at);
         assert_coordinate(
             observation.earliest_input_cutoff(),
             observation.projection_coordinate(),
         );
-        let agreeing: time_core::FixturePositionRole = if qualified {
-            OuterSupporter
-        } else {
-            ComparedOnly
-        };
-        check_operator_members(
-            &pass,
-            &positions,
-            &[Unmeasured, agreeing, agreeing, ComparedOnly, agreeing],
-        )?;
     }
     Ok(())
 }
@@ -455,20 +507,47 @@ fn check_charges(
     let ManagedProtectedTerminal::Ordinary(last) = member.terminal() else {
         return Err(Failure::Control);
     };
-    let reserved: Instant = last.application_clock_captures()[0].monotonic_after();
-    for (old, new) in [
-        (before.source(), after.source()),
-        (before.endpoint(), after.endpoint()),
-    ] {
-        assert_eq!(new.revision(), old.revision() + 3);
-        assert_eq!(new.interval(), old.interval());
-        assert!(new.floor() > old.floor());
-        let due: Instant = reserved
-            .checked_add(old.interval())
-            .ok_or(Failure::Deadline)?;
-        assert_eq!(new.floor(), Some(due));
-    }
-    Ok(())
+    super::delay::check_debit(last, before, after, 3)
+}
+
+/// Bring the worker close enough to the test cutoff for the scripted
+/// first capture to span it. The original receipt checks prove the span.
+/// # Errors
+/// Reject an unrepresentable instant or a wait beyond the fixture budget.
+fn approach_cutoff(through: Instant) -> Result<(), Failure> {
+    await_processing_floor(
+        through
+            .checked_sub(Duration::from_millis(200))
+            .ok_or(Failure::Deadline)?,
+    )
+}
+
+/// Use the original admission and declared acceptance age, independently
+/// of the history under test. The job and mapping end later than this limit.
+/// # Errors
+/// Reject missing controlled inputs and unrepresentable instants.
+/// # Panics
+/// Both earlier receipts must expire before the boundary under test.
+fn last_valid(series: &ManagedProtectedSeriesReport) -> Result<Instant, Failure> {
+    let ManagedProtectedTerminal::Ordinary(last) = series.terminal() else {
+        return Err(Failure::Control);
+    };
+    let end = |receipt: &ManagedProtectedReceipt| -> Result<Instant, Failure> {
+        receipt
+            .original_worker_history()
+            .history()
+            .receipt()
+            .accepted_at()
+            .checked_add(AGE)
+            .ok_or(Failure::Deadline)
+    };
+    let through: Instant = end(last)?;
+    let before: Instant = through
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(Failure::Deadline)?;
+    assert!(end(series.first().ok_or(Failure::Control)?)? < before);
+    assert!(end(series.middle().ok_or(Failure::Control)?)? < before);
+    Ok(through)
 }
 
 /// Read the old terminal acceptance independently of the stored cutoff.
@@ -481,16 +560,7 @@ fn last_cutoff(
     epoch: &PassEpoch,
     authority: &SourcePolicyAuthority,
 ) -> Result<Instant, Failure> {
-    let ManagedProtectedTerminal::Ordinary(last) = member.terminal() else {
-        return Err(Failure::Control);
-    };
-    let through: Instant = last
-        .original_worker_history()
-        .history()
-        .receipt()
-        .accepted_at()
-        .checked_add(AGE)
-        .ok_or(Failure::Deadline)?;
+    let through: Instant = last_valid(member)?;
     let slot: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = authority
         .history_slot(member.configuration())
         .map_err(Failure::SourcePolicy)?;
@@ -507,42 +577,6 @@ fn last_cutoff(
         );
     }
     Ok(through)
-}
-
-/// The fourth peer dissents throughout. The selected original may become
-/// a nonvoter only when fresh absence evidence survives the closing guards.
-/// # Errors
-/// Refuse a lost comparison or missing original member.
-/// # Panics
-/// Require the configured minimum and exact number of working operators.
-fn check_population(
-    pass: &ManagedProtectedCatalogueReport,
-    positions: &[SourceConfigurationSnapshot],
-    gap: Option<usize>,
-) -> Result<(), Failure> {
-    use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Unmeasured};
-    let mut roles: [time_core::FixturePositionRole; 5] = [
-        OuterSupporter,
-        OuterSupporter,
-        OuterSupporter,
-        ComparedOnly,
-        OuterSupporter,
-    ];
-    if let Some(index) = gap {
-        roles[index] = Unmeasured;
-    }
-    check_operator_members(pass, positions, &roles)?;
-    assert_quorum(pass, Some((3, ProtectedAgreementKind::Witnessed)));
-    let observation: crate::ProtectedOperatorObservation = pass
-        .operator_decision()
-        .ok_or(Failure::Control)?
-        .map_err(|_| Failure::Control)?;
-    let working: u8 = if gap.is_some() { 4 } else { 5 };
-    let comparison: crate::ProtectedHistoryComparison = observation.comparison();
-    assert_eq!(comparison.threshold().working(), working);
-    assert_eq!(comparison.threshold().required(), 3);
-    assert_eq!(comparison.maximum_depth(), usize::from(working - 1));
-    Ok(())
 }
 
 /// Observe the actual send bracket, original local result, processing
@@ -587,7 +621,7 @@ fn check_attempt(
 #[test]
 fn history_worker_excludes_missing_stamp_only_after_last_cutoff() -> Result<(), Failure> {
     use PassDecision::{Compare, WithdrawMapping};
-    use ProtectedReceiptAdmission::HistoryPresent;
+    use ProtectedReceiptAdmission::{ForeignMapping, HistoryPresent};
     use std::cmp::Ordering::{Equal, Greater, Less};
     static SLOTS: [[WorkerSlot; 3]; 6] = [const { [const { WorkerSlot::new() }; 3] }; 6];
     static CLAIMS: [[ProcessAdmission; 3]; 6] =
@@ -598,7 +632,7 @@ fn history_worker_excludes_missing_stamp_only_after_last_cutoff() -> Result<(), 
         (0, Equal, false, Compare(3), Err(HistoryPresent)),
         (0, Greater, false, Compare(3), Ok(())),
         (2, Greater, false, Compare(3), Ok(())),
-        (0, Greater, true, Compare(3), Err(HistoryPresent)),
+        (0, Greater, true, Compare(3), Err(ForeignMapping)),
         (0, Greater, false, WithdrawMapping(0), Ok(())),
     ]
     .into_iter()
@@ -607,15 +641,18 @@ fn history_worker_excludes_missing_stamp_only_after_last_cutoff() -> Result<(), 
         let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
             operator_catalogue([44, 22, 33, 55, 66])?;
         let clock: Arc<HistoryClock> = history_clock()?;
-        let collect =
-            |pass: usize, common: &Arc<HistoryClock>, trial: PassTrial, action: PassDecision| {
-                let owners: (&'static WorkerSlot, &'static ProcessAdmission) =
-                    (&slots[pass], &claims[pass]);
-                collect_with_decision(&authority, &positions, common, trial, owners, action)
-            };
+        let collect = |pass: usize,
+                       common: &Arc<HistoryClock>,
+                       trial: PassTrial,
+                       action: PassDecision|
+         -> Result<ManagedProtectedCatalogueReport, Failure> {
+            let owners: (&'static WorkerSlot, &'static ProcessAdmission) =
+                (&slots[pass], &claims[pass]);
+            collect_with_decision(&authority, &positions, common, trial, owners, action)
+        };
         let initial: ManagedProtectedCatalogueReport =
             collect(0, &clock, PassTrial::Complete, Compare(3))?;
-        check_population(&initial, &positions, None)?;
+        check_population(&initial, &positions, 3, None)?;
         let prior: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
         let through: Instant =
             last_cutoff(&initial.series()[position], &prior[position], &authority)?;
@@ -642,11 +679,7 @@ fn history_worker_excludes_missing_stamp_only_after_last_cutoff() -> Result<(), 
         let before: SourcePolicySnapshot = charges()?;
         let other: Option<Arc<HistoryClock>> = foreign.then(history_clock).transpose()?;
         let current: &Arc<HistoryClock> = other.as_ref().unwrap_or(&clock);
-        await_processing_floor(
-            through
-                .checked_sub(Duration::from_millis(200))
-                .ok_or(Failure::Deadline)?,
-        )?;
+        approach_cutoff(through)?;
         let gap: ManagedProtectedCatalogueReport =
             collect(1, current, stamp.opening(at, &[], None), decision)?;
         check_attempt(&authority, &gap, stamp, through)?;
@@ -664,20 +697,20 @@ fn history_worker_excludes_missing_stamp_only_after_last_cutoff() -> Result<(), 
             assert_quorum(&gap, Some((3, ProtectedAgreementKind::AvailabilityUnknown)));
             continue;
         }
-        check_population(&gap, &positions, Some(position))?;
+        check_population(&gap, &positions, 3, Some(position))?;
         await_processing_floor(at)?;
         let fresh: ManagedProtectedCatalogueReport =
             collect(2, &clock, PassTrial::Complete, Compare(3))?;
         check_charges(&fresh.series()[position], &paid, &charges()?)?;
-        check_population(&fresh, &positions, None)?;
+        check_population(&fresh, &positions, 3, None)?;
         let after: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
         super::check_epoch_prefix(&retained, &after, positions.len());
         assert_eq!(
             after[position].association.get(),
             prior[position].association.get() + 2
         );
-        check_population(&gap, &positions, Some(position))?;
-        check_population(&initial, &positions, None)?;
+        check_population(&gap, &positions, 3, Some(position))?;
+        check_population(&initial, &positions, 3, None)?;
     }
     Ok(())
 }

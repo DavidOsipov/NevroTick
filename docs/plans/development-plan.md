@@ -550,7 +550,7 @@ discipline ahead of its selection prerequisites or reopen qualified pure kernels
 | --- | --- |
 | S1.2 consumers → S1.3/S1.4, numerical owner | Carry estimate reference time, observation identity/age and distinct uncertainty terms through common-time projection. Repeated selection creates no fresh evidence; uncertain updates and drift changes have declared trajectories. CHECK-7/8/14. |
 | S1.3 selection, then S1.4 discipline | Finish eligibility/majority → principal hysteresis → compatible combination before correction. Compare stable and remapped physical traces for known/refused/unknown effects; distinguish isolated anomalies from fresh sustained agreement without adopting another controller. CHECK-7/8/10. |
-| P1 model → S2.1 transport, numerical/engine owners | A permanent admissible route-delay increase plus spikes reaches bounded relearning/reacquisition; a route exceeding fixed limits stays diagnosed unavailable. [C426](../../tasks/engine-transport-pilot.md#c426-screen-adjusted-peer-delay-before-history-publication--28-december-2026) covers the controlled receiver. [C427](../../tasks/engine-transport-pilot.md#c427-keep-a-delay-refusal-through-catalogue-renewal--28-december-2026) covers controlled renewal. Qualify association port isolation/lifecycle under §7.3. No threshold relaxation or copied quantile default. CHECK-6/7/11/27. |
+| P1 model → S2.1 transport, numerical/engine owners | A permanent admissible route-delay increase plus spikes reaches bounded relearning/reacquisition; a route exceeding fixed limits stays diagnosed unavailable. [C426](../../tasks/engine-transport-pilot.md#c426-screen-adjusted-peer-delay-before-history-publication--28-december-2026) covers the controlled receiver. [C427](../../tasks/engine-transport-pilot.md#c427-keep-a-delay-refusal-through-catalogue-renewal--28-december-2026) covers controlled renewal. Check same-path policy continuity across expiry under §7. Qualify association port isolation/lifecycle under §7.3. No threshold relaxation or copied quantile default. CHECK-6/7/11/27. |
 | S2.1–S2.4, engine/protocol owners | One scheduling policy enforces per-operation earliest times, per-source/aggregate budgets and current generations. Flapping/refresh/KE success with failed protected UDP cannot create storms or reset retry success incorrectly. CHECK-6/9/21/27. |
 | S2.2–S2.4, protocol/security owners | Fragment/coalesce KE records, preserve complete-message atomic publication, and inspect actual outgoing packets through cookie exhaustion, failed/cancelled KE and restart. A failed replacement preserves only still-valid old state; an NTS-required sender cannot emit plain fallback. CHECK-6/9/17/27. |
 | S2.3/P3/P4, persistence/platform owners | Qualify [restoration validity](../windows-time-architecture.md#1211-restoration-validity) independently for drift, optional history and NTS state, including a healthy warm restart. Existing bounded status and diagnostic budgets remain required. CHECK-9/11/14/15/17/25. |
@@ -1662,17 +1662,61 @@ declared path. Relative rejection preserves spent work and the earlier fit.
 carries a refused path-delay renewal to the grouped decision.
 The earlier fit stays historical. Fresh acquisition can restore support.
 
-**S2.1/S2.2 with S1.2, CHECK-6/7/8/9/11/14/21/25/27.**
-[C428](../../tasks/engine-transport-pilot.md#c428-check-full-expiry-before-a-missing-timestamp)
-checks a fresh authenticated missing timestamp against the original
-three cutoffs. Every cutoff must precede the first send. The controlled
-catalogue keeps the old fit and paid work, excludes the position from
-that comparison and requires fresh measurements before it can vote again.
+[C428](../../tasks/engine-transport-pilot.md#c428-check-an-authenticated-absence-after-expiry--28-december-2026)
+and [upstream C428](../../tasks/engine-transport-pilot.md#c428-check-full-expiry-before-a-missing-timestamp)
+preserve history on a fresh authenticated absence after full expiry.
+A measured group supplies the projection chart. Withdrawal still vetoes a shortage.
 
-**Next.** Carry this case through ordered refresh on the original owner.
-Keep the original clock, catalogue, operator and withdrawal checks through
-each replacement. Require a fresh return to update the score once.
-An interrupted refresh, live contributor or missing proof must grant no credit.
+[C429](../../tasks/engine-transport-pilot.md#c429-retain-the-configured-delay-rule-on-restart--28-december-2026)
+preserves the delay rule through expiry and chart replacement and uses
+the first send of the entire acquisition. CI requires the eight settlement cases.
+
+[C430–C439](../../tasks/engine-transport-pilot.md#c439-keep-the-ordinary-poll-after-a-settled-forecast-gap--29-december-2026)
+retain actual movement and charges after controlled settlement, through
+fresh support and observer shutdown. An expired or contradictory
+settled prediction prevents postponing the next poll.
+[C431](../../tasks/engine-transport-pilot.md#c431-check-retained-pilot-timing-before-publication--29-december-2026)
+checks pilot timing through runtime teardown.
+
+[C440–C447](../../tasks/engine-transport-pilot.md#c447-bind-the-reserved-successor-to-the-original-guarded-handoff--29-december-2026) keep one worker
+through two simulated movements, carry both into the new Core rows and
+require the original guarded handoff for each reserved successor.
+Poll deferral requires uninterrupted support through replacement and at
+the proposed poll.
+
+[C448](../../tasks/engine-transport-pilot.md#c448-read-the-grouped-decision-in-the-windows-laboratory-client--29-december-2026) connects the
+Windows laboratory client to the grouped decision for two positions
+of one operator. Preserve the collection-only mode and C278 holds.
+
+[C449–C451](../../tasks/engine-transport-pilot.md#c449c451-restore-a-vote-only-on-fresh-measurement--29-december-2026)
+distinguish a missing mapping at the client and admit a measured
+operator again after full expiry. The original paid work remains.
+
+[C452](../../tasks/engine-transport-pilot.md#c452-preserve-the-configured-limits-after-a-correction--29-december-2026) binds the configured quorum and
+distance ceiling across a correction. The original movement stands.
+
+[C453](../../tasks/engine-transport-pilot.md#c453-keep-the-ordinary-poll-after-a-change-in-limits--29-december-2026)
+and [C454](../../tasks/engine-transport-pilot.md#c454-keep-the-ordinary-poll-when-the-path-changes--29-december-2026)
+keep ordinary spacing across limit or path changes.
+[C455](../../tasks/engine-transport-pilot.md#c455-settle-after-a-measured-return-at-the-default-quorum--29-december-2026) follows a measured return through
+guarded no-effect settlement at the default quorum.
+
+[C456](../../tasks/engine-transport-pilot.md#c456-pair-two-catalogue-passes-on-the-same-laboratory-endpoints--29-december-2026) statically pairs the two-pass client and
+peers. Windows execution requires the C278 controls.
+
+[C458](../../tasks/engine-transport-pilot.md#c458-recover-measured-support-after-a-post-correction-gap--29-december-2026) exercises a separately requested
+measured return after a missing timestamp on the replacement clock.
+The controlled requests use two subscriptions. The Engine's Windows watch permits
+one registration attempt per process.
+
+**Next · P2 S2.1/S2.2 with S1.2–S1.4, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+Keep the original power watch across the gap and an explicit request
+for fresh measurements. Require one registration, one retirement and
+no replay of movement, charges or authority. An intervening suspension
+or resume must invalidate stale work before the next submission.
+Preserve the deadline and the existing controls. No automatic retry
+or clock write.
+
 Use [bounded experiments](../windows-time-architecture.md#experiments-and-product-decisions)
 for Windows questions that can change the design. Keep alternative estimator
 research under [post-V1 MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments).

@@ -152,6 +152,7 @@ impl Session {
                     before_close: None,
                     after_reference: None,
                     transpose_absence: None,
+                    continuation: None,
                 },
             )
             .map_err(|_| Failure::Control)?;

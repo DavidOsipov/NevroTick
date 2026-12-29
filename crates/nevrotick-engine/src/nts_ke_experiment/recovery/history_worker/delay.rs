@@ -3,6 +3,7 @@
 //! Each job changes association. Only the controlled mapping declares a path.
 //! Fixed public packet keys and wall observations supply no native or UTC evidence.
 
+mod continuity;
 mod renewal;
 
 use std::net::SocketAddr;
@@ -27,6 +28,7 @@ use super::{
     Witness, WorkerSlot, assert_packets, catalogue, collect_history, finish_observing, fixtures,
     install_position, originals, prepare_managed_observed, series_captures, series_evidence,
 };
+use crate::nts_ke_experiment::power_target::ActivePower;
 use crate::nts_ke_experiment::{SourceAttempt, SourceHistory, receive_managed_joined};
 use crate::{
     DeclaredQualityAssumptions, DeclaredQualityLimits, SourcePolicySnapshot, SourcePolicyTarget,
@@ -291,7 +293,9 @@ type Outcome = Result<(i128, [f64; 3]), ProtectedReceiptAdmission>;
 
 /// Exercise both sides of a donor cutoff without changing packet capture times.
 #[derive(Clone, Copy)]
-enum Read {
+enum Read<'a> {
+    /// Try invalid openings before admitting this same, unspent pair.
+    Challenge(&'a Arc<ManagedProtectedHistory>),
     /// Use the real post-retirement instant for both observations.
     Now,
     /// Hold the indicated instant until the guarded closing check.
@@ -302,7 +306,64 @@ enum Read {
     Send(Instant),
 }
 
-impl Read {
+impl Read<'_> {
+    /// Keep the original two-packet binding for publication. A selected
+    /// challenge must fail before advancing the receiving floor.
+    /// # Errors
+    /// Preserve missing worker output and unusable observation times.
+    /// # Panics
+    /// Refuse a wrong plan or an invalid opening reaching preparation.
+    fn pair(
+        self,
+        joined: &ReceivingOutcome,
+        receiving: ManagedReceivingContext,
+        cutoff: Instant,
+        active: &ActivePower<'_>,
+        attempt: &mut SourceAttempt<'_>,
+    ) -> Result<(ManagedReceivingContext, Originals, Instant, Instant), Failure> {
+        assert!(matches!(
+            self,
+            Read::Now | Read::Send(_) | Read::Challenge(_)
+        ));
+        let (context, last, [prepare, close]): (
+            ManagedReceivingContext,
+            Arc<ManagedProtectedHistory>,
+            [Instant; 2],
+        ) = observed_terminal(joined.original_joined(), receiving, cutoff)?;
+        let first: &Arc<ManagedProtectedHistory> = joined
+            .original_joined()
+            .first_receipt()
+            .ok_or(Failure::Control)?;
+        if let Read::Challenge(foreign) = self {
+            let at: Instant = last.history().committed_at();
+            let floor: Option<Instant> = attempt.floor();
+            assert_eq!(foreign.history().receipt().serial(), 1);
+            assert!(!Arc::ptr_eq(
+                foreign.history().run_context(),
+                first.history().run_context()
+            ));
+            let cases: [&[&Arc<ManagedProtectedHistory>]; 4] = [
+                &[&last],
+                &[&last, first],
+                &[&last, &last],
+                &[foreign, &last],
+            ];
+            for originals in cases {
+                assert_eq!(
+                    context.repeat_history_fixture(originals, at, active, attempt),
+                    Ok(ProtectedReceiptAdmission::ForeignReceipt),
+                );
+                assert_eq!(attempt.floor(), floor);
+            }
+        }
+        Ok((
+            context,
+            [Some(Arc::clone(first)), None, Some(last)],
+            prepare,
+            close,
+        ))
+    }
+
     /// Attach the three observed packets to the controlled native captures.
     /// # Panics
     /// Require ordered reads strictly within the job budget.
@@ -314,7 +375,7 @@ impl Read {
     ) -> (ManagedReceivingContext, [Instant; 2]) {
         let now: Instant = Instant::now();
         let checks: [Instant; 2] = match self {
-            Self::Now => [now, now],
+            Self::Now | Self::Challenge(_) => [now, now],
             Self::Send(start) => {
                 let first: crate::SoftwareClock = rows[0].history().captures()[0];
                 assert_at(Some(first.monotonic()), start);
@@ -402,8 +463,9 @@ impl Path {
         attempt: &mut SourceAttempt<'_>,
         sender: SourceHandle,
         replies: [&'static Replies; 3],
-        read: Read,
+        read: Read<'_>,
         requests: ProtectedRequests,
+        limit: Option<Instant>,
     ) -> Result<(ObservedInvocation, Originals, Instant), Failure> {
         let peer: SocketAddr = self.peer;
         let config: Config = super::super::pair_loopback_config(&self.authority, &self.position)?;
@@ -411,6 +473,7 @@ impl Path {
         let cutoff: Instant = Instant::now()
             .checked_add(super::super::WAIT)
             .ok_or(Failure::Deadline)?;
+        let cutoff: Instant = limit.map_or(cutoff, |end: Instant| -> Instant { end.min(cutoff) });
         let ManagedObservedJob {
             reservation,
             active,
@@ -429,6 +492,10 @@ impl Path {
             .checked_add(Duration::from_secs(2_946_094_823))
             .ok_or(Failure::Deadline)?;
         let case: Case = Case::NewestAdvertised;
+        let initial: Option<Instant> = match read {
+            Read::Send(start) => Some(start),
+            _ => None,
+        };
         let joined: ReceivingOutcome = collect_history(
             reservation,
             self.slot,
@@ -438,9 +505,7 @@ impl Path {
             move || -> Transport {
                 let mut transport: Transport =
                     Transport::scripted(case, sender, None, peer, observed, Some(wall));
-                if let Read::Send(start) = read {
-                    transport.initial_send = Some(start);
-                }
+                transport.initial_send = initial;
                 transport.replies = [
                     Some(&replies[0][0]),
                     Some(&replies[1][1]),
@@ -456,6 +521,7 @@ impl Path {
             Instant,
         ) = match requests {
             ProtectedRequests::History => {
+                assert!(!matches!(read, Read::Challenge(_)));
                 let receipts: Originals = originals(case, joined.original_joined(), &witness)?;
                 assert_packets(&receipts, &self.position);
                 let [Some(first), Some(middle), Some(last)] = &receipts else {
@@ -466,22 +532,7 @@ impl Path {
                 (context, receipts, prepare, close)
             }
             ProtectedRequests::Successor => {
-                assert!(matches!(read, Read::Now));
-                let (context, last, [prepare, close]): (
-                    ManagedReceivingContext,
-                    Arc<ManagedProtectedHistory>,
-                    [Instant; 2],
-                ) = observed_terminal(joined.original_joined(), receiving, cutoff)?;
-                (
-                    context,
-                    [
-                        joined.original_joined().first_receipt().cloned(),
-                        None,
-                        Some(last),
-                    ],
-                    prepare,
-                    close,
-                )
+                read.pair(&joined, receiving, cutoff, &active, attempt)?
             }
         };
         let result: ObservedInvocation = finish_observing(
@@ -512,7 +563,7 @@ impl Path {
     fn run(
         &mut self,
         replies: [&'static Replies; 3],
-        read: Read,
+        read: Read<'_>,
         expected: Outcome,
     ) -> Result<(), Failure> {
         let (source, before, mut history): (
@@ -530,6 +581,7 @@ impl Path {
             replies,
             read,
             ProtectedRequests::History,
+            None,
         )?;
         let report: ManagedProtectedSeriesReport =
             ManagedProtectedSeriesReport::from_joined_for_test(result, &attempt)
@@ -574,16 +626,123 @@ impl Path {
         Ok(())
     }
 
+    /// Observe the retained terminal and its original singleton timing.
+    /// # Errors
+    /// Require the same owner, contributor and row for this clock.
+    fn singleton(&self) -> Result<(Weak<ManagedProtectedHistory>, MonotonicNs, Instant), Failure> {
+        let history: MutexGuard<'_, SourceHistory> = self
+            .authority
+            .history_slot(&self.position)
+            .map_err(Failure::SourcePolicy)?;
+        let (origin, clock): (Instant, &Arc<HistoryClock>) =
+            history.reference_clock().ok_or(Failure::Control)?;
+        let core: &FixtureConditionedSource = history.committed().ok_or(Failure::Control)?;
+        let (at, [stamp], _): (MonotonicNs, &[FixtureContributor], FixtureProjectionTerms) =
+            core.committed_timing().ok_or(Failure::Control)?
+        else {
+            return Err(Failure::Control);
+        };
+        let [row] = core.history().original_rows() else {
+            return Err(Failure::Control);
+        };
+        if !Arc::ptr_eq(clock, &self.clock) || stamp.key() != row.observation_key() {
+            return Err(Failure::Control);
+        }
+        let through: Instant = origin
+            .checked_add(Duration::from_nanos(stamp.valid_through().nanoseconds()))
+            .ok_or(Failure::Deadline)?;
+        Ok((
+            history.terminal_witness().ok_or(Failure::Control)?,
+            at,
+            through,
+        ))
+    }
+
+    /// Run a real incomplete triplet beside the last committed singleton.
+    /// # Errors
+    /// Propagate lost history, missing originals or invalid policy setup.
+    /// # Panics
+    /// Require all charges, original timing and exact nonvoting disposition.
+    fn missing(
+        &self,
+        start: Instant,
+        expected: Result<(), ProtectedReceiptAdmission>,
+    ) -> Result<(), Failure> {
+        const GAP: Replies = {
+            let mut packets: Replies = ORDINARY;
+            packets[2].copy_from_slice(super::MISSING_RECEIVE);
+            packets
+        };
+        let (original, at, through): (Weak<ManagedProtectedHistory>, MonotonicNs, Instant) =
+            self.singleton()?;
+        await_processing_floor(
+            start
+                .checked_sub(Duration::from_millis(200))
+                .ok_or(Failure::Deadline)?,
+        )?;
+        let (source, before, mut history): (
+            SourceHandle,
+            SourcePolicySnapshot,
+            MutexGuard<'_, SourceHistory>,
+        ) = self.start()?;
+        let mut attempt: SourceAttempt<'_> = history
+            .begin(&self.position)
+            .map_err(Failure::SourcePolicy)?;
+        attempt.request_working_pass();
+        let (result, _, _): (ObservedInvocation, Originals, Instant) = self.acquire(
+            &mut attempt,
+            source.clone(),
+            [&ORDINARY, &ORDINARY, &GAP],
+            Read::Send(start),
+            ProtectedRequests::History,
+            None,
+        )?;
+        let report: ManagedProtectedSeriesReport =
+            ManagedProtectedSeriesReport::from_joined_for_test(result, &attempt)
+                .map_err(|_| Failure::Control)?;
+        assert_eq!(report.unmeasured_admission(), Some(expected));
+        assert_eq!(attempt.take_binding().is_some(), expected.is_ok());
+        drop(attempt);
+        drop(history);
+        assert_eq!(report.driver_work(), (3, 3, 55));
+        assert_eq!(report.remaining_association_work(), Some((29, 29, 130_652)));
+        let ManagedProtectedTerminal::Ordinary(last) = report.terminal() else {
+            return Err(Failure::Control);
+        };
+        super::MissingStamp::Receive.check_admissions([
+            report.first().ok_or(Failure::Control)?,
+            report.middle().ok_or(Failure::Control)?,
+            last,
+        ]);
+        check_debit(
+            last,
+            &before,
+            &source
+                .policy_snapshot(self.peer)
+                .map_err(Failure::SourcePolicy)?,
+            3,
+        )?;
+        assert!(report.evidence().is_none());
+        let (retained, admitted, end): (Weak<ManagedProtectedHistory>, MonotonicNs, Instant) =
+            self.singleton()?;
+        assert!(Weak::ptr_eq(&retained, &original) && at == admitted && end == through);
+        Ok(())
+    }
+
     /// Only the terminal of the two-request plan enters the path population.
+    /// An optional earlier job cutoff bounds this terminal only. Return its
+    /// immutable opener to allow a later pair to test a foreign association.
     /// # Errors
     /// Refuse a missing terminal, history or receiver result.
     /// # Panics
     /// Require one original contributor or exact preservation on refusal.
-    fn single(
+    fn pair(
         &self,
         reply: &'static Replies,
-        expected: ProtectedReceiptAdmission,
-    ) -> Result<(), Failure> {
+        read: Read<'_>,
+        limit: Option<Instant>,
+        expected: Result<f64, ProtectedReceiptAdmission>,
+    ) -> Result<Arc<ManagedProtectedHistory>, Failure> {
         let (source, before, mut history): (
             SourceHandle,
             SourcePolicySnapshot,
@@ -597,8 +756,9 @@ impl Path {
             &mut attempt,
             source.clone(),
             [&ORDINARY, reply, &ORDINARY],
-            Read::Now,
+            read,
             ProtectedRequests::Successor,
+            limit,
         )?;
         drop(attempt);
         let report: ManagedProtectedReport =
@@ -612,10 +772,16 @@ impl Path {
             first.admission(),
             ProtectedReceiptAdmission::MappingUnavailable
         );
-        assert_eq!(last.admission(), expected);
-        // The pair uses two adjacent reads. A spike refuses during draft
-        // preparation, so it must never spend the second (closing) read.
-        if expected == ExcessPeerDelay {
+        if let Read::Send(start) = read {
+            let end: Instant = self.previous.as_ref().ok_or(Failure::Control)?.ends[2];
+            let opening: crate::SoftwareClock = first.application_clock_captures()[0];
+            assert_at(Some(opening.monotonic()), start);
+            assert!(opening.monotonic_after() > end);
+            assert!(last.application_clock_captures()[0].monotonic() > opening.monotonic_after());
+        }
+        assert_eq!(last.admission(), expected.err().unwrap_or(HistoryCommitted));
+        // A delay refusal spends preparation but never the closing read.
+        if expected.is_err() {
             assert_at(
                 history.floor(),
                 close
@@ -627,15 +793,11 @@ impl Path {
         let after: SourcePolicySnapshot = source
             .policy_snapshot(self.peer)
             .map_err(Failure::SourcePolicy)?;
-        assert_eq!(after.source().revision(), before.source().revision() + 2);
-        assert_eq!(
-            after.endpoint().revision(),
-            before.endpoint().revision() + 2
-        );
-        if expected == HistoryCommitted {
-            let [Some(_), None, Some(original)] = receipts else {
-                return Err(Failure::Control);
-            };
+        check_debit(last, &before, &after, 2)?;
+        let [Some(opener), None, Some(original)] = receipts else {
+            return Err(Failure::Control);
+        };
+        if let Ok(half) = expected {
             assert_at(history.floor(), close);
             let terminal: Weak<ManagedProtectedHistory> =
                 history.terminal_witness().ok_or(Failure::Control)?;
@@ -650,7 +812,7 @@ impl Path {
             };
             assert_eq!(
                 row.peer_distance_seconds().to_bits(),
-                (0.25_f64 + 1.0 / 256.0).to_bits()
+                (half + 1.0 / 256.0).to_bits()
             );
         } else {
             self.previous
@@ -658,7 +820,7 @@ impl Path {
                 .ok_or(Failure::Control)?
                 .check(&history)?;
         }
-        Ok(())
+        Ok(opener)
     }
 
     /// Renew twice on the original issuer and retain the first cutoff.
@@ -670,6 +832,33 @@ impl Path {
         self.run([&ORDINARY; 3], Read::Now, Ok((0, [0.25; 3])))?;
         Ok(first)
     }
+}
+
+/// Check the charged work from the last send on the original worker.
+/// # Errors
+/// Preserve an unrepresentable due instant.
+/// # Panics
+/// Both ledgers must retain every reservation on their original interval.
+pub(super) fn check_debit(
+    last: &crate::ManagedProtectedReceipt,
+    before: &SourcePolicySnapshot,
+    after: &SourcePolicySnapshot,
+    count: u64,
+) -> Result<(), Failure> {
+    let reserved_at: Instant = last.application_clock_captures()[0].monotonic_after();
+    for (old, new) in [
+        (before.source(), after.source()),
+        (before.endpoint(), after.endpoint()),
+    ] {
+        assert_eq!(new.revision(), old.revision() + count);
+        assert!(new.floor() > old.floor());
+        let due: Instant = reserved_at
+            .checked_add(old.interval())
+            .ok_or(Failure::Deadline)?;
+        assert_eq!(new.floor(), Some(due));
+        assert_eq!(new.interval(), old.interval());
+    }
+    Ok(())
 }
 
 /// Check the real caller's full report and both policy debits after retirement.
@@ -688,19 +877,7 @@ fn check_report(
     let ManagedProtectedTerminal::Ordinary(last) = report.terminal() else {
         return Err(Failure::Control);
     };
-    let reserved_at: Instant = last.application_clock_captures()[0].monotonic_after();
-    for (old, new) in [
-        (before.source(), after.source()),
-        (before.endpoint(), after.endpoint()),
-    ] {
-        assert_eq!(new.revision(), old.revision() + 3);
-        assert!(new.floor() > old.floor());
-        let due: Instant = reserved_at
-            .checked_add(old.interval())
-            .ok_or(Failure::Deadline)?;
-        assert_eq!(new.floor(), Some(due));
-        assert_eq!(new.interval(), old.interval());
-    }
+    check_debit(last, before, after, 3)?;
     let disposition: ProtectedReceiptAdmission = expected.err().unwrap_or(HistoryCommitted);
     for original in [report.first(), report.middle(), Some(last)] {
         assert_eq!(original.ok_or(Failure::Control)?.admission(), disposition);
@@ -819,8 +996,8 @@ fn history_worker_rolls_back_a_mixed_delay_window() -> Result<(), Failure> {
     static SLOT: WorkerSlot = WorkerSlot::new();
     static ADMISSION: ProcessAdmission = ProcessAdmission::new();
     let mut path: Path = Path::new(&SLOT, &ADMISSION)?;
-    path.single(&ORDINARY, HistoryCommitted)?;
-    path.single(&ORDINARY, HistoryCommitted)?;
+    path.pair(&ORDINARY, Read::Now, None, Ok(0.25))?;
+    path.pair(&ORDINARY, Read::Now, None, Ok(0.25))?;
     path.run([&ORDINARY; 3], Read::Now, Ok((0, [0.25; 3])))?;
     path.run([&LIMIT, &RAISED, &LIMIT], Read::Now, Err(ExcessPeerDelay))?;
     path.run(
@@ -828,7 +1005,7 @@ fn history_worker_rolls_back_a_mixed_delay_window() -> Result<(), Failure> {
         Read::Now,
         Ok((0, [0.3125, 0.28125, 0.28125])),
     )?;
-    path.single(&RAISED, ExcessPeerDelay)?;
+    path.pair(&RAISED, Read::Now, None, Err(ExcessPeerDelay))?;
     path.run([&ORDINARY; 3], Read::Now, Ok((0, [0.25; 3])))
 }
 
@@ -1043,6 +1220,78 @@ fn history_worker_checks_delay_restriction_epochs() -> Result<(), Failure> {
                 .ok_or(Failure::Deadline)?,
         )?;
         path.run([&ORDINARY; 3], Read::Now, Ok((0, [0.25; 3])))?;
+    }
+    Ok(())
+}
+
+/// Both sides of an inclusive singleton end on an unfiltered path.
+/// # Errors
+/// Preserve the real worker's setup and retirement checks.
+/// # Panics
+/// Require exact original timing. A live row cannot become a nonvoter.
+#[test]
+fn history_worker_preserves_singleton_at_missing_stamp() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    for (expired, (slot, claim)) in [false, true].into_iter().zip(SLOTS.iter().zip(&CLAIMS)) {
+        let mut path: Path = Path::new(slot, claim)?;
+        path.issuer = Arc::new(declare(&path.position, &path.clock, 17, false)?);
+        path.pair(&ORDINARY, Read::Now, None, Ok(0.25))?;
+        let (original, _, end): (Weak<ManagedProtectedHistory>, MonotonicNs, Instant) =
+            path.singleton()?;
+        let through: Instant = original
+            .upgrade()
+            .ok_or(Failure::Control)?
+            .history()
+            .receipt()
+            .accepted_at()
+            .checked_add(AGE)
+            .ok_or(Failure::Deadline)?;
+        assert_at(Some(end), through);
+        if expired {
+            path.missing(
+                through
+                    .checked_add(Duration::from_nanos(1))
+                    .ok_or(Failure::Deadline)?,
+                Ok(()),
+            )?;
+        } else {
+            path.missing(through, Err(ProtectedReceiptAdmission::HistoryPresent))?;
+        }
+    }
+    Ok(())
+}
+
+/// Give a later singleton a shorter lifetime than its earlier delay donors.
+/// A newly declared path disables measured reuse but cannot prove expiry.
+/// # Errors
+/// Preserve controlled worker failures and missing admission evidence.
+/// # Panics
+/// Require the last original donor to veto exclusion through its inclusive end.
+#[test]
+fn history_worker_preserves_delay_donors_at_missing_stamp() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    for (expired, (slot, claim)) in [false, true].into_iter().zip(SLOTS.iter().zip(&CLAIMS)) {
+        let mut path: Path = Path::new(slot, claim)?;
+        path.run([&ORDINARY; 3], Read::Now, Ok((0, [0.25; 3])))?;
+        let donors: [Instant; 3] = path.previous.as_ref().ok_or(Failure::Control)?.ends;
+        let limit: Instant = donors[0]
+            .checked_sub(Duration::from_millis(350))
+            .ok_or(Failure::Deadline)?;
+        path.pair(&ORDINARY, Read::Now, Some(limit), Ok(0.25))?;
+        let tick: Duration = Duration::from_nanos(1);
+        assert_at(limit.checked_sub(tick), path.singleton()?.2);
+        assert!(donors[1] < donors[2]);
+        path.issuer = Arc::new(declare(&path.position, &path.clock, 18, true)?);
+        if expired {
+            path.missing(
+                donors[2].checked_add(tick).ok_or(Failure::Deadline)?,
+                Ok(()),
+            )?;
+        } else {
+            path.missing(donors[2], Err(ProtectedReceiptAdmission::HistoryPresent))?;
+        }
     }
     Ok(())
 }

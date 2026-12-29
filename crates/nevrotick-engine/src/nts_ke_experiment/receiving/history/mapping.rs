@@ -268,8 +268,13 @@ impl ReceiptCalendar {
 /// Issued once from the actual settled feedback. Keep the lower bound on
 /// capture time even if the numerical prediction is unavailable or spent.
 struct AfterMovement {
-    /// Original catalogue and the earliest admissible new capture.
+    /// The earlier identity chart. Keep its tags, never a link back to its owner.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    retired: time_core::FixtureChartFrames,
+    /// Original catalogue and its acknowledgement, including the historical age origin.
     movement: CatalogueMovement,
+    /// Only an explicitly reserved transition also binds the later guarded read.
+    reserved_at: Option<Instant>,
     /// Historical result at acknowledgement, with no lease or reference loan.
     prediction: Result<FixtureSettledPrediction, FixtureFrequencyError>,
 }
@@ -286,14 +291,63 @@ pub(in crate::nts_ke_experiment) struct HistoryClock {
     /// common history origin. Its source generation declares the expected
     /// mapping revision independently of each retained lease.
     pub(in crate::nts_ke_experiment) reference: time_core::FixtureAffineChart,
-    /// An observation-only successor may cover no capture before this receipt.
+    /// The successor's history starts at acknowledgement or the later reserved handoff.
     after: Option<AfterMovement>,
     /// One disposition across all positions, retained even after withdrawal.
     terminal: RwLock<ClockDisposition>,
 }
 
-/// The consumed chart owns exactly one successor. There is no reverse edge
-/// or unbounded chain. A successor may measure, but cannot issue a correction.
+#[cfg(test)]
+/// One test-only close under the complete catalogue lock. A successor
+/// cannot restart the ordinal sequence through the original constructor.
+pub(in crate::nts_ke_experiment) struct ReferenceTurn<'producer, 'chart> {
+    /// Present only with a charged sequence from the exact prior close.
+    transfer: Option<time_core::FixtureCatalogueHandoff>,
+    /// Fresh permission ends with this particular guarded close.
+    reference: time_core::FixtureTerminalReference<'producer, 'chart>,
+}
+
+#[cfg(test)]
+impl<'producer, 'chart> ReferenceTurn<'producer, 'chart> {
+    /// Only a genuine original close can start with the initial controller.
+    #[must_use]
+    pub(in crate::nts_ke_experiment) fn initial(
+        self,
+    ) -> Option<time_core::FixtureTerminalReference<'producer, 'chart>> {
+        self.transfer.is_none().then_some(self.reference)
+    }
+    /// Spend once at this close. No prior chart, issue authority or active
+    /// clock reading may be reconstructed from the forecast.
+    /// # Errors
+    /// Preserve the exact new admission refusal. No retry is possible.
+    pub(in crate::nts_ke_experiment) fn admit(
+        self,
+        active: time_domain::ActiveAwakeNs,
+        association: time_core::FixtureFrequencyClockAssociation,
+    ) -> Result<time_core::FixturePhasePlanOwner<'producer, 'chart>, time_core::FixturePhaseError>
+    {
+        self.transfer
+            .ok_or(time_core::FixturePhaseError::TerminalCatalogue)?
+            .admit(self.reference, active, association)
+    }
+}
+
+/// Only a reserved close can cross a movement. At the second retirement
+/// discard the controller cursor inside the guard, before issuing any chart.
+#[cfg(test)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "retain Core's single-use transfer inline without allocating at a guarded close"
+)]
+enum Reservation {
+    /// Continue the original charged sequence once.
+    Continue(time_core::FixtureCatalogueHandoff),
+    /// Allow only a final fresh measurement on the new coordinates.
+    Measure,
+}
+
+/// Each consumed chart owns one successor at most. The last chart has
+/// a predecessor and no controller, so it cannot extend the chain.
 pub(in crate::nts_ke_experiment) struct ClockDisposition {
     /// Historical Core outcome. A prediction is never a clock supplier.
     pub(in crate::nts_ke_experiment) feedback: FixtureTerminalFeedback,
@@ -301,8 +355,21 @@ pub(in crate::nts_ke_experiment) struct ClockDisposition {
     movement: Option<CatalogueMovement>,
     /// Only a committed nonempty support on the successor spends this comparison.
     compared: bool,
+    /// Only a guarded retirement can reserve the next acquisition.
+    #[cfg(test)]
+    reservation: Option<Reservation>,
     /// Exact allocation issued after confirmation, independent of the leases.
     next: Option<Arc<HistoryClock>>,
+}
+
+#[cfg(all(test, any(windows, target_os = "linux")))]
+impl ClockDisposition {
+    /// The original movement, borrowed through the catalogue's read guard.
+    /// Only its owner may record a successful handoff.
+    #[must_use]
+    pub(in crate::nts_ke_experiment) const fn movement(&self) -> Option<&CatalogueMovement> {
+        self.movement.as_ref()
+    }
 }
 
 /// Exclusive custody of the original chart through one synchronous decision.
@@ -310,22 +377,108 @@ pub(in crate::nts_ke_experiment) struct ClockDisposition {
 pub(in crate::nts_ke_experiment) struct HistoryClockClosing<'a> {
     /// Never shared with the observing callback.
     prior: RwLockWriteGuard<'a, ClockDisposition>,
-    /// A fresh coordinate after movement does not restart the consumed cursor.
-    original: bool,
+    /// Original clock movement and binding, only for the exact issued successor.
+    predecessor: Option<&'a CatalogueMovement>,
+    /// Only this close took a verified transfer from the original controller.
+    #[cfg(test)]
+    continuing: bool,
 }
 
 impl HistoryClockClosing<'_> {
     /// A new receipt can still update an unchanged chart after proof of no
     /// effect. It cannot restart the simulated correction sequence.
     pub(in crate::nts_ke_experiment) fn unused(&self) -> bool {
-        self.original && matches!(self.prior.feedback, FixtureTerminalFeedback::Unissued)
+        self.predecessor.is_none()
+            && matches!(self.prior.feedback, FixtureTerminalFeedback::Unissued)
     }
 
     /// Reserve the first completed comparison under the same lock as the
     /// fresh publication. An expired historical forecast still spends it.
     /// A second reader can have prepared a value but cannot publish it.
     pub(in crate::nts_ke_experiment) fn take_comparison(&mut self) -> bool {
-        !self.original && !std::mem::replace(&mut self.prior.compared, true)
+        self.predecessor.is_some() && !std::mem::replace(&mut self.prior.compared, true)
+    }
+    /// Check the live successor's exact ordered originals. Readiness alone
+    /// lends nothing; only the matching terminal close can consume custody.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn pending_for<'config>(
+        &self,
+        current: impl Iterator<Item = &'config SourceConfigurationSnapshot>,
+    ) -> bool {
+        self.predecessor
+            .is_some_and(|prior: &CatalogueMovement| -> bool { prior.matches(current) })
+            && matches!(self.prior.reservation, Some(Reservation::Continue(_)))
+            && matches!(self.prior.feedback, FixtureTerminalFeedback::Unissued)
+    }
+
+    /// Finish Core's real loan under this guarded close. Only the original
+    /// producer can write its continuation. A callback return or a matching
+    /// historical report cannot seed the successor slot. Neither user of
+    /// the scoped loans can retain the reference or substitute another token.
+    /// # Errors
+    /// Preserve a rejected close. A continuation admitted to the consumer
+    /// is spent on any result, including refusal or no issuance.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn finish_trial<'chart>(
+        &mut self,
+        pending: time_core::FixturePendingReference<'_, 'chart>,
+        at: MonotonicNs,
+        roster: crate::source_policy::CatalogueOriginals<'_>,
+        inspect: Option<&crate::nts_ke_experiment::managed_preview::ReferenceObserver<'_>>,
+        report: &mut crate::ProtectedOperatorObservation,
+        publish: impl FnOnce(
+            &time_core::FixtureTerminalReference<'_, 'chart>,
+            &mut crate::ProtectedOperatorObservation,
+        ),
+    ) -> Result<FixtureTerminalFeedback, time_core::FixtureConditionedCombinationError> {
+        let (outcome, accounting): (
+            FixtureTerminalFeedback,
+            time_core::FixtureCatalogueAccounting,
+        ) = pending.finish_with_accounting(
+            at,
+            |terminal: time_core::FixtureTerminalReference<'_, 'chart>| -> () {
+                publish(&terminal, report);
+                let Some(inspect) = inspect else {
+                    return;
+                };
+                if self.unused() {
+                    inspect(
+                        report,
+                        Some(ReferenceTurn {
+                            transfer: None,
+                            reference: terminal,
+                        }),
+                    );
+                } else if self.pending_for(
+                    roster
+                        .iter()
+                        .map(crate::ManagedProtectedSeriesReport::configuration),
+                ) && let Some(Reservation::Continue(transfer)) =
+                    self.prior.reservation.take()
+                {
+                    self.continuing = true;
+                    inspect(
+                        report,
+                        Some(ReferenceTurn {
+                            transfer: Some(transfer),
+                            reference: terminal,
+                        }),
+                    );
+                }
+            },
+        )?;
+        if self.unused() {
+            self.prior.reservation = accounting.handoff.map(Reservation::Continue);
+        } else if self.continuing {
+            self.prior.reservation =
+                accounting
+                    .handoff
+                    .map(|_: time_core::FixtureCatalogueHandoff| -> Reservation {
+                        Reservation::Measure
+                    });
+        }
+        report.delivery = accounting.retirement.map_or(Ok(accounting.receipt), Err);
+        Ok(outcome)
     }
 
     /// Only the final Core close can report a new operation. A later pass
@@ -334,14 +487,18 @@ impl HistoryClockClosing<'_> {
     /// complete model that actually survived it. Losing that join never erases
     /// movement or reopens a poll or request.
     pub(in crate::nts_ke_experiment) fn record(
-        mut self,
+        &mut self,
         mut feedback: FixtureTerminalFeedback,
         closing: MonotonicNs,
         frequency: Option<&FixtureConditionedFrequency>,
         mut movement: Option<CatalogueMovement>,
-    ) {
-        if !self.unused() || matches!(feedback, FixtureTerminalFeedback::Unissued) {
-            return;
+    ) -> Option<&FixtureTerminalFeedback> {
+        #[cfg(test)]
+        let eligible: bool = self.unused() || self.continuing;
+        #[cfg(not(test))]
+        let eligible: bool = self.unused();
+        if !eligible || matches!(feedback, FixtureTerminalFeedback::Unissued) {
+            return None;
         }
         if let FixtureTerminalFeedback::Settled {
             ordinal,
@@ -369,6 +526,7 @@ impl HistoryClockClosing<'_> {
         }
         self.prior.movement = movement;
         self.prior.feedback = feedback;
+        Some(&self.prior.feedback)
     }
 }
 
@@ -389,14 +547,16 @@ impl HistoryClock {
                 feedback: FixtureTerminalFeedback::Unissued,
                 movement: None,
                 compared: false,
+                #[cfg(test)]
+                reservation: None,
                 next: None,
             }),
         }
     }
 
-    /// Bind an independently declared identity chart to a confirmed change.
-    /// A failed forecast cannot erase the receipt. No lease, cursor, vote or
-    /// fitted row transfers. Only the controlled supplier can issue this chart.
+    /// Issue a standalone measurement chart after a confirmed change.
+    /// A failed forecast cannot erase the receipt. A reserved transfer
+    /// always requires the original catalogue and its guarded handoff.
     /// # Errors
     /// Refuse contention, uncertain delivery, invalidation, a crossed frame,
     /// or a second issuance without disturbing the original disposition.
@@ -404,6 +564,21 @@ impl HistoryClock {
     pub(in crate::nts_ke_experiment) fn successor(
         &self,
         frames: time_core::FixtureChartFrames,
+    ) -> Result<Arc<Self>, ProtectedReceiptAdmission> {
+        self.issue_successor(frames, None)
+    }
+
+    /// The guarded caller retains the ordered population through both
+    /// movements. Require the actual revalidated handoff instant for this
+    /// exact movement before transferring either kind of reservation.
+    /// Retired frames and revisions may occur on neither side of the new chart.
+    /// # Errors
+    /// Reject changed custody or frames atomically, leaving the receipt intact.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn issue_successor(
+        &self,
+        frames: time_core::FixtureChartFrames,
+        continuing: Option<(&[SourceConfigurationSnapshot], Instant)>,
     ) -> Result<Arc<Self>, ProtectedReceiptAdmission> {
         use ProtectedReceiptAdmission::{ForeignMapping, HistoryDuplicate, MappingWithdrawn};
 
@@ -419,18 +594,48 @@ impl HistoryClock {
         else {
             return Err(MappingWithdrawn);
         };
-        if self.after.is_some() || state.next.is_some() {
+        if state.next.is_some() || (self.after.is_some() && continuing.is_none()) {
             return Err(HistoryDuplicate);
         }
+        if let Some((expected, at)) = continuing {
+            if !matches!(
+                (&self.after, &state.reservation),
+                (None, Some(Reservation::Continue(_))) | (Some(_), Some(Reservation::Measure))
+            ) {
+                return Err(MappingWithdrawn);
+            }
+            let movement: &CatalogueMovement = state.movement.as_ref().ok_or(MappingWithdrawn)?;
+            if !movement.matches(expected.iter()) {
+                return Err(ForeignMapping);
+            }
+            if movement.handoff_at() != Some(at) {
+                return Err(ProtectedReceiptAdmission::MappingUnavailable);
+            }
+        } else if state.reservation.is_some() {
+            return Err(ProtectedReceiptAdmission::MappingUnavailable);
+        }
         let original: time_core::FixtureChartFrames = self.reference.frames();
+        let conflicts = |prior: time_core::FixtureChartFrames| -> bool {
+            [prior.source_frame(), prior.target_frame()]
+                .iter()
+                .any(|id: &NonZeroU64| *id == frames.source_frame() || *id == frames.target_frame())
+                || [prior.source_generation(), prior.target_generation()]
+                    .iter()
+                    .any(|revision: &NonZeroU64| {
+                        *revision == frames.source_generation()
+                            || *revision == frames.target_generation()
+                    })
+        };
         if delivered.source_frame() != self.generation
             || delivered.source_frame() != original.source_frame()
             || delivered.source_generation() != original.source_generation()
             || frames.source_frame() != delivered.target_frame()
             || frames.source_generation() != delivered.target_generation()
-            || [original.source_frame(), original.target_frame()].contains(&frames.target_frame())
-            || [original.source_generation(), original.target_generation()]
-                .contains(&frames.target_generation())
+            || conflicts(original)
+            || self
+                .after
+                .as_ref()
+                .is_some_and(|prior: &AfterMovement| conflicts(prior.retired))
         {
             return Err(ForeignMapping);
         }
@@ -439,12 +644,39 @@ impl HistoryClock {
                 .map_err(|_| ForeignMapping)?;
         let mut issued: Self = Self::controlled(self.profile, frames.source_frame(), reference);
         issued.after = Some(AfterMovement {
+            retired: original,
+            reserved_at: continuing
+                .map(|(_, at): (&[SourceConfigurationSnapshot], Instant)| -> Instant { at }),
             prediction: *prediction,
             movement: state.movement.take().ok_or(MappingWithdrawn)?,
         });
+        if let Some(Reservation::Continue(transfer)) = state.reservation.take() {
+            issued
+                .terminal
+                .get_mut()
+                .map_err(|_| MappingWithdrawn)?
+                .reservation = Some(Reservation::Continue(transfer));
+        }
         let next: Arc<Self> = Arc::new(issued);
         state.next = Some(Arc::clone(&next));
         Ok(next)
+    }
+
+    /// Read only the spent operation on the original allocation. Taking
+    /// the sole successor ends readback on this generation, even though the
+    /// historic terminal record survives. The guard excludes that transfer
+    /// through the handoff sample and cannot issue another operation.
+    /// # Errors
+    /// Refuse contention, interrupted ownership or a replaced generation.
+    #[cfg(any(windows, test))]
+    pub(in crate::nts_ke_experiment) fn for_handoff(
+        &self,
+    ) -> Result<RwLockReadGuard<'_, ClockDisposition>, crate::ProtectedHistoryError> {
+        self.terminal
+            .try_read()
+            .ok()
+            .filter(|state: &RwLockReadGuard<'_, ClockDisposition>| state.next.is_none())
+            .ok_or(crate::ProtectedHistoryError::MappingWithdrawn)
     }
 
     /// Borrow the retained disposition even after withdrawal. Contention
@@ -524,7 +756,12 @@ impl HistoryClock {
         }
         Ok(HistoryClockClosing {
             prior,
-            original: self.after.is_none(),
+            predecessor: self
+                .after
+                .as_ref()
+                .map(|after: &AfterMovement| &after.movement),
+            #[cfg(test)]
+            continuing: false,
         })
     }
 
@@ -834,7 +1071,11 @@ impl HistoryMappingGuard<'_> {
                 .movement
                 .earliest(bounds.source.source_identity())
                 .ok_or(ForeignMapping)?;
-            if bounds.validity.start < received {
+            if bounds.validity.start < received
+                || after
+                    .reserved_at
+                    .is_some_and(|at: Instant| bounds.validity.start < at)
+            {
                 return Err(MappingValidity);
             }
         }

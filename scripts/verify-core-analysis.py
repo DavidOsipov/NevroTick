@@ -7957,8 +7957,8 @@ CONDITIONED_WINDOW_FIXED: dict[str, object] = {
 # fail even when the submitted log repeats them. Keep case names below as a
 # separate minimum for the selected owners when renewing the full roster.
 CONDITIONED_GROUPED_ROSTERS = {
-    "coverage": (750, "5b3d386386b53ad995238853cc6909d458fed67b1e63464086fa232f393acdf6"),
-    "baseline": (904, "502620577e22051751b6cdb563e045e8130c796746b0c6e44eeaaf80e4d7f325"),
+    "coverage": (751, "4b04bb662bd5d26aa8f5c1a7af8e147d7fd92c9e44fddcac593a958804fd8eb3"),
+    "baseline": (906, "6512946d0ae682682c097082b626517c66992a2bd92664a161c91b32b51f6b42"),
 }
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
     "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",
@@ -8060,6 +8060,12 @@ CONDITIONED_FIT_REQUIRED_TESTS = frozenset({
     'conditioned_fit::reference::phase::predicts_after_known_delivery',
     'conditioned_fit::reference::phase::limits_prediction_at_receipt',
     'conditioned_fit::reference::phase::preserves_failed_prediction',
+    'conditioned_fit::reference::phase::checks_midpoint_until_its_last_contribution',
+    'conditioned_fit::reference::phase::checks_original_successor_chart_and_first_midpoint',
+    'conditioned_fit::reference::phase::compares_retained_seed_after_delivery',
+    'conditioned_fit::reference::phase::compares_settled_support_before_learning',
+    'conditioned_fit::reference::phase::rechecks_settled_prediction_at_close',
+    'conditioned_fit::reference::phase::custody_uses_the_first_input_and_the_original_receipt',
     'conditioned_fit::reference::terminal_requires_last_replacement',
     'conditioned_fit::conditioned_agreement_uses_raw_anchor',
     'conditioned_fit::conditioned_append_evicts_auxiliary_before_current',
@@ -8571,6 +8577,7 @@ PHASE_STEP_REQUIRED_TESTS = (PHASE_PLAN_REQUIRED_TESTS | frozenset(
 })) | PHASE_STEP_AUTOMATIC_REQUIRED_TESTS
 PHASE_STEP_REQUIRED_DOCTESTS = (
     (PHASE_PLAN_FILE, "reference_input::rate_delivery::phase_plan::FixturePhaseReferenceAdmission", True, 1),
+    (PHASE_PLAN_FILE, "reference_input::rate_delivery::phase_plan::FixtureCatalogueHandoff", True, 1),
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile", False, 1),
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticCorrectionProfile", True, 2),
     (PHASE_STEP_SUBJECTS["automatic_selector"], "reference_input::rate_delivery::phase_plan::automatic::FixtureAutomaticProposal", True, 1),

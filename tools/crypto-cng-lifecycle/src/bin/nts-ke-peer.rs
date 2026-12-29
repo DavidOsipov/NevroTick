@@ -1,4 +1,4 @@
-//! One-connection Windows TLS/KE laboratory peer.
+//! Windows TLS/KE laboratory peer for one session or an explicit series pair.
 //!
 //! Only an independently admitted guest job may execute this fixture. The
 //! protected modes perform the admitted authenticated IPv4 loopback exchange.
