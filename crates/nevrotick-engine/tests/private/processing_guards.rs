@@ -1863,6 +1863,32 @@ fn failure_summaries_preserve_fixed_redacted_cause_projections() -> Result<(), B
     Ok(())
 }
 
+/// Poll the real owner first, then stop it while both timer jobs are live.
+/// Neither branch of the join is spawned. Quiet peers leave the owner pending
+/// and the caller keeps this current-thread runtime alive through the checks.
+/// # Panics
+/// Reject missing timers or cleanup that relies on runtime shutdown.
+pub(super) fn stop_with_both_timers<T>(
+    runtime: &tokio::runtime::Runtime,
+    control: &ControlHandle,
+    owner: impl Future<Output = T>,
+) -> T {
+    assert_eq!(runtime.metrics().num_alive_tasks(), 0);
+    let (result, armed): (T, usize) = runtime.block_on(async {
+        tokio::join!(biased; owner, async {
+            let live: usize = runtime.metrics().num_alive_tasks();
+            control.stop();
+            live
+        })
+    });
+    assert_eq!(armed, 2);
+    assert_eq!(runtime.metrics().num_alive_tasks(), 0);
+    assert_eq!(control.sender.sender_count(), 1);
+    let state: Control = *control.sender.borrow();
+    assert_eq!((state.stop, state.epoch), (true, 0));
+    result
+}
+
 /// Immediate actions deliver directly; future jobs are cancelled and reaped without sleeping.
 /// This is owned Tokio-task behavior, not Windows native completion or retention evidence.
 ///
@@ -1879,6 +1905,19 @@ fn owned_timers_deliver_immediate_actions_and_cancel_future_actions() -> Result<
         .enable_time()
         .max_blocking_threads(2)
         .build()?;
+    let first: StdSocket = StdSocket::bind("127.0.0.1:0")?;
+    let second: StdSocket = StdSocket::bind("127.0.0.1:0")?;
+    let config: Config = Config::new([first.local_addr()?, second.local_addr()?], IO_LIMIT)?;
+    let (pilot, control): (PreparedPilot, ControlHandle) = prepare(&config)?;
+    let schedule: ControlSchedule = ControlSchedule::new(Some(MAX_TIMEOUT), Some(MAX_TIMEOUT))?;
+    let retired: RetiredPilot = stop_with_both_timers(
+        &runtime,
+        &control,
+        run_owned(pilot, schedule, Instant::now()),
+    )?;
+    for slot in &retired.slots {
+        assert_eq!(slot.status(), Status::Stopped);
+    }
     runtime.block_on(async {
         for action in [TimerAction::Stop, TimerAction::Invalidate] {
             let (sender, mut receiver) = watch::channel(Control {

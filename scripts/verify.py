@@ -187,6 +187,7 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_groups_live_positions_at_projection",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_bounds_unmeasured_positions",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_requires_positive_absence",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::history_worker_excludes_missing_stamp_only_after_last_cutoff",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_reacquires_unmeasured_group",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_refreshes_working_support",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_computes_live_estimate_in_catalogue_order",

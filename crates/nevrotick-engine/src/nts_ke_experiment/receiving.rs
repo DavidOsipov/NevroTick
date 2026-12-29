@@ -119,8 +119,8 @@ pub enum ProtectedReceiptAdmission {
     ExcessPeerDelay,
     /// The original association or invocation already consumed its history opportunity.
     HistoryDuplicate,
-    /// The slot already has committed history. Even a single row precludes
-    /// treating this position as unmeasured.
+    /// The slot has history without proof that every contributor of a
+    /// complete fit expired before acquisition on the same clock.
     HistoryPresent,
     /// This original committed one historical row in the source's actual Core history.
     /// The retained report grants no current eligibility or permission to correct the clock.

@@ -2063,6 +2063,50 @@ fn cleanup_boundary_neighbors() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// Stop during the first request with two future timers and a quiet peer.
+/// # Errors
+/// Preserve socket, plan and deadline construction failures.
+/// # Panics
+/// Require the stopped attempt, two unissued positions and both jobs retired.
+fn check_series_timer_retirement(runtime: &tokio::runtime::Runtime) -> Result<(), Box<dyn Error>> {
+    let quiet: crate::StdSocket = crate::StdSocket::bind((Ipv4Addr::LOCALHOST, 0))?;
+    let limit: Duration = Duration::from_secs(2);
+    let config: SeriesConfig = SeriesConfig::new(quiet.local_addr()?, limit, limit)?;
+    let (prepared, control): (PreparedSeries, ControlHandle) = prepare_series(&config)?;
+    let shared: Arc<RunClockContext> = context();
+    let deadline: Instant = shared
+        .origin
+        .checked_add(limit)
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let timer: Instant = shared
+        .origin
+        .checked_add(MAX_TIMEOUT)
+        .ok_or(PilotError::DeadlineOverflow)?;
+    let receiver: SeriesReceiver = unmanaged_receiver(shared, config.peer, None);
+    let report: SeriesReport = crate::processing_guard_tests::stop_with_both_timers(
+        runtime,
+        &control,
+        run_series_owned(prepared, receiver, deadline, Some(timer), Some(timer)),
+    );
+    assert_eq!(report.end(), SeriesEnd::Stopped);
+    assert_eq!(report.collection_end(), SeriesEnd::Stopped);
+    assert!(report.primary_failure().is_none());
+    assert!(report.stop_cleanup_failure().is_none());
+    assert!(report.invalidate_cleanup_failure().is_none());
+    let [first, second, third] = report.attempts();
+    assert_eq!(
+        first.report().map(SlotReport::status),
+        Some(Status::Stopped)
+    );
+    for later in [second, third] {
+        assert_eq!(
+            later.not_started_cause(),
+            Some(SeriesNotStartedCause::Stopped)
+        );
+    }
+    Ok(())
+}
+
 /// Cleanup failures retain all earlier records and every independently typed cause.
 /// # Errors
 /// Preserve actual fixture and healthy receiving failures.
@@ -2071,6 +2115,7 @@ fn cleanup_boundary_neighbors() -> Result<(), Box<dyn Error>> {
 #[test]
 fn partial_report_preserves_primary_and_both_cleanup_causes() -> Result<(), Box<dyn Error>> {
     let runtime = runtime()?;
+    check_series_timer_retirement(&runtime)?;
     let _entered = runtime.enter();
     let shared = context();
     let mut receiver = unmanaged_receiver(Arc::clone(&shared), peer(), None);

@@ -70220,3 +70220,58 @@ one-tick change to either peer timestamp. On Linux with Rust 1.101.0 the
 revised helpers rejected all 14 inconsistent examples and accepted all
 four valid examples with and without optimization. The replays exercised
 test assertions only. Production code is unchanged.
+
+### C428 Check full expiry before a missing timestamp
+
+**S2.1/S2.2 with S1.2 · REQ-8, BND-1, CHECK-6/7/8/9/11/14/21/25/27.**
+At `9a0ee85e` any committed history caused `HistoryPresent`. An expired
+projection alone cannot establish that every contributor expired before
+the new acquisition. The [source owner](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs)
+uses the original three inclusive cutoffs and the first send's leading
+sample. It requires the same configuration and clock allocation and
+rechecks the evidence under the slot lock. It neither clears the fit nor
+restores spent work.
+
+The [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+uses the measured anchor chosen at projection through scoring and close.
+A checked absence has no vote and keeps its own deadline. All original
+mappings remain subject to withdrawal. A measured replacement remains
+mandatory during ordered renewal.
+
+- The [worker regression](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence.rs)
+  checks a send one nanosecond before, at and after the last cutoff,
+  a later position, a different clock allocation and withdrawal before
+  closing. It checks the retained fit, both debit records and a fresh
+  measured return. The KE verifier requires this test in both profiles.
+- The [pilot](../crates/nevrotick-engine/tests/private/processing_guards.rs)
+  and [series](../crates/nevrotick-engine/tests/private/series.rs) controls
+  observe both timer tasks before stop and check retirement before dropping
+  the runtime. These checks use quiet loopback peers.
+- The [manifest](../policy/verification-manifest.toml) includes public
+  address cadence in both metrics. All 52 implementation files now have
+  registrations. The line and mutation thresholds and held campaigns stay
+  unchanged.
+
+The first full run passed the new cases. One existing scored renewal
+reported unknown availability instead of too few groups. The summary
+did not identify the refusal. The [forecast fixture](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/forecast.rs)
+could project at a fixed 250 ms even if the fifth job finished later.
+Both shortage trials now use the later of mapping expiry and job completion.
+The chronology control advances the third processing floor one nanosecond
+past that reading. Both trials check the exact refusal before its summary.
+
+**Verification.** On Linux with Rust 1.101.0, `scripts/verify.py --lane
+portable --profile engine-ke-association` passed format, compilation,
+Clippy, host build, rustdoc, 859 Engine tests and 103 Engine doctests.
+The 858 prior test identities and the new regression matched discovery
+and execution. No tests were skipped in this selection. The run then
+stopped at optimized Core test discovery. The integration compiler
+received SIGKILL near its 90-second CPU limit before optimized Engine ran.
+
+All nine current policy readers accepted product `82dc7799…` (879 inputs).
+Five missing or stale binding controls refused. The isolated analysis
+checks passed 499 distinct tests across separate invocations. Two larger
+invocations ended without summaries and were repeated by module.
+No native Windows, production clock or new metric qualification follows.
+The fresh return used a separate acquisition on the same catalogue.
+Scoring an ordered return under one continuous owner remains open.

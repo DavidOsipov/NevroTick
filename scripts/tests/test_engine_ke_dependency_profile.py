@@ -689,6 +689,9 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                                      "history_worker_guarded_core_rechecks_receipt_ages",
                                      "history_worker_guarded_core_rechecks_authority",
                                      "whole_job_protected_history_retains_nonzero_and_zero_timestamps"],
+        "recovery/history_worker/absence.rs": [
+            "history_worker_excludes_missing_stamp_only_after_last_cutoff",
+        ],
         "recovery/history_worker/delay.rs": [
             "history_worker_screens_adjusted_peer_delay",
             "history_worker_relearns_delay_after_full_expiry",
@@ -748,6 +751,8 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
                    "power_target.rs": "power_target::tests",
                    "recovery/receiving_tests.rs": "recovery::receiving_tests",
                    "recovery/worker_tests.rs": "datagram::tests::recovery_tests::worker_tests",
+                   "recovery/history_worker/absence.rs": (
+                       "datagram::tests::recovery_tests::worker_tests::history_worker::absence"),
                    "recovery/history_worker/delay.rs": (
                        "datagram::tests::recovery_tests::worker_tests::history_worker::delay"),
                    "recovery/history_worker/delay/renewal.rs": (

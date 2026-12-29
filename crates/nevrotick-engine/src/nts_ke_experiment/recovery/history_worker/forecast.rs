@@ -383,13 +383,19 @@ impl ClosingTrial {
                 assert_eq!(projected, closed + usize::from(closing));
                 check_refresh_gates(probe, later, closed, closing);
                 let at: Instant = match (self, closed, closing) {
-                    (Self::AdvancedFloor, 2, false) => {
-                        probe.advance_floor(2, end);
-                        end
+                    (Self::RequireThree | Self::AdvancedFloor, 2, false) => {
+                        // Five real jobs can finish after the third mapping
+                        // expires. Project no earlier than their completion.
+                        // Only the second trial advances a floor past that read.
+                        let at: Instant = end.max(Instant::now());
+                        if self == Self::AdvancedFloor {
+                            probe.advance_floor(2, at);
+                        }
+                        at
                     }
                     (Self::Replacement(_), 1, _)
                     | (Self::LateClose, 2, true)
-                    | (Self::RequireThree | Self::WithdrawExpired, 2, _) => end,
+                    | (Self::WithdrawExpired, 2, _) => end,
                     (Self::LateClose, 2, false) => last,
                     (Self::Return, 2, false) => {
                         std::thread::sleep(end.saturating_duration_since(Instant::now()));
@@ -510,6 +516,11 @@ impl ClosingTrial {
         assert_eq!(second.power_unregistration_error(), None);
         check_collected_series(second, probe.positions, probe.trial, None, None)?;
         check_fresh_jobs(pair.first(), second)?;
+        if let Some(reason) = refusal {
+            assert_eq!(second.operator_decision(), Some(Err(reason)));
+            assert!(second.operator_members().is_none() && second.combined_estimate().is_none());
+            assert!(pair.intermediate_decision(expected.0 - 3).is_none());
+        }
         if matches!(self, Self::RequireThree | Self::AdvancedFloor) {
             use crate::ProtectedAgreementKind::{AvailabilityUnknown, InsufficientGroups};
             let kind: crate::ProtectedAgreementKind = if self == Self::AdvancedFloor {
@@ -518,11 +529,6 @@ impl ClosingTrial {
                 InsufficientGroups
             };
             super::assert_quorum(second, Some((3, kind)));
-        }
-        if let Some(reason) = refusal {
-            assert_eq!(second.operator_decision(), Some(Err(reason)));
-            assert!(second.operator_members().is_none() && second.combined_estimate().is_none());
-            assert!(pair.intermediate_decision(expected.0 - 3).is_none());
         }
         for (prefix, prepared) in staged
             .iter()

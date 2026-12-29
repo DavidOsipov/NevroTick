@@ -13481,6 +13481,7 @@ mod history_worker {
                     | MissingStamp::Transmit
                     | MissingStamp::Both,
                 ) => !matches!(self, Self::Opening { expired, .. } if expired.contains(&0)),
+                Some(MissingStamp::Retained { expected, .. }) => expected.is_ok(),
                 Some(_) => false,
             }
         }
@@ -14025,8 +14026,8 @@ mod history_worker {
                     transport.replies[2] = Some(FORWARD_PULSE);
                 } else if let PassReplies::Missing(gap) = replies {
                     gap.configure(&mut transport);
-                } else if index == 0
-                    && let Some(gap) = trial.missing_stamp()
+                } else if let Some(gap) = trial.missing_stamp()
+                    && index == gap.position()
                 {
                     gap.configure(&mut transport);
                 }
@@ -14121,7 +14122,9 @@ mod history_worker {
         /// Borrow exactly the fixtures that should have histories at projection.
         fn measured(&self) -> &[SourceConfigurationSnapshot] {
             match self.trial.missing_stamp() {
-                Some(MissingStamp::PreviousFit) | None => self.positions,
+                Some(MissingStamp::PreviousFit | MissingStamp::Retained { .. }) | None => {
+                    self.positions
+                }
                 Some(_) => &self.positions[1..],
             }
         }
@@ -15236,7 +15239,7 @@ mod history_worker {
             unmapped,
             trial
                 .missing_stamp()
-                .map(|gap: MissingStamp| -> (usize, MissingStamp) { (0, gap) }),
+                .map(|gap: MissingStamp| -> (usize, MissingStamp) { (gap.position(), gap) }),
         )
     }
 

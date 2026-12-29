@@ -2233,7 +2233,7 @@ mod comparison {
     impl HistorySelection<'_> {
         /// Match the entire ordered pass to the locked histories before
         /// projection. A checked absence binds the entire original triplet,
-        /// its empty slot and the same clock as the measured positions.
+        /// its empty or fully expired slot and the same clock as the measured positions.
         /// # Errors
         /// Refuse partial or replaced inputs without changing a history. A live
         /// pass must also respect the latest processing time of every slot.
@@ -2251,21 +2251,13 @@ mod comparison {
                 Self::Working(_, _, records) | Self::Renewal(_, _, records, _) => Some(records),
                 Self::Installed | Self::Positions(_) | Self::Operators(_) => None,
             };
-            let anchor: &SourceHistory = if bindings.is_some() {
-                slots
-                    .iter()
-                    .find(|slot: &&MutexGuard<'_, SourceHistory>| slot.committed().is_some())
-                    .map_or(original, |slot: &MutexGuard<'_, SourceHistory>| &**slot)
-            } else {
-                original
-            };
-            // Keep the original report mismatch ahead of a bad comparison
-            // coordinate. Only a matched absence needs this time early.
-            let point: Result<MonotonicNs, ProtectedHistoryError> = anchor
-                .comparison_time(at)
-                .map_err(ProtectedHistoryError::Core);
             let originals: CatalogueOriginals<'_> = match self {
-                Self::Installed => return Ok((anchor, point?)),
+                Self::Installed => {
+                    let point: MonotonicNs = original
+                        .comparison_time(at)
+                        .map_err(ProtectedHistoryError::Core)?;
+                    return Ok((original, point));
+                }
                 Self::Positions(series) => CatalogueOriginals::whole(series),
                 Self::Operators(series) | Self::Renewal(series, ..) | Self::Working(series, ..) => {
                     series
@@ -2282,6 +2274,28 @@ mod comparison {
                     SourcePolicyError::InvalidSelection,
                 ));
             }
+            // A checked gap may retain a committed fit. Only a measured
+            // binding from this pass can supply the shared clock.
+            let anchor: Result<&SourceHistory, ProtectedHistoryError> =
+                if let Some(records) = bindings {
+                    slots
+                        .iter()
+                        .zip(records)
+                        .find_map(|(slot, binding)| {
+                            (binding.as_ref()?.absence_through().is_none()
+                                && slot.committed().is_some())
+                            .then_some(&**slot)
+                        })
+                        .ok_or(ProtectedHistoryError::Policy(SourcePolicyError::Stale))
+                } else {
+                    Ok(original)
+                };
+            // Defer an absent anchor or bad coordinate until needed. A
+            // retained path-delay refusal must still report its own cause.
+            let point: Result<MonotonicNs, ProtectedHistoryError> = anchor.and_then(|slot| {
+                slot.comparison_time(at)
+                    .map_err(ProtectedHistoryError::Core)
+            });
             for (index, ((report, slot), role)) in
                 originals.iter().zip(slots).zip(excluded).enumerate()
             {
@@ -2290,7 +2304,7 @@ mod comparison {
                     && let Some(through) = binding.absence_through()
                 {
                     if matches!(self, Self::Renewal(_, _, _, Some(updated)) if updated == index)
-                        || !binding.matches_absence(report, slot, anchor)
+                        || !binding.matches_absence(report, slot, anchor?)
                     {
                         return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
                     }
@@ -2328,7 +2342,7 @@ mod comparison {
                     }
                 }
             }
-            Ok((anchor, point?))
+            Ok((anchor?, point?))
         }
     }
 
@@ -2515,7 +2529,8 @@ mod comparison {
                 horizon,
                 quorum,
                 selection,
-                |_: &[MutexGuard<'_, SourceHistory>],
+                |_: &SourceHistory,
+                 _: &[MutexGuard<'_, SourceHistory>],
                  _: &[Option<FixturePositionRole>],
                  _: MonotonicNs,
                  result: Result<&FixtureConditionedAgreement<'_, '_>, FixtureConditionedError>|
@@ -2538,7 +2553,7 @@ mod comparison {
             )
         }
 
-        /// Give the synchronous consumer the locked histories, exclusions,
+        /// Give the synchronous consumer the measured anchor, locked histories, exclusions,
         /// common projection instant and the comparison result. A live
         /// consumer must check original custody even for a short population.
         /// Numerical preparation does not hold the power or policy gates.
@@ -2552,6 +2567,7 @@ mod comparison {
             quorum: ConfiguredQuorum,
             selection: HistorySelection<'_>,
             consume: impl FnOnce(
+                &SourceHistory,
                 &[MutexGuard<'_, SourceHistory>],
                 &[Option<FixturePositionRole>],
                 MonotonicNs,
@@ -2656,6 +2672,7 @@ mod comparison {
             // close rechecks continuity after all policy and mapping locks.
             drop(chart);
             consume(
+                first,
                 &slots,
                 opening,
                 point,

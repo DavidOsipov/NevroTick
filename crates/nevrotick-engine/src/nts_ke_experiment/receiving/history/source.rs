@@ -335,7 +335,36 @@ impl SourceHistory {
         })
     }
 
-    /// Borrow this slot's newest committed fit on the first slot's original clock.
+    /// A missing stamp cannot displace a live contributor. Prove expiry on
+    /// the original chart at the leading edge of the first send, even if the
+    /// last reply or the eventual comparison is much later. A partial epoch
+    /// cannot supply the three original cutoffs. Keep the stored fit intact.
+    fn permits_absence(&self, first: &ManagedProtectedHistory, clock: &Arc<HistoryClock>) -> bool {
+        let Some(previous) = &self.committed else {
+            return true;
+        };
+        if !Arc::ptr_eq(&previous.clock, clock)
+            || !previous
+                .original
+                .configuration()
+                .same_configuration(first.configuration())
+        {
+            return false;
+        }
+        let Some(series) = self.series_for(&previous.original) else {
+            return false;
+        };
+        let Ok(sent) = coordinate(self.origin, first.history().captures()[0].monotonic()) else {
+            return false;
+        };
+        sent >= series.admitted_at()
+            && series
+                .inputs()
+                .iter()
+                .all(|input: &ProtectedSeriesInput| sent > input.valid_through())
+    }
+
+    /// Borrow this slot's newest committed fit on the measured anchor's clock.
     /// Equal generation numbers alone cannot identify the same clock declaration.
     /// # Errors
     /// Reject missing history, a foreign chart or Core's projection refusal.
@@ -530,7 +559,7 @@ impl CatalogueBinding {
         let (Some(gap), Some(anchor)) = (&self.missing, &first.committed) else {
             return false;
         };
-        slot.committed.is_none()
+        slot.permits_absence(&gap.originals[0], &gap.clock)
             && slot
                 .source
                 .same_source(report.configuration().source_identity())
@@ -743,13 +772,19 @@ impl SourceAttempt<'_> {
             .history_mapping
             .as_ref()
             .ok_or(ProtectedReceiptAdmission::MappingUnavailable)?;
-        if self.owner.committed.is_some() {
-            return Err(ProtectedReceiptAdmission::HistoryPresent);
-        }
         if self.opportunity.is_none() {
             return Err(ProtectedReceiptAdmission::HistoryDuplicate);
         }
         let prepared: Preparation<N> = prepare_inputs(context, power, self, receipts, lease)?;
+        let [first, middle, last] = prepared.originals.as_slice() else {
+            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        };
+        if !self
+            .owner
+            .permits_absence(first, &prepared.declaration.clock)
+        {
+            return Err(ProtectedReceiptAdmission::HistoryPresent);
+        }
         let chart: DeclaredObservationContext = self.take_chart(receipts, &prepared)?;
         let mut missing: bool = false;
         for (index, receipt) in receipts.iter().enumerate() {
@@ -769,9 +804,6 @@ impl SourceAttempt<'_> {
             .into_iter()
             .min()
             .ok_or(ProtectedReceiptAdmission::Deadline)?;
-        let [first, middle, last] = prepared.originals.as_slice() else {
-            return Err(ProtectedReceiptAdmission::ForeignReceipt);
-        };
         Ok(CatalogueBinding {
             mapping: prepared.mapping,
             missing: Some(UnmeasuredSeries {

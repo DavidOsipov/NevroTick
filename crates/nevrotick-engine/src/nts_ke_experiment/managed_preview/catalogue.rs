@@ -39,18 +39,6 @@ use crate::{ProtectedHistoryComparison, ProtectedHistoryError};
 /// Storage bound for the complete population admitted by Core's quorum check.
 const MAX_POSITIONS: usize = 16;
 
-/// The first measured slot anchors even a pass that starts with an absence.
-/// # Errors
-/// Reject a population without a committed clock.
-fn catalogue_clock<'slot>(
-    slots: &'slot [MutexGuard<'_, ke::SourceHistory>],
-) -> Result<(Instant, &'slot Arc<HistoryClock>), ProtectedHistoryError> {
-    slots
-        .iter()
-        .find_map(|slot: &MutexGuard<'_, ke::SourceHistory>| slot.reference_clock())
-        .ok_or(ProtectedHistoryError::Core(FixtureConditionedError::Chart))
-}
-
 /// Retain the same evidence for a live shortage and for publication.
 /// Fields drop in order on refusal, success and unwind. Power must be
 /// released before the policy guard can publish release notifications.
@@ -76,7 +64,7 @@ fn lock_catalogue<'a>(
     target: &'a PowerTarget,
     members: CatalogueOriginals<'_>,
     mappings: &'a [Option<CatalogueBinding>],
-    histories: &'a [MutexGuard<'_, ke::SourceHistory>],
+    clock: &'a Arc<HistoryClock>,
 ) -> Result<LockedCatalogue<'a, impl Drop + 'a>, ProtectedHistoryError> {
     // Release power before policy can publish release notifications.
     let gates: (_, PolicyGuard<'_>) = (
@@ -95,7 +83,6 @@ fn lock_catalogue<'a>(
             .check_catalogue_receipts(&gates.1)
             .map_err(ProtectedHistoryError::Policy)?;
     }
-    let (_, clock): (Instant, &Arc<HistoryClock>) = catalogue_clock(histories)?;
     let mut held: [Option<HistoryMappingGuard<'_>>; MAX_POSITIONS] =
         [const { None }; MAX_POSITIONS];
     let slots: &mut [Option<HistoryMappingGuard<'_>>] = held
@@ -238,7 +225,7 @@ impl<'chart> ReferenceStep<'_, 'chart> {
     /// Reject an absent chart or any substitution between ordered decisions.
     fn charts<'step>(
         &self,
-        slots: &'step [MutexGuard<'_, ke::SourceHistory>],
+        (origin, source): (Instant, &'step Arc<HistoryClock>),
     ) -> Result<
         (
             &'chart time_core::FixtureAffineChart,
@@ -246,7 +233,6 @@ impl<'chart> ReferenceStep<'_, 'chart> {
         ),
         ProtectedHistoryError,
     > {
-        let (origin, source): (Instant, &Arc<HistoryClock>) = catalogue_clock(slots)?;
         let original: &'chart (Instant, Arc<HistoryClock>) = self
             .original
             .get_or_init(|| -> (Instant, Arc<HistoryClock>) { (origin, Arc::clone(source)) });
@@ -477,9 +463,9 @@ impl OperatorCalculation {
         request: &CatalogueComparison,
         members: CatalogueOriginals<'_>,
         mappings: &[Option<CatalogueBinding>],
-        (agreement, slots): (
+        (agreement, chart): (
             &'step FixtureConditionedAgreement<'step, 'step>,
-            &'step [MutexGuard<'_, ke::SourceHistory>],
+            (Instant, &'step Arc<HistoryClock>),
         ),
         roles: &[FixturePositionRole],
         step: Option<&mut ReferenceStep<'_, 'chart>>,
@@ -515,7 +501,7 @@ impl OperatorCalculation {
                     let (bound, source): (
                         &time_core::FixtureAffineChart,
                         &time_core::FixtureAffineChart,
-                    ) = refresh.charts(slots)?;
+                    ) = refresh.charts(chart)?;
                     let next: FixturePendingReference<'step, 'chart> =
                         match (refresh.current.take(), refresh.replacement) {
                             (None, None) => {
@@ -1728,8 +1714,9 @@ impl SourcePolicyAuthority {
 
     /// Collect the entire declared loopback catalogue. Compare the first
     /// still-current position per declared operator at one common instant.
-    /// Only original expiry at projection or a verified missing peer timestamp
-    /// on an empty history can exclude a position from the working groups.
+    /// A measured fit can expire at projection. A verified missing peer
+    /// timestamp requires an empty slot or proof that every contributor
+    /// expired before the first send. Neither exclusion erases history.
     /// The requested quorum stays fixed. All original revisions must remain
     /// current and every included input must survive the final check.
     /// No retry, operator-independence check, production mapping or clock effect follows.
@@ -1856,8 +1843,8 @@ impl SourcePolicyAuthority {
     /// Compare one complete laboratory catalogue, then replace each position
     /// once in order. After each replacement evaluate all original positions
     /// under the same fault assumption, distance limit and exclusive cutoff.
-    /// A checked missing stamp on an empty slot or a fit already expired at
-    /// projection contributes no vote. A returning group needs new evidence.
+    /// A checked absence on an empty or fully expired slot and a measured
+    /// fit expired at projection earn no vote. A return needs new evidence.
     /// Retain untouched positions' original ages, identities and mappings.
     /// Loss at closing refuses that comparison without reducing its population.
     /// Inspect intermediate decisions on the pair and both endpoint reports.
@@ -1889,10 +1876,10 @@ impl SourcePolicyAuthority {
 
     /// Track the chosen reference across one ordered laboratory refresh.
     /// Each position supplies three authenticated receipts, then one measured
-    /// replacement series in the same order. A checked missing timestamp on
-    /// an empty initial position earns no credit. Its evidence must remain
-    /// current until replacement. A retained fit can leave the vote only
-    /// after its original cutoff at projection. Every comparison checks the entire roster and requires
+    /// replacement series in the same order. An initial missing timestamp
+    /// requires empty history or complete expiry before acquisition. This
+    /// absence earns no credit and stays current until replacement. Measured
+    /// inputs retain their cutoffs. Each comparison checks the roster and requires
     /// the current replacement through close. Inspect each reference update for
     /// pending, retained or newly earned results. An optional frequency
     /// profile learns once per earned reference. Check the independent
@@ -1949,9 +1936,9 @@ impl SourcePolicyAuthority {
     /// An optional fault assumption applies to both. Each estimate includes
     /// only its own pass's observations and arithmetic.
     /// Each pass determines its own working groups from fresh evidence.
-    /// A verified absence on an empty history or a completed disagreement
-    /// can permit reacquisition. A missing timestamp cannot replace an old
-    /// fit. Every original mapping must remain current through that pass's
+    /// A checked absence or completed disagreement can permit reacquisition.
+    /// A missing timestamp leaves any fit intact and requires all its inputs
+    /// to have expired before acquisition. Every mapping must survive that pass's
     /// close. A refused first decision ends the request.
     /// # Errors
     /// A frequency profile requires ordered refresh and refuses before reservation.
@@ -2216,11 +2203,17 @@ impl SourcePolicyAuthority {
             request.horizon,
             request.quorum,
             request.selection(members, step.as_ref(), mappings)?,
-            |slots: &[MutexGuard<'_, ke::SourceHistory>],
+            |anchor: &ke::SourceHistory,
+             slots: &[MutexGuard<'_, ke::SourceHistory>],
              excluded: &[Option<FixturePositionRole>],
              projection: MonotonicNs,
              result: Result<&FixtureConditionedAgreement<'_, '_>, FixtureConditionedError>|
              -> Result<ProtectedOperatorObservation, ProtectedHistoryError> {
+                // Keep the measured projection anchor through scoring and close.
+                // A nonvoting position can still contain a historical clock.
+                let (origin, clock): (Instant, &Arc<HistoryClock>) = anchor
+                    .reference_clock()
+                    .ok_or(ProtectedHistoryError::Core(FixtureConditionedError::Chart))?;
                 let agreement: &FixtureConditionedAgreement<'_, '_> = match result {
                     Ok(agreement) => agreement,
                     Err(
@@ -2230,25 +2223,21 @@ impl SourcePolicyAuthority {
                     ) => {
                         // A shortage authorizes neither a closing sample nor a retry.
                         let _custody: LockedCatalogue<'_, _> =
-                            lock_catalogue(self, target, members, mappings, slots)?;
+                            lock_catalogue(self, target, members, mappings, clock)?;
                         return Err(ProtectedHistoryError::Core(cause));
                     }
                     Err(cause) => return Err(ProtectedHistoryError::Core(cause)),
                 };
-                let first: &ke::SourceHistory = slots.first().ok_or(
-                    ProtectedHistoryError::Policy(SourcePolicyError::UnknownSource),
-                )?;
                 let roles: [FixturePositionRole; MAX_POSITIONS] =
                     catalogue_roles(slots, excluded, agreement)?;
                 let input_cutoff: MonotonicNs = first_input_cutoff(agreement, mappings)?;
-                let (_, clock): (Instant, &Arc<HistoryClock>) = catalogue_clock(slots)?;
                 let prior: Option<PriorDifference<'_>> = prior_difference(clock, agreement);
                 let mut staged: Option<FixturePendingReference<'_, '_>> = None;
                 let calculation: OperatorCalculation = OperatorCalculation::choose(
                     request,
                     members,
                     mappings,
-                    (agreement, slots),
+                    (agreement, (origin, clock)),
                     roles
                         .get(..members.len())
                         .ok_or(ProtectedHistoryError::Core(
@@ -2262,7 +2251,7 @@ impl SourcePolicyAuthority {
                     change(calculation.estimate(), calculation.support());
                 }
                 let mut custody: LockedCatalogue<'_, _> =
-                    lock_catalogue(self, target, members, mappings, slots)?;
+                    lock_catalogue(self, target, members, mappings, clock)?;
                 #[cfg(not(test))]
                 let checked: Instant = Instant::now();
                 #[cfg(test)]
@@ -2270,7 +2259,7 @@ impl SourcePolicyAuthority {
                 if checked >= cutoff {
                     return Err(ProtectedHistoryError::Deadline);
                 }
-                let closing: MonotonicNs = first
+                let closing: MonotonicNs = anchor
                     .comparison_time(checked)
                     .map_err(ProtectedHistoryError::Core)?;
                 let mut report: ProtectedOperatorObservation = ProtectedOperatorObservation {

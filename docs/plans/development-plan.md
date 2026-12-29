@@ -1662,12 +1662,17 @@ declared path. Relative rejection preserves spent work and the earlier fit.
 carries a refused path-delay renewal to the grouped decision.
 The earlier fit stays historical. Fresh acquisition can restore support.
 
-**Next · S2.1/S2.2 with S1.2, CHECK-6/7/8/9/11/14/21/25/27.**
-Handle a fresh authenticated missing timestamp when a previous fit
-has fully expired. Require expiry before acquisition, preserve the
-stored history and charge, and keep the original clock, catalogue,
-operator and withdrawal checks through comparison. A live contributor
-or missing proof must still block exclusion. Test a fresh return.
+**S2.1/S2.2 with S1.2, CHECK-6/7/8/9/11/14/21/25/27.**
+[C428](../../tasks/engine-transport-pilot.md#c428-check-full-expiry-before-a-missing-timestamp)
+checks a fresh authenticated missing timestamp against the original
+three cutoffs. Every cutoff must precede the first send. The controlled
+catalogue keeps the old fit and paid work, excludes the position from
+that comparison and requires fresh measurements before it can vote again.
+
+**Next.** Carry this case through ordered refresh on the original owner.
+Keep the original clock, catalogue, operator and withdrawal checks through
+each replacement. Require a fresh return to update the score once.
+An interrupted refresh, live contributor or missing proof must grant no credit.
 Use [bounded experiments](../windows-time-architecture.md#experiments-and-product-decisions)
 for Windows questions that can change the design. Keep alternative estimator
 research under [post-V1 MATH-0](../../ROADMAP.md#math-0--post-v1-mathematical-estimation-experiments).
