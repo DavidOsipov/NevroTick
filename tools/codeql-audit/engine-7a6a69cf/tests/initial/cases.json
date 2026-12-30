@@ -1,0 +1,17 @@
+[
+  "relative::tests::relative_reference_differences_keep_direction_and_half_ticks",
+  "measurement::tests::asymmetric_decimal_captures_keep_exact_signed_nominal_values",
+  "measurement::tests::pre_unix_nominal_remainders_keep_epoch_and_sign_association",
+  "quality::tests::raw_round_trip_is_converted_once_before_cancellation",
+  "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons",
+  "session::tests::completion_classification_covers_all_end_and_failure_combinations",
+  "session::tests::synthetic_capture_coherence_preserves_nonzero_limit_and_checked_failure_precedence",
+  "session::tests::owner_cutoff_caps_actual_final_reply_commit",
+  "session::tests::synthetic_execution_unwind_retires_and_releases_prepared_resources",
+  "series::tests::deadlines_and_controls_do_not_reset_the_series_origin",
+  "series::tests::reply_final_guard_stop_keeps_its_actual_receiving_checkpoint",
+  "series::tests::reply_postcommit_stop_preserves_the_historical_receiving_checkpoint",
+  "series::address_round::progress::tests::original_window_distinguishes_full_tied_and_shortened_allowances",
+  "series::address_round::progress::tests::dropping_an_unfinished_claim_cannot_admit_a_successor",
+  "series::address_round::tests::configured_round_original_cutoff_clamps_a_running_request"
+]

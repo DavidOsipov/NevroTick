@@ -1,0 +1,13 @@
+{
+  "file_name": "engine-functional-correctness-evidence-7a6a69cfcd67.zip",
+  "bytes": 23130426,
+  "sha256": "58d3eb3ac19326dc8080fb6b92a4eba3a9b1e605a50ddbcdb98100173c416df7",
+  "provided_to": "owner as a downloadable Cloud-workspace artifact",
+  "availability": "The complete ZIP remains external; this repository receipt is a selected historical subset, not a download endpoint.",
+  "member_prefix": "engine-functional-correctness-evidence-7a6a69cfcd67/",
+  "original_member_prefix": "original/engine-analysis/",
+  "candidate": "7a6a69cfcd6741d81cd9e87657c49f249c8586a3",
+  "original_files": 125,
+  "export_files": 1175,
+  "export_integrity": "All originals unchanged; archive membership/CRC and relocated stdlib verification passed during export."
+}

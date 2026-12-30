@@ -1,0 +1,20 @@
+{
+  "product_revision": "7a6a69cfcd6741d81cd9e87657c49f249c8586a3",
+  "guidance_revision": "7a6a69cfcd6741d81cd9e87657c49f249c8586a3",
+  "publication_base": "eccf72f53c8e515556c1cebf02995b3955660a9b",
+  "publication_guidance": "Read current main guidance, including aa6dfc63, for preservation. Earlier runs retain their original guidance and source binding.",
+  "source_input_count": 883,
+  "source_input_fingerprint": "fd820a00c84b51c2791cbc72d8f8eb8b05a7932820bb3fff45c497c975192179",
+  "projection_fingerprint": "6288d4274300ae0f222984addd3794597849d210492898cb8d87ba84b2b80b33",
+  "codeql_cli": "2.27.3",
+  "rust_library": "0.2.24",
+  "rust_sysroot": "1.101.0",
+  "projection": {
+    "configuration": "Windows and test syntax; both Engine feature flags; deps=[] on every crate",
+    "diagnostics": 85,
+    "affected_files": 16,
+    "engine_diagnostics": 30,
+    "affected_engine_files": 9
+  },
+  "scope": "Historical source-projection and controlled Linux results; no renewed qualification for the publication base or this preservation commit."
+}

@@ -1,0 +1,40 @@
+{"edges":{"columns":[
+   {"name":"a","kind":"Entity"}
+  ,{"name":"b","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"id":2,"label":"request_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":994,"startColumn":9,"endLine":994,"endColumn":19}},{"id":8,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1020,"startColumn":5,"endLine":1020,"endColumn":24}},"provenance",""]
+  ,[{"id":3,"label":"round_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":995,"startColumn":9,"endLine":995,"endColumn":17}},{"id":9,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1021,"startColumn":5,"endLine":1021,"endColumn":22}},"provenance",""]
+  ,[{"id":6,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":986,"startColumn":5,"endLine":986,"endColumn":24}},{"id":2,"label":"request_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":994,"startColumn":9,"endLine":994,"endColumn":19}},"provenance",""]
+  ,[{"id":7,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":987,"startColumn":5,"endLine":987,"endColumn":22}},{"id":3,"label":"round_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":995,"startColumn":9,"endLine":995,"endColumn":17}},"provenance",""]
+  ,[{"id":8,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1020,"startColumn":5,"endLine":1020,"endColumn":24}},{"id":11,"label":"request_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1031,"startColumn":15,"endLine":1031,"endColumn":25}},"provenance",""]
+  ,[{"id":9,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1021,"startColumn":5,"endLine":1021,"endColumn":22}},{"id":10,"label":"round_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1028,"startColumn":44,"endLine":1028,"endColumn":52}},"provenance",""]]
+ },"nodes":{"columns":[
+   {"name":"n","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"id":2,"label":"request_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":994,"startColumn":9,"endLine":994,"endColumn":19}},"semmle.label","request_end"]
+  ,[{"id":3,"label":"round_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":995,"startColumn":9,"endLine":995,"endColumn":17}},"semmle.label","round_end"]
+  ,[{"id":6,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":986,"startColumn":5,"endLine":986,"endColumn":24}},"semmle.label","...: Instant"]
+  ,[{"id":7,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":987,"startColumn":5,"endLine":987,"endColumn":22}},"semmle.label","...: Instant"]
+  ,[{"id":8,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1020,"startColumn":5,"endLine":1020,"endColumn":24}},"semmle.label","...: Instant"]
+  ,[{"id":9,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1021,"startColumn":5,"endLine":1021,"endColumn":22}},"semmle.label","...: Instant"]
+  ,[{"id":10,"label":"round_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1028,"startColumn":44,"endLine":1028,"endColumn":52}},"semmle.label","round_end"]
+  ,[{"id":11,"label":"request_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1031,"startColumn":15,"endLine":1031,"endColumn":25}},"semmle.label","request_end"]]
+ },"subpaths":{"columns":[
+   {"name":"arg","kind":"Entity"}
+  ,{"name":"par","kind":"Entity"}
+  ,{"name":"ret","kind":"Entity"}
+  ,{"name":"out","kind":"Entity"}]
+ ,"tuples":[]
+ },"#select":{"columns":[
+   {"kind":"Entity"}
+  ,{"name":"source","kind":"Entity"}
+  ,{"name":"sink","kind":"Entity"}
+  ,{"kind":"String"}]
+ ,"tuples":[
+   [{"id":54880,"label":"round_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1028,"startColumn":44,"endLine":1028,"endColumn":52}},{"id":7,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":987,"startColumn":5,"endLine":987,"endColumn":22}},{"id":10,"label":"round_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1028,"startColumn":44,"endLine":1028,"endColumn":52}},"Original cutoff reaches its setup guard."]
+  ,[{"id":54887,"label":"request_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1031,"startColumn":15,"endLine":1031,"endColumn":25}},{"id":6,"label":"...: Instant","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":986,"startColumn":5,"endLine":986,"endColumn":24}},{"id":11,"label":"request_end","url":{"uri":"file:///workspace/.nevrotick-cloud/codeql/work/7a6a69cfcd-tocre6em/source/crates/nevrotick-engine/src/address_round.rs","startLine":1031,"startColumn":15,"endLine":1031,"endColumn":25}},"Original cutoff reaches its setup guard."]]
+ }}

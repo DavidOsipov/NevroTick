@@ -1482,3 +1482,34 @@ formal/native/coverage/mutation/hosted/package/release prerequisites retain thei
 owners. A future admitted tooling correction must challenge exact current
 pointer identities before using empty Rc/Arc flow results as evidence, then
 rerun the original cadence expectation on a freshly bound graph.
+
+### Engine cutoff and history evidence at 7a6a69cf
+
+The [compact historical receipt](../tools/codeql-audit/engine-7a6a69cf/README.md)
+preserves selected original results from two passes on
+`7a6a69cfcd6741d81cd9e87657c49f249c8586a3`, with guidance at that same revision.
+It retains three original JUnit reports and exact disjoint selections totalling
+28 passing identities: eighteen default-feature and ten controlled KE-prototype
+Linux cases. Cutoff provenance has eight endpoints, four local pairs and two
+global pairs; broken selectors omit exactly the expected request roles and fail
+the unchanged oracles. Two global paths preserve the actual call-argument and
+callee-parameter identities. All variants answer one forwarding question;
+missing macro, direct-caller, dependency and native routes remain outside it.
+
+Direct consumer observations cover distinct request/global expiry, Stop before
+versus after commit, original age and scored replacement, and atomic delay
+proposal rollback. The rollback case warms five donors; a rejected suffix must
+not leak its accepted prefix into the next proposal. Success-return revision
+checks and original-error preservation are distinct observations. No product
+defect was validated. Mapping/error composition remains the existing W11-W01
+supplier obligation; this receipt creates no repair or new backlog item.
+
+The complete owner-delivered ZIP preserves 125 original files unchanged; its
+identity is recorded in the receipt, while the 23 MB archive stays external.
+The first optional-case discovery refusal, display-only endpoint run and its
+later BQRS replay, failed/corrected SARIF interpretation and original runner
+failure-path retention limits remain explicit. This publication adds inert
+historical data and documentation only. The later publication base and updated
+QA guidance do not re-admit these runs. CHECK-19/24/25, current section 7 priority
+and the existing formal/native/coverage/mutation/hosted/package/release gates
+retain their original scope and owners.

@@ -1,0 +1,5 @@
+[
+  "series::address_round::tests::default_setup_reports_request_deadline_separately_from_original_global_deadline",
+  "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases",
+  "session::tests::owner_cutoff_expired_plan_keeps_original_no_start_disposition"
+]

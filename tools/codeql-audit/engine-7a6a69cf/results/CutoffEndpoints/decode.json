@@ -1,0 +1,16 @@
+{"#select":{"columns":[
+   {"name":"caseName","kind":"String"}
+  ,{"name":"side","kind":"String"}
+  ,{"name":"role","kind":"String"}
+  ,{"name":"n","kind":"Entity"}
+  ,{"kind":"Integer"}]
+ ,"tuples":[
+   ["forward","sink","request",{"label":"request_end"},994]
+  ,["forward","sink","round",{"label":"round_end"},995]
+  ,["forward","source","request",{"label":"...: Instant"},986]
+  ,["forward","source","round",{"label":"...: Instant"},987]
+  ,["guard","sink","request",{"label":"request_end"},1031]
+  ,["guard","sink","round",{"label":"round_end"},1028]
+  ,["guard","source","request",{"label":"...: Instant"},1020]
+  ,["guard","source","round",{"label":"...: Instant"},1021]]
+ }}

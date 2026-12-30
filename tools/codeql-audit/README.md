@@ -72,3 +72,9 @@ The [c4babfb0 compact receipt](engine-c4babfb0/README.md) records the later
 It preserves selected raw artifacts and the complete owner-delivered export's
 identity. Its observations remain bound to c4babfb0; no missing cadence positive
 or inherited gate is promoted to a pass.
+
+The [7a6a69cf compact receipt](engine-7a6a69cf/README.md) preserves 28 distinct
+passing identities, cutoff-forwarding local/global controls and selected raw
+results from two separate passes. It records the complete external export's
+identity while keeping the original failures and limited projection scope
+explicit. It introduces no active query, runner or recurring check.

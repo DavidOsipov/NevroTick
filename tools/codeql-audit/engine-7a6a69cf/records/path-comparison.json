@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "results": 2,
+  "max_paths_per_result": 2,
+  "observed_line_paths": [
+    [
+      987,
+      995,
+      1021,
+      1028
+    ],
+    [
+      986,
+      994,
+      1020,
+      1031
+    ]
+  ],
+  "result_set_counts": {
+    "edges": 6,
+    "nodes": 8,
+    "subpaths": 0,
+    "#select": 2
+  },
+  "custom_additional_flow_steps": 0,
+  "custom_barriers": 0
+}

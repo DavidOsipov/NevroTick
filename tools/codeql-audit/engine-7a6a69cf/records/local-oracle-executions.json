@@ -1,0 +1,14 @@
+{
+  "CutoffPairs": {
+    "exit_code": 0,
+    "expected_exit": 0,
+    "stdout": "{\"status\": \"passed\", \"actual\": [[\"forward\", \"request\", \"request\"], [\"forward\", \"round\", \"round\"], [\"guard\", \"request\", \"request\"], [\"guard\", \"round\", \"round\"]], \"missing\": [], \"unexpected\": [], \"rows\": 4}\n",
+    "stderr": ""
+  },
+  "BrokenCutoffPairs": {
+    "exit_code": 1,
+    "expected_exit": 1,
+    "stdout": "{\"status\": \"failed\", \"actual\": [[\"forward\", \"round\", \"round\"], [\"guard\", \"round\", \"round\"]], \"missing\": [[\"forward\", \"request\", \"request\"], [\"guard\", \"request\", \"request\"]], \"unexpected\": [], \"rows\": 2}\n",
+    "stderr": ""
+  }
+}

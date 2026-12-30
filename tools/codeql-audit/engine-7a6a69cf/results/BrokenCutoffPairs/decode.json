@@ -1,0 +1,10 @@
+{"#select":{"columns":[
+   {"name":"caseName","kind":"String"}
+  ,{"name":"origin","kind":"String"}
+  ,{"name":"destination","kind":"String"}
+  ,{"kind":"Integer"}
+  ,{"kind":"Integer"}]
+ ,"tuples":[
+   ["forward","round","round",987,995]
+  ,["guard","round","round",1021,1028]]
+ }}

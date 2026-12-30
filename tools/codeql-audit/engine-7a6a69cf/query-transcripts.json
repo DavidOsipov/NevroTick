@@ -1,0 +1,47 @@
+{
+  "kind": "Literal original query/model source retained as inert data; no recurring query is installed.",
+  "transcripts": [
+    {
+      "name": "CutoffEndpoints.ql",
+      "source": "queries/CutoffEndpoints.ql",
+      "sha256": "270439c02da4d950124e4b8cf36e2e6223657a8811892903e7399363f6df300e",
+      "text": "/** Independently enumerate distinct request and round cutoff endpoints. */\nimport CutoffModel\nfrom string caseName, string side, string role, DataFlow::Node n\nwhere endpoint(caseName, side, role, n)\nselect caseName, side, role, n, n.getLocation().getStartLine()\norder by caseName, side, role\n"
+    },
+    {
+      "name": "CutoffPairs.ql",
+      "source": "queries/CutoffPairs.ql",
+      "sha256": "36a194f02677846e7c61bf6db01c61bd2b77a9838a8573b932d064297875900b",
+      "text": "/** Preserve each cutoff through ordinary forwarding and its own setup guard. */\nimport CutoffModel\nfrom string caseName, string origin, string destination, DataFlow::Node source, DataFlow::Node sink\nwhere endpoint(caseName, \"source\", origin, source) and\n  endpoint(caseName, \"sink\", destination, sink) and DataFlow::localFlow(source, sink)\nselect caseName, origin, destination, source.getLocation().getStartLine(), sink.getLocation().getStartLine()\norder by caseName, origin, destination\n"
+    },
+    {
+      "name": "BrokenCutoffPairs.ql",
+      "source": "queries/BrokenCutoffPairs.ql",
+      "sha256": "ffac69aac209f420169cc737dee61d9e5469d696099fed243ed32f67a2d54504",
+      "text": "/** Deliberately omit the request cutoff; the independent expectation must fail. */\nimport CutoffModel\nfrom string caseName, string origin, string destination, DataFlow::Node source, DataFlow::Node sink\nwhere origin = \"round\" and endpoint(caseName, \"source\", origin, source) and\n  endpoint(caseName, \"sink\", destination, sink) and DataFlow::localFlow(source, sink)\nselect caseName, origin, destination, source.getLocation().getStartLine(), sink.getLocation().getStartLine()\norder by caseName, origin, destination\n"
+    },
+    {
+      "name": "CutoffModel.qll",
+      "source": "queries/CutoffModel.qll",
+      "sha256": "ca7acafa27f969f0c6cab9710187a22b7256b195d1e8e17568c3857165420caf",
+      "text": "import rust\nimport codeql.rust.dataflow.DataFlow\n\npredicate owner(Function f, string name) {\n  f.getLocation().getFile().getRelativePath() = \"crates/nevrotick-engine/src/address_round.rs\" and\n  f.getName().getText() = name\n}\n\npredicate endpoint(string caseName, string side, string role, DataFlow::Node n) {\n  exists(Function f, int i |\n    i = [4, 5] and (if i = 4 then role = \"request\" else role = \"round\") and\n    (\n      caseName = \"forward\" and owner(f, \"setup_address_request\") and\n      (side = \"source\" and n.asParameter() = f.getParam(i)\n       or side = \"sink\" and exists(Call c |\n         c.getEnclosingCallable() = f and c.getTargetName() = \"setup_address_request_bound\" and\n         n.asExpr() = c.getPositionalArgument(i)))\n      or\n      caseName = \"guard\" and owner(f, \"setup_address_request_bound\") and\n      (side = \"source\" and n.asParameter() = f.getParam(i)\n       or side = \"sink\" and\n       (i = 4 and exists(BinaryExpr e |\n          e.getEnclosingCallable() = f and e.getOperatorName() = \">=\" and\n          n.asExpr() = e.getRhs())\n        or i = 5 and exists(Call c |\n          c.getEnclosingCallable() = f and c.getTargetName() = \"end_at\" and\n          n.asExpr() = c.getPositionalArgument(2))))\n    )\n  )\n}\n"
+    },
+    {
+      "name": "GlobalCutoffPairs.ql",
+      "source": "continuation2/queries/GlobalCutoffPairs.ql",
+      "sha256": "f40482c15400c6309d1f282634bc8df91d885138bd1d2102d6ab63dc4511b81e",
+      "text": "/** Track independent deadlines across the real forwarding function boundary. */\nimport CutoffModel\n\nmodule Config implements DataFlow::ConfigSig {\n  predicate isSource(DataFlow::Node n) { endpoint(\"forward\", \"source\", _, n) }\n  predicate isSink(DataFlow::Node n) { endpoint(\"guard\", \"sink\", _, n) }\n}\nmodule Flow = DataFlow::Global<Config>;\nfrom string origin, string destination, DataFlow::Node source, DataFlow::Node sink\nwhere endpoint(\"forward\", \"source\", origin, source) and\n  endpoint(\"guard\", \"sink\", destination, sink) and Flow::flow(source, sink)\nselect origin, destination, source.getLocation().getStartLine(), sink.getLocation().getStartLine()\norder by origin, destination\n"
+    },
+    {
+      "name": "BrokenGlobalCutoffPairs.ql",
+      "source": "continuation2/queries/BrokenGlobalCutoffPairs.ql",
+      "sha256": "d5a59a3fe84f8b0962c916db189acd7a671f06ebf727b427057dcdce7642b6dc",
+      "text": "/** Deliberately omit one cross-function source role; the two-pair oracle must reject. */\nimport CutoffModel\nmodule Config implements DataFlow::ConfigSig {\n  predicate isSource(DataFlow::Node n) { endpoint(\"forward\", \"source\", \"round\", n) }\n  predicate isSink(DataFlow::Node n) { endpoint(\"guard\", \"sink\", _, n) }\n}\nmodule Flow = DataFlow::Global<Config>;\nfrom string origin, string destination, DataFlow::Node source, DataFlow::Node sink\nwhere endpoint(\"forward\", \"source\", origin, source) and\n  endpoint(\"guard\", \"sink\", destination, sink) and Flow::flow(source, sink)\nselect origin, destination, source.getLocation().getStartLine(), sink.getLocation().getStartLine()\norder by origin, destination\n"
+    },
+    {
+      "name": "GlobalCutoffPaths.ql",
+      "source": "continuation2/queries/GlobalCutoffPaths.ql",
+      "sha256": "d5a0979abe40409e3d5ed470767ec43a070533b9d0384435316bbe5b6a223a8a",
+      "text": "/**\n * @name Preserve separate Engine cutoffs across setup forwarding\n * @description Inspect paths from original request and round cutoff parameters to their separate real setup guards.\n * @kind path-problem\n * @problem.severity warning\n * @precision high\n * @id rust/nevrotick/exploratory-cutoff-origin\n */\nimport CutoffModel\nmodule Config implements DataFlow::ConfigSig {\n  predicate isSource(DataFlow::Node n) { endpoint(\"forward\", \"source\", _, n) }\n  predicate isSink(DataFlow::Node n) { endpoint(\"guard\", \"sink\", _, n) }\n}\nmodule Flow = DataFlow::Global<Config>;\nimport Flow::PathGraph\nfrom Flow::PathNode source, Flow::PathNode sink\nwhere Flow::flowPath(source, sink)\nselect sink.getNode(), source, sink, \"Original cutoff reaches its setup guard.\"\n"
+    }
+  ]
+}

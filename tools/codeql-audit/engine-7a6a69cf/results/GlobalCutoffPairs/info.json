@@ -1,0 +1,30 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 2,
+      "columns" : [
+        {
+          "name" : "origin",
+          "kind" : "s"
+        },
+        {
+          "name" : "destination",
+          "kind" : "s"
+        },
+        {
+          "kind" : "i"
+        },
+        {
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

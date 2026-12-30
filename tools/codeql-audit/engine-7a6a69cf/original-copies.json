@@ -1,0 +1,204 @@
+{
+  "kind": "Byte-preserved selected original artifacts",
+  "complete_export": "export.json",
+  "copies": [
+    {
+      "path": "results/CutoffEndpoints/result.bqrs",
+      "archive_path": "original/engine-analysis/evidence/CutoffEndpoints.bqrs",
+      "sha256": "ba1af1ed837bc626835a7ff02cc7171077430f210222466630f10f0c27f60707",
+      "bytes": 30398
+    },
+    {
+      "path": "results/CutoffEndpoints/decode.json",
+      "archive_path": "original/engine-analysis/evidence/CutoffEndpoints.json",
+      "sha256": "8e0c40bb9613235cb15feaa3f7cc708a625ab67b3a1eb29cb9547d2f3f530f9f",
+      "bytes": 682
+    },
+    {
+      "path": "results/CutoffEndpoints/info.json",
+      "archive_path": "original/engine-analysis/evidence/CutoffEndpoints.info.json",
+      "sha256": "8fd3656f041ff8fc3914b410b82edcc28cc860bc3773a273104a14290a979911",
+      "bytes": 541
+    },
+    {
+      "path": "results/CutoffPairs/result.bqrs",
+      "archive_path": "original/engine-analysis/evidence/CutoffPairs.bqrs",
+      "sha256": "3c0eeaecaad8f05e496f68e473725821f906075c1172cb2eb627c2ed296bcf67",
+      "bytes": 30118
+    },
+    {
+      "path": "results/CutoffPairs/decode.json",
+      "archive_path": "original/engine-analysis/evidence/CutoffPairs.json",
+      "sha256": "490ad19cb1a2a7702ecfc057f17f604828a03a82369a174f964ca58e60defdb9",
+      "bytes": 369
+    },
+    {
+      "path": "results/CutoffPairs/info.json",
+      "archive_path": "original/engine-analysis/evidence/CutoffPairs.info.json",
+      "sha256": "396a9604e89e3335052168075e485ae565c3e59131f4ea77f6e73662053103ad",
+      "bytes": 526
+    },
+    {
+      "path": "results/BrokenCutoffPairs/result.bqrs",
+      "archive_path": "original/engine-analysis/evidence/BrokenCutoffPairs.bqrs",
+      "sha256": "dcc67d0f34107a0adf1b33bbb4e3787b5c06c04d434c72f0fc707634f9dde20b",
+      "bytes": 30108
+    },
+    {
+      "path": "results/BrokenCutoffPairs/decode.json",
+      "archive_path": "original/engine-analysis/evidence/BrokenCutoffPairs.json",
+      "sha256": "6e0d469011bdb15cfc0067f4dbf7ef60980b6d121a865925d14925bfb59ab846",
+      "bytes": 283
+    },
+    {
+      "path": "results/BrokenCutoffPairs/info.json",
+      "archive_path": "original/engine-analysis/evidence/BrokenCutoffPairs.info.json",
+      "sha256": "107bf87c79a27d37012cb983baef5cee9f472d794e60043f2ce30b1da1e78169",
+      "bytes": 526
+    },
+    {
+      "path": "results/GlobalCutoffPairs/result.bqrs",
+      "archive_path": "original/engine-analysis/continuation2/evidence/GlobalCutoffPairs.bqrs",
+      "sha256": "cab1d12484bcab2a387c42f3decb5d51dc1ac99cbaa53048c95d31308144aeab",
+      "bytes": 30118
+    },
+    {
+      "path": "results/GlobalCutoffPairs/decode.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/GlobalCutoffPairs.json",
+      "sha256": "e28f93b042b9bbb76418c1bce22a101b6b16c5470c4eff002ec89a5d82617368",
+      "bytes": 230
+    },
+    {
+      "path": "results/GlobalCutoffPairs/info.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/GlobalCutoffPairs.info.json",
+      "sha256": "2cd61e88f9b85e3786feaf2bdc0f37efccdf4176acce8f6a3566ee4aa3e16060",
+      "bytes": 451
+    },
+    {
+      "path": "results/BrokenGlobalCutoffPairs/result.bqrs",
+      "archive_path": "original/engine-analysis/continuation2/evidence/BrokenGlobalCutoffPairs.bqrs",
+      "sha256": "48bf1bdb8f6b4e4803b0d6230c5cbd93bbf636587d78f75435750f1995f9bed0",
+      "bytes": 30116
+    },
+    {
+      "path": "results/BrokenGlobalCutoffPairs/decode.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/BrokenGlobalCutoffPairs.json",
+      "sha256": "f56cca639f17e4d8b239a6ff83c75e0bc5f3431b8027c05e386547508f6e6e0f",
+      "bytes": 196
+    },
+    {
+      "path": "results/BrokenGlobalCutoffPairs/info.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/BrokenGlobalCutoffPairs.info.json",
+      "sha256": "58734d8b9e0988b90016d527e1961a6cb83b17421d7c8ecd58458cd4ab8d7e54",
+      "bytes": 451
+    },
+    {
+      "path": "results/GlobalCutoffPaths/result.bqrs",
+      "archive_path": "original/engine-analysis/continuation2/evidence/GlobalCutoffPaths.bqrs",
+      "sha256": "a713780bc14cc03ece0c50bf3d74e520d551713eac7657aedec5c348fffbc89e",
+      "bytes": 31331
+    },
+    {
+      "path": "results/GlobalCutoffPaths/decode.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/GlobalCutoffPaths.json",
+      "sha256": "a4158a3daf321525ff9d70f69b2f02aa57c0f47c080a56640b2044625684bd92",
+      "bytes": 1761
+    },
+    {
+      "path": "results/GlobalCutoffPaths/info.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/GlobalCutoffPaths.info.json",
+      "sha256": "2ca2c87f35d5cd326a5aef79a70c2a63c76883b714349520e30a2a5e6efab7d9",
+      "bytes": 1451
+    },
+    {
+      "path": "results/GlobalCutoffPaths/locations.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/GlobalCutoffPaths.locations.json",
+      "sha256": "e3f8f9251380e6bafb2b4ca39eeb20824f50a84453a14ba0ad994be30017161b",
+      "bytes": 7089
+    },
+    {
+      "path": "results/GlobalCutoffPaths/paths.sarif",
+      "archive_path": "original/engine-analysis/continuation2/evidence/GlobalCutoffPaths.sarif",
+      "sha256": "bfba7998f0775f1776b31703c4b4f2af47c23dcec4666938b9ec2813ee72d68b",
+      "bytes": 6010
+    },
+    {
+      "path": "tests/initial/junit.xml",
+      "archive_path": "original/engine-analysis/evidence/junit.xml",
+      "sha256": "0037f982507d2ba93d69225c3dac0cbe4967bd85edd0ae5beca290e13a998b24",
+      "bytes": 95815
+    },
+    {
+      "path": "tests/initial/cases.json",
+      "archive_path": "original/engine-analysis/evidence/selected-tests.json",
+      "sha256": "d2d95c840860c7e0ddc7dc9c1b1751dc2f0ba4b74e873c5b129ce7611f35d656",
+      "bytes": 1309
+    },
+    {
+      "path": "tests/supplemental/junit.xml",
+      "archive_path": "original/engine-analysis/supplemental/evidence/junit.xml",
+      "sha256": "3c53f3720ef0222affaeb3455844342784fc21c0d185004897444dfcc5422e6e",
+      "bytes": 96667
+    },
+    {
+      "path": "tests/supplemental/cases.json",
+      "archive_path": "original/engine-analysis/supplemental/evidence/selected-tests.json",
+      "sha256": "fc4643ac2446ff2ae6422d101451939ddabecdb6b48de99391ad8bcb5b0abad9",
+      "bytes": 293
+    },
+    {
+      "path": "tests/supplemental/binary-identities.json",
+      "archive_path": "original/engine-analysis/supplemental/evidence/binary-identities.json",
+      "sha256": "e8ddd29f15fee6b443bb5615e31db3d334feeb87d462a637aceee76502a15225",
+      "bytes": 166
+    },
+    {
+      "path": "tests/protected/junit.xml",
+      "archive_path": "original/engine-analysis/continuation2/evidence/junit.xml",
+      "sha256": "c5566ac2bd4ae0b80d1476e51d74a257457ce0ce8bfa5a28d715f9764ed787df",
+      "bytes": 253531
+    },
+    {
+      "path": "tests/protected/cases.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/selected-tests.json",
+      "sha256": "48d246c591641dc718976b74c736c9e014b029c86bf7dfc4d5b006abdc200291",
+      "bytes": 1378
+    },
+    {
+      "path": "tests/protected/binary-identities.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/binary-identities.json",
+      "sha256": "0802c25d141d0ec8a519f4f4e8926ff312609f4f415ba5fc4f3191191775d862",
+      "bytes": 166
+    },
+    {
+      "path": "records/expected-local.json",
+      "archive_path": "original/engine-analysis/evidence/expected-cutoffs.json",
+      "sha256": "0dcaca62723a26fa64944f14f8954c054f536c5a9ef29d96cfeb11b35daf6671",
+      "bytes": 202
+    },
+    {
+      "path": "records/expected-global.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/expected-global-cutoffs.json",
+      "sha256": "292affb76b6f7dcfda5dce2be60e00591c6cc6b1513dbe571174227f42036ee2",
+      "bytes": 74
+    },
+    {
+      "path": "records/local-oracle-executions.json",
+      "archive_path": "original/engine-analysis/evidence/oracle-controls.json",
+      "sha256": "33426df32c84535fbd7aeaf51cfe60e261bc747bed827b4f7431ed5931dba5a6",
+      "bytes": 696
+    },
+    {
+      "path": "records/global-oracle-executions.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/oracle-executions.json",
+      "sha256": "3d412385f8e4b379872cea44a7b9018e2cf19b21f38e801d7e956b76c18ad4a9",
+      "bytes": 508
+    },
+    {
+      "path": "records/path-comparison.json",
+      "archive_path": "original/engine-analysis/continuation2/evidence/path-comparison.json",
+      "sha256": "0e9f2073e0a1979eea6f3925106023203d010ae77d348f3ee8a1520e1c87f722",
+      "bytes": 375
+    }
+  ]
+}

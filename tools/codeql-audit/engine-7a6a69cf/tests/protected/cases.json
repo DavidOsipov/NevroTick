@@ -1,0 +1,12 @@
+[
+  "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_keeps_last_live_contributor",
+  "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_excludes_only_fully_expired_fit",
+  "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_demands_measured_scored_replacement",
+  "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_rolls_back_a_mixed_delay_window",
+  "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_checks_delay_donor_at_close",
+  "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_preserves_delay_donors_at_missing_stamp",
+  "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_keeps_declared_ratio_after_expiry",
+  "nts_ke_experiment::managed_preview_tests::managed_protected_receipts_keep_original_authentication_brackets",
+  "nts_ke_experiment::managed_preview_tests::managed_ke_transport_preserves_first_native_failure_after_replacement",
+  "nts_ke_experiment::managed_preview_tests::managed_ke_transport_rechecks_revision_after_each_adapter_return"
+]

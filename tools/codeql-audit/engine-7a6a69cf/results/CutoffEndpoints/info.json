@@ -1,0 +1,35 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 8,
+      "columns" : [
+        {
+          "name" : "caseName",
+          "kind" : "s"
+        },
+        {
+          "name" : "side",
+          "kind" : "s"
+        },
+        {
+          "name" : "role",
+          "kind" : "s"
+        },
+        {
+          "name" : "n",
+          "kind" : "e"
+        },
+        {
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

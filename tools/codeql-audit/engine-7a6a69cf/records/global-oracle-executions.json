@@ -1,0 +1,14 @@
+{
+  "GlobalCutoffPairs": {
+    "exit_code": 0,
+    "expected_exit": 0,
+    "stdout": "{\"status\": \"passed\", \"actual\": [[\"request\", \"request\"], [\"round\", \"round\"]], \"missing\": [], \"unexpected\": [], \"rows\": 2}\n",
+    "stderr": ""
+  },
+  "BrokenGlobalCutoffPairs": {
+    "exit_code": 1,
+    "expected_exit": 1,
+    "stdout": "{\"status\": \"failed\", \"actual\": [[\"round\", \"round\"]], \"missing\": [[\"request\", \"request\"]], \"unexpected\": [], \"rows\": 1}\n",
+    "stderr": ""
+  }
+}

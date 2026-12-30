@@ -1,0 +1,40 @@
+{"edges":{"columns":[
+   {"name":"a","kind":"Entity"}
+  ,{"name":"b","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"request_end"},{"label":"...: Instant"},"provenance",""]
+  ,[{"label":"round_end"},{"label":"...: Instant"},"provenance",""]
+  ,[{"label":"...: Instant"},{"label":"request_end"},"provenance",""]
+  ,[{"label":"...: Instant"},{"label":"round_end"},"provenance",""]
+  ,[{"label":"...: Instant"},{"label":"request_end"},"provenance",""]
+  ,[{"label":"...: Instant"},{"label":"round_end"},"provenance",""]]
+ },"nodes":{"columns":[
+   {"name":"n","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"request_end"},"semmle.label","request_end"]
+  ,[{"label":"round_end"},"semmle.label","round_end"]
+  ,[{"label":"...: Instant"},"semmle.label","...: Instant"]
+  ,[{"label":"...: Instant"},"semmle.label","...: Instant"]
+  ,[{"label":"...: Instant"},"semmle.label","...: Instant"]
+  ,[{"label":"...: Instant"},"semmle.label","...: Instant"]
+  ,[{"label":"round_end"},"semmle.label","round_end"]
+  ,[{"label":"request_end"},"semmle.label","request_end"]]
+ },"subpaths":{"columns":[
+   {"name":"arg","kind":"Entity"}
+  ,{"name":"par","kind":"Entity"}
+  ,{"name":"ret","kind":"Entity"}
+  ,{"name":"out","kind":"Entity"}]
+ ,"tuples":[]
+ },"#select":{"columns":[
+   {"kind":"Entity"}
+  ,{"name":"source","kind":"Entity"}
+  ,{"name":"sink","kind":"Entity"}
+  ,{"kind":"String"}]
+ ,"tuples":[
+   [{"label":"round_end"},{"label":"...: Instant"},{"label":"round_end"},"Original cutoff reaches its setup guard."]
+  ,[{"label":"request_end"},{"label":"...: Instant"},{"label":"request_end"},"Original cutoff reaches its setup guard."]]
+ }}
