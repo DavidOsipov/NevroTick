@@ -1,0 +1,33 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 3,
+      "columns" : [
+        {
+          "name" : "callerFile",
+          "kind" : "s"
+        },
+        {
+          "name" : "callerLine",
+          "kind" : "i"
+        },
+        {
+          "kind" : "s"
+        },
+        {
+          "kind" : "s"
+        },
+        {
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

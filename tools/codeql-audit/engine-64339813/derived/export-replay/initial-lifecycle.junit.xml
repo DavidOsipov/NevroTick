@@ -1,0 +1,1069 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nevrotick" tests="356" skipped="346" failures="0" errors="0" uuid="1ff2f8a7-36d4-4cb5-a002-017f8fc50fff" timestamp="2026-12-29T21:05:35.390+00:00" time="0.975">
+    <testsuite name="nevrotick-engine" tests="318" skipped="308" errors="0" failures="0">
+        <testcase name="clock_capture::tests::filetime_conversion_preserves_direction_and_100ns_precision" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="clock_capture::tests::filetime_conversion_preserves_maximum_tick_representation_result" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::absent_profile_is_a_distinct_transport_only_reason" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::asymmetric_decimal_captures_keep_exact_signed_nominal_values" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::coherence_helper_crossed_brackets_keep_touching_and_separated_neighbors" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::coherence_helper_rejects_each_reversed_bracket" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::decimal_remainders_change_the_exact_nominal_phase" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::declared_coherence_limit_has_an_exact_healthy_neighbor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::era_zero_and_multiple_candidates_remain_distinct" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::exact_dyadic_results_ignore_the_wire_token" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::fractional_conversion_residuals_reconstruct_nominal_values" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::fresh_owner_age_stamp_preserves_the_actual_arithmetic" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::inert_header_does_not_bypass_the_time_reply_guard" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::local_wall_phase_requires_local_endpoints" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::negative_raw_rtt_and_half_q32_phase_are_preserved" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::nominal_arithmetic_rejects_each_remainder_boundary_without_partial_result" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::nominal_arithmetic_retains_full_coordinate_domain_without_i64_projection" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::nominal_result_garde_enforces_both_strict_numerator_bounds" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::nominal_seconds_checks_scale_and_retains_the_signed_integer_endpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::nominal_seconds_preserve_corrected_capture_units_and_signed_rtt" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::nonzero_capture_intervals_keep_inside_and_outside_neighbors" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::out_of_scope_local_coordinate_is_not_rebased" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::peer_shift_changes_sign_without_changing_rtt" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::pre_unix_and_post_unix_100_ns_have_literal_residuals" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::pre_unix_nominal_remainders_keep_epoch_and_sign_association" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::processing_age_does_not_retime_captured_exchange" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::profile_bounds_and_maximum_allowance_are_checked" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::publication_age_starts_at_receive_bracket_upper_endpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::refusal_codes_and_display_remain_literal_and_redacted" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::relative_phase_anchoring_precedes_large_absolute_rounding" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::relative_phase_difference_exceeds_i128_without_losing_sign" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::relative_phase_direction_preserves_checked_nominal_ticks" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::reversed_brackets_and_processing_are_not_ages" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::send_after_outside_scope_cannot_hide_between_valid_endpoints" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::send_completion_capture_does_not_replace_send_start" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::series_coherence_all_nine_positions_influence_the_maximum" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::series_coherence_empty_single_and_holes_keep_original_positions" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::series_coherence_fixed_first_baseline_detects_accumulated_drift" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::series_coherence_full_order_validation_precedes_earlier_arithmetic" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::series_coherence_full_u64_residual_keeps_its_next_rejection" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::series_coherence_late_arithmetic_failure_wins_over_an_earlier_gap" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::series_coherence_rejects_each_own_and_sequential_order_violation" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="measurement::tests::software_window_retains_each_local_and_peer_extremum" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::complete_header_survives_actual_staging_and_terminal_projection" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::completed_cleanup_results_preserve_primary_and_each_independent_error" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::completed_send_results_preserve_rearm_causes_and_one_way_history" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::configuration_enforces_endpoint_and_timeout_boundaries" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::confirmed_send_timing_checks_every_local_ordering_edge" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::control_schedule_preserves_legal_zero_and_maximum_delays" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::correlated_response_capture_requires_original_cutoff_and_order" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::entropy_admission_checks_each_half_and_exact_request_bytes" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::failure_summaries_preserve_fixed_redacted_cause_projections" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::literal_header_rejections_preserve_the_actual_pending_neighbor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::local_endpoint_admission_requires_the_original_loopback_bind" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::measurement_refusal_consumes_the_correlated_request_once" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::observed_measurement_prerequisites_keep_broad_date_and_model_boundaries" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::owned_timers_deliver_immediate_actions_and_cancel_future_actions" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::pilot_completion_encloses_both_terminals_and_socket_drop" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::public_execute_relative_view_retains_actual_common_run_and_refusals" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::read_classification_keeps_platform_oversize_and_native_errors_distinct" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::real_udp_measurement_matches_independent_captured_coordinates" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::receive_cap_preserves_sixty_three_and_retires_sixty_four" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::selected_read_accounting_survives_retirement_and_typed_oversize" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::staged_reply_cannot_cross_socket_owner_or_commit_twice" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::terminal_io_causes_and_send_history_remain_distinct" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::unmanaged_send_bracket_after_deadline_refuses_without_emission" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::unmanaged_send_bracket_at_deadline_refuses_without_emission" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::unmanaged_send_bracket_before_deadline_retains_late_return" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::unmanaged_send_cutoff_uses_both_clock_readings" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::watch_controls_latch_stop_and_reject_generation_wrap" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::conditional_peer_distance_preserves_exchange" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::declared_getters_and_constructor_precedence_preserve_original_bits" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::dyadic_calculation_borrows_original_facts_and_assumptions" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::evaluator_failure_precedence_preserves_original_observation" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::finite_input_overflow_is_refused_at_the_first_computed_stage" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::generated_garde_dispatch_covers_nested_and_computed_fields" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::gradual_underflow_does_not_claim_exact_zero_uncertainty" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::mandatory_assumption_admission_preserves_bits_and_rejects_invalid_fields" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::negative_local_wall_interval_grows_declared_frequency_dispersion" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::negative_server_interval_processing_limit_uses_absolute_magnitude" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::original_measurement_refusal_and_redacted_diagnostics_are_preserved" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::precision_clamps_have_exact_boundary_and_neighbor_values" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::raw_round_trip_is_converted_once_before_cancellation" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::raw_scalar_and_interval_helpers_preserve_full_admitted_domains" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::refusal_families_keep_bounded_diagnostics_and_typed_sources" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::signed_server_interval_and_unsigned_root_words_are_retained" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality::tests::zero_raw_rtt_uses_combined_precision_floor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::duration_nanoseconds_admits_full_u64_and_rejects_next_tick" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::midpoint_bounds_preserve_half_nanoseconds_and_integer_endpoints" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::midpoint_publication_enforces_raw_association_and_garde_rule" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::reference_instants_check_order_before_duration_conversion" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::relative_diagnostics_preserve_fixed_text_and_original_causes" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::relative_phase_raw_i128_endpoints_keep_u128_magnitude" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::relative_reference_differences_keep_direction_and_half_ticks" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::relative_seconds_scale_requires_nonzero_with_healthy_neighbors" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="relative::tests::shared_origin_distinguishes_equal_values_from_run_identity" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::progress::tests::completion_after_the_global_cutoff_does_not_enable_more_work" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::progress::tests::final_attempt_is_clipped_to_the_original_whole_cutoff" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::progress::tests::just_before_cutoff_is_legal_but_exact_and_later_cutoffs_refuse" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::progress::tests::one_and_two_candidate_rounds_stop_at_their_actual_lengths" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::progress::tests::original_order_is_consumed_once_without_deadline_renewal" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::progress::tests::original_window_distinguishes_full_tied_and_shortened_allowances" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::progress::tests::stale_previous_index_cannot_complete_the_next_active_claim" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::refresh::tests::adoption_requires_original_permit_envelope_and_cutoff" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::activation_transfers_unread_reply_and_current_receipt_is_taken_once" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::cadence_timing_rejects_invalid_coordinates" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::confirmed_update_lost_ack_readback_does_not_reopen_claim" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::foreign_and_withdrawn_frames_do_not_bind" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::in_flight_activation_fences_due_b_until_a_retires" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::in_flight_b_work_uses_original_cutoff_when_execution_starts_late" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::in_flight_committed_a_stays_historical_after_b_activates" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::in_flight_dropped_work_or_return_leaves_capacity_fenced" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::in_flight_frame_withdrawal_and_no_commit_have_distinct_effects" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::in_flight_unstarted_a_retires_without_sending_after_b_activation" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::inner_cutoff_and_source_refusal_keep_first_outcome" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::no_commit_retains_unspent_and_spent_a" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::one_driver_per_issuer_even_after_drop" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::running_round_retires_at_installed_cutoff_with_silent_peer" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cadence::same_frame_cutoff_consumes_without_binding" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::cleanup_keeps_actual_native_primary_and_both_closed_secondary_causes" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configuration_accepts_one_to_three_candidates_and_exact_duration_edges" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configuration_rejects_raw_counts_endpoints_and_insufficient_reservations" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configured_address_round_keeps_rate_through_final_policy_contention" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configured_round_advances_after_local_address_unavailable" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configured_round_binds_exact_revision_before_endpoint_publication" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configured_round_late_execution_retires_before_driver_admission" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configured_round_original_cutoff_clamps_a_running_request" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configured_round_original_cutoff_fences_the_actual_final_rate" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::configured_round_preparation_rechecks_membership_and_cutoff_before_entropy" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::confirmed_send_cutoff_checks_the_last_original_capture_reading" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::control_after_actual_setup_prevents_the_first_native_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::correlated_control_ends_the_round_without_address_evasion" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::correlated_receive_capture_survives_quality_rejection" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::default_setup_reports_request_deadline_separately_from_original_global_deadline" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::entered_runtime_refuses_before_entropy" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::entropy_is_called_once_and_invalid_tokens_are_not_regenerated" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::execute_refuses_entered_runtime_after_external_preparation_with_legal_neighbor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::final_writable_guard_rechecks_controls_after_actual_socket_readiness" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::global_summary_cutoff_distinguishes_one_nanosecond_before_at_and_after" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::injected_writable_io_keeps_its_actual_cause_and_continues_to_the_real_reply" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::ipv4_blackhole_yields_ipv6_reply_without_third_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::ipv6_blackhole_yields_ipv4_reply_without_third_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::joined_refresh_changes_membership_after_original_udp_round_exhausts" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::joined_refresh_discards_changed_answer_when_original_udp_round_replies" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::managed_round_postterminal_reenable_keeps_the_actual_live_policy_cause" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::managed_round_receiving_rejects_downgraded_and_foreign_bindings_before_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::managed_round_reclassifies_restriction_after_actual_setup_contention" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::managed_round_without_original_cutoff_keeps_local_bind_failure" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::managed_source_provenance_address_transfer_binds_the_original_candidate" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::membership_selected_after_socket_setup_fences_the_actual_final_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::membership_selected_after_staging_fences_the_actual_final_receive" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::next_claim_cannot_precede_the_last_terminal_attempt" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::owned_timers_are_reaped_before_the_live_runtime_is_dropped" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::preexisting_stop_and_invalidation_prevent_every_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::previous_socket_is_closed_before_the_next_actual_setup" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::private_counter_seed_future_invalidation_notifies_and_retains_returned_result" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::private_counter_seed_run_owned_reaps_stop_on_due_invalidation_overflow" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::public_configuration_errors_and_preparation_format_without_payloads" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::real_receive_budget_boundary_distinguishes_valid_sixty_fourth_from_all_rejected" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::refresh_preparation_requires_credit_for_both_rounds" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::reordered_refresh_leaves_the_original_membership_and_order_in_force" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::retired_round_precedes_resolution_contention" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::same_family_blackhole_yields_second_reply_without_third_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::selected_round_membership_fences_old_plans_and_preserves_udp_progress" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::setup_failure_retains_prior_timeout_and_the_actual_injected_cause" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::setup_handler_rechecks_stop_and_invalidation_with_a_real_ready_neighbor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::three_blackholes_exhaust_exactly_the_frozen_set" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::address_round::tests::wrong_origin_and_mode_do_not_advance_before_the_valid_reply" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::actual_publication_rechecks_control_and_deadline_after_staging" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::all_series_debug_outputs_are_exact_fixed_redactions" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::checkpoint_capture_prerequisites_keep_boundary_and_invalid_observations_distinct" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::checkpoint_failure_taxonomy_keeps_native_context_uncredited" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::current_checkpoint_observes_new_controls_before_expired_deadline" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::deadlines_and_controls_do_not_reset_the_series_origin" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::entropy_failure_and_entered_runtime_precede_all_acquisition_work" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::failed_transfer_preserves_issued_unreported_position" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::final_checkpoint_reads_current_control_without_rewriting_three_completions" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::genuine_terminal_report_admits_only_the_three_position_domain" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::managed_serial_reply_preserves_queued_second_datagram" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::managed_source_provenance_receiving_rejects_absent_and_foreign_owners" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::native_send_error_retains_invoked_unconfirmed_in_series" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::partial_report_preserves_primary_and_both_cleanup_causes" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::post_commit_control_preserves_header_and_measurement_refusal" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::pre_send_capture_refusal_retains_not_invoked_in_series" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::raw_config_and_tokens_have_mandatory_bounded_admission" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::receiver_rejects_duplicate_foreign_and_reused_identity_atomically" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::receiver_requires_previous_terminal_before_next_registration" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::receiver_retains_original_monotonic_times_with_terminal_cause" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::refused_registration_preserves_only_matching_socket_history" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::reply_final_guard_invalidation_keeps_its_actual_receiving_checkpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::reply_final_guard_stop_keeps_its_actual_receiving_checkpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::reply_final_guard_time_cutoff_keeps_its_actual_receiving_checkpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::reply_postcommit_stop_preserves_the_historical_receiving_checkpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::selected_native_datagram_after_retirement_is_charged_without_publication" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::series_process::semantic_evidence_accepts_only_exact_named_admitted_sites" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::setup_and_registration_failures_preserve_actual_prior_completion" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::single_slot_driver_enforces_receive_cap_with_valid_boundary_neighbor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::single_slot_driver_enforces_send_cap_with_valid_boundary_neighbor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::source_configuration_final_reply_replacement_preserves_report" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::source_configuration_final_send_replacement_prevents_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::source_configuration_postcommit_replacement_preserves_history" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::synchronous_counter_boundaries_do_not_panic_and_preserve_exact_effects" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::transfer_control_and_irreversible_retirement_are_distinct" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::writable_final_guard_invalidation_keeps_its_actual_receiving_checkpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series::tests::writable_final_guard_stop_keeps_its_actual_receiving_checkpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::completion_classification_covers_all_end_and_failure_combinations" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::entered_runtime_refusals_preserve_prepare_rollback_and_retire_consumed_execution" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::equal_origin_foreign_owners_produce_distinct_genuine_report_memberships" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::forgotten_plan_keeps_busy_until_idempotent_terminal_retirement" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::mixed_series_capture_refusal_precedes_retained_healthy_facts_if_profiled" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::owner_cutoff_caps_actual_final_reply_commit" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::owner_cutoff_error_redacts_diagnostics_and_preserves_source" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::owner_cutoff_expired_plan_keeps_original_no_start_disposition" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::owner_cutoff_preparation_preserves_lifecycle" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::private_busy_and_retired_states_reject_before_driver_preparation" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::private_drop_contradictions_retire_without_entering_execution" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::private_plan_state_chart_and_missing_inner_contradictions_retire" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::public_session_receiving_checkpoint_races_keep_reuse_and_retirement" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::reference_refusal_diagnostics_and_exact_typed_sources_are_fixed" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::series_coherence_debug_contains_only_fixed_scalar_causes" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::session_debug_and_driver_error_sources_are_fixed_and_typed" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::synthetic_capture_coherence_preserves_nonzero_limit_and_checked_failure_precedence" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::synthetic_execution_unwind_retires_and_releases_prepared_resources" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::synthetic_started_guard_drop_retires_without_reopening_capacity" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session::tests::unused_plan_drop_releases_capacity_without_replacing_the_chart" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::actual_old_reply_cannot_reenter_after_both_correlation_epochs_advance" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::actual_poisoned_policy_refuses_public_session_prepare_without_udp_or_state_change" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::actual_recognized_replay_cannot_apply_rate_or_publish_facts_twice" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::actual_repeated_unknown_controls_spend_the_original_receive_allowance" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::actual_send_rechecks_a_late_future_floor_without_retirement_or_an_attempt" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::actual_unknown_control_retains_pending_budget_and_accepts_reply_before_send_floor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::admitted_managed_plan_rechecks_restriction_before_series_socket_setup" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::arithmetic_exhaustion_is_sticky_and_does_not_refund_or_charge_a_healthy_record" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::canonical_mapped_ipv4_alias_shares_one_exact_remote_endpoint" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::configured_stop_before_first_slot_retains_original_source_context" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_address_set_bounds_and_canonical_membership" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_first_install_and_equal_replace_retire_old_prepared_plans" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_install_and_expected_snapshot_replacement_are_atomic" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_outside_peers_cannot_publish_endpoint_capacity" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_parallel_public_sessions_and_reordered_round_share_revision" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_replacement_preserves_kod_records_floors_and_targets" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_revision_exhaustion_is_sticky_and_source_local" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_selected_session_requires_current_issued_revision" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::configuration::source_configuration_smeared_scale_refuses_only_experimental_measurement" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::contended_wait_is_registered_before_lock_and_observes_release_before_poll" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::direct_refusal_changes_a_and_e_without_transitive_alias_propagation" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::final_commit_leaf_guards_preserve_nonzero_receive_accounting_and_original_expiry" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::final_commit_poisoned_policy_counts_the_selected_reply_once" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::final_commit_reenabled_policy_counts_the_selected_reply_once" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::final_commit_rejects_each_one_hot_policy_stamp_transfer_without_refund" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::fixed_catalogue_and_endpoint_capacity_never_evict_existing_bindings" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::foreign_or_unmanaged_policy_proposal_cannot_bypass_or_close_healthy_managed_pending" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::held_setup_contention_expires_or_stops_without_inventing_a_socket_record" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::laboratory_bounds_require_positive_capacity_and_ordered_intervals" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_header_writes_receive_to_commit_age_only_for_ordered_capture" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_inverted_pre_send_capture_refuses_before_reservation" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_plain_reversed_receive_before_cutoff_keeps_header_history" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_plain_reversed_receive_leaves_control_pending_until_ordered_reply" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_release_disarm_cancels_registered_waker_without_a_spurious_wake" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_round_batch_binding_is_atomic_and_reuses_canonical_capacity" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_send_cutoff_uses_both_clock_readings" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_series_retains_one_deny_across_final_policy_release" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::managed_source_provenance_follows_actual_owner_across_sessions_and_endpoints" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::modeled_contended_send_and_commit_leave_deferred_observations_unread" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::modeled_final_commit_read_equality_and_original_deadline_preserve_history" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::modeled_observation_scripts_are_deferred_coherent_and_bounded" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::modeled_refresh_floor_neighbors_preserve_records_and_deferred_read_counts" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::modeled_send_floor_neighbors_keep_one_datagram_debit_and_coherent_captures" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::modeled_would_block_keeps_both_real_kernel_reservation_debits" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::new_managed_sessions_and_series_cannot_reset_a_retained_refusal" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::old_pending_cannot_become_current_after_refusal_and_targeted_reenable" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_canonical_aliases_and_unknown_reads_do_not_allocate" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_capped_rate_and_wait_are_historical" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_distinguishes_source_endpoint_and_selective_reenable" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_does_not_publish_changes_or_wake_a_future_floor" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_keeps_unavailable_records_as_data" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_preserves_independent_rate_intervals" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_preserves_poison_and_the_healthy_owner" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_public_sessions_observe_real_restriction_and_unmanaged_absence" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::policy_snapshot_status_is_bounded_payload_free_and_preserves_sink_errors" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::process_root_cannot_be_reinstalled_after_authority_and_session_drop" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_managed_round_exhausts_64_actual_setup_hints_without_a_send_or_refund" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_managed_round_live_endpoint_refusal_preserves_history_and_later_source_use" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_managed_round_restrictions_skip_only_the_endpoint_and_preserve_absent_tail" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_managed_round_three_candidates_preserve_actual_fallback_in_both_families" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_managed_series_continues_after_observed_setup_contention_release" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_managed_setup_exhausts_64_stale_hints_without_a_send_or_refund" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_policy_diagnostics_are_literal_bounded_and_redacted" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_reenable_96_distinct_current_targets_preserves_all_record_facts" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_reenable_97_genuine_target_clones_refuses_before_actual_policy_lock" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::public_reenable_empty_selection_refuses_before_actual_policy_lock" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::rate_at_cap_continues_probes_and_success_never_resets_retained_state" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::rate_doubles_each_own_record_and_does_not_copy_an_effective_interval" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::read_only_floor_observations_do_not_wake_their_own_future_floor_wait" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::receiving_rejects_each_genuine_identity_mismatch_without_spending" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::receiving_rejects_either_individually_reenabled_epoch_without_spending" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::repeated_actual_live_contention_waits_for_each_release_before_a_healthy_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::required_ipv6_zone_and_remote_port_remain_distinct" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::setup_contention_release_hint_allows_fresh_healthy_admission" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::stop_or_restriction_after_readiness_prevents_the_concrete_managed_send" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::targeted_reenable_is_atomic_for_stale_foreign_duplicate_and_partial_selections" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="source_policy::tests::unknown_controls_and_recognized_replay_cannot_consume_or_apply_twice" classname="nevrotick-engine" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="processing_guard_tests::pilot_final_guard_invalidation_rejects_selected_reply_once" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.497+00:00" time="0.347"/>
+        <testcase name="series::address_round::refresh::tests::pending_resolver_is_joined_after_stop_or_replacement" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.472+00:00" time="0.384"/>
+        <testcase name="series::address_round::progress::tests::wrong_completion_consumes_the_claim_but_keeps_the_cursor_occupied" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.494+00:00" time="0.364"/>
+        <testcase name="processing_guard_tests::processing_uses_fresh_deadline_and_current_control" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.507+00:00" time="0.350"/>
+        <testcase name="series::address_round::progress::tests::dropping_an_unfinished_claim_cannot_admit_a_successor" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.499+00:00" time="0.362"/>
+        <testcase name="processing_guard_tests::pilot_final_guard_stop_rejects_selected_reply_once" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.521+00:00" time="0.345"/>
+        <testcase name="series::address_round::refresh::native_job::tests::retirement_closes_dispatch_and_preserves_actual_thread_custody" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.493+00:00" time="0.374"/>
+        <testcase name="processing_guard_tests::commit_processing_accepts_equal_read_and_rejects_its_predecessor" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.508+00:00" time="0.372"/>
+        <testcase name="series::address_round::tests::actual_header_survives_stop_and_invalidation_at_the_final_checkpoint" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.516+00:00" time="0.539"/>
+        <testcase name="processing_guard_tests::pilot_final_guard_time_cutoff_rejects_selected_reply_once" classname="nevrotick-engine" timestamp="2026-12-29T21:05:35.495+00:00" time="0.867"/>
+    </testsuite>
+    <testsuite name="nevrotick-engine::execute_entered" tests="1" skipped="1" errors="0" failures="0">
+        <testcase name="execute_rejects_entered_runtime_without_nested_runtime_creation" classname="nevrotick-engine::execute_entered" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+    </testsuite>
+    <testsuite name="nevrotick-engine::prepare_entered" tests="1" skipped="1" errors="0" failures="0">
+        <testcase name="prepare_rejects_entered_runtime_before_native_startup" classname="nevrotick-engine::prepare_entered" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+    </testsuite>
+    <testsuite name="nevrotick-engine::prepare_release" tests="1" skipped="1" errors="0" failures="0">
+        <testcase name="prepare_outside_runtime_owns_and_releases_standard_sockets" classname="nevrotick-engine::prepare_release" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+    </testsuite>
+    <testsuite name="nevrotick-engine::quality" tests="4" skipped="4" errors="0" failures="0">
+        <testcase name="absent_measurement_refuses_quality_with_actual_valid_neighbor" classname="nevrotick-engine::quality" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="actual_quality_limits_refuse_without_rewriting_completion_or_age" classname="nevrotick-engine::quality" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="actual_series_quality_retains_signed_intervals_source_and_original_age" classname="nevrotick-engine::quality" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="quality_process::semantic_evidence_accepts_only_exact_named_admitted_sites" classname="nevrotick-engine::quality" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+    </testsuite>
+    <testsuite name="nevrotick-engine::runtime_boundary" tests="4" skipped="4" errors="0" failures="0">
+        <testcase name="cli_measurement_bounds_share_the_same_timeline" classname="nevrotick-engine::runtime_boundary" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="cli_result_balances_variable_receive_history" classname="nevrotick-engine::runtime_boundary" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="cli_worker_binary_preserves_literal_transport_contracts" classname="nevrotick-engine::runtime_boundary" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="cli_worker_binary_rejects_arguments_and_observes_sink_failures" classname="nevrotick-engine::runtime_boundary" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+    </testsuite>
+    <testsuite name="nevrotick-engine::series" tests="9" skipped="9" errors="0" failures="0">
+        <testcase name="address_round_exports_original_attempt_timings" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="invalidation_preserves_first_completion_and_marks_third_not_started" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="ipv6_real_requests_retain_distinct_identity_and_one_exact_origin" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="middle_request_timeout_preserves_earlier_facts_and_starts_final_attempt" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="series_process::semantic_evidence_accepts_only_exact_named_admitted_sites" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="stop_preserves_first_completion_and_marks_third_not_started" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="three_real_requests_retain_distinct_identity_and_one_exact_origin" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="total_deadline_preserves_first_completion_and_prevents_third_send" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="unavailable_measurements_still_consume_once_after_rejected_neighbors" classname="nevrotick-engine::series" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+    </testsuite>
+    <testsuite name="nevrotick-engine::session" tests="5" skipped="5" errors="0" failures="0">
+        <testcase name="clean_stop_and_real_deadline_each_allow_a_fresh_preparation" classname="nevrotick-engine::session" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session_process::semantic_evidence_accepts_only_exact_named_admitted_sites" classname="nevrotick-engine::session" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="session_reference_refusals_preserve_original_causes_and_checked_positions" classname="nevrotick-engine::session" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="stale_execution_retires_owner_without_refreshing_retained_facts" classname="nevrotick-engine::session" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="two_requested_series_share_chart_keep_distinct_runs_and_old_handles_isolated" classname="nevrotick-engine::session" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+    </testsuite>
+    <testsuite name="nevrotick-engine::bin/nevrotick-observe" tests="13" skipped="13" errors="0" failures="0">
+        <testcase name="adjustment_observation::clock_tests::adjustment_order_rejects_each_inversion_and_admits_equal_instants" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="adjustment_observation::clock_tests::adjustment_writer_preserves_each_record_refusal_and_stops" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="adjustment_observation_tests::adjustment_cli_keeps_attempted_reads_and_first_failure_through_close" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="adjustment_observation_tests::adjustment_observation_compares_every_raw_word_and_mode" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="adjustment_observation_tests::adjustment_observation_read_failures_keep_results_and_bounded_output" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="adjustment_observation_tests::adjustment_observation_reads_bracket_the_failed_operation" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="argument_guard_tests::argument_text_preserves_exact_byte_boundaries_and_original_borrows" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="argument_guard_tests::argument_text_rejects_unix_nontext_in_both_roles" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="argument_guard_tests::decimal_profile_fields_preserve_raw_digit_boundaries" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="argument_guard_tests::observation_options_coexist_with_every_original_pair" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="argument_guard_tests::pair_budget_admits_eight_and_preserves_exhausted_failure" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="leap_presentation_tests::presentation_cli_orders_observation_cleanup_and_output" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+        <testcase name="leap_presentation_tests::presentation_projection_retains_exact_original_outcomes" classname="nevrotick-engine::bin/nevrotick-observe" time="0.000">
+            <skipped message="Skipped: test does not match the provided expression filters"/>
+        </testcase>
+    </testsuite>
+</testsuites>

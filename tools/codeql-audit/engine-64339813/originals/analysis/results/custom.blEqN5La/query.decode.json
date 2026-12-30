@@ -1,0 +1,13 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"index","kind":"Integer"}
+  ,{"name":"identity","kind":"String"}
+  ,{"name":"line","kind":"Integer"}]
+ ,"tuples":[
+   ["abs_diff_target",-1,"<core::u128>::abs_diff",522]
+  ,["abs_diff_target",-1,"<core::u128>::abs_diff",524]
+  ,["sink",1,"nevrotick_engine::relative::convert_seconds",526]
+  ,["sink",2,"nevrotick_engine::relative::convert_seconds",526]
+  ,["source",0,"nevrotick_engine::relative::reference_difference",516]
+  ,["source",1,"nevrotick_engine::relative::reference_difference",517]]
+ }}

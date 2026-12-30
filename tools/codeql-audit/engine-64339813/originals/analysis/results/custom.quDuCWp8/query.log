@@ -1,0 +1,6 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-64339813/queries/ModeledReferenceBoth.ql.
+ERROR: 'variant' is not bound to a value. (/workspace/.nevrotick-cloud/engine-64339813/queries/ReferencePrimitiveModel.qll:9,63-70)

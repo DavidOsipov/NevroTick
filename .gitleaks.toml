@@ -96,3 +96,18 @@ condition = "AND"
 regexTarget = "line"
 paths = ['''(?:^|/)tools/windows-service-fixture/msix/prestart_watchdog_build\.py$''']
 regexes = ['''^\n?    \("prestart_actor_token\.cs", "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1"\),$''']
+
+# Five complete public source identities recomputed from Git candidate 64339813.
+# Keep the exact rule, output path, source field and digest conjunctive.
+[[rules.allowlists]]
+description = "Recomputed public source SHA-256 assignments in the 64339813 Engine evidence"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|/)tools/codeql-audit/engine-64339813/(?:identity/source-inputs\.json|derived/export-replay/replay-(?:start|receipt)\.json)$''']
+regexes = [
+  '''^\n?    "third-party/i-slint-core/api\.rs": "5d8644ca3d1976b72e19f29bd95ab667077f08c1d9ea2c9d79fc42fdf5b9f861",$''',
+  '''^\n?    "third-party/i-slint-core/textlayout/shaping\.rs": "877889e6e56592be7c8119b126d02075c07b9c60b196d62da533032d0ee4f30e",$''',
+  '''^\n?    "third-party/i-slint-core/textlayout/sharedparley/shaping\.rs": "06cc6a885b214ed36c87bf6f44a96232c23de2953b38f674ec5f898db2ccbf12",$''',
+  '''^\n?    "tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/src/keys\.rs": "e085ed717687843e75f29dbba4967db04a68e5020e41d7c8e28a4331c87a957a",$''',
+  '''^\n?    "tools/crypto-aes-siv-witness/fuzz/seeds/alter-key": "1e9665811fdfe14e03dad2f8fa4f3a78dcbf05ebbe6f046ea2811dc2872314b2",$''',
+]

@@ -1,0 +1,91 @@
+{
+  "result-sets" : [
+    {
+      "name" : "edges",
+      "rows" : 30,
+      "columns" : [
+        {
+          "name" : "a",
+          "kind" : "e"
+        },
+        {
+          "name" : "b",
+          "kind" : "e"
+        },
+        {
+          "name" : "key",
+          "kind" : "s"
+        },
+        {
+          "name" : "val",
+          "kind" : "s"
+        }
+      ]
+    },
+    {
+      "name" : "nodes",
+      "rows" : 27,
+      "columns" : [
+        {
+          "name" : "n",
+          "kind" : "e"
+        },
+        {
+          "name" : "key",
+          "kind" : "s"
+        },
+        {
+          "name" : "val",
+          "kind" : "s"
+        }
+      ]
+    },
+    {
+      "name" : "subpaths",
+      "rows" : 2,
+      "columns" : [
+        {
+          "name" : "arg",
+          "kind" : "e"
+        },
+        {
+          "name" : "par",
+          "kind" : "e"
+        },
+        {
+          "name" : "ret",
+          "kind" : "e"
+        },
+        {
+          "name" : "out",
+          "kind" : "e"
+        }
+      ]
+    },
+    {
+      "name" : "#select",
+      "rows" : 2,
+      "columns" : [
+        {
+          "kind" : "e"
+        },
+        {
+          "name" : "source",
+          "kind" : "e"
+        },
+        {
+          "name" : "sink",
+          "kind" : "e"
+        },
+        {
+          "kind" : "s"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "PathProblem",
+    "GraphEquivalenceTest"
+  ]
+}

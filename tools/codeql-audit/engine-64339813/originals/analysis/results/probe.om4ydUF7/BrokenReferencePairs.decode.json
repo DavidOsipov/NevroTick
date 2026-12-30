@@ -1,0 +1,7 @@
+{"#select":{"columns":[
+   {"name":"i","kind":"Integer"}
+  ,{"name":"binding","kind":"String"}
+  ,{"kind":"Integer"}]
+ ,"tuples":[
+   [0,"row",519]]
+ }}

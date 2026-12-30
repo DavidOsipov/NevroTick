@@ -1,0 +1,92 @@
+{
+  "candidate": "64339813387ae7d52816ba06100612142d1b786e",
+  "bqrs_counts": {
+    "edges": 30,
+    "nodes": 27,
+    "subpaths": 2,
+    "#select": 2
+  },
+  "full_decode_reconciled": true,
+  "sarif_results": 2,
+  "max_displayed_paths_per_result": 2,
+  "actual_displayed_paths_per_result": 2,
+  "source_line_sequences": {
+    "0": [
+      [
+        516,
+        519,
+        503,
+        504,
+        504,
+        504,
+        503,
+        519,
+        519,
+        522,
+        522,
+        522,
+        521,
+        521,
+        526
+      ],
+      [
+        516,
+        519,
+        503,
+        504,
+        504,
+        504,
+        504,
+        503,
+        519,
+        519,
+        524,
+        524,
+        524,
+        521,
+        521,
+        526
+      ]
+    ],
+    "1": [
+      [
+        517,
+        520,
+        503,
+        504,
+        504,
+        504,
+        503,
+        520,
+        520,
+        522,
+        522,
+        522,
+        521,
+        521,
+        526
+      ],
+      [
+        517,
+        520,
+        503,
+        504,
+        504,
+        504,
+        504,
+        503,
+        520,
+        520,
+        524,
+        524,
+        524,
+        521,
+        521,
+        526
+      ]
+    ]
+  },
+  "bqrs_sha256": "128d5f66925cd0107c7cd8713ae23535646527951e381ecc6ce45238ce8e19f1",
+  "sarif_sha256": "be42e30e30a862ee584d102e03b8953cef7caea8970e5367eb86d8f8ebc45367",
+  "limits": "Scoped taint summary, existential modeled paths; not all branch/field combinations or arithmetic correctness"
+}

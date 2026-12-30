@@ -1388,3 +1388,55 @@ each passed 34 methods, zero skips; preserve the original failures
 and actual controlled child retirement. Fresh independent integrated
 review accepted the exact changed sources and scope. No CodeQL
 evaluator, Windows, native or product qualification ran.
+
+### Engine exploratory correctness evidence preserved at 64339813
+
+The [candidate-bound investigation bundle](../tools/codeql-audit/engine-64339813/README.md)
+preserves the completed exploration and continuation for
+`64339813387ae7d52816ba06100612142d1b786e`. Source review traced numerical
+provenance, conditional publication, state transitions and lifecycle consistency;
+independent reviewers challenged credible leads. No validated product defect was
+found in the reviewed slices. Product source remains unchanged by this preservation.
+
+The executed CodeQL projection contains the Engine, ntp-wire and time-domain
+libraries with two local dependency edges, Linux configuration, and no test or
+optional-feature cfg. CLI 2.27.3 and Rust library 0.2.24 bind this source-only
+evidence; third-party bodies, macro expansion and native behavior remain outside
+its scope. The original model-free influence query returned zero rows despite
+two required positive expectations. That failed expectation and the failed
+unbound-model compilation remain retained. The narrowly justified model produced
+exact control counts `6/3/3/0/3`; the path query produced two observations with
+four displayed routes, bounded to two routes per observation. These are scoped
+influence results and establish no numerical equality, sign, rounding, current
+authority or exhaustive execution paths.
+
+The three historical default-feature Linux selections passed 8 numerical/completion,
+10 lifecycle and 12 policy/cadence tests: 30 distinct identities. Their original
+JUnit XML, complete discovery output and test stdout were deleted with temporary
+runner directories; retained receipts preserve their identities, counts and
+hashes. A separately labeled export replay passed those same 30 identities and
+retains its actual raw discovery, output, JUnit and execution identity. It is a
+new execution, not recovery of the missing originals or 60 distinct tests. The
+bundle documents its manifests, controls, failures, reproduction prerequisites
+and exclusions. Its results remain bound to the historical tested inputs and
+do not qualify the publication commit's product behavior. Existing product,
+native, coverage/mutation, hosted and release gates and execution holds remain
+with their owners. Evidence preservation changes no product priority or backlog
+routing.
+
+Preserving the exact JSON receipts produced fifteen generic-secret findings:
+five public source SHA-256 assignments repeated in three snapshot records.
+Each preimage was independently recomputed from `64339813`. The secret policy
+now matches only those five complete field/hash lines at those exact paths;
+the pinned scanner entry point recomputes the preimages and challenges all
+fifteen assignments with real synthetic tokens on the same/adjacent lines,
+unrelated paths, changed source fields and unknown digests. No credential
+baseline, arbitrary-hex disposition or rule/path-wide suppression was added.
+
+Publication preparation passed the snapshot's read-only manifest/tuple/JUnit
+verifier and exact arithmetic oracle. A healthy Git projection was materialized;
+existing-output, rehashed wrong-result and duplicate-JUnit controls refused as
+specified. The pinned Gitleaks controls, full retained-history scan and working
+tree scan passed after the exact public-source disposition. These checks concern
+evidence preservation and its scanner policy, not fresh Engine or native
+qualification. Hosted exact-head checks retain their separate status.

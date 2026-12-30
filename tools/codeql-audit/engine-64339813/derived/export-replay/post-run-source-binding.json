@@ -1,0 +1,8 @@
+{
+  "kind": "EXPORT_POST_RUN_VERIFICATION",
+  "source_map_matches_historical_admission": true,
+  "product_input_count": 883,
+  "executed_runner_file": "executed-runner.py",
+  "executed_runner_sha256": "33323d358a0fdbacb1ebbba0081c4cd9a687515a012c0b962161c37659292305",
+  "note": "Replay source map independently compared after execution. Portable runner subsequently adds this same comparison as a precondition; preserved executed runner bytes and receipt were not altered."
+}

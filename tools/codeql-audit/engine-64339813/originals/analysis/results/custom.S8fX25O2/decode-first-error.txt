@@ -1,0 +1,1 @@
+First full-table reader attempt: Python exit 1, KeyError edges. The bqrs decode command itself completed successfully; the reader assumed a result-set wrapper before inspecting the selected-table JSON shape. Raw BQRS and interpreted SARIF remain retained.

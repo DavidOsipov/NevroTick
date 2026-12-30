@@ -1,0 +1,6 @@
+{"#select":{"columns":[
+   {"name":"index","kind":"Integer"}
+  ,{"name":"kind","kind":"String"}
+  ,{"name":"line","kind":"Integer"}]
+ ,"tuples":[]
+ }}

@@ -1,0 +1,33 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 38,
+      "columns" : [
+        {
+          "name" : "index",
+          "kind" : "i"
+        },
+        {
+          "kind" : "s"
+        },
+        {
+          "kind" : "s"
+        },
+        {
+          "kind" : "i"
+        },
+        {
+          "name" : "distance",
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

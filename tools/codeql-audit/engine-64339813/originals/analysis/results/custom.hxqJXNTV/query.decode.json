@@ -1,0 +1,6 @@
+{"#select":{"columns":[
+   {"name":"sourceIndex","kind":"Integer"}
+  ,{"name":"argumentIndex","kind":"Integer"}
+  ,{"kind":"Integer"}]
+ ,"tuples":[]
+ }}

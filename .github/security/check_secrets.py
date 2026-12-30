@@ -149,6 +149,35 @@ def main(argv=None):
                  '    "tools/windows-service-fixture/src/native_' + "to" + 'ken.rs": "'
                  + digest + '",')
                 for digest in service_source_digests)
+            # Public source identities, not credentials: require real Git preimages.
+            engine_manifest_paths = (
+                "tools/codeql-audit/engine-64339813/identity/source-inputs.json",
+                "tools/codeql-audit/engine-64339813/derived/export-replay/replay-start.json",
+                "tools/codeql-audit/engine-64339813/derived/export-replay/replay-receipt.json",
+            )
+            engine_source_digests = (
+                ("third-party/i-slint-core/" + "ap" + "i.rs",
+                 "5d8644ca3d1976b72e19f29bd95ab667077f08c1d9ea2c9d79fc42fdf5b9f861"),
+                ("third-party/i-slint-core/textlayout/shaping.rs",
+                 "877889e6e56592be7c8119b126d02075c07b9c60b196d62da533032d0ee4f30e"),
+                ("third-party/i-slint-core/textlayout/sharedparley/shaping.rs",
+                 "06cc6a885b214ed36c87bf6f44a96232c23de2953b38f674ec5f898db2ccbf12"),
+                ("tools/crypto-cng-lifecycle/vendor/rustls-cng-crypto/src/" + "ke" + "ys.rs",
+                 "e085ed717687843e75f29dbba4967db04a68e5020e41d7c8e28a4331c87a957a"),
+                ("tools/crypto-aes-siv-witness/fuzz/seeds/alter-" + "ke" + "y",
+                 "1e9665811fdfe14e03dad2f8fa4f3a78dcbf05ebbe6f046ea2811dc2872314b2"),
+            )
+            for source, expected in engine_source_digests:
+                preimage = subprocess.run(
+                    ["git", "show", "64339813387ae7d52816ba06100612142d1b786e:" + source],
+                    cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    timeout=10, check=True)
+                if hashlib.sha256(preimage.stdout).hexdigest() != expected:
+                    raise ValueError("Engine evidence source digest has no matching Git preimage.")
+            reviewed_cases += tuple(
+                (relative, '    "' + source + '": "' + digest + '",')
+                for relative in engine_manifest_paths
+                for source, digest in engine_source_digests)
             for relative, text in reviewed_cases:
                 reviewed = control / relative
                 reviewed.parent.mkdir(parents=True, exist_ok=True)
@@ -190,6 +219,14 @@ def main(argv=None):
                         reviewed.write_text(rejected + "\n")
                         if run(command, environment, timeout=30) != 1:
                             raise ValueError("Source-digest exception hid a changed key or unknown digest.")
+                if relative in engine_manifest_paths:
+                    key, digest = next(iter(json.loads("{" + text.strip().rstrip(",") + "}").items()))
+                    changed_digest = digest[:-1] + ("0" if digest[-1] != "0" else "1")
+                    for rejected in (text.replace(key, key + ".changed", 1),
+                                     text.replace(digest, changed_digest, 1)):
+                        reviewed.write_text(rejected + "\n")
+                        if run(command, environment, timeout=30) != 1:
+                            raise ValueError("Engine evidence disposition hid a changed source or digest.")
                 reviewed.write_text(text + "\n")
                 if run(command, environment, timeout=30) != 0:
                     raise ValueError("Restored public-text disposition control failed.")

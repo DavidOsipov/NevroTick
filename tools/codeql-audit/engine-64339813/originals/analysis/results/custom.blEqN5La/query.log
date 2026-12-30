@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-64339813/queries/ExploratoryReferenceSelectors.ql.
+[1/1 comp 54.7s] Compiled /workspace/.nevrotick-cloud/engine-64339813/queries/ExploratoryReferenceSelectors.ql.
+Starting evaluation of nevrotick/engine-functional/ExploratoryReferenceSelectors.ql.
+[1/1 eval 3.4s] Evaluation done; writing results to /workspace/.nevrotick-cloud/engine-64339813/results/custom.blEqN5La/query.bqrs.
+Shutting down query evaluator.

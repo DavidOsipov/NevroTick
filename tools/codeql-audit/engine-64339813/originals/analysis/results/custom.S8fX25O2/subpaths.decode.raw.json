@@ -1,0 +1,9 @@
+{"columns":[
+   {"name":"arg","kind":"Entity"}
+  ,{"name":"par","kind":"Entity"}
+  ,{"name":"ret","kind":"Entity"}
+  ,{"name":"out","kind":"Entity"}]
+ ,"tuples":[
+   [{"label":"row","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":519,"startColumn":31,"endLine":519,"endColumn":33}},{"label":"...: ExperimentalReferenceNs","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":503,"startColumn":20,"endLine":503,"endColumn":49}},{"label":"{ ... }","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":503,"startColumn":60,"endLine":505,"endColumn":1}},{"label":"reference_ticks(...)","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":519,"startColumn":15,"endLine":519,"endColumn":34}}]
+  ,[{"label":"anchor","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":520,"startColumn":34,"endLine":520,"endColumn":39}},{"label":"...: ExperimentalReferenceNs","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":503,"startColumn":20,"endLine":503,"endColumn":49}},{"label":"{ ... }","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":503,"startColumn":60,"endLine":505,"endColumn":1}},{"label":"reference_ticks(...)","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":520,"startColumn":18,"endLine":520,"endColumn":40}}]]
+ }

@@ -58,3 +58,11 @@ remain authoritative. Large native decoder stdout exceeded an upstream buffer;
 file output succeeded for all 16,699 inventory rows. The relevant flow results
 from original local preparation remain incomplete—do not interpret that inventory
 as a passed data-flow audit.
+
+## Candidate-bound Engine investigation
+
+The [64339813 snapshot](engine-64339813/README.md) preserves the later
+Engine correctness investigation, its independent numerical expectations,
+exact raw/decoded results, and explicitly labeled behavioral replay evidence.
+Its own manifest and read-only verifier do not rebind the older bundle above
+or promote the exploratory queries into CI gates.

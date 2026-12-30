@@ -1,0 +1,9 @@
+{"columns":[
+   {"kind":"Entity"}
+  ,{"name":"source","kind":"Entity"}
+  ,{"name":"sink","kind":"Entity"}
+  ,{"kind":"String"}]
+ ,"tuples":[
+   [{"label":"magnitude","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":526,"startColumn":27,"endLine":526,"endColumn":35}},{"label":"...: ExperimentalReferenceNs","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":516,"startColumn":5,"endLine":516,"endColumn":32}},{"label":"magnitude","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":526,"startColumn":27,"endLine":526,"endColumn":35}},"Reference parameter 0 may influence the magnitude through the scoped primitive model."]
+  ,[{"label":"magnitude","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":526,"startColumn":27,"endLine":526,"endColumn":35}},{"label":"...: ExperimentalReferenceNs","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":517,"startColumn":5,"endLine":517,"endColumn":35}},{"label":"magnitude","url":{"uri":"file:///workspace/.nevrotick-cloud/engine-64339813/projection-lxql35c1/source/crates/nevrotick-engine/src/relative.rs","startLine":526,"startColumn":27,"endLine":526,"endColumn":35}},"Reference parameter 1 may influence the magnitude through the scoped primitive model."]]
+ }

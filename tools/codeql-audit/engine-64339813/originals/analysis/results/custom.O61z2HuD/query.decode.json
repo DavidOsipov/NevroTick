@@ -1,0 +1,9 @@
+{"#select":{"columns":[
+   {"name":"index","kind":"Integer"}
+  ,{"name":"kind","kind":"String"}
+  ,{"name":"line","kind":"Integer"}]
+ ,"tuples":[
+   [1,"call_result",522]
+  ,[1,"call_result",524]
+  ,[1,"magnitude",526]]
+ }}

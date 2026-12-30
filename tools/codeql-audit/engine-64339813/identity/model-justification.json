@@ -1,0 +1,35 @@
+{
+  "method": "Source-reviewed taint-only summary of two fixed u128 abs_diff calls; original bound API/sysroot sources retained in full exported ZIP",
+  "sources": [
+    {
+      "original_path": "codeql/dataflow/2.1.16/codeql/dataflow/DataFlow.qll",
+      "sha256": "30d61716d357fdca51a0fd6c508a4c8227091cbafd5dc9c11fbf6b59b30caf07",
+      "size_bytes": 45809
+    },
+    {
+      "original_path": "codeql/rust-all/0.2.24/codeql/rust/dataflow/internal/Node.qll",
+      "sha256": "266a8c647689c26ce3bd2f52f6dddcd7404f7dbb26ca56601cc51ef094a66a64",
+      "size_bytes": 24849
+    },
+    {
+      "original_path": "codeql/rust-all/0.2.24/codeql/rust/dataflow/internal/TaintTrackingImpl.qll",
+      "sha256": "9b07d93ad0020f2f60b4e7218fb8ede4bdcd0941c7ee30b80d11b77d915f0b66",
+      "size_bytes": 4132
+    },
+    {
+      "original_path": "codeql/rust-all/0.2.24/codeql/rust/elements/internal/CallImpl.qll",
+      "sha256": "82165b5172f974f93aabca24fbafffbb42ce373c3cc8a2ba1ca4f951d223d202",
+      "size_bytes": 3533
+    },
+    {
+      "original_path": "codeql/rust-all/0.2.24/qlpack.yml",
+      "sha256": "efe37b9f54190ebcfa790c6c4924fea89baebb5a2a6ad5271416ae47ec695d55",
+      "size_bytes": 572
+    },
+    {
+      "original_path": "rust/core/src/num/uint_macros.rs",
+      "sha256": "75ac74fbab0aa333c76e8ab493218012bb6ef7e45fa36de223fc56f9b6b56c82",
+      "size_bytes": 191407
+    }
+  ]
+}

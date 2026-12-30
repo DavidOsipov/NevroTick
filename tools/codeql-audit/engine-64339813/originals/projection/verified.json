@@ -1,0 +1,21 @@
+{
+  "identity": {
+    "snapshot": {
+      "commit": "64339813387ae7d52816ba06100612142d1b786e",
+      "inputs": "6288d4274300ae0f222984addd3794597849d210492898cb8d87ba84b2b80b33"
+    },
+    "manifests": {
+      "crates/nevrotick-engine/Cargo.toml": "008cd7bf81579f53d391babb556d32f61bc1f779d8599b0de875e86048188506",
+      "crates/nevrotick-ui/Cargo.toml": "7bf8929fe53de7fbc2622809a3017c932f08c6193fe474177a78481a9700a8e6",
+      "crates/ntp-exchange/Cargo.toml": "ddcfb2276783c3583a5c69b1e9027a7f342612fe15ad177a8c05339e6333e18f",
+      "crates/ntp-wire/Cargo.toml": "dc75f8a638a956217d3ecfa666a840b2ecef99c0a06dac7443ab5cf775032579",
+      "crates/time-core/Cargo.toml": "afd9e28e6e05aa040d23d30756595af7be249f48a65214e97f6d1003ef8a6940",
+      "crates/time-domain/Cargo.toml": "e0cb947e288754b7a85d3ca059f048d931bfca6d1264b7dd472fdb62569163ac",
+      "crates/windows-platform/Cargo.toml": "0c19f455c8e186291414359f815228a2568cd49bd01bc48ed1dcebb33b654066",
+      "crates/windows-platform-native/Cargo.toml": "64195ca97a7389b0317447799c0cc65ed4b75c51126728d3870abdbb1964c6a2"
+    },
+    "builder": "7ef492998254f7d3ebe8708a90c56e81c6820b5f72f97e2f925358433426c5d4"
+  },
+  "config": "a313b0db156ec22b39fdf0ad9ea1e7183f83472b3ac236242945872d37d5060a",
+  "archive": "f28df2032e7e10143866bbf89c5f628de59d6bbcb44bbc98581bd734807715ce"
+}

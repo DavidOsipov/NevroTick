@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Focused offline Engine checks on a verified snapshot. No full portable-row credit."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import time
+from xml.etree import ElementTree as ET
+
+ROOT = Path("/workspace/NevroTick")
+BASE = Path(__file__).resolve().parent
+TOOLCHAIN = Path(os.environ["NEVROTICK_TOOLCHAIN"])
+NEXTEST = BASE.parent / "cargo/bin/cargo-nextest"
+VENDOR = Path(os.environ["NEVROTICK_VENDOR"])
+PACKAGE = "nevrotick-engine"
+ROW = "product-tests:" + PACKAGE
+CASES = (
+    "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint",
+    "relative::tests::midpoint_bounds_preserve_half_nanoseconds_and_integer_endpoints",
+    "relative::tests::relative_reference_differences_keep_direction_and_half_ticks",
+    "series::tests::deadlines_and_controls_do_not_reset_the_series_origin",
+    "session::tests::completion_classification_covers_all_end_and_failure_combinations",
+    "session::tests::synthetic_capture_coherence_preserves_nonzero_limit_and_checked_failure_precedence",
+    "quality::tests::raw_round_trip_is_converted_once_before_cancellation",
+    "quality::tests::conditional_peer_distance_preserves_exchange",
+)
+EXPECTED = {(PACKAGE, name) for name in CASES}
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "scripts"))
+import verify
+from verify_engine_semantics import CARGO_CONFIG, DISK_RESERVE
+
+
+def digest(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def discovery(output):
+    """Check the exact filtered library selection before allowing test execution."""
+    def unique(pairs):
+        fields = dict(pairs)
+        require(len(fields) == len(pairs), "Duplicate discovery field")
+        return fields
+
+    line, = (line for line in output.splitlines() if line.startswith("{"))
+    listing = json.loads(line, object_pairs_hook=unique)
+    matched = set()
+    count = 0
+    for owner, suite in listing["rust-suites"].items():
+        cases = suite["testcases"]
+        require(verify.test_suite_belongs_to(owner, PACKAGE) and suite["binary-id"] == owner
+                and suite["package-name"] == PACKAGE, "Unexpected binary")
+        require(suite["status"] == "listed" or (suite["status"] == "skipped" and not cases),
+                "Incomplete listing")
+        for name, case in cases.items():
+            count += 1
+            status = case["filter-match"]["status"]
+            if status == "matches" and case["ignored"] is False:
+                matched.add((owner, name))
+            else:
+                require(status == "mismatch", "Unexpected filtering outcome")
+    require(count == listing["test-count"] and matched == EXPECTED, "Unexpected discovered test set")
+    return count
+
+
+def observe(xml):
+    """Only filtered neighbors may be skipped. Check every test and suite total."""
+    root = ET.fromstring(xml)
+    require(root.tag == "testsuites" and root.get("name") == "nevrotick", "Unexpected JUnit root")
+    owners, seen, passed = set(), set(), set()
+    for suite in root:
+        owner = suite.get("name", "")
+        require(suite.tag == "testsuite" and owner not in owners and verify.test_suite_belongs_to(owner, PACKAGE),
+                "Unexpected JUnit suite")
+        owners.add(owner)
+        for test in suite:
+            identity = (owner, test.get("name"))
+            require(test.tag == "testcase" and test.get("classname") == owner
+                    and identity[1] and identity not in seen, "Invalid or duplicate test identity")
+            seen.add(identity)
+            if identity in EXPECTED:
+                require(not len(test), f"Selected test did not pass cleanly: {identity}")
+                passed.add(identity)
+            else:
+                require([child.tag for child in test] == ["skipped"], "Unplanned test outside selection")
+    for node in (root, *root):
+        for field, n in (("tests", len(node.findall(".//testcase"))),
+                         ("skipped", len(node.findall(".//skipped"))), ("errors", 0), ("failures", 0)):
+            require(node.get(field) == str(n), f"Contradictory JUnit {field} total")
+    require(passed == EXPECTED, "Missing selected test")
+    return len(seen) - len(passed)
+
+
+def main():
+    if sys.argv[1:] == ["--list"]:
+        print(*CASES, sep="\n")
+        return
+    require(len(sys.argv) == 1, "Usage: python3 -I -B engine-tests.py [--list]")
+    deadline = time.monotonic() + 480
+
+    def guard():
+        if time.monotonic() >= deadline:
+            return "ENGINE_SMOKE_DEADLINE"
+        if shutil.disk_usage(BASE).free < DISK_RESERVE:
+            return "ENGINE_SMOKE_DISK_RESERVE"
+        return None
+
+    def check_budget():
+        if reason := guard():
+            raise RuntimeError(reason)
+
+    check_budget()
+    toolchain, nextest, vendor = (p.resolve(strict=True) for p in (TOOLCHAIN, NEXTEST, VENDOR))
+    helper = verify.sha256(Path(__file__))
+    context = verify.ENV.require_cargo_context(ROOT)
+    policy, files = verify.admit_product(ROOT)
+    tools = verify.admit_tools(ROOT, toolchain, nextest, "portable")
+    dependencies = verify.admit_vendor(vendor, policy)
+    command = dict(verify.commands("portable", schema_version=policy["schema_version"]))[ROW]
+    command = [*command, "-E", " | ".join(f"test(={name})" for name in CASES)]
+    print(json.dumps(dict(source_sha256=digest(files), tools=tools, vendor_sha256=digest(dependencies),
+                          helper_sha256=helper, command=command)), flush=True)
+    check_budget()
+    with tempfile.TemporaryDirectory(dir=BASE, prefix="smoke-") as directory:
+        work = Path(directory) / "work"
+        source = Path(directory) / "source"
+        (work / "fixture").mkdir(parents=True)
+        (work / "cargo-home").mkdir()
+        (work / "cargo-home/config.toml").write_bytes(CARGO_CONFIG)
+        for name in files:
+            check_budget()
+            target = source / name
+            target.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(ROOT / name, target)
+        require(verify.inventory(source) == files, "Product snapshot changed")
+        config = source / ".config/nextest.toml"
+        config.write_text(verify.product_nextest(config.read_text()))
+        effective = {**files, ".config/nextest.toml": verify.sha256(config)}
+
+        def run(label, argv):
+            check_budget()
+            require(verify.inventory(source) == effective, "Staged inputs changed")
+            invocation = verify.sandbox(toolchain, work, source, vendor, argv, nextest,
+                                        lane="portable", label=label)
+            limits = verify.command_resources("portable", label, argv)
+            result = verify.ENV.run(invocation, cwd=ROOT, timeout=limits["wall_seconds"],
+                                    environment={"PATH": "/usr/bin:/bin", "NEVROTICK_SYNTHETIC_CREDENTIAL": "control"},
+                                    max_output=4 * 1024**2, resource_guard=guard, wall_deadline=deadline)
+            print(json.dumps(dict(stage=label, exit_code=result["exit_code"], failure=result["failure"])), flush=True)
+            check_budget()
+            require(verify.inventory(source) == effective, "Staged inputs changed during execution")
+            return verify.ENV.require_ok(result)
+
+        verify.boundary_control(run)
+        require(not os.path.lexists(work / "target"), "Unexpected prior build output")
+        listed = discovery(run("discovery:" + PACKAGE, verify.nextest_discovery_command(command)))
+        verify.clear_test_report(ROW, work)
+        run(ROW, command)
+        path = work / "target/nextest/default/junit.xml"
+        require(path.is_file() and path.resolve(strict=True) == path and path.stat().st_nlink == 1
+                and path.stat().st_size <= 4 * 1024**2, "Invalid JUnit report")
+        xml = path.read_bytes()
+        skipped = observe(xml)
+    require(verify.ENV.require_cargo_context(ROOT) == context and verify.sha256(Path(__file__)) == helper
+            and verify.admit_product(ROOT) == (policy, files)
+            and verify.admit_tools(ROOT, toolchain, nextest, "portable") == tools
+            and verify.admit_vendor(vendor, policy) == dependencies, "Input identity changed")
+    check_budget()
+    print(json.dumps(dict(status="passed", scope="Engine timing smoke", listed=listed, selected=len(CASES),
+                          passed=CASES, filtered_in_junit=skipped, junit_sha256=hashlib.sha256(xml).hexdigest())))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,16 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"label","kind":"String"}
+  ,{"name":"path","kind":"String"}
+  ,{"name":"line","kind":"Integer"}]
+ ,"tuples":[
+   ["elapsed","Some","<nevrotick_engine::series::SeriesReport>::checked_done_elapsed_ns",728]
+  ,["elapsed","None","<nevrotick_engine::series::SeriesReport>::checked_done_elapsed_ns",729]
+  ,["input","0","nevrotick_engine::relative::reference_difference",516]
+  ,["input","1","nevrotick_engine::relative::reference_difference",517]
+  ,["midpoint","nevrotick_engine::relative::reference_from_instants","<nevrotick_engine::relative::ExperimentalRelativeMeasurement>::new",255]
+  ,["midpoint","nevrotick_engine::relative::reference_from_instants","<nevrotick_engine::relative::ExperimentalRelativeMeasurement>::new",260]
+  ,["midpoint","nevrotick_engine::relative::reference_from_instants","<nevrotick_engine::session::AcquisitionReport>::reference_at",670]
+  ,["ticks","row","nevrotick_engine::relative::reference_ticks",519]
+  ,["ticks","anchor","nevrotick_engine::relative::reference_ticks",520]]
+ }}

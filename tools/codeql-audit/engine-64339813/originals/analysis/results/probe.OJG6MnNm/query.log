@@ -1,0 +1,21 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-64339813/queries/LinkedCalls.ql.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-64339813/queries/EngineEndpoints.ql.
+[1/4] Found in cache: /workspace/.nevrotick-cloud/engine-64339813/queries/LinkedCalls.ql.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-64339813/queries/ReferencePairs.ql.
+[2/4] Found in cache: /workspace/.nevrotick-cloud/engine-64339813/queries/EngineEndpoints.ql.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-64339813/queries/controls/BrokenReferencePairs.ql.
+[3/4] Found in cache: /workspace/.nevrotick-cloud/engine-64339813/queries/controls/BrokenReferencePairs.ql.
+[4/4] Found in cache: /workspace/.nevrotick-cloud/engine-64339813/queries/ReferencePairs.ql.
+Starting evaluation of nevrotick/engine-functional/EngineEndpoints.ql.
+Starting evaluation of nevrotick/engine-functional/LinkedCalls.ql.
+Starting evaluation of nevrotick/engine-functional/ReferencePairs.ql.
+[1/4 eval 5.4s] Evaluation done; writing results to nevrotick/engine-functional/LinkedCalls.bqrs.
+Starting evaluation of nevrotick/engine-functional/controls/BrokenReferencePairs.ql.
+[2/4 eval 681ms] Evaluation done; writing results to nevrotick/engine-functional/controls/BrokenReferencePairs.bqrs.
+[3/4 eval 6.6s] Evaluation done; writing results to nevrotick/engine-functional/ReferencePairs.bqrs.
+[4/4 eval 7.6s] Evaluation done; writing results to nevrotick/engine-functional/EngineEndpoints.bqrs.
+Shutting down query evaluator.

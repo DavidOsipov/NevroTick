@@ -1,0 +1,223 @@
+{
+  "candidate": "64339813387ae7d52816ba06100612142d1b786e",
+  "model_sha256": "19a836b2ad9c135839238bbbbdf8fdf05bb50c5dd281081e82d6802b8dd353c1",
+  "manifest_sha256": "e8edc17a6c38f98559c9c9cd6b8f33674058c76dfa75b101e64b8c85a5fce292",
+  "controls": [
+    {
+      "query": "ModeledReferenceBoth",
+      "directory": "/workspace/.nevrotick-cloud/engine-64339813/results/custom.wSBly5gn",
+      "rows": 6,
+      "expected": [
+        [
+          0,
+          "call_result",
+          522
+        ],
+        [
+          0,
+          "call_result",
+          524
+        ],
+        [
+          0,
+          "magnitude",
+          526
+        ],
+        [
+          1,
+          "call_result",
+          522
+        ],
+        [
+          1,
+          "call_result",
+          524
+        ],
+        [
+          1,
+          "magnitude",
+          526
+        ]
+      ],
+      "actual": [
+        [
+          0,
+          "call_result",
+          522
+        ],
+        [
+          0,
+          "call_result",
+          524
+        ],
+        [
+          0,
+          "magnitude",
+          526
+        ],
+        [
+          1,
+          "call_result",
+          522
+        ],
+        [
+          1,
+          "call_result",
+          524
+        ],
+        [
+          1,
+          "magnitude",
+          526
+        ]
+      ],
+      "exact_variant_match": true,
+      "healthy_expectation_matches": true,
+      "bqrs_sha256": "5e906d38cbbf3142fd6ff5827480a55d6e1f8dd959c3d0acf2b977eb6dbff907"
+    },
+    {
+      "query": "ModeledReferenceReceiver",
+      "directory": "/workspace/.nevrotick-cloud/engine-64339813/results/custom.NdOW6yzY",
+      "rows": 3,
+      "expected": [
+        [
+          0,
+          "call_result",
+          522
+        ],
+        [
+          0,
+          "call_result",
+          524
+        ],
+        [
+          0,
+          "magnitude",
+          526
+        ]
+      ],
+      "actual": [
+        [
+          0,
+          "call_result",
+          522
+        ],
+        [
+          0,
+          "call_result",
+          524
+        ],
+        [
+          0,
+          "magnitude",
+          526
+        ]
+      ],
+      "exact_variant_match": true,
+      "healthy_expectation_matches": false,
+      "bqrs_sha256": "ee119ee7aa763adb96e9aa7b573e56a344c957444026573bff33609930a69d05"
+    },
+    {
+      "query": "ModeledReferenceArgument",
+      "directory": "/workspace/.nevrotick-cloud/engine-64339813/results/custom.O61z2HuD",
+      "rows": 3,
+      "expected": [
+        [
+          1,
+          "call_result",
+          522
+        ],
+        [
+          1,
+          "call_result",
+          524
+        ],
+        [
+          1,
+          "magnitude",
+          526
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          "call_result",
+          522
+        ],
+        [
+          1,
+          "call_result",
+          524
+        ],
+        [
+          1,
+          "magnitude",
+          526
+        ]
+      ],
+      "exact_variant_match": true,
+      "healthy_expectation_matches": false,
+      "bqrs_sha256": "bb16edf2ff12e1d79ca02676a631f52bd38abb2f0c286496f581d5b81e0c7451"
+    },
+    {
+      "query": "ModeledReferenceWrongTarget",
+      "directory": "/workspace/.nevrotick-cloud/engine-64339813/results/custom.eSq7tuGV",
+      "rows": 0,
+      "expected": [],
+      "actual": [],
+      "exact_variant_match": true,
+      "healthy_expectation_matches": false,
+      "bqrs_sha256": "1ccce6148392cd72a4f40062fbeefa102eb9ad8e394152c3676a82aeb1006e28"
+    },
+    {
+      "query": "ModeledReferenceBrokenSource",
+      "directory": "/workspace/.nevrotick-cloud/engine-64339813/results/custom.BfhZR1Ju",
+      "rows": 3,
+      "expected": [
+        [
+          0,
+          "call_result",
+          522
+        ],
+        [
+          0,
+          "call_result",
+          524
+        ],
+        [
+          0,
+          "magnitude",
+          526
+        ]
+      ],
+      "actual": [
+        [
+          0,
+          "call_result",
+          522
+        ],
+        [
+          0,
+          "call_result",
+          524
+        ],
+        [
+          0,
+          "magnitude",
+          526
+        ]
+      ],
+      "exact_variant_match": true,
+      "healthy_expectation_matches": false,
+      "bqrs_sha256": "04ddd602eee1eda48e42e9926a8fae0825161ac26d65143be247f66a21e39e10"
+    }
+  ],
+  "earlier_incomplete_attempts": [
+    {
+      "query": "ModeledReferenceBoth",
+      "directory": "/workspace/.nevrotick-cloud/engine-64339813/results/custom.quDuCWp8",
+      "stage": "no BQRS"
+    }
+  ],
+  "scope": "Frozen product-call taint summary; no general library or arithmetic-correctness qualification"
+}

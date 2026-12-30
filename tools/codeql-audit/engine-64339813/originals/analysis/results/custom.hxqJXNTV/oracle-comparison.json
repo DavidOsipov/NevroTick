@@ -1,0 +1,19 @@
+{
+  "oracle_source": "Independent reviewer specified pair relation before viewing run output; current caller line independently rechecked as 526",
+  "expected": [
+    [
+      0,
+      1,
+      526
+    ],
+    [
+      1,
+      1,
+      526
+    ]
+  ],
+  "actual": [],
+  "status": "EXPECTED_PROPAGATION_NOT_ESTABLISHED",
+  "complete_decode": true,
+  "no_absence_claim": true
+}

@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-64339813/queries/ModeledReferenceWrongTarget.ql.
+[1/1 comp 1m14s] Compiled /workspace/.nevrotick-cloud/engine-64339813/queries/ModeledReferenceWrongTarget.ql.
+Starting evaluation of nevrotick/engine-functional/ModeledReferenceWrongTarget.ql.
+[1/1 eval 5.7s] Evaluation done; writing results to /workspace/.nevrotick-cloud/engine-64339813/results/custom.eSq7tuGV/query.bqrs.
+Shutting down query evaluator.

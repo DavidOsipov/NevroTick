@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Candidate-specific cloud setup. Keep source and result sets separate.
+set -euo pipefail
+umask 077
+base="$(dirname "$(realpath "$0")")"
+repo=/workspace/NevroTick
+cli=/workspace/codeql
+db="$base/linked/database"
+init=/usr/local/bin/docker-init
+check_inputs() {
+    python3 -I -B "$base/engine-db.py" status
+    (cd "$base"; sha256sum --quiet -c input-digests)
+}
+case "${1:-status}" in
+    status)
+        check_inputs
+        python3 -I -B "$base/dependency-status.py"
+        echo "Checks and documentation in $base"
+        ;;
+    oracle) shift; python3 -I -B "$base/reference-oracle.py" "$@" ;;
+    test)
+        cd "$repo"
+        source "$base/../activate-tools.sh"
+        check_inputs
+        python3 -I -B "$base/dependency-status.py"
+        log="$(mktemp "$base/logs/test.XXXXXXXX")"
+        echo "Saving test receipt in $log"
+        python3 -I -B -u "$base/engine-tests.py" 2>&1 | tee "$log"
+        ;;
+    dependencies)
+        cd "$repo"
+        python3 -I -B "$base/engine-db.py" status
+        "$base/metadata.sh"
+        ;;
+    run)
+        shift
+        check_inputs
+        [[ $# -ge 1 ]] || { echo "Pass one or more .ql paths" >&2; exit 2; }
+        for file in "$@"; do
+            [[ -f "$file" && "$file" == *.ql ]] || { echo "Expected .ql file: $file" >&2; exit 2; }
+            output="$(mktemp -d "$base/results/custom.XXXXXXXX")"
+            echo "Retaining raw output in $output"
+            sha256sum "$file" > "$output/query.sha256"
+            "$init" -s -- timeout -k 10 1200 "$cli" query run --threads=2 --ram=10000 --warnings=error \
+                --database="$db" --output="$output/query.bqrs" -- "$(realpath "$file")" 2>&1 | tee "$output/query.log"
+            sha256sum --quiet -c "$output/query.sha256"
+            check_inputs
+            "$cli" bqrs info "$output/query.bqrs"
+            "$cli" bqrs decode --format=csv --rows=100 "$output/query.bqrs"
+            echo "Preview limited to 100 rows. Full table in $output/query.bqrs"
+        done
+        ;;
+    probe)
+        check_inputs
+        cd "$base"
+        output="$(mktemp -d "$base/results/probe.XXXXXXXX")"
+        echo "Retaining probe evidence in $output"
+        exec 9>"$base/probe.lock"
+        flock -n 9 || { echo 'A probe is already running' >&2; exit 1; }
+        "$init" -s -- timeout -k 10 1200 "$cli" database run-queries --threads=2 --ram=10000 --warnings=error \
+            "$db" "$base/queries/EngineEndpoints.ql" "$base/queries/LinkedCalls.ql" \
+            "$base/queries/ReferencePairs.ql" "$base/queries/controls/BrokenReferencePairs.ql" 2>&1 | tee "$output/query.log"
+        check_inputs
+        for name in EngineEndpoints LinkedCalls ReferencePairs controls/BrokenReferencePairs; do
+            path="$output/${name##*/}.bqrs"
+            cp "$db/results/nevrotick/engine-functional/$name.bqrs" "$path"
+        done
+        for name in EngineEndpoints LinkedCalls ReferencePairs BrokenReferencePairs; do
+            python3 -I -B "$base/verify-rows.py" "$output/$name.bqrs" | tee -a "$output/verification.log"
+        done
+        check_inputs
+        echo "PASS. Full tables retained in $output"
+        ;;
+    *) echo 'Usage: /workspace/engine-qa {status | probe | oracle [ROW_SEND ROW_READ ANCHOR_SEND ANCHOR_READ] | run QUERY.ql ... | test | dependencies}' >&2; exit 2 ;;
+esac

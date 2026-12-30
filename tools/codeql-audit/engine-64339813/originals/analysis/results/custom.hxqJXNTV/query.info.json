@@ -1,0 +1,28 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 0,
+      "columns" : [
+        {
+          "name" : "sourceIndex",
+          "kind" : "i"
+        },
+        {
+          "name" : "argumentIndex",
+          "kind" : "i"
+        },
+        {
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Chart",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

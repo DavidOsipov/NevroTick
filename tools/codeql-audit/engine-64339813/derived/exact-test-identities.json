@@ -1,0 +1,59 @@
+{
+  "candidate": "64339813387ae7d52816ba06100612142d1b786e",
+  "groups": {
+    "initial-numerical": {
+      "runner": "engine-tests.py",
+      "original_receipt": "originals/analysis/logs/test.lPAi5K1X",
+      "original_junit_sha256": "625e8f45b7680494567b9a66fe474eb942367bf3ee1fca8362d1ffaec3756544",
+      "cases": [
+        "relative::tests::oscillator_phase_belongs_to_the_exchange_midpoint",
+        "relative::tests::midpoint_bounds_preserve_half_nanoseconds_and_integer_endpoints",
+        "relative::tests::relative_reference_differences_keep_direction_and_half_ticks",
+        "series::tests::deadlines_and_controls_do_not_reset_the_series_origin",
+        "session::tests::completion_classification_covers_all_end_and_failure_combinations",
+        "session::tests::synthetic_capture_coherence_preserves_nonzero_limit_and_checked_failure_precedence",
+        "quality::tests::raw_round_trip_is_converted_once_before_cancellation",
+        "quality::tests::conditional_peer_distance_preserves_exchange"
+      ],
+      "original_junit_available": false
+    },
+    "initial-lifecycle": {
+      "runner": "engine-lifecycle-tests.py",
+      "original_receipt": "originals/analysis/logs/lifecycle-64339813.log",
+      "original_junit_sha256": "b97f24f973bc24c7fc955b879758df2ca71a8808eebad0f699483a98e3994e7f",
+      "cases": [
+        "processing_guard_tests::pilot_final_guard_stop_rejects_selected_reply_once",
+        "processing_guard_tests::pilot_final_guard_invalidation_rejects_selected_reply_once",
+        "processing_guard_tests::pilot_final_guard_time_cutoff_rejects_selected_reply_once",
+        "processing_guard_tests::processing_uses_fresh_deadline_and_current_control",
+        "processing_guard_tests::commit_processing_accepts_equal_read_and_rejects_its_predecessor",
+        "series::address_round::progress::tests::dropping_an_unfinished_claim_cannot_admit_a_successor",
+        "series::address_round::progress::tests::wrong_completion_consumes_the_claim_but_keeps_the_cursor_occupied",
+        "series::address_round::tests::actual_header_survives_stop_and_invalidation_at_the_final_checkpoint",
+        "series::address_round::refresh::tests::pending_resolver_is_joined_after_stop_or_replacement",
+        "series::address_round::refresh::native_job::tests::retirement_closes_dispatch_and_preserves_actual_thread_custody"
+      ],
+      "original_junit_available": false
+    },
+    "continuation-policy-cadence": {
+      "runner": "engine-policy-cadence-tests.py",
+      "original_receipt": "originals/analysis/logs/policy-cadence-64339813.log",
+      "original_junit_sha256": "0dcd0ca5a8e04b4243a1790ac01ee15e24ccaef1922597c37bd37bdfc302a2ec",
+      "cases": [
+        "source_policy::tests::rate_doubles_each_own_record_and_does_not_copy_an_effective_interval",
+        "source_policy::tests::direct_refusal_changes_a_and_e_without_transitive_alias_propagation",
+        "source_policy::tests::modeled_would_block_keeps_both_real_kernel_reservation_debits",
+        "source_policy::tests::targeted_reenable_is_atomic_for_stale_foreign_duplicate_and_partial_selections",
+        "source_policy::tests::old_pending_cannot_become_current_after_refusal_and_targeted_reenable",
+        "source_policy::tests::configuration::source_configuration_first_install_and_equal_replace_retire_old_prepared_plans",
+        "source_policy::tests::configuration::source_configuration_replacement_preserves_kod_records_floors_and_targets",
+        "source_policy::tests::arithmetic_exhaustion_is_sticky_and_does_not_refund_or_charge_a_healthy_record",
+        "series::address_round::tests::cadence::confirmed_update_lost_ack_readback_does_not_reopen_claim",
+        "series::address_round::tests::cadence::no_commit_retains_unspent_and_spent_a",
+        "series::address_round::tests::cadence::inner_cutoff_and_source_refusal_keep_first_outcome",
+        "series::address_round::tests::cadence::in_flight_activation_fences_due_b_until_a_retires"
+      ],
+      "original_junit_available": false
+    }
+  }
+}

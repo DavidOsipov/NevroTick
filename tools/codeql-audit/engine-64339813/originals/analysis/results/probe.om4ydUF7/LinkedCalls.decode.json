@@ -1,0 +1,11 @@
+{"#select":{"columns":[
+   {"name":"callerFile","kind":"String"}
+  ,{"name":"callerLine","kind":"Integer"}
+  ,{"kind":"String"}
+  ,{"kind":"String"}
+  ,{"kind":"Integer"}]
+ ,"tuples":[
+   ["crates/nevrotick-engine/src/relative.rs",474,"crates/time-domain/src/rational_seconds.rs","new",527]
+  ,["crates/nevrotick-engine/src/measurement.rs",548,"crates/ntp-wire/src/header.rs","receive_timestamp",164]
+  ,["crates/nevrotick-engine/src/measurement.rs",549,"crates/ntp-wire/src/header.rs","transmit_timestamp",181]]
+ }}
