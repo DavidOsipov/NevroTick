@@ -1,0 +1,30 @@
+{
+  "inventory_exact_rows": 3,
+  "flow_exact_diagonal_pairs": 3,
+  "cross_role_absences": 6,
+  "metadata_full_decode_consistent": true,
+  "original_expected_flow_columns": [
+    "source_role",
+    "source_position",
+    "sink_role",
+    "sink_position"
+  ],
+  "observed_flow_columns": [
+    "sourceRole",
+    "sourcePosition",
+    "sinkRole",
+    "sinkPosition"
+  ],
+  "schema_labels_match_original": false,
+  "semantic_column_mapping": {
+    "sourceRole": "source_role",
+    "sourcePosition": "source_position",
+    "sinkRole": "sink_role",
+    "sinkPosition": "sink_position"
+  },
+  "native_query_info_decode_exits": 0,
+  "custody_pending": false,
+  "dependent_launches": 1,
+  "scope": "Argument-to-parameter flow only; no OnceLock origin, retirement chronology, numerical wait correctness or native behavior claim",
+  "no_additional_analyzer_execution": true
+}

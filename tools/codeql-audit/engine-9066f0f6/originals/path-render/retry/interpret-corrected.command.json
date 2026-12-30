@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "bqrs",
+    "interpret",
+    "/workspace/engine-analysis/9066f0f6/results/retry-paths-02/query.bqrs",
+    "--format=sarifv2.1.0",
+    "--source-archive=/workspace/engine-analysis/9066f0f6/projection/database/src.zip",
+    "--source-location-prefix=/workspace/engine-analysis/9066f0f6/projection/source",
+    "--output=/workspace/engine-analysis/9066f0f6/path-render/retry/paths.sarif",
+    "--max-paths=2",
+    "--threads=2",
+    "-t=kind=path-problem",
+    "-t=id=rust/nevrotick/exploratory-retry-boundary",
+    "-t=name=Retry call preserves its argument roles",
+    "-t=problem.severity=recommendation"
+  ],
+  "timeout": 90,
+  "started": 1798654626.0856755
+}

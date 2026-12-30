@@ -1,0 +1,70 @@
+{
+  "scope": "Independent integer-unit arithmetic for literal values in two executed measurement tests; this script does not execute Engine",
+  "vectors": [
+    {
+      "t1_ns": 0,
+      "t4_ns": 100,
+      "t2_q32": 429,
+      "t3_q32": 429,
+      "phase_numerator": 428503270400,
+      "phase_denominator": 8589934592,
+      "rtt_numerator": 429496729600,
+      "rtt_denominator": 4294967296
+    },
+    {
+      "t1_ns": 100,
+      "t4_ns": 200,
+      "t2_q32": 429,
+      "t3_q32": 429,
+      "phase_numerator": -430490188800,
+      "phase_denominator": 8589934592,
+      "rtt_numerator": 429496729600,
+      "rtt_denominator": 4294967296
+    },
+    {
+      "t1_ns": 200,
+      "t4_ns": 100,
+      "t2_q32": 858,
+      "t3_q32": 858,
+      "phase_numerator": 427509811200,
+      "phase_denominator": 8589934592,
+      "rtt_numerator": -429496729600,
+      "rtt_denominator": 4294967296
+    },
+    {
+      "t1_ns": 100,
+      "t4_ns": 200,
+      "t2_q32": 429,
+      "t3_q32": 858,
+      "phase_numerator": -1490188800,
+      "phase_denominator": 8589934592,
+      "rtt_numerator": 496729600,
+      "rtt_denominator": 4294967296
+    },
+    {
+      "t1_ns": 200,
+      "t4_ns": 100,
+      "t2_q32": 429,
+      "t3_q32": 858,
+      "phase_numerator": -1490188800,
+      "phase_denominator": 8589934592,
+      "rtt_numerator": -858496729600,
+      "rtt_denominator": 4294967296
+    }
+  ],
+  "epoch_neighbors": [
+    {
+      "nanos": 999999900,
+      "q32_fraction": 4294966866,
+      "remainder": 503270400,
+      "phase_numerator": -1006540800
+    },
+    {
+      "nanos": 100,
+      "q32_fraction": 429,
+      "remainder": 496729600,
+      "phase_numerator": -993459200
+    }
+  ],
+  "all_expected_literals_match": true
+}

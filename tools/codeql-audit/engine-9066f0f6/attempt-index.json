@@ -1,0 +1,1785 @@
+{
+  "format": "Derived navigation from full export catalog; original native results and first failures remain authoritative",
+  "counts": {
+    "distinct_current_test_identities": 32,
+    "test_selection_runs": 3,
+    "query_attempts": 21,
+    "successful_query_executions": 19,
+    "query_compilation_failures": 2,
+    "original_gate_refusals": 2,
+    "sarif_files": 3,
+    "displayed_sarif_paths": 6,
+    "failed_render_attempts": 1,
+    "retained_verification_entrypoints": 18,
+    "retained_projection_files": 440,
+    "sarif_result_observations": 5
+  },
+  "query_attempts": [
+    {
+      "label": "retry-01-inventory",
+      "pass": "pass-1",
+      "query_file": "originals/queries/RetryInventory.ql",
+      "kind": "inventory",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798653363.2186162,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "role",
+              "kind": "s"
+            },
+            {
+              "name": "position",
+              "kind": "i"
+            },
+            {
+              "name": "caller",
+              "kind": "s"
+            },
+            {
+              "name": "caller_line",
+              "kind": "i"
+            },
+            {
+              "name": "file",
+              "kind": "s"
+            },
+            {
+              "name": "call_line",
+              "kind": "i"
+            },
+            {
+              "name": "static_target",
+              "kind": "s"
+            },
+            {
+              "name": "runtime_target",
+              "kind": "s"
+            },
+            {
+              "name": "callee_line",
+              "kind": "i"
+            },
+            {
+              "name": "argument_line",
+              "kind": "i"
+            },
+            {
+              "name": "parameter_line",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Native query succeeded with 0 of 3 required roles. Original dispatch failed on flat expectation schema; independent offline comparison also refuses 0 versus 3. Dependent unstarted.",
+      "artifacts": {
+        "command": "originals/results/retry-01-inventory/query.command.json",
+        "result": "originals/results/retry-01-inventory/query.result.json",
+        "log": "originals/results/retry-01-inventory/query.log",
+        "inputs": "originals/results/retry-01-inventory/inputs.json",
+        "bqrs": "originals/results/retry-01-inventory/query.bqrs",
+        "metadata": "originals/results/retry-01-inventory/info.json",
+        "decode": "originals/results/retry-01-inventory/decode.json",
+        "dispatch": "originals/results/retry-01-inventory/dispatch.json"
+      },
+      "gate_dispatch": {
+        "status": "refused",
+        "dependent_launches": 0,
+        "launched": [],
+        "error": "'inventory'"
+      },
+      "ordinal": 1
+    },
+    {
+      "label": "functions-01",
+      "pass": "pass-1",
+      "query_file": "originals/queries/FunctionDiagnostics.ql",
+      "kind": "diagnostic",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798653673.1116283,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 6,
+          "decoded_rows": 6,
+          "columns": [
+            {
+              "name": "file",
+              "kind": "s"
+            },
+            {
+              "name": "name",
+              "kind": "s"
+            },
+            {
+              "name": "line",
+              "kind": "i"
+            },
+            {
+              "name": "name_line",
+              "kind": "i"
+            },
+            {
+              "name": "canonical",
+              "kind": "s"
+            },
+            {
+              "name": "body",
+              "kind": "s"
+            }
+          ]
+        }
+      ],
+      "notes": "Six exact declarations/bodies and canonical identities diagnose function-name versus full documentation-span locations.",
+      "artifacts": {
+        "command": "originals/results/functions-01/query.command.json",
+        "result": "originals/results/functions-01/query.result.json",
+        "log": "originals/results/functions-01/query.log",
+        "inputs": "originals/results/functions-01/inputs.json",
+        "bqrs": "originals/results/functions-01/query.bqrs",
+        "metadata": "originals/results/functions-01/info.json",
+        "decode": "originals/results/functions-01/decode.json",
+        "post_inputs": "originals/results/functions-01/post-inputs.json"
+      },
+      "ordinal": 2
+    },
+    {
+      "label": "measurement-01-inventory",
+      "pass": "pass-1",
+      "query_file": "originals/queries/MeasurementReturnInventory.ql",
+      "kind": "inventory",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798653771.8765295,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 18,
+          "decoded_rows": 18,
+          "columns": [
+            {
+              "name": "role",
+              "kind": "s"
+            },
+            {
+              "name": "identity",
+              "kind": "s"
+            },
+            {
+              "name": "file",
+              "kind": "s"
+            },
+            {
+              "name": "line",
+              "kind": "i"
+            },
+            {
+              "name": "column",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "18 of 22 required roles, no unexpected roles; the exact prerequisite gate refuses and full field-flow dependent remains unstarted.",
+      "artifacts": {
+        "command": "originals/results/measurement-01-inventory/query.command.json",
+        "result": "originals/results/measurement-01-inventory/query.result.json",
+        "log": "originals/results/measurement-01-inventory/query.log",
+        "inputs": "originals/results/measurement-01-inventory/inputs.json",
+        "bqrs": "originals/results/measurement-01-inventory/query.bqrs",
+        "metadata": "originals/results/measurement-01-inventory/info.json",
+        "decode": "originals/results/measurement-01-inventory/decode.json",
+        "dispatch": "originals/results/measurement-01-inventory/dispatch.json",
+        "post_inputs": "originals/results/measurement-01-inventory/post-inputs.json"
+      },
+      "gate_dispatch": {
+        "status": "refused",
+        "dependent_launches": 0,
+        "launched": [],
+        "error": "Expected 22 rows, metadata 18, decoded 18"
+      },
+      "ordinal": 3
+    },
+    {
+      "label": "retry-02-inventory",
+      "pass": "pass-1",
+      "query_file": "originals/queries/RetryInventoryV2.ql",
+      "kind": "inventory",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798653875.4986434,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 3,
+          "decoded_rows": 3,
+          "columns": [
+            {
+              "name": "role",
+              "kind": "s"
+            },
+            {
+              "name": "position",
+              "kind": "i"
+            },
+            {
+              "name": "caller",
+              "kind": "s"
+            },
+            {
+              "name": "caller_line",
+              "kind": "i"
+            },
+            {
+              "name": "file",
+              "kind": "s"
+            },
+            {
+              "name": "call_line",
+              "kind": "i"
+            },
+            {
+              "name": "static_target",
+              "kind": "s"
+            },
+            {
+              "name": "runtime_target",
+              "kind": "s"
+            },
+            {
+              "name": "callee_line",
+              "kind": "i"
+            },
+            {
+              "name": "argument_line",
+              "kind": "i"
+            },
+            {
+              "name": "parameter_line",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Corrected function-name selectors match three actual-node argument/parameter roles and static/runtime call targets.",
+      "artifacts": {
+        "command": "originals/results/retry-02-inventory/query.command.json",
+        "result": "originals/results/retry-02-inventory/query.result.json",
+        "log": "originals/results/retry-02-inventory/query.log",
+        "inputs": "originals/results/retry-02-inventory/inputs.json",
+        "bqrs": "originals/results/retry-02-inventory/query.bqrs",
+        "metadata": "originals/results/retry-02-inventory/info.json",
+        "decode": "originals/results/retry-02-inventory/decode.json",
+        "dispatch": "originals/results/retry-02-inventory/dispatch.json",
+        "post_inputs": "originals/results/retry-02-inventory/post-inputs.json"
+      },
+      "gate_dispatch": {
+        "status": "passed",
+        "dependent_launches": 1,
+        "launched": [
+          "originals/queries/RetryFlowV2.ql"
+        ]
+      },
+      "ordinal": 4
+    },
+    {
+      "label": "retry-02-flow",
+      "pass": "pass-1",
+      "query_file": "originals/queries/RetryFlowV2.ql",
+      "kind": "global-value-flow",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798653936.1334476,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 3,
+          "decoded_rows": 3,
+          "columns": [
+            {
+              "name": "sourceRole",
+              "kind": "s"
+            },
+            {
+              "name": "sourcePosition",
+              "kind": "i"
+            },
+            {
+              "name": "sinkRole",
+              "kind": "s"
+            },
+            {
+              "name": "sinkPosition",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Three diagonal argument-to-parameter pairs; all six crossed pairs absent under the selected value model.",
+      "artifacts": {
+        "command": "originals/results/retry-02-flow/query.command.json",
+        "result": "originals/results/retry-02-flow/query.result.json",
+        "log": "originals/results/retry-02-flow/query.log",
+        "inputs": "originals/results/retry-02-flow/inputs.json",
+        "bqrs": "originals/results/retry-02-flow/query.bqrs",
+        "metadata": "originals/results/retry-02-flow/info.json",
+        "decode": "originals/results/retry-02-flow/decode.json",
+        "post_inputs": "originals/results/retry-02-flow/post-inputs.json"
+      },
+      "ordinal": 5
+    },
+    {
+      "label": "retry-broken-02",
+      "pass": "pass-1",
+      "query_file": "originals/queries/BrokenRetryFlowV2.ql",
+      "kind": "broken-selector",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798654057.400893,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 2,
+          "decoded_rows": 2,
+          "columns": [
+            {
+              "name": "sourceRole",
+              "kind": "s"
+            },
+            {
+              "name": "sourcePosition",
+              "kind": "i"
+            },
+            {
+              "name": "sinkRole",
+              "kind": "s"
+            },
+            {
+              "name": "sinkPosition",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Two pairs after omitting failures; fails the unchanged healthy three-pair expectation.",
+      "artifacts": {
+        "command": "originals/results/retry-broken-02/query.command.json",
+        "result": "originals/results/retry-broken-02/query.result.json",
+        "log": "originals/results/retry-broken-02/query.log",
+        "inputs": "originals/results/retry-broken-02/inputs.json",
+        "bqrs": "originals/results/retry-broken-02/query.bqrs",
+        "metadata": "originals/results/retry-broken-02/info.json",
+        "decode": "originals/results/retry-broken-02/decode.json",
+        "post_inputs": "originals/results/retry-broken-02/post-inputs.json"
+      },
+      "ordinal": 6
+    },
+    {
+      "label": "retry-paths-02",
+      "pass": "pass-1",
+      "query_file": "originals/queries/RetryPathsV2.ql",
+      "kind": "global-value-paths",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798654125.3939645,
+      "result_sets": [
+        {
+          "name": "edges",
+          "rows": 20,
+          "decoded_rows": 20,
+          "columns": [
+            {
+              "name": "a",
+              "kind": "e"
+            },
+            {
+              "name": "b",
+              "kind": "e"
+            },
+            {
+              "name": "key",
+              "kind": "s"
+            },
+            {
+              "name": "val",
+              "kind": "s"
+            }
+          ]
+        },
+        {
+          "name": "nodes",
+          "rows": 22,
+          "decoded_rows": 22,
+          "columns": [
+            {
+              "name": "n",
+              "kind": "e"
+            },
+            {
+              "name": "key",
+              "kind": "s"
+            },
+            {
+              "name": "val",
+              "kind": "s"
+            }
+          ]
+        },
+        {
+          "name": "subpaths",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "arg",
+              "kind": "e"
+            },
+            {
+              "name": "par",
+              "kind": "e"
+            },
+            {
+              "name": "ret",
+              "kind": "e"
+            },
+            {
+              "name": "out",
+              "kind": "e"
+            }
+          ]
+        },
+        {
+          "name": "#select",
+          "rows": 3,
+          "decoded_rows": 3,
+          "columns": [
+            {
+              "kind": "e"
+            },
+            {
+              "name": "source",
+              "kind": "e"
+            },
+            {
+              "name": "sink",
+              "kind": "e"
+            },
+            {
+              "kind": "s"
+            }
+          ]
+        }
+      ],
+      "notes": "Three endpoint observations; inspect direct argument-to-parameter transfers separately from a background-test alternative.",
+      "artifacts": {
+        "command": "originals/results/retry-paths-02/query.command.json",
+        "result": "originals/results/retry-paths-02/query.result.json",
+        "log": "originals/results/retry-paths-02/query.log",
+        "inputs": "originals/results/retry-paths-02/inputs.json",
+        "bqrs": "originals/results/retry-paths-02/query.bqrs",
+        "metadata": "originals/results/retry-paths-02/info.json",
+        "decode": "originals/results/retry-paths-02/decode.json",
+        "post_inputs": "originals/results/retry-paths-02/post-inputs.json"
+      },
+      "ordinal": 7
+    },
+    {
+      "label": "measurement-fields-01",
+      "pass": "pass-1",
+      "query_file": "originals/queries/MeasurementFieldDiagnostic.ql",
+      "kind": "diagnostic",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798654278.3960223,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 7,
+          "decoded_rows": 7,
+          "columns": [
+            {
+              "name": "role",
+              "kind": "s"
+            },
+            {
+              "name": "field",
+              "kind": "s"
+            },
+            {
+              "name": "container",
+              "kind": "s"
+            },
+            {
+              "name": "container_type",
+              "kind": "s"
+            },
+            {
+              "name": "resolved_field",
+              "kind": "s"
+            },
+            {
+              "name": "call_target",
+              "kind": "s"
+            },
+            {
+              "name": "file",
+              "kind": "s"
+            },
+            {
+              "name": "line",
+              "kind": "i"
+            },
+            {
+              "name": "column",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Seven diagnostic rows; four array-pattern caller field receivers lack inferred types/resolved fields while typed neighboring receivers resolve.",
+      "artifacts": {
+        "command": "originals/results/measurement-fields-01/query.command.json",
+        "result": "originals/results/measurement-fields-01/query.result.json",
+        "log": "originals/results/measurement-fields-01/query.log",
+        "inputs": "originals/results/measurement-fields-01/inputs.json",
+        "bqrs": "originals/results/measurement-fields-01/query.bqrs",
+        "metadata": "originals/results/measurement-fields-01/info.json",
+        "decode": "originals/results/measurement-fields-01/decode.json",
+        "post_inputs": "originals/results/measurement-fields-01/post-inputs.json"
+      },
+      "ordinal": 8
+    },
+    {
+      "label": "whole-object-01-inventory",
+      "pass": "pass-1",
+      "query_file": "originals/queries/WholeObjectReturnInventory.ql",
+      "kind": "inventory",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798654356.7052786,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 5,
+          "decoded_rows": 5,
+          "columns": [
+            {
+              "name": "role",
+              "kind": "s"
+            },
+            {
+              "name": "identity",
+              "kind": "s"
+            },
+            {
+              "name": "file",
+              "kind": "s"
+            },
+            {
+              "name": "line",
+              "kind": "i"
+            },
+            {
+              "name": "column",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Five declared AST/site prerequisites match. This original gate preceded flow; actual DataFlow-node membership was corroborated retrospectively.",
+      "artifacts": {
+        "command": "originals/results/whole-object-01-inventory/query.command.json",
+        "result": "originals/results/whole-object-01-inventory/query.result.json",
+        "log": "originals/results/whole-object-01-inventory/query.log",
+        "inputs": "originals/results/whole-object-01-inventory/inputs.json",
+        "bqrs": "originals/results/whole-object-01-inventory/query.bqrs",
+        "metadata": "originals/results/whole-object-01-inventory/info.json",
+        "decode": "originals/results/whole-object-01-inventory/decode.json",
+        "dispatch": "originals/results/whole-object-01-inventory/dispatch.json",
+        "post_inputs": "originals/results/whole-object-01-inventory/post-inputs.json"
+      },
+      "gate_dispatch": {
+        "status": "passed",
+        "dependent_launches": 1,
+        "launched": [
+          "originals/queries/MeasurementReturnFlow.ql"
+        ]
+      },
+      "ordinal": 9
+    },
+    {
+      "label": "whole-object-01-flow",
+      "pass": "pass-1",
+      "query_file": "originals/queries/MeasurementReturnFlow.ql",
+      "kind": "global-value-paths",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798654408.5416255,
+      "result_sets": [
+        {
+          "name": "edges",
+          "rows": 4,
+          "decoded_rows": 4,
+          "columns": [
+            {
+              "name": "a",
+              "kind": "e"
+            },
+            {
+              "name": "b",
+              "kind": "e"
+            },
+            {
+              "name": "key",
+              "kind": "s"
+            },
+            {
+              "name": "val",
+              "kind": "s"
+            }
+          ]
+        },
+        {
+          "name": "nodes",
+          "rows": 5,
+          "decoded_rows": 5,
+          "columns": [
+            {
+              "name": "n",
+              "kind": "e"
+            },
+            {
+              "name": "key",
+              "kind": "s"
+            },
+            {
+              "name": "val",
+              "kind": "s"
+            }
+          ]
+        },
+        {
+          "name": "subpaths",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "arg",
+              "kind": "e"
+            },
+            {
+              "name": "par",
+              "kind": "e"
+            },
+            {
+              "name": "ret",
+              "kind": "e"
+            },
+            {
+              "name": "out",
+              "kind": "e"
+            }
+          ]
+        },
+        {
+          "name": "#select",
+          "rows": 1,
+          "decoded_rows": 1,
+          "columns": [
+            {
+              "kind": "e"
+            },
+            {
+              "name": "source",
+              "kind": "e"
+            },
+            {
+              "name": "sink",
+              "kind": "e"
+            },
+            {
+              "kind": "s"
+            }
+          ]
+        }
+      ],
+      "notes": "One checked-object literal-to-real-caller-use endpoint pair. Scalar residual control absent; array slot identities remain unproved.",
+      "artifacts": {
+        "command": "originals/results/whole-object-01-flow/query.command.json",
+        "result": "originals/results/whole-object-01-flow/query.result.json",
+        "log": "originals/results/whole-object-01-flow/query.log",
+        "inputs": "originals/results/whole-object-01-flow/inputs.json",
+        "bqrs": "originals/results/whole-object-01-flow/query.bqrs",
+        "metadata": "originals/results/whole-object-01-flow/info.json",
+        "decode": "originals/results/whole-object-01-flow/decode.json",
+        "post_inputs": "originals/results/whole-object-01-flow/post-inputs.json"
+      },
+      "ordinal": 10
+    },
+    {
+      "label": "whole-object-broken-01",
+      "pass": "pass-1",
+      "query_file": "originals/queries/BrokenMeasurementReturnFlow.ql",
+      "kind": "broken-selector-paths",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798654494.3631406,
+      "result_sets": [
+        {
+          "name": "edges",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "a",
+              "kind": "e"
+            },
+            {
+              "name": "b",
+              "kind": "e"
+            },
+            {
+              "name": "key",
+              "kind": "s"
+            },
+            {
+              "name": "val",
+              "kind": "s"
+            }
+          ]
+        },
+        {
+          "name": "nodes",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "n",
+              "kind": "e"
+            },
+            {
+              "name": "key",
+              "kind": "s"
+            },
+            {
+              "name": "val",
+              "kind": "s"
+            }
+          ]
+        },
+        {
+          "name": "subpaths",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "arg",
+              "kind": "e"
+            },
+            {
+              "name": "par",
+              "kind": "e"
+            },
+            {
+              "name": "ret",
+              "kind": "e"
+            },
+            {
+              "name": "out",
+              "kind": "e"
+            }
+          ]
+        },
+        {
+          "name": "#select",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "kind": "e"
+            },
+            {
+              "name": "source",
+              "kind": "e"
+            },
+            {
+              "name": "sink",
+              "kind": "e"
+            },
+            {
+              "kind": "s"
+            }
+          ]
+        }
+      ],
+      "notes": "Scalar-only source selection removes the checked-object endpoint path; unchanged healthy expectation refuses.",
+      "artifacts": {
+        "command": "originals/results/whole-object-broken-01/query.command.json",
+        "result": "originals/results/whole-object-broken-01/query.result.json",
+        "log": "originals/results/whole-object-broken-01/query.log",
+        "inputs": "originals/results/whole-object-broken-01/inputs.json",
+        "bqrs": "originals/results/whole-object-broken-01/query.bqrs",
+        "metadata": "originals/results/whole-object-broken-01/info.json",
+        "decode": "originals/results/whole-object-broken-01/decode.json",
+        "post_inputs": "originals/results/whole-object-broken-01/post-inputs.json"
+      },
+      "ordinal": 11
+    },
+    {
+      "label": "whole-object-nodes-01",
+      "pass": "pass-1",
+      "query_file": "originals/queries/WholeObjectNodeMembership.ql",
+      "kind": "retrospective-node-inventory",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798654830.3059785,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 3,
+          "decoded_rows": 3,
+          "columns": [
+            {
+              "name": "role",
+              "kind": "s"
+            },
+            {
+              "name": "file",
+              "kind": "s"
+            },
+            {
+              "name": "line",
+              "kind": "i"
+            },
+            {
+              "name": "column",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Three actual DataFlow endpoint nodes corroborate the separate whole-object observation after flow/control execution; not a prior gate.",
+      "artifacts": {
+        "command": "originals/results/whole-object-nodes-01/query.command.json",
+        "result": "originals/results/whole-object-nodes-01/query.result.json",
+        "log": "originals/results/whole-object-nodes-01/query.log",
+        "inputs": "originals/results/whole-object-nodes-01/inputs.json",
+        "bqrs": "originals/results/whole-object-nodes-01/query.bqrs",
+        "metadata": "originals/results/whole-object-nodes-01/info.json",
+        "decode": "originals/results/whole-object-nodes-01/decode.json",
+        "post_inputs": "originals/results/whole-object-nodes-01/post-inputs.json"
+      },
+      "ordinal": 12
+    },
+    {
+      "label": "managed-time-01-inventory",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/ManagedCommitTimeInventory.ql",
+      "kind": "compile-failure",
+      "native_exit": 2,
+      "custody_pending": false,
+      "started_unix": 1798656049.9051087,
+      "result_sets": [],
+      "notes": "Compilation exit 2: output alias collided with Function owner and order-by used its pre-alias name. No semantic table or dependent run.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/managed-time-01-inventory/query.command.json",
+        "result": "originals/continuation-01/results/managed-time-01-inventory/query.result.json",
+        "log": "originals/continuation-01/results/managed-time-01-inventory/query.log",
+        "inputs": "originals/continuation-01/results/managed-time-01-inventory/inputs.json"
+      },
+      "ordinal": 13
+    },
+    {
+      "label": "managed-time-02-inventory",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/ManagedCommitTimeInventoryV2.ql",
+      "kind": "inventory",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798656126.2476075,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 2,
+          "decoded_rows": 2,
+          "columns": [
+            {
+              "name": "source_role",
+              "kind": "s"
+            },
+            {
+              "name": "source_kind",
+              "kind": "s"
+            },
+            {
+              "name": "owner",
+              "kind": "s"
+            },
+            {
+              "name": "owner_name_line",
+              "kind": "i"
+            },
+            {
+              "name": "source_file",
+              "kind": "s"
+            },
+            {
+              "name": "source_line",
+              "kind": "i"
+            },
+            {
+              "name": "source_parameter_position",
+              "kind": "i"
+            },
+            {
+              "name": "source_static_target",
+              "kind": "s"
+            },
+            {
+              "name": "source_runtime_target",
+              "kind": "s"
+            },
+            {
+              "name": "source_target_name_line",
+              "kind": "i"
+            },
+            {
+              "name": "commit_call_line",
+              "kind": "i"
+            },
+            {
+              "name": "commit_argument_position",
+              "kind": "i"
+            },
+            {
+              "name": "commit_argument_line",
+              "kind": "i"
+            },
+            {
+              "name": "commit_static_target",
+              "kind": "s"
+            },
+            {
+              "name": "commit_runtime_target",
+              "kind": "s"
+            },
+            {
+              "name": "commit_target_name_line",
+              "kind": "i"
+            },
+            {
+              "name": "sink_parameter_position",
+              "kind": "i"
+            },
+            {
+              "name": "sink_parameter_line",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Two exact actual-node source roles, actual argument 2, helper parameter 2 and resolved static/runtime targets match before dispatch.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/managed-time-02-inventory/query.command.json",
+        "result": "originals/continuation-01/results/managed-time-02-inventory/query.result.json",
+        "log": "originals/continuation-01/results/managed-time-02-inventory/query.log",
+        "inputs": "originals/continuation-01/results/managed-time-02-inventory/inputs.json",
+        "bqrs": "originals/continuation-01/results/managed-time-02-inventory/query.bqrs",
+        "metadata": "originals/continuation-01/results/managed-time-02-inventory/info.json",
+        "decode": "originals/continuation-01/results/managed-time-02-inventory/decode.json",
+        "dispatch": "originals/continuation-01/results/managed-time-02-inventory/dispatch.json",
+        "post_inputs": "originals/continuation-01/results/managed-time-02-inventory/post-inputs.json"
+      },
+      "gate_dispatch": {
+        "status": "passed",
+        "dependent_launches": 1,
+        "launched": [
+          "originals/continuation-01/queries/ManagedCommitTimeFlowV2.ql"
+        ]
+      },
+      "ordinal": 14
+    },
+    {
+      "label": "managed-time-02-flow",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/ManagedCommitTimeFlowV2.ql",
+      "kind": "global-value-flow",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798656252.161012,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 1,
+          "decoded_rows": 1,
+          "columns": [
+            {
+              "name": "source_role",
+              "kind": "s"
+            },
+            {
+              "name": "sink_role",
+              "kind": "s"
+            }
+          ]
+        }
+      ],
+      "notes": "Exactly fresh->commit; earlier processing->commit absent as same-value flow. Processing still controls admission.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/managed-time-02-flow/query.command.json",
+        "result": "originals/continuation-01/results/managed-time-02-flow/query.result.json",
+        "log": "originals/continuation-01/results/managed-time-02-flow/query.log",
+        "inputs": "originals/continuation-01/results/managed-time-02-flow/inputs.json",
+        "bqrs": "originals/continuation-01/results/managed-time-02-flow/query.bqrs",
+        "metadata": "originals/continuation-01/results/managed-time-02-flow/info.json",
+        "decode": "originals/continuation-01/results/managed-time-02-flow/decode.json",
+        "post_inputs": "originals/continuation-01/results/managed-time-02-flow/post-inputs.json"
+      },
+      "ordinal": 15
+    },
+    {
+      "label": "control-guard-01-inventory",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/ControlChronologyInventory.ql",
+      "kind": "compile-failure",
+      "native_exit": 2,
+      "custody_pending": false,
+      "started_unix": 1798656431.2722442,
+      "result_sets": [],
+      "notes": "Compilation exit 2: reserved QL result variable used for local bindings. No semantic table or dependent run.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/control-guard-01-inventory/query.command.json",
+        "result": "originals/continuation-01/results/control-guard-01-inventory/query.result.json",
+        "log": "originals/continuation-01/results/control-guard-01-inventory/query.log",
+        "inputs": "originals/continuation-01/results/control-guard-01-inventory/inputs.json"
+      },
+      "ordinal": 16
+    },
+    {
+      "label": "managed-time-broken-02",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/BrokenManagedCommitTimeFlowV2.ql",
+      "kind": "broken-selector",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798656668.0003922,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "source_role",
+              "kind": "s"
+            },
+            {
+              "name": "sink_role",
+              "kind": "s"
+            }
+          ]
+        }
+      ],
+      "notes": "Processing-only source returns zero and fails unchanged healthy fresh->commit expectation.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/managed-time-broken-02/query.command.json",
+        "result": "originals/continuation-01/results/managed-time-broken-02/query.result.json",
+        "log": "originals/continuation-01/results/managed-time-broken-02/query.log",
+        "inputs": "originals/continuation-01/results/managed-time-broken-02/inputs.json",
+        "bqrs": "originals/continuation-01/results/managed-time-broken-02/query.bqrs",
+        "metadata": "originals/continuation-01/results/managed-time-broken-02/info.json",
+        "decode": "originals/continuation-01/results/managed-time-broken-02/decode.json",
+        "post_inputs": "originals/continuation-01/results/managed-time-broken-02/post-inputs.json"
+      },
+      "ordinal": 17
+    },
+    {
+      "label": "managed-time-paths-02",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/ManagedCommitTimePathsV2.ql",
+      "kind": "global-value-paths",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798656733.0941834,
+      "result_sets": [
+        {
+          "name": "edges",
+          "rows": 2,
+          "decoded_rows": 2,
+          "columns": [
+            {
+              "name": "a",
+              "kind": "e"
+            },
+            {
+              "name": "b",
+              "kind": "e"
+            },
+            {
+              "name": "key",
+              "kind": "s"
+            },
+            {
+              "name": "val",
+              "kind": "s"
+            }
+          ]
+        },
+        {
+          "name": "nodes",
+          "rows": 3,
+          "decoded_rows": 3,
+          "columns": [
+            {
+              "name": "n",
+              "kind": "e"
+            },
+            {
+              "name": "key",
+              "kind": "s"
+            },
+            {
+              "name": "val",
+              "kind": "s"
+            }
+          ]
+        },
+        {
+          "name": "subpaths",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "arg",
+              "kind": "e"
+            },
+            {
+              "name": "par",
+              "kind": "e"
+            },
+            {
+              "name": "ret",
+              "kind": "e"
+            },
+            {
+              "name": "out",
+              "kind": "e"
+            }
+          ]
+        },
+        {
+          "name": "#select",
+          "rows": 1,
+          "decoded_rows": 1,
+          "columns": [
+            {
+              "kind": "e"
+            },
+            {
+              "name": "source",
+              "kind": "e"
+            },
+            {
+              "name": "sink",
+              "kind": "e"
+            },
+            {
+              "kind": "s"
+            }
+          ]
+        }
+      ],
+      "notes": "One path: guarded read4706 -> actual argument4754 -> helper parameter2193.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/managed-time-paths-02/query.command.json",
+        "result": "originals/continuation-01/results/managed-time-paths-02/query.result.json",
+        "log": "originals/continuation-01/results/managed-time-paths-02/query.log",
+        "inputs": "originals/continuation-01/results/managed-time-paths-02/inputs.json",
+        "bqrs": "originals/continuation-01/results/managed-time-paths-02/query.bqrs",
+        "metadata": "originals/continuation-01/results/managed-time-paths-02/info.json",
+        "decode": "originals/continuation-01/results/managed-time-paths-02/decode.json",
+        "post_inputs": "originals/continuation-01/results/managed-time-paths-02/post-inputs.json"
+      },
+      "ordinal": 18
+    },
+    {
+      "label": "control-guard-02-inventory",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/ControlChronologyInventoryV2.ql",
+      "kind": "inventory",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798656835.2146323,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 20,
+          "decoded_rows": 20,
+          "columns": [
+            {
+              "name": "role",
+              "kind": "s"
+            },
+            {
+              "name": "identity",
+              "kind": "s"
+            },
+            {
+              "name": "file",
+              "kind": "s"
+            },
+            {
+              "name": "line",
+              "kind": "i"
+            },
+            {
+              "name": "column",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Twenty exact AST/function/field/closure/branch/effect roles match before shape query.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/control-guard-02-inventory/query.command.json",
+        "result": "originals/continuation-01/results/control-guard-02-inventory/query.result.json",
+        "log": "originals/continuation-01/results/control-guard-02-inventory/query.log",
+        "inputs": "originals/continuation-01/results/control-guard-02-inventory/inputs.json",
+        "bqrs": "originals/continuation-01/results/control-guard-02-inventory/query.bqrs",
+        "metadata": "originals/continuation-01/results/control-guard-02-inventory/info.json",
+        "decode": "originals/continuation-01/results/control-guard-02-inventory/decode.json",
+        "dispatch": "originals/continuation-01/results/control-guard-02-inventory/dispatch.json",
+        "post_inputs": "originals/continuation-01/results/control-guard-02-inventory/post-inputs.json"
+      },
+      "gate_dispatch": {
+        "status": "passed",
+        "dependent_launches": 1,
+        "launched": [
+          "originals/continuation-01/queries/ControlChronologyShapeV2.ql"
+        ]
+      },
+      "ordinal": 19
+    },
+    {
+      "label": "control-guard-02-flow",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/ControlChronologyShapeV2.ql",
+      "kind": "lexical-shape",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798656903.2109644,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 1,
+          "decoded_rows": 1,
+          "columns": [
+            {
+              "name": "property",
+              "kind": "s"
+            },
+            {
+              "name": "guard_line",
+              "kind": "i"
+            },
+            {
+              "name": "reject_line",
+              "kind": "i"
+            },
+            {
+              "name": "effect_line",
+              "kind": "i"
+            },
+            {
+              "name": "closure_line",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "One whole-bracket refusal shape and lexical order match; this is not a DataFlow path, CFG-dominance proof or runtime guard execution.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/control-guard-02-flow/query.command.json",
+        "result": "originals/continuation-01/results/control-guard-02-flow/query.result.json",
+        "log": "originals/continuation-01/results/control-guard-02-flow/query.log",
+        "inputs": "originals/continuation-01/results/control-guard-02-flow/inputs.json",
+        "bqrs": "originals/continuation-01/results/control-guard-02-flow/query.bqrs",
+        "metadata": "originals/continuation-01/results/control-guard-02-flow/info.json",
+        "decode": "originals/continuation-01/results/control-guard-02-flow/decode.json",
+        "post_inputs": "originals/continuation-01/results/control-guard-02-flow/post-inputs.json"
+      },
+      "ordinal": 20
+    },
+    {
+      "label": "control-guard-broken-02",
+      "pass": "continuation-01",
+      "query_file": "originals/continuation-01/queries/BrokenControlChronologyShapeV2.ql",
+      "kind": "broken-selector-shape",
+      "native_exit": 0,
+      "custody_pending": false,
+      "started_unix": 1798657004.0676706,
+      "result_sets": [
+        {
+          "name": "#select",
+          "rows": 0,
+          "decoded_rows": 0,
+          "columns": [
+            {
+              "name": "property",
+              "kind": "s"
+            },
+            {
+              "name": "guard_line",
+              "kind": "i"
+            },
+            {
+              "name": "reject_line",
+              "kind": "i"
+            },
+            {
+              "name": "effect_line",
+              "kind": "i"
+            },
+            {
+              "name": "closure_line",
+              "kind": "i"
+            }
+          ]
+        }
+      ],
+      "notes": "Requiring mono_after in place of first operand mono removes the one expected shape; healthy expectation refuses.",
+      "artifacts": {
+        "command": "originals/continuation-01/results/control-guard-broken-02/query.command.json",
+        "result": "originals/continuation-01/results/control-guard-broken-02/query.result.json",
+        "log": "originals/continuation-01/results/control-guard-broken-02/query.log",
+        "inputs": "originals/continuation-01/results/control-guard-broken-02/inputs.json",
+        "bqrs": "originals/continuation-01/results/control-guard-broken-02/query.bqrs",
+        "metadata": "originals/continuation-01/results/control-guard-broken-02/info.json",
+        "decode": "originals/continuation-01/results/control-guard-broken-02/decode.json",
+        "post_inputs": "originals/continuation-01/results/control-guard-broken-02/post-inputs.json"
+      },
+      "ordinal": 21
+    }
+  ],
+  "gate_refusals": [
+    {
+      "attempt": "originals/results/retry-01-inventory",
+      "native_query_exit": 0,
+      "expected_rows": 3,
+      "actual_rows": 0,
+      "dependent_launches": 0,
+      "original_gate_error": "Flat expectation schema caused KeyError inventory; no dependent launched.",
+      "independent_refusal": "Expected 3 rows, metadata 0, decoded 0",
+      "offline_check": "originals/validation/retry-inventory-refusal-check.json"
+    },
+    {
+      "attempt": "originals/results/measurement-01-inventory",
+      "native_query_exit": 0,
+      "expected_rows": 22,
+      "actual_rows": 18,
+      "dependent_launches": 0,
+      "original_gate_error": "Expected 22 rows, metadata 18, decoded 18",
+      "disposition": "Open receiver-type/field-resolution projection gap; no full field-flow dependent launched.",
+      "offline_check": "originals/validation/measurement-inventory-independent-reconciliation.json"
+    }
+  ],
+  "sarif": [
+    {
+      "path": "originals/continuation-01/path-render/managed-time/paths.sarif",
+      "observations": 1,
+      "displayed_paths": 1,
+      "max_paths_per_observation": 2,
+      "routes": [
+        {
+          "observation": 1,
+          "steps": [
+            {
+              "source": "candidate/crates/nevrotick-engine/src/source_policy.rs",
+              "region": {
+                "startLine": 4706,
+                "startColumn": 15,
+                "endColumn": 33
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/source_policy.rs",
+              "region": {
+                "startLine": 4754,
+                "startColumn": 57,
+                "endColumn": 60
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/lib.rs",
+              "region": {
+                "startLine": 2193,
+                "startColumn": 69,
+                "endColumn": 88
+              }
+            }
+          ],
+          "background_test_syntax": false
+        }
+      ]
+    },
+    {
+      "path": "originals/path-render/measurement/paths.sarif",
+      "observations": 1,
+      "displayed_paths": 1,
+      "max_paths_per_observation": 2,
+      "routes": [
+        {
+          "observation": 1,
+          "steps": [
+            {
+              "source": "candidate/crates/nevrotick-engine/src/measurement.rs",
+              "region": {
+                "startLine": 512,
+                "startColumn": 8,
+                "endLine": 515,
+                "endColumn": 6
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/measurement.rs",
+              "region": {
+                "startLine": 512,
+                "startColumn": 5,
+                "endLine": 515,
+                "endColumn": 7
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/measurement.rs",
+              "region": {
+                "startLine": 496,
+                "startColumn": 47,
+                "endLine": 516,
+                "endColumn": 2
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/measurement.rs",
+              "region": {
+                "startLine": 547,
+                "startColumn": 23,
+                "endColumn": 88
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/measurement.rs",
+              "region": {
+                "startLine": 547,
+                "startColumn": 23,
+                "endColumn": 89
+              }
+            }
+          ],
+          "background_test_syntax": false
+        }
+      ]
+    },
+    {
+      "path": "originals/path-render/retry/paths.sarif",
+      "observations": 3,
+      "displayed_paths": 4,
+      "max_paths_per_observation": 2,
+      "routes": [
+        {
+          "observation": 1,
+          "steps": [
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 248,
+                "startColumn": 33,
+                "endColumn": 45
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 337,
+                "startColumn": 22,
+                "endColumn": 43
+              }
+            }
+          ],
+          "background_test_syntax": false
+        },
+        {
+          "observation": 2,
+          "steps": [
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 248,
+                "startColumn": 47,
+                "endColumn": 64
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 337,
+                "startColumn": 45,
+                "endColumn": 64
+              }
+            }
+          ],
+          "background_test_syntax": false
+        },
+        {
+          "observation": 3,
+          "steps": [
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 248,
+                "startColumn": 66,
+                "endColumn": 74
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 337,
+                "startColumn": 66,
+                "endColumn": 78
+              }
+            }
+          ],
+          "background_test_syntax": false
+        },
+        {
+          "observation": 3,
+          "steps": [
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 248,
+                "startColumn": 66,
+                "endColumn": 74
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 249,
+                "startColumn": 13,
+                "endColumn": 21
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 247,
+                "startColumn": 12,
+                "endLine": 250,
+                "endColumn": 10
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 247,
+                "startColumn": 9,
+                "endLine": 250,
+                "endColumn": 11
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 238,
+                "startColumn": 68,
+                "endLine": 251,
+                "endColumn": 6
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 271,
+                "startColumn": 46,
+                "endColumn": 67
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 271,
+                "startColumn": 46,
+                "endColumn": 68
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 271,
+                "startColumn": 13,
+                "endColumn": 30
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 271,
+                "startColumn": 21,
+                "endColumn": 29
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 274,
+                "startColumn": 25,
+                "endColumn": 33
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 270,
+                "startColumn": 34,
+                "endColumn": 43
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 310,
+                "startColumn": 9,
+                "endColumn": 13
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 307,
+                "startColumn": 9,
+                "endColumn": 18
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry/tests.rs",
+              "region": {
+                "startLine": 93,
+                "startColumn": 40,
+                "endColumn": 45
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry/tests.rs",
+              "region": {
+                "startLine": 100,
+                "startColumn": 5,
+                "endColumn": 10
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 331,
+                "startColumn": 15,
+                "endColumn": 24
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 333,
+                "startColumn": 68,
+                "endColumn": 81
+              }
+            },
+            {
+              "source": "candidate/crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+              "region": {
+                "startLine": 337,
+                "startColumn": 66,
+                "endColumn": 78
+              }
+            }
+          ],
+          "background_test_syntax": true
+        }
+      ],
+      "scope_note": "Three direct production argument-to-parameter routes plus one longer failure-count route through copied background test syntax; latter supplies no production reachability/runtime credit."
+    }
+  ],
+  "render_steps": [
+    {
+      "label": "decode-locations",
+      "native_exit": 0,
+      "custody_pending": false,
+      "result": "originals/continuation-01/path-render/managed-time/decode-locations.result.json",
+      "command": "originals/continuation-01/path-render/managed-time/decode-locations.command.json",
+      "log": "originals/continuation-01/path-render/managed-time/decode-locations.log"
+    },
+    {
+      "label": "interpret",
+      "native_exit": 0,
+      "custody_pending": false,
+      "result": "originals/continuation-01/path-render/managed-time/interpret.result.json",
+      "command": "originals/continuation-01/path-render/managed-time/interpret.command.json",
+      "log": "originals/continuation-01/path-render/managed-time/interpret.log"
+    },
+    {
+      "label": "decode-locations",
+      "native_exit": 0,
+      "custody_pending": false,
+      "result": "originals/path-render/measurement/decode-locations.result.json",
+      "command": "originals/path-render/measurement/decode-locations.command.json",
+      "log": "originals/path-render/measurement/decode-locations.log"
+    },
+    {
+      "label": "interpret-corrected",
+      "native_exit": 0,
+      "custody_pending": false,
+      "result": "originals/path-render/measurement/interpret-corrected.result.json",
+      "command": "originals/path-render/measurement/interpret-corrected.command.json",
+      "log": "originals/path-render/measurement/interpret-corrected.log"
+    },
+    {
+      "label": "decode-locations",
+      "native_exit": 0,
+      "custody_pending": false,
+      "result": "originals/path-render/retry/decode-locations.result.json",
+      "command": "originals/path-render/retry/decode-locations.command.json",
+      "log": "originals/path-render/retry/decode-locations.log"
+    },
+    {
+      "label": "interpret-corrected",
+      "native_exit": 0,
+      "custody_pending": false,
+      "result": "originals/path-render/retry/interpret-corrected.result.json",
+      "command": "originals/path-render/retry/interpret-corrected.command.json",
+      "log": "originals/path-render/retry/interpret-corrected.log"
+    },
+    {
+      "label": "interpret-help",
+      "native_exit": 0,
+      "custody_pending": false,
+      "result": "originals/path-render/retry/interpret-help.result.json",
+      "command": "originals/path-render/retry/interpret-help.command.json",
+      "log": "originals/path-render/retry/interpret-help.log"
+    },
+    {
+      "label": "interpret",
+      "native_exit": 2,
+      "custody_pending": false,
+      "result": "originals/path-render/retry/interpret.result.json",
+      "command": "originals/path-render/retry/interpret.command.json",
+      "log": "originals/path-render/retry/interpret.log",
+      "traceback": "originals/path-render/retry/interpret.traceback",
+      "disposition": "Retained rendering failure: native bqrs interpret rejects --database; corrected source-archive/prefix rendering has its own result. This is not one of the 21 query attempts."
+    }
+  ]
+}

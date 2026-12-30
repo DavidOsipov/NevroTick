@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/engine-analysis/9066f0f6/queries/BrokenMeasurementReturnFlow.ql.
+[1/1 comp 51.2s] Compiled /workspace/engine-analysis/9066f0f6/queries/BrokenMeasurementReturnFlow.ql.
+Starting evaluation of nevrotick/engine-exploration-9066f0f6/BrokenMeasurementReturnFlow.ql.
+[1/1 eval 7.7s] Evaluation done; writing results to /workspace/engine-analysis/9066f0f6/results/whole-object-broken-01/query.bqrs.
+Shutting down query evaluator.

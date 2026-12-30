@@ -1,0 +1,73 @@
+{
+  "status": "independently-reconciled",
+  "profile": "engine-ke-association",
+  "current_source_inputs": 883,
+  "discovered": 893,
+  "selected_distinct": 8,
+  "executed_passes": 8,
+  "filtered_skips": 885,
+  "failures": 0,
+  "errors": 0,
+  "selected_skipped_or_ignored": 0,
+  "boundary_discovery_execution_exits": [
+    0,
+    0,
+    0
+  ],
+  "matching_ke_dependency_receipt": true,
+  "current_default14_overlap": [],
+  "current_combined_distinct_default14_and_ke8": 22,
+  "historical_retained_xml_overlap": {
+    "engine-595ac2ef": {
+      "retained_junit_files": [
+        "tools/codeql-audit/engine-595ac2ef/tests/catalogue/junit.xml",
+        "tools/codeql-audit/engine-595ac2ef/tests/continuation/junit.xml",
+        "tools/codeql-audit/engine-595ac2ef/tests/initial/junit.xml",
+        "tools/codeql-audit/engine-595ac2ef/tests/integration/junit.xml",
+        "tools/codeql-audit/engine-595ac2ef/tests/protected/junit.xml"
+      ],
+      "overlap": [],
+      "scope": "Passing identities in retained original/replay XML only; no fresh execution credit"
+    },
+    "engine-64339813": {
+      "retained_junit_files": [],
+      "overlap": [],
+      "scope": "Passing identities in retained original/replay XML only; no fresh execution credit"
+    },
+    "engine-7a6a69cf": {
+      "retained_junit_files": [
+        "tools/codeql-audit/engine-7a6a69cf/tests/initial/junit.xml",
+        "tools/codeql-audit/engine-7a6a69cf/tests/protected/junit.xml",
+        "tools/codeql-audit/engine-7a6a69cf/tests/supplemental/junit.xml"
+      ],
+      "overlap": [],
+      "scope": "Passing identities in retained original/replay XML only; no fresh execution credit"
+    },
+    "engine-c4babfb0": {
+      "retained_junit_files": [
+        "tools/codeql-audit/engine-c4babfb0/tests/initial/junit.xml",
+        "tools/codeql-audit/engine-c4babfb0/tests/protected/junit.xml",
+        "tools/codeql-audit/engine-c4babfb0/tests/receipt/junit.xml",
+        "tools/codeql-audit/engine-c4babfb0/tests/refresh/junit.xml"
+      ],
+      "overlap": [
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority"
+        ],
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes"
+        ],
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping"
+        ]
+      ],
+      "scope": "Passing identities in retained original/replay XML only; no fresh execution credit"
+    }
+  },
+  "junit_sha256": "7ce75e1f344963c9c1d31e91155566b24759ea94845272b85c95652d9d6d64c9",
+  "selection_sha256": "95559db20d96e953ad7ab6c675801699a1ffc3bebb4e87eb21f6504ff638609b",
+  "no_additional_product_or_analyzer_execution": true
+}

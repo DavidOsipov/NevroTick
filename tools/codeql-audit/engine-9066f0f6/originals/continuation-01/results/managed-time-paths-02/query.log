@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/engine-analysis/9066f0f6/continuation-01/queries/ManagedCommitTimePathsV2.ql.
+[1/1 comp 46.1s] Compiled /workspace/engine-analysis/9066f0f6/continuation-01/queries/ManagedCommitTimePathsV2.ql.
+Starting evaluation of nevrotick/engine-continuation-01/ManagedCommitTimePathsV2.ql.
+[1/1 eval 9.5s] Evaluation done; writing results to /workspace/engine-analysis/9066f0f6/continuation-01/results/managed-time-paths-02/query.bqrs.
+Shutting down query evaluator.

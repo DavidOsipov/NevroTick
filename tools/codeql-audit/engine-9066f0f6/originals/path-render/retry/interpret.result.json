@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "bqrs",
+    "interpret",
+    "/workspace/engine-analysis/9066f0f6/results/retry-paths-02/query.bqrs",
+    "--format=sarifv2.1.0",
+    "--database=/workspace/engine-analysis/9066f0f6/projection/database",
+    "--output=/workspace/engine-analysis/9066f0f6/path-render/retry/paths.sarif",
+    "--max-paths=2",
+    "-t=kind=path-problem",
+    "-t=id=rust/nevrotick/exploratory-retry-boundary",
+    "-t=name=Retry call preserves its argument roles",
+    "-t=problem.severity=recommendation"
+  ],
+  "timeout": 90,
+  "started": 1798654253.4000819,
+  "exception": "CalledProcessError: Command '['/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3', '-c', 'import os,sys; f=os.open(sys.argv[1],os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600); os.dup2(f,1); os.dup2(f,2); os.close(f); os.execv(sys.argv[2],sys.argv[2:])', PosixPath('/workspace/engine-analysis/9066f0f6/path-render/retry/interpret.log'), '/workspace/.nevrotick-cloud/codeql/codeql/codeql', 'bqrs', 'interpret', '/workspace/engine-analysis/9066f0f6/results/retry-paths-02/query.bqrs', '--format=sarifv2.1.0', '--database=/workspace/engine-analysis/9066f0f6/projection/database', '--output=/workspace/engine-analysis/9066f0f6/path-render/retry/paths.sarif', '--max-paths=2', '-t=kind=path-problem', '-t=id=rust/nevrotick/exploratory-retry-boundary', '-t=name=Retry call preserves its argument roles', '-t=problem.severity=recommendation']' returned non-zero exit status 2.",
+  "exit_code": 2,
+  "custody_pending": false,
+  "finished": 1798654254.0944664
+}

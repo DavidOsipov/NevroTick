@@ -1636,3 +1636,24 @@ an agent matched the raw RTT sign and denominator and left signed zero
 open. The final checker revalidated that report against the reviewer's
 saved digest and rejected a changed denominator. This exercised report
 verification only. Rust and CodeQL were not rerun.
+
+
+#### Compact receipt publication
+
+The [compact inert receipt](../tools/codeql-audit/engine-9066f0f6/README.md)
+now preserves selected exact raw files, query/model transcripts, the test and
+attempt identity indexes, original-copy mappings and checksums. Its export
+record links the complete owner-delivered Drive archive. Original reports,
+failed attempts and evidence remain unchanged. Use the corrections above for
+behavioral interpretation; this preservation adds no new focused-test behavior
+credit or current-main qualification.
+
+Publication preparation began at `9066f0f6` and was integrated onto
+`2c49051d57df17f0c97576f883e5fe4d1c322181` after main advanced. The original
+product and investigation guidance remain `9066f0f6`. `plan-code-change` and
+`qa-context-checkpoint` keep this existing owner and its next actions;
+`qa-pre-commit` applies exact-copy/transcript/identity readback, independent
+preservation review, complete candidate byte/mode comparison, link/manifest
+checks and the configured pinned full-history/tree secret scan. These checks
+verify the receipt, not the unobserved behavioral distinctions above. Existing
+CHECK-19/24/25, product priorities and execution holds remain unchanged.

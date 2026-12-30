@@ -1,0 +1,15 @@
+{
+  "profile": "default",
+  "cases": [
+    {"binary": "nevrotick-engine", "name": "measurement::tests::asymmetric_decimal_captures_keep_exact_signed_nominal_values"},
+    {"binary": "nevrotick-engine", "name": "measurement::tests::pre_unix_nominal_remainders_keep_epoch_and_sign_association"},
+    {"binary": "nevrotick-engine", "name": "series::address_round::tests::cadence::in_flight_activation_fences_due_b_until_a_retires"},
+    {"binary": "nevrotick-engine", "name": "series::address_round::tests::cadence::in_flight_committed_a_stays_historical_after_b_activates"},
+    {"binary": "nevrotick-engine", "name": "series::address_round::tests::cadence::in_flight_frame_withdrawal_and_no_commit_have_distinct_effects"},
+    {"binary": "nevrotick-engine", "name": "series::address_round::tests::cadence::in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim"},
+    {"binary": "nevrotick-engine", "name": "series::address_round::tests::cadence::in_flight_dropped_work_or_return_leaves_capacity_fenced"},
+    {"binary": "nevrotick-engine", "name": "series::address_round::tests::cadence::in_flight_unstarted_a_retires_without_sending_after_b_activation"},
+    {"binary": "nevrotick-engine", "name": "quality::tests::raw_round_trip_is_converted_once_before_cancellation"},
+    {"binary": "nevrotick-engine", "name": "relative::tests::relative_reference_differences_keep_direction_and_half_ticks"}
+  ]
+}

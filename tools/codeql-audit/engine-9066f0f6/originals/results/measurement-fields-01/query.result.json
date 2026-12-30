@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=6000",
+    "--warnings=error",
+    "--database=/workspace/engine-analysis/9066f0f6/projection/database",
+    "--output=/workspace/engine-analysis/9066f0f6/results/measurement-fields-01/query.bqrs",
+    "--",
+    "/workspace/engine-analysis/9066f0f6/queries/MeasurementFieldDiagnostic.ql"
+  ],
+  "timeout": 600,
+  "started": 1798654278.3960223,
+  "exit_code": 0,
+  "custody_pending": false,
+  "finished": 1798654328.5280392
+}

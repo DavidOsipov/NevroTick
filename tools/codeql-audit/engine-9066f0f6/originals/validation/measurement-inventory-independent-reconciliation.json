@@ -1,0 +1,38 @@
+{
+  "status": "independently-reconciled-incomplete-inventory",
+  "expected": 22,
+  "actual": 18,
+  "missing": [
+    [
+      "consumer.coordinate[0]",
+      "nevrotick_engine::measurement::ConvertedWall.coordinate:t1",
+      "crates/nevrotick-engine/src/measurement.rs",
+      554,
+      42
+    ],
+    [
+      "consumer.coordinate[3]",
+      "nevrotick_engine::measurement::ConvertedWall.coordinate:t4",
+      "crates/nevrotick-engine/src/measurement.rs",
+      554,
+      65
+    ],
+    [
+      "consumer.remainder[0]",
+      "nevrotick_engine::measurement::ConvertedWall.remainder:t1",
+      "crates/nevrotick-engine/src/measurement.rs",
+      557,
+      41
+    ],
+    [
+      "consumer.remainder[1]",
+      "nevrotick_engine::measurement::ConvertedWall.remainder:t4",
+      "crates/nevrotick-engine/src/measurement.rs",
+      557,
+      55
+    ]
+  ],
+  "unexpected": [],
+  "dependent_launches": 0,
+  "scope": "Functions, structs/fields, output array and caller pattern are selected; four resolved consumer field-access roles are unestablished. Whole-object transfer has not yet executed. No product defect or absence of data flow follows."
+}

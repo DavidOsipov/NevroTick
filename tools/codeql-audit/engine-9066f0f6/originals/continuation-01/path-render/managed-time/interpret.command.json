@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "bqrs",
+    "interpret",
+    "/workspace/engine-analysis/9066f0f6/continuation-01/results/managed-time-paths-02/query.bqrs",
+    "--format=sarifv2.1.0",
+    "--source-archive=/workspace/engine-analysis/9066f0f6/continuation-01/projection/database/src.zip",
+    "--source-location-prefix=/workspace/engine-analysis/9066f0f6/projection/source",
+    "--output=/workspace/engine-analysis/9066f0f6/continuation-01/path-render/managed-time/paths.sarif",
+    "--max-paths=2",
+    "--threads=2",
+    "-t=kind=path-problem",
+    "-t=id=rust/nevrotick/exploratory-managed-commit-time",
+    "-t=name=Managed reply preserves the guarded clock reading",
+    "-t=problem.severity=recommendation"
+  ],
+  "timeout": 90,
+  "started": 1798657155.7917206
+}

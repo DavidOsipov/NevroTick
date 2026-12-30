@@ -1,0 +1,189 @@
+{
+  "distinct_macro_sites": 34,
+  "by_file": {
+    "crates/nevrotick-engine/src/source_policy.rs": 3,
+    "crates/nevrotick-engine/src/nts_ke_experiment/tests.rs": 1,
+    "crates/nevrotick-engine/src/address_round/refresh.rs": 3,
+    "crates/nevrotick-engine/src/series.rs": 5,
+    "crates/nevrotick-engine/src/lib.rs": 5,
+    "crates/nevrotick-engine/src/nts_ke_experiment/datagram/tests.rs": 6,
+    "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs": 2,
+    "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs": 2,
+    "crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs": 4,
+    "crates/nevrotick-engine/src/roughtime/round/recovery.rs": 1,
+    "crates/nevrotick-engine/src/address_round.rs": 2
+  },
+  "sites": [
+    {
+      "file": "crates/nevrotick-engine/src/address_round.rs",
+      "line": 1129,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/address_round.rs",
+      "line": 872,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/address_round/refresh.rs",
+      "line": 212,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/address_round/refresh.rs",
+      "line": 220,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/address_round/refresh.rs",
+      "line": 433,
+      "macro": "tokio::join"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/lib.rs",
+      "line": 2054,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/lib.rs",
+      "line": 2055,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/lib.rs",
+      "line": 2057,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/lib.rs",
+      "line": 2068,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/lib.rs",
+      "line": 2441,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs",
+      "line": 2013,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs",
+      "line": 2025,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs",
+      "line": 2265,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs",
+      "line": 2280,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram/tests.rs",
+      "line": 1752,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram/tests.rs",
+      "line": 1921,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram/tests.rs",
+      "line": 2877,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram/tests.rs",
+      "line": 5961,
+      "macro": "tokio::join"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram/tests.rs",
+      "line": 5994,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/datagram/tests.rs",
+      "line": 6002,
+      "macro": "tokio::join"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs",
+      "line": 316,
+      "macro": "$crate::panic::panic_2021"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/recovery/receiving_cases.rs",
+      "line": 940,
+      "macro": "$crate::panic::panic_2021"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs",
+      "line": 6318,
+      "macro": "$crate::panic::panic_2021"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs",
+      "line": 6587,
+      "macro": "$crate::panic::panic_2021"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/nts_ke_experiment/tests.rs",
+      "line": 1069,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/roughtime/round/recovery.rs",
+      "line": 470,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/series.rs",
+      "line": 1147,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/series.rs",
+      "line": 1428,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/series.rs",
+      "line": 1464,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/series.rs",
+      "line": 1561,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/series.rs",
+      "line": 1710,
+      "macro": "tokio::select"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/source_policy.rs",
+      "line": 4149,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/source_policy.rs",
+      "line": 4474,
+      "macro": "tokio::pin"
+    },
+    {
+      "file": "crates/nevrotick-engine/src/source_policy.rs",
+      "line": 4475,
+      "macro": "tokio::select"
+    }
+  ],
+  "archive_rs_files": 163
+}

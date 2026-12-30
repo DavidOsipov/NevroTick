@@ -1,0 +1,30 @@
+{"edges":{"columns":[
+   {"name":"a","kind":"Entity"}
+  ,{"name":"b","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"observation.read()"},{"label":"now"},"provenance",""]
+  ,[{"label":"now"},{"label":"...: Instant"},"provenance",""]]
+ },"nodes":{"columns":[
+   {"name":"n","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"observation.read()"},"semmle.label","observation.read()"]
+  ,[{"label":"now"},"semmle.label","now"]
+  ,[{"label":"...: Instant"},"semmle.label","...: Instant"]]
+ },"subpaths":{"columns":[
+   {"name":"arg","kind":"Entity"}
+  ,{"name":"par","kind":"Entity"}
+  ,{"name":"ret","kind":"Entity"}
+  ,{"name":"out","kind":"Entity"}]
+ ,"tuples":[]
+ },"#select":{"columns":[
+   {"kind":"Entity"}
+  ,{"name":"source","kind":"Entity"}
+  ,{"name":"sink","kind":"Entity"}
+  ,{"kind":"String"}]
+ ,"tuples":[
+   [{"label":"...: Instant"},{"label":"observation.read()"},{"label":"...: Instant"},"The fresh clock value reaches the commit helper's time parameter."]]
+ }}

@@ -1,0 +1,22 @@
+{
+  "checked_utc": "2026-12-30T17:53:47.450435+00:00",
+  "paths": {
+    "/home/agent/.local/share/nevrotick/analysis-installation.json": {
+      "exists": false,
+      "symlink": false
+    },
+    "/home/agent/.rustup/toolchains/1.101.0-x86_64-unknown-linux-gnu": {
+      "exists": false,
+      "symlink": false
+    },
+    "/home/agent/.cargo/bin/cargo-llvm-cov": {
+      "exists": false,
+      "symlink": false
+    }
+  },
+  "cargo_llvm_cov_on_path": null,
+  "fixed_route": "scripts/verify-engine-analysis.py --profile roughtime --lane coverage --tool-admission-profile stable-core --subject all",
+  "general_portable_route": "verify.require_profile_lane refuses RGT_PROFILES outside dependencies before command dispatch",
+  "product_execution": "Not started: fixed route requires absent separate analysis installation/toolchain/cargo-llvm-cov; general portable route is not an admitted substitute",
+  "scope": "Read-only prerequisites; no installation/guard/policy change"
+}

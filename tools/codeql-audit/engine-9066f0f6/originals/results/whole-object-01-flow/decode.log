@@ -1,0 +1,34 @@
+{"edges":{"columns":[
+   {"name":"a","kind":"Entity"}
+  ,{"name":"b","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"CheckedLocal {...}"},{"label":"Ok(...) [Ok]"},"provenance",""]
+  ,[{"label":"{ ... } [Ok]"},{"label":"check_local(...) [Ok]"},"provenance",""]
+  ,[{"label":"Ok(...) [Ok]"},{"label":"{ ... } [Ok]"},"provenance",""]
+  ,[{"label":"check_local(...) [Ok]"},{"label":"TryExpr"},"provenance",""]]
+ },"nodes":{"columns":[
+   {"name":"n","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"CheckedLocal {...}"},"semmle.label","CheckedLocal {...}"]
+  ,[{"label":"{ ... } [Ok]"},"semmle.label","{ ... } [Ok]"]
+  ,[{"label":"Ok(...) [Ok]"},"semmle.label","Ok(...) [Ok]"]
+  ,[{"label":"check_local(...) [Ok]"},"semmle.label","check_local(...) [Ok]"]
+  ,[{"label":"TryExpr"},"semmle.label","TryExpr"]]
+ },"subpaths":{"columns":[
+   {"name":"arg","kind":"Entity"}
+  ,{"name":"par","kind":"Entity"}
+  ,{"name":"ret","kind":"Entity"}
+  ,{"name":"out","kind":"Entity"}]
+ ,"tuples":[]
+ },"#select":{"columns":[
+   {"kind":"Entity"}
+  ,{"name":"source","kind":"Entity"}
+  ,{"name":"sink","kind":"Entity"}
+  ,{"kind":"String"}]
+ ,"tuples":[
+   [{"label":"TryExpr"},{"label":"CheckedLocal {...}"},{"label":"TryExpr"},"Selected checked-local reaches the caller's checked-object use."]]
+ }}

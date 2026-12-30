@@ -1,0 +1,58 @@
+{
+  "inventory": {
+    "columns": [
+      "role",
+      "position",
+      "caller",
+      "caller_line",
+      "file",
+      "call_line",
+      "static_target",
+      "runtime_target",
+      "callee_line",
+      "argument_line",
+      "parameter_line"
+    ],
+    "tuples": [
+      [
+        "submitted",
+        0,
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::resolved_floor",
+        238,
+        "crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+        248,
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::failure_floor",
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::failure_floor",
+        337,
+        248,
+        337
+      ],
+      [
+        "joined",
+        1,
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::resolved_floor",
+        238,
+        "crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+        248,
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::failure_floor",
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::failure_floor",
+        337,
+        248,
+        337
+      ],
+      [
+        "failures",
+        2,
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::resolved_floor",
+        238,
+        "crates/nevrotick-engine/src/roughtime/exchange/retry.rs",
+        248,
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::failure_floor",
+        "<nevrotick_engine::roughtime::exchange::retry::RetryState>::failure_floor",
+        337,
+        248,
+        337
+      ]
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/workspace/engine-analysis/9066f0f6/continuation-01/analyze.py", line 63, in command
+    pack['run_command']([sys.executable,'-c',redirect,log,*map(str,argv)],
+  File "/workspace/NevroTick/tools/codeql-correctness/check.py", line 492, in run_command
+    raise subprocess.CalledProcessError(returncode, command)
+subprocess.CalledProcessError: Command '['/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3', '-c', 'import os,sys; f=os.open(sys.argv[1],os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600); os.dup2(f,1); os.dup2(f,2); os.close(f); os.execv(sys.argv[2],sys.argv[2:])', PosixPath('/workspace/engine-analysis/9066f0f6/continuation-01/results/control-guard-01-inventory/query.log'), '/workspace/.nevrotick-cloud/codeql/codeql/codeql', 'query', 'run', '--threads=2', '--ram=6000', '--warnings=error', '--database=/workspace/engine-analysis/9066f0f6/continuation-01/projection/database', '--output=/workspace/engine-analysis/9066f0f6/continuation-01/results/control-guard-01-inventory/query.bqrs', '--', '/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyInventory.ql']' returned non-zero exit status 2.

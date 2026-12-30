@@ -1,0 +1,7 @@
+test_query_timeout_retires_descendant_before_return (test_check.ProcessRetirementTests.test_query_timeout_retires_descendant_before_return) ... ok
+test_healthy_and_nonzero_commands (test_check.ProcessRetirementTests.test_healthy_and_nonzero_commands) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.662s
+
+OK

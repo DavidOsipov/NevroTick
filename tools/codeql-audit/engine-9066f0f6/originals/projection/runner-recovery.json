@@ -1,0 +1,6 @@
+{
+  "expected": "cabc0d4e85e20955be8220d00cc3792b67b2285117f02191a0b0739c0e78fde8",
+  "actual": "cabc0d4e85e20955be8220d00cc3792b67b2285117f02191a0b0739c0e78fde8",
+  "matches": true,
+  "method": "Recover exact earlier authored runner bytes by reversing recorded later edits; digest checked against original extraction receipt."
+}

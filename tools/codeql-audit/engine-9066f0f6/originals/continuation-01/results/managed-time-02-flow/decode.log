@@ -1,0 +1,6 @@
+{"#select":{"columns":[
+   {"name":"source_role","kind":"String"}
+  ,{"name":"sink_role","kind":"String"}]
+ ,"tuples":[
+   ["fresh","commit"]]
+ }}

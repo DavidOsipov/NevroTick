@@ -1,0 +1,10 @@
+{
+  "prior_sha256": "aa9bd96f299256c363d6457c7af5285eab5a92accc04e11c9b9f3212fd473d16",
+  "new_sha256": "300cbff5403b69ff25c160944568bbf62d3a8c82a762428448068ac7821229b3",
+  "changes": [
+    "BASE via file location isolates outputs and custody",
+    "copied unchanged projection",
+    "use actual inherited system home; task tmp path and working directory set to continuation",
+    "no product changes; common CommandCustody and inventory gate retained"
+  ]
+}

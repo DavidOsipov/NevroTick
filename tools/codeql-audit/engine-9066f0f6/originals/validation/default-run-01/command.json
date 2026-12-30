@@ -1,0 +1,83 @@
+{
+  "profile": "default",
+  "command": [
+    "cargo",
+    "--config",
+    "source.crates-io.replace-with=\"reviewed\"",
+    "--config",
+    "source.reviewed.directory=\"/vendor\"",
+    "nextest",
+    "run",
+    "--package",
+    "nevrotick-engine",
+    "--frozen",
+    "--build-jobs",
+    "12",
+    "--lib",
+    "--tests",
+    "--user-config-file",
+    "none",
+    "--no-tests=fail",
+    "-E",
+    "test(=measurement::tests::asymmetric_decimal_captures_keep_exact_signed_nominal_values) | test(=measurement::tests::pre_unix_nominal_remainders_keep_epoch_and_sign_association) | test(=quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons) | test(=quality::tests::evaluator_failure_precedence_preserves_original_observation) | test(=quality::tests::raw_round_trip_is_converted_once_before_cancellation) | test(=relative::tests::relative_reference_differences_keep_direction_and_half_ticks) | test(=series::address_round::tests::cadence::in_flight_activation_fences_due_b_until_a_retires) | test(=series::address_round::tests::cadence::in_flight_committed_a_stays_historical_after_b_activates) | test(=series::address_round::tests::cadence::in_flight_dropped_work_or_return_leaves_capacity_fenced) | test(=series::address_round::tests::cadence::in_flight_frame_withdrawal_and_no_commit_have_distinct_effects) | test(=series::address_round::tests::cadence::in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim) | test(=series::address_round::tests::cadence::in_flight_unstarted_a_retires_without_sending_after_b_activation) | test(=session::tests::mixed_series_capture_refusal_precedes_retained_healthy_facts_if_profiled) | test(=session::tests::public_session_receiving_checkpoint_races_keep_reuse_and_retirement)"
+  ],
+  "expected": [
+    [
+      "nevrotick-engine",
+      "measurement::tests::asymmetric_decimal_captures_keep_exact_signed_nominal_values"
+    ],
+    [
+      "nevrotick-engine",
+      "measurement::tests::pre_unix_nominal_remainders_keep_epoch_and_sign_association"
+    ],
+    [
+      "nevrotick-engine",
+      "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons"
+    ],
+    [
+      "nevrotick-engine",
+      "quality::tests::evaluator_failure_precedence_preserves_original_observation"
+    ],
+    [
+      "nevrotick-engine",
+      "quality::tests::raw_round_trip_is_converted_once_before_cancellation"
+    ],
+    [
+      "nevrotick-engine",
+      "relative::tests::relative_reference_differences_keep_direction_and_half_ticks"
+    ],
+    [
+      "nevrotick-engine",
+      "series::address_round::tests::cadence::in_flight_activation_fences_due_b_until_a_retires"
+    ],
+    [
+      "nevrotick-engine",
+      "series::address_round::tests::cadence::in_flight_committed_a_stays_historical_after_b_activates"
+    ],
+    [
+      "nevrotick-engine",
+      "series::address_round::tests::cadence::in_flight_dropped_work_or_return_leaves_capacity_fenced"
+    ],
+    [
+      "nevrotick-engine",
+      "series::address_round::tests::cadence::in_flight_frame_withdrawal_and_no_commit_have_distinct_effects"
+    ],
+    [
+      "nevrotick-engine",
+      "series::address_round::tests::cadence::in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim"
+    ],
+    [
+      "nevrotick-engine",
+      "series::address_round::tests::cadence::in_flight_unstarted_a_retires_without_sending_after_b_activation"
+    ],
+    [
+      "nevrotick-engine",
+      "session::tests::mixed_series_capture_refusal_precedes_retained_healthy_facts_if_profiled"
+    ],
+    [
+      "nevrotick-engine",
+      "session::tests::public_session_receiving_checkpoint_races_keep_reuse_and_retirement"
+    ]
+  ],
+  "preflight_only": false
+}

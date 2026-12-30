@@ -1,0 +1,46 @@
+{
+  "format": "Derived compact projection bindings; original verified/source maps and archives remain in external ZIP",
+  "fingerprint_recipe": "SHA-256 of UTF-8 json.dumps(mapping, sort_keys=True) with Python default separators",
+  "projections": [
+    {
+      "pass": "pass-1",
+      "original_verified": {
+        "archive_member": "engine-evidence-9066f0f6/originals/projection/verified.json",
+        "sha256": "2fe98565aa2d1b1c3eb8ae595ef1440e2f90b4dd369071e96bb4a824936278c0",
+        "bytes": 37276
+      },
+      "source_inputs": 292,
+      "source_map_fingerprint": "4fcb0a2d9f919617ffb487e9502326e06b1dd64d523840151bf341b1eb29e6a7",
+      "archive_sha256": "65ba2b4527e6fcdb057aeff1047946090ea04e615113287a931eae0463c449f8",
+      "configuration_sha256": "c2e83a3cffc45ddb9695fc5f7995b8c1743caf6550341f343c870d0d10a0facf",
+      "original_runner_sha256": "cabc0d4e85e20955be8220d00cc3792b67b2285117f02191a0b0739c0e78fde8",
+      "head": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+      "configuration": "originals/projection/source/rust-project.json",
+      "source_archive": {
+        "archive_member": "engine-evidence-9066f0f6/originals/projection/database/src.zip",
+        "sha256": "65ba2b4527e6fcdb057aeff1047946090ea04e615113287a931eae0463c449f8",
+        "bytes": 11946857
+      }
+    },
+    {
+      "pass": "continuation-01",
+      "original_verified": {
+        "archive_member": "engine-evidence-9066f0f6/originals/continuation-01/projection/verified.json",
+        "sha256": "2fe98565aa2d1b1c3eb8ae595ef1440e2f90b4dd369071e96bb4a824936278c0",
+        "bytes": 37276
+      },
+      "source_inputs": 292,
+      "source_map_fingerprint": "4fcb0a2d9f919617ffb487e9502326e06b1dd64d523840151bf341b1eb29e6a7",
+      "archive_sha256": "65ba2b4527e6fcdb057aeff1047946090ea04e615113287a931eae0463c449f8",
+      "configuration_sha256": "c2e83a3cffc45ddb9695fc5f7995b8c1743caf6550341f343c870d0d10a0facf",
+      "original_runner_sha256": "cabc0d4e85e20955be8220d00cc3792b67b2285117f02191a0b0739c0e78fde8",
+      "head": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+      "configuration": "originals/continuation-01/projection/source/rust-project.json",
+      "source_archive": {
+        "archive_member": "engine-evidence-9066f0f6/originals/continuation-01/projection/database/src.zip",
+        "sha256": "65ba2b4527e6fcdb057aeff1047946090ea04e615113287a931eae0463c449f8",
+        "bytes": 11946857
+      }
+    }
+  ]
+}

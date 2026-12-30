@@ -1,0 +1,23 @@
+{
+  "control-guard-02-flow": {
+    "rows": 1,
+    "exact": true
+  },
+  "control-guard-broken-02": {
+    "rows": 0,
+    "exact": true
+  },
+  "broken_against_unchanged_healthy": {
+    "matches": false,
+    "expected_refusal": true,
+    "missing": [
+      [
+        "whole-bracket-control-refusal",
+        4741,
+        4743,
+        4745,
+        4720
+      ]
+    ]
+  }
+}

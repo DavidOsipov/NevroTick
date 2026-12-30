@@ -1,0 +1,60 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 3,
+      "columns" : [
+        {
+          "name" : "role",
+          "kind" : "s"
+        },
+        {
+          "name" : "position",
+          "kind" : "i"
+        },
+        {
+          "name" : "caller",
+          "kind" : "s"
+        },
+        {
+          "name" : "caller_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "file",
+          "kind" : "s"
+        },
+        {
+          "name" : "call_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "static_target",
+          "kind" : "s"
+        },
+        {
+          "name" : "runtime_target",
+          "kind" : "s"
+        },
+        {
+          "name" : "callee_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "argument_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "parameter_line",
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

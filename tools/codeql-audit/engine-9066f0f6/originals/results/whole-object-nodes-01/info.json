@@ -1,0 +1,32 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 3,
+      "columns" : [
+        {
+          "name" : "role",
+          "kind" : "s"
+        },
+        {
+          "name" : "file",
+          "kind" : "s"
+        },
+        {
+          "name" : "line",
+          "kind" : "i"
+        },
+        {
+          "name" : "column",
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

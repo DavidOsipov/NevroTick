@@ -1,0 +1,20 @@
+{
+  "candidate": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "working_tree_clean": true,
+  "new_distinct_product_tests": 18,
+  "default_passed": 10,
+  "ke_passed": 8,
+  "current_two_pass_distinct": 32,
+  "query_attempts": 9,
+  "successful_query_executions": 7,
+  "retained_compiler_failures": 2,
+  "initial_query_budget": 8,
+  "final_query_budget": 9,
+  "query_command_wall_seconds": 548.7112500667572,
+  "custody_pending": false,
+  "active_owned_processes": 0,
+  "prior_manifest_after_exit": 0,
+  "prior_manifest_files": 3387,
+  "independent_review": "validation/independent-review.md",
+  "time": 1798657604.4168594
+}

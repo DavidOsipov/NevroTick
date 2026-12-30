@@ -1,0 +1,9 @@
+{
+  "argv": [
+    "ps",
+    "-eo",
+    "pid,ppid,lstart,args"
+  ],
+  "exit_code": 0,
+  "time": 1798653069.414286
+}

@@ -1,0 +1,9 @@
+{"#select":{"columns":[
+   {"name":"sourceRole","kind":"String"}
+  ,{"name":"sourcePosition","kind":"Integer"}
+  ,{"name":"sinkRole","kind":"String"}
+  ,{"name":"sinkPosition","kind":"Integer"}]
+ ,"tuples":[
+   ["submitted",0,"submitted",0]
+  ,["joined",1,"joined",1]]
+ }}

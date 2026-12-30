@@ -1,0 +1,14 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"position","kind":"Integer"}
+  ,{"name":"caller","kind":"String"}
+  ,{"name":"caller_line","kind":"Integer"}
+  ,{"name":"file","kind":"String"}
+  ,{"name":"call_line","kind":"Integer"}
+  ,{"name":"static_target","kind":"String"}
+  ,{"name":"runtime_target","kind":"String"}
+  ,{"name":"callee_line","kind":"Integer"}
+  ,{"name":"argument_line","kind":"Integer"}
+  ,{"name":"parameter_line","kind":"Integer"}]
+ ,"tuples":[]
+ }}

@@ -1,0 +1,10 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"file","kind":"String"}
+  ,{"name":"line","kind":"Integer"}
+  ,{"name":"column","kind":"Integer"}]
+ ,"tuples":[
+   ["source.checked-local","crates/nevrotick-engine/src/measurement.rs",512,8]
+  ,["source.residual-control","crates/nevrotick-engine/src/measurement.rs",514,9]
+  ,["sink.checked-local-use","crates/nevrotick-engine/src/measurement.rs",547,23]]
+ }}

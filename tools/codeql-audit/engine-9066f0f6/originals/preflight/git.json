@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "git",
+    "-C",
+    "/workspace/NevroTick",
+    "status",
+    "--porcelain=v1"
+  ],
+  "exit_code": 0,
+  "time": 1798653069.4527633
+}

@@ -1,0 +1,8 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/engine-analysis/9066f0f6/continuation-01/queries/ManagedCommitTimeInventory.ql.
+ERROR: Variable 'owner' is already declared: 'Function owner' at ManagedCommitTimeInventory.ql:5 (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ManagedCommitTimeInventory.ql:16,78-83)
+ERROR: duplicate variable 'owner' (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ManagedCommitTimeInventory.ql:16,78-83)
+ERROR: role does not appear as an output column name (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ManagedCommitTimeInventory.ql:28,10-14)

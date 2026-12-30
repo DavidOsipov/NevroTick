@@ -1,0 +1,15 @@
+{"#select":{"columns":[
+   {"name":"file","kind":"String"}
+  ,{"name":"name","kind":"String"}
+  ,{"name":"line","kind":"Integer"}
+  ,{"name":"name_line","kind":"Integer"}
+  ,{"name":"canonical","kind":"String"}
+  ,{"name":"body","kind":"String"}]
+ ,"tuples":[
+   ["crates/nevrotick-engine/src/measurement.rs","check_local",488,492,"nevrotick_engine::measurement::check_local","body"]
+  ,["crates/nevrotick-engine/src/measurement.rs","nominal_arithmetic",1022,1034,"nevrotick_engine::measurement::nominal_arithmetic","body"]
+  ,["crates/nevrotick-engine/src/measurement.rs","measure_for_source",518,530,"nevrotick_engine::measurement::measure_for_source","body"]
+  ,["crates/nevrotick-engine/src/roughtime/exchange/retry.rs","resolved_floor",234,238,"<nevrotick_engine::roughtime::exchange::retry::RetryState>::resolved_floor","body"]
+  ,["crates/nevrotick-engine/src/roughtime/exchange/retry.rs","failure_floor",336,337,"<nevrotick_engine::roughtime::exchange::retry::RetryState>::failure_floor","body"]
+  ,["crates/time-domain/src/exchange.rs","exchange_arithmetic",94,122,"time_domain::exchange::exchange_arithmetic","body"]]
+ }}

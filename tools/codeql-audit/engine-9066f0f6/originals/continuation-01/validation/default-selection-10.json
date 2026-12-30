@@ -1,0 +1,45 @@
+{
+  "profile": "default",
+  "cases": [
+    {
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::managed_plain_reversed_receive_before_cutoff_keeps_header_history"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::managed_plain_reversed_receive_leaves_control_pending_until_ordered_reply"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::real_receive_budget_boundary_distinguishes_valid_sixty_fourth_from_all_rejected"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::targeted_reenable_is_atomic_for_stale_foreign_duplicate_and_partial_selections"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::public_reenable_96_distinct_current_targets_preserves_all_record_facts"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::actual_recognized_replay_cannot_apply_rate_or_publish_facts_twice"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::configured_address_round_keeps_rate_through_final_policy_contention"
+    },
+    {
+      "binary": "nevrotick-engine",
+      "name": "series::tests::receiver_requires_previous_terminal_before_next_registration"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{"edges":{"columns":[
+   {"name":"a","kind":"Entity"}
+  ,{"name":"b","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"observation.read()","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/source_policy.rs","startLine":4706,"startColumn":15,"endLine":4706,"endColumn":32}},{"label":"now","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/source_policy.rs","startLine":4754,"startColumn":57,"endLine":4754,"endColumn":59}},"provenance",""]
+  ,[{"label":"now","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/source_policy.rs","startLine":4754,"startColumn":57,"endLine":4754,"endColumn":59}},{"label":"...: Instant","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/lib.rs","startLine":2193,"startColumn":69,"endLine":2193,"endColumn":87}},"provenance",""]]
+ },"nodes":{"columns":[
+   {"name":"n","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"observation.read()","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/source_policy.rs","startLine":4706,"startColumn":15,"endLine":4706,"endColumn":32}},"semmle.label","observation.read()"]
+  ,[{"label":"now","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/source_policy.rs","startLine":4754,"startColumn":57,"endLine":4754,"endColumn":59}},"semmle.label","now"]
+  ,[{"label":"...: Instant","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/lib.rs","startLine":2193,"startColumn":69,"endLine":2193,"endColumn":87}},"semmle.label","...: Instant"]]
+ },"subpaths":{"columns":[
+   {"name":"arg","kind":"Entity"}
+  ,{"name":"par","kind":"Entity"}
+  ,{"name":"ret","kind":"Entity"}
+  ,{"name":"out","kind":"Entity"}]
+ ,"tuples":[]
+ },"#select":{"columns":[
+   {"kind":"Entity"}
+  ,{"name":"source","kind":"Entity"}
+  ,{"name":"sink","kind":"Entity"}
+  ,{"kind":"String"}]
+ ,"tuples":[
+   [{"label":"...: Instant","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/lib.rs","startLine":2193,"startColumn":69,"endLine":2193,"endColumn":87}},{"label":"observation.read()","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/source_policy.rs","startLine":4706,"startColumn":15,"endLine":4706,"endColumn":32}},{"label":"...: Instant","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/lib.rs","startLine":2193,"startColumn":69,"endLine":2193,"endColumn":87}},"The fresh clock value reaches the commit helper's time parameter."]]
+ }}

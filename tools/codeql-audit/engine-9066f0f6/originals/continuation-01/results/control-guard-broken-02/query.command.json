@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=6000",
+    "--warnings=error",
+    "--database=/workspace/engine-analysis/9066f0f6/continuation-01/projection/database",
+    "--output=/workspace/engine-analysis/9066f0f6/continuation-01/results/control-guard-broken-02/query.bqrs",
+    "--",
+    "/workspace/engine-analysis/9066f0f6/continuation-01/queries/BrokenControlChronologyShapeV2.ql"
+  ],
+  "timeout": 600,
+  "started": 1798657004.0676706
+}

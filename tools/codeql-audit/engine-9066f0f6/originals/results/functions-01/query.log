@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/engine-analysis/9066f0f6/queries/FunctionDiagnostics.ql.
+[1/1 comp 35.4s] Compiled /workspace/engine-analysis/9066f0f6/queries/FunctionDiagnostics.ql.
+Starting evaluation of nevrotick/engine-exploration-9066f0f6/FunctionDiagnostics.ql.
+[1/1 eval 3.4s] Evaluation done; writing results to /workspace/engine-analysis/9066f0f6/results/functions-01/query.bqrs.
+Shutting down query evaluator.

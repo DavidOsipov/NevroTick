@@ -1,0 +1,28 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"identity","kind":"String"}
+  ,{"name":"file","kind":"String"}
+  ,{"name":"line","kind":"Integer"}
+  ,{"name":"column","kind":"Integer"}]
+ ,"tuples":[
+   ["field.LiveSlot.rejected","nevrotick_engine::LiveSlot.rejected","crates/nevrotick-engine/src/lib.rs",1394,5]
+  ,["field.SoftwareClock.mono","nevrotick_engine::SoftwareClock.mono","crates/nevrotick-engine/src/lib.rs",602,5]
+  ,["field.SoftwareClock.mono_after","nevrotick_engine::SoftwareClock.mono_after","crates/nevrotick-engine/src/lib.rs",606,5]
+  ,["field.Correlation.sent_at","nevrotick_engine::source_policy::Correlation.sent_at","crates/nevrotick-engine/src/source_policy.rs",4205,5]
+  ,["first.left","nevrotick_engine::SoftwareClock.mono:read","crates/nevrotick-engine/src/source_policy.rs",4741,16]
+  ,["first.right","nevrotick_engine::source_policy::Correlation.sent_at:stamp","crates/nevrotick-engine/src/source_policy.rs",4741,28]
+  ,["second.left","nevrotick_engine::SoftwareClock.mono:read","crates/nevrotick-engine/src/source_policy.rs",4741,45]
+  ,["second.right","nevrotick_engine::SoftwareClock.mono_after:read","crates/nevrotick-engine/src/source_policy.rs",4741,57]
+  ,["guard.or","||","crates/nevrotick-engine/src/source_policy.rs",4741,16]
+  ,["first.comparison","<","crates/nevrotick-engine/src/source_policy.rs",4741,16]
+  ,["second.comparison",">","crates/nevrotick-engine/src/source_policy.rs",4741,45]
+  ,["function.commit","nevrotick_engine::source_policy::try_commit_managed_reply","crates/nevrotick-engine/src/source_policy.rs",4671,15]
+  ,["function.control","<nevrotick_engine::source_policy::PolicyState>::control","crates/nevrotick-engine/src/source_policy.rs",1952,8]
+  ,["reject.boolean","false","crates/nevrotick-engine/src/source_policy.rs",4743,27]
+  ,["guard.if","lexical control chronology condition","crates/nevrotick-engine/src/source_policy.rs",4741,13]
+  ,["effect.call","<nevrotick_engine::source_policy::PolicyState>::control","crates/nevrotick-engine/src/source_policy.rs",4745,13]
+  ,["reject.variant","core::result::Result::Ok","crates/nevrotick-engine/src/source_policy.rs",4743,24]
+  ,["reject.return","return in guard then block","crates/nevrotick-engine/src/source_policy.rs",4743,17]
+  ,["admission.closure","closure in try_commit_managed_reply","crates/nevrotick-engine/src/source_policy.rs",4720,22]
+  ,["reject.increment","nevrotick_engine::LiveSlot.rejected:slot += 1","crates/nevrotick-engine/src/source_policy.rs",4742,17]]
+ }}

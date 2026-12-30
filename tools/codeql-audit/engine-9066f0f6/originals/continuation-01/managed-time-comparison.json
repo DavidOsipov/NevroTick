@@ -1,0 +1,26 @@
+{
+  "managed-time-02-flow": {
+    "matched": true,
+    "rows": 1
+  },
+  "managed-time-broken-02": {
+    "matched": true,
+    "rows": 0
+  },
+  "broken_against_unchanged_healthy": {
+    "matched": false,
+    "expected_refusal": true,
+    "missing": [
+      [
+        "fresh",
+        "commit"
+      ]
+    ]
+  },
+  "path_result_sets": {
+    "edges": 2,
+    "nodes": 3,
+    "subpaths": 0,
+    "#select": 1
+  }
+}

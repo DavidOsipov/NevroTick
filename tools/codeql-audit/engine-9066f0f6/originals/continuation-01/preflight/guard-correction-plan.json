@@ -1,0 +1,11 @@
+{
+  "native_failure": 2,
+  "first_log": "results/control-guard-01-inventory/query.log",
+  "changed_condition": "QL compiler rejected local variable named reserved result; separate V2 renames local to returnedValue, preserving function return result and core::result identity. No fields, source conditions, expectations or product behavior changed.",
+  "scope": "same two planned static questions; original outputs and spent attempts retained",
+  "query_budget_adjustment": {
+    "initial": 8,
+    "final_hard_limit": 9,
+    "reason": "One additional compile correction reserve, recorded before exhausting original allocation. No additional question or acceptance change. Aggregate analyzer budget remains25minutes."
+  }
+}

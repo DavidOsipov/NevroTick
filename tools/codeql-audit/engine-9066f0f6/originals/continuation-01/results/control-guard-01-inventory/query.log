@@ -1,0 +1,16 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyInventory.ql.
+ERROR: unexpected input 'result' expecting one of: Lowerid (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:74,44-50)
+ERROR: unexpected input 'result' expecting one of: Lowerid (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:116,28-34)
+ERROR: unexpected input 'result' expecting one of: Lowerid (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:152,46-52)
+ERROR: 'result' cannot be used in this context (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:78,5-11)
+ERROR: 'result' cannot be used in this context (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:78,46-52)
+ERROR: 'result' cannot be used in this context (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:117,50-56)
+ERROR: 'result' cannot be used in this context (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:129,55-61)
+ERROR: 'result' cannot be used in this context (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:130,24-30)
+ERROR: 'result' cannot be used in this context (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:162,46-52)
+ERROR: 'result' cannot be used in this context (/workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyModel.qll:169,7-13)
+WARNING: unused variable '<missing name>' (Compiler Generated)

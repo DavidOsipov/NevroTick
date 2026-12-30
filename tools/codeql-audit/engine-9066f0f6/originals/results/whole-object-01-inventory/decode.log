@@ -1,0 +1,13 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"identity","kind":"String"}
+  ,{"name":"file","kind":"String"}
+  ,{"name":"line","kind":"Integer"}
+  ,{"name":"column","kind":"Integer"}]
+ ,"tuples":[
+   ["function.check_local","nevrotick_engine::measurement::check_local","crates/nevrotick-engine/src/measurement.rs",492,15]
+  ,["source.checked-local","CheckedLocal return value","crates/nevrotick-engine/src/measurement.rs",512,8]
+  ,["sink.checked-local-use","check_local Ok payload in measure_for_source","crates/nevrotick-engine/src/measurement.rs",547,23]
+  ,["source.residual-control","CheckedLocal.observed_residual_ns value","crates/nevrotick-engine/src/measurement.rs",514,9]
+  ,["function.measure_for_source","nevrotick_engine::measurement::measure_for_source","crates/nevrotick-engine/src/measurement.rs",530,15]]
+ }}

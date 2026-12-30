@@ -78,3 +78,9 @@ passing identities, cutoff-forwarding local/global controls and selected raw
 results from two separate passes. It records the complete external export's
 identity while keeping the original failures and limited projection scope
 explicit. It introduces no active query, runner or recurring check.
+
+The [9066f0f6 compact receipt](engine-9066f0f6/README.md) preserves 32 distinct
+passing identities and the subsequent bounded cross-call/conditional results.
+It retains the capture-field resolution gap, all query-attempt dispositions and
+the complete external archive's identity. The recorded observations remain
+historical; publication adds no active analysis or current-main qualification.

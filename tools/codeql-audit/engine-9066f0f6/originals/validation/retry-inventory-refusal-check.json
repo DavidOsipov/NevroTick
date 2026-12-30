@@ -1,0 +1,18 @@
+{
+  "scope": "Offline table comparison only; no analyzer, Cargo or product execution",
+  "original_attempt": "/workspace/engine-analysis/9066f0f6/results/retry-01-inventory",
+  "original_expected_sha256": "0961c6f9a740ef4d0cd700565b891c89420882479c201118bfe5362638ad92ef",
+  "corrected_wrapper_sha256": "5dfae9cb9dd835b8a1bc093e4fffeae995e83db6bc8f280851757f8f2d7b42fa",
+  "helper_sha256": "7a586cc432108cc82ca84d902819213dadd9a493ef5fb4843d11a4b749c01ac3",
+  "expected_rows": 3,
+  "actual_rows": 0,
+  "dependent_launches": 0,
+  "original_dispatch": {
+    "launched": [],
+    "error": "'inventory'"
+  },
+  "status": "expected-refusal-observed",
+  "exception_type": "ValueError",
+  "reason": "Expected 3 rows, metadata 0, decoded 0",
+  "traceback": "Traceback (most recent call last):\n  File \"/workspace/engine-analysis/9066f0f6/validation/retry_inventory_refusal_check.py\", line 33, in <module>\n    compare(expected, info, decoded)\n  File \"/workspace/NevroTick/.agents/skills/testing/qa-data-flow-analysis/scripts/inventory_gate.py\", line 54, in _compare\n    raise ValueError(f\"Expected {len(wanted)} rows, metadata {count}, decoded {len(data['tuples'])}\")\nValueError: Expected 3 rows, metadata 0, decoded 0\n"
+}

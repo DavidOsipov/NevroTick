@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "git",
+    "-C",
+    "/workspace/NevroTick",
+    "diff",
+    "--stat",
+    "595ac2ef..HEAD",
+    "--",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".cargo",
+    "scripts/verify.py",
+    "tools/codeql-correctness/check.py"
+  ],
+  "exit_code": 0,
+  "time": 1798653069.459109
+}

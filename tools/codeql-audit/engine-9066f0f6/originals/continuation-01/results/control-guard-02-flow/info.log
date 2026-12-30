@@ -1,0 +1,36 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 1,
+      "columns" : [
+        {
+          "name" : "property",
+          "kind" : "s"
+        },
+        {
+          "name" : "guard_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "reject_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "effect_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "closure_line",
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

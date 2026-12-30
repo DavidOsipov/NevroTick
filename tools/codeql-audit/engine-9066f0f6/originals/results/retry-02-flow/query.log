@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/engine-analysis/9066f0f6/queries/RetryFlowV2.ql.
+[1/1 comp 48.3s] Compiled /workspace/engine-analysis/9066f0f6/queries/RetryFlowV2.ql.
+Starting evaluation of nevrotick/engine-exploration-9066f0f6/RetryFlowV2.ql.
+[1/1 eval 9.2s] Evaluation done; writing results to /workspace/engine-analysis/9066f0f6/results/retry-02-flow/query.bqrs.
+Shutting down query evaluator.

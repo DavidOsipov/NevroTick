@@ -1,0 +1,49 @@
+{
+  "status": "independently-reconciled",
+  "managed_actual_node_inventory_rows": 2,
+  "managed_fresh_to_commit_pairs": 1,
+  "managed_broken_pairs": 0,
+  "managed_processing_pair_absent": true,
+  "chronology_inventory_rows": 20,
+  "chronology_healthy_shapes": 1,
+  "chronology_broken_shapes": 0,
+  "path_metadata_counts": {
+    "edges": 2,
+    "nodes": 3,
+    "subpaths": 0,
+    "#select": 1
+  },
+  "displayed_paths": [
+    [
+      {
+        "line": 4706,
+        "column": 15,
+        "message": "observation.read()"
+      },
+      {
+        "line": 4754,
+        "column": 57,
+        "message": "now"
+      },
+      {
+        "line": 2193,
+        "column": 69,
+        "message": "...: Instant"
+      }
+    ]
+  ],
+  "first_compilation_failures": {
+    "managed-time-01-inventory": {
+      "native_exit": 2,
+      "custody_pending": false,
+      "stage": "query compilation, not product behavior or empty semantic result"
+    },
+    "control-guard-01-inventory": {
+      "native_exit": 2,
+      "custody_pending": false,
+      "stage": "query compilation, not product behavior or empty semantic result"
+    }
+  },
+  "no_additional_analyzer_execution": true,
+  "scope": "Managed same-value call transfer plus separate lexical guard shape; no CFG dominance, runtime authorization or native clock correctness claim"
+}

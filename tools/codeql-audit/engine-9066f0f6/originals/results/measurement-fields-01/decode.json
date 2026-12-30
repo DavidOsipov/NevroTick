@@ -1,0 +1,19 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"field","kind":"String"}
+  ,{"name":"container","kind":"String"}
+  ,{"name":"container_type","kind":"String"}
+  ,{"name":"resolved_field","kind":"String"}
+  ,{"name":"call_target","kind":"String"}
+  ,{"name":"file","kind":"String"}
+  ,{"name":"line","kind":"Integer"}
+  ,{"name":"column","kind":"Integer"}]
+ ,"tuples":[
+   ["consumer.coordinate[0]","coordinate","t1","<no inferred type>","<unresolved field>","time_domain::exchange::exchange_arithmetic","crates/nevrotick-engine/src/measurement.rs",554,42]
+  ,["consumer.coordinate[3]","coordinate","t4","<no inferred type>","<unresolved field>","time_domain::exchange::exchange_arithmetic","crates/nevrotick-engine/src/measurement.rs",554,65]
+  ,["consumer.remainder[0]","remainder","t1","<no inferred type>","<unresolved field>","nevrotick_engine::measurement::nominal_arithmetic","crates/nevrotick-engine/src/measurement.rs",557,41]
+  ,["consumer.remainder[1]","remainder","t4","<no inferred type>","<unresolved field>","nevrotick_engine::measurement::nominal_arithmetic","crates/nevrotick-engine/src/measurement.rs",557,55]
+  ,["explicit-local.coordinate[0]","coordinate","t1","ConvertedWall","nevrotick_engine::measurement::ConvertedWall.coordinate","nevrotick_engine::measurement::require_in_scope","crates/nevrotick-engine/src/measurement.rs",510,11]
+  ,["explicit-local.coordinate[1]","coordinate","after","ConvertedWall","nevrotick_engine::measurement::ConvertedWall.coordinate","nevrotick_engine::measurement::require_in_scope","crates/nevrotick-engine/src/measurement.rs",510,26]
+  ,["explicit-local.coordinate[2]","coordinate","t4","ConvertedWall","nevrotick_engine::measurement::ConvertedWall.coordinate","nevrotick_engine::measurement::require_in_scope","crates/nevrotick-engine/src/measurement.rs",510,44]]
+ }}

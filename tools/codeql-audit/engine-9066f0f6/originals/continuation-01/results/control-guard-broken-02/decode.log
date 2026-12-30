@@ -1,0 +1,8 @@
+{"#select":{"columns":[
+   {"name":"property","kind":"String"}
+  ,{"name":"guard_line","kind":"Integer"}
+  ,{"name":"reject_line","kind":"Integer"}
+  ,{"name":"effect_line","kind":"Integer"}
+  ,{"name":"closure_line","kind":"Integer"}]
+ ,"tuples":[]
+ }}

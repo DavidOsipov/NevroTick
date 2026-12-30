@@ -1,0 +1,16 @@
+test_complete_reordered_inventory_launches_once (test_inventory_gate.InventoryGateTests.test_complete_reordered_inventory_launches_once) ... ok
+test_dependent_failure_propagates_once (test_inventory_gate.InventoryGateTests.test_dependent_failure_propagates_once) ... ok
+test_failure_or_unretired_command_blocks_even_with_good_rows (test_inventory_gate.InventoryGateTests.test_failure_or_unretired_command_blocks_even_with_good_rows) ... ok
+test_inputs_checked_again_on_resume (test_inventory_gate.InventoryGateTests.test_inputs_checked_again_on_resume) ... ok
+test_invalid_oracle_cannot_validate_itself (test_inventory_gate.InventoryGateTests.test_invalid_oracle_cannot_validate_itself) ... ok
+test_missing_or_ambiguous_evidence (test_inventory_gate.InventoryGateTests.test_missing_or_ambiguous_evidence) ... ok
+test_partial_extra_and_unfinished_page (test_inventory_gate.InventoryGateTests.test_partial_extra_and_unfinished_page) ... ok
+test_same_count_with_wrong_target_or_duplicate (test_inventory_gate.InventoryGateTests.test_same_count_with_wrong_target_or_duplicate) ... ok
+test_schema_and_scalar_types_matter (test_inventory_gate.InventoryGateTests.test_schema_and_scalar_types_matter) ... ok
+test_successful_commands_with_zero_rows (test_inventory_gate.InventoryGateTests.test_successful_commands_with_zero_rows) ... ok
+test_unconfirmed_retirement_before_and_during_check (test_inventory_gate.InventoryGateTests.test_unconfirmed_retirement_before_and_during_check) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.125s
+
+OK

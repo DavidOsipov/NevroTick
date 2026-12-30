@@ -1,0 +1,152 @@
+{
+  "scope": "Independent arithmetic and pinned API inspection only; no product execution.",
+  "head": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "test_source_sha256": {
+    "crates/nevrotick-engine/tests/private/measurement.rs": "4c66ddf64fee842712100dfa36a7eea7e6665a09e5e11e5d360d7c283340ee5e",
+    "crates/nevrotick-engine/src/quality/tests.rs": "a1a152fad99620d496ef8b4b238bf4f2a7b0ab047dd2608abbc7e20c1809910e"
+  },
+  "asymmetric": [
+    {
+      "raw_seconds": [
+        "4000000000",
+        "17179869184000000429/4294967296",
+        "17179869184000000429/4294967296",
+        "40000000000000001/10000000"
+      ],
+      "phase_seconds": "16738409/335544320000000",
+      "rtt_seconds": "1/10000000",
+      "phase_numerator": 428503270400,
+      "rtt_numerator": 429496729600,
+      "matches_test_literals": true
+    },
+    {
+      "raw_seconds": [
+        "40000000000000001/10000000",
+        "17179869184000000429/4294967296",
+        "17179869184000000429/4294967296",
+        "20000000000000001/5000000"
+      ],
+      "phase_seconds": "-16816023/335544320000000",
+      "rtt_seconds": "1/10000000",
+      "phase_numerator": -430490188800,
+      "rtt_numerator": 429496729600,
+      "matches_test_literals": true
+    },
+    {
+      "raw_seconds": [
+        "20000000000000001/5000000",
+        "8589934592000000429/2147483648",
+        "8589934592000000429/2147483648",
+        "40000000000000001/10000000"
+      ],
+      "phase_seconds": "8349801/167772160000000",
+      "rtt_seconds": "-1/10000000",
+      "phase_numerator": 427509811200,
+      "rtt_numerator": -429496729600,
+      "matches_test_literals": true
+    },
+    {
+      "raw_seconds": [
+        "40000000000000001/10000000",
+        "17179869184000000429/4294967296",
+        "8589934592000000429/2147483648",
+        "20000000000000001/5000000"
+      ],
+      "phase_seconds": "-116421/671088640000000",
+      "rtt_seconds": "38807/335544320000000",
+      "phase_numerator": -1490188800,
+      "rtt_numerator": 496729600,
+      "matches_test_literals": true
+    },
+    {
+      "raw_seconds": [
+        "20000000000000001/5000000",
+        "17179869184000000429/4294967296",
+        "8589934592000000429/2147483648",
+        "40000000000000001/10000000"
+      ],
+      "phase_seconds": "-116421/671088640000000",
+      "rtt_seconds": "-67070057/335544320000000",
+      "phase_numerator": -1490188800,
+      "rtt_numerator": -858496729600,
+      "matches_test_literals": true
+    }
+  ],
+  "epoch_neighbors": [
+    {
+      "raw_seconds": [
+        "22089887999999999/10000000",
+        "4743767326615142185/2147483648",
+        "4743767326615142185/2147483648",
+        "22089887999999999/10000000"
+      ],
+      "local_relative_to_unix_seconds": "-1/10000000",
+      "phase_seconds": "-19659/167772160000000",
+      "rtt_seconds": "0",
+      "phase_numerator": -1006540800,
+      "rtt_numerator": 0,
+      "q32_floor_remainder": 503270400,
+      "matches_test_literals": true
+    },
+    {
+      "raw_seconds": [
+        "22089888000000001/10000000",
+        "9487534653230285229/4294967296",
+        "9487534653230285229/4294967296",
+        "22089888000000001/10000000"
+      ],
+      "local_relative_to_unix_seconds": "1/10000000",
+      "phase_seconds": "-38807/335544320000000",
+      "rtt_seconds": "0",
+      "phase_numerator": -993459200,
+      "rtt_numerator": 0,
+      "q32_floor_remainder": 496729600,
+      "matches_test_literals": true
+    }
+  ],
+  "cancellation": {
+    "raw_seconds": [
+      "4000000000",
+      "16000000001/4",
+      "8589934592751619277/2147483648",
+      "40000000001/10"
+    ],
+    "exact_rtt_seconds": "-1/10737418240",
+    "rtt_numerator": -400000000,
+    "rtt_denominator_seconds": 4294967296000000000,
+    "once_rounded_binary64_bits": "0xbdd999999999999a",
+    "subtract_rounded_intervals_bits": "0xbdd9999980000000",
+    "absolute_rounding_error_seconds": "1/193428131138340667952988160",
+    "matches_test_literals": true
+  },
+  "array_index_limitation": {
+    "pack": "codeql/rust-all 0.2.24",
+    "primary_source_sha256": {
+      "/workspace/.nevrotick-cloud/codeql/codeql/qlpacks/codeql/rust-all/0.2.24/codeql/rust/dataflow/internal/Content.qll": "6fa40fbd5458067d98871c5cad15792e4c559a63abcdce8cdfe0ac89e1f96254",
+      "/workspace/.nevrotick-cloud/codeql/codeql/qlpacks/codeql/rust-all/0.2.24/codeql/rust/dataflow/internal/DataFlowImpl.qll": "cb3df72ac2fd766b861853a9adcc17278313e07961fc614ea5b4295ff2039665"
+    },
+    "Content.qll_lines_125_137": [
+      "/**",
+      " * An element in a collection where we do not track the specific collection",
+      " * type nor the placement of the element in the collection. Therefore the",
+      " * collection should be one where the elements are reasonably homogeneous,",
+      " * i.e., if one is tainted all elements are considered tainted.",
+      " *",
+      " * Examples include the elements of a set, array, vector, or stack.",
+      " */",
+      "final class ElementContent extends Content, TElementContent {",
+      "  override string toString() { result = \"element\" }",
+      "",
+      "  override Location getLocation() { result instanceof EmptyLocation }",
+      "}"
+    ],
+    "DataFlowImpl.qll_lines_725_729": [
+      "    exists(SlicePat pat |",
+      "      c instanceof ElementContent and",
+      "      node1.asPat() = pat and",
+      "      node2.asPat() = pat.getAPat()",
+      "    )"
+    ],
+    "conclusion": "Array/slice elements share ElementContent; these steps do not retain a positional index. Whole CheckedLocal return flow therefore does not prove t1/after/t4 positional preservation."
+  }
+}

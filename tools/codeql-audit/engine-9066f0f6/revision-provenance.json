@@ -1,0 +1,25 @@
+{
+  "product_revision": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "guidance_revision": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "publication_base": "2c49051d57df17f0c97576f883e5fe4d1c322181",
+  "publication_scope": "Inert historical preservation on later guidance; behavioral interpretation follows the existing retrospective correction entry. No new focused-test behavioral report or current-main qualification.",
+  "product_input_count": 883,
+  "product_input_fingerprint": "b5f5211a4275d2b93790a889a5562242b44aeccf271621c385a9ee166ce7db13",
+  "codeql_cli": "2.27.3",
+  "rust_library": "0.2.24",
+  "rust_sysroot": "1.101.0",
+  "projection": "Engine/ntp-wire/time-domain/time-core libraries; Linux cfg, both explicit Engine features, no test cfg; source-only.",
+  "extraction_limits": {
+    "macro_warning_sites": 34,
+    "macro_warning_files": 11,
+    "native_generated_external_bodies": "Not qualified by this projection."
+  },
+  "passes": 2,
+  "current_distinct_test_identities": 32,
+  "native_test_runs": 3,
+  "query_attempts": 21,
+  "query_successes": 19,
+  "query_compile_failures": 2,
+  "scope": "Bounded source/host observations; no whole-Engine, native Windows, package or release qualification.",
+  "publication_guidance_revision": "2c49051d57df17f0c97576f883e5fe4d1c322181"
+}

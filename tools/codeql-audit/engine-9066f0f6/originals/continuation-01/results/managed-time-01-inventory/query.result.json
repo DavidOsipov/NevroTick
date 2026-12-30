@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=6000",
+    "--warnings=error",
+    "--database=/workspace/engine-analysis/9066f0f6/continuation-01/projection/database",
+    "--output=/workspace/engine-analysis/9066f0f6/continuation-01/results/managed-time-01-inventory/query.bqrs",
+    "--",
+    "/workspace/engine-analysis/9066f0f6/continuation-01/queries/ManagedCommitTimeInventory.ql"
+  ],
+  "timeout": 600,
+  "started": 1798656049.9051087,
+  "exception": "CalledProcessError: Command '['/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3', '-c', 'import os,sys; f=os.open(sys.argv[1],os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600); os.dup2(f,1); os.dup2(f,2); os.close(f); os.execv(sys.argv[2],sys.argv[2:])', PosixPath('/workspace/engine-analysis/9066f0f6/continuation-01/results/managed-time-01-inventory/query.log'), '/workspace/.nevrotick-cloud/codeql/codeql/codeql', 'query', 'run', '--threads=2', '--ram=6000', '--warnings=error', '--database=/workspace/engine-analysis/9066f0f6/continuation-01/projection/database', '--output=/workspace/engine-analysis/9066f0f6/continuation-01/results/managed-time-01-inventory/query.bqrs', '--', '/workspace/engine-analysis/9066f0f6/continuation-01/queries/ManagedCommitTimeInventory.ql']' returned non-zero exit status 2.",
+  "exit_code": 2,
+  "custody_pending": false,
+  "finished": 1798656078.2108061
+}

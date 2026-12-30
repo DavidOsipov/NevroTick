@@ -1,0 +1,58 @@
+{
+  "current_continuation_distinct": 18,
+  "historical": {
+    "engine-595ac2ef": {
+      "passing_identities_in_retained_xml": 50,
+      "overlap": [],
+      "files": [
+        "tools/codeql-audit/engine-595ac2ef/tests/catalogue/junit.xml",
+        "tools/codeql-audit/engine-595ac2ef/tests/continuation/junit.xml",
+        "tools/codeql-audit/engine-595ac2ef/tests/initial/junit.xml",
+        "tools/codeql-audit/engine-595ac2ef/tests/integration/junit.xml",
+        "tools/codeql-audit/engine-595ac2ef/tests/protected/junit.xml"
+      ]
+    },
+    "engine-64339813": {
+      "passing_identities_in_retained_xml": 0,
+      "overlap": [],
+      "files": []
+    },
+    "engine-7a6a69cf": {
+      "passing_identities_in_retained_xml": 28,
+      "overlap": [
+        [
+          "nevrotick-engine",
+          "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases"
+        ]
+      ],
+      "files": [
+        "tools/codeql-audit/engine-7a6a69cf/tests/initial/junit.xml",
+        "tools/codeql-audit/engine-7a6a69cf/tests/protected/junit.xml",
+        "tools/codeql-audit/engine-7a6a69cf/tests/supplemental/junit.xml"
+      ]
+    },
+    "engine-c4babfb0": {
+      "passing_identities_in_retained_xml": 43,
+      "overlap": [
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority"
+        ],
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes"
+        ],
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping"
+        ]
+      ],
+      "files": [
+        "tools/codeql-audit/engine-c4babfb0/tests/initial/junit.xml",
+        "tools/codeql-audit/engine-c4babfb0/tests/protected/junit.xml",
+        "tools/codeql-audit/engine-c4babfb0/tests/receipt/junit.xml",
+        "tools/codeql-audit/engine-c4babfb0/tests/refresh/junit.xml"
+      ]
+    }
+  }
+}

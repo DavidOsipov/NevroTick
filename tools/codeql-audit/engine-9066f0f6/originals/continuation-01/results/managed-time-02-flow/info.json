@@ -1,0 +1,27 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 1,
+      "columns" : [
+        {
+          "name" : "source_role",
+          "kind" : "s"
+        },
+        {
+          "name" : "sink_role",
+          "kind" : "s"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Problem",
+    "Table",
+    "Tree",
+    "Graph",
+    "DisplayString",
+    "Diagnostic",
+    "GraphEquivalenceTest"
+  ]
+}

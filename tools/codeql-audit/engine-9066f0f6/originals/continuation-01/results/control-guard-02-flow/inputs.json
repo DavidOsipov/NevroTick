@@ -1,0 +1,30 @@
+{
+  "source": "4fcb0a2d9f919617ffb487e9502326e06b1dd64d523840151bf341b1eb29e6a7",
+  "database": "65ba2b4527e6fcdb057aeff1047946090ea04e615113287a931eae0463c449f8",
+  "query": "3bcb2190ca46e39e83766fe20522af15944f31e9c8e8d6318cdee022420a76f5",
+  "queries": {
+    "queries/BrokenControlChronologyShape.ql": "aeb50ce7f28634e7ad94968383121003b02ad3fa78e911e28e60c4cd34976d01",
+    "queries/BrokenControlChronologyShapeV2.ql": "c95b820e11b4293e666f5e7bbe15eda8456d39bfa108b6cd29ec2fc0891e7d1f",
+    "queries/BrokenManagedCommitTimeFlow.ql": "75df3a5561b68e7913a25a52c9e53c68665cd4414de7614571d28de78e3b63a0",
+    "queries/BrokenManagedCommitTimeFlowV2.ql": "014ace232a7ca3191bd57c0296973c684abf8dac1ebab1d4cada13ba839499c3",
+    "queries/ControlChronologyInventory.ql": "c749fe49022292f8892fae49bd128bc516adb83795d844186e913cd5fb7f8541",
+    "queries/ControlChronologyInventoryV2.ql": "5d1141f44356b7b31efcfa442fb9626fce0c8f74c8b9797c0a4a91b887ad2e95",
+    "queries/ControlChronologyModel.qll": "94610debda0a07d0beb2ce0b062aa4663af4ec9e98a919c1bd8ae5d961a4d719",
+    "queries/ControlChronologyModelV2.qll": "f3dc5c699205ebd9fbf83f8e0a77d7d8455826af2dc2892ac72c11198ca5be91",
+    "queries/ControlChronologyShape.ql": "4fe343d9343dd36310f645d5db4cc6c3dd97e5ee82deca9c65f894380a161908",
+    "queries/ControlChronologyShapeV2.ql": "3bcb2190ca46e39e83766fe20522af15944f31e9c8e8d6318cdee022420a76f5",
+    "queries/ManagedCommitTimeFlow.ql": "7160fdd0ca9301ff83f876e2a9deee9e937b69ac058e8c9d50dd03787ac9687b",
+    "queries/ManagedCommitTimeFlowV2.ql": "733b5204cfc4dd4b50fe9927628f6fc73aa2749ae0765beef25cc4b0e0bd6c5b",
+    "queries/ManagedCommitTimeInventory.ql": "3faa9ecd785849f7a2e37e19d3d975d7abcbf3bae5d5fe1dbbf9b7222aef3d69",
+    "queries/ManagedCommitTimeInventoryV2.ql": "888e26dd1df8c5c7caab57fed2efe7da6b51af1c27c980f41684731b1679f47b",
+    "queries/ManagedCommitTimeModel.qll": "854b34dc8db7d717ece741465750313c64c5ac2def7977a11b245912e5095e10",
+    "queries/ManagedCommitTimePaths.ql": "73c57e2ac8303fdd45c3bbb2b1390341b338701e03deb581c8758b4263b37807",
+    "queries/ManagedCommitTimePathsV2.ql": "73c57e2ac8303fdd45c3bbb2b1390341b338701e03deb581c8758b4263b37807",
+    "queries/codeql-pack.lock.yml": "e6194f6630db035b00f92d90b539400c4d943c00c0e2afc95464f43dccadfc3a",
+    "queries/codeql-pack.yml": "e9fa2513a9cd77f013f6fcfa9f23b356015c952e313847a356d8502bdc0aee81",
+    "queries/control-chronology-expected.json": "f683a73b85c9dea9eb3a6d92587acbed52df605d149c25105c3fd19f11bf7c70",
+    "queries/managed-commit-time-expectations.json": "ad6b0712720a492d2ea84a2c21d58d278aa42e6dc668c1d6f158cc23d146511f"
+  },
+  "tool_identity": "935c3302f21113d693944246de8a3bb710867dce480d65d5de5a6cb854373716",
+  "runner": "6dcee918c56b0e7e765cff17bb2097da682169cd5f937b5c69f585640e9d6b39"
+}

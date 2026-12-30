@@ -1,0 +1,26 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"identity","kind":"String"}
+  ,{"name":"file","kind":"String"}
+  ,{"name":"line","kind":"Integer"}
+  ,{"name":"column","kind":"Integer"}]
+ ,"tuples":[
+   ["function.check_local","nevrotick_engine::measurement::check_local","crates/nevrotick-engine/src/measurement.rs",492,15]
+  ,["function.measure_for_source","nevrotick_engine::measurement::measure_for_source","crates/nevrotick-engine/src/measurement.rs",530,15]
+  ,["function.nominal_arithmetic","nevrotick_engine::measurement::nominal_arithmetic","crates/nevrotick-engine/src/measurement.rs",1034,4]
+  ,["function.exchange_arithmetic","time_domain::exchange::exchange_arithmetic","crates/time-domain/src/exchange.rs",122,8]
+  ,["field.CheckedLocal.walls","nevrotick_engine::measurement::CheckedLocal.walls","crates/nevrotick-engine/src/measurement.rs",470,5]
+  ,["field.ConvertedWall.remainder","nevrotick_engine::measurement::ConvertedWall.remainder","crates/nevrotick-engine/src/measurement.rs",368,5]
+  ,["field.ConvertedWall.coordinate","nevrotick_engine::measurement::ConvertedWall.coordinate","crates/nevrotick-engine/src/measurement.rs",366,5]
+  ,["source.checked-local","CheckedLocal return value","crates/nevrotick-engine/src/measurement.rs",512,8]
+  ,["input.walls-pattern","CheckedLocal.walls","crates/nevrotick-engine/src/measurement.rs",545,16]
+  ,["sink.checked-local-use","check_local Ok payload in measure_for_source","crates/nevrotick-engine/src/measurement.rs",547,23]
+  ,["output.walls-array","CheckedLocal.walls","crates/nevrotick-engine/src/measurement.rs",513,16]
+  ,["source.residual-control","CheckedLocal.observed_residual_ns value","crates/nevrotick-engine/src/measurement.rs",514,9]
+  ,["input.wall[0]","CheckedLocal.walls:t1","crates/nevrotick-engine/src/measurement.rs",545,17]
+  ,["input.wall[1]","CheckedLocal.walls:after","crates/nevrotick-engine/src/measurement.rs",545,21]
+  ,["input.wall[2]","CheckedLocal.walls:t4","crates/nevrotick-engine/src/measurement.rs",545,28]
+  ,["output.wall[0]","CheckedLocal.walls:t1","crates/nevrotick-engine/src/measurement.rs",513,17]
+  ,["output.wall[1]","CheckedLocal.walls:after","crates/nevrotick-engine/src/measurement.rs",513,21]
+  ,["output.wall[2]","CheckedLocal.walls:t4","crates/nevrotick-engine/src/measurement.rs",513,28]]
+ }}

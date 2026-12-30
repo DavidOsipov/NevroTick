@@ -1,0 +1,11 @@
+Retained /workspace/engine-analysis/9066f0f6/results/retry-01-inventory
+Traceback (most recent call last):
+  File "/workspace/engine-analysis/9066f0f6/analyze.py", line 153, in <module>
+    elif len(sys.argv)==6 and sys.argv[1]=='gated': gated(*[Path(p).resolve(strict=True) for p in sys.argv[2:5]],sys.argv[5])
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engine-analysis/9066f0f6/analyze.py", line 143, in gated
+    gate['run_after_inventory'](attempt,expectations,current_inputs=lambda:binding(expectations),
+  File "/workspace/NevroTick/.agents/skills/testing/qa-data-flow-analysis/scripts/inventory_gate.py", line 82, in run_after_inventory
+    expected = json.loads(raw, object_pairs_hook=_unique)["inventory"]
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+KeyError: 'inventory'

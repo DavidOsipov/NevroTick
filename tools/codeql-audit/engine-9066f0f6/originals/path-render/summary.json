@@ -1,0 +1,12 @@
+{
+  "retry": {
+    "observations": 3,
+    "max_displayed_paths_per_observation": 2,
+    "displayed_paths": 4
+  },
+  "measurement": {
+    "observations": 1,
+    "max_displayed_paths_per_observation": 2,
+    "displayed_paths": 1
+  }
+}

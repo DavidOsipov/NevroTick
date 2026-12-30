@@ -1,0 +1,34 @@
+{"edges":{"columns":[
+   {"name":"a","kind":"Entity"}
+  ,{"name":"b","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"CheckedLocal {...}","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":512,"startColumn":8,"endLine":515,"endColumn":5}},{"label":"Ok(...) [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":512,"startColumn":5,"endLine":515,"endColumn":6}},"provenance",""]
+  ,[{"label":"{ ... } [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":496,"startColumn":47,"endLine":516,"endColumn":1}},{"label":"check_local(...) [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":547,"startColumn":23,"endLine":547,"endColumn":87}},"provenance",""]
+  ,[{"label":"Ok(...) [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":512,"startColumn":5,"endLine":515,"endColumn":6}},{"label":"{ ... } [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":496,"startColumn":47,"endLine":516,"endColumn":1}},"provenance",""]
+  ,[{"label":"check_local(...) [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":547,"startColumn":23,"endLine":547,"endColumn":87}},{"label":"TryExpr","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":547,"startColumn":23,"endLine":547,"endColumn":88}},"provenance",""]]
+ },"nodes":{"columns":[
+   {"name":"n","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"CheckedLocal {...}","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":512,"startColumn":8,"endLine":515,"endColumn":5}},"semmle.label","CheckedLocal {...}"]
+  ,[{"label":"{ ... } [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":496,"startColumn":47,"endLine":516,"endColumn":1}},"semmle.label","{ ... } [Ok]"]
+  ,[{"label":"Ok(...) [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":512,"startColumn":5,"endLine":515,"endColumn":6}},"semmle.label","Ok(...) [Ok]"]
+  ,[{"label":"check_local(...) [Ok]","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":547,"startColumn":23,"endLine":547,"endColumn":87}},"semmle.label","check_local(...) [Ok]"]
+  ,[{"label":"TryExpr","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":547,"startColumn":23,"endLine":547,"endColumn":88}},"semmle.label","TryExpr"]]
+ },"subpaths":{"columns":[
+   {"name":"arg","kind":"Entity"}
+  ,{"name":"par","kind":"Entity"}
+  ,{"name":"ret","kind":"Entity"}
+  ,{"name":"out","kind":"Entity"}]
+ ,"tuples":[]
+ },"#select":{"columns":[
+   {"kind":"Entity"}
+  ,{"name":"source","kind":"Entity"}
+  ,{"name":"sink","kind":"Entity"}
+  ,{"kind":"String"}]
+ ,"tuples":[
+   [{"label":"TryExpr","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":547,"startColumn":23,"endLine":547,"endColumn":88}},{"label":"CheckedLocal {...}","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":512,"startColumn":8,"endLine":515,"endColumn":5}},{"label":"TryExpr","url":{"uri":"file:///workspace/engine-analysis/9066f0f6/projection/source/crates/nevrotick-engine/src/measurement.rs","startLine":547,"startColumn":23,"endLine":547,"endColumn":88}},"Selected checked-local reaches the caller's checked-object use."]]
+ }}

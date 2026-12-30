@@ -1,0 +1,32 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 3,
+      "columns" : [
+        {
+          "name" : "sourceRole",
+          "kind" : "s"
+        },
+        {
+          "name" : "sourcePosition",
+          "kind" : "i"
+        },
+        {
+          "name" : "sinkRole",
+          "kind" : "s"
+        },
+        {
+          "name" : "sinkPosition",
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

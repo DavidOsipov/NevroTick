@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=6000",
+    "--warnings=error",
+    "--database=/workspace/engine-analysis/9066f0f6/projection/database",
+    "--output=/workspace/engine-analysis/9066f0f6/results/retry-paths-02/query.bqrs",
+    "--",
+    "/workspace/engine-analysis/9066f0f6/queries/RetryPathsV2.ql"
+  ],
+  "timeout": 600,
+  "started": 1798654125.3939645
+}

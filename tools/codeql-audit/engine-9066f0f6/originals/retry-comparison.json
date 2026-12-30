@@ -1,0 +1,31 @@
+{
+  "column_label_mapping": {
+    "source_role": "sourceRole",
+    "source_position": "sourcePosition",
+    "sink_role": "sinkRole",
+    "sink_position": "sinkPosition"
+  },
+  "mapping_basis": "Original QL selected variable names (camelCase) correspond in order/meaning to authored expectation labels (snake_case); original files unchanged.",
+  "retry-02-flow": {
+    "rows": 3,
+    "exact_tuple_match": true,
+    "fully_decoded": true
+  },
+  "retry-broken-02": {
+    "rows": 2,
+    "exact_tuple_match": true,
+    "fully_decoded": true
+  },
+  "broken_against_unchanged_healthy_expectation": {
+    "matches": false,
+    "expected_refusal": true,
+    "missing": [
+      [
+        "failures",
+        2,
+        "failures",
+        2
+      ]
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=6000",
+    "--warnings=error",
+    "--database=/workspace/engine-analysis/9066f0f6/continuation-01/projection/database",
+    "--output=/workspace/engine-analysis/9066f0f6/continuation-01/results/managed-time-broken-02/query.bqrs",
+    "--",
+    "/workspace/engine-analysis/9066f0f6/continuation-01/queries/BrokenManagedCommitTimeFlowV2.ql"
+  ],
+  "timeout": 600,
+  "started": 1798656668.0003922,
+  "exit_code": 0,
+  "custody_pending": false,
+  "finished": 1798656729.6963518
+}

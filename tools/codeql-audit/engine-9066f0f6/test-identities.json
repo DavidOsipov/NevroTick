@@ -1,0 +1,509 @@
+{
+  "format": "Derived exact identities from original selections/JUnit and historical indexes; overlap grants no renewed qualification",
+  "candidate": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "distinct_passed": 32,
+  "runs": [
+    {
+      "id": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "discovered": 356,
+      "passed": 14,
+      "filtered": 342,
+      "selection": "originals/validation/default-selection-14.json",
+      "junit": "originals/validation/default-run-01/execution/junit.xml",
+      "summary": "originals/validation/default-run-01/summary.json",
+      "input_binding": "input-bindings.json",
+      "selected_test_names": [
+        "measurement::tests::asymmetric_decimal_captures_keep_exact_signed_nominal_values",
+        "measurement::tests::pre_unix_nominal_remainders_keep_epoch_and_sign_association",
+        "series::address_round::tests::cadence::in_flight_activation_fences_due_b_until_a_retires",
+        "series::address_round::tests::cadence::in_flight_committed_a_stays_historical_after_b_activates",
+        "series::address_round::tests::cadence::in_flight_frame_withdrawal_and_no_commit_have_distinct_effects",
+        "series::address_round::tests::cadence::in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim",
+        "series::address_round::tests::cadence::in_flight_dropped_work_or_return_leaves_capacity_fenced",
+        "series::address_round::tests::cadence::in_flight_unstarted_a_retires_without_sending_after_b_activation",
+        "quality::tests::raw_round_trip_is_converted_once_before_cancellation",
+        "relative::tests::relative_reference_differences_keep_direction_and_half_ticks",
+        "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons",
+        "quality::tests::evaluator_failure_precedence_preserves_original_observation",
+        "session::tests::mixed_series_capture_refusal_precedes_retained_healthy_facts_if_profiled",
+        "session::tests::public_session_receiving_checkpoint_races_keep_reuse_and_retirement"
+      ]
+    },
+    {
+      "id": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "discovered": 356,
+      "passed": 10,
+      "filtered": 346,
+      "selection": "originals/continuation-01/validation/default-selection-10.json",
+      "junit": "originals/continuation-01/validation/default-run-01/execution/junit.xml",
+      "summary": "originals/continuation-01/validation/default-run-01/summary.json",
+      "input_binding": "input-bindings.json",
+      "selected_test_names": [
+        "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect",
+        "source_policy::tests::managed_plain_reversed_receive_before_cutoff_keeps_header_history",
+        "source_policy::tests::managed_plain_reversed_receive_leaves_control_pending_until_ordered_reply",
+        "series::address_round::tests::real_receive_budget_boundary_distinguishes_valid_sixty_fourth_from_all_rejected",
+        "source_policy::tests::targeted_reenable_is_atomic_for_stale_foreign_duplicate_and_partial_selections",
+        "source_policy::tests::public_reenable_96_distinct_current_targets_preserves_all_record_facts",
+        "source_policy::tests::actual_recognized_replay_cannot_apply_rate_or_publish_facts_twice",
+        "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases",
+        "series::address_round::tests::configured_address_round_keeps_rate_through_final_policy_contention",
+        "series::tests::receiver_requires_previous_terminal_before_next_registration"
+      ]
+    },
+    {
+      "id": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "discovered": 893,
+      "passed": 8,
+      "filtered": 885,
+      "selection": "originals/continuation-01/validation/ke-selection.json",
+      "junit": "originals/continuation-01/validation/ke-run-01/execution/junit.xml",
+      "summary": "originals/continuation-01/validation/ke-run-01/summary.json",
+      "input_binding": "input-bindings.json",
+      "selected_test_names": [
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_commits_guarded_core_history",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_receipt_ages",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_authority",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_withdrawal_and_reissues",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_loses_clock_at_publication",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "ordinal": 1,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "measurement::tests::asymmetric_decimal_captures_keep_exact_signed_nominal_values",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-7a6a69cf"
+      ]
+    },
+    {
+      "ordinal": 2,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "measurement::tests::pre_unix_nominal_remainders_keep_epoch_and_sign_association",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-7a6a69cf"
+      ]
+    },
+    {
+      "ordinal": 3,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::cadence::in_flight_activation_fences_due_b_until_a_retires",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 4,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::cadence::in_flight_committed_a_stays_historical_after_b_activates",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-c4babfb0"
+      ]
+    },
+    {
+      "ordinal": 5,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::cadence::in_flight_frame_withdrawal_and_no_commit_have_distinct_effects",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 6,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::cadence::in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 7,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::cadence::in_flight_dropped_work_or_return_leaves_capacity_fenced",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-c4babfb0"
+      ]
+    },
+    {
+      "ordinal": 8,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::cadence::in_flight_unstarted_a_retires_without_sending_after_b_activation",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 9,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "quality::tests::raw_round_trip_is_converted_once_before_cancellation",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-595ac2ef",
+        "engine-7a6a69cf",
+        "engine-c4babfb0"
+      ]
+    },
+    {
+      "ordinal": 10,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "relative::tests::relative_reference_differences_keep_direction_and_half_ticks",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-7a6a69cf",
+        "engine-c4babfb0"
+      ]
+    },
+    {
+      "ordinal": 11,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-595ac2ef",
+        "engine-7a6a69cf",
+        "engine-c4babfb0"
+      ]
+    },
+    {
+      "ordinal": 12,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "quality::tests::evaluator_failure_precedence_preserves_original_observation",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-595ac2ef",
+        "engine-c4babfb0"
+      ]
+    },
+    {
+      "ordinal": 13,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "session::tests::mixed_series_capture_refusal_precedes_retained_healthy_facts_if_profiled",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-595ac2ef"
+      ]
+    },
+    {
+      "ordinal": 14,
+      "run": "pass-1-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "session::tests::public_session_receiving_checkpoint_races_keep_reuse_and_retirement",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-595ac2ef"
+      ]
+    },
+    {
+      "ordinal": 15,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::managed_plain_receive_cutoff_charges_once_before_policy_effect",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 16,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::managed_plain_reversed_receive_before_cutoff_keeps_header_history",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 17,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::managed_plain_reversed_receive_leaves_control_pending_until_ordered_reply",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 18,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::real_receive_budget_boundary_distinguishes_valid_sixty_fourth_from_all_rejected",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 19,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::targeted_reenable_is_atomic_for_stale_foreign_duplicate_and_partial_selections",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 20,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::public_reenable_96_distinct_current_targets_preserves_all_record_facts",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 21,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::actual_recognized_replay_cannot_apply_rate_or_publish_facts_twice",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 22,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-7a6a69cf"
+      ]
+    },
+    {
+      "ordinal": 23,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::address_round::tests::configured_address_round_keeps_rate_through_final_policy_contention",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 24,
+      "run": "continuation-default",
+      "profile": "default",
+      "binary": "nevrotick-engine",
+      "name": "series::tests::receiver_requires_previous_terminal_before_next_registration",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 25,
+      "run": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_commits_guarded_core_history",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 26,
+      "run": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_receipt_ages",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 27,
+      "run": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_authority",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 28,
+      "run": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_withdrawal_and_reissues",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 29,
+      "run": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_loses_clock_at_publication",
+      "observed": "passed",
+      "historical_indexes_containing_name": []
+    },
+    {
+      "ordinal": 30,
+      "run": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-c4babfb0"
+      ]
+    },
+    {
+      "ordinal": 31,
+      "run": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-c4babfb0"
+      ]
+    },
+    {
+      "ordinal": 32,
+      "run": "continuation-ke",
+      "profile": "engine-ke-association",
+      "binary": "nevrotick-engine",
+      "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority",
+      "observed": "passed",
+      "historical_indexes_containing_name": [
+        "engine-c4babfb0"
+      ]
+    }
+  ],
+  "historical_overlap": {
+    "engine-595ac2ef": {
+      "index_repository_file": "tools/codeql-audit/engine-595ac2ef/test-identities.json",
+      "index_sha256": "0c69d1b1ad33aa49e8e8f36b21837c622b120ff90d7db9cabf3bc6d5de3cabe3",
+      "recorded_distinct_names": 50,
+      "current_overlap": [
+        [
+          "nevrotick-engine",
+          "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons"
+        ],
+        [
+          "nevrotick-engine",
+          "quality::tests::evaluator_failure_precedence_preserves_original_observation"
+        ],
+        [
+          "nevrotick-engine",
+          "quality::tests::raw_round_trip_is_converted_once_before_cancellation"
+        ],
+        [
+          "nevrotick-engine",
+          "session::tests::mixed_series_capture_refusal_precedes_retained_healthy_facts_if_profiled"
+        ],
+        [
+          "nevrotick-engine",
+          "session::tests::public_session_receiving_checkpoint_races_keep_reuse_and_retirement"
+        ]
+      ]
+    },
+    "engine-7a6a69cf": {
+      "index_repository_file": "tools/codeql-audit/engine-7a6a69cf/test-identities.json",
+      "index_sha256": "a525880181019ec30384d5d0c11ee94d3e691b8b59ec8f0c6b949daaf624bf99",
+      "recorded_distinct_names": 28,
+      "current_overlap": [
+        [
+          "nevrotick-engine",
+          "measurement::tests::asymmetric_decimal_captures_keep_exact_signed_nominal_values"
+        ],
+        [
+          "nevrotick-engine",
+          "measurement::tests::pre_unix_nominal_remainders_keep_epoch_and_sign_association"
+        ],
+        [
+          "nevrotick-engine",
+          "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons"
+        ],
+        [
+          "nevrotick-engine",
+          "quality::tests::raw_round_trip_is_converted_once_before_cancellation"
+        ],
+        [
+          "nevrotick-engine",
+          "relative::tests::relative_reference_differences_keep_direction_and_half_ticks"
+        ],
+        [
+          "nevrotick-engine",
+          "source_policy::tests::managed_serial_retry_transfers_latest_control_across_two_releases"
+        ]
+      ]
+    },
+    "engine-c4babfb0": {
+      "index_repository_file": "tools/codeql-audit/engine-c4babfb0/test-identities.json",
+      "index_sha256": "2cad1baffdb54b440dcd759ca71dc68884c4c9684fb3e9a606a4bce41d86bbdb",
+      "recorded_distinct_names": 43,
+      "current_overlap": [
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority"
+        ],
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes"
+        ],
+        [
+          "nevrotick-engine",
+          "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping"
+        ],
+        [
+          "nevrotick-engine",
+          "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons"
+        ],
+        [
+          "nevrotick-engine",
+          "quality::tests::evaluator_failure_precedence_preserves_original_observation"
+        ],
+        [
+          "nevrotick-engine",
+          "quality::tests::raw_round_trip_is_converted_once_before_cancellation"
+        ],
+        [
+          "nevrotick-engine",
+          "relative::tests::relative_reference_differences_keep_direction_and_half_ticks"
+        ],
+        [
+          "nevrotick-engine",
+          "series::address_round::tests::cadence::in_flight_committed_a_stays_historical_after_b_activates"
+        ],
+        [
+          "nevrotick-engine",
+          "series::address_round::tests::cadence::in_flight_dropped_work_or_return_leaves_capacity_fenced"
+        ]
+      ]
+    }
+  },
+  "original_continuation_overlap_record": "originals/continuation-01/validation/historical-overlap-all18.json"
+}

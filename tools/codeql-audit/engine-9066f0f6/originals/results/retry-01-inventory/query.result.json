@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=6000",
+    "--warnings=error",
+    "--database=/workspace/engine-analysis/9066f0f6/projection/database",
+    "--output=/workspace/engine-analysis/9066f0f6/results/retry-01-inventory/query.bqrs",
+    "--",
+    "/workspace/engine-analysis/9066f0f6/queries/RetryInventory.ql"
+  ],
+  "timeout": 600,
+  "started": 1798653363.2186162,
+  "exit_code": 0,
+  "custody_pending": false,
+  "finished": 1798653594.1975548
+}

@@ -1,0 +1,21 @@
+{
+  "authorship": "Independently specified from the frozen source for a separate whole-CheckedLocal object return question. No analyzer result determines these five expected identities.",
+  "head": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "inventory": {
+    "columns": ["role", "identity", "file", "line", "column"],
+    "tuples": [
+      ["function.check_local", "nevrotick_engine::measurement::check_local", "crates/nevrotick-engine/src/measurement.rs", 492, 15],
+      ["function.measure_for_source", "nevrotick_engine::measurement::measure_for_source", "crates/nevrotick-engine/src/measurement.rs", 530, 15],
+      ["source.checked-local", "CheckedLocal return value", "crates/nevrotick-engine/src/measurement.rs", 512, 8],
+      ["source.residual-control", "CheckedLocal.observed_residual_ns value", "crates/nevrotick-engine/src/measurement.rs", 514, 9],
+      ["sink.checked-local-use", "check_local Ok payload in measure_for_source", "crates/nevrotick-engine/src/measurement.rs", 547, 23]
+    ]
+  },
+  "expected_flow_pairs": [["checked-local", "sink.checked-local-use"]],
+  "expected_absent_pairs": [["residual-control", "sink.checked-local-use"]],
+  "broken_query": "BrokenMeasurementReturnFlow.ql",
+  "broken_expected_flow_pairs": [],
+  "unchanged_oracle_broken_must_fail": [["checked-local", "sink.checked-local-use"]],
+  "scope": "Only the complete returned CheckedLocal object crossing check_local's return/Result Ok and the actual caller's question-mark payload use. No claim about downstream coordinate/remainder fields or wall-array positions.",
+  "original_obligation": "The original measurement-return-expected.json 22-row field-provenance inventory remains unchanged and incomplete. This new question does not satisfy or replace it."
+}

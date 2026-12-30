@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "version",
+    "--format=json"
+  ],
+  "timeout": 20,
+  "started": 1798653168.1062486,
+  "exit_code": 0,
+  "custody_pending": false,
+  "finished": 1798653169.6956167
+}

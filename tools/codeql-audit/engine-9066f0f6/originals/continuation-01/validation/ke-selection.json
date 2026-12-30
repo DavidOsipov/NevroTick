@@ -1,0 +1,13 @@
+{
+  "profile": "engine-ke-association",
+  "cases": [
+    {"binary": "nevrotick-engine", "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_commits_guarded_core_history"},
+    {"binary": "nevrotick-engine", "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_receipt_ages"},
+    {"binary": "nevrotick-engine", "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_authority"},
+    {"binary": "nevrotick-engine", "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_withdrawal_and_reissues"},
+    {"binary": "nevrotick-engine", "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_loses_clock_at_publication"},
+    {"binary": "nevrotick-engine", "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping"},
+    {"binary": "nevrotick-engine", "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes"},
+    {"binary": "nevrotick-engine", "name": "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority"}
+  ]
+}

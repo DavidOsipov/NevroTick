@@ -1,0 +1,23 @@
+{"#select":{"columns":[
+   {"name":"source_role","kind":"String"}
+  ,{"name":"source_kind","kind":"String"}
+  ,{"name":"owner","kind":"String"}
+  ,{"name":"owner_name_line","kind":"Integer"}
+  ,{"name":"source_file","kind":"String"}
+  ,{"name":"source_line","kind":"Integer"}
+  ,{"name":"source_parameter_position","kind":"Integer"}
+  ,{"name":"source_static_target","kind":"String"}
+  ,{"name":"source_runtime_target","kind":"String"}
+  ,{"name":"source_target_name_line","kind":"Integer"}
+  ,{"name":"commit_call_line","kind":"Integer"}
+  ,{"name":"commit_argument_position","kind":"Integer"}
+  ,{"name":"commit_argument_line","kind":"Integer"}
+  ,{"name":"commit_static_target","kind":"String"}
+  ,{"name":"commit_runtime_target","kind":"String"}
+  ,{"name":"commit_target_name_line","kind":"Integer"}
+  ,{"name":"sink_parameter_position","kind":"Integer"}
+  ,{"name":"sink_parameter_line","kind":"Integer"}]
+ ,"tuples":[
+   ["fresh","call-result","nevrotick_engine::source_policy::try_commit_managed_reply",4671,"crates/nevrotick-engine/src/source_policy.rs",4706,-1,"<nevrotick_engine::source_policy::observations::InstantRead>::read","<nevrotick_engine::source_policy::observations::InstantRead>::read",1081,4754,2,4754,"nevrotick_engine::finish_valid_reply","nevrotick_engine::finish_valid_reply",2193,2,2193]
+  ,["processing","parameter","nevrotick_engine::source_policy::try_commit_managed_reply",4671,"crates/nevrotick-engine/src/source_policy.rs",4674,2,"","",-1,4754,2,4754,"nevrotick_engine::finish_valid_reply","nevrotick_engine::finish_valid_reply",2193,2,2193]]
+ }}

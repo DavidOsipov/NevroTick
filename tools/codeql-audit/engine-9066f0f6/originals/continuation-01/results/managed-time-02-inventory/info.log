@@ -1,0 +1,88 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 2,
+      "columns" : [
+        {
+          "name" : "source_role",
+          "kind" : "s"
+        },
+        {
+          "name" : "source_kind",
+          "kind" : "s"
+        },
+        {
+          "name" : "owner",
+          "kind" : "s"
+        },
+        {
+          "name" : "owner_name_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "source_file",
+          "kind" : "s"
+        },
+        {
+          "name" : "source_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "source_parameter_position",
+          "kind" : "i"
+        },
+        {
+          "name" : "source_static_target",
+          "kind" : "s"
+        },
+        {
+          "name" : "source_runtime_target",
+          "kind" : "s"
+        },
+        {
+          "name" : "source_target_name_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "commit_call_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "commit_argument_position",
+          "kind" : "i"
+        },
+        {
+          "name" : "commit_argument_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "commit_static_target",
+          "kind" : "s"
+        },
+        {
+          "name" : "commit_runtime_target",
+          "kind" : "s"
+        },
+        {
+          "name" : "commit_target_name_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "sink_parameter_position",
+          "kind" : "i"
+        },
+        {
+          "name" : "sink_parameter_line",
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

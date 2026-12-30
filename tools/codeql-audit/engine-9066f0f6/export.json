@@ -1,0 +1,11 @@
+{
+  "file_name": "Engine-evidence-9066f0f6-both-passes.zip",
+  "bytes": 56548889,
+  "sha256": "6681741484faa8ea73cd262cf5c0359a6a0a8445da79b10792d25929b35996b0",
+  "members": 2453,
+  "drive_url": "https://drive.google.com/file/d/1FIMak4gUtpTi4zC_m_vP5eYBo9SeX6d4/view",
+  "member_prefix": "engine-evidence-9066f0f6/",
+  "candidate": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "availability": "The complete two-pass export remains external; this receipt preserves selected inert historical artifacts.",
+  "scope": "Full ZIP retains original source archives, candidate/input maps, runners and independent support omitted from the compact receipt."
+}

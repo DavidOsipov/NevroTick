@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "database",
+    "create",
+    "/workspace/engine-analysis/9066f0f6/projection/database",
+    "--language=rust",
+    "--build-mode=none",
+    "--source-root=/workspace/engine-analysis/9066f0f6/projection/source",
+    "--threads=2",
+    "--ram=5000"
+  ],
+  "timeout": 600,
+  "started": 1798653169.7374575
+}

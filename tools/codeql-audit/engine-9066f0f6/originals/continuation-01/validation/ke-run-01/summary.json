@@ -1,0 +1,40 @@
+{
+  "status": "passed",
+  "discovered": 893,
+  "selected": 8,
+  "passed": [
+    [
+      "nevrotick-engine",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_commits_guarded_core_history"
+    ],
+    [
+      "nevrotick-engine",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_authority"
+    ],
+    [
+      "nevrotick-engine",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_guarded_core_rechecks_receipt_ages"
+    ],
+    [
+      "nevrotick-engine",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_loses_clock_at_publication"
+    ],
+    [
+      "nevrotick-engine",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority"
+    ],
+    [
+      "nevrotick-engine",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes"
+    ],
+    [
+      "nevrotick-engine",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping"
+    ],
+    [
+      "nevrotick-engine",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_withdrawal_and_reissues"
+    ]
+  ],
+  "filtered": 885
+}

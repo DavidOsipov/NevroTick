@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyShapeV2.ql.
+[1/1 comp 39.7s] Compiled /workspace/engine-analysis/9066f0f6/continuation-01/queries/ControlChronologyShapeV2.ql.
+Starting evaluation of nevrotick/engine-continuation-01/ControlChronologyShapeV2.ql.
+[1/1 eval 7.1s] Evaluation done; writing results to /workspace/engine-analysis/9066f0f6/continuation-01/results/control-guard-02-flow/query.bqrs.
+Shutting down query evaluator.

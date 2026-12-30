@@ -1,0 +1,15 @@
+# Engine continuation 01
+
+Candidate/guidance: `9066f0f68a06b3d213f63395ec0c3af233e5513b`, unchanged and initially clean. This is the user's requested continuation into uncovered areas. The first pass, its exhausted twelve-query budget, findings and original manifest remain frozen in the parent directory. This checkpoint belongs to the existing Engine flow investigation in `tasks/codeql-cloud-handoff.md`.
+
+New outcomes: (1) current final-policy time, receive chronology and retained control proposals across contention; (2) actual 63/64 receive-work boundary, original-cutoff waiting and fallback; (3) selective re-enable failure atomicity; (4) protected Engine-to-Core append, mapping, receipt age and closing lifetime/authority. The earlier capture-slot tool gap and unchanged missing Roughtime/Windows prerequisites are not reopened.
+
+Budget: at most nine new query executions and 25 aggregate analyzer minutes, one admitted KE dependency row, at most two focused behavioral selections within 25 aggregate minutes, no product repairs. Stop on answered question, missing prerequisite, unconfirmed custody or finite command limit. Root owns all analyzer/Cargo launches and shared output. No compiler/solver proof, public timing services, native clock/service effects or cryptanalytic work.
+
+Reuse: all 3,387 parent-manifest files verified. Clone the unchanged projection so new query logs/caches cannot alter frozen parent evidence. Verify source/archive/configuration/tool bindings and independently inventory new callers/nodes before dependent dispatch. New query/model sources and expected rows are retained before execution. Keep raw failures, BQRS/metadata/full decodes and original JUnit before interpretation/cleanup.
+
+Owners: lifecycle inspects policy contention/membership; numerical inspects chronology, receive budget and selective re-enable; validation admits/reviews protected receiving and independent evidence; root integrates and runs. Each worker writes only its continuation area or explicitly assigned new query files. Existing policy, runner contracts and acceptance thresholds stay intact.
+
+Status: complete. No new Engine defect validated. Ten default plus eight KE-prototype tests passed,32distinct current identities across both passes. Managed commit-time provenance and the resolved whole-bracket lexical guard passed their independent inventories/healthy/broken controls. Nine query attempts include two preserved compiler refusals, all custody closed. Workers completed and froze files. Prior3,387-file manifest rechecked unchanged; product tree remains clean. Read report.md, completion.json and validation/independent-review.md for exact evidence/limits; original source/capture/native frontiers remain with their owners.
+
+Budget amendment before exhaustion: original eight-query allocation plus one compile-correction reserve, with no new outcome or expectation changes. Both native compiler refusals and their consumed attempts remain counted. The aggregate analyzer limit stays25minutes. See preflight/guard-correction-plan.json; stop at nine total.

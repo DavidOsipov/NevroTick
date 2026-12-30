@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/nevrotick-rust/rustup/toolchains/1.101.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--version",
+    "--verbose"
+  ],
+  "timeout": 20,
+  "started": 1798653169.6960752,
+  "exit_code": 0,
+  "custody_pending": false,
+  "finished": 1798653169.7371175
+}

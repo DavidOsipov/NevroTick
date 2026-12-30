@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "bqrs",
+    "interpret",
+    "--help"
+  ],
+  "timeout": 30,
+  "started": 1798654344.7287552
+}

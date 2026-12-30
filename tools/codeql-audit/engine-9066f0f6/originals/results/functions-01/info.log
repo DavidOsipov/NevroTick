@@ -1,0 +1,40 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 6,
+      "columns" : [
+        {
+          "name" : "file",
+          "kind" : "s"
+        },
+        {
+          "name" : "name",
+          "kind" : "s"
+        },
+        {
+          "name" : "line",
+          "kind" : "i"
+        },
+        {
+          "name" : "name_line",
+          "kind" : "i"
+        },
+        {
+          "name" : "canonical",
+          "kind" : "s"
+        },
+        {
+          "name" : "body",
+          "kind" : "s"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

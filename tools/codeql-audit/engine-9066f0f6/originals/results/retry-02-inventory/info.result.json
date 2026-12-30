@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "bqrs",
+    "info",
+    "--format=json",
+    "/workspace/engine-analysis/9066f0f6/results/retry-02-inventory/query.bqrs"
+  ],
+  "timeout": 30,
+  "started": 1798653932.4837956,
+  "exit_code": 0,
+  "custody_pending": false,
+  "finished": 1798653933.7281716
+}

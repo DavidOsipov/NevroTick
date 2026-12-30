@@ -1,0 +1,9 @@
+{
+  "argv": [
+    "cat",
+    "/proc/sys/kernel/random/boot_id",
+    "/proc/uptime"
+  ],
+  "exit_code": 0,
+  "time": 1798653069.4166791
+}

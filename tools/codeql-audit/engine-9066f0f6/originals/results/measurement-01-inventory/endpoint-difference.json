@@ -1,0 +1,33 @@
+{
+  "missing": [
+    [
+      "consumer.coordinate[0]",
+      "nevrotick_engine::measurement::ConvertedWall.coordinate:t1",
+      "crates/nevrotick-engine/src/measurement.rs",
+      554,
+      42
+    ],
+    [
+      "consumer.coordinate[3]",
+      "nevrotick_engine::measurement::ConvertedWall.coordinate:t4",
+      "crates/nevrotick-engine/src/measurement.rs",
+      554,
+      65
+    ],
+    [
+      "consumer.remainder[0]",
+      "nevrotick_engine::measurement::ConvertedWall.remainder:t1",
+      "crates/nevrotick-engine/src/measurement.rs",
+      557,
+      41
+    ],
+    [
+      "consumer.remainder[1]",
+      "nevrotick_engine::measurement::ConvertedWall.remainder:t4",
+      "crates/nevrotick-engine/src/measurement.rs",
+      557,
+      55
+    ]
+  ],
+  "unexpected": []
+}

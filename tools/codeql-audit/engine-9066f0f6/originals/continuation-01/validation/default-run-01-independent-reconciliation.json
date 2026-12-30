@@ -1,0 +1,25 @@
+{
+  "status": "independently-reconciled",
+  "profile": "default",
+  "current_source_inputs": 883,
+  "discovered": 356,
+  "selected_distinct": 10,
+  "executed_passes": 10,
+  "filtered_skips": 346,
+  "failures": 0,
+  "errors": 0,
+  "selected_skipped_or_ignored": 0,
+  "boundary_discovery_execution_exits": [
+    0,
+    0,
+    0
+  ],
+  "matching_default_dependency_receipt": true,
+  "prior14_overlap": [],
+  "ke8_overlap": [],
+  "continuation_default10_and_ke8_distinct": 18,
+  "current_combined_distinct_prior14_and_continuation18": 32,
+  "junit_sha256": "b18bc9a1bfae4971949dd05ffd22e291e3c46f53023370a683a5b01d0a8d8a79",
+  "selection_sha256": "91b6378900572f44132ced01e7edf7aa4724a4301bcf9fb8d26e328497c65db1",
+  "no_additional_product_or_analyzer_execution": true
+}

@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "/workspace/.nevrotick-cloud/codeql/codeql/codeql",
+    "bqrs",
+    "info",
+    "--format=json",
+    "/workspace/engine-analysis/9066f0f6/results/whole-object-01-flow/query.bqrs"
+  ],
+  "timeout": 30,
+  "started": 1798654480.3729765
+}

@@ -1,0 +1,10 @@
+{
+  "candidate": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "source": "/workspace/engine-analysis/9066f0f6/projection",
+  "clone": "/workspace/engine-analysis/9066f0f6/continuation-01/projection",
+  "archive_sha256": "65ba2b4527e6fcdb057aeff1047946090ea04e615113287a931eae0463c449f8",
+  "configuration_sha256": "c2e83a3cffc45ddb9695fc5f7995b8c1743caf6550341f343c870d0d10a0facf",
+  "reason": "Source, callers, manifests, original source archive, cfg, tool pins and relevant contracts unchanged. Reuse exact cloned source-only graph, independently inventory new endpoints; original graph remains untouched.",
+  "extractor_run_in_continuation": false,
+  "created": 1798655573.6706398
+}

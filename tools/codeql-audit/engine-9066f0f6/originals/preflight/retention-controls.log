@@ -1,0 +1,14 @@
+test_failed_child_survives_cleanup (test_nextest_evidence.RetentionTests.test_failed_child_survives_cleanup) ... ok
+test_interrupted_command_keeps_partial_bytes (test_nextest_evidence.RetentionTests.test_interrupted_command_keeps_partial_bytes) ... ok
+test_missing_report_preserves_primary_failure (test_nextest_evidence.RetentionTests.test_missing_report_preserves_primary_failure) ... ok
+test_no_copy_of_oversize_report (test_nextest_evidence.RetentionTests.test_no_copy_of_oversize_report) ... ok
+test_reused_attempt_stops_before_launch (test_nextest_evidence.RetentionTests.test_reused_attempt_stops_before_launch) ... ok
+test_stale_xml_cannot_fill_missing_success (test_nextest_evidence.RetentionTests.test_stale_xml_cannot_fill_missing_success) ... ok
+test_success_returns_original_bytes (test_nextest_evidence.RetentionTests.test_success_returns_original_bytes) ... ok
+test_supervisor_failure_with_zero_exit_keeps_both_outputs (test_nextest_evidence.RetentionTests.test_supervisor_failure_with_zero_exit_keeps_both_outputs) ... ok
+test_xml_write_failure_preserves_command_failure (test_nextest_evidence.RetentionTests.test_xml_write_failure_preserves_command_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.284s
+
+OK

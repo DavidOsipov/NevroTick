@@ -1,0 +1,69 @@
+{"edges":{"columns":[
+   {"name":"a","kind":"Entity"}
+  ,{"name":"b","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"SelfParam [&ref, RetryState.failures]"},{"label":"self.failures"},"provenance",""]
+  ,[{"label":"self.resolved_floor() [Ok, tuple.1]"},{"label":"TryExpr [tuple.1]"},"provenance",""]
+  ,[{"label":"TupleExpr [tuple.1]"},{"label":"Ok(...) [Ok, tuple.1]"},"provenance",""]
+  ,[{"label":"settled.joined_at"},{"label":"...: Instant"},"provenance",""]
+  ,[{"label":"self.failures"},{"label":"...: u8"},"provenance",""]
+  ,[{"label":"{ ... } [Ok, tuple.1]"},{"label":"self.resolved_floor() [Ok, tuple.1]"},"provenance",""]
+  ,[{"label":"state [RetryState.failures]"},{"label":"SelfParam [&ref, RetryState.failures]"},"provenance",""]
+  ,[{"label":"submitted_at"},{"label":"...: Instant"},"provenance",""]
+  ,[{"label":"failures"},{"label":"failures"},"provenance",""]
+  ,[{"label":"failures"},{"label":"...: u8"},"provenance",""]
+  ,[{"label":"failures"},{"label":"TupleExpr [tuple.1]"},"provenance",""]
+  ,[{"label":"failures"},{"label":"SelfParam [Return] [&ref, RetryState.failures]"},"provenance",""]
+  ,[{"label":"Ok(...) [Ok, tuple.1]"},{"label":"{ ... } [Ok, tuple.1]"},"provenance",""]
+  ,[{"label":"TryExpr [tuple.1]"},{"label":"TuplePat [tuple.1]"},"provenance",""]
+  ,[{"label":"TuplePat [tuple.1]"},{"label":"failures"},"provenance",""]
+  ,[{"label":"failures"},{"label":"failures"},"provenance",""]
+  ,[{"label":"[post] state [RetryState.failures]"},{"label":"state [RetryState.failures]"},"provenance",""]
+  ,[{"label":"[post] self [&ref, RetryState.failures]"},{"label":"SelfParam [Return] [&ref, RetryState.failures]"},"provenance",""]
+  ,[{"label":"SelfParam [Return] [&ref, RetryState.failures]"},{"label":"[post] self [&ref, RetryState.failures]"},"provenance",""]
+  ,[{"label":"SelfParam [Return] [&ref, RetryState.failures]"},{"label":"[post] state [RetryState.failures]"},"provenance",""]]
+ },"nodes":{"columns":[
+   {"name":"n","kind":"Entity"}
+  ,{"name":"key","kind":"String"}
+  ,{"name":"val","kind":"String"}]
+ ,"tuples":[
+   [{"label":"SelfParam [&ref, RetryState.failures]"},"semmle.label","SelfParam [&ref, RetryState.failures]"]
+  ,[{"label":"self.resolved_floor() [Ok, tuple.1]"},"semmle.label","self.resolved_floor() [Ok, tuple.1]"]
+  ,[{"label":"TupleExpr [tuple.1]"},"semmle.label","TupleExpr [tuple.1]"]
+  ,[{"label":"settled.joined_at"},"semmle.label","settled.joined_at"]
+  ,[{"label":"self.failures"},"semmle.label","self.failures"]
+  ,[{"label":"{ ... } [Ok, tuple.1]"},"semmle.label","{ ... } [Ok, tuple.1]"]
+  ,[{"label":"state [RetryState.failures]"},"semmle.label","state [RetryState.failures]"]
+  ,[{"label":"submitted_at"},"semmle.label","submitted_at"]
+  ,[{"label":"failures"},"semmle.label","failures"]
+  ,[{"label":"failures"},"semmle.label","failures"]
+  ,[{"label":"failures"},"semmle.label","failures"]
+  ,[{"label":"Ok(...) [Ok, tuple.1]"},"semmle.label","Ok(...) [Ok, tuple.1]"]
+  ,[{"label":"TryExpr [tuple.1]"},"semmle.label","TryExpr [tuple.1]"]
+  ,[{"label":"TuplePat [tuple.1]"},"semmle.label","TuplePat [tuple.1]"]
+  ,[{"label":"failures"},"semmle.label","failures"]
+  ,[{"label":"[post] state [RetryState.failures]"},"semmle.label","[post] state [RetryState.failures]"]
+  ,[{"label":"[post] self [&ref, RetryState.failures]"},"semmle.label","[post] self [&ref, RetryState.failures]"]
+  ,[{"label":"SelfParam [Return] [&ref, RetryState.failures]"},"semmle.label","SelfParam [Return] [&ref, RetryState.failures]"]
+  ,[{"label":"SelfParam [Return] [&ref, RetryState.failures]"},"semmle.label","SelfParam [Return] [&ref, RetryState.failures]"]
+  ,[{"label":"...: Instant"},"semmle.label","...: Instant"]
+  ,[{"label":"...: Instant"},"semmle.label","...: Instant"]
+  ,[{"label":"...: u8"},"semmle.label","...: u8"]]
+ },"subpaths":{"columns":[
+   {"name":"arg","kind":"Entity"}
+  ,{"name":"par","kind":"Entity"}
+  ,{"name":"ret","kind":"Entity"}
+  ,{"name":"out","kind":"Entity"}]
+ ,"tuples":[]
+ },"#select":{"columns":[
+   {"kind":"Entity"}
+  ,{"name":"source","kind":"Entity"}
+  ,{"name":"sink","kind":"Entity"}
+  ,{"kind":"String"}]
+ ,"tuples":[
+   [{"label":"...: Instant"},{"label":"submitted_at"},{"label":"...: Instant"},"Retry call argument submitted reaches helper parameter submitted."]
+  ,[{"label":"...: Instant"},{"label":"settled.joined_at"},{"label":"...: Instant"},"Retry call argument joined reaches helper parameter joined."]
+  ,[{"label":"...: u8"},{"label":"failures"},{"label":"...: u8"},"Retry call argument failures reaches helper parameter failures."]]
+ }}

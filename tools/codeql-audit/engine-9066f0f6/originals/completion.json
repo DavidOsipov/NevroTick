@@ -1,0 +1,16 @@
+{
+  "head": "9066f0f68a06b3d213f63395ec0c3af233e5513b",
+  "working_tree_clean": true,
+  "query_count": 12,
+  "query_native_failures": 0,
+  "query_command_wall_seconds": 883.9640257358551,
+  "remaining_query_budget": 0,
+  "custody_pending": false,
+  "time": 1798654965.9874985,
+  "product_tests": 14,
+  "original_gate_refusals": [
+    "retry-01: schema error; offline original zero-row vs3 comparison refused",
+    "measurement-01:18 of22, no dependent launch"
+  ],
+  "native_runtime_qualified": false
+}
