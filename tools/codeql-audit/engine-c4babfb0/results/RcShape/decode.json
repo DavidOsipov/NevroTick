@@ -1,0 +1,11 @@
+{"#select":{"columns":[
+   {"name":"kind","kind":"String"}
+  ,{"name":"detail","kind":"String"}]
+ ,"tuples":[
+   ["facts-type","alloc::rcs::rc::Rc"]
+  ,["rc-deref-function","<alloc::rcs::arc::Arc as core::ops::deref::Deref>::deref"]
+  ,["rc-deref-function","<alloc::rcs::arc::UniqueArc as core::ops::deref::Deref>::deref"]
+  ,["rc-deref-function","<alloc::rcs::rc::Rc as core::ops::deref::Deref>::deref"]
+  ,["rc-deref-function","<alloc::rcs::rc::UniqueRc as core::ops::deref::Deref>::deref"]
+  ,["rc-struct","alloc::rcs::rc::Rc"]]
+ }}

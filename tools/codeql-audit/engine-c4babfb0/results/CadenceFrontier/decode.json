@@ -1,0 +1,8 @@
+{"#select":{"columns":[
+   {"name":"inputRole","kind":"String"}
+  ,{"name":"outputRole","kind":"String"}]
+ ,"tuples":[
+   ["claim","... .facts"]
+  ,["claim","... .reading"]
+  ,["claim","self.claim"]]
+ }}

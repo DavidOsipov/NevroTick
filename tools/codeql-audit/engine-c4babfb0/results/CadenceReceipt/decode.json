@@ -1,0 +1,7 @@
+{"#select":{"columns":[
+   {"name":"inputRole","kind":"String"}
+  ,{"name":"outputRole","kind":"String"}]
+ ,"tuples":[
+   ["claim","claim_reading"]
+  ,["outcome","outcome"]]
+ }}

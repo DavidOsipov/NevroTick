@@ -1,0 +1,18 @@
+{
+  "query_sha256": "c7581bfcaa1a2c0d75fb962b02a01918f7fa0edefa2293787b37b703a2edf996",
+  "command": [
+    "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=10000",
+    "--warnings=error",
+    "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+    "--output=/workspace/engine-analysis-c4babfb0/continuation/queries-output/PointerClassification/PointerClassification.bqrs",
+    "/workspace/engine-analysis-c4babfb0/continuation/queries/PointerClassification.ql"
+  ],
+  "status": "failed",
+  "error": "CalledProcessError(2, [PosixPath('/workspace/.nevrotick-cloud/codeql/bin/codeql'), 'query', 'run', '--threads=2', '--ram=10000', '--warnings=error', '--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database', '--output=/workspace/engine-analysis-c4babfb0/continuation/queries-output/PointerClassification/PointerClassification.bqrs', PosixPath('/workspace/engine-analysis-c4babfb0/continuation/queries/PointerClassification.ql')])",
+  "seconds": 15.049123634999887,
+  "custody_pending": false
+}

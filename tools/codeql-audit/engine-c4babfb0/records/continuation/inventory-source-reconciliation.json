@@ -1,0 +1,104 @@
+{
+  "original_expected_rows": 33,
+  "actual_rows": 39,
+  "independent_source_counts": {
+    "quality-source": 18,
+    "quality-sink": 7,
+    "quality-boundary": 7,
+    "cadence-source": 2,
+    "cadence-sink": 5
+  },
+  "quality_source_locations": {
+    "adjusted_delay": [
+      [
+        855,
+        33
+      ],
+      [
+        861,
+        57
+      ],
+      [
+        870,
+        9
+      ],
+      [
+        875,
+        9
+      ]
+    ],
+    "peer_dispersion": [
+      [
+        859,
+        38
+      ],
+      [
+        862,
+        73
+      ],
+      [
+        870,
+        26
+      ],
+      [
+        877,
+        9
+      ]
+    ],
+    "advertised_root_delay": [
+      [
+        855,
+        9
+      ],
+      [
+        878,
+        9
+      ]
+    ],
+    "advertised_root_dispersion": [
+      [
+        859,
+        9
+      ],
+      [
+        879,
+        9
+      ]
+    ],
+    "half_delay": [
+      [
+        862,
+        60
+      ]
+    ],
+    "half_root_delay": [
+      [
+        866,
+        9
+      ]
+    ],
+    "root_delay": [
+      [
+        863,
+        62
+      ],
+      [
+        881,
+        9
+      ]
+    ],
+    "root_dispersion": [
+      [
+        866,
+        27
+      ],
+      [
+        882,
+        9
+      ]
+    ]
+  },
+  "original_count_expectation_status": "failed; retained unchanged",
+  "corrected_source_expectation_status": "matched independent source inventory",
+  "healthy_quality_dependency_oracle_changed": false
+}

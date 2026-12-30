@@ -1,0 +1,13 @@
+{
+  "refresh-and-native-custody": {
+    "cases": [
+      "series::address_round::refresh::tests::adoption_requires_original_permit_envelope_and_cutoff",
+      "series::address_round::tests::joined_refresh_changes_membership_after_original_udp_round_exhausts",
+      "series::address_round::tests::joined_refresh_discards_changed_answer_when_original_udp_round_replies",
+      "series::address_round::tests::reordered_refresh_leaves_the_original_membership_and_order_in_force",
+      "series::address_round::tests::retired_round_precedes_resolution_contention",
+      "series::address_round::refresh::tests::pending_resolver_is_joined_after_stop_or_replacement",
+      "series::address_round::refresh::native_job::tests::retirement_closes_dispatch_and_preserves_actual_thread_custody"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{"#select":{"columns":[
+   {"name":"canonical","kind":"String"}
+  ,{"name":"classification","kind":"String"}]
+ ,"tuples":[
+   ["alloc::boxed::Box","recognized"]
+  ,["alloc::rcs::arc::Arc","unrecognized"]
+  ,["alloc::rcs::rc::Rc","unrecognized"]]
+ }}

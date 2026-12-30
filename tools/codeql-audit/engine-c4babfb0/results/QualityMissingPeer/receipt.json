@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=10000",
+    "--warnings=error",
+    "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+    "--output=/workspace/engine-analysis-c4babfb0/queries-output/QualityMissingPeer/QualityMissingPeer.bqrs",
+    "/workspace/engine-analysis-c4babfb0/queries/QualityMissingPeer.ql"
+  ],
+  "started_utc": "2026-12-30T09:51:43.785360+00:00",
+  "exit_code": 0,
+  "rows": 9,
+  "expected_match": true,
+  "healthy_oracle_match": false,
+  "seconds": 31.32850362900001
+}

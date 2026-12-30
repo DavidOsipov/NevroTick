@@ -1,0 +1,7 @@
+{
+  "receipt-scalars": {
+    "cases": [
+      "series::address_round::tests::cadence::activation_transfers_unread_reply_and_current_receipt_is_taken_once"
+    ]
+  }
+}

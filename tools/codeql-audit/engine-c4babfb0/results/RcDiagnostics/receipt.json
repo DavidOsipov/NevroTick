@@ -1,0 +1,18 @@
+{
+  "query_sha256": "c6b6f65a4987f61851aab42c19dd24efa867f5e953b89519f3608e4ed0eaf8bc",
+  "command": [
+    "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=10000",
+    "--warnings=error",
+    "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+    "--output=/workspace/engine-analysis-c4babfb0/continuation/queries-output/RcDiagnostics/RcDiagnostics.bqrs",
+    "/workspace/engine-analysis-c4babfb0/continuation/queries/RcDiagnostics.ql"
+  ],
+  "exit_code": 0,
+  "rows": 11,
+  "seconds": 29.09172807799996,
+  "custody_pending": false
+}

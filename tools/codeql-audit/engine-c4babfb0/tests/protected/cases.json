@@ -1,0 +1,21 @@
+{
+  "protected-history-and-projection": {
+    "cases": [
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_rechecks_expired_absence_on_shortage",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_requires_measured_anchor_after_expiry",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::absence::expiry::history_worker_demands_measured_scored_replacement",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::history_worker_rolls_back_a_mixed_delay_window",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::renewal::history_worker_refuses_delayed_catalogue_member",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::renewal::history_worker_stops_scored_renewal_on_delay",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff::history_worker_checks_both_readings_on_the_original_chart",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff::history_worker_rejects_a_successor_after_late_acknowledgement",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff::history_worker_reports_unmapped_initial_score_acquisition",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_reacquires_at_original_handoff",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::history_worker_continues_settled_catalogue_sequence",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_requires_reserved_successor",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority",
+      "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping"
+    ]
+  }
+}

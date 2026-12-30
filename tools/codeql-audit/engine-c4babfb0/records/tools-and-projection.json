@@ -1,0 +1,56 @@
+{
+  "codeql": {
+    "productName": "CodeQL",
+    "vendor": "GitHub",
+    "version": "2.27.3",
+    "sha": "d7421f46364160506f767a928cbe5297a02d0bb0",
+    "branches": [
+      "codeql-cli-2.27.3"
+    ],
+    "copyright": "Copyright (C) 2019-2026 GitHub, Inc.",
+    "unpackedLocation": "/workspace/.nevrotick-cloud/codeql/codeql",
+    "configFileLocation": "/workspace/.nevrotick-cloud/codeql/nevrotick-rust/home/.config/codeql/config",
+    "configFileFound": false,
+    "overlayVersion": 4,
+    "features": {
+      "analysisSummaryV2Default": true,
+      "buildModeOption": true,
+      "bundleSupportsIncludeDiagnostics": true,
+      "bundleSupportsIncludeLogs": true,
+      "bundleSupportsOverlay": true,
+      "databaseInterpretResultsSupportsSarifRunProperty": true,
+      "featuresInVersionResult": true,
+      "indirectTracingSupportsStaticBinaries": false,
+      "informsAboutUnsupportedPathFilters": true,
+      "supportsPython312": true,
+      "mrvaPackCreate": true,
+      "threatModelOption": true,
+      "traceCommandUseBuildMode": true,
+      "v2ramSizing": true,
+      "mrvaPackCreateMultipleQueries": true,
+      "setsCodeqlRunnerEnvVar": true,
+      "sarifMergeRunsFromEqualCategory": true,
+      "forceOverwrite": true,
+      "generateSummarySymbolMap": true,
+      "pythonDefaultIsToNotExtractStdlib": true,
+      "queryServerRunQueries": true,
+      "queryServerTrimCacheWithMode": true,
+      "builtinExtractorsSpecifyDefaultQueries": true,
+      "bqrsDiffResultSets": true,
+      "bundleSupportsIncludeOption": true,
+      "suppressesMissingFileBaselineWarning": true,
+      "jsonDataExtensions": true
+    }
+  },
+  "rust": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\n",
+  "pack_manifest_sha256": "efe37b9f54190ebcfa790c6c4924fea89baebb5a2a6ad5271416ae47ec695d55",
+  "api_sha256": {
+    "codeql/rust/dataflow/DataFlow.qll": "964932a68889e5db29ce7418ed546325701f8df15cadc5dc48c4c2751dd7f71f",
+    "codeql/rust/dataflow/TaintTracking.qll": "a3c9712f739570fecf007f777941505ebbe7c8d205e9692dcc5c9ff5135d25d4",
+    "codeql/rust/dataflow/internal/Node.qll": "266a8c647689c26ce3bd2f52f6dddcd7404f7dbb26ca56601cc51ef094a66a64"
+  },
+  "projection_verified": {
+    "commit": "c4babfb02ca140ab36b892661747582ce87b7293",
+    "inputs": "6288d4274300ae0f222984addd3794597849d210492898cb8d87ba84b2b80b33"
+  }
+}

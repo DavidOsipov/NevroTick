@@ -1,0 +1,27 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 3,
+      "columns" : [
+        {
+          "name" : "canonical",
+          "kind" : "s"
+        },
+        {
+          "name" : "classification",
+          "kind" : "s"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Problem",
+    "Table",
+    "Tree",
+    "Graph",
+    "DisplayString",
+    "Diagnostic",
+    "GraphEquivalenceTest"
+  ]
+}

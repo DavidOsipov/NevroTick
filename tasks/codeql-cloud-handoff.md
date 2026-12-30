@@ -1440,3 +1440,45 @@ specified. The pinned Gitleaks controls, full retained-history scan and working
 tree scan passed after the exact public-source disposition. These checks concern
 evidence preservation and its scanner policy, not fresh Engine or native
 qualification. Hosted exact-head checks retain their separate status.
+
+
+### Engine correctness results at c4babfb0
+
+The [compact non-executing receipt](../tools/codeql-audit/engine-c4babfb0/README.md)
+preserves selected original results from both exploratory passes on
+`c4babfb02ca140ab36b892661747582ce87b7293`. Four original JUnit reports and
+exact disjoint selections reconcile 43 passing identities: 28 default-feature
+and fifteen controlled `ke-association-prototype` Linux cases. Source-triplet
+rollback, retained catalogue-prefix progress, withdrawal/shortage precedence,
+confirmed movement rounding and resolver completion have direct consumer
+observations. These are historical results; publication on a later main base supplies no
+renewed product qualification. Original guidance was also `c4babfb0`; the
+publication review incorporated the later `aa6dfc63` guidance. Equal A/B
+deadlines in the committed-before-activation case do not independently prove
+their field origin. All four retained behavioral runs passed, so their saved
+XML establishes no failure-path retention guarantee for the original runners.
+
+**ENGINE-QL-01 is confirmed for the recorded tool/database combination.** The
+pinned Rust library recognizes the old Rc/Arc canonical paths, while the Rust
+1.101 source projection resolves `alloc::rcs::rc::Rc` and
+`alloc::rcs::arc::Arc`. The actual classifier control marks both unrecognized
+and the unchanged Box type recognized. Primary-source bindings and complete
+raw/decoded tables support that concrete missing builtin field-lookup route.
+The original cadence query still finds only two of five required dependencies.
+No pack repair, added flow model or restored-five-pair pass was performed.
+The initial 33-row inventory assertion remains failed; independent source
+review reconciles the actual 39 rows without altering the twelve quality
+influence pairs. Earlier compilation failures remain retained.
+
+The complete owner-delivered export preserves 352 original files, all authored
+queries/models/oracles/runners, full decodes, current original JUnit and the
+separately labeled older SARIF/model supplement. Its identity is recorded in
+the compact receipt; the ZIP itself remains external. All original evidence
+was unchanged and the export verified after fresh extraction. New export-only
+artifact controls add no product test identities. This publication adds only
+documentation and inert recorded data, with no product, active query/runner,
+secret policy or tool-pin change. CHECK-19/24/25 and existing §7 priority,
+formal/native/coverage/mutation/hosted/package/release prerequisites retain their
+owners. A future admitted tooling correction must challenge exact current
+pointer identities before using empty Rc/Arc flow results as evidence, then
+rerun the original cadence expectation on a freshly bound graph.

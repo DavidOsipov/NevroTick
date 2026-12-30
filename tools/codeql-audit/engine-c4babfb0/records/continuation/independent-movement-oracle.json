@@ -1,0 +1,8 @@
+{
+  "first_seconds": "-3/65536",
+  "second_seconds": "1/131072",
+  "sum_seconds": "-5/131072",
+  "first_capture_offset_ns": -45800,
+  "cumulative_capture_offset_ns": -38100,
+  "faulty_per_movement_sum_ns": -38200
+}

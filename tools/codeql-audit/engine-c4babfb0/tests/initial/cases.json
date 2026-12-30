@@ -1,0 +1,26 @@
+{
+  "current-focused": {
+    "cases": [
+      "quality::tests::dyadic_calculation_borrows_original_facts_and_assumptions",
+      "quality::tests::signed_server_interval_and_unsigned_root_words_are_retained",
+      "quality::tests::negative_server_interval_processing_limit_uses_absolute_magnitude",
+      "quality::tests::negative_local_wall_interval_grows_declared_frequency_dispersion",
+      "quality::tests::zero_raw_rtt_uses_combined_precision_floor",
+      "quality::tests::precision_clamps_have_exact_boundary_and_neighbor_values",
+      "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons",
+      "quality::tests::finite_input_overflow_is_refused_at_the_first_computed_stage",
+      "quality::tests::gradual_underflow_does_not_claim_exact_zero_uncertainty",
+      "quality::tests::raw_round_trip_is_converted_once_before_cancellation",
+      "quality::tests::evaluator_failure_precedence_preserves_original_observation",
+      "quality::tests::conditional_peer_distance_preserves_exchange",
+      "series::address_round::tests::previous_socket_is_closed_before_the_next_actual_setup",
+      "series::address_round::tests::setup_handler_rechecks_stop_and_invalidation_with_a_real_ready_neighbor",
+      "series::address_round::tests::managed_round_reclassifies_restriction_after_actual_setup_contention",
+      "series::address_round::tests::cadence::in_flight_committed_a_stays_historical_after_b_activates",
+      "series::address_round::tests::cadence::in_flight_dropped_work_or_return_leaves_capacity_fenced",
+      "relative::tests::relative_reference_differences_keep_direction_and_half_ticks",
+      "session::tests::completion_classification_covers_all_end_and_failure_combinations",
+      "session::tests::synthetic_capture_coherence_preserves_nonzero_limit_and_checked_failure_precedence"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{"#select":{"columns":[
+   {"name":"inputRole","kind":"String"}
+  ,{"name":"outputRole","kind":"String"}]
+ ,"tuples":[
+   ["adjusted_delay","delay_minus_dispersion"]
+  ,["adjusted_delay","half_delay"]
+  ,["adjusted_delay","root_delay"]
+  ,["advertised_root_delay","root_delay"]
+  ,["advertised_root_dispersion","root_dispersion"]
+  ,["half_delay","peer_distance"]
+  ,["half_root_delay","root_distance"]
+  ,["root_delay","half_root_delay"]
+  ,["root_dispersion","root_distance"]]
+ }}

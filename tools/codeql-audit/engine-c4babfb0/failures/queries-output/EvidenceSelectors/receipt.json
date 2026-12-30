@@ -1,0 +1,18 @@
+{
+  "query_sha256": "491fc483ef2b0dada1507439fca0b41ab6e5384d7e383e24debffe3e9065c19b",
+  "command": [
+    "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=10000",
+    "--warnings=error",
+    "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+    "--output=/workspace/engine-analysis-c4babfb0/queries-output/EvidenceSelectors/EvidenceSelectors.bqrs",
+    "/workspace/engine-analysis-c4babfb0/queries/EvidenceSelectors.ql"
+  ],
+  "status": "failed",
+  "error": "CalledProcessError(2, [PosixPath('/workspace/.nevrotick-cloud/codeql/bin/codeql'), 'query', 'run', '--threads=2', '--ram=10000', '--warnings=error', '--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database', '--output=/workspace/engine-analysis-c4babfb0/queries-output/EvidenceSelectors/EvidenceSelectors.bqrs', PosixPath('/workspace/engine-analysis-c4babfb0/queries/EvidenceSelectors.ql')])",
+  "seconds": 15.302549946000113,
+  "custody_pending": false
+}

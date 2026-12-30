@@ -1,0 +1,15 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/engine-analysis-c4babfb0/queries/QualityInfluence.ql.
+ERROR: could not resolve module DataFlow (/workspace/engine-analysis-c4babfb0/queries/QualityInfluence.ql:21,18-26)
+ERROR: could not resolve module DataFlow (/workspace/engine-analysis-c4babfb0/queries/QualityInfluence.ql:21,36-44)
+ERROR: could not resolve predicate localTaint/2 (/workspace/engine-analysis-c4babfb0/queries/QualityInfluence.ql:26,3-28)
+Traceback (most recent call last):
+  File "/workspace/engine-analysis-c4babfb0/run-queries.py", line 18, in <module>
+    value=pack['run_command'](command,custody=custody,env=env,timeout=600,capture=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/NevroTick/tools/codeql-correctness/check.py", line 492, in run_command
+    raise subprocess.CalledProcessError(returncode, command)
+subprocess.CalledProcessError: Command '[PosixPath('/workspace/.nevrotick-cloud/codeql/bin/codeql'), 'query', 'run', '--threads=2', '--ram=10000', '--warnings=error', '--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database', '--output=/workspace/engine-analysis-c4babfb0/queries-output/QualityInfluence/QualityInfluence.bqrs', PosixPath('/workspace/engine-analysis-c4babfb0/queries/QualityInfluence.ql')]' returned non-zero exit status 2.

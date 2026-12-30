@@ -1,0 +1,18 @@
+{
+  "query_sha256": "35504d4d7395c7438906c709d2e84c631f260b094e5c645d701ba84a513eb6da",
+  "command": [
+    "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=10000",
+    "--warnings=error",
+    "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+    "--output=/workspace/engine-analysis-c4babfb0/queries-output/CadenceFrontier/CadenceFrontier.bqrs",
+    "/workspace/engine-analysis-c4babfb0/queries/CadenceFrontier.ql"
+  ],
+  "exit_code": 0,
+  "rows": 3,
+  "seconds": 33.468674229000044,
+  "custody_pending": false
+}

@@ -1,0 +1,36 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 39,
+      "columns" : [
+        {
+          "name" : "kind",
+          "kind" : "s"
+        },
+        {
+          "name" : "role",
+          "kind" : "s"
+        },
+        {
+          "kind" : "s"
+        },
+        {
+          "kind" : "s"
+        },
+        {
+          "kind" : "i"
+        },
+        {
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

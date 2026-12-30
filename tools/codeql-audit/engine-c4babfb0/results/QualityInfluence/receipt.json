@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=10000",
+    "--warnings=error",
+    "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+    "--output=/workspace/engine-analysis-c4babfb0/queries-output/QualityInfluence/QualityInfluence.bqrs",
+    "/workspace/engine-analysis-c4babfb0/queries/QualityInfluence.ql"
+  ],
+  "started_utc": "2026-12-30T09:49:58.998487+00:00",
+  "exit_code": 0,
+  "rows": 12,
+  "expected_match": true,
+  "healthy_oracle_match": true,
+  "seconds": 104.78664269500001
+}

@@ -1,0 +1,15 @@
+{
+  "file_name": "engine-evidence-c4babfb0-both-passes.zip",
+  "bytes": 10018413,
+  "sha256": "e5cc878296d27ca325a56751c242e931ce8e9a268dd7e798631103eab235b511",
+  "provided_to": "owner as a downloadable Cloud-workspace artifact",
+  "availability": "The ZIP is not stored in this repository; this record is a compact subset, not a repository download endpoint",
+  "member_prefix": "engine-evidence/",
+  "current_candidate": "c4babfb02ca140ab36b892661747582ce87b7293",
+  "historical_supplement_candidate": "64339813387ae7d52816ba06100612142d1b786e",
+  "original_files_preserved_in_export": 352,
+  "original_current_files": 188,
+  "original_historical_files": 164,
+  "export_members": 684,
+  "archive_crc_and_extracted_readonly_verifier": "passed during export; no product rerun"
+}

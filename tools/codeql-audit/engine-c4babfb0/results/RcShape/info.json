@@ -1,0 +1,27 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 6,
+      "columns" : [
+        {
+          "name" : "kind",
+          "kind" : "s"
+        },
+        {
+          "name" : "detail",
+          "kind" : "s"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Problem",
+    "Table",
+    "Tree",
+    "Graph",
+    "DisplayString",
+    "Diagnostic",
+    "GraphEquivalenceTest"
+  ]
+}

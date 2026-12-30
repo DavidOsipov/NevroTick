@@ -1,0 +1,22 @@
+{
+  "command": [
+    "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=10000",
+    "--warnings=error",
+    "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+    "--output=/workspace/engine-analysis-c4babfb0/queries-output/CadenceReceipt/CadenceReceipt.bqrs",
+    "/workspace/engine-analysis-c4babfb0/queries/CadenceReceipt.ql"
+  ],
+  "started_utc": "2026-12-30T09:53:03.385300+00:00",
+  "exit_code": 0,
+  "rows": 2,
+  "expected_match": false,
+  "healthy_oracle_match": false,
+  "status": "failed",
+  "error": "AssertionError(\"UNMET EXPECTATIONS CadenceReceipt: [['claim', 'claim_reading'], ['outcome', 'outcome']]\")",
+  "custody_pending": false,
+  "seconds": 34.096872769000015
+}

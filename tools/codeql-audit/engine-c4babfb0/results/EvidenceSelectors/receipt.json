@@ -1,0 +1,20 @@
+{
+  "query_sha256": "14e6c828fffdfffdbde73736588faed89971428abaefd1a585580fb37b4d3bb6",
+  "command": [
+    "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+    "query",
+    "run",
+    "--threads=2",
+    "--ram=10000",
+    "--warnings=error",
+    "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+    "--output=/workspace/engine-analysis-c4babfb0/continuation/queries-output/EvidenceSelectors/EvidenceSelectors.bqrs",
+    "/workspace/engine-analysis-c4babfb0/continuation/queries/EvidenceSelectors.ql"
+  ],
+  "exit_code": 0,
+  "rows": 39,
+  "status": "failed",
+  "error": "AssertionError()",
+  "seconds": 25.6780319720001,
+  "custody_pending": false
+}

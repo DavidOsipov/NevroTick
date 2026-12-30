@@ -1,0 +1,19 @@
+{"#select":{"columns":[
+   {"name":"kind","kind":"String"}
+  ,{"kind":"Integer"}
+  ,{"kind":"Integer"}
+  ,{"kind":"String"}
+  ,{"name":"detail","kind":"String"}]
+ ,"tuples":[
+   ["field-type",657,62,"self.claim","ClaimedRound"]
+  ,["field-type",657,62,"... .facts","Rc"]
+  ,["field-type",659,29,"self.claim","ClaimedRound"]
+  ,["field-type",659,29,"... .facts","Rc"]
+  ,["field-type",660,29,"self.claim","ClaimedRound"]
+  ,["field-type",660,29,"... .facts","Rc"]
+  ,["field-type",661,23,"self.claim","ClaimedRound"]
+  ,["field-type",661,23,"... .facts","Rc"]
+  ,["field-type",663,28,"self.claim","ClaimedRound"]
+  ,["field-type",663,28,"... .reading","Instant"]
+  ,["field-type",665,22,"self.outcome","CadenceRoundOutcome"]]
+ }}

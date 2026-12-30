@@ -1,0 +1,30 @@
+{
+  "CadenceReceipt": [
+    [
+      "claim",
+      "claim_reading"
+    ],
+    [
+      "claim",
+      "cutoff"
+    ],
+    [
+      "claim",
+      "due"
+    ],
+    [
+      "claim",
+      "revision"
+    ],
+    [
+      "outcome",
+      "outcome"
+    ]
+  ],
+  "CadenceMissingClaim": [
+    [
+      "outcome",
+      "outcome"
+    ]
+  ]
+}

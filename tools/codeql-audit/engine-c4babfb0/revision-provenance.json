@@ -1,0 +1,9 @@
+{
+  "tested_product_commit": "c4babfb02ca140ab36b892661747582ce87b7293",
+  "investigation_guidance_commit": "c4babfb02ca140ab36b892661747582ce87b7293",
+  "export_preparation_commit": "c4babfb02ca140ab36b892661747582ce87b7293",
+  "publication_preparation_initial_main": "d26d38915bcec6d97f355c88a5864deaf3cbdfd3",
+  "publication_guidance_reviewed_at": "aa6dfc6325c75e944cb32631649c0f28406a5218",
+  "later_guidance_or_helpers_do_not_relabel_original_runs": true,
+  "behavior_failure_retention_scope": "All four retained runs succeeded; failed-exit/XML-validation retention by original runners was not executed or qualified."
+}

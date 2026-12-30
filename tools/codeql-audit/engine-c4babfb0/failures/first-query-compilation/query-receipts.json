@@ -1,0 +1,20 @@
+[
+  {
+    "command": [
+      "/workspace/.nevrotick-cloud/codeql/bin/codeql",
+      "query",
+      "run",
+      "--threads=2",
+      "--ram=10000",
+      "--warnings=error",
+      "--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database",
+      "--output=/workspace/engine-analysis-c4babfb0/queries-output/QualityInfluence/QualityInfluence.bqrs",
+      "/workspace/engine-analysis-c4babfb0/queries/QualityInfluence.ql"
+    ],
+    "started_utc": "2026-12-30T09:48:22.332740+00:00",
+    "status": "failed",
+    "error": "CalledProcessError(2, [PosixPath('/workspace/.nevrotick-cloud/codeql/bin/codeql'), 'query', 'run', '--threads=2', '--ram=10000', '--warnings=error', '--database=/workspace/.nevrotick-cloud/codeql/work/c4babfb02c-d41n3lww/database', '--output=/workspace/engine-analysis-c4babfb0/queries-output/QualityInfluence/QualityInfluence.bqrs', PosixPath('/workspace/engine-analysis-c4babfb0/queries/QualityInfluence.ql')])",
+    "custody_pending": false,
+    "seconds": 11.664140786000019
+  }
+]
