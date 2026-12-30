@@ -1,0 +1,458 @@
+// SPDX-License-Identifier: GPL-2.0-only
+//! Consume the rotated, delegated output of Python TUF's manual repository example.
+//! Public test roles, fixed instants and disposable files. Never execute the target.
+#![forbid(unsafe_code)]
+
+use jiff::Timestamp;
+use std::error::Error as StdError;
+use std::ffi::OsString;
+use std::fs;
+use std::path::{Path, PathBuf};
+use tempfile::TempDir;
+use tokio::runtime::{Builder, Runtime};
+use tough::error::Error;
+use tough::schema::{self, RoleType, Root, Signed, Targets};
+use tough::{
+    FilesystemTransport, IntoVec, Prefix, Repository, RepositoryLoader, TargetName,
+    TransportErrorKind,
+};
+use url::Url;
+
+/// Setup, filesystem, runtime and unexpected verification failures reach the test caller.
+type Check<T = ()> = Result<T, Box<dyn StdError>>;
+const ISSUED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/manual");
+const TARGET: &[u8; 14629] = include_bytes!("../manual/basic_repo.py.txt");
+const NAME: &str = "manual_repo/basic_repo.py";
+const DIGEST: &str = "a3246f1e73f7b5b7e4c9df47c726bb1765bb655879d5e49e6ed88fcffb41f330";
+const EXPIRY: &str = "2026-12-30T21:35:04Z";
+const CURRENT: [&str; 6] = [
+    "1.root.json",
+    "2.root.json",
+    "timestamp.json",
+    "2.snapshot.json",
+    "2.targets.json",
+    "1.python-scripts.json",
+];
+
+/// Require the exact flat file list and reject links or special entries.
+fn inventory(directory: &Path, names: &[&str]) -> Check {
+    let mut actual: Vec<OsString> = Vec::new();
+    for result in fs::read_dir(directory)? {
+        let entry: fs::DirEntry = result?;
+        assert!(entry.file_type()?.is_file());
+        actual.push(entry.file_name());
+    }
+    actual.sort();
+    let mut wanted: Vec<OsString> = names.iter().map(OsString::from).collect();
+    wanted.sort();
+    assert_eq!(actual, wanted);
+    Ok(())
+}
+
+/// Require exactly one directory and its complete contents, including the
+/// possible empty intermediate directory after a failed streamed download.
+fn nested(parent: &Path, files: &[&str]) -> Check {
+    let mut entries: fs::ReadDir = fs::read_dir(parent)?;
+    let only: fs::DirEntry = entries.next().ok_or("missing parent")??;
+    assert!(
+        only.file_type()?.is_dir() && only.file_name() == "manual_repo" && entries.next().is_none()
+    );
+    inventory(&only.path(), files)
+}
+
+/// Publish only the current role set to a private mirror. Keep the reference
+/// path literal independent of the client's output naming algorithm.
+fn mirror(directory: &Path) -> Check {
+    fs::create_dir(directory)?;
+    for file in CURRENT {
+        fs::copy(Path::new(ISSUED).join(file), directory.join(file))?;
+    }
+    let targets: PathBuf = directory.join("targets/manual_repo");
+    fs::create_dir_all(&targets)?;
+    fs::write(targets.join(format!("{DIGEST}.basic_repo.py")), TARGET)?;
+    Ok(())
+}
+
+/// Fresh store and independent test-owned root for each consumer. The caller
+/// supplies a fixture instant. Never derive it from untrusted metadata.
+fn open(runtime: &Runtime, directory: &Path, state: &Path, now: Timestamp) -> Check<Repository> {
+    fs::create_dir(state)?;
+    let trust: &[u8] = include_bytes!("../manual/1.root.json");
+    let metadata: Url = Url::from_directory_path(directory).map_err(|()| "metadata URL")?;
+    let targets: Url = metadata.join("targets/")?;
+    let repo: Repository = runtime.block_on(
+        RepositoryLoader::new(&trust, metadata, targets)
+            .verification_time(now)
+            .datastore(state)
+            .transport(FilesystemTransport)
+            .load(),
+    )?;
+    assert_eq!(repo.root().signed.version.get(), 2);
+    assert!(repo.root().signed.consistent_snapshot);
+    assert_eq!(repo.timestamp().signed.version.get(), 2);
+    assert_eq!(repo.snapshot().signed.version.get(), 2);
+    assert_eq!(repo.targets().signed.version.get(), 2);
+    assert!(repo.targets().signed.targets.is_empty());
+    let role: &schema::DelegatedRole = repo
+        .delegated_role("python-scripts")
+        .ok_or("absent delegation")?;
+    let delegated: &Signed<Targets> = role.targets.as_ref().ok_or("unloaded role")?;
+    assert_eq!(delegated.signed.version.get(), 1);
+    let name: TargetName = TargetName::new(NAME)?;
+    assert_eq!(delegated.signed.targets.len(), 1);
+    assert_eq!(
+        delegated
+            .signed
+            .targets
+            .get(&name)
+            .ok_or("absent target")?
+            .length,
+        14629
+    );
+    inventory(
+        state,
+        &[
+            "root.json",
+            "timestamp.json",
+            "snapshot.json",
+            "targets.json",
+            "1.python-scripts.json",
+        ],
+    )?;
+    Ok(repo)
+}
+
+/// Use a single blocking worker to carry out bounded reads of local fixture files.
+fn runtime() -> Check<Runtime> {
+    Ok(Builder::new_current_thread()
+        .max_blocking_threads(1)
+        .build()?)
+}
+
+/// Consume and compare the complete published target, including the last chunk.
+fn consume(runtime: &Runtime, repo: &Repository, name: &TargetName) -> Check {
+    // The return uses an opaque impl Stream. Consume it once without boxing.
+    let stream = runtime
+        .block_on(repo.read_target(name))?
+        .ok_or("absent target")?;
+    assert_eq!(runtime.block_on(stream.into_vec())?.as_slice(), TARGET);
+    Ok(())
+}
+
+/// Require only the reference metadata and original bytes from a separate store.
+/// No mirror is accessible at the original location when the second loader runs.
+#[test]
+fn delegated_directory_survives_a_cold_handoff() -> Check {
+    let runtime: Runtime = runtime()?;
+    let work: TempDir = TempDir::new()?;
+    let origin: PathBuf = work.path().join("origin");
+    mirror(&origin)?;
+    let expiry: Timestamp = EXPIRY.parse()?;
+    let before: Timestamp = expiry.checked_sub(jiff::SignedDuration::from_nanos(1))?;
+    let name: TargetName = TargetName::new(NAME)?;
+    let preview: Repository = open(&runtime, &origin, &work.path().join("preview"), before)?;
+    consume(&runtime, &preview, &name)?;
+    // Even unsupported spellings for unlisted targets keep the public absence
+    // result. Consistent layout applies only once a signed target was found.
+    for spelling in [
+        "name_1/x-~/healthy.bin",
+        "other/name with space",
+        "other/data#file",
+    ] {
+        let absent: TargetName = TargetName::new(spelling)?;
+        assert!(runtime.block_on(preview.read_target(&absent))?.is_none());
+    }
+    let handoff: PathBuf = work.path().join("handoff");
+    let artifacts: PathBuf = handoff.join("targets");
+    fs::create_dir(&handoff)?;
+    runtime.block_on(preview.cache(&handoff, &artifacts, None::<&[&str]>, true))?;
+    drop(preview);
+    fs::rename(&origin, work.path().join("disconnected"))?;
+    let leaf: String = format!("{DIGEST}.basic_repo.py");
+    nested(&artifacts, &[&leaf])?;
+    assert_eq!(fs::read(artifacts.join("manual_repo").join(&leaf))?, TARGET);
+    for file in CURRENT {
+        assert_eq!(
+            fs::read(handoff.join(file))?,
+            fs::read(Path::new(ISSUED).join(file))?
+        );
+    }
+    let stale: PathBuf = work.path().join("stale");
+    let refusal: Error = *open(&runtime, &handoff, &stale, expiry)
+        .expect_err("expired timestamp")
+        .downcast::<Error>()?;
+    assert!(matches!(
+        refusal,
+        Error::ExpiredMetadata {
+            role: RoleType::Timestamp,
+            ..
+        }
+    ));
+    inventory(&stale, &["root.json"])?;
+    let offline: Repository = open(&runtime, &handoff, &work.path().join("maintenance"), before)?;
+    consume(&runtime, &offline, &name)?;
+    for (dir, prefix, filename) in [
+        ("plain", Prefix::None, "basic_repo.py"),
+        ("prefixed", Prefix::Digest, leaf.as_str()),
+    ] {
+        let out: PathBuf = work.path().join(dir);
+        fs::create_dir(&out)?;
+        runtime.block_on(offline.save_target(&name, &out, prefix))?;
+        nested(&out, &[filename])?;
+        assert_eq!(fs::read(out.join("manual_repo").join(filename))?, TARGET);
+    }
+    drop(offline);
+    drop(runtime);
+    work.close()?;
+    Ok(())
+}
+
+/// A missing canonical path is a transport error even if the old spelling exists.
+fn missing(error: &Error, requested: &Url) -> Check {
+    let Error::Transport { url, source, .. } = error else {
+        return Err(format!("unexpected error: {error:?}").into());
+    };
+    assert_eq!(url, requested);
+    assert_eq!(source.kind(), TransportErrorKind::FileNotFound);
+    assert_eq!(source.url(), requested.as_str());
+    Ok(())
+}
+
+/// Require a digest mismatch on the complete intended stream. A path,
+/// metadata or open error must not pass for a body refusal.
+fn changed(error: &Error, requested: &Url) -> Check {
+    let Error::Transport { url, source, .. } = error else {
+        return Err("expected stream refusal".into());
+    };
+    assert_eq!(url, requested);
+    assert_eq!(source.url(), requested.as_str());
+    let cause: &(dyn StdError + 'static) = source.source().ok_or("missing digest cause")?;
+    assert!(matches!(
+        cause.downcast_ref::<Error>(),
+        Some(Error::HashMismatch { context,expected,calculated,.. })
+        if context == url.as_str()
+            && expected == DIGEST
+            && calculated == "72ab9e5070dd67f20619d788e80cc436ed5a014725318d04f6fd22d75304a6ea"));
+    Ok(())
+}
+
+/// Leave the obsolete layout populated with authentic bytes. Absence and a
+/// changed final byte must each refuse before publication, followed by recovery.
+#[test]
+fn only_the_issued_path_and_complete_target_are_usable() -> Check {
+    let runtime: Runtime = runtime()?;
+    let work: TempDir = TempDir::new()?;
+    let origin: PathBuf = work.path().join("origin");
+    mirror(&origin)?;
+    let now: Timestamp = "2026-12-30T19:00:00Z".parse()?;
+    let repo: Repository = open(&runtime, &origin, &work.path().join("preview"), now)?;
+    let name: TargetName = TargetName::new(NAME)?;
+    let targets: PathBuf = origin.join("targets");
+    let addressed: PathBuf = targets.join(format!("manual_repo/{DIGEST}.basic_repo.py"));
+    let expected: Url = Url::from_file_path(&addressed).map_err(|()| "target URL")?;
+    let old: PathBuf = targets.join(format!("{DIGEST}.{NAME}"));
+    fs::create_dir(old.parent().ok_or("old target path")?)?;
+    fs::rename(&addressed, &old)?;
+    let output: PathBuf = work.path().join("out");
+    fs::create_dir(&output)?;
+    let refusal: Error = runtime
+        .block_on(repo.read_target(&name))
+        .err()
+        .ok_or("layout alias")?;
+    missing(&refusal, &expected)?;
+    for prefix in [Prefix::Digest, Prefix::None] {
+        let error: Error = runtime
+            .block_on(repo.save_target(&name, &output, prefix))
+            .expect_err("alias saved");
+        missing(&error, &expected)?;
+        inventory(&output, &[])?;
+    }
+    let roles: PathBuf = work.path().join("roles");
+    let files: PathBuf = work.path().join("files");
+    let cache: Error = runtime
+        .block_on(repo.cache(&roles, &files, Some(&[NAME]), true))
+        .expect_err("alias cached");
+    missing(&cache, &expected)?;
+    inventory(&roles, &[])?;
+    inventory(&files, &[])?;
+
+    fs::copy(&old, &addressed)?;
+    consume(&runtime, &repo, &name)?;
+    let mut edited: Vec<u8> = TARGET.to_vec();
+    assert_eq!(edited.pop(), Some(b'\n'));
+    edited.push(b'!');
+    fs::write(&addressed, edited)?;
+    // The return uses an opaque impl Stream. Consume it once without boxing.
+    let stream = runtime
+        .block_on(repo.read_target(&name))?
+        .ok_or("absent stream")?;
+    changed(
+        &runtime
+            .block_on(stream.into_vec())
+            .expect_err("altered bytes"),
+        &expected,
+    )?;
+    let error: Error = runtime
+        .block_on(repo.save_target(&name, &output, Prefix::Digest))
+        .expect_err("altered output");
+    changed(&error, &expected)?;
+    nested(&output, &[])?;
+    let error: Error = runtime
+        .block_on(repo.cache(&roles, &files, Some(&[NAME]), true))
+        .expect_err("altered cache");
+    changed(&error, &expected)?;
+    nested(&files, &[])?;
+    inventory(&roles, &[])?;
+    fs::copy(&old, &addressed)?;
+    consume(&runtime, &repo, &name)?;
+    runtime.block_on(repo.cache(&roles, &files, Some(&[NAME]), true))?;
+    assert_eq!(
+        fs::read(files.join(addressed.strip_prefix(&targets)?))?,
+        TARGET
+    );
+    drop(repo);
+    drop(runtime);
+    work.close()?;
+    Ok(())
+}
+
+/// Drop only the original-only or successor-only public approval in a disposable
+/// mirror. Check the other role still accepts the exact unmodified payload.
+#[test]
+fn both_root_generations_must_approve_the_handoff() -> Check {
+    let runtime: Runtime = runtime()?;
+    let work: TempDir = TempDir::new()?;
+    let origin: PathBuf = work.path().join("origin");
+    mirror(&origin)?;
+    let now: Timestamp = "2026-12-30T19:00:00Z".parse()?;
+    let first: Signed<Root> = serde_json::from_slice(include_bytes!("../manual/1.root.json"))?;
+    let file: PathBuf = origin.join("2.root.json");
+    let original: Vec<u8> = fs::read(&file)?;
+    let next: Signed<Root> = serde_json::from_slice(&original)?;
+    assert_eq!(next.signatures.len(), 3);
+    first.signed.verify_role(&next)?;
+    next.signed.verify_role(&next)?;
+    for (reason, retained, omitted) in [("old", &next, &first), ("new", &first, &next)] {
+        let allowed: &schema::RoleKeys = retained
+            .signed
+            .roles
+            .get(&RoleType::Root)
+            .ok_or("missing root quorum")?;
+        assert_eq!(allowed.threshold.get(), 2);
+        let mut trial: Signed<Root> = serde_json::from_slice(&original)?;
+        trial
+            .signatures
+            .retain(|item: &schema::Signature| -> bool { allowed.keyids.contains(&item.keyid) });
+        assert_eq!(trial.signatures.len(), 2);
+        retained.signed.verify_role(&trial)?;
+        assert!(matches!(
+            omitted.signed.verify_role(&trial),
+            Err(schema::Error::SignatureThreshold {
+                role: RoleType::Root,
+                threshold: 2,
+                valid: 1,
+                ..
+            })
+        ));
+        fs::write(&file, serde_json::to_vec(&trial)?)?;
+        let state: PathBuf = work.path().join(reason);
+        let denial: Error = *open(&runtime, &origin, &state, now)
+            .expect_err("one root alone")
+            .downcast::<Error>()?;
+        assert!(matches!(
+            denial,
+            Error::VerifyMetadata {
+                role: RoleType::Root,
+                source: schema::Error::SignatureThreshold {
+                    role: RoleType::Root,
+                    threshold: 2,
+                    valid: 1,
+                    ..
+                },
+                ..
+            }
+        ));
+        // No role has been committed to this cold store. The v1 trust anchor
+        // lives with the caller until the root update cycle completes.
+        inventory(&state, &[])?;
+        fs::write(&file, &original)?;
+        let healthy: Repository = open(
+            &runtime,
+            &origin,
+            &work.path().join(format!("restored-{reason}")),
+            now,
+        )?;
+        consume(&runtime, &healthy, &TargetName::new(NAME)?)?;
+    }
+    drop(runtime);
+    work.close()?;
+    Ok(())
+}
+
+/// Flat digest export must work independently of consistent reads. The signed
+/// logical names in this upstream fixture contain explicit parent components.
+/// Ordinary retrieval keeps the existing resolution. Explicit digest export refuses it.
+#[test]
+fn unprefixed_neighbor_and_digest_profile_are_distinct() -> Check {
+    let runtime: Runtime = runtime()?;
+    let work: TempDir = TempDir::new()?;
+    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("upstream/tough/tests/data");
+    let ordinary: PathBuf = base.join("tuf-reference-impl");
+    let expiry: Timestamp = "2029-12-31T23:59:59Z".parse()?;
+    let flat: Repository = runtime.block_on(
+        RepositoryLoader::new(
+            &fs::read(ordinary.join("metadata/1.root.json"))?,
+            Url::from_directory_path(ordinary.join("metadata")).map_err(|()| "flat URL")?,
+            Url::from_directory_path(ordinary.join("targets")).map_err(|()| "flat files")?,
+        )
+        .transport(FilesystemTransport)
+        .verification_time(expiry)
+        .load(),
+    )?;
+    assert!(!flat.root().signed.consistent_snapshot);
+    let plain: TargetName = TargetName::new("file3.txt")?;
+    let out: &Path = &work.path().join("output");
+    fs::create_dir(out)?;
+    runtime.block_on(flat.save_target(&plain, out, Prefix::Digest))?;
+    let leaf: &str = "141f740f53781d1ca54b8a50af22cbf74e44c21a998fa2a8a05aaac2c002886b.file3.txt";
+    inventory(out, &[leaf])?;
+    assert_eq!(fs::read(out.join(leaf))?, b"This is role1's target file.");
+    drop(flat);
+    let safe: PathBuf = base.join("safe-target-paths");
+    let repo: Repository = runtime.block_on(
+        RepositoryLoader::new(
+            &fs::read(safe.join("metadata/1.root.json"))?,
+            Url::from_directory_path(safe.join("metadata")).map_err(|()| "upstream URL")?,
+            Url::from_directory_path(safe.join("targets")).map_err(|()| "upstream files")?,
+        )
+        .transport(FilesystemTransport)
+        .verification_time(expiry)
+        .load(),
+    )?;
+    assert!(!repo.root().signed.consistent_snapshot);
+    let resolved: TargetName = TargetName::new("foo/../bar/../baz/../data1.txt")?;
+    assert_eq!(resolved.resolved(), "data1.txt");
+    runtime.block_on(repo.save_target(&resolved, out, Prefix::None))?;
+    assert_eq!(
+        fs::read(out.join("data1.txt"))?,
+        fs::read(safe.join("targets/data1.txt"))?
+    );
+    // This exact spelling is signed. Its resolved alias remains readable, but
+    // the digest layout requires an unambiguous spelling at publication.
+    assert!(repo.targets().signed.targets.contains_key(&resolved));
+    let refusal: Error = runtime
+        .block_on(repo.save_target(&resolved, out, Prefix::Digest))
+        .expect_err("unsupported spelling was admitted");
+    assert!(matches!(refusal, Error::InvalidTargetName { inner, .. }
+            if inner == "unsupported digest-prefixed target path"));
+    let absent: TargetName = TargetName::new("name_1/x-~/healthy.bin")?;
+    let missing: Error = runtime
+        .block_on(repo.save_target(&absent, out, Prefix::Digest))
+        .expect_err("unlisted target");
+    assert!(matches!(missing, Error::CacheTargetMissing {target_name,..} if target_name==absent));
+    inventory(out, &[leaf, "data1.txt"])?;
+    drop(repo);
+    drop(runtime);
+    work.close()?;
+    Ok(())
+}

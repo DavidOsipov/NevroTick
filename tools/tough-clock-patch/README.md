@@ -349,6 +349,94 @@ hash to `c5cabd37919928d75d5c9f8abda2ff5f2bb7f499a652a929d591839d9c59ccf9`.
 The original C355 line digest covers the 203 inputs before adding the
 integration test and the eight signed sample inputs.
 
+### Verify a delegated file in a subdirectory
+
+[C469 and C470](../../tasks/development-backlog.md#c469-and-c470-carry-a-delegated-target-through-an-offline-handoff--30-december-2026)
+add a [fourth isolated patch](tough-0.24.0-nested.patch) after the three
+client patches. Apply it only to a verified copy of C375. The original
+clock-only, upstream-default and isolated client records describe their
+own bytes. This change has no product or publisher admission.
+
+**Reference layout.** A signed request for `manual_repo/basic_repo.py`
+retains that identity through delegation. In a consistent repository,
+the transport reads `manual_repo/<sha256>.basic_repo.py`. Digest export
+and cache use that same layout. An ordinary save writes the logical
+name. The original client prefixed the directory and missed the file.
+The [reference updater](https://github.com/theupdateframework/python-tuf/blob/49eb1da48c58cf0cbb0f2e490f7ad39fbd8c1f15/tuf/api/_payload.py#L1680)
+splits off the leaf first. There is one target address and no alias retry.
+
+Digest paths in this client profile require a canonical relative name
+with nonempty slash-separated components of ASCII letters, digits or
+`-._~`, excluding `.` and `..`, and a 32-byte SHA-256. An unsupported
+signed spelling fails before fetching that target. An unknown name
+still returns `Ok(None)` on read with current metadata. Keep the existing
+unprefixed layout for ordinary reads and unprefixed local saves.
+These restrictions cover this layout. The deployment owner must still
+admit names, storage, file identity, final length and effect authority.
+
+**Test data.** The [manual example](https://github.com/theupdateframework/python-tuf/blob/49eb1da48c58cf0cbb0f2e490f7ad39fbd8c1f15/examples/manual_repo/basic_repo.py)
+from Python TUF 7.0.1 ran offline with securesystemslib 1.4.0. It used
+seven disposable signers and produced eight original role files. The
+[test mirror](client/tests/manual.rs) serves the six current files plus
+the inert target at the path above. The harness stages the target.
+The example publishes metadata only. The [fixture](client/manual/)
+retains both superseded files too. The original script, copied byte for
+byte as `basic_repo.py.txt`, and its [MIT notice](client/manual/LICENSE-MIT)
+stay together. The tests compare the script as bytes. Never run it from
+the sample. The public test root and explicit historical instants grant
+no product trust. Its timestamp expires at `2026-12-30T21:35:04Z`. A new
+execution produces different keys, times and signatures.
+
+**Replay.** Use a clean isolated C375 consumer after the
+[212-file inventory check](#reproduce-the-c375-input-digest). Leave the
+manifests outside the candidate. The abbreviated commands below require
+the same admitted offline runner, tools, frozen lock and resource guards.
+
+```sh
+git -C upstream apply --check --whitespace=error-all "$bundle/tough-0.24.0-nested.patch"
+git -C upstream apply --whitespace=error-all "$bundle/tough-0.24.0-nested.patch"
+cp -R "$bundle/client/manual" .
+cp "$bundle/client/tests/manual.rs" tests/
+python3 -IBS - "$bundle/client" <<'PY'
+from pathlib import Path
+import hashlib, json, sys
+
+def read_list(path: Path) -> dict[str, str]:
+    rows: list[str] = path.read_text(encoding="ascii").splitlines()
+    table: dict[str, str] = {row[66:]: row[:64] for row in rows}
+    assert len(table) == len(rows)
+    return table
+
+base: Path = Path(sys.argv[1])
+pins: dict[str, str] = read_list(base / "c375-inputs.sha256")
+delta: dict[str, str] = read_list(base / "c470-delta.sha256")
+assert len(pins) == 212 and len(delta) == 13
+assert pins.keys() & delta.keys() == {"upstream/tough/src/cache.rs", "upstream/tough/src/lib.rs"}
+pins.update(delta)
+wire: bytes = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
+assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "0b13bfd004415c50d184bc16fed0bb87467a4eb5ac9dcb06fe867576569ba0ca"
+files: dict[str, str] = {}
+for index, path in enumerate(Path(".").rglob("*")):
+    assert index < 540 and not path.is_symlink() and (path.is_dir() or path.is_file())
+    if path.is_file():
+        assert path.stat().st_size <= 262144
+        files[path.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+assert files == pins
+PY
+cargo test --test manual --offline --frozen --target x86_64-unknown-linux-gnu --jobs 4 -- --test-threads=1
+```
+
+Repeat the other client and publisher checks on the same tree. The
+[delta](client/c470-delta.sha256) replaces two source identities and adds
+eleven inputs. The new patch hashes to
+`c312083e733e60f215a3a5238ddf552b0eee17536dccdcec5e4f66734197d098`.
+The SHA-256 of the full 223-row inventory in C375's two-space format is
+`7d70bc4008d653bdf1577079afa1f83e4e6d9da36655756c0efaf13547c7db10`.
+Five blank context markers omit the space for repository whitespace
+checks. Keep upstream MIT and NOTICE. NevroTick's additions to this
+consumer fork are GPL-2.0-only. Its offline graph and the publisher
+example remain outside the product build.
+
 ## Integration and maintenance
 
 The [item 7 record](../../tasks/development-backlog.md#c347-freeze-the-isolated-updater-client-graph--26-december-2026) and

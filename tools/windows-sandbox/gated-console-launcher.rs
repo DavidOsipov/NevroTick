@@ -317,6 +317,8 @@ enum Mode {
     List,
     /// Run only the scripted KE component cohort, serially.
     Ke,
+    /// Exercise the process-wide Windows power registration in isolation.
+    HistoryWatch,
     /// Run one exact default-profile guard in its own flat process observation.
     DefaultCohort(DefaultCase),
     /// Run one exact original-bracket construction case in a flat observation.
@@ -360,6 +362,7 @@ impl Mode {
             Some(value) if value == OsStr::new("cpu") => Self::Cpu,
             Some(value) if value == OsStr::new("list") => Self::List,
             Some(value) if value == OsStr::new("ke") => Self::Ke,
+            Some(value) if value == OsStr::new("history-watch") => Self::HistoryWatch,
             Some(value) if value == OsStr::new("original-bracket-present") => {
                 Self::OriginalBracket(OriginalBracketCase::Present)
             }
@@ -410,6 +413,15 @@ impl Mode {
             Self::FacadeManagedProtectedEof => {
                 ("engine-facade-consumer.exe", &["managed-protected-eof"])
             }
+            Self::HistoryWatch => (
+                "engine-tests.exe",
+                &[
+                    "--ignored",
+                    "--exact",
+                    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_the_native_watch_through_a_fresh_request",
+                    "--test-threads=1",
+                ],
+            ),
             // Run the three nested cases in separate supervised modes.
             // Manual fixtures need their own reviewed controllers. Neither
             // group belongs to this bounded scripted process.

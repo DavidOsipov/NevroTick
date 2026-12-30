@@ -6511,3 +6511,301 @@ baseline, all reviewed outcomes and 95% per critical file remain due.
 Keep structured fuzzing of record decoding and transitions, sanitizers,
 protected storage, Windows durability and real clock control open under
 [§7](../docs/plans/development-plan.md#current-v1-continuation).
+
+### C466 and C467 Settle a second rate under the original Broker observation — 30 December 2026
+
+**S1.4/S3.3/S4.1 · ER-C01 · CHECK-6/7/10/11/12/14/15/19/24/25/27.**
+After the first partial delivery the original simulated Core owner can
+explicitly resume and issue a second request. Both signs use the first
+actual endpoints and the remaining horizon. Absolute requested charges
+total 2,421,875 or 1,953,125 ticks. One tick less refuses the second
+reservation. The independent trace, replay of both IDs and two reopens
+separate actual movement from requested charge. An unresolved reservation
+fences further effects even when the trace shows a movement.
+
+The [Broker observation](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate/residual/clock.rs)
+belongs to one live invocation. Withdrawing it before reservation leaves
+the first charge alone. Later refusal retains both charges. Withdrawal
+after movement or receipt conversion preserves the positive case's
+33/512 s of movement and 9/128 s of debt while preventing either kind of
+resumption. Changing an equally numbered observation elsewhere leaves
+the original grant usable. The mailbox only vetoes movement. Its number
+cannot stand in for the durable epoch.
+
+**§5 Rust contracts, lifecycle, journal recovery and independent review.**
+Review added separate attempt counts, repeated reopens, direct checks
+of hidden live outcomes, an independent Stop check and delayed wake
+failure following a delivered notification. The first combined checks
+stopped on six assertion lints and later two redundant qualifications.
+The final reader compares all file bytes without printing them.
+
+On service input map `928673ec…` (1,039 files), the six graph and twelve
+privilege commands passed. Both GNU profiles matched 119 platform and
+277 fixture identities, including all six new cases. The run included
+39 platform doctests, strict Clippy and Windows-target static checks.
+The 220 Python controls passed. The handoff reader rejected an omission
+and a same-count substitution for each new case in each profile, then
+accepted the original again. Independent readback reproduced all 24
+changed digests. Raw C466 graph `582951fd…` and checkpoint `d44002c1…`
+retain the commands. One extra read-only job brought the total to 15 jobs
+and 5,180 requested seconds within the 5,900-second ceiling. Wall-clock samples regressed, so durations use monotonic
+observations.
+
+These are Linux-hosted fixture results. Actual service ownership, durable
+Windows recovery, clock changes, coverage and mutation remain separate.
+The earlier C342 outcomes retain their original scope.
+
+### C469 and C470 Carry a delegated target through an offline handoff — 30 December 2026
+
+P6 / W11-W10, ST-W07, OD-05 §§7.10–14. The isolated Rust client now
+downloads a target under its signed parent directory and passes a complete
+offline mirror to a new verifier after the original directory moves.
+The [replay](../tools/tough-clock-patch/README.md#verify-a-delegated-file-in-a-subdirectory)
+pins the actual publication and keeps the C375 reconstruction independent.
+
+**C469 · Publisher to reader.** The unmodified Python TUF 7.0.1
+manual example ran in a bounded offline process. The first attempt
+stopped with zero output at an absent optional legacy module. After
+review the example ran with only the default provider. We matched the
+Python packages to pinned releases before use. Published attestations
+remain claims. The SHA-256 prefixes of the test-only wheels are
+`tuf` `d30434bda6e0…` and `securesystemslib` `a0743a3d978c…`. Seven disposable signers
+produced eight role files. The example signed its own source and moved
+that entry into a delegated role. The harness placed the original 14,629 bytes
+using the [reference target path](https://github.com/theupdateframework/python-tuf/blob/49eb1da48c58cf0cbb0f2e490f7ad39fbd8c1f15/tuf/api/_payload.py#L1680).
+The issuer only writes metadata. The harness staged the target bytes.
+
+After loading root 2 and the current delegation, C375 requested
+`HASH.manual_repo/basic_repo.py` four times. Read, both save modes and
+cache missed that exact file. All six metadata-only cache files matched.
+The ordinary flat controls passed.
+
+**C470 · One layout.** Look up the signed name first, then prefix only
+the leaf for a consistent read or digest save. Fresh stores accepted
+both root generations and the delegated bytes one nanosecond before
+timestamp expiry. A fresh store refused at equality. Removing either
+generation's sole nonshared approval denied rotation at its own quorum.
+Moving the only correct file to the old address caused exact canonical
+misses. A different final byte left no published target or temporary file.
+Restoring just the mirror restored use. Directory creation may survive
+a refusal. The consumer reopens the handoff with the fixture anchor
+and a new datastore. Its time remains a test input.
+
+**Checks and limits.** On [223 isolated inputs with 13 changes](../tools/tough-clock-patch/client/c470-delta.sha256)
+`0b13bfd0…`, Rust 1.101.0 discovered and passed all 17 client, two flat and
+four new integration cases on GNU. GNU and MSVC-target normal/build
+feature trees matched C347 exactly. Both test checks and strict caller
+lint rows, both format checks and GNU client docs passed. No Windows
+execution. Against C375 the four earlier controls failed twice on the
+old address, once on accepting the layout alias and once on an
+unsupported digest export. Those trials used the earlier four-case revision.
+The final one preserves the public absence result even for unlisted names
+outside the digest profile.
+
+§5 planning, dependency, package, Rust contract, input, trust, lifecycle,
+integration and independent reviews challenged the producer boundary,
+issuer count, public spelling, root bootstrap and receipt identity.
+Retained early harness stops include discovery wording, missing caller
+storage, compiler type errors and an incorrect prediction of a stored
+root on failed cold rotation. Original C469 orchestration source was
+superseded. Its eight direct records and exact probe bytes remain.
+C470 retains the final controller and 16 direct records. The last host
+run sampled a six-second backward wall step. Only the monotonic budget
+and fixed workflow test instants apply. All 12 Rust units retired. After review the
+requested-time limit rose from 1,750 to 1,900 s before the last run.
+The total request was 1,839 s including stops. We removed the owned build
+trees. Private readback packet `8152aa6e…`.
+
+This reference example establishes one running producer and parser pair.
+The proposed production publisher, exact MSIX target policy, approved
+client and role builds, independent maintenance UTC, protected history,
+fresh effect authority, native delivery and 90/95 gates remain open.
+C365/C368 remain stopped. C347/C348 graph holds stand.
+
+### C475 Recover the second rate result under the original lock — 30 December 2026
+
+**S1.4/S3.3/S4.1 · ER-C01 · CHECK-6/7/10/11/12/14/15/19/24/25/27.**
+The [simulated second request](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate/residual/clock.rs)
+can now supply Core with a historical result from the original journal
+owner. The recorder delivers one active second. The fixture then
+withdraws the Broker revision before acknowledging the result.
+
+If storage proves that no bytes were appended, the owner can retry
+just that record once. If only the acknowledgement was lost, the owner
+must confirm the stored record. A failed sync consumes the owner’s
+one confirmation attempt. Even with a complete movement trace, the live
+owner withholds feedback and refuses a funded third request.
+
+The two successful paths capture the receipt under the lock. Two independent
+reopens check the file before the fixture settles that saved receipt with
+the original Core owner. After a failed barrier, only a validated
+reopen supplies the receipt. Both requests retain **2,421,875 ticks**
+of charge. Movement is 33/512 s and residual debt is 9/128 s.
+Retiring the pending Core owner on withdrawal blocks both resume paths.
+Changing an unrelated mailbox instead permits ordinary resumption.
+
+**§5 Rust contracts, lifecycle, fault recovery and independent review.**
+Clippy stopped the first checkpoint at a retry assertion. The revised
+check propagates a failed read and detects changed bytes without printing
+the file. A low disk sample stopped the next graph. Local Git packing
+freed space and preserved every object. A new graph used the same 4 GiB
+reserve. The wall clock moved backwards. Only sampled headroom is known.
+
+Service inputs `783e6b0d…` (1,039 files) passed six graph commands and the
+twelve-command privilege checkpoint, including strict linting for the
+host and Windows target. Each GNU profile passed 119 platform and 280
+fixture cases. The host passed 39 platform doctests. All 220 Python
+controls passed. The handoff reader rejected omitting or substituting
+each new name in each profile and accepted the restored record.
+
+Independent readback matched graph `45bb00f2…`, checkpoint `80ae6e3e…`
+and private C475 reader transcript `44865ae2…`. Historical coverage stays
+on its original inputs. Native storage, installed ownership, physical
+timing, current coverage and the C342 mutation campaign remain open.
+
+### C477 Keep the charge when a rate reservation never reaches the clock — 30 December 2026
+
+**S1.4/S3.3/S4.1 · ER-C01 · CHECK-6/7/10/11/12/14/15/19/24/25/27.**
+The [rate fixture](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate/residual/clock/reservation.rs)
+loses the second reservation reply before the simulated recorder runs.
+The journal charges all four requested seconds. The original owner can
+prove no movement and confirm the stored result if its reply also goes
+missing. A failed sync during reservation readback consumes the proof.
+Reopening a lone reservation cannot supply the missing result.
+
+Core retains the first displacement of **5/128 s**, the **3/32 s** debt,
+both delivery endpoints and both deadlines. The fixture retires the
+Core owner when the original Broker revision changes. Changing an unrelated
+mailbox leaves request 3 available only with fresh permission.
+
+With **3,437,500 ticks** of gross allowance, the recorder sees requests
+1 and 3. One tick below that limit, the journal refuses request 3 before
+reading the guard. Its bytes stay unchanged. Both cases recover the first
+two results after that decision. Settlement of request 3 in Core remains
+open.
+
+**§5 Rust contracts, fault recovery, boundaries and independent review.**
+The first graph stopped below the 4 GiB reserve. Git packing retained
+all objects and restored headroom. Later attempts stopped on unused
+imports and an empty-trace assertion under strict linting. The final
+assertion compares the observed sequence with an explicit empty one.
+
+Service inputs `401cdbf6…` (1,040 files) passed six graph
+commands and the twelve-command privilege checkpoint. Each GNU profile
+passed 119 platform and 283 fixture cases, including all three new
+cases. The host passed 39 platform doctests and 220 Python checks. The
+handoff reader refused all 12 omissions and substitutions and accepted
+the restored record. Graph `e27020b1…`, checkpoint `c9f87455…`,
+private C477 index `4a73d48c…`.
+
+Windows-target Clippy checked the cross-build. Native storage, clock
+authority, installed recovery, current coverage and mutation remain open.
+
+### C478 Settle the third rate result after an unattempted reservation — 30 December 2026
+
+**S1.4/S3.3/S4.1 · ER-C01 · CHECK-6/7/10/11/12/14/15/19/24/25/27.**
+Once the journal reopens, [the simulated consumer](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate/residual/clock/reservation.rs)
+can settle request 3 with the Core owner that issued it. The journal
+charged request 2 even though the backend never ran it. The consumer
+matches that exact refusal and reads the measured intervals for requests
+1 and 3. The lab checks both against a separate trace.
+
+**At 3,437,500 ticks**, request 3 delivers one active second. Core
+refuses request 2’s receipt and a reading one monotonic nanosecond
+before the recorded end. Both refusals preserve the pending request.
+At the endpoint, Core accepts the result. The two deliveries move
+the simulated clock **33/512 s** in total. Debt falls from **3/32 s** to **9/128 s**
+on the third settlement. The next ordinal is 4. The original deadlines
+remain 9 active and 20 monotonic seconds. Replay produces no write or movement.
+
+**One tick short**, the journal refuses to reserve ID 3. The first
+checkpoint (`685d74c9…`) caught a wrong expectation of an identity conflict
+for changed terms under that unused ID. The repaired test expects no
+entry for either set of terms after refusal. The pending Core proposal
+receives no feedback. A funded request still binds its ID to its terms.
+
+**§5 Rust contracts, fault recovery, integration and independent review.**
+Independent review caught a shadowed receipt before compilation. The
+supervisor refused a checkpoint that would exceed its time budget.
+The revised run fit the remaining time. On 1,040 service inputs `dc6ae344…`, all six
+graph commands and all twelve checkpoint commands passed. Each GNU
+profile passed 119 platform and 283 fixture cases. The host passed
+39 platform doctests and 220 Python checks. In both
+profiles the handoff reader rejected omissions and substitutions for
+each of the three existing reservation names and accepted the restored
+receipt. The funded and short cases share one test name.
+Graph `3898bd9b…`, checkpoint `c4a5fc06…`, private C478 packet `1ff7c120…`.
+
+Clippy checked the Windows target from WSL. Native storage, installed
+recovery, clock authority, current coverage and mutation remain open.
+
+### C482 Recover the third rate after a lost reply — 30 December 2026
+
+**S1.4/S3.3/S4.1 · ER-C01 · CHECK-6/7/10/11/12/14/15/19/24/25/27.**
+In [the rate recovery test](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate/residual/clock/reservation.rs), the simulated
+clock moves once for request 3 after the unattempted request 2. Both
+failure cases record the same independent movement trace and charge all
+3,437,500 ticks. Neither permits live feedback. Two reopens leave the
+journal bytes unchanged and trigger no further movement attempts.
+
+- **Durable outcome, lost reply.** Six records let the original Core
+  owner settle request 3. It rejects request 2’s receipt and an endpoint
+  one nanosecond early. At 6 active and 11 monotonic seconds, remaining
+  debt falls to 9/128 s and the next ordinal is 4.
+- **Missing outcome.** Five records leave the reservation unresolved.
+  Core retains the last confirmed endpoints (5 and 9 seconds) and the
+  last known debt (3/32 s). Its cursor has no next ordinal. The journal
+  checks the fence before exhausted capacity or budget on a fresh ID.
+
+**§5 Rust contracts, fault recovery, integration and independent review.**
+Review moved the byte snapshot ahead of live replay. The first checkpoint
+(`8be9b938…`) stopped on Clippy’s empty collection assertion and
+function length checks. An explicit empty trace and a separate unresolved
+settlement check fixed both. On 1,040 service inputs `1bfa80be…`,
+six graph and twelve checkpoint commands passed. In each GNU profile
+119 platform and 283 fixture cases passed. One named test runs the
+two reservation histories against four endings. The host passed
+39 platform doctests and 220 Python checks. The reader refused twelve
+roster omissions or substitutions and accepted the restored record.
+Graph `96f70d8f…`, checkpoint `82c30475…`, private receipt index `3098c5dd…`.
+
+Windows-target Clippy ran from WSL. Installed recovery, native clock
+authority, current coverage and mutation remain open.
+
+### C487 Settle a lost reply before releasing the journal lock — 30 December 2026
+
+**S1.4/S3.3/S4.1 · ER-C01 · CHECK-6/7/10/11/12/14/15/19/24/25/27.**
+In [the rate recovery test](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate/residual/clock/reservation.rs), the
+third request moves the simulated clock once. Its outcome reaches the
+journal but the reply is lost. The issuing owner checks the booked result
+under the original lock. A successful sync lets Core settle it immediately.
+If sync fails, the owner spends its one chance to confirm the result.
+The fence stays up and Core waits for a validated reopen.
+
+Both routes preserve all 3,437,500 charged ticks, six records and two
+movements across three requests. The second request never moved the clock.
+Two reopens preserve the bytes and make zero new attempts. At settlement
+Core records the third movement, leaves 9/128 s outstanding and advances
+to ordinal 4. A change to the issuing Broker revision after readback
+prevents both ways to resume. An unrelated notice permits resumption.
+The test stops before issuing a fourth request.
+
+**§5 Rust contracts, fault recovery and integration.** The C482 roster
+stays at 283. One named test crosses two second-request failures with
+eight third-request endings. Source review prompted a shorter attempt
+check and corrected the comment on when Core validates time. The first
+reader count included child output. A focused reread separated the
+parent reports and reproduced the twelve rejected transcript digests.
+The first review stopped at its output limit. The follow-up established
+this result only. The simulated movement and late retirement are explicit
+fixture inputs.
+
+On 1,040 service inputs `86c259cf…`, six graph and twelve checkpoint
+commands passed, including Windows-target Clippy from WSL. Both GNU
+profiles passed 119 platform and 283 fixture cases. The host passed
+39 platform doctests and 220 Python checks. The verifier rejected
+omission or substitution of each of the three reservation tests in each
+profile and accepted the original again. Graph `a4fcf737…`, checkpoint
+`70a9600b…`, reader `9b0ab72a…`. Recheck changed inputs at the next
+admission. Installed durability, live clock authority, coverage and
+mutation remain open.

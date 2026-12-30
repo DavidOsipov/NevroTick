@@ -1,0 +1,39 @@
+{
+ "signatures": [
+  {
+   "keyid": "61017a7bf3e7e6ab9d28cea3de330f191ee531d95955203d8edd087a43b01ae7",
+   "sig": "3046022100814843622889971c85c2e9528d0a7eee7ffcf2079a59af8752782ca27619aa74022100dcecbb24f8489fe662129c712fdc7abbafdf9049e6db1f7cecd322d07df4f98a"
+  }
+ ],
+ "signed": {
+  "_type": "targets",
+  "delegations": {
+   "keys": {
+    "1260e7a2d6a6a3830aaaaee33cb7a40e6d069e0e9205dae304c7576df017d1fa": {
+     "keytype": "ecdsa",
+     "keyval": {
+      "public": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE4GJzWhAAPOg6cWHm04va5C0XNhPW\nvn56n8pzKlCbKahsjj/tLxKVRhO6kZw5Niqe035c2iZqZkCofq8AvZ6M0A==\n-----END PUBLIC KEY-----\n"
+     },
+     "scheme": "ecdsa-sha2-nistp256"
+    }
+   },
+   "roles": [
+    {
+     "keyids": [
+      "1260e7a2d6a6a3830aaaaee33cb7a40e6d069e0e9205dae304c7576df017d1fa"
+     ],
+     "name": "python-scripts",
+     "paths": [
+      "manual_repo/*.py"
+     ],
+     "terminating": true,
+     "threshold": 1
+    }
+   ]
+  },
+  "expires": "2027-12-29T21:35:04Z",
+  "spec_version": "1.0.31",
+  "targets": {},
+  "version": 2
+ }
+}

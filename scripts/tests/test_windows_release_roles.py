@@ -127,6 +127,25 @@ class WindowsReleaseRoleTests(unittest.TestCase):
                     STRICT.windows_engine_selected_roles(self.root, changed)
         self.assertEqual(len(STRICT.windows_engine_selected_roles(self.root)), 5)
 
+    def test_engine_watch_profiles_require_the_checked_ordinary_actor(self) -> None:
+        """Missing provenance or a different verifier cannot identify the isolated supervisor."""
+        actor: str = "tools/windows-service-fixture/msix/prestart_actor_token.cs"
+        path: Path = self.root / actor
+        original: bytes = path.read_bytes()
+        role: str
+        for role in ("engine-supervisor-script", "engine-supervisor-adapter"):
+            changed: dict = copy.deepcopy(self.inventory)
+            row: dict = next(item for item in changed["windows_engine_selected_roles"]["roles"]
+                             if item["role"] == role)
+            row["module_build_inputs_to_reconcile"].remove(actor)
+            with self.subTest(role=role), self.assertRaises(STRICT.ENV.Incomplete):
+                STRICT.windows_engine_selected_roles(self.root, changed)
+        path.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(STRICT.ENV.Incomplete, "ordinary-user"):
+            STRICT.windows_engine_selected_roles(self.root)
+        path.write_bytes(original)
+        self.assertEqual(len(STRICT.windows_engine_selected_roles(self.root)), 5)
+
     def test_engine_selected_facade_source_drift_after_capture_refuses(self) -> None:
         snapshot: dict[str, bytes] = {
             name: (self.root / name).read_bytes()

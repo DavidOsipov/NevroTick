@@ -224,6 +224,7 @@ WINDOWS_PRESTART_OBSERVER_FIXTURE_PINS: dict[str, str] = {
 CNG_LAB_LAUNCH_SHA256: str = "6bd32f8874abeba767b7b5cb00b229b1bdf7dff351dabc264ba76cd80c0db602"
 WINDOWS_ENGINE_HELPER_SOURCES: dict[str, int] = {
     "scripts/verify-engine-native.py": 256 * 1024,
+    "tools/windows-service-fixture/msix/prestart_actor_token.cs": 32 * 1024,
     "tools/windows-sandbox/gated-console-launcher.rs": 64 * 1024,
     "tools/windows-sandbox/cpu-os-v3-admission.rs": 64 * 1024,
     "crates/nevrotick-engine/Cargo.toml": 64 * 1024,
@@ -982,7 +983,7 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
                                     ) -> dict[str, WindowsEngineDiagnosticRole]:
     """Bind three test helpers to the direct-rustc build/export/native child recipe.
 
-    The source-span pins deliberately require review when these five producer or
+    The source-span pins deliberately require review when these producer or
     consumer functions change. They do not qualify emitted images, linked modules
     or effective Windows process policy.
     """
@@ -1000,7 +1001,7 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
             raise ENV.Incomplete("Engine helper source is stale or not bounded immutable bytes.")
     script: bytes = source_snapshot["scripts/verify-engine-native.py"]
     if hashlib.sha256(script).hexdigest() != (
-        "e1168ab9cd8e8ab5c02dd40d728b392ee395bb3294c8ccc88d082b044abd9262"
+        "bfa601219e51a1fbcff76cf236b6089ee044fb16863848b853d22206d687e3f9"
     ):
         raise ENV.Incomplete("Engine helper producer source changed; re-review its closed role binding.")
     try:
@@ -1009,7 +1010,7 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
         raise ENV.Incomplete("Engine helper producer is invalid UTF-8 Python.") from error
     literals: dict[str, object] = {}
     name: str
-    for name in ("SELF", "LAUNCHER", "CPU", "TARGET", "CONTROL_SOURCE"):
+    for name in ("SELF", "LAUNCHER", "CPU", "TARGET", "CONTROL_SOURCE", "WATCH_ACTOR"):
         assignments: list[ast.Assign] = [
             node for node in tree.body if isinstance(node, ast.Assign)
             and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
@@ -1019,6 +1020,10 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
                 or type(assignments[0].value.value) is not str):
             raise ENV.Incomplete("Engine helper source owner is missing a unique literal.")
         literals[name] = assignments[0].value.value
+    actor: str = "tools/windows-service-fixture/msix/prestart_actor_token.cs"
+    if (literals["WATCH_ACTOR"] != actor or hashlib.sha256(source_snapshot[actor]).hexdigest()
+            != "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1"):
+        raise ENV.Incomplete("Engine supervisor ordinary-user token verifier changed.")
     if (literals["SELF"] != "scripts/verify-engine-native.py"
             or literals["LAUNCHER"] != "tools/windows-sandbox/gated-console-launcher.rs"
             or literals["CPU"] != "tools/windows-sandbox/cpu-os-v3-admission.rs"
@@ -1032,17 +1037,19 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
         and node.targets[0].id == "EXTRAS"
     ]
     if (len(extras) != 1 or not isinstance(extras[0].value, ast.Tuple)
-            or not {"SELF", "LAUNCHER", "CPU"}.issubset(
+            or not {"SELF", "LAUNCHER", "CPU", "WATCH_ACTOR"}.issubset(
                 {item.id for item in extras[0].value.elts if isinstance(item, ast.Name)})):
-        raise ENV.Incomplete("Engine build no longer freezes its three checked-in helper inputs.")
+        raise ENV.Incomplete("Engine build no longer freezes the launcher, CPU probe, actor and producer.")
     # These exact spans cover: v3 product versus x86-64 diagnostic substitution,
     # release-profile direct rustc, literal control generation, three-name image
     # map, complete export pair, fixed native child selection and staged copy.
     recipe_spans: dict[str, str] = {
         "build": "bd5c37f8310cf0e0d0b452e5b043f602605dc804635b50cc579a5e7e12d19f13",
         "export_build_artifacts": "ceb690f05846d41341f6d43a05fa0e45746bd9909c116230f52a4c118a2d9f09",
-        "mode_profile": "74c3bf10e6af7de1f861e5595fac7118225c03340cd054df1534b712d6e0758b",
-        "native_supervisor": "6f1f8742d723142db7f7f62145f3f690f757043ed96ef2b1ffb907a9ffc3b27a",
+        "mode_profile": "3703b25c56f36e078dd2094c4335e96e7212c47dd1baac167aab0b3ab4b4d385",
+        "watch_request_reader": "71503eba48fc89e2507791b6feeb690ba6a1e679982b1e388ac999738456cd5c",
+        "validate_history_watch": "4add2cef654b5d017313e25532052c652324444ea57a9579683ff36341ba78c5",
+        "native_supervisor": "8cfe3cd74e87cb71fc9c423d76bfe110eaa773756a30fe602575ecb9533f805c",
         "native": "bf504be8fb6bd8ff69681a5d888dfdec94e9505c72be2ce14c1244ac02750f33",
     }
     lines: list[bytes] = script.splitlines(keepends=True)
@@ -1168,6 +1175,7 @@ def windows_engine_selected_roles(root: Path, inventory: dict | None = None, *,
             "scripts/verify-engine-native.py::native",
             "WindowsPowerShell::-File", "os-owned", (),
             ("scripts/verify-engine-native.py", "scripts/verify-time-domain-windows-allocation.py",
+             "tools/windows-service-fixture/msix/prestart_actor_token.cs",
              "os-WindowsPowerShell", "os-CLR"),
             "generated-fixture", "ordinary-user-native-supervisor", "source-attribution-only",
             managed_evidence),
@@ -1177,6 +1185,7 @@ def windows_engine_selected_roles(root: Path, inventory: dict | None = None, *,
             "NATIVE_SUPERVISOR::Add-Type-OutputAssembly",
             "NATIVE_SUPERVISOR::Add-Type-Path", "clr-generated-unknown", (),
             ("scripts/verify-engine-native.py", "scripts/verify-time-domain-windows-allocation.py",
+             "tools/windows-service-fixture/msix/prestart_actor_token.cs",
              "os-WindowsPowerShell", "os-CLR", "os-csharp-compiler"),
             "generated-fixture", "ordinary-user-native-supervisor", "source-attribution-only",
             managed_evidence),

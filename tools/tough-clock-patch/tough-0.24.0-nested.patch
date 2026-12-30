@@ -1,0 +1,157 @@
+diff --git a/tough/src/cache.rs b/tough/src/cache.rs
+--- a/tough/src/cache.rs
++++ b/tough/src/cache.rs
+@@ -1,3 +1,4 @@
++// NevroTick modification (2026-12-30): nested target layout, GPL-2.0-only.
+ use crate::error::{self, Result};
+ use crate::fetch::{fetch_max_size, fetch_sha256};
+ use crate::schema::{RoleType, Target};
+@@ -265,22 +266,53 @@
+         Ok(snapshot_meta.length)
+     }
+
+-    /// Prepends the target digest to the name if using consistent snapshots. Returns both the
+-    /// digest and the filename.
+-    pub(crate) fn target_digest_and_filename(
++    /// Resolve the signed logical identity once. Digest decoration must leave every
++    /// parent component intact for consistent reads, nested saves and offline caches.
++    /// This client accepts only canonical relative unreserved names for that layout.
++    /// Reject unsupported signed spelling or digest before target transport.
++    /// Preserve the public absence result for any name missing from the signed set.
++    pub(super) fn target_and_filename(
+         &self,
+-        target: &Target,
+         name: &TargetName,
+-    ) -> (Vec<u8>, String) {
+-        let sha256 = &target.hashes.sha256.clone().into_vec();
+-        if self.consistent_snapshot {
+-            (
+-                sha256.clone(),
+-                format!("{}.{}", hex::encode(sha256), name.resolved()),
+-            )
+-        } else {
+-            (sha256.clone(), name.resolved().to_owned())
++        prefix: Prefix,
++    ) -> Result<(&Target, String)> {
++        let path: &str = name.resolved();
++        let target: &Target = self
++            .targets
++            .signed
++            .find_target(name, false)
++            .with_context(|_| error::CacheTargetMissingSnafu {
++                target_name: name.clone(),
++            })?;
++        if prefix == Prefix::None {
++            return Ok((target, path.to_owned()));
+         }
++        ensure!(
++            path == name.raw()
++                && path.split('/').all(|part: &str| -> bool {
++                    !matches!(part, "" | "." | "..")
++                        && part.bytes().all(|byte: u8| -> bool {
++                            byte.is_ascii_alphanumeric()
++                                || matches!(byte, b'-' | b'.' | b'_' | b'~')
++                        })
++                }),
++            error::InvalidTargetNameSnafu {
++                inner: "unsupported digest-prefixed target path",
++            },
++        );
++        let digest: &[u8] = &target.hashes.sha256;
++        ensure!(
++            digest.len() == 32,
++            error::InvalidTargetNameSnafu {
++                inner: "digest-prefixed target requires a 32-byte SHA-256",
++            }
++        );
++        let encoded: String = hex::encode(digest);
++        let filename: String = match path.rsplit_once('/') {
++            Some((parent, leaf)) => format!("{parent}/{encoded}.{leaf}"),
++            None => format!("{encoded}.{path}"),
++        };
++        Ok((target, filename))
+     }
+
+     /// Fetches the signed target using `Transport`. Aborts with error if the fetched target is
+diff --git a/tough/src/lib.rs b/tough/src/lib.rs
+--- a/tough/src/lib.rs
++++ b/tough/src/lib.rs
+@@ -60,6 +60,7 @@
+
+ use crate::datastore::Datastore;
+ use crate::error::Result;
++// NevroTick modification (2026-12-30): nested target layout, GPL-2.0-only.
+ use crate::fetch::{fetch_max_size, fetch_sha256};
+ /// An HTTP transport that includes retries.
+ #[cfg(feature = "http")]
+@@ -502,6 +503,9 @@
+     /// returned.
+     ///
+     /// If the requested target is not listed in the repository metadata, `Ok(None)` is returned.
++    /// For consistent snapshots, a listed target requires a canonical relative path
++    /// of unreserved ASCII components and a 32-byte SHA-256 digest. Its parent
++    /// directories stay intact. Unsupported layouts return an error before fetching.
+     ///
+     /// Otherwise, a stream is returned, which provides access to the target contents before its
+     /// checksum is validated. If the maximum size is reached or there is a checksum mismatch, the
+@@ -548,14 +552,21 @@
+         //   HASH is one of the hashes of the targets file listed in the targets metadata file
+         //   found earlier in step 4. In either case, the client MUST write the file to
+         //   non-volatile storage as FILENAME.EXT.
+-        Ok(
+-            if let Ok(target) = self.targets.signed.find_target(name, false) {
+-                let (sha256, file) = self.target_digest_and_filename(target, name);
+-                Some(self.fetch_target(target, &sha256, file.as_str()).await?)
+-            } else {
+-                None
+-            },
+-        )
++        let prefix: Prefix = if self.consistent_snapshot {
++            Prefix::Digest
++        } else {
++            Prefix::None
++        };
++        let (target, file): (&schema::Target, String) = match self.target_and_filename(name, prefix)
++        {
++            Ok(found) => found,
++            Err(error::Error::CacheTargetMissing { .. }) => return Ok(None),
++            Err(error) => return Err(error),
++        };
++        Ok(Some(
++            self.fetch_target(target, &target.hashes.sha256, &file)
++                .await?,
++        ))
+     }
+
+     /// Fetches a target from the repository and saves it to `outdir`. Attempts to do this as safely
+@@ -572,6 +583,8 @@
+     ///
+     /// - `outdir` must exist. For safety we want to canonicalize the path before we join to it.
+     /// - intermediate directories will be created in `outdir` with `create_dir_all`
++    /// - `Prefix::Digest` applies the consistent target profile described by
++    ///   [`Repository::read_target`] even for an ordinary source repository.
+     /// - Will error if the result of path resolution results in a filepath outside of `outdir` or
+     ///   outside of a delegated target's correct path of delegation.
+     ///
+@@ -600,17 +613,11 @@
+             );
+         }
+
+-        let filename = match prepend {
++        let filename: String = match prepend {
+             Prefix::Digest => {
+-                let target = self
+-                    .targets
+-                    .signed
+-                    .find_target(name, false)
+-                    .with_context(|_| error::CacheTargetMissingSnafu {
+-                        target_name: name.clone(),
+-                    })?;
+-                let sha256 = target.hashes.sha256.clone().into_vec();
+-                format!("{}.{}", hex::encode(sha256), name.resolved())
++                let (_, prefixed): (&schema::Target, String) =
++                    self.target_and_filename(name, prepend)?;
++                prefixed
+             }
+             Prefix::None => name.resolved().to_owned(),
+         };

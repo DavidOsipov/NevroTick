@@ -1711,16 +1711,36 @@ keeps both handoff reads in the original clock domain and checks all
 evidence that influenced the successor's scores.
 
 [C461](../../tasks/engine-transport-pilot.md#c461-keep-one-windows-power-observer-for-the-fresh-request--29-december-2026)
-cross-links the Windows observer for the fresh request. Native discovery
-and execution remain open.
+cross-links the Windows observer for the fresh request.
+[C463–C465](../../tasks/engine-transport-pilot.md#c465-preflight-the-ordinary-user-observer--30-december-2026) demonstrated an ordinary user with an
+inert process and checked the isolated Engine controller separately.
 
 **Next · P2 S2.1/S2.2 with S1.2–S1.4, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
-Require a verified ordinary user in the offline guest and a reviewed
-controller for exactly the isolated observer test. Retain one registration
-across the gap, the same cutoff, one close after ten jobs and refusal of
-a second registration. The elevated Sandbox actor cannot supply this
-observation. No actual suspend, clock change or automatic retry. Preserve
-C278 for the separate client and peer.
+[C471–C472](../../tasks/engine-transport-pilot.md#c471-and-c472-stop-before-the-first-ordinary-user-case--30-december-2026) passed host admission.
+The first permit failed before discovery. [C473](../../tasks/engine-transport-pilot.md#c473-refuse-a-permit-after-observer-exit-in-a-local-replay--30-december-2026)
+refuses a retired controller in WSL. [C474](../../tasks/engine-transport-pilot.md#c474-keep-one-grant-when-monitoring-fails-on-the-next-request--30-december-2026)
+keeps the original grant through simulated monitoring loss.
+[C476](../../tasks/engine-transport-pilot.md#c476-keep-the-original-request-until-the-permit-is-used--30-december-2026)
+shows why a live caller alone cannot establish that the original request
+still exists. [C479](../../tasks/engine-transport-pilot.md#c479-reconcile-the-original-observers-effect-after-publication-loss--30-december-2026)
+joins the local requester and writer. A visible marker can produce an
+effect before the writer records success. Require both accounts to agree
+after retirement. [C483](../../tasks/engine-transport-pilot.md#c483-match-the-saved-grant-to-the-retired-requester--30-december-2026)
+checks the saved grant and the reader assigned to each query in WSL.
+[C484](../../tasks/engine-transport-pilot.md#c484-keep-the-original-command-replies-through-reconciliation--30-december-2026)
+checks saved replies against the writer’s bytes.
+[C485](../../tasks/engine-transport-pilot.md#c485-refuse-a-plausible-reply-when-its-original-command-fails--30-december-2026)
+refuses a failed local command despite matching output. Require each original
+guest exit and cleanup before Windows dispatch.
+Demonstrate one fresh permit
+over the read-only mapping and refusal on monitoring loss with an inert
+guest actor. Require reviewed role, lifetime and cleanup evidence.
+Keep the exact C464 inputs. Re-admit the revised controller, a new actor,
+at least 6,144 MiB available, 7 GiB spare commit and every C465 check.
+Require native discovery, one registration across the gap, the original
+cutoff, one close after ten jobs and refusal of a second registration.
+No actual suspend, clock change or automatic retry. Preserve C278 for
+the separate client and peer.
 
 Use [bounded experiments](../windows-time-architecture.md#experiments-and-product-decisions)
 for Windows questions that can change the design. Keep alternative estimator
@@ -1750,8 +1770,23 @@ integrated in [C293](../../tasks/windows11-integration.md#c293-re-admit-the-nati
 [C294](../../tasks/windows11-integration.md#c294-observe-the-combined-scm-record-in-the-current-native-fixture--22-december-2026) passed the native fixed-reference SCM comparison.
 [C301-R1](../../tasks/windows11-integration.md#c301-close-the-three-outstanding-native-private-status-trace-controls--22-december-2026) passed the three remaining original native trace cases after fresh host admission. Installed authority checks remain held.
 The [portable journal checkpoint](../../tasks/development-backlog.md#c401-to-c407-recover-delivered-rate-and-settle-the-original-request--28-december-2026)
-records compiler and line evidence on its own inputs. The
-[C342](../../tasks/development-backlog.md#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
+records compiler and line evidence on its own inputs.
+[C466–C467](../../tasks/development-backlog.md#c466-and-c467-settle-a-second-rate-under-the-original-broker-observation--30-december-2026) settle a simulated residual across file
+reopens. A withdrawn Broker revision prevents further use even after a
+known movement. [C475](../../tasks/development-backlog.md#c475-recover-the-second-rate-result-under-the-original-lock--30-december-2026)
+allows the original journal owner to recover a known result without
+another simulated movement. A failed readback barrier still requires a
+validated reopen. [C477](../../tasks/development-backlog.md#c477-keep-the-charge-when-a-rate-reservation-never-reaches-the-clock--30-december-2026)
+keeps the charge for an unattempted request. Only a separately funded
+successor may move the simulated clock.
+[C478](../../tasks/development-backlog.md#c478-settle-the-third-rate-result-after-an-unattempted-reservation--30-december-2026)
+settles that delivery in Core after the journal reopens.
+[C482](../../tasks/development-backlog.md#c482-recover-the-third-rate-after-a-lost-reply--30-december-2026)
+also settles a lost reply when the outcome survived. A reservation alone
+blocks the sequence. [C487](../../tasks/development-backlog.md#c487-settle-a-lost-reply-before-releasing-the-journal-lock--30-december-2026)
+settles a confirmed outcome under the original lock. A withdrawn revision
+keeps historical movement in Core and prevents a new command.
+The [C342](../../tasks/development-backlog.md#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
 campaign remains incomplete. Require reliable sampling during compilation,
 sufficient capacity and fresh admission before a new campaign.
 Windows matching artifacts and portable PRI preparation have
@@ -1817,8 +1852,11 @@ stopped the separate publisher before compilation.
 [C375](../../tasks/development-backlog.md#c375-read-an-independent-signed-tuf-sample--27-december-2026)
 reads an independent signed sample.
 [C388](../../tasks/development-backlog.md#c388-reproduce-the-c375-input-digest--27-december-2026)
-binds its exact file inventory. Require a reviewed running producer,
-its original signed output and the actual role graphs before linkage.
+binds its exact file inventory.
+[C469–C470](../../tasks/development-backlog.md#c469-and-c470-carry-a-delegated-target-through-an-offline-handoff--30-december-2026)
+consume a live reference example’s signed output and preserve the delegated
+directory through cold transfer. Require the intended publisher and exact
+MSIX layout, both role graphs and their admission before linkage.
 Maintenance time, protected history and native effects keep their own
 entry conditions.
 

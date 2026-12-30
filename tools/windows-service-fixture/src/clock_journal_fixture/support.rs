@@ -2,9 +2,11 @@
 //! Bounded laboratory ownership and an independent simulated-effect recorder.
 
 use std::{
+    cell::Cell,
     fs::{self, File, OpenOptions},
     io::{Read as _, Write as _},
     path::{Path, PathBuf},
+    rc::Rc,
     sync::atomic::{AtomicU64, Ordering},
 };
 
@@ -140,6 +142,18 @@ pub(super) enum BackendPlan {
     Rate(RateInterval),
 }
 
+/// Read-only observation of entry into a single-threaded fixture backend.
+/// Counts refused calls too, even if the trace cannot accept another record.
+pub(super) struct AttemptCount(Rc<Cell<u8>>);
+
+impl AttemptCount {
+    /// Distinguish zero, one and repeated entries. Saturate above 255.
+    #[must_use]
+    pub(super) fn get(&self) -> u8 {
+        self.0.get()
+    }
+}
+
 /// Independent effect recorder implementing only the core's effect boundary.
 ///
 /// The handle is opened append-only. It cannot read its own trace, and its
@@ -154,6 +168,8 @@ pub(super) struct SimulatedBackend {
     changed_guard: CurrentGuard,
     /// Number of live guard calls in this invocation, with checked increment.
     reads: u8,
+    /// Independent of outcomes, storage and the append-only trace.
+    calls: Rc<Cell<u8>>,
     /// One finite fixture behavior.
     plan: BackendPlan,
     /// Optional process-cut callback after an observed, synchronized effect.
@@ -193,9 +209,16 @@ impl SimulatedBackend {
             guard,
             changed_guard,
             reads: 0,
+            calls: Rc::new(Cell::new(0)),
             plan,
             after_effect: None,
         })
+    }
+
+    /// Keep only the entry count observable after the journal takes the backend.
+    #[must_use]
+    pub(super) fn attempts(&self) -> AttemptCount {
+        AttemptCount(Rc::clone(&self.calls))
     }
 
     /// Pause a tracked child only after the independent effect actually persists.
@@ -243,6 +266,7 @@ impl CurrentAuthority for SimulatedBackend {
     }
 
     fn apply_once(&mut self, attempt: EffectAttempt) -> EffectResult {
+        self.calls.set(self.calls.get().saturating_add(1));
         let operation: ClockOperation = attempt.operation();
         let id: [u8; 8] = operation.id().value().to_le_bytes();
         if let BackendPlan::Rate(actual) = self.plan {
@@ -294,12 +318,45 @@ pub(super) fn check_rate_trace(
     id: OperationId,
     expected: RateInterval,
 ) -> Result<(), TestError> {
-    let mut file: File = File::open(path).map_err(|_| TestError::Io)?;
-    if file.metadata().map_err(|_| TestError::Io)?.len() != 57 {
+    check_rate_history(path, &[(id, expected)])
+}
+
+/// Compare the complete ordered trace, including any earlier known movement.
+/// A proven refusal can leave an empty trace or just the preceding delivery.
+/// # Errors
+/// Reject absent, out-of-order, excessive or partial rows and any I/O failure.
+pub(super) fn check_rate_history(
+    path: &Path,
+    expected: &[(OperationId, RateInterval)],
+) -> Result<(), TestError> {
+    let size: usize = expected
+        .len()
+        .checked_mul(RATE_BYTES)
+        .ok_or(TestError::Trace)?;
+    if size > TRACE_BYTES {
         return Err(TestError::Trace);
     }
-    let mut bytes: [u8; 57] = [0; 57];
-    file.read_exact(&mut bytes).map_err(|_| TestError::Io)?;
+    let mut file: File = File::open(path).map_err(|_| TestError::Io)?;
+    let length: u64 = file.metadata().map_err(|_| TestError::Io)?.len();
+    if length != u64::try_from(size).map_err(|_| TestError::Trace)? {
+        return Err(TestError::Trace);
+    }
+    for &(id, interval) in expected {
+        let mut bytes: [u8; RATE_BYTES] = [0; RATE_BYTES];
+        file.read_exact(&mut bytes).map_err(|_| TestError::Io)?;
+        check_rate_row(&bytes, id, interval)?;
+    }
+    Ok(())
+}
+
+/// Read the independent tag and little-endian words without the journal codec.
+/// # Errors
+/// Refuse a wrong tag, ordinal, clock interval or rate bit pattern.
+fn check_rate_row(
+    bytes: &[u8; RATE_BYTES],
+    id: OperationId,
+    expected: RateInterval,
+) -> Result<(), TestError> {
     let (active_start, active_end): (u64, u64) = expected.active().endpoints_ns();
     let (monotonic_start, monotonic_end): (u64, u64) = expected.monotonic().endpoints_ns();
     let fields: [u64; 7] = [

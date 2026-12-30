@@ -71421,3 +71421,350 @@ actor, a reviewed single-case controller and confirmed retirement in the
 owned offline guest. Retain C278's separate peer controls. Physical timing,
 Broker withdrawal, production and the 90% line and 95% per-file mutation
 gates remain open.
+
+### C462 Reconcile the CLI check and the observer prerequisites — 29 December 2026
+
+Default C460 and KE C461 each retain the debug test and optimized JUnit
+entry for seven scenarios over both loopback families. The readback
+(`aa7265a0…`) covered the original results. The 35-file follow-up to
+`61aa45e7` reached main as
+[`64339813`](https://github.com/DavidOsipov/NevroTick/commit/64339813387ae7d52816ba06100612142d1b786e).
+The earlier guest account was retired and neither the service nor OPEN-8
+controller admitted this Engine case.
+
+### C463 Verify an ordinary account in a fresh offline Sandbox — 29 December 2026
+
+**P2 S2.1/S2.2 · CHECK-6/7/19/24/26/27.** On `64339813` the existing
+elevated login was refused. A temporary Users account launched one inert
+PowerShell process under its own primary token. Two live observations
+matched the enrolled SID and session, Medium integrity, default elevation,
+enabled Users membership and no Administrators membership. A different
+required SID failed. One System32 console helper was observed separately.
+The process exited 63 as expected. Both processes ended before account
+removal. The account, profile and guest were absent at final readback.
+
+**§5 Sandbox, privileges, lifecycle and independent review.** The first
+setup failed with Win32 24. A diagnostic reproduced it when requesting
+the size of the elevation field. The fixed-width reader reached the
+ordinary token, then the process census failed. The final census checked
+the helper by handle, image, user and session while retaining exactly
+one authored child. Review caught a stale run ID and excessive combined
+cleanup waits before dispatch. Capacity refusals preceded fresh admission.
+All three offline guests retired. The final receipt passed on both sides
+of 36 rejected edits. Private C463 index `ad55baaedb350384…`.
+
+This proves a disposable launch method only. The Engine needs a new
+enrollment, the exact isolated C461 case and separate output and cleanup
+checks. No Engine image ran and no B1, installed or timing gate closed.
+
+### C464 Bind the observer to one enrolled user and one Windows case — 29 December 2026
+
+**P2 · C461 checks.** The [launcher](../tools/windows-sandbox/gated-console-launcher.rs)
+has one fixed `history-watch` dispatch. The [supervisor and reader](../scripts/verify-engine-native.py)
+bind the original ordinary user, gate, scripts and images. They require
+five control results, CPU admission and the full library list before one
+ignored test can count. The usual KE selection still excludes it.
+
+**§5 Rust contracts, privilege, integration and independent review.**
+The first implementation mistook a directory result for a text path.
+Corrections also recheck the job before gate release and reject incomplete
+or impossible process records. On `64339813` plus the 16-path overlay
+`87bcd80a…`, the 883 product inputs hash to `8a29c24e…` and the 18 helpers
+to `cc29b9ec…`. WSL passed 110 runner, 90 role and 1,096 analysis and
+verification tests. The 17-command cross-build repeats the 110 once.
+Static readback matched four PE/PDB pairs and 890 test names, including
+536 scripted, three nested and 15 manual KE cases. The Engine test image
+hash starts `78493240…`. The archive `8a775a76…` retains 28 files.
+Four wall readings regressed. Durations use the monotonic clock.
+
+Independent readback confirmed the image and test identities. Four
+standalone logs lack the outer working directory. Their location rests
+on the coordinator's launch record. The build repeats the runner checks
+with the source root bound. Private C464 index `3c989d04…`.
+
+### C465 Preflight the ordinary-user observer — 30 December 2026
+
+**P2 · C464 checks.** The private controller for one offline Windows
+Sandbox passed command review after the original source path, release
+checks, custody and deadlines were corrected. The model accepted the
+healthy and restored eight stages and refused 35 changed receipts.
+Delays to either deadline stopped publication before replacement.
+A delay during replacement can expose one uncertain counter. It stops
+further permits and withholds credit.
+
+The host offered 4,209 MiB available and 5,554,839,552 bytes of spare
+commit. The reviewed 4,096 MiB guest needs at least 6,144 MiB available
+and 7 GiB spare commit before boot. No guest started for this test.
+Private C465 index `1dfc7afd…` retains the original failures and reviewed
+commands. Re-enter on changed capacity with fresh owner, exact candidate
+and profile checks. Require actual discovery, ten jobs under one observer,
+one close, refusal of a second registration and confirmed retirement.
+Keep the C278 peer separate. Physical timing, original Broker withdrawal,
+installed behavior, production admission and the 90/95 gates remain open.
+
+### C468 Check host capacity after the service run — 30 December 2026
+
+After retiring the C466 build files, the host had 4,315 MiB available
+and 2,965,327,872 bytes of spare commit. Neither met the C465 entry
+condition. No guest started. Keep the frozen C464 inputs and require a
+fresh capacity check when the host has more headroom.
+
+### C471 and C472 Stop before the first ordinary-user case — 30 December 2026
+
+**P2 · C461 and C465 checks.** The host recovered enough capacity.
+A separate export of 2,831 paths from `64339813` plus C464’s 16 changes
+matched the original tree `f5d4dbdb…`. All 883 product pins matched.
+Ten later changes in the live tree include a service helper in the wider
+input list. Only the original C464 images were admitted.
+
+One fresh offline Windows Sandbox started with 7,688 MiB available and
+14,687 MiB spare commit on the host. Guest checks passed through runtime
+setup and input admission. During observation the first host permit sample
+had 4,029 MiB available and 11,331,772,416 bytes spare. Publication raised
+`PermissionError`. The host stopped monitoring and issued zero confirmed
+permits. The guest returned 67. **No discovery or Engine execution credit.**
+The sample log cannot establish continuous headroom or account cleanup.
+
+**§5 Sandbox lifecycle, fault recovery and independent review.** The original
+guest and viewer stopped. CLI and MCP inventories were empty. The old
+cleanup rejected an extra file. Readback found the initial frame at 000
+and a pending frame at 001, consistent with a failed replacement. The
+operation and native error code are missing. Rechecked all 33 owned
+objects, including hashes, permissions, streams and the empty output
+directory. Removed only this transfer. Windows and WSL confirmed absence.
+Independent review reconciled 81 host calls and challenged missing directory
+stream checks before disposal. Private receipt manifest `848618fb0d9ef4d27dc93b393fb99ac963f4b5a067706903187d085f5499e60b`,
+custody index `ac9f1eb3c683716eedb255700e952e3bab6af9db2028b7a07bda28e9d87dfc15`.
+
+Re-enter on a demonstrated fresh handoff across the read-only mapping.
+Prove that missing or late permits prevent launch and retire both staged
+frames. Use a new ID, fresh admission and independent review. Keep the
+C461 acceptance conditions and all production holds.
+
+### C473 Refuse a permit after observer exit in a local replay — 30 December 2026
+
+**P2 · C461 and C465 checks.** The private prototype uses one empty
+file per grant. Each job requests its own number before the host samples
+capacity. This avoids replacing a file that the guest may have open.
+Offline sequences completed ten grants three times. Eight interrupted
+sequences stopped before a second grant.
+
+**§5 lifecycle, timing and integration review.** Independent source
+review found that the observer could exit during the capacity call while
+its label stayed pending. In WSL the old controller then issued one grant.
+The revision issued zero between two successful neighbors. Death during
+creation left one visible marker with uncertain delivery and no further
+permission. A second finding concerned elapsed time. The reader accepted
+a 0.15 s duration for a 1.01 s interval. It now reconciles the start, end
+and requested limit. Three runs refused all 15 altered records each and
+accepted the restored originals. Private index `ee926dc7…`.
+
+The transport was simulated. The concurrent guest query needs evidence
+for its identity, session, protected directory and retirement alongside
+the observer. A timeout can leave its request behind. Require a reviewed
+handoff and cleanup control in the isolated guest before C461. Keep both
+prototype launch blocks. Native discovery and production admission remain open.
+
+### C474 Keep one grant when monitoring fails on the next request — 30 December 2026
+
+**P2 · C461 prerequisite, WSL only.** After a checked empty slot the
+[C473 producer](#c473-refuse-a-permit-after-observer-exit-in-a-local-replay--30-december-2026)
+created one physical marker. Under simulated low capacity, late sampling,
+late demand response or owner retirement, it preserved that marker and
+withheld the second. Restoring healthy readings after 36 s produced no
+additional query or grant. The calls and time were simulated.
+
+**§5 lifecycle and contract review.** A local guest source draft binds
+the inspector to the waiting role and retains separate inert acceptance
+and refusal records. Independent review found a wrong-ordinal ticket
+could count as absence and some leaf permissions were unchecked. The
+revision checks the exact inventory, ownership and inherited rules.
+The host parsed all three drafts, reported a missing brace on the broken
+control and reproduced the original digests. Private index `d8e739cc…`.
+
+No guest command ran. A visible file can precede retirement or a late
+write failure. Require matching process exits and independent readback.
+The helper can also outlive its transport. Keep activation held until the
+command review covers concurrent roles, timing and cleanup. Inert proof,
+the ordinary-user Engine case and production use remain open.
+
+### C476 Keep the original request until the permit is used — 30 December 2026
+
+**P2 · C461 checks, local replay.** The C473 writer could still publish
+when its caller stayed alive but the original actor retired during the
+capacity check. Closing the ticket or replacing it under the same number
+also allowed a marker. Holding the original local lifetimes at each
+publication check refused all three before creation.
+
+**§5 lifecycle, boundary and integration checks.** The first adapter
+followed the replacement. The revised adapter retained the first handle.
+A separate reviewer checked the early producer results and challenged
+loss after the file appears. In the final 34 producer trials, 18 markers
+were visible and 14 grants confirmed. The four interrupted writes left a
+visible marker whether the writer had advanced its counter or not.
+All four stopped further grants. Eight healthy sequences read one grant
+and withheld the next on simulated capacity loss.
+
+The local reader also refused ten altered handoffs. WSL pipes stood in
+for actor and ticket lifetimes. Timing and calls were simulated. The
+Windows inspector releases its handles before the host publishes. Require
+the original actor to prove consumption and reconcile every helper exit
+before admitting the guest trial. Native activation stays held.
+Private C476 index `65ef8111…`.
+
+### C479 Reconcile the original observer's effect after publication loss — 30 December 2026
+
+**P2 · C461 checks, local handoff.** A separate WSL process held its
+own request open, saw the physical marker and recorded one inert effect.
+After the next capacity sample failed, it observed no second marker
+and recorded a refusal. The sender produced no further permit.
+The reader checked the fixed results after the original process exited.
+
+**Interrupted publication.** With the same consumer, the first marker
+became visible before the sender could finish its receipt. The requester
+acted once and opened its second ticket while the first outcome was
+still uncertain. The sender made no second demand query.
+The requester refused the second action and exited successfully. The
+incomplete sender record ruled out credit for the pair. An earlier
+control stopped the consumer explicitly and could not show that second
+request.
+
+**§5 integration, lifecycle and fault recovery.** Independent review
+challenged the publication gap, request identity and helper retirement.
+Of 14 local cases, four exposed no marker, two had uncertain delivery
+and eight recorded issuance. Only three healthy sequences matched
+end to end. One also refused a substituted result before restoration.
+The tests used local process and file observations, modeled timing,
+capacity and transport. Private C479 readback `fa285dc5…`.
+
+Keep Windows activation held. Require a reviewed identity and exit for
+the original actor and every helper, independent result readback and
+cleanup. Demonstrate both outcomes across the read-only guest mapping
+before ordinary-user discovery. Preserve the exact C464 candidate.
+
+### C480 Check the observer's two outcomes after exit — 30 December 2026
+
+**P2 / C461 checks.** The requester and the final reader now require
+both results to match the full enrollment and count exactly. The
+inspector applies the same ordinal comparison to the first effect
+before reporting the second request. The final reader checks for the
+original PID and other Windows PowerShell processes before and after
+reading both results. It can veto an extra process at either observation.
+A quiet interval between observations remains unproved.
+
+**§5 lifecycle and contract checks.** Independent review traced
+all eight comparison sites and both process checks. The source checks
+refused the earlier counter and 18 altered drafts. The Windows host
+parsed all three held texts and refused a missing brace between healthy
+controls. No role ran. Private C480 packet `4f68eabe…`.
+
+Dispatch still requires reviewed commands, each original process exit,
+the independently retained original enrollment, matching sender
+records and separate retirement and cleanup evidence.
+Keep the inert trial, ordinary-user case and production admission open.
+
+### C481 Check both sides of the grant after the requester exits — 30 December 2026
+
+**P2 / C461 · incomplete.** In WSL the writer waited for a separate
+process to inspect the original requester and its open ticket. A second
+reader checked the result after the requester exited. Two healthy local
+runs recorded one effect and a refusal after simulated monitoring loss.
+Twelve controls withheld credit. In one, both outcomes existed despite
+an interrupted sender record. The guest transport and capacity replies
+were controlled inputs.
+
+**§5 integration, lifecycle and independent review.** Early attempts
+stopped on a wrong failure-record expectation, a missed interruption
+hook, a syntax error and an undersized fault fixture. Review found
+that G5 joined the in-memory grant but omitted the saved grant. Its
+stale-answer control used a different number. G6 added a changed grant
+and a prior answer with the correct number. The first healthy case
+stopped when the guest integer decoder rejected host elapsed time.
+The local receipt reader change has compiled only. Private C481
+records `c0b76905…` retain all six trial groups.
+
+Require fresh bounded admission and both discriminating refusals between
+healthy controls before relying on this join. Keep Windows dispatch held
+for reviewed commands, original process retirement and cleanup. The
+C464 builds, native discovery and production admission keep their own gates.
+
+### C483 Match the saved grant to the retired requester — 30 December 2026
+
+**P2 / C461 · WSL only.** The WSL reader now accepts the sender’s fractional
+elapsed times separately from the guest’s integer answers. Before and
+after the independent count it requires the exact grant saved before
+the second demand. Changing only the grant number after the requester
+exited prevented credit. Returning the previous worker’s reply for the
+next ticket failed before the next capacity reading, even though both
+workers returned 91.
+
+**§5 failure triage, contract, lifecycle and independent review.**
+[C481](#c481-check-both-sides-of-the-grant-after-the-requester-exits--30-december-2026)
+stopped when the guest reader rejected the sender’s record. Review
+caught two remaining faults before re-entry. The isolated controller
+had omitted the host reader. The altered-grant control also used the
+guest decoder. The sender and the fault control now read the same
+bounded host format. The guest decoder still refuses fractional fields.
+
+One fresh local run bracketed 14 refusals with two healthy cases.
+Each healthy requester recorded one effect and refused the second
+request after simulated monitoring loss. All 16 requesters and
+44 readers exited and were collected. Eleven cases left a first marker.
+The sender advanced its counter in ten and confirmed issuance in nine.
+In one case the requester acted before the sender finished recording
+the grant. The reader withheld credit. The first two offline counts
+confused the sender’s last counter with a marker and then with issuance.
+Recounting the original entries separately resolved both.
+The log retains file hashes. Checking the original elapsed values
+depends on the assertions made during the run. Private C483 index `f6a0436e…`.
+
+The exercise uses local processes, modeled request ages and controlled
+transport and capacity replies. Review the actual command-to-result handoff, original
+process exits and cleanup before any Windows dispatch. Retain the inert
+guest, ordinary-user observer and production gates.
+
+### C484 Keep the original command replies through reconciliation — 30 December 2026
+
+**P2 / C461 · WSL.** The ten-grant reader accepted a saved capacity
+reading changed from 8,190 to 8,189 MiB after issuance. Both readings
+meet the floor. The offline controller now retains the original bytes
+after closing each selected record. It checks one bounded
+snapshot for equality, meaning and order before passing the grants on.
+
+**§5 contract, fault recovery and independent source review.** Between
+two healthy runs we inserted four idle polls before grant two. All three refused
+the substitution, accepted the restored files and separately accepted
+8,189 MiB when originally reported. Each refused changes to all 134
+selected records individually. When the writer and file agreed on bad
+inputs, the existing checks still refused all 15 cases per sequence.
+Independent review traced the single writer, limits and handoff.
+Private C484 index `37c5921a…`.
+
+Command responses were controlled. The comparison covers one trusted
+writer through readback. Require the actual command, process exit and
+cleanup evidence before Windows dispatch. Keep C464 and the fresh inert
+guest trial separate from ordinary-user discovery and production.
+
+### C485 Refuse a plausible reply when its original command fails — 30 December 2026
+
+**P2 / C461 · WSL.** A local child wrote the same 50 bytes as the
+successful command and exited 7. The [C484](#c484-keep-the-original-command-replies-through-reconciliation--30-december-2026)
+controller kept the bytes but refused to deliver them. Its interval
+check separately refused the failed result. The next child returned
+a different reading and succeeded. All three completed within five
+seconds. Each kernel exit matched the status the wrapper saved. The
+three owners closed both pipes and cleared their pending commands.
+
+**§5 lifecycle, fault recovery and independent source review.**
+The first review window expired before execution. Further review
+caught a timeout that could strand a writer in a separate session.
+An outer Linux process now takes over on coordinator loss. In a forced
+timeout it collected the coordinator, helper and separate writer in
+under five seconds. Independent review required checking total time and
+all three identities before proceeding. Readback matched twelve command
+records across the three exits. Private C485 index `5287e9ba…`.
+
+The readings came from fixed Linux writers. Windows dispatch still
+requires the original guest commands, independently confirmed role
+and helper exits, matching effects and cleanup. Keep ordinary-user
+Engine discovery, timing and production admission open.

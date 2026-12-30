@@ -3,7 +3,7 @@
 //! owner survives the lost reply. The ledger supplies the result, while a
 //! separate lab trace can disprove a claimed effect but cannot supply one.
 
-use super::super::super::support::{check_rate_trace, current_guard};
+use super::super::super::support::{check_rate_history, check_rate_trace, current_guard};
 use super::{
     ActiveAwakeNs, BackendPlan, ClockOperation, Execution, FenceReason, FixtureAffineChart,
     FixtureChartFrames, FixturePhaseBaseline, FixturePhaseError, FixturePhaseNow,
@@ -20,8 +20,11 @@ use time_core::{
     FixturePhaseSettlement,
 };
 use windows_platform::clock_journal::{
-    ActiveRateSpan, ClockChange, MonotonicRateSpan, OperationId, RateDelivery, RateInterval,
+    ActiveRateSpan, ClockChange, CurrentAuthority, MonotonicRateSpan, OperationId, RateDelivery,
+    RateInterval,
 };
+
+mod residual;
 
 /// Stable contribution to the aggregate, in seconds per active second.
 const BASELINE: f64 = 1.0 / 512.0;
@@ -35,6 +38,46 @@ struct Pending<'producer, 'chart> {
     request: ClockOperation,
     /// This lab has a fixed pair of clock origins per clock epoch.
     context: FixtureRateClockContext,
+    /// Prior measured operation. An unattempted gap has a separate identity.
+    previous: Option<ClockOperation>,
+}
+
+/// Bind the actual issued ordinal, time bounds and aggregate to one lab request.
+/// This fixture uses the same fixed baseline and clock origins across all issues.
+/// # Errors
+/// Reject unrepresentable intervals, identities or an unexpected clock context.
+fn issued_request(
+    proposal: &FixturePhaseProposal<'_>,
+    context: FixtureRateClockContext,
+    now: FixturePhaseNow,
+) -> Result<(ClockOperation, RateInterval), TestError> {
+    let interval: RateInterval = checked(RateInterval::new(
+        checked(ActiveRateSpan::new(
+            now.active().nanoseconds(),
+            proposal.requested_active_deadline().nanoseconds(),
+        ))?,
+        checked(MonotonicRateSpan::new(
+            now.monotonic().nanoseconds(),
+            proposal.monotonic_deadline().nanoseconds(),
+        ))?,
+        proposal.aggregate_rate(),
+        BASELINE,
+    ))?;
+    let request: ClockOperation = checked(ClockOperation::rate(
+        checked(OperationId::new(proposal.ordinal().get()))?,
+        current_guard()?,
+        interval,
+    ))?;
+    if context
+        != FixtureRateClockContext::new(
+            label(101)?,
+            label(103)?,
+            label(request.expected_guard().clock_epoch())?,
+        )
+    {
+        return Err(TestError::Construction);
+    }
+    Ok((request, interval))
 }
 
 /// Issue through the same reference producer as the step tests. Exercise the
@@ -65,23 +108,8 @@ fn with_rate(
                 proposal.requested_active_duration().nanoseconds(),
                 8 * SECOND
             );
-            let interval: RateInterval = checked(RateInterval::new(
-                checked(ActiveRateSpan::new(
-                    now.active().nanoseconds(),
-                    proposal.requested_active_deadline().nanoseconds(),
-                ))?,
-                checked(MonotonicRateSpan::new(
-                    now.monotonic().nanoseconds(),
-                    proposal.monotonic_deadline().nanoseconds(),
-                ))?,
-                proposal.aggregate_rate(),
-                baseline.rate(),
-            ))?;
-            let request: ClockOperation = checked(ClockOperation::rate(
-                checked(OperationId::new(proposal.ordinal().get()))?,
-                current_guard()?,
-                interval,
-            ))?;
+            let (request, interval): (ClockOperation, RateInterval) =
+                issued_request(&proposal, context, now)?;
             assert_eq!(interval.active().endpoints_ns(), (SECOND, 9 * SECOND));
             assert_eq!(
                 interval.monotonic().endpoints_ns(),
@@ -94,14 +122,6 @@ fn with_rate(
             assert_eq!(interval.baseline(), 1.0 / 512.0);
             assert_eq!(request.change(), ClockChange::Rate(interval));
             assert_eq!(request.id().value(), 1);
-            assert_eq!(
-                context,
-                FixtureRateClockContext::new(
-                    label(101)?,
-                    label(103)?,
-                    label(request.expected_guard().clock_epoch())?
-                )
-            );
             assert_eq!(core.remaining_phase_seconds(), Some(f64::from(sign) / 8.0));
             action(
                 &lab,
@@ -109,6 +129,7 @@ fn with_rate(
                     core,
                     request,
                     context,
+                    previous: None,
                 },
             )
         },
@@ -155,19 +176,56 @@ impl Pending<'_, '_> {
     /// Refuse absence, conflict, nonterminal live errors, mismatched evidence
     /// or an unrepresentable event. Only a recovered unresolved reservation
     /// emits Unknown. No read advances the Core cursor.
-    fn feedback(
+    fn feedback<B: CurrentAuthority>(
         &self,
         lab: &Lab,
-        journal: &JournalOwner<LabFile, SimulatedBackend>,
+        journal: &JournalOwner<LabFile, B>,
+    ) -> Result<(FixtureRateSettlement, Option<FixturePhaseBaseline>), TestError> {
+        self.feedback_after(lab, journal, None)
+    }
+
+    /// Accept a gap only for the exact, charged second reservation that the
+    /// original owner proved unattempted. It contributes no delivery or frame.
+    /// # Errors
+    /// Apply the normal feedback checks and reject a missing or mismatched prefix.
+    /// # Panics
+    /// Panic on a disagreement with the independent movement trace.
+    fn feedback_after<B: CurrentAuthority>(
+        &self,
+        lab: &Lab,
+        journal: &JournalOwner<LabFile, B>,
+        skipped: Option<ClockOperation>,
     ) -> Result<(FixtureRateSettlement, Option<FixturePhaseBaseline>), TestError> {
         let ordinal: NonZeroU64 = label(self.request.id().value())?;
         let context: FixtureRateClockContext = self.context;
+        let previous: Option<(OperationId, RateInterval)> = match self.previous {
+            Some(first) if first.id().value() == 1 => {
+                match (ordinal.get(), skipped) {
+                    (2, None) => {}
+                    (3, Some(second))
+                        if second.id().value() == 2
+                            && second.change() == self.request.change()
+                            && second.expected_guard() == self.request.expected_guard()
+                            && journal.replay(second)
+                                == Ok(Some(Execution::Replayed(KnownOutcome::NoEffect(
+                                    NoEffectReason::ReservationNotAcknowledged,
+                                )))) => {}
+                    _ => return Err(TestError::Recovery),
+                }
+                let Ok(Some(Execution::Replayed(KnownOutcome::Rate(delivered)))) =
+                    journal.replay(first)
+                else {
+                    return Err(TestError::Recovery);
+                };
+                Some((first.id(), checked(delivered.achieved_for(first))?))
+            }
+            None if ordinal == NonZeroU64::MIN && skipped.is_none() => None,
+            _ => return Err(TestError::Recovery),
+        };
         let report: RateDelivery = match journal.replay(self.request) {
             Ok(Some(Execution::Replayed(KnownOutcome::Rate(delivered)))) => delivered,
             Ok(Some(Execution::Replayed(KnownOutcome::NoEffect(_)))) => {
-                if !observed_effects(&lab.trace())?.is_empty() {
-                    return Err(TestError::Trace);
-                }
+                check_rate_history(&lab.trace(), previous.as_slice())?;
                 return Ok((
                     FixtureRateSettlement::ProvenNoEffect { context, ordinal },
                     None,
@@ -181,7 +239,13 @@ impl Pending<'_, '_> {
             _ => return Err(TestError::Recovery),
         };
         let actual: RateInterval = checked(report.achieved_for(self.request))?;
-        check_rate_trace(&lab.trace(), self.request.id(), actual)?;
+        let (target, generation): (u64, u64) = if let Some(first) = previous {
+            check_rate_history(&lab.trace(), &[first, (self.request.id(), actual)])?;
+            (43, 47)
+        } else {
+            check_rate_trace(&lab.trace(), self.request.id(), actual)?;
+            (31, 37)
+        };
         let (a0, a1): (u64, u64) = actual.active().endpoints_ns();
         let (m0, m1): (u64, u64) = actual.monotonic().endpoints_ns();
         let chart: &FixtureAffineChart = self.core.chart();
@@ -197,8 +261,8 @@ impl Pending<'_, '_> {
             checked(FixtureChartFrames::new(
                 frames.target_frame(),
                 frames.target_generation(),
-                label(31)?,
-                label(37)?,
+                label(target)?,
+                label(generation)?,
             ))?,
             chart.domain(),
         ))?;
@@ -243,12 +307,13 @@ fn lose_reply(
     pending: &mut Pending<'_, '_>,
     actual: RateInterval,
     charge: u64,
-    case: History,
+    limits: JournalHeader,
+    retirement: Option<FixturePhaseRetirementReason>,
     fault: WriteFault,
 ) -> Result<JournalOwner<LabFile, SimulatedBackend>, TestError> {
     let request: ClockOperation = pending.request;
     let mut live: JournalOwner<LabFile, SimulatedBackend> = owner(
-        LabFile::create_new(&lab.journal(), header()?)?.with_fault(fault),
+        LabFile::create_new(&lab.journal(), limits)?.with_fault(fault),
         &lab.trace(),
         BackendPlan::Rate(actual),
     )?;
@@ -266,8 +331,8 @@ fn lose_reply(
         Err(TestError::Recovery)
     ));
     drop(live);
-    if matches!(case, History::Stopped) {
-        pending.core.retire(FixturePhaseRetirementReason::Stop);
+    if let Some(reason) = retirement {
+        pending.core.retire(reason);
         assert!(pending.core.proposal().is_none());
     }
     owner(
@@ -401,7 +466,8 @@ fn known(sign: i8, case: History) -> Result<(), TestError> {
                 &mut pending,
                 actual,
                 charge,
-                case,
+                header()?,
+                matches!(case, History::Stopped).then_some(FixturePhaseRetirementReason::Stop),
                 WriteFault::UncertainOutcome,
             )?;
             assert_eq!(reopened.replay(request), expected_replay);
@@ -663,7 +729,8 @@ fn a_different_durable_interval_cannot_satisfy_the_observed_delivery() -> Result
                 &mut pending,
                 actual,
                 1_406_250,
-                History::Short,
+                header()?,
+                None,
                 WriteFault::UncertainOutcomeWithReplacement(claim),
             )?;
             assert_eq!(

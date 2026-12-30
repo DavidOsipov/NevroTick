@@ -20,7 +20,7 @@ import tempfile
 import time
 import tomllib
 from types import MappingProxyType
-from typing import Mapping, TypedDict, cast
+from typing import Mapping, NamedTuple, TypedDict, cast
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,7 +71,7 @@ class OriginalBracketRoster(TypedDict):
     raw_listing: str
 
 
-class OriginalBracketResult(TypedDict):
+class SingleNativeResult(TypedDict):
     """One fixed named success, with its admitted binary's complete denominator."""
 
     test: str
@@ -107,6 +107,10 @@ HELD_KE_TESTS = (
     "nts_ke_experiment::job::tests::provider_native_authoritative_once_preserves_permanent_admission",
     "nts_ke_experiment::job::tests::provider_native_foreign_origins_refuse_before_effect_factory",
 )
+HISTORY_WATCH_TEST = (
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::"
+    "acquisition::history_worker_keeps_the_native_watch_through_a_fresh_request"
+)
 # These deliberate ignored fixtures need their own peer/trust/isolated-process
 # controllers. They remain required native work outside this scripted selection.
 MANUAL_NATIVE_TESTS: tuple[str, ...] = (
@@ -124,7 +128,7 @@ MANUAL_NATIVE_TESTS: tuple[str, ...] = (
     "nts_ke_experiment::transport::native_acceptance_fixture::native_different_original_name_cannot_take_complete_history",
     "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_candidate_cannot_publish_after_cancellation",
     "nts_ke_experiment::transport::native_acceptance_fixture::native_complete_candidate_cannot_publish_after_original_expiry",
-    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::acquisition::history_worker_keeps_the_native_watch_through_a_fresh_request",
+    HISTORY_WATCH_TEST,
 )
 NESTED_TEST_MODES = dict(zip(("job-native-foreign", "provider-native-once", "provider-native-foreign"),
                            HELD_KE_TESTS, strict=True))
@@ -219,7 +223,7 @@ def engine_test_command(jobs, *, default_cohort=False):
 def mode_profile(mode: object) -> tuple[int, int, str]:
     """Own the finite test topology; requests cannot supply counts, images or arguments."""
     if type(mode) is str and (mode in DEFAULT_COHORT_CASES or mode in PLACEMENT_COHORT_CASES
-                             or mode in ORIGINAL_BRACKET_CASES):
+                             or mode in ORIGINAL_BRACKET_CASES or mode == "history-watch"):
         return 4, 2, "engine-tests.exe"
     if type(mode) is str and mode in NESTED_TEST_MODES:
         return 6, 3, "engine-tests.exe"
@@ -246,7 +250,8 @@ PRODUCT, ANALYSIS, ENV = ALLOCATION.PRODUCT, ALLOCATION.ANALYSIS, ALLOCATION.ENV
 PE = load("engine_native_pe", "scripts/cross-link-service-fixture.py")
 WINDOWS_PE = load("engine_native_windows_pe", "scripts/windows_pe.py")
 Incomplete = ENV.Incomplete
-EXTRAS = (SELF, LAUNCHER, CPU, FACADE_CONSUMER, "scripts/verify-time-domain-windows-allocation.py",
+WATCH_ACTOR = "tools/windows-service-fixture/msix/prestart_actor_token.cs"
+EXTRAS = (SELF, LAUNCHER, CPU, FACADE_CONSUMER, WATCH_ACTOR, "scripts/verify-time-domain-windows-allocation.py",
           "scripts/cross-link-service-fixture.py", "scripts/windows_pe.py", "tools/windows-service-fixture/qualification.py",
           "scripts/portable-analysis.py", "scripts/prepare-product.py", "scripts/check-analysis.py", "scripts/analysis-runtime.py",
           "scripts/analysis-controls.py", "policy/analysis-tools.json", "scripts/tests/test_engine_native.py",
@@ -742,6 +747,15 @@ def validate_ke_launcher_selection(source):
     before, after = "            Self::Ke => (", "            Self::ControlHealthy =>"
     require(source.count(before) == source.count(after) == 1,
             "Fixed KE launcher selection anchors changed.")
+    dispatch: str = 'Some(value) if value == OsStr::new("history-watch") => Self::HistoryWatch,'
+    watch: str = "            Self::HistoryWatch => ("
+    require(source.count(dispatch) == source.count(watch) == 1
+            and source.count('OsStr::new("history-watch")') == 1
+            and re.fullmatch(r'\s*"engine-tests\.exe",\s*&\[\s*"--ignored",\s*"--exact",\s*"'
+                             + re.escape(HISTORY_WATCH_TEST)
+                             + r'",\s*"--test-threads=1",\s*\],\s*\),\s*(?://[^\n]*\n\s*)*',
+                             source.split(watch, 1)[1].split(before, 1)[0]),
+            "Fixed history-watch launcher selection changed.")
     body = source.split(before, 1)[1].split(after, 1)[0]
     expected = ["engine-tests.exe", "nts_ke_experiment::", "--test-threads=1"]
     for name in (*HELD_KE_TESTS, *MANUAL_NATIVE_TESTS):
@@ -811,7 +825,7 @@ def validate_original_bracket_roster(value: object, image_sha256: str) -> Origin
 
 
 def validate_original_bracket_execution(output: str, roster: object, mode: str,
-                                        image_sha256: str) -> OriginalBracketResult:
+                                        image_sha256: str) -> SingleNativeResult:
     """Re-admit mutable listing evidence, then require one fixed named success."""
     require(type(mode) is str and mode in ORIGINAL_BRACKET_CASES,
             "Unadmitted original-bracket case.")
@@ -1556,11 +1570,81 @@ NATIVE_JOB_OBSERVER = r"""
 
 
 
-def native_supervisor():
-    """Extend the frozen gated observer for fixed children; fail on recipe drift."""
-    source = ALLOCATION.NATIVE_SUPERVISOR
+HISTORY_WATCH_CASES: Mapping[str, tuple[str, str, int, str | None]] = MappingProxyType({
+    # In order, the allowed mode, gate, launcher result and literal stdout.
+    # The last two results depend on the independent build roster.
+    "missing-gate": ("control-healthy", "missing", 126, ""),
+    "wrong-gate": ("control-healthy", "bad", 126, ""),
+    "healthy-control": ("control-healthy", "good", 0, "GATE_CONTROL_HEALTHY\n"),
+    "failure-control": ("control-fail", "good", 7, "GATE_CONTROL_FAIL\n"),
+    "timeout-control": ("control-wait", "good", 1, "GATE_CONTROL_WAIT\n"),
+    "cpu": ("cpu", "good", 0, "cpu-os-v3=accepted\n"),
+    "list": ("list", "good", 0, None),
+    "history-watch": ("history-watch", "good", 0, None),
+})
 
-    def replace(before, after):
+
+class HistoryWatchInput(NamedTuple):
+    """Build-bound values for one flat invocation in the isolated guest."""
+
+    run_id: str
+    label: str
+    launcher_sha256: str
+    child_sha256: str
+
+    def request(self) -> bytes:
+        """Admit only fixed labels and hex identities before emitting any script literals."""
+        require(type(self.label) is str and self.label in HISTORY_WATCH_CASES
+                and type(self.run_id) is str and re.fullmatch("[a-f0-9]{32}", self.run_id)
+                and all(type(digest) is str and re.fullmatch("[a-f0-9]{64}", digest)
+                        for digest in (self.launcher_sha256, self.child_sha256)),
+                "Unadmitted history-watch case or image identity.")
+        image: str = rf"C:\ProgramData\NevroTick-Watch-{self.run_id}\input\NevroTick-{self.run_id}.exe"
+        fields: dict[str, str] = {
+            "mode": HISTORY_WATCH_CASES[self.label][0], "gate": HISTORY_WATCH_CASES[self.label][1],
+            "image_path": image, "image_sha256": self.launcher_sha256, "child_sha256": self.child_sha256,
+        }
+        return json.dumps(fields, sort_keys=True, separators=(",", ":")).encode("ascii")
+
+
+def watch_request_reader(watch: HistoryWatchInput) -> str:
+    """Read only the issued request in guest-owned immutable input, before any image lookup."""
+    require(type(watch) is HistoryWatchInput, "Unadmitted history-watch controller.")
+    canonical: bytes = watch.request()
+    directory: str = rf"C:\ProgramData\NevroTick-Watch-{watch.run_id}"
+    return rf"""if (-not [string]::Equals($RequestPath, '{directory}\input\{watch.label}.json', [StringComparison]::Ordinal)) {{
+    throw 'Unexpected watch request.'
+}}
+$destination = '{directory}\output\{watch.label}'
+foreach ($path in @($RequestPath, $destination)) {{
+    $item = Get-Item -Force -LiteralPath $path
+    while ($null -ne $item) {{
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {{ throw 'Redirected watch input or output.' }}
+        if ($item -is [IO.DirectoryInfo]) {{ $item = $item.Parent }} else {{ $item = $item.Directory }}
+    }}
+}}
+$entries = [IO.Directory]::EnumerateFileSystemEntries($destination).GetEnumerator()
+try {{
+    if ($entries.MoveNext()) {{ throw 'Expected a fresh watch output directory.' }}
+}} finally {{ $entries.Dispose() }}
+$stream = [IO.File]::Open($RequestPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+try {{
+    if ($stream.Length -ne {len(canonical)}) {{ throw 'Unexpected watch request size.' }}
+    $reader = [IO.BinaryReader]::new($stream)
+    try {{ $bytes = $reader.ReadBytes({len(canonical) + 1}) }} finally {{ $reader.Dispose() }}
+}} finally {{ $stream.Dispose() }}
+$literal = [Text.UTF8Encoding]::new($false, $true).GetString($bytes)
+if (-not [string]::Equals($literal, '{canonical.decode("ascii")}', [StringComparison]::Ordinal)) {{
+    throw 'Watch request differs from the issued case.'
+}}
+$request = $literal | ConvertFrom-Json"""
+
+
+def native_supervisor(*, watch: HistoryWatchInput | None = None) -> str:
+    """Extend the frozen gated observer for fixed children; fail on recipe drift."""
+    source: str = ALLOCATION.NATIVE_SUPERVISOR
+
+    def replace(before: str, after: str) -> None:
         """Require one exact upstream anchor; never silently alter another lane."""
         nonlocal source
         if source.count(before) != 1:
@@ -1712,6 +1796,48 @@ def native_supervisor():
         throw 'Fixed child image or inherited settings changed.'
     }
     $report.image_settings_after = @(Inspect-ImageSettings $image.Name $image.FullName)""")
+    if watch is not None:
+        # The normal host lane never renders or dispatches this guest-only profile.
+        marker: str
+        for marker in ("$request = Get-Content", "public static class NevroTickEngineSupervisor",
+                       "result.child_token = ObserveToken", "ObserveBeforeGate(job, result, image, child, console);"):
+            require(source.count(marker) == 1, "Guest supervisor initialization or admission anchor changed.")
+        replace("$request = Get-Content -LiteralPath $RequestPath -Raw | ConvertFrom-Json\n"
+                "$destination = Split-Path -LiteralPath $RequestPath", watch_request_reader(watch))
+        replace("param([Parameter(Mandatory=$true)][string]$RequestPath)",
+                "param([Parameter(Mandatory=$true)][string]$RequestPath,\n"
+                "      [Parameter(Mandatory=$true)][string]$EnrolledSid)")
+        replace("$request.mode -cnotin @('cpu','list','ke',", "$request.mode -cnotin @('cpu','list','history-watch',")
+        replace("$request.mode -cin @('list','ke',", "$request.mode -cin @('list','history-watch',")
+        replace("Join-Path $destination $childName", "Join-Path $image.DirectoryName $childName")
+        replace('case "cpu": case "list": case "ke":', 'case "cpu": case "list": case "history-watch":')
+        replace("start.WorkingDirectory = directory;", "start.WorkingDirectory = Path.GetDirectoryName(image);")
+        actor: bytes = PE.Q.C.read_analysis_bytes(ROOT / WATCH_ACTOR, maximum=32 * 1024)
+        require(hashlib.sha256(actor).hexdigest() == "b36ac697c3959c957361feff7779860abd3c7d7b67c85f30fc496145e33da4b1",
+                "The approved ordinary-user token verifier changed.")
+        supervisor: str = "public static class NevroTickEngineSupervisor {"
+        replace(supervisor, "namespace WatchProfile {\n" + actor.decode("ascii") + "\n}\n" + supervisor)
+        replace("public sealed class Result {", "public sealed class Result {\n        public bool actor_checked;")
+        replace("string gate, string child, string console, string mode) {",
+                "string gate, string child, string console, string mode, string enrolledSid) {")
+        replace("$systemConsolePath, $request.mode)", "$systemConsolePath, $request.mode, $EnrolledSid)")
+        start: str = "if (!process.Start())"
+        replace(start, "actor.VerifyStandardUser(admission, 30000, enrolledSid);\n            " + start)
+        replace("using (Process parent = Process.GetCurrentProcess())", """Stopwatch admission = Stopwatch.StartNew();
+            using (WatchProfile.NevroTick.PrestartActor actor =
+                   WatchProfile.NevroTick.PrestartActor.CaptureCurrent(admission, 30000)) {
+            using (Process parent = Process.GetCurrentProcess())""")
+        replace("result.child_token = ObserveToken(process.Handle);",
+                "result.child_token = ObserveToken(process.Handle);\n            actor.VerifyCurrent(admission, 30000);")
+        replace("""if (gate == "good") input.Write('G');""", """using (WatchProfile.NevroTick.PrestartActor.ChildToken childToken =
+                   actor.VerifyChild(process.SafeHandle, admission, 30000)) {
+            actor.VerifyStandardUser(admission, 30000, enrolledSid);
+            childToken.VerifyUnchanged(admission, 30000);
+            result.actor_checked = true;
+            observer.ThrowIfFaulted();
+            if (gate == "good") input.Write('G');""")
+        replace('input.Flush(); input.Close(); result.gate_sent = gate == "good";',
+                'input.Flush(); input.Close(); result.gate_sent = gate == "good";\n            }\n            }')
     return source
 
 
@@ -1778,18 +1904,21 @@ def validate_processes(value, request, result, authored):
     for name in ("event_limit_reached", "event_job_handle_retained"):
         require(result.get(name) is False, "Owned process observation exceeded a bound or retained custody.")
     for name in ("event_read_failure_type", "event_shutdown_failure_type", "membership_read_failure_type"):
-        require(result.get(name) is None, "Owned process observation has an unresolved read or shutdown failure.")
+        require(name in result and result[name] is None,
+                "Owned process observation has an unresolved read or shutdown failure.")
     total = result.get("total_processes")
     require(uint(total, maximum, authored), "Unexpected lifetime association count.")
+    # Only the launcher may be present before release among the authored processes.
     require(uint(result.get("total_processes_before_gate"), maximum, 1)
-            and result["total_processes_before_gate"] <= total
+            and result["total_processes_before_gate"] + authored - 1 <= total
             and uint(result.get("active_processes_before_gate"), maximum, 1)
             and result["active_processes_before_gate"] <= result["total_processes_before_gate"],
             "Invalid pre-gate accounting.")
 
     def identity(member, *, before_gate=False):
         require(type(member) is dict and uint(member.get("pid"), minimum=1)
-                and member.get("read_failure_type") is None, "Unverified owned process identity.")
+                and "read_failure_type" in member and member["read_failure_type"] is None,
+                "Unverified owned process identity.")
         pid = member["pid"]
         if pid == root:
             role, basename = "launcher", root_name
@@ -1817,8 +1946,9 @@ def validate_processes(value, request, result, authored):
             require(pid not in new, "Duplicate NEW process identity.")
             new[pid] = (role, basename)
         else:
-            require(event.get("basename") is None and event.get("image_role") is None
-                    and event.get("system_console") is False and event.get("read_failure_type") is None,
+            require({"basename", "image_role", "read_failure_type"} <= event.keys()
+                    and event["basename"] is None and event["image_role"] is None
+                    and event.get("system_console") is False and event["read_failure_type"] is None,
                     "EXIT/zero event must not reopen or invent process identity.")
             if event["kind"] == 4:
                 require(event.get("pid") == 0 and type(event.get("pid")) is int, "Zero-active event has a PID.")
@@ -1847,7 +1977,7 @@ def validate_processes(value, request, result, authored):
 
 
 def validate_console(value, request, supervisor_hash, request_hash, *, expected_exit=0,
-                     expected_processes=2, timeout_control=False):
+                     expected_processes=2, timeout_control=False, enrolled_sid: str | None = None):
     """Classify exact intended controls separately from genuine completed tests."""
     import re
     require(type(request) is dict and set(request) == {"image_path", "image_sha256", "child_sha256", "mode", "gate"}
@@ -1890,7 +2020,8 @@ def validate_console(value, request, supervisor_hash, request_hash, *, expected_
                 "Refused facade call emitted an unexpected stdout payload.")
     if (type(result.get("pid")) is not int or result["pid"] <= 0
             or type(result.get("exit_code")) is not int or result["exit_code"] != expected_exit
-            or result.get("cleanup_failure") is not None or result.get("output_overflow") is not False
+            or "failure" not in result or "cleanup_failure" not in result
+            or result["cleanup_failure"] is not None or result.get("output_overflow") is not False
             or result.get("cleanup_complete") is not True or result.get("streams_released") is not True
             or result.get("process_handle_released") is not True
             or type(result.get("child_deadline_milliseconds")) is not int
@@ -1908,16 +2039,24 @@ def validate_console(value, request, supervisor_hash, request_hash, *, expected_
             or result["active_processes_after_cleanup"] != 0
             or type(result.get("total_processes")) is not int or not 1 <= result["total_processes"] <= maximum):
         raise Incomplete("Owned child failed its exact exit, gate, containment or cleanup contract.")
-    failure = result.get("failure")
+    failure = result["failure"]
     if timeout_control:
-        if failure != "TimeoutException: Owned child deadline exceeded.":
+        # The waiting controls keep the launcher and its authored descendants
+        # alive beyond the supervisor deadline. A helper alone proves nothing.
+        if (failure != "TimeoutException: Owned child deadline exceeded."
+                or not expected_processes <= result["active_processes_before_cleanup"] <= result["total_processes"]):
             raise Incomplete("Waiting control did not reach its intended supervisor timeout.")
     elif failure is not None:
         raise Incomplete("Unexpected supervisor failure in a completed control/test.")
     parent, launcher = result.get("parent_token", {}), result.get("child_token", {})
+    if enrolled_sid is not None or request["mode"] == "history-watch":
+        require(type(enrolled_sid) is str and re.fullmatch(r"S-1-5-21(?:-[1-9][0-9]{0,9}){4}", enrolled_sid)
+                and result.get("actor_checked") is True,
+                "Missing ordinary-user watch enrollment or live token check.")
     for token in (parent, launcher):
         require(type(token) is dict, "Native token observation must be an object.")
-        if (not re.fullmatch(r"S-1-\d+(?:-\d+)+", token.get("user_sid", ""))
+        if (type(token.get("user_sid")) is not str or not re.fullmatch(r"S-1-\d+(?:-\d+)+", token["user_sid"])
+                or (enrolled_sid is not None and (token["user_sid"] != enrolled_sid or token.get("elevation_type") != 1))
                 or token.get("elevated") is not False or token.get("administrator") is not False
                 or type(token.get("elevation_type")) is not int or token["elevation_type"] not in (1, 3)):
             raise Incomplete("Expected ordinary-user supervisor/launcher token was not observed.")
@@ -1925,6 +2064,65 @@ def validate_console(value, request, supervisor_hash, request_hash, *, expected_
         raise Incomplete("Launcher user differs from the ordinary supervisor.")
     validate_processes(value, request, result, expected_processes)
     return result
+
+
+def validate_history_watch(observations: list[tuple[int, bytes]], *, run_id: str, subject: str,
+                           images: dict[str, str], roster: object, candidate: str,
+                           extras: dict[str, str]) -> SingleNativeResult:
+    """Reconcile eight raw supervisor exits and records against separate enrollment and build evidence.
+
+    The caller owns the original guest, SID, transfers and verified build. No
+    receipt can select its own actor, image, library population or test filter.
+    """
+    require(type(images) is dict and set(images) == {
+                "gated-launcher.exe", "engine-tests.exe", "gate-control.exe", "cpu-v3-probe.exe"}
+            and type(extras) is dict and set(extras) == set(EXTRAS)
+            and all(type(digest) is str and re.fullmatch("[a-f0-9]{64}", digest)
+                    for digest in (candidate, *images.values(), *extras.values())),
+            "Incomplete watch build inputs.")
+    require(type(subject) is str and type(observations) is list and len(observations) == len(HISTORY_WATCH_CASES),
+            "Missing watch enrollment or incomplete observation sequence.")
+    names: list[str] = validate_test_roster(roster, candidate, extras)["tests"]
+    label: str
+    row: tuple[int, bytes]
+    for label, row in zip(HISTORY_WATCH_CASES, observations, strict=True):
+        mode: str
+        gate: str
+        code: int
+        expected: str | None
+        mode, gate, code, expected = HISTORY_WATCH_CASES[label]
+        require(type(row) is tuple and len(row) == 2 and type(row[0]) is int and row[0] == int(code != 0)
+                and type(row[1]) is bytes and 0 < len(row[1]) <= ALLOCATION.MAX_JSON,
+                "Incorrect watch supervisor exit or evidence size.")
+        case: HistoryWatchInput = HistoryWatchInput(run_id, label, images["gated-launcher.exe"],
+                                                   images[mode_profile(mode)[2]])
+        request: bytes = case.request()
+        supervisor: str = native_supervisor(watch=case)
+        try:
+            report: object = ALLOCATION.decode(row[1])
+        except (ValueError, ALLOCATION.Incomplete) as error:
+            raise Incomplete("Invalid watch observation JSON.") from error
+        result: dict[str, object] = validate_console(
+            report, json.loads(request), hashlib.sha256(supervisor.encode()).hexdigest(),
+            hashlib.sha256(request).hexdigest(), expected_exit=code,
+            expected_processes=2 if gate == "good" else 1, timeout_control=label == "timeout-control",
+            enrolled_sid=subject)
+        raw: object = result.get("stdout")
+        if type(raw) is not str:
+            raise Incomplete("Missing watch process output.")
+        output: str = raw.replace("\r\n", "\n")
+        if label == "list":
+            require(output == "".join(f"{name}: test\n" for name in names),
+                    "Watch discovery differs from the complete ordered library roster.")
+        elif label == "history-watch":
+            require(re.fullmatch(r"\nrunning 1 test\ntest " + re.escape(HISTORY_WATCH_TEST)
+                                 + r" \.\.\. ok\n\ntest result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; "
+                                 + str(len(names) - 1) + r" filtered out; finished in [0-9]{1,2}\.[0-9]{2}s\n\n",
+                                 output), "Expected exactly the isolated watch success and full filtered count.")
+        else:
+            require(output == expected, "Watch control output differed from its fixed disposition.")
+    return {"test": HISTORY_WATCH_TEST, "tests_executed": 1, "filtered_tests": len(names) - 1,
+            "image_sha256": images["engine-tests.exe"]}
 
 
 def native(args, report):

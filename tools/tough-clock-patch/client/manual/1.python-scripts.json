@@ -1,0 +1,22 @@
+{
+ "signatures": [
+  {
+   "keyid": "1260e7a2d6a6a3830aaaaee33cb7a40e6d069e0e9205dae304c7576df017d1fa",
+   "sig": "304502205d65f2c3abc28570d5f462782732b6ae6d2d4efc0acac723d66946c79ed28c5f022100b83c05269fad136a2f8ab4e0234ad6f564796d1e115df895ac05492b9efa6740"
+  }
+ ],
+ "signed": {
+  "_type": "targets",
+  "expires": "2027-01-05T21:35:04Z",
+  "spec_version": "1.0.31",
+  "targets": {
+   "manual_repo/basic_repo.py": {
+    "hashes": {
+     "sha256": "a3246f1e73f7b5b7e4c9df47c726bb1765bb655879d5e49e6ed88fcffb41f330"
+    },
+    "length": 14629
+   }
+  },
+  "version": 1
+ }
+}

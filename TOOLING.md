@@ -3011,6 +3011,12 @@ nested cases. Manual cases require their own peer, trust or process controller.
 The [power observer](tasks/engine-transport-pilot.md#c461-keep-one-windows-power-observer-for-the-fresh-request--29-december-2026)
 requires an isolated ordinary-user process. Report all manual cases as
 unexecuted in this lane. Future ignored cases require explicit review.
+
+The separate [C465 observer](tasks/engine-transport-pilot.md#c465-preflight-the-ordinary-user-observer--30-december-2026)
+uses `HistoryWatchInput` and `native_supervisor(watch=...)`. An independent
+controller must enroll the user and retain all eight original process
+results for `validate_history_watch`. The ordinary lane cannot substitute
+for this controller.
 Discover the complete library exactly and require every selected scripted
 case to pass with zero ignored results.
 The explicit `--default-cohort` on both lanes selects a separate closed

@@ -1,6 +1,6 @@
 # Clock journal behavior under interruption
 
-**28 December 2026.** The portable journal reserves a signed step or
+**30 December 2026.** The portable journal reserves a signed step or
 a finite rate and returns exact historical results. The
 [rate recovery checkpoint](../tasks/development-backlog.md#c401-to-c407-recover-delivered-rate-and-settle-the-original-request--28-december-2026)
 uses a test-only file adapter and simulated effects. Production Broker
@@ -64,6 +64,36 @@ Completion means the entire active interval was delivered. The
 [Core consumer](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate.rs)
 accounts for actual movement separately from phase debt. A changed
 baseline can preclude resumption even with a known historical result.
+
+In the [two-request fixture](../tasks/development-backlog.md#c466-and-c467-settle-a-second-rate-under-the-original-broker-observation--30-december-2026), actual endpoints set the
+next start. The second request needs fresh permission and pays its full
+absolute charge at reservation. A clock change can still prevent movement
+after that charge. If it arrives after delivery, Core records the movement
+and refuses further use of the old authority. Only the journal reopens.
+The original Core owner and Broker mailbox stay live in this case.
+
+[The same-owner check](../tasks/development-backlog.md#c475-recover-the-second-rate-result-under-the-original-lock--30-december-2026) separates
+recovering the receipt from issuing another correction. A withdrawn
+Broker revision still permits confirmation of the original delivery.
+After a failed barrier the live owner withholds the receipt, even if
+the file already contains the result. Only a validated reopen can
+recover that result in this case.
+
+[A confirmed reservation without delivery](../tasks/development-backlog.md#c477-keep-the-charge-when-a-rate-reservation-never-reaches-the-clock--30-december-2026) still
+uses its full reservation. Proving that the second request never ran
+preserves the end times of the first delivery. The third request needs
+current permission and enough budget to pay its own charge. Neither
+deadline moves.
+
+[The third settlement](../tasks/development-backlog.md#c478-settle-the-third-rate-result-after-an-unattempted-reservation--30-december-2026) uses the
+original Core owner and the reopened journal. An unattempted reservation
+has a receipt and no measured interval. A budget refusal leaves no journal
+entry to settle. In that case Core retains the outstanding proposal.
+
+[When the reply is lost](../tasks/development-backlog.md#c482-recover-the-third-rate-after-a-lost-reply--30-december-2026), the journal must
+contain the matching outcome before Core can account for delivery.
+A reservation alone leaves the operation unresolved. Even a separate
+trace of movement cannot authorize settlement or another request.
 
 `NoEffect` records a durable refusal. `JournalOwner::replay` only reads
 history. It distinguishes an unused ID, an exact terminal result, a

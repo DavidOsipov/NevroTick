@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+from typing import cast
 import unittest
 from unittest.mock import patch
 import uuid
@@ -1452,6 +1453,182 @@ class TestRosterAdmission(unittest.TestCase):
         self.assertEqual(len(NATIVE.HELD_KE_TESTS), 3)
 
 
+class HistoryWatchAdmission(unittest.TestCase):
+    """Only the dedicated guest controller may account for this manual case."""
+
+    RUN: str = "a" * 32
+    SID: str = "S-1-5-21-101-202-303-1001"
+    IMAGES: dict[str, str] = {"gated-launcher.exe": "1" * 64, "cpu-v3-probe.exe": "2" * 64,
+              "gate-control.exe": "3" * 64, "engine-tests.exe": "4" * 64}
+    NAME: str = MANUAL_NATIVE_EXPECTATIONS[-1]
+
+    def test_only_the_separate_fixed_launcher_arm_runs_the_ignored_observer(self) -> None:
+        source: str = (ROOT / NATIVE.LAUNCHER).read_text()
+        self.assertEqual(NATIVE.mode_profile("history-watch"), (4, 2, "engine-tests.exe"))
+        self.assertEqual(source.count(self.NAME), 2)
+        self.assertNotIn("history-watch", NATIVE.native_supervisor())
+        NATIVE.validate_ke_launcher_selection(source)
+        for old, new in (('"--ignored"', '"--include-ignored"'), ('"--exact",', ''),
+                         (self.NAME, MANUAL_NATIVE_EXPECTATIONS[0]),
+                         ("engine-tests.exe", "gate-control.exe"),
+                         ("--test-threads=1", "--test-threads=2")):
+            before: str
+            arm: str
+            after: str
+            before, arm = source.split("            Self::HistoryWatch => (")
+            arm, after = arm.split("            Self::Ke => (")
+            self.assertEqual(arm.count(old), 1)
+            with self.subTest(old=old), self.assertRaisesRegex(NATIVE.Incomplete, "history-watch"):
+                NATIVE.validate_ke_launcher_selection(before + "            Self::HistoryWatch => (" +
+                                                      arm.replace(old, new) + "            Self::Ke => (" + after)
+        wrong: str = source.replace('OsStr::new("history-watch")', 'OsStr::new("foreign")')
+        with self.assertRaisesRegex(NATIVE.Incomplete, "history-watch"):
+            NATIVE.validate_ke_launcher_selection(wrong)
+        NATIVE.validate_ke_launcher_selection(source)
+
+    def test_guest_supervisor_binds_the_actor_and_request_before_the_gate(self) -> None:
+        case: NATIVE.HistoryWatchInput = NATIVE.HistoryWatchInput(self.RUN, "history-watch", "1" * 64, "4" * 64)
+        source: str = NATIVE.native_supervisor(watch=case)
+        root: str = "C:\\ProgramData\\NevroTick-Watch-" + self.RUN
+        request: bytes = json.dumps(dict(REQUEST, mode="history-watch", image_sha256="1" * 64,
+                                    child_sha256="4" * 64, image_path=root + "\\input\\NevroTick-" +
+                                    self.RUN + ".exe"), sort_keys=True, separators=(",", ":")).encode("ascii")
+        self.assertEqual(case.request(), request)
+        self.assertLess(source.index(request.decode("ascii")), source.index("ConvertFrom-Json"))
+        self.assertLess(source.index("ConvertFrom-Json"), source.index("Get-Item -LiteralPath $request.image_path"))
+        self.assertIn(root + "\\output\\history-watch", source)
+        self.assertIn("if ($item -is [IO.DirectoryInfo])", source)
+        self.assertNotIn("$item.PSIsContainer", source)
+        self.assertIn("Join-Path $image.DirectoryName $childName", source)
+        self.assertIn((ROOT / "tools/windows-service-fixture/msix/prestart_actor_token.cs").read_text(), source)
+        ordered: list[str] = ["admission = Stopwatch.StartNew()", "actor.VerifyStandardUser(",
+                              "process.Start()", "ObserveBeforeGate(job", "actor.VerifyChild(process.SafeHandle",
+                              "childToken.VerifyUnchanged(", "input.Write('G')"]
+        actual: list[int] = [source.index(fragment) for fragment in ordered]
+        self.assertEqual(sorted(actual), actual)
+        self.assertIn("observer.ThrowIfFaulted();", source[actual[-2]:actual[-1]])
+        for bad in (case._replace(run_id=self.RUN.upper()), case._replace(run_id="../invalid"),
+                    case._replace(label="ke"), case._replace(label="original-bracket-present"),
+                    case._replace(child_sha256=True), case._replace(launcher_sha256="x" * 64), False):
+            with self.subTest(bad=bad), self.assertRaises(NATIVE.Incomplete):
+                NATIVE.native_supervisor(watch=bad)
+        for anchor in ("$request = Get-Content", "public static class NevroTickAllocationSupervisor",
+                       "if (!process.Start())", "result.child_token = ObserveToken",
+                       "            // The observer has at most the BOM and still needs G; token capture"):
+            original: str = NATIVE.ALLOCATION.NATIVE_SUPERVISOR
+            self.assertEqual(original.count(anchor), 1)
+            for replacement in ("", anchor + anchor):
+                with (self.subTest(anchor=anchor, replacement=replacement),
+                      patch.object(NATIVE.ALLOCATION, "NATIVE_SUPERVISOR", original.replace(anchor, replacement)),
+                      self.assertRaises(NATIVE.Incomplete)):
+                    NATIVE.native_supervisor(watch=case)
+        with (patch.object(NATIVE.PE.Q.C, "read_analysis_bytes", return_value=b"// substituted actor"),
+              self.assertRaisesRegex(NATIVE.Incomplete, "token verifier")):
+            NATIVE.native_supervisor(watch=case)
+        self.assertEqual(NATIVE.native_supervisor(watch=case), source)
+
+    def _series(self, names: list[str]) -> list[tuple[int, bytes]]:
+        """Build eight independent controlled process reports in the expected order."""
+        listing: str = "".join(f"{name}: test\n" for name in names)
+        exact: str = (f"\nrunning 1 test\ntest {self.NAME} ... ok\n\n"
+                      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; "
+                      f"{len(names) - 1} filtered out; finished in 0.02s\n\n")
+        rows: list[tuple[int, bytes]] = []
+        label: str
+        child: str
+        code: int
+        output: str
+        for label, child, code, output in (
+                ("missing-gate", "gate-control.exe", 126, ""),
+                ("wrong-gate", "gate-control.exe", 126, ""),
+                ("healthy-control", "gate-control.exe", 0, "GATE_CONTROL_HEALTHY\n"),
+                ("failure-control", "gate-control.exe", 7, "GATE_CONTROL_FAIL\n"),
+                ("timeout-control", "gate-control.exe", 1, "GATE_CONTROL_WAIT\n"),
+                ("cpu", "cpu-v3-probe.exe", 0, "cpu-os-v3=accepted\n"),
+                ("list", "engine-tests.exe", 0, listing),
+                ("history-watch", "engine-tests.exe", 0, exact)):
+            case: NATIVE.HistoryWatchInput = NATIVE.HistoryWatchInput(
+                self.RUN, label, self.IMAGES["gated-launcher.exe"], self.IMAGES[child])
+            record: dict[str, object] = observation(1 if code == 126 else 2)
+            record.update(status="completed" if code == 0 else "incomplete",
+                          supervisor_sha256=hashlib.sha256(NATIVE.native_supervisor(watch=case).encode()).hexdigest(),
+                          request_sha256=hashlib.sha256(case.request()).hexdigest(),
+                          image_sha256_before="1" * 64, image_sha256_after="1" * 64,
+                          child_image_sha256_before=self.IMAGES[child], child_image_sha256_after=self.IMAGES[child])
+            result: dict[str, object] = cast(dict[str, object], record["execution"])
+            result.update(stdout=output, exit_code=code, gate_sent=code != 126, actor_checked=True)
+            for key in ("parent_token", "child_token"):
+                cast(dict[str, object], result[key]).update(user_sid=self.SID, elevation_type=1)
+            for item in cast(list[dict[str, object]], result["job_events"]):
+                if item["pid"] == 13 and item["kind"] == 6:
+                    item["basename"] = child
+            if label == "timeout-control":
+                result.update(active_processes_before_cleanup=2, failure="TimeoutException: Owned child deadline exceeded.")
+            rows.append((int(code != 0), json.dumps(record).encode()))
+        return rows
+
+    def test_actual_discovery_and_exact_success_are_both_required_on_the_enrolled_actor(self) -> None:
+        roster: dict[str, object] = ManualNativePartitionAdmission().explicit_roster()
+        names: list[str] = cast(list[str], roster["tests"])
+        extras: dict[str, str] = cast(dict[str, str], roster["extra_inputs_sha256"])
+        rows: list[tuple[int, bytes]] = self._series(names)
+
+        def check(observations: list[tuple[int, bytes]]) -> None:
+            result: NATIVE.SingleNativeResult = NATIVE.validate_history_watch(
+                observations, run_id=self.RUN, subject=self.SID, images=self.IMAGES, roster=roster,
+                candidate=HASH, extras=extras)
+            self.assertEqual(result, dict(test=self.NAME, tests_executed=1,
+                                         filtered_tests=len(names) - 1, image_sha256="4" * 64))
+
+        check(rows)
+        for changed in (dict(subject=self.SID[:-1] + "2"), dict(subject=None),
+                        dict(images={**self.IMAGES, "engine-tests.exe": "7" * 64}),
+                        dict(candidate="b" * 64), dict(extras={}), dict(run_id="0" * 32)):
+            arguments: dict[str, object] = dict(run_id=self.RUN, subject=self.SID, images=self.IMAGES,
+                                                roster=roster, candidate=HASH, extras=extras)
+            arguments.update(changed)
+            with self.subTest(field=next(iter(changed))), self.assertRaises(NATIVE.Incomplete):
+                NATIVE.validate_history_watch(rows, **arguments)
+        for i in range(len(rows)):
+            with self.subTest(omitted=i), self.assertRaises(NATIVE.Incomplete):
+                check(rows[:i] + rows[i + 1:])
+        for bad in (rows + rows[-1:], [rows[1], rows[0], *rows[2:]], rows[:-1] + [(True, rows[-1][1])],
+                    rows[:-1] + [(0, b'{"execution":null,' + rows[-1][1][1:])]):
+            with self.assertRaises(NATIVE.Incomplete):
+                check(bad)
+        for index, original, changed in (
+                (7, '"total_processes_before_gate": 2', '"total_processes_before_gate": 3'),
+                (4, '"active_processes_before_cleanup": 2', '"active_processes_before_cleanup": 1'),
+                (4, '"active_processes_before_cleanup": 2', '"active_processes_before_cleanup": 4'),
+                (7, '"failure": null', '"other": null'),
+                (7, '"cleanup_failure": null', '"other": null'),
+                (7, '"event_read_failure_type": null', '"other": null'),
+                (7, '"event_shutdown_failure_type": null', '"other": null'),
+                (7, '"membership_read_failure_type": null', '"other": null'),
+                (7, '"read_failure_type": null', '"other": null'),
+                (0, self.SID, self.SID[:-1] + "2"), (7, self.SID, self.SID[:-1] + "2"),
+                (2, '"elevation_type": 1', '"elevation_type": 3'),
+                (7, '"actor_checked": true', '"actor_checked": 1'),
+                (4, "GATE_CONTROL_WAIT", "GATE_CONTROL_FAIL"), (5, "accepted", "refused"),
+                (6, self.NAME, MANUAL_NATIVE_EXPECTATIONS[0]), (6, ": test", ": benchmark"),
+                (7, self.NAME, MANUAL_NATIVE_EXPECTATIONS[1]), (7, "1 passed", "0 passed"),
+                (7, "0 ignored", "1 ignored"), (7, " ... ok", " ... ignored"),
+                (7, f"{len(names) - 1} filtered out", f"{len(names)} filtered out"),
+                (7, '"cleanup_complete": true', '"cleanup_complete": false'),
+                (7, '"child_token": {"user_sid": "' + self.SID, '"child_token": {"user_sid": "' + self.SID + "1"),
+                (7, '"actor_checked": true', '"unproven_actor": true'),
+                (7, "running 1 test", "running 2 tests"), (7, "filtered out;", "filtered out; extra"),
+                (7, "finished in", "extra finished in"), (7, "running 1 test", "noise\\nrunning 1 test"),
+                (7, "4" * 64, "3" * 64)):
+            code: int
+            raw: bytes
+            code, raw = rows[index]
+            self.assertIn(original.encode(), raw)
+            with self.subTest(index=index, original=original), self.assertRaises(NATIVE.Incomplete):
+                check(rows[:index] + [(code, raw.replace(original.encode(), changed.encode()))] + rows[index + 1:])
+        check(rows)
+
+
 class ManualNativePartitionAdmission(unittest.TestCase):
     """Exercise the real reader with independent deliberate-manual native identities."""
 
@@ -2104,7 +2281,7 @@ class OriginalBracketAdmission(unittest.TestCase):
         name: str
         for mode, name in self.CASES.items():
             output: str = self.output(name)
-            expected: NATIVE.OriginalBracketResult = {"test": name, "tests_executed": 1,
+            expected: NATIVE.SingleNativeResult = {"test": name, "tests_executed": 1,
                                                      "filtered_tests": 2, "image_sha256": HASH}
             self.assertEqual(NATIVE.validate_original_bracket_execution(output, roster, mode, HASH), expected)
             self.assertEqual(NATIVE.validate_original_bracket_execution(output.replace("\n", "\r\n"),

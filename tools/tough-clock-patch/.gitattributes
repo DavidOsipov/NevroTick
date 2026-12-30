@@ -1,0 +1,5 @@
+# Replay exact role envelopes and the inert, length-bound example on Windows too.
+client/manual/** -text
+client/tests/manual.rs text eol=lf
+client/c470-delta.sha256 text eol=lf
+tough-0.24.0-nested.patch text eol=lf
