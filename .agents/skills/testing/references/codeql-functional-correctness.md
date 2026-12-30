@@ -68,6 +68,43 @@ absences and a deliberately broken selector against independent expectations.
 For missing results, locate the first unresolved edge with bounded partial
 flow. A missing endpoint leaves the question open.
 
+## Check what crossed the call
+
+If the outcome depends on which value a helper receives or returns, choose
+that boundary before adding variants of a local query. Identify the actual
+call site and the relevant argument–parameter or return–use pair.
+Inspect the decoded path for that transfer. Label any
+modeled step. A linked database, a global API or separate local matches
+in both functions can all leave the transfer unverified.
+
+When only local matches exist, credit them separately. Name the missing
+connection and keep the requested CodeQL trace partial. Check the caller
+through source and a consumer assertion with distinguishable inputs where
+possible. A passing test can settle that case while the static trace stays open.
+
+## Check which condition takes precedence
+
+Trace the raw observation through the first applicable guard to the typed
+reason and final decision. Hold the event and other causes fixed while
+varying a relevant setting. Check the outcome on both sides before stating
+a general rule.
+
+For example, compare [session.rs](../../../../crates/nevrotick-engine/src/session.rs)
+with the [session tests](../../../../crates/nevrotick-engine/tests/private/session.rs).
+In `mixed_series_capture_refusal_precedes_retained_healthy_facts_if_profiled`,
+both cases have `Stopped`, a slot's `CaptureOrder` and all three failure
+flags set to `false`.
+
+| Experimental profile | Reason inside `SeriesCoherence::Unavailable` | `completion_state` |
+| --- | --- | --- |
+| Present | `Capture(CaptureOrder)` | `Retired` |
+| Absent | `NoProfile` | `Idle` |
+
+Without a profile, `series_coherence` returns before inspecting the slot.
+A primary or cleanup failure would still retire the session. The paired
+assertions cover classification. A claim about subsequent reuse needs a
+test that attempts the next operation under the claimed conditions.
+
 ## Engine example · preserve a relative measurement
 
 This optional example illustrates the method. Recheck current symbols in

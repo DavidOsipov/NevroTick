@@ -28,6 +28,11 @@ but before settlement tests a different history from switching during the
 wait and receiving a stale result. Credit each field only where the consumer
 can distinguish its origin. Equal values can still test a shared boundary.
 
+When a setting changes which condition wins, prefer a paired case that
+varies that setting alone. Check the original event, selected reason and
+resulting state in each case. For a claim about a later action, match its
+assertion to the same conditions. A separate happy path can miss the distinction.
+
 For executed checks, link the claim to the exact binary and test ID,
 distinguishing input or event order, expected observation and actual result.
 Reconcile discovery, selection and execution. If a more direct test was

@@ -129,8 +129,11 @@ Check whether a failed exit or an XML validation error could trigger cleanup
 before the raw report is saved. A successful run or a later replay helper
 leaves this question open without evidence from the failure path.
 
-Check the final summary against the actual return paths. For “always” or
-“each”, try a direct caller that skips a wrapper, an error or an early exit.
+Check the final summary for implicit as well as explicit universal claims.
+Try a direct caller that skips a wrapper, an error or an early exit.
+For a [conditional decision](../references/codeql-functional-correctness.md#check-which-condition-takes-precedence),
+look for a configuration where the same event gets a different reason or
+state. Check whether the test also exercises the next operation claimed.
 Compare the exact assertions with the claim even when a test name repeats it.
 Narrow unsupported wording and distinguish a reporting error from a violated
 product contract. For broad reviews, count distinct decisions investigated.

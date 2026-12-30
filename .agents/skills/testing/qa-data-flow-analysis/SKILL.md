@@ -25,8 +25,11 @@ current callers and gaps in existing assertions. Reserve time for a second
 distinct outcome, [direct behavioral checks](../qa-regression-selection/SKILL.md)
 and [preserving original evidence](../references/codeql-data-flow.md#preserve-the-first-run).
 For an explicit CodeQL investigation, run a discriminating query when admitted.
-Otherwise use the smallest adequate method. In broad reviews move to the
-next question after the first is answered or reaches its limit.
+Otherwise use the smallest adequate method. For a broad CodeQL request
+spanning callers, prioritize an unresolved
+[value crossing a call](../references/codeql-functional-correctness.md#check-what-crossed-the-call)
+when that distinction affects the result.
+Move on when the question is answered or reaches its limit.
 Keep applicable input, lifecycle and disclosure reviews in scope.
 
 For recurring time, interval, service and presentation invariants, inspect the

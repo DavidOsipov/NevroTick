@@ -211,6 +211,16 @@ Keep originals separate from summaries, corrections and retries.
   credentials, private runtime data and caches from exports. Record any
   omissions and the checks they prevent.
 
+Capture a custom calculation or comparison from its first invocation too.
+Save the original inputs, expected and observed values, command, exit and
+bounded stdout and stderr (including any traceback) before retrying.
+For an in-process comparison, keep its structured mismatch and enclosing
+run status. Distinguish a successful query from a failed comparison.
+Justify any corrected expectation independently, preserve both versions
+and compare against the same raw result when available. Distinguish a
+corrected run from a replay of the original failure. A written diagnosis
+cannot recover missing process output.
+
 For a custom focused nextest runner, use the
 [retention helper](../qa-data-flow-analysis/scripts/nextest_evidence.py)
 or verify equivalent behavior. Keep discovery and setup separate. Give each
