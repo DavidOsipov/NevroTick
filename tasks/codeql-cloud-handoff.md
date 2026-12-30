@@ -1589,3 +1589,50 @@ Then verify function identities against the effective extraction before
 retrying the inventory. Keep the dependent job unstarted until all required
 rows match. Preserve the original failed attempt. This changes no execution
 hold, CI query, acceptance threshold or product priority.
+
+### Engine functional review at 9066f0f6
+
+The two passes on 30 December 2026 used
+`9066f0f68a06b3d213f63395ec0c3af233e5513b`. The external archive
+`Engine-evidence-9066f0f6-both-passes.zip` has SHA-256
+`6681741484faa8ea73cd262cf5c0359a6a0a8445da79b10792d25929b35996b0`.
+Its 883 product inputs match that revision. The Linux runs account for 14
+and 10 default-profile passes and eight KE prototype passes. Of these 32
+distinct tests, 17 were absent from the executed checked-in sets at
+`595ac2ef` and `3574f3a7`. This comparison measures test identities only.
+
+The retained query records include 19 BQRS outputs and two compile failures.
+Offline replay of the six inventory decisions agreed with four launches
+and two stops. The first retry stopped on an expectation schema error.
+The measurement inventory resolved 18 of 22 roles. Its full dependent
+field query stayed unstarted. The narrower object transfer does not resolve
+the missing fields. Engine-to-Core static transfer, Roughtime behavior
+and Windows execution remain open. These records cannot settle retirement
+of the interrupted command from the earlier environment.
+
+Use these corrections when continuing the two reports. Preserve the originals.
+
+| Case | Supported observation | Outstanding distinction |
+| --- | --- | --- |
+| E906-REF | The [selected test](../crates/nevrotick-engine/tests/private/relative.rs) exercised seven successful differences. | The separate reversed-reading and run-identity tests were filtered. |
+| E906-QUAL | The [precedence test](../crates/nevrotick-engine/src/quality/tests.rs) rereads the original input age after acceptance. | Check the returned age directly. |
+| Occupied publication | The [worker test](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs) retains the first Engine publication. | The [slot check](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs) precedes the second draft's third row. This leaves replacement of a committed Core history open. |
+| Contention | The [serial case](../crates/nevrotick-engine/tests/private/source_policy.rs) uses DENY across two releases. The [address round](../crates/nevrotick-engine/tests/private/address_round.rs) checks RATE under separate free, release and cutoff schedules. | RATE under two releases needs its own observation. |
+
+For the [report check](../.agents/skills/testing/references/codeql-data-flow.md#check-reported-test-observations),
+use `candidate/` as source and the extracted bundle root as evidence. The
+runs are `originals/validation/default-run-01` and
+`originals/continuation-01/validation/{default,ke}-run-01`. Each preserves
+`inputs.json`, `command.json`, `01-result.json` for discovery, `02-result.json`,
+`execution/{result.json,junit.xml}` and `summary.json`. A retrospective
+review must identify its own guidance revision and keep its checked
+observations separate from the original reports. No product gate, hold or
+execution priority changes.
+
+On 31 December, an offline check matched five narrowed observations to
+the three original runs. Edited statements, a filtered refusal and a
+substituted assertion failed the comparison. In one separate exercise
+an agent matched the raw RTT sign and denominator and left signed zero
+open. The final checker revalidated that report against the reviewer's
+saved digest and rejected a changed denominator. This exercised report
+verification only. Rust and CodeQL were not rerun.

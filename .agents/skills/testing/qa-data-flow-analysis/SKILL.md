@@ -125,5 +125,8 @@ Report tool controls separately from what each consumer actually did.
 For each requested outcome name the caller, branch and strongest evidence.
 Separate success, error and early exits when their effects differ. Link the
 source, resolved or modeled path and executed assertion where available.
+For focused nextest evidence, [check the reported observations](../references/codeql-data-flow.md#check-reported-test-observations)
+against the reviewed rows and original run before export. Keep a missing
+assertion open even when the enclosing test passed.
 Name affected extraction gaps and the next decisive observation if still open.
 Empty alerts establish no whole-system safety.

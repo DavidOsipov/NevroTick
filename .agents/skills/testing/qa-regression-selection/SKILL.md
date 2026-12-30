@@ -50,6 +50,10 @@ Reconcile discovery, selection and execution. If a more direct test was
 filtered, ignored or unavailable, explain which executed assertion covers
 the same distinction or leave it open. A helper call without that assertion
 provides only indirect evidence. Propose a focused case for a remaining gap.
+For a [focused flow report](../references/codeql-data-flow.md#check-reported-test-observations),
+preserve the exact case and assertion sites with the original run. Select a
+test of the returned field for an output claim. A reread of the input
+can pass even if the output discarded that field.
 
 For Windows service or pipe changes, map the relevant
 [upstream cases](../../../../docs/supporting-reviews/windows-rust-ipc-upstream-lessons.md#pipe-lifecycle-comparisons)

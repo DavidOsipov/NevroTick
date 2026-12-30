@@ -150,7 +150,10 @@ For each outcome record what source inspection, query execution and a direct
 assertion each establish. Mark missing evidence at the affected branch. A
 modeled dependency can survive a reversed sign. An independent calculation
 supplies an expectation until the same inputs reach the product and its output
-is compared.
+is compared. For focused nextest runs, use the
+[observation check](codeql-data-flow.md#check-reported-test-observations).
+For example, if one test checks DENY after two lock releases and another
+checks RATE after one release, RATE after two releases remains open.
 
 Before saying “every return”, follow each relevant match arm, early return
 and `?` into the caller. For example, an adapter may recheck a revision on

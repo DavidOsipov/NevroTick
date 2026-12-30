@@ -25,6 +25,10 @@ Use for testing, verification, fixtures, qualification reports. User request/rep
 - Clock mutation/service replacement/MSI fault injection: disposable Windows environment with owned snapshot/restoration plan. Do not alter developer clock, W32Time, trust stores or services merely for evidence. Routine tests: controlled loopback protocol fixtures, no public time services.
 - Bound cases/duration/retries/concurrency/repair attempts. One owner per writable environment/artifact output/simulator clock/Windows machine. Independent workers may inspect complementary boundaries; avoid concurrent Cargo contention for shared outputs or conflicting system mutations.
 - Preserve native exit codes, selected/discovered test counts, failures, skipped/ignored tests, retries, cancellations, cleanup failures. Zero-test success/caught panic/generated report/exit zero alone proves no behavior. Required unavailable/failed/cancelled check remains incomplete, including inherited failure.
+- Bind each behavioral claim to the actual selected case and the assertion at
+  its consumer. Identify the observed object and event order. For focused
+  nextest flow reports [verify the final observations](references/codeql-data-flow.md#check-reported-test-observations).
+  Keep source-only conclusions and unobserved branches explicit.
 - Keep independent fixture truth/production entry points. Observers must not perform claimed transition. Inspect application cleanup before harness teardown masks leaked handles/tasks/timers/privileges/temporary clock changes. Restore owned resources on every exit; abort/crash tests need external cleanup: destructors may not execute.
 - Follow [execution efficiency](#execution-efficiency) for evidence reuse, invalidation and qualification timing.
 

@@ -321,6 +321,97 @@ Give a replay its own run identity and compare inputs and executed cases.
 Count repeated cases once for distinct coverage. A later XML file or an
 earlier digest cannot recover the missing original.
 
+## Check reported test observations
+
+Use this step when a functional review credits behavior to a focused
+nextest run. Keep source inspection, arithmetic oracles, analyzer paths,
+failed attempts and open questions separate. A source-only review needs no
+test run or empty observation file.
+
+1. Before drafting the conclusion, have the evidence reviewer work from
+   original inputs, discovery, execution and test bodies. For each proposed
+   observation identify the exact case, consumer, value and assertion that
+   would fail under the competing explanation. Follow helpers, loop rows,
+   guards and early exits. Check that success requires reaching the assertion
+   for that case. If conditional execution is ambiguous, require a direct
+   witness or leave the branch open. Match the full module and binary,
+   test attribute and active configuration to the named Rust function.
+   JUnit records test outcomes only.
+2. Record one fact per case and assertion in the existing task evidence.
+   Use separate IDs for different schedules or owners. Comparing an input field
+   before and after the call checks that field on the input. A returned
+   value needs its own observation. Identify the actual owner of a slot and distinguish a
+   prepared draft from an already committed destination. Combining two
+   histories requires a case that exercised both conditions together.
+3. Before drafting, have the reviewer record the exact JSON file SHA-256
+   separately in the existing review receipt. Use that digest for both
+   commands. Never derive a replacement digest from a revised draft. For retained
+   focused Engine runs use [check_claims.py](../qa-data-flow-analysis/scripts/check_claims.py).
+   It reads the original attempt layout from the
+   [cloud handoff](../../../../tasks/codeql-cloud-handoff.md#engine-functional-review-at-9066f0f6).
+   Work from a verified local snapshot. Keep the checker and its repository
+   imports in the trusted checkout, separate from the supplied evidence.
+
+Example of one row in the reviewer's JSON export (illustrative fixture).
+Paths start at the evidence or candidate root. Use a full binary and test
+name, the original JUnit UUID and the dependency profile. Lines are one-based.
+`entry` names the test declaration, `case` the distinguishing input or
+schedule, and `via` the ordered helper call sites from the test to the
+assertion. Use `[]` for a direct assertion. Copy the whole assertion through
+`);`, stripping each line and joining with one space.
+
+```json
+{
+  "age-input": {
+    "run": "validation/default-run-01",
+    "uuid": "43d191ee-214e-458a-8adb-a1a236643879",
+    "profile": "default",
+    "binary": "example",
+    "test": "tests::keeps_age",
+    "entry": "src/tests.rs:5",
+    "case": "src/tests.rs:6",
+    "via": ["src/tests.rs:8"],
+    "assertion": "src/helpers.rs:13",
+    "expression": "assert_eq!(input.age(), original);",
+    "fact": "After the accepted update the input retains its original age."
+  }
+}
+```
+
+Run from the trusted repository root. Set `SHA` to the independently verified
+full product commit, `SOURCE` to its tested snapshot, `EVIDENCE` to the
+parent of the listed run paths and `ROWS` to the frozen JSON file. Read
+`REVIEW_SHA256` from the independent receipt. Set `REPORT` to the final Markdown path.
+
+```sh
+checker=.agents/skills/testing/qa-data-flow-analysis/scripts/check_claims.py
+python3 -I -B "$checker" --candidate "$SHA" --source "$SOURCE" \
+  --evidence "$EVIDENCE" --observations "$ROWS" --review-sha256 "$REVIEW_SHA256" --render
+# Insert that entire block once. Check the finished Markdown before export.
+python3 -I -B "$checker" --candidate "$SHA" --source "$SOURCE" \
+  --evidence "$EVIDENCE" --observations "$ROWS" --review-sha256 "$REVIEW_SHA256" --report "$REPORT"
+```
+
+The helper matches the original discovery (`01-result.json`), selection
+(`command.json`), `inputs.json`, both execution records (`02-result.json`
+and `execution/result.json`), original JUnit and `summary.json`.
+It checks cited source hashes, simple rustfmt function names and call sites,
+literal `assert!`, `assert_eq!` or `assert_ne!` expressions up to 40 lines,
+and the exact reviewed block. The checker cannot resolve Rust dispatch or
+interpret natural language. Use manual review for complex macros, nested
+statements or ambiguous names. The reviewer must check which object the expression reads,
+whether the case ran and whether the wording follows. Keep all automated observations
+in the block. Elsewhere cite IDs and check the summary, tables and final
+message for stronger or unmarked claims.
+
+Retain the reviewed rows, report and checker result together. On disagreement
+preserve the first failure and withhold the affected credit. Correct the report
+or independently review changed evidence before regenerating. For an unsupported
+runner or source form, document the equivalent manual checks and their limits.
+Never label them an automated pass. Independently supported conclusions stand.
+When editing the checker, run the [focused controls](../qa-data-flow-analysis/scripts/test_check_claims.py)
+and replay a reviewed block with one changed statement.
+
 ## Finish and retain limits
 
 Report the database/source/target identity, query/model version, extracted

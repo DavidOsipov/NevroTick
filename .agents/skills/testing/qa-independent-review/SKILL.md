@@ -140,6 +140,11 @@ state. Check whether the test also exercises the next operation claimed.
 For retries, identify the first deciding guard. A return on invalidation
 can precede the next time or policy check. Credit only checks reached.
 Compare the exact assertions with the claim even when a test name repeats it.
+For [focused nextest reports](../references/codeql-data-flow.md#check-reported-test-observations),
+derive observation rows from raw evidence independently of the proposed prose.
+Check the object, schedule and branch at each assertion. Verify the final block
+against those frozen rows. Challenge unmarked statements throughout the report
+and summary. A green comparison cannot establish branch execution.
 Narrow unsupported wording and distinguish a reporting error from a violated
 product contract. For broad reviews, count distinct decisions investigated.
 Identify any requested area covered only by source, tests or tool controls.
