@@ -129,8 +129,8 @@ installation or admission bypass.
   `codeql/rust-all` sources to confirm current Rust query APIs. `PrintAST`,
   `PrintCFG` and call-graph queries through `codeql_query_run` help locate code;
   their diagrams do not establish a taint path.
-- Start with local value flow for a single callable; use local taint for derived
-  influence, and global analysis when the path crosses functions. Use the
+- Start with local value flow for a single callable. For derived influence
+  or paths across functions, check the resolved Rust pack against the
   [query recipe](codeql-rust-query.md) for exact imports, pinned Rust node/call
   APIs, selector inventories, path output and bounded missing-flow diagnostics.
 - Write a small `DataFlow::Global` or `TaintTracking::Global` configuration with
@@ -162,8 +162,9 @@ installation or admission bypass.
   sanitizer to make the clean control disappear.
 - Confirm each reported path in current source/callers. For missing paths,
   distinguish genuinely blocked flow from omitted files, unsupported syntax,
-  macros, cfg branches, absent models or query mistakes. Findings remain leads
-  until their effect and reachability are independently established.
+  macros, cfg branches, absent models or query mistakes. For a field reached
+  through a smart pointer, check [Rust type resolution](codeql-rust-query.md#check-smart-pointer-resolution).
+  Check the actual effect and reachability before reporting a defect.
 
 Missing external API edge or AI-proposed source, sink, summary or guard:
 use [Rust domain models](codeql-rust-domain-models.md). Preserve raw alerts and

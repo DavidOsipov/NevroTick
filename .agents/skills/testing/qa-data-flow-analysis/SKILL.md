@@ -12,6 +12,9 @@ Tools below grant no pre-V1 proof execution or acceptance gate.
 Read the [testing contract](../CONTRACT.md) and
 [source-backed flow audits](../references/flow-audit.md). Preserve requested
 review, test or implementation scope and current candidate identity.
+Record the revision of the guidance actually used alongside the product
+revision. On continuation, check which instructions or runners changed.
+Keep earlier results attached to their original inputs.
 
 For exploratory correctness work or a review where units, branch choice,
 data origin or event order could change an observed result, use

@@ -98,14 +98,22 @@ where
 select role, node, node.getLocation().getStartLine()
 ```
 
-Inspect identities and counts. Several nodes can map to one expression; row count
-need not equal distinct sources or functions. Initial function inventory:
-`import rust`, select `Function f`, constrain file, return `f.getCanonicalPath()`
-plus `f.getLocation()`.
+Several nodes can map to one expression. Count selected locations separately
+from distinct input/output pairs. A value read again during result construction
+can add a location without adding an arithmetic dependency. Reconcile extra
+or missing locations against source before revising the inventory. Retain the
+original comparison and the independent expectations for the pairs.
+To inventory functions, use `import rust`, select `Function f`, constrain the
+file and return `f.getCanonicalPath()` with `f.getLocation()`.
 
-For one callable, try `DataFlow::localFlow(source, sink)` (value-preserving) or
-`TaintTracking::localTaint(source, sink)` (derived influence). The fixture crosses
-a helper boundary, so use a global path query in `Flow.ql`:
+For value-preserving steps in one callable, use `DataFlow::localFlow`.
+Import `codeql.rust.dataflow.DataFlow` explicitly when using `DataFlow::Node`.
+The [Rust 0.2.24 module](https://github.com/github/codeql/blob/codeql-cli/v2.27.3/rust/ql/lib/codeql/rust/dataflow/TaintTracking.qll)
+with [dataflow 2.1.16](https://github.com/github/codeql/blob/codeql-cli/v2.27.3/shared/dataflow/codeql/dataflow/TaintTracking.qll#L158-L170)
+does not export `TaintTracking::localTaint`. For derived influence use
+`TaintTracking::Global` with the intended endpoints. Filtering both
+endpoints to one function still allows a path to leave and re-enter it.
+The fixture crosses a helper boundary, so use a global path query in `Flow.ql`.
 
 ```ql
 /**
@@ -204,6 +212,7 @@ source before source-confirmed status; behavioral reproduction stays separate.
    source archive identity, source/sink membership and argument positions.
 2. Inspect local flow at the last known hop. Check helper resolution, trait
    implementation, macro expansion, field store/read and dependency models.
+   If field resolution stops at a wrapper, [check its type](#check-smart-pointer-resolution).
 3. Restrict to one source and use bounded partial flow. On the pinned API:
 
    ```ql
@@ -225,6 +234,29 @@ source before source-confirmed status; behavioral reproduction stays separate.
    understood missing semantic edge. Prefer existing models; do not connect all
    arguments to all results or raise branch limits blindly to force an answer.
    Save diagnostic variants separately and bound their cost.
+
+### Check smart pointer resolution
+
+When a required field disappears after a dereference, compare the extracted
+type's canonical path with the installed pack's classifier. Inspect the
+resolved field on the actual receiver. A declaration named `deref` alone
+cannot establish which implementation the caller used.
+
+In the Engine cadence review at `c4babfb0` (ENGINE-QL-01), the Rust 1.101.0
+projection exposed `alloc::rcs::rc::Rc` and `alloc::rcs::arc::Arc`.
+The [0.2.24 classifier](https://github.com/github/codeql/blob/codeql-cli/v2.27.3/rust/ql/lib/codeql/rust/frameworks/stdlib/Stdlib.qll#L306-L335)
+expected `alloc::rc::Rc` and `alloc::sync::Arc`.
+[validSelfType](https://github.com/github/codeql/blob/codeql-cli/v2.27.3/rust/ql/lib/codeql/rust/internal/typeinference/Type.qll#L647-L669)
+recognized `Box` and missed both other types. Scope this result to the
+observed versions and classifier.
+
+When reassessing this limitation after an admitted tool change, recheck
+those three types and the original consumer independently. For
+[cadence receipts](../../../../crates/nevrotick-engine/src/address_round/cadence.rs),
+expect the original claim to supply `revision`, `due`, `claim_reading` and
+`cutoff`, and the completion to supply `outcome`. Check for crossed pairs.
+Only the reading and outcome pairs were observed. Keep the three missing
+pairs open until a new run demonstrates them, even if type recognition improves.
 
 ## Model only the property the guard establishes
 

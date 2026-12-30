@@ -19,6 +19,15 @@ check the signed result when direction matters. Retain a healthy neighbor,
 original failures and relevant recovery or cross-worker cases. Separate
 host results from required Windows observations.
 
+For a handoff or delayed completion, ask which assertion would fail if
+the successor supplied each field attributed to the original operation.
+Choose values that remain distinct after conversion and rounding. A different
+revision cannot distinguish equal deadlines. Preserve the event order and
+terminal result under review. For example, switching policies after a reply
+but before settlement tests a different history from switching during the
+wait and receiving a stale result. Credit each field only where the consumer
+can distinguish its origin. Equal values can still test a shared boundary.
+
 For executed checks, link the claim to the exact binary and test ID,
 distinguishing input or event order, expected observation and actual result.
 Reconcile discovery, selection and execution. If a more direct test was
