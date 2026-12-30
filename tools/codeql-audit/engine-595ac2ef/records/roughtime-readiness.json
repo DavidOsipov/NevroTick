@@ -1,0 +1,20 @@
+{
+  "checked_utc": "2026-12-30T13:48:35.891580+00:00",
+  "paths": {
+    "/home/agent/.local/share/nevrotick/analysis-installation.json": {
+      "exists": false,
+      "is_symlink": false
+    },
+    "/home/agent/.rustup/toolchains/1.101.0-x86_64-unknown-linux-gnu": {
+      "exists": false,
+      "is_symlink": false
+    },
+    "/home/agent/.cargo/bin/cargo-llvm-cov": {
+      "exists": false,
+      "is_symlink": false
+    }
+  },
+  "cargo_llvm_cov_on_path": null,
+  "roughtime_product_execution": "not run; shared portable profile preflight refused; separate fixed coverage lane lacks prerequisite installation",
+  "no_installation_or_guard_change": true
+}

@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/workspace/engine-review-595ac2ef/continuation/optional/focused-tests.py", line 193, in <module>
+    main()
+  File "/workspace/engine-review-595ac2ef/continuation/optional/focused-tests.py", line 129, in main
+    command = dict(verify.commands("portable", schema_version=policy["schema_version"], profile=PROFILE))[ROW]
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/NevroTick/scripts/verify.py", line 1757, in commands
+    require_profile_lane(lane, profile)
+  File "/workspace/NevroTick/scripts/verify.py", line 1746, in require_profile_lane
+    raise ENV.Incomplete("Roughtime profiles currently admit only the dependency lane.")
+product_environment.Incomplete: Roughtime profiles currently admit only the dependency lane.

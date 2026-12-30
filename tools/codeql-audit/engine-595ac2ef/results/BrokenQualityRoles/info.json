@@ -1,0 +1,36 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 9,
+      "columns" : [
+        {
+          "name" : "caller",
+          "kind" : "s"
+        },
+        {
+          "name" : "p",
+          "kind" : "i"
+        },
+        {
+          "name" : "target",
+          "kind" : "s"
+        },
+        {
+          "name" : "a",
+          "kind" : "i"
+        },
+        {
+          "name" : "present",
+          "kind" : "s"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Graph",
+    "GraphEquivalenceTest"
+  ]
+}

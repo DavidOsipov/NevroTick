@@ -1,0 +1,28 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 5,
+      "columns" : [
+        {
+          "name" : "p",
+          "kind" : "i"
+        },
+        {
+          "kind" : "s"
+        },
+        {
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Table",
+    "Tree",
+    "Chart",
+    "Graph",
+    "Diagnostic",
+    "GraphEquivalenceTest"
+  ]
+}

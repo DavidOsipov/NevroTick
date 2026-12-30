@@ -1,0 +1,13 @@
+{
+  "cancellation": {
+    "exact": "-1/10737418240",
+    "once_bits": "bdd999999999999a",
+    "separately_rounded_bits": "bdd9999980000000"
+  },
+  "boundaries": {
+    "precision": "1/512",
+    "delay_minus_dispersion": "29/512",
+    "peer_distance": "19/512",
+    "advertised_distance": "17/256"
+  }
+}

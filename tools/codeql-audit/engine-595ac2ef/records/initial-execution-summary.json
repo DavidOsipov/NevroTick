@@ -1,0 +1,42 @@
+{
+  "status": "passed",
+  "commit": "595ac2ef2ebe4d37368941ed8e4b0ea566f02970",
+  "source_clean": true,
+  "distinct_executed_tests": 27,
+  "runs": [
+    {
+      "directory": ".",
+      "discovered": 356,
+      "passed": 16,
+      "filtered": 340,
+      "junit_sha256": "6a746f48a401da58042c05d920144982dc4be688ad1abc31bd0d08e20cb1b532"
+    },
+    {
+      "directory": "integration",
+      "discovered": 356,
+      "passed": 3,
+      "filtered": 353,
+      "junit_sha256": "d29bf48a51abe67af1a5703cea67a6e32a3332b7d331280246f9d6077691326a"
+    },
+    {
+      "directory": "optional",
+      "discovered": 893,
+      "passed": 8,
+      "filtered": 885,
+      "junit_sha256": "79392be5100363db79cb6ae1dc16baea06aaf1668380ebb6c209e2e0ff5bb9eb"
+    }
+  ],
+  "custom_queries_completed": 4,
+  "quality_expected_tuples": 13,
+  "cleanup_expected_tuples": 5,
+  "broken_selector_controls": "both failed unchanged expectations as intended",
+  "product_test_retries": 0,
+  "product_defects_confirmed": 0,
+  "cleanup": "All three temporary test trees retired; query processes and test sessions collected by coordinator. No service/clock/native Windows effects requested.",
+  "evidence_limits": [
+    "local CodeQL flow tables",
+    "controlled Linux default/KE test profiles",
+    "source-only additional cadence/policy/native-worker review",
+    "production suppliers and Windows/native enforcement remain unqualified"
+  ]
+}

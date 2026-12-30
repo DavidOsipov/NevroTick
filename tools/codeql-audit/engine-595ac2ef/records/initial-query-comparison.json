@@ -1,0 +1,50 @@
+{
+  "quality_rows": 13,
+  "quality_flow_pairs": 9,
+  "quality_absent_pairs": 4,
+  "cleanup_pairs": 5,
+  "broken_quality_rows": 9,
+  "broken_cleanup_rows": 3,
+  "broken_quality_missing": [
+    [
+      "compute_quality",
+      0,
+      "advertised_terms",
+      0,
+      "flow"
+    ],
+    [
+      "compute_quality",
+      0,
+      "precisions",
+      0,
+      "flow"
+    ],
+    [
+      "compute_quality",
+      1,
+      "local_dispersion",
+      0,
+      "flow"
+    ],
+    [
+      "compute_quality",
+      1,
+      "precisions",
+      1,
+      "flow"
+    ]
+  ],
+  "broken_cleanup_missing": [
+    [
+      2,
+      "err"
+    ],
+    [
+      2,
+      "is_err"
+    ]
+  ],
+  "healthy_comparisons": "passed",
+  "broken_controls": "both fail original unchanged expectations as required"
+}

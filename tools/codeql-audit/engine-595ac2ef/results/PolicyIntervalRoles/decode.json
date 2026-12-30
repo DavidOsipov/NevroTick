@@ -1,0 +1,12 @@
+{"#select":{"columns":[
+   {"name":"role","kind":"String"}
+  ,{"name":"meaning","kind":"String"}
+  ,{"name":"line","kind":"Integer"}]
+ ,"tuples":[
+   ["add-argument","flow",1375]
+  ,["add-receiver","flow",1375]
+  ,["control-argument","Record.interval",1971]
+  ,["subtract-argument","flow",1371]
+  ,["subtract-bound","SourcePolicyLimits.maximum_interval",1371]
+  ,["subtract-receiver","absent",1371]]
+ }}

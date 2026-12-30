@@ -1,0 +1,18 @@
+{
+  "file_name": "engine-evidence-595ac2ef-two-passes.zip",
+  "bytes": 25359445,
+  "sha256": "406ab08bd1d7c5a316e892c5785140f46ae5d75be4e0781481c3da9eabdacf46",
+  "provided_to": "owner as downloadable Cloud-workspace artifact",
+  "availability": "Complete ZIP remains external. This selected receipt is not a repository download endpoint.",
+  "member_prefix": "engine-evidence-595ac2ef/",
+  "original_member_prefix": "engine-evidence-595ac2ef/originals/investigation/",
+  "candidate": "595ac2ef2ebe4d37368941ed8e4b0ea566f02970",
+  "product_revision": "595ac2ef2ebe4d37368941ed8e4b0ea566f02970",
+  "original_files": 179,
+  "export_files": 1547,
+  "source_snapshot_files": 1298,
+  "archive_integrity": "Membership/CRC and read-only relocated verification passed;179 original files rehashed unchanged.",
+  "exclusions": "Credentials, dependency caches, installed tools, retired test binaries and CodeQL relational/cache database contents. Source archive and full supporting source/recipes remain in external export.",
+  "sarif": "None produced by these table-query passes.",
+  "product_input_fingerprint": "8a29c24eb9e6c80bfab6539a37b92fb832e6c17809c7f49ef157caff5342c7a4"
+}

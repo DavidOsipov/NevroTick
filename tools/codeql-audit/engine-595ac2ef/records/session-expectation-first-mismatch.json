@@ -1,0 +1,19 @@
+{
+  "status": "failed",
+  "expected": [
+    [
+      "((flag1||flag2)||flag3)",
+      "SessionState::Retired",
+      476
+    ]
+  ],
+  "observed": [
+    [
+      "((flag1||flag2)||flag3)",
+      "Retired",
+      475
+    ]
+  ],
+  "cause": "Initial oracle expected qualified path and return line; query emits terminal path segment and if line. Independent source/API correction retained separately.",
+  "correction": "expected-corrected.json"
+}

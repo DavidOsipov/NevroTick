@@ -1,0 +1,131 @@
+{
+  "distinct_passed": 50,
+  "selections": [
+    {
+      "selection": "initial",
+      "feature_profile": "default",
+      "binary": "nevrotick-engine",
+      "test_names": [
+        "quality::tests::raw_round_trip_is_converted_once_before_cancellation",
+        "quality::tests::negative_server_interval_processing_limit_uses_absolute_magnitude",
+        "quality::tests::computed_policy_boundaries_preserve_strict_and_inclusive_comparisons",
+        "quality::tests::evaluator_failure_precedence_preserves_original_observation",
+        "quality::tests::negative_local_wall_interval_grows_declared_frequency_dispersion",
+        "quality::tests::signed_server_interval_and_unsigned_root_words_are_retained",
+        "quality::tests::zero_raw_rtt_uses_combined_precision_floor",
+        "quality::tests::gradual_underflow_does_not_claim_exact_zero_uncertainty",
+        "processing_guard_tests::completed_cleanup_results_preserve_primary_and_each_independent_error",
+        "processing_guard_tests::owned_timers_deliver_immediate_actions_and_cancel_future_actions",
+        "processing_guard_tests::pilot_completion_encloses_both_terminals_and_socket_drop",
+        "series::tests::partial_report_preserves_primary_and_both_cleanup_causes",
+        "series::address_round::tests::next_claim_cannot_precede_the_last_terminal_attempt",
+        "series::address_round::tests::later_terminal_transfer_refusal_retains_completed_attempt_and_registration",
+        "series::address_round::tests::owned_timers_are_reaped_before_the_live_runtime_is_dropped",
+        "series::address_round::tests::previous_socket_is_closed_before_the_next_actual_setup"
+      ],
+      "passed": 16,
+      "discovered": 356,
+      "filtered": 340,
+      "junit_sha256": "6a746f48a401da58042c05d920144982dc4be688ad1abc31bd0d08e20cb1b532",
+      "junit": "tests/initial/junit.xml",
+      "archive_selection": "engine-evidence-595ac2ef/originals/investigation/selected-tests.json",
+      "archive_discovery": "engine-evidence-595ac2ef/originals/investigation/discovery_nevrotick-engine.result.json",
+      "archive_execution": "engine-evidence-595ac2ef/originals/investigation/host-attempt-01/result.json"
+    },
+    {
+      "selection": "integration",
+      "feature_profile": "default",
+      "binary": "nevrotick-engine::quality",
+      "test_names": [
+        "actual_series_quality_retains_signed_intervals_source_and_original_age",
+        "absent_measurement_refuses_quality_with_actual_valid_neighbor",
+        "actual_quality_limits_refuse_without_rewriting_completion_or_age"
+      ],
+      "passed": 3,
+      "discovered": 356,
+      "filtered": 353,
+      "junit_sha256": "d29bf48a51abe67af1a5703cea67a6e32a3332b7d331280246f9d6077691326a",
+      "junit": "tests/integration/junit.xml",
+      "archive_selection": "engine-evidence-595ac2ef/originals/investigation/integration/selected-tests.json",
+      "archive_discovery": "engine-evidence-595ac2ef/originals/investigation/integration/discovery_nevrotick-engine.result.json",
+      "archive_execution": "engine-evidence-595ac2ef/originals/investigation/integration/host-attempt-01/result.json"
+    },
+    {
+      "selection": "protected",
+      "feature_profile": "ke-association-prototype",
+      "binary": "nevrotick-engine",
+      "test_names": [
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_requires_the_original_pair_opener",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_times_pair_restart_from_opener",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_keeps_declared_ratio_after_expiry",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_retains_delay_path_across_clock_change",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::delay::continuity::history_worker_checks_delay_rule_for_expired_absence",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_receiving_requires_new_receipts_after_mapping_reissue",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_receiving_checks_mapping_bounds_and_sticky_revision_exhaustion",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::receiving_cases::managed_joined_receiving_requires_current_mapping_before_job_cutoff"
+      ],
+      "passed": 8,
+      "discovered": 893,
+      "filtered": 885,
+      "junit_sha256": "79392be5100363db79cb6ae1dc16baea06aaf1668380ebb6c209e2e0ff5bb9eb",
+      "junit": "tests/protected/junit.xml",
+      "archive_selection": "engine-evidence-595ac2ef/originals/investigation/optional/selected-tests.json",
+      "archive_discovery": "engine-evidence-595ac2ef/originals/investigation/optional/discovery_nevrotick-engine.result.json",
+      "archive_execution": "engine-evidence-595ac2ef/originals/investigation/optional/host-attempt-01/result.json"
+    },
+    {
+      "selection": "continuation",
+      "feature_profile": "default",
+      "binary": "nevrotick-engine",
+      "test_names": [
+        "session::tests::unused_plan_drop_releases_capacity_without_replacing_the_chart",
+        "session::tests::forgotten_plan_keeps_busy_until_idempotent_terminal_retirement",
+        "session::tests::entered_runtime_refusals_preserve_prepare_rollback_and_retire_consumed_execution",
+        "session::tests::private_plan_state_chart_and_missing_inner_contradictions_retire",
+        "session::tests::synthetic_execution_unwind_retires_and_releases_prepared_resources",
+        "session::tests::public_session_receiving_checkpoint_races_keep_reuse_and_retirement",
+        "session::tests::completion_classification_covers_all_end_and_failure_combinations",
+        "session::tests::mixed_series_capture_refusal_precedes_retained_healthy_facts_if_profiled",
+        "source_policy::tests::rate_doubles_each_own_record_and_does_not_copy_an_effective_interval",
+        "source_policy::tests::rate_at_cap_continues_probes_and_success_never_resets_retained_state",
+        "source_policy::tests::arithmetic_exhaustion_is_sticky_and_does_not_refund_or_charge_a_healthy_record",
+        "source_policy::tests::receiving_rejects_either_individually_reenabled_epoch_without_spending",
+        "source_policy::tests::modeled_send_floor_neighbors_keep_one_datagram_debit_and_coherent_captures",
+        "source_policy::tests::actual_unknown_control_retains_pending_budget_and_accepts_reply_before_send_floor",
+        "source_policy::tests::actual_send_rechecks_a_late_future_floor_without_retirement_or_an_attempt",
+        "source_policy::tests::configuration::source_configuration_replacement_preserves_kod_records_floors_and_targets",
+        "source_policy::tests::configuration::source_configuration_revision_exhaustion_is_sticky_and_source_local"
+      ],
+      "passed": 17,
+      "discovered": 356,
+      "filtered": 339,
+      "junit_sha256": "b1b2e089ede526869a93840987c32265a4a3d67614bd5cdc3478bad940f70c7a",
+      "junit": "tests/continuation/junit.xml",
+      "archive_selection": "engine-evidence-595ac2ef/originals/investigation/continuation/selected-tests.json",
+      "archive_discovery": "engine-evidence-595ac2ef/originals/investigation/continuation/discovery_nevrotick-engine.result.json",
+      "archive_execution": "engine-evidence-595ac2ef/originals/investigation/continuation/host-attempt-01/result.json"
+    },
+    {
+      "selection": "catalogue",
+      "feature_profile": "ke-association-prototype",
+      "binary": "nevrotick-engine",
+      "test_names": [
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_computes_live_estimate_in_catalogue_order",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker_refuses_late_group_losses",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_reserves_first_nonempty_support",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::history_worker_closes_at_original_prediction_limit",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff::history_worker_checks_both_readings_on_the_original_chart",
+        "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::history_worker::phase::cycle::handoff::history_worker_rejects_a_successor_after_late_acknowledgement"
+      ],
+      "passed": 6,
+      "discovered": 893,
+      "filtered": 887,
+      "junit_sha256": "7367d6f10debc544cab1391a8ad1f49be5eb10f57086553cce93f553a319f602",
+      "junit": "tests/catalogue/junit.xml",
+      "archive_selection": "engine-evidence-595ac2ef/originals/investigation/continuation/catalogue/selected-tests.json",
+      "archive_discovery": "engine-evidence-595ac2ef/originals/investigation/continuation/catalogue/discovery_nevrotick-engine.result.json",
+      "archive_execution": "engine-evidence-595ac2ef/originals/investigation/continuation/catalogue/host-attempt-01/result.json"
+    }
+  ],
+  "scope": "Historical controlled Linux selections; filtered tests receive no execution credit."
+}

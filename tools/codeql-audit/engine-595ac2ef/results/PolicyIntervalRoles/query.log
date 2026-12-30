@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-595ac2ef/queries/PolicyIntervalRoles.ql.
+[1/1 comp 48.9s] Compiled /workspace/.nevrotick-cloud/engine-595ac2ef/queries/PolicyIntervalRoles.ql.
+Starting evaluation of nevrotick/engine-functional/PolicyIntervalRoles.ql.
+[1/1 eval 5.4s] Evaluation done; writing results to /workspace/.nevrotick-cloud/engine-595ac2ef/results/custom.lmlgumRd/query.bqrs.
+Shutting down query evaluator.

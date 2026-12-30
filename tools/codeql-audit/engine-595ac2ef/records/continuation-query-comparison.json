@@ -1,0 +1,13 @@
+{
+  "session_condition_rows": 1,
+  "policy_role_rows": 6,
+  "policy_flow_pairs": 3,
+  "policy_absent_pairs": 1,
+  "policy_resolved_field_roles": 2,
+  "broken_session_rows": 0,
+  "broken_policy_rows": 5,
+  "original_session_oracle": "failed; original retained",
+  "session_after_independent_output_correction": "passed",
+  "policy_original_oracle": "passed",
+  "broken_controls": "both fail unchanged applicable healthy semantic expectations"
+}

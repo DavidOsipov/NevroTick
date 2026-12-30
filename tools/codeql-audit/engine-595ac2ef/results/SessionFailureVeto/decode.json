@@ -1,0 +1,7 @@
+{"#select":{"columns":[
+   {"name":"condition","kind":"String"}
+  ,{"kind":"String"}
+  ,{"kind":"Integer"}]
+ ,"tuples":[
+   ["((flag1||flag2)||flag3)","Retired",475]]
+ }}

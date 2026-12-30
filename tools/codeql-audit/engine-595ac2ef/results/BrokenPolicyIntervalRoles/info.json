@@ -1,0 +1,31 @@
+{
+  "result-sets" : [
+    {
+      "name" : "#select",
+      "rows" : 5,
+      "columns" : [
+        {
+          "name" : "role",
+          "kind" : "s"
+        },
+        {
+          "name" : "meaning",
+          "kind" : "s"
+        },
+        {
+          "name" : "line",
+          "kind" : "i"
+        }
+      ]
+    }
+  ],
+  "compatible-query-kinds" : [
+    "Problem",
+    "Table",
+    "Tree",
+    "Chart",
+    "Graph",
+    "Diagnostic",
+    "GraphEquivalenceTest"
+  ]
+}

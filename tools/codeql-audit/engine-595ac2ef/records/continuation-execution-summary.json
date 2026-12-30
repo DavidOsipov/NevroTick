@@ -1,0 +1,35 @@
+{
+  "status": "completed within available scope",
+  "commit": "595ac2ef2ebe4d37368941ed8e4b0ea566f02970",
+  "source_and_guidance_unchanged": true,
+  "prior_evidence_files_verified": 97,
+  "prior_tests": 27,
+  "new_distinct_tests": 23,
+  "aggregate_distinct_tests": 50,
+  "new_runs": [
+    {
+      "directory": ".",
+      "listed": 356,
+      "passed": 17,
+      "filtered": 339,
+      "junit_sha256": "b1b2e089ede526869a93840987c32265a4a3d67614bd5cdc3478bad940f70c7a"
+    },
+    {
+      "directory": "catalogue",
+      "listed": 893,
+      "passed": 6,
+      "filtered": 887,
+      "junit_sha256": "7367d6f10debc544cab1391a8ad1f49be5eb10f57086553cce93f553a319f602"
+    }
+  ],
+  "new_custom_queries": 4,
+  "aggregate_custom_queries": 8,
+  "new_product_defects_confirmed": 0,
+  "product_test_retries": 0,
+  "first_failures_preserved": [
+    "Session table oracle: short path segment and if line versus originally expected qualified path and return line; independently corrected without changing original",
+    "Combined Roughtime portable test preflight: dependency-only profile; no product tests executed"
+  ],
+  "roughtime_behavioral_stage": "blocked: mandatory separate analysis installation/toolchain/cargo-llvm-cov absent",
+  "cleanup": "Query/test/dependency sessions collected; two executed temporary test trees retired; no product/service/clock/installation/guard changes."
+}

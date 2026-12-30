@@ -1513,3 +1513,38 @@ historical data and documentation only. The later publication base and updated
 QA guidance do not re-admit these runs. CHECK-19/24/25, current section 7 priority
 and the existing formal/native/coverage/mutation/hosted/package/release gates
 retain their original scope and owners.
+
+
+### Engine functional correctness evidence at 595ac2ef
+
+The [compact non-executing receipt](../tools/codeql-audit/engine-595ac2ef/README.md)
+preserves selected results from two passes on
+`595ac2ef2ebe4d37368941ed8e4b0ea566f02970`, using guidance at that same revision.
+Five disjoint default/KE-prototype controlled Linux selections passed 50 exact
+identities. Source review and consumer observations examined numerical provenance,
+conditional quality decisions, session/policy transitions, history/catalogue
+currentness and simulated correction handoff. No new product defect was
+validated in those slices.
+
+Eight CodeQL runs addressed four bounded local questions with broken-selector
+controls. Local argument matches, result-method receivers, resolved interval
+fields and an AST failure-veto shape establish no decoded cross-call transfer;
+the requested static trace across helpers remains partial. No SARIF was produced.
+The original session output-oracle mismatch and its independently justified
+short-label/if-line correction remain separate. The numerical harness's first
+failed script and account survive without its original raw process output.
+The mixed profiled/unprofiled capture-refusal case observes classification;
+it does not attempt the next operation under that same paired condition.
+
+Roughtime lifecycle remained source-reviewed. General portable profile admission
+refused before tests. The separately configured fixed 110-case GNU lane lacked
+its required installation/toolchain/cargo-llvm-cov; its behavioral stage stays
+incomplete. The complete 25 MB owner-delivered export preserves all 179 originals
+unchanged and portable verification/reproduction support. Its exact identity is
+recorded in the receipt; the ZIP remains external.
+
+Publication on the later guidance base `3574f3a7` adds historical data and
+narrowly scoped documentation only. It changes no product, active query/model,
+runner, scanner policy or acceptance criterion. CHECK-19/24/25, current section 7
+routing and existing supplier/native/coverage/mutation/hosted/package/release
+prerequisites retain their owners.

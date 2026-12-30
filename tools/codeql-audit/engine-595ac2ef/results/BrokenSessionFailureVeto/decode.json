@@ -1,0 +1,6 @@
+{"#select":{"columns":[
+   {"name":"condition","kind":"String"}
+  ,{"kind":"String"}
+  ,{"kind":"Integer"}]
+ ,"tuples":[]
+ }}

@@ -1,0 +1,11 @@
+{"#select":{"columns":[
+   {"name":"p","kind":"Integer"}
+  ,{"kind":"String"}
+  ,{"kind":"Integer"}]
+ ,"tuples":[
+   [0,"err",2679]
+  ,[1,"is_err",2677]
+  ,[1,"err",2680]
+  ,[2,"is_err",2677]
+  ,[2,"err",2681]]
+ }}

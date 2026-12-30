@@ -1,0 +1,9 @@
+Resolving data extensions.
+Finished resolving data extensions.
+Merging data extensions.
+Finished merging data extensions.
+Compiling query plan for /workspace/.nevrotick-cloud/engine-595ac2ef/queries/QualityRoles.ql.
+[1/1 comp 28.8s] Compiled /workspace/.nevrotick-cloud/engine-595ac2ef/queries/QualityRoles.ql.
+Starting evaluation of nevrotick/engine-functional/QualityRoles.ql.
+[1/1 eval 5.6s] Evaluation done; writing results to /workspace/.nevrotick-cloud/engine-595ac2ef/results/custom.DWMNbzKk/query.bqrs.
+Shutting down query evaluator.

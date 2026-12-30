@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python3",
+    "-I",
+    "-B",
+    "-u",
+    "/workspace/engine-review-595ac2ef/continuation/optional/focused-tests.py"
+  ],
+  "outer_exit_code": 1,
+  "observation": "Coordinator collected the outer command session after its admission exception. No product ENV.run result or JUnit exists.",
+  "output": "host-run.log",
+  "stage": "verify.commands portable profile admission",
+  "product_test_execution": false
+}

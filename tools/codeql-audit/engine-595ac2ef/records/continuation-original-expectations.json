@@ -1,0 +1,43 @@
+{
+  "SessionFailureVeto": [
+    [
+      "((flag1||flag2)||flag3)",
+      "SessionState::Retired",
+      476
+    ]
+  ],
+  "PolicyIntervalRoles": [
+    [
+      "control-argument",
+      "Record.interval",
+      1971
+    ],
+    [
+      "subtract-bound",
+      "SourcePolicyLimits.maximum_interval",
+      1371
+    ],
+    [
+      "subtract-argument",
+      "flow",
+      1371
+    ],
+    [
+      "subtract-receiver",
+      "absent",
+      1371
+    ],
+    [
+      "add-argument",
+      "flow",
+      1375
+    ],
+    [
+      "add-receiver",
+      "flow",
+      1375
+    ]
+  ],
+  "BrokenSessionFailureVeto": [],
+  "BrokenPolicyMissingRole": "control-argument"
+}

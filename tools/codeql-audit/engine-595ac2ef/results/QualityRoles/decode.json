@@ -1,0 +1,21 @@
+{"#select":{"columns":[
+   {"name":"caller","kind":"String"}
+  ,{"name":"p","kind":"Integer"}
+  ,{"name":"target","kind":"String"}
+  ,{"name":"a","kind":"Integer"}
+  ,{"name":"present","kind":"String"}]
+ ,"tuples":[
+   ["compute_quality",0,"advertised_terms",0,"flow"]
+  ,["compute_quality",0,"precisions",0,"flow"]
+  ,["compute_quality",1,"local_dispersion",0,"flow"]
+  ,["compute_quality",1,"precisions",1,"flow"]
+  ,["evaluate_conditional_quality",0,"evaluate_quality",0,"flow"]
+  ,["evaluate_conditional_quality",0,"evaluate_quality",3,"absent"]
+  ,["evaluate_conditional_quality",1,"evaluate_quality",0,"absent"]
+  ,["evaluate_conditional_quality",1,"evaluate_quality",3,"flow"]
+  ,["evaluate_quality",1,"exact_intervals",0,"flow"]
+  ,["evaluate_quality",2,"compute_quality",0,"flow"]
+  ,["evaluate_quality",2,"compute_quality",1,"absent"]
+  ,["evaluate_quality",3,"compute_quality",0,"absent"]
+  ,["evaluate_quality",3,"compute_quality",1,"flow"]]
+ }}

@@ -1,0 +1,19 @@
+{
+  "product_revision": "595ac2ef2ebe4d37368941ed8e4b0ea566f02970",
+  "guidance_revision": "595ac2ef2ebe4d37368941ed8e4b0ea566f02970",
+  "publication_base": "3574f3a7776327258eab486e1f1529fe77c3c83e",
+  "publication_guidance": "3574f3a7776327258eab486e1f1529fe77c3c83e narrows preservation wording. Earlier executions retain their original source/guidance; no replay or new product qualification performed.",
+  "product_input_count": 883,
+  "product_input_fingerprint": "8a29c24eb9e6c80bfab6539a37b92fb832e6c17809c7f49ef157caff5342c7a4",
+  "wider_projection_input_fingerprint": "6288d4274300ae0f222984addd3794597849d210492898cb8d87ba84b2b80b33",
+  "codeql_cli": "2.27.3",
+  "rust_library": "0.2.24",
+  "rust_sysroot": "1.101.0",
+  "linked_projection": "Engine/ntp-wire/time-domain library roots, two local dependency edges, Linux cfg, no test or optional-feature cfg; source-only.",
+  "extraction_limits": {
+    "macro_warning_sites": 18,
+    "macro_warning_files": 5,
+    "copied_module_files_outside_graph": 82
+  },
+  "scope": "Historical bounded source and controlled host observations; no native, full-workspace, cross-call CodeQL or release qualification."
+}
