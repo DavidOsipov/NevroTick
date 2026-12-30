@@ -74,6 +74,68 @@ the server. Use host paths for file edits and `/work/...` paths in MCP arguments
 Keep query packs in `/work/queries`, outputs/logs below `/work/results`, and use
 the admitted offline tool pack `/work/packs/rust-tools` explicitly for built-ins.
 
+### Before a dependent query
+
+For a functional investigation, compare the prerequisite inventory **before**
+creating, queuing or compiling a dependent job. Apply the same check on resume
+and on direct invocation. Keep independent questions separate. An empty
+inventory blocks its dependents even when every command exits zero. A
+deliberately empty control or a final result with no matches is a different
+observation.
+
+1. Select the required roles, owners and calls independently from source.
+   Freeze their full identities, including file, location, role and resolved
+   target where relevant. Include competing inputs. Use distinct columns
+   for distinct identities. A line or total alone cannot identify a call.
+2. Use the admitted launcher and its existing output limits. Capture the
+   original [command results and tables](#preserve-the-first-run). Require
+   complete decoding and exact matching rows in any order. Missing, extra,
+   duplicate or substituted identities block dispatch. Keep the original
+   mismatch before correcting a mistaken expectation.
+3. On mismatch, identify the earliest missing prerequisite. Check the
+   declaration and name locations, file, body and configuration before
+   assuming a missing transfer. Keep the affected trace open. Continue
+   independent behavioral checks within budget.
+4. If cancellation or cleanup leaves command ownership unresolved, stop
+   **all** analyzer work in that environment, including diagnostics. Retain
+   the original failure and cleanup result separately. Resume only after
+   the owner confirms retirement or supplies a separately admitted clean
+   environment. Preserve the old unresolved status in either case.
+
+For a custom Python runner with one small, fully decoded `#select` table of
+named string and integer columns, use the [dispatch helper](../qa-data-flow-analysis/scripts/inventory_gate.py).
+Use the existing private attempt directory and these inputs.
+
+- Before execution, record `inventory.columns` (ordered names) and
+  `inventory.tuples` (complete expected rows) in `expectations.json`.
+  In `inputs.json` bind `source`, `database`, `queries` and `expectations.json`
+  to their digests. Cover extraction configuration, packs, shared model,
+  both queries and runner. Hash the original expectation bytes with SHA-256.
+- Save `query.result.json`, `info.result.json` and `decode.result.json` with
+  native `exit_code` and `custody_pending`, plus the final `run-result.json`
+  with `custody_pending`. Preserve failures. Keep the complete original
+  `info.json` and `decode.json` together with the BQRS in that attempt.
+- Recompute the same input map from live inputs at dispatch. Check the
+  owner's current retirement status, including prior unresolved commands.
+  Pass the unstarted operation as a callback. Only the callback may create
+  the dependent job. A missing file or exception leaves the step blocked.
+
+```python
+from runpy import run_path
+
+gate = ROOT / ".agents/skills/testing/qa-data-flow-analysis/scripts/inventory_gate.py"
+dispatch = run_path(str(gate))["run_after_inventory"]
+result = dispatch(attempt, expectations, current_inputs=hash_current_inputs,
+                  custody_pending=owner_has_pending_commands, launch=run_dependent)
+```
+
+Other formats, including entity columns, need an equivalent check preserving
+the relevant identity fields. Never drop columns to force a match. Before
+reuse verify the original attempt hashes and source binding. Exercise the
+[local controls](../qa-data-flow-analysis/scripts/test_inventory_gate.py) and
+check the actual runner calls its dependent once on a match and zero times
+on refusal. The helper runs no commands of its own.
+
 ### Rust extraction scope
 
 For each requested outcome, compare the actual build or projection with

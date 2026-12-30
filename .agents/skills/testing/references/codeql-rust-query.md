@@ -103,6 +103,10 @@ from distinct input/output pairs. A value read again during result construction
 can add a location without adding an arithmetic dependency. Reconcile extra
 or missing locations against source before revising the inventory. Retain the
 original comparison and the independent expectations for the pairs.
+Enforce the [inventory check](codeql-data-flow.md#before-a-dependent-query)
+at dispatch. For an entity column retain the resolved identity and source
+location. If a function is missing, distinguish the declaration start
+from its name location before constraining either to a source line.
 To inventory functions, use `import rust`, select `Function f`, constrain the
 file and return `f.getCanonicalPath()` with `f.getLocation()`.
 

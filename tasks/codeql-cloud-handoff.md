@@ -20,6 +20,10 @@ for the separate CI job and its limited evidence. This routing
 grants no execution authority or general SAST/native/release pass; existing
 holds remain.
 
+For Engine functional work, read the [3574f3a7 continuation](#engine-functional-review-at-3574f3a7)
+and apply the [inventory check](../.agents/skills/testing/references/codeql-data-flow.md#before-a-dependent-query)
+before dispatch. The affected second-pass environment has no confirmed cleanup.
+
 **Historical initial owner request:** move the reviewed work into the active local `main` checkout and
 hand unfinished CodeQL analysis to a cloud AI. **Do not resume local analysis.**
 This continues the existing [GUI audit/evidence record](slint-gui-handoff.md#rust-data-flow-audit-and-text-range-lock-repair--6-november-2026),
@@ -1548,3 +1552,40 @@ narrowly scoped documentation only. It changes no product, active query/model,
 runner, scanner policy or acceptance criterion. CHECK-19/24/25, current section 7
 routing and existing supplier/native/coverage/mutation/hosted/package/release
 prerequisites retain their owners.
+
+### Engine functional review at 3574f3a7
+
+The 30 December 2026 review used `engine-evidence-combined-3574f3a7.zip`
+(SHA-256 `5000ff1f2492f5706e5007c5f1b783fbbf6a3bfaa5fbeec52dc42c9d87919b38`).
+The external bundle binds both passes to
+`3574f3a7776327258eab486e1f1529fe77c3c83e`. Its 883 product inputs match
+the prior snapshot. The four checked-in Linux selections passed 41 distinct
+tests, nine also present in the earlier 50. One additional isolated test
+checked epoch invalidation after repeated contention. It is outside the
+checked-in count. No native or release qualification follows.
+
+- Pass 1 records two decoded transfers inside Engine. The final policy
+  reading reaches the reply helper and the local interval reaches the
+  dispersion helper. The capture-refusal pair tests classification with and
+  without a profile. A different case prepares another operation without
+  executing it.
+- Pass 2 recorded zero of 18 expected inventory rows. All four function
+  selectors were empty despite the files being present. The exact cause
+  remains unknown. The runner started the dependent query too early and
+  interrupted compilation. Command retirement stayed unconfirmed. No
+  Engine-to-Core transfer or alternate unmeasured path was established.
+- Roughtime application checks stopped at the missing installation record.
+  Replayed arithmetic confirms only the independent expectations.
+
+An offline exercise adapted the original expectations and input binding
+to the [dispatch helper](../.agents/skills/testing/qa-data-flow-analysis/scripts/inventory_gate.py).
+The archived empty table blocked the callback. A synthetic 18-row match
+allowed one call and a substituted target blocked it. This exercised no
+live analyzer or process cleanup.
+
+For the next admitted investigation, the runner owner must first establish
+command cleanup and exercise cancellation under the supported launcher.
+Then verify function identities against the effective extraction before
+retrying the inventory. Keep the dependent job unstarted until all required
+rows match. Preserve the original failed attempt. This changes no execution
+hold, CI query, acceptance threshold or product priority.

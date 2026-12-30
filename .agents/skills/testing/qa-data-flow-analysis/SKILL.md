@@ -83,6 +83,10 @@ exhaustive paths.
    value/taint models; online examples may be newer. Inventory sources/sinks
    separately; independently validate extra steps/barriers. Select by resolved
    identity/location, not shared name. AST/CFG/call graphs prove no taint flow.
+   Put the [inventory check](../references/codeql-data-flow.md#before-a-dependent-query)
+   in the runner before dispatch. A dependent query must stay unstarted until
+   its exact prerequisites match. Unconfirmed cleanup stops all further
+   analyzer launches in that environment.
 4. Barrier only for exact protected property/value. Serde, authentication or earlier
    authorization grants no universal safety. Trace checked result versus original
    DTO, secret copies/formatting, stale state after awaits and guard/effect order.

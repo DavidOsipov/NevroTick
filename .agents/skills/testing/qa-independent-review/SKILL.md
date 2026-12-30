@@ -115,6 +115,9 @@ For CodeQL reviews, check [extraction scope](../references/codeql-data-flow.md#r
 against the actual callers. For paths and empty results, verify the database,
 query, endpoints and guards yourself. Identify modeled steps and unresolved
 branches. Report which conclusions the extraction diagnostics limit.
+Verify the [inventory comparison](../references/codeql-data-flow.md#before-a-dependent-query)
+ran before dependent dispatch. Check for a launch after a failed prerequisite
+or unconfirmed cleanup, even if the final report correctly awards no credit.
 Verify the [original evidence](../references/codeql-data-flow.md#preserve-the-first-run)
 and label replays. Compare discovery with the [executed assertions](../qa-regression-selection/SKILL.md).
 For each claimed origin, keep the expected result fixed and predict the
@@ -134,6 +137,8 @@ Try a direct caller that skips a wrapper, an error or an early exit.
 For a [conditional decision](../references/codeql-functional-correctness.md#check-which-condition-takes-precedence),
 look for a configuration where the same event gets a different reason or
 state. Check whether the test also exercises the next operation claimed.
+For retries, identify the first deciding guard. A return on invalidation
+can precede the next time or policy check. Credit only checks reached.
 Compare the exact assertions with the claim even when a test name repeats it.
 Narrow unsupported wording and distinguish a reporting error from a violated
 product contract. For broad reviews, count distinct decisions investigated.

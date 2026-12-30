@@ -63,7 +63,8 @@ Use the [Rust library guide](https://codeql.github.com/docs/codeql-language-guid
 for concepts. Check actual APIs in the admitted pack. Follow the
 [execution reference](codeql-data-flow.md) and [query recipe](codeql-rust-query.md).
 Verify extraction of the needed bodies and independently selected endpoints.
-Compile and run the smallest distinguishing query. Check expected pairs,
+Require the [inventory check](codeql-data-flow.md#before-a-dependent-query)
+to pass before running a dependent query. Check expected pairs,
 absences and a deliberately broken selector against independent expectations.
 For missing results, locate the first unresolved edge with bounded partial
 flow. A missing endpoint leaves the question open.

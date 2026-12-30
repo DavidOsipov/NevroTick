@@ -19,6 +19,11 @@ check the signed result when direction matters. Retain a healthy neighbor,
 original failures and relevant recovery or cross-worker cases. Separate
 host results from required Windows observations.
 
+Trace both sides of a numerical assertion. Comparing a consumer field
+with the producer's output checks forwarding. For arithmetic, derive the
+expectation independently from the same raw inputs. Check that the assertion
+would reject the competing result after rounding and tolerance.
+
 For a handoff or delayed completion, ask which assertion would fail if
 the successor supplied each field attributed to the original operation.
 Choose values that remain distinct after conversion and rounding. A different
@@ -32,6 +37,12 @@ When a setting changes which condition wins, prefer a paired case that
 varies that setting alone. Check the original event, selected reason and
 resulting state in each case. For a claim about a later action, match its
 assertion to the same conditions. A separate happy path can miss the distinction.
+
+For a combined history, identify the case or table row that exercises
+the conditions together. Check which scripted inputs were consumed and
+what each counter measures. An early exit before a scheduled deadline
+read leaves simultaneous expiry open. Distinguish preparing the next
+operation from executing it.
 
 For executed checks, link the claim to the exact binary and test ID,
 distinguishing input or event order, expected observation and actual result.
