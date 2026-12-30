@@ -5,14 +5,25 @@ local calculations could still produce a wrong result together. Follow the
 requested change or question through its callers. A local edit with clear
 behavior and adequate tests needs no scan.
 
-For broad exploration, list the requested outcomes in the existing task.
-Rank them by consequence, recent changes and uncertainty after inspecting
-current tests and prior evidence. Before trying a worked example, derive a
-question those checks leave open. If using a pilot to calibrate the tools,
-return to that question afterwards. Recalculating a known vector checks its
-expectation. State what additional behavior a new case distinguishes. On
-continuation, take the highest-ranked open outcome that can be checked
-within scope. A focused reproduction can stop at its requested case.
+## Allocate a broad review by outcome
+
+Use the existing task. Rank requested outcomes by consequence, recent changes
+and uncertainty after checking current callers, tests and prior evidence.
+Choose at least two open questions when the scope supports them. Describe how
+one result could be wrong while the other stays correct. For example, a caller
+can forward both deadlines correctly while a retry renews an expired deadline.
+Two selectors, a broken control and a path rendering for the same forwarding
+decision still answer one question. A focused reproduction can stop at its case.
+
+For a broad CodeQL request, reserve analyzer time for the next independent
+question before refining the first. Use the smallest distinguishing query and
+its controls for each tractable question. Move on at the answer or the time
+limit. If a required macro, caller or dependency is missing, record the exact
+gap, check that outcome through source or a direct test where possible, and
+use remaining query time on the next feasible question. Preserve the overall
+budget. If only one question was analyzed with CodeQL, say which one and why.
+On continuation resume the highest-ranked open outcome. Revisit a pilot or
+known vector only for a changed input, new distinction or necessary control.
 
 ## Start with a result that can distinguish two explanations
 
@@ -24,8 +35,10 @@ within scope. A focused reproduction can stop at its requested case.
    tell you what is already observed.
 2. Trace backward from the actual consumer to candidate producers, then forward
    from each producer through its callers. Include alternate returns, defaults,
-   partial completion and recovery where relevant. Distinguish shipped,
-   experimental and fixture paths in the selected target and feature set.
+   partial completion and recovery where relevant. If a query starts inside
+   a wrapper, identify callers that invoke the underlying function directly.
+   Check their argument sources separately or leave those routes open.
+   Distinguish shipped, experimental and fixture paths for the target and features.
 3. Choose the [direct tests](../qa-regression-selection/SKILL.md) and plan
    [evidence retention](codeql-data-flow.md#preserve-the-first-run) before
    execution. Set a finite total budget and reserve time for observing the
@@ -95,11 +108,17 @@ the final report with the original decision. Check ordinary success and
 failure after partial progress. Distinguish a reachable history from a
 schedule merely suggested by source order.
 
-For each requested outcome, separate what the analyzer could follow from
-what the product did. A modeled dependency can survive a reversed sign.
-An independent calculation supplies an expectation until the same inputs
-reach the product and its output is compared. Count query variants and
-displayed routes as work on the same question when the outcome is unchanged.
+For each outcome record what source inspection, query execution and a direct
+assertion each establish. Mark missing evidence at the affected branch. A
+modeled dependency can survive a reversed sign. An independent calculation
+supplies an expectation until the same inputs reach the product and its output
+is compared.
+
+Before saying “every return”, follow each relevant match arm, early return
+and `?` into the caller. For example, an adapter may recheck a revision on
+`Ok` and preserve an original I/O failure on `Err`. Check what each test
+actually observes. Preserving an error alone cannot show whether a revision
+check ran. If outcomes differ, state each rule and its evidence separately.
 
 Reproduce credible discrepancies at the real consumer within task scope.
 Challenge the strongest competing explanation. Use the existing

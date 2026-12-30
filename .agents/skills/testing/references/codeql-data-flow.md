@@ -210,6 +210,39 @@ Keep originals separate from summaries, corrections and retries.
   credentials, private runtime data and caches from exports. Record any
   omissions and the checks they prevent.
 
+For a custom focused nextest runner, use the
+[retention helper](../qa-data-flow-analysis/scripts/nextest_evidence.py)
+or verify equivalent behavior. Keep discovery and setup separate. Give each
+attempt an unused path under a private evidence root outside the temporary
+tree. The helper creates the directory and saves `result.json` and up to
+4 MiB of original `junit.xml`. Include the helper in the runner's input hashes.
+Pass the loaded [verification module](../../../../scripts/verify.py) and the raw,
+bounded execution callback for the test row only.
+
+```python
+from runpy import run_path
+
+helper = ROOT / ".agents/skills/testing/qa-data-flow-analysis/scripts/nextest_evidence.py"
+run_with_junit = run_path(str(helper))["run_with_junit"]
+xml = run_with_junit(verify, row, work, evidence / "attempt-01",
+                     lambda: verify.ENV.run(invocation, **options))
+check_budget()
+check_staged_inputs()
+observe(xml)  # Reconcile exact selected cases, outcomes and totals.
+```
+
+Clear the previous report before launch. Save the original result and any
+fresh XML before checking exit status, post-run checks, parsing or teardown.
+Preserve the primary command failure if capture also fails. Missing or invalid
+required evidence leaves the run incomplete. Keep partial bytes for diagnosis.
+On a raised exception there may be no result object. Retain the outer failure
+log and perform required cleanup on every exit. Review private outputs before export.
+
+Exercise [the host controls](../qa-data-flow-analysis/scripts/test_nextest_evidence.py)
+when changing this path. Verify that a child emitting failed XML and returning
+nonzero leaves the original bytes and exit after cleanup. Check success, a stale
+report with no replacement and a retry that would overwrite a prior attempt.
+
 If evidence was lost, retain the surviving receipt and name the gap.
 Give a replay its own run identity and compare inputs and executed cases.
 Count repeated cases once for distinct coverage. A later XML file or an

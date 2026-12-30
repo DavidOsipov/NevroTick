@@ -1,4 +1,4 @@
 interface:
   display_name: "Analyze Rust data flows and correctness"
   short_description: "Trace Rust values, branches and event order with CodeQL"
-  default_prompt: "Use $qa-data-flow-analysis to investigate a result in its current callers. Choose a case that distinguishes competing explanations. Check CodeQL extraction, match behavioral claims to executed assertions and preserve original evidence. Report model controls, product observations and gaps separately."
+  default_prompt: "Use $qa-data-flow-analysis to trace results through current callers. For broad reviews, test independent questions within budget. Check CodeQL extraction and distinguish success and error paths. Tie claims to executed assertions, preserve original evidence on failure and report open outcomes."

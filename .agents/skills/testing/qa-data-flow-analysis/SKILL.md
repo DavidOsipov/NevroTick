@@ -16,12 +16,14 @@ review, test or implementation scope and current candidate identity.
 For exploratory correctness work or a review where units, branch choice,
 data origin or event order could change an observed result, use
 [functional analysis with CodeQL](../references/codeql-functional-correctness.md).
-Start with the affected consumer even if CI is green. For broad exploration,
-derive a fresh question from current callers and gaps in existing assertions.
-Reserve time for [direct behavioral checks](../qa-regression-selection/SKILL.md)
-and [preserving original evidence](../references/codeql-data-flow.md#preserve-the-first-run)
-before tuning the analyzer. For an explicit CodeQL investigation, run a
-discriminating query when admitted. Otherwise use the smallest adequate method.
+Start with the affected consumer even if CI is green. Keep a focused request
+on its stated case. For broad exploration, rank independent questions from
+current callers and gaps in existing assertions. Reserve time for a second
+distinct outcome, [direct behavioral checks](../qa-regression-selection/SKILL.md)
+and [preserving original evidence](../references/codeql-data-flow.md#preserve-the-first-run).
+For an explicit CodeQL investigation, run a discriminating query when admitted.
+Otherwise use the smallest adequate method. In broad reviews move to the
+next question after the first is answered or reaches its limit.
 Keep applicable input, lifecycle and disclosure reviews in scope.
 
 For recurring time, interval, service and presentation invariants, inspect the
@@ -110,7 +112,8 @@ Loom for instrumented synchronization, post-V1 Kani for finite invariants throug
 Protected effects: [security boundaries](../qa-security-boundaries/SKILL.md).
 Use compact reference record in existing task; one-off receipts outside skill pack.
 Report tool controls separately from what each consumer actually did.
-For each requested outcome give the strongest evidence, affected extraction
-gaps and the next decisive observation if still open. Link the source, resolved
-or modeled path and executed assertion where available.
+For each requested outcome name the caller, branch and strongest evidence.
+Separate success, error and early exits when their effects differ. Link the
+source, resolved or modeled path and executed assertion where available.
+Name affected extraction gaps and the next decisive observation if still open.
 Empty alerts establish no whole-system safety.

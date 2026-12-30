@@ -121,6 +121,13 @@ For each material gap, name the most direct omitted test if available and
 the result it would distinguish. Credit a passing tool control only for
 the capability it demonstrated. Report any requested product outcome still open.
 
+Check the final summary against the actual return paths. For “always” or
+“each”, try a direct caller that skips a wrapper, an error or an early exit.
+Compare the exact assertions with the claim even when a test name repeats it.
+Narrow unsupported wording and distinguish a reporting error from a violated
+product contract. For broad reviews, count distinct decisions investigated.
+Identify any requested area covered only by source, tests or tool controls.
+
 Plausible finding: location, violated guarantee, reachable scenario, consequence,
 evidence, uncertainty. Use authorized bounded discriminating check. No speculative
 unrelated repair or reviewer-agreement-as-statistical-independence claim.
