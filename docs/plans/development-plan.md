@@ -1718,6 +1718,34 @@ checks the last joined processing time before a mapping refusal.
 completes ordinary GNU KE execution on those inputs. The optimized profile stays open.
 [C512](../../tasks/engine-transport-pilot.md#c512-distinguish-missing-mappings-after-an-earlier-fit--31-december-2026)
 retains earlier fits when a current request lacks every mapping.
+[C518](../../tasks/engine-transport-pilot.md#c518-age-of-the-observations-behind-operator-agreement--31-december-2026)
+reports the oldest supporting receipt’s age at the guarded close.
+[C521](../../tasks/engine-transport-pilot.md#c521-bind-the-original-mapping-before-reserving-the-worker--31-december-2026)
+moves the invocation’s original lease to the joined receiver before
+reservation. A newer revision cannot authorize an earlier job.
+[C524](../../tasks/engine-transport-pilot.md#c524-keep-the-original-protected-job-deadline-through-observer-registration--31-december-2026)
+checks the original handshake deadline after registration and any
+opening read, before managed worker submission.
+[C525](../../tasks/engine-transport-pilot.md#c525-preserve-the-source-request-plan-through-core-publication--31-december-2026)
+keeps a refused request plan out of Core history.
+[C526](../../tasks/engine-transport-pilot.md#c526-apply-the-selected-source-history-before-worker-dispatch--31-december-2026)
+checks each job’s start against that source’s last processing read.
+[C527](../../tasks/engine-transport-pilot.md#c527-bind-each-catalogue-sources-original-mapping-before-dispatch--31-december-2026)
+carries each catalogue position’s original mapping to the receiver before reservation.
+[C528](../../tasks/engine-transport-pilot.md#c528-original-mapping-for-each-member-of-a-protected-pair--31-december-2026)
+admits each paired terminal under its own original mapping in controlled acquisition.
+[C529](../../tasks/engine-transport-pilot.md#c529-check-capture-order-before-the-second-core-publication--31-december-2026)
+checks original capture order across the pair before the second Core write.
+[C530](../../tasks/engine-transport-pilot.md#c530-check-catalogue-capture-order-at-core-handoff--31-december-2026)
+checks adjacent catalogue jobs and the first member of a renewed pass before
+either a Core proposal or a checked absence.
+[C531](../../tasks/engine-transport-pilot.md#c531-catalogue-handoff-on-the-lint-repaired-inputs--31-december-2026)
+passed the repaired ordinary GNU host checkpoint.
+[C532](../../tasks/engine-transport-pilot.md#c532-check-the-job-clock-readings-before-core-handoff--31-december-2026)
+requires ordered job readings as well as packet order ahead of Core.
+[C533](../../tasks/engine-transport-pilot.md#c533-use-one-owner-for-the-windows-history-test-clock--31-december-2026)
+passed the Windows target build and lint checks for the series handoff
+and the ordinary GNU run. Native execution and qualified mapping remain open.
 [C463–C465](../../tasks/engine-transport-pilot.md#c465-preflight-the-ordinary-user-observer--30-december-2026) demonstrated an ordinary user with an
 inert process and checked the isolated Engine controller separately.
 
@@ -1743,6 +1771,9 @@ requires fresh capacity and reviewed cleanup.
 refuses late host decisions offline. Native timing review remains due.
 [C513](../../tasks/engine-transport-pilot.md#c513-keep-custody-across-a-lost-guest-reply--31-december-2026)
 keeps unconfirmed guest requests open after a local client exit.
+[C520](../../tasks/engine-transport-pilot.md#c520-check-original-helper-retirement-before-publication--31-december-2026)
+requires the original inspection and helper exits before a local grant.
+Native role membership and retirement under reply loss remain open.
 On re-entry demonstrate one fresh permit
 over the read-only mapping and refusal on monitoring loss with an inert
 guest actor. Require reviewed role, lifetime and cleanup evidence.

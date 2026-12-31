@@ -8,6 +8,8 @@ use super::{
     ActivePower, JoinedRead, ManagedProtectedHistory, ManagedReceivingContext,
     ProtectedReceiptAdmission, ReceivedOrdinaryReceipt, ReceivingGuards, check_receiving_power,
 };
+#[cfg(any(windows, all(test, target_os = "linux")))]
+use crate::clock_capture::NativeCaptureExtent;
 use crate::nts_ke_experiment::managed_preview::{ManagedProtectedReceipt, MeasuredReceipt};
 use crate::nts_ke_experiment::power_target::PowerObservationGuard;
 use crate::{ConditionalQuality, quality::evaluate_protected_quality};
@@ -197,6 +199,15 @@ fn prepare_inputs<const N: usize>(
     if let Some(first) = opener {
         check_capture_order([first, terminal])?;
     }
+    // Require the original boundary before either a measured proposal or
+    // a checked absence can reach Core. A refusal still spends the attempt.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    if let Some(previous) = context.preceding_capture {
+        let first: &ReceivedOrdinaryReceipt = opener
+            .or_else(|| receipts.first().copied())
+            .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+        check_handoff(previous, first)?;
+    }
     let inputs: Preparation<N> = Preparation {
         originals,
         opener: opening,
@@ -266,6 +277,72 @@ fn check_series<const N: usize>(
     check_capture_order(receipts)
 }
 
+/// Compare the previous closing observation with the next opening.
+/// Check packet order first, independently of the enclosing job readings.
+/// # Errors
+/// Keep the earliest broken prefix. Reject missing or mixed observations.
+#[cfg(any(windows, all(test, target_os = "linux")))]
+fn check_handoff(
+    previous: Result<NativeCaptureExtent, ProtectedReceiptAdmission>,
+    first: &ReceivedOrdinaryReceipt,
+) -> Result<(), ProtectedReceiptAdmission> {
+    let prior: NativeCaptureExtent = previous?;
+    let current: NativeCaptureExtent = first
+        .native_capture()
+        .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+    prior
+        .check_successor(current)
+        .map_err(super::capture_refusal)?;
+    match (prior.job_brackets(), current.job_brackets()) {
+        (Some([_, closing]), Some([opening, _])) => closing
+            .check_successor(opening)
+            .map_err(super::capture_refusal),
+        // Portable packet-only controls do not model either Windows job.
+        #[cfg(test)]
+        (None, None) => Ok(()),
+        _ => Err(ProtectedReceiptAdmission::ForeignReceipt),
+    }
+}
+
+#[cfg(any(windows, all(test, target_os = "linux")))]
+impl super::GuardedReceiving<'_> {
+    /// Preserve the actual ordered tail for the next catalogue job even when
+    /// this source lacks measurement authority. Never copy a mapping or a vote.
+    /// # Errors
+    /// Preserve a broken link or invalid internal boundary on this chart.
+    pub(in crate::nts_ke_experiment) fn catalogue_capture(
+        &self,
+        [first, middle, last]: [&ReceivedOrdinaryReceipt; 3],
+    ) -> Result<NativeCaptureExtent, ProtectedReceiptAdmission> {
+        if let Some(previous) = self.context.preceding_capture {
+            check_handoff(previous, first)?;
+        }
+        ordered_extent([first, middle, last])
+    }
+}
+
+/// Join only the checked spans of the supplied originals, in receipt order.
+/// # Errors
+/// Refuse an absent extent, a reversed interior or incompatible frequencies.
+#[cfg(any(windows, all(test, target_os = "linux")))]
+fn ordered_extent<const N: usize>(
+    receipts: [&ReceivedOrdinaryReceipt; N],
+) -> Result<NativeCaptureExtent, ProtectedReceiptAdmission> {
+    let [first, rest @ ..] = receipts.as_slice() else {
+        return Err(ProtectedReceiptAdmission::ForeignReceipt);
+    };
+    let mut extent: NativeCaptureExtent = first
+        .native_capture()
+        .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+    for receipt in rest {
+        let next: NativeCaptureExtent = receipt
+            .native_capture()
+            .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+        extent = extent.join(next).map_err(super::capture_refusal)?;
+    }
+    Ok(extent)
+}
+
 /// Confirm native continuity on already identified originals, before Core.
 /// # Errors
 /// Refuse missing, reversed or inconsistent native spans.
@@ -273,24 +350,7 @@ fn check_capture_order<const N: usize>(
     receipts: [&ReceivedOrdinaryReceipt; N],
 ) -> Result<(), ProtectedReceiptAdmission> {
     #[cfg(any(windows, all(test, target_os = "linux")))]
-    for [earlier, later] in receipts.array_windows() {
-        let (Some(left), Some(right)) = (earlier.native_capture(), later.native_capture()) else {
-            return Err(ProtectedReceiptAdmission::ForeignReceipt);
-        };
-        left.check_successor(right)
-            .map_err(|refusal: crate::ProtectedNativePairRefusal| {
-                use crate::ProtectedNativePairRefusal;
-                match refusal {
-                    ProtectedNativePairRefusal::FrequencyChanged => {
-                        ProtectedReceiptAdmission::MappingValidity
-                    }
-                    ProtectedNativePairRefusal::CaptureOrder => ProtectedReceiptAdmission::Deadline,
-                    ProtectedNativePairRefusal::FiletimeReversed => {
-                        ProtectedReceiptAdmission::NativeFiletimeReversed
-                    }
-                }
-            })?;
-    }
+    ordered_extent(receipts)?;
     Ok(())
 }
 

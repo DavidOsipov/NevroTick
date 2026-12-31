@@ -1674,3 +1674,39 @@ preservation review, complete candidate byte/mode comparison, link/manifest
 checks and the configured pinned full-history/tree secret scan. These checks
 verify the receipt, not the unobserved behavioral distinctions above. Existing
 CHECK-19/24/25, product priorities and execution holds remain unchanged.
+
+### C519 Reconcile query receipts and replay identities — 31 December 2026
+
+**P2 · CHECK-19/24/25 · §5 QA contracts, failure triage and independent
+review.** The [inventory gate](../.agents/skills/testing/qa-data-flow-analysis/scripts/inventory_gate.py) now verifies
+`query.bqrs` after the last input and retirement checks. A custom runner
+must record `bqrs_sha256` in the original query result before inspection
+and keep custody through dispatch. The [live replay](../tools/codeql-audit/replay-behavior.py)
+and claim reader require one nextest ID matching the JUnit UUID.
+Each live selection gets a distinct identity.
+
+| Input | Before | Final |
+| --- | --- | --- |
+| Missing or substituted inventory bytes | One launch each | Zero each. Complete evidence starts one job. |
+| Crossed IDs with identical rows and outcomes | Three executions and a pass | Stops at two. Both originals and checksums survive. No receipt. |
+
+Independent review caught a quoted diagnostic that still passed.
+The new case reproduced it before the shared reader began requiring
+one complete header. Seven identity faults now stop the next dispatch.
+The three `64339813` export pairs matched and all six crossed pairs
+failed. A private copy of the `9066f0f6` three-row retry used its manifest
+to model the new field. Historical attempts keep their original scope.
+
+**Readback.** On `9a8d71a2` plus C518, QA patch `6495b0cf59d7…`,
+37 flow, 15 replay and 25 skill tests passed along with the 68-skill
+checker and offline archive verifier. Independent review matched 24
+command records. The first delayed-write mock returned a function.
+The corrected control actually replaced the file and reached launch
+on the old helper. The first archive probe assumed the wrong manifest
+depth. Retain both first stops. The driver waited for each child.
+UTC starts and monotonic durations imply up to 415 ms of apparent
+overlap across receipts. No cross-clock timing claim follows.
+
+Private `c519-admission.xb79dcun` index `6d6927cb53e2…` binds
+the controls and inputs. The local analyzer hold, extraction limits
+and remaining Engine transfer questions stay open.

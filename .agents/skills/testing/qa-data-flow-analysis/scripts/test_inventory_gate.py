@@ -21,7 +21,11 @@ class InventoryGateTests(unittest.TestCase):
         self.expected = self.root / "expectations.json"
         self.freeze(ROWS)
         self.status = {"exit_code": 0, "custody_pending": False}
-        for name in ("query", "info", "decode"):
+        self.bqrs = self.root / "query.bqrs"
+        self.bqrs.write_bytes(b"original query output")
+        self.receipt = {**self.status, "bqrs_sha256": hashlib.sha256(self.bqrs.read_bytes()).hexdigest()}
+        self.save("query.result.json", self.receipt)
+        for name in ("info", "decode"):
             self.save(name + ".result.json", self.status)
         self.save("run-result.json", {"custody_pending": False})
         self.table(ROWS[::-1])
@@ -59,6 +63,42 @@ class InventoryGateTests(unittest.TestCase):
         self.assertEqual(self.call(), "launched")
         self.launch.assert_called_once_with()
 
+    def test_missing_query_output_blocks_dispatch(self):
+        self.bqrs.unlink()
+        self.blocked()
+
+    def test_substituted_output_after_decode(self):
+        self.bqrs.write_bytes(b"different query bytes")
+        self.blocked()
+
+    def test_final_custody_read_cannot_replace_query_output(self):
+        def retire():
+            if self.pending.call_count == 2:
+                self.bqrs.write_bytes(b"original query outpuT")
+            return False
+
+        self.pending.side_effect = retire
+        self.blocked()
+
+    def test_digest_is_required_on_the_original_query(self):
+        for row in (self.status, {**self.status, "bqrs_sha256": "0" * 64}):
+            with self.subTest(receipt=row):
+                self.save("query.result.json", row)
+                self.blocked()
+
+    def test_even_a_bound_empty_file_is_not_inventory_evidence(self):
+        self.bqrs.write_bytes(b"")
+        self.save("query.result.json", {**self.status, "bqrs_sha256": hashlib.sha256(b"").hexdigest()})
+        self.blocked()
+
+    def test_linked_original_cannot_substitute_for_attempt_output(self):
+        moved = self.bqrs.rename(self.root / "other.bqrs")
+        self.bqrs.symlink_to(moved)
+        self.blocked()
+        self.bqrs.unlink()
+        self.bqrs.hardlink_to(moved)
+        self.blocked()
+
     def test_successful_commands_with_zero_rows(self):
         self.table([])
         self.blocked()
@@ -91,11 +131,12 @@ class InventoryGateTests(unittest.TestCase):
     def test_failure_or_unretired_command_blocks_even_with_good_rows(self):
         for filename in ["query.result.json", "info.result.json", "decode.result.json",
                          "run-result.json"]:
+            good = self.receipt if filename == "query.result.json" else self.status
             for bad in [{"exit_code": 1}, {"exit_code": False}, {"custody_pending": True},
                         {"failure": "deadline"}, {"retirement_failure": "timeout"}]:
-                self.save(filename, {**self.status, **bad})
+                self.save(filename, {**good, **bad})
                 self.blocked()
-            self.save(filename, self.status)
+            self.save(filename, good)
 
     def test_missing_or_ambiguous_evidence(self):
         path = self.root / "query.result.json"

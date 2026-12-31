@@ -24,15 +24,16 @@ use super::{
 };
 use crate::nts_ke_experiment::datagram::{ManagedProtectedHistory, ReceivedInvocation};
 use crate::nts_ke_experiment::job::{
-    CollectError, Hooks, ManagedWorker, Observation, ReceivingOutcome, SubmittedJob, Termination,
-    WorkerSlot,
+    CollectError, Hooks, ManagedWorker, Observation, ProtectedRequests, ReceivingOutcome,
+    SubmittedJob, Termination, WorkerSlot,
 };
 use crate::nts_ke_experiment::power_target::{
     ActivePower, ManagedPowerObservation, PowerEvent, PowerTarget,
 };
 use crate::nts_ke_experiment::receiving::{
-    FixtureNativeCapture, HistoryClock, HistoryDeclaration, HistoryMapping, HistoryMappingOwner,
-    ManagedReceivingContext, MappingBounds, ReceiptCalendar, SourceAttempt, SourceHistory,
+    FixtureNativeCapture, HistoryClock, HistoryDeclaration, HistoryMapping, HistoryMappingLease,
+    HistoryMappingOwner, ManagedReceivingContext, MappingBounds, ReceiptCalendar, SourceAttempt,
+    SourceHistory,
 };
 use crate::nts_ke_experiment::{
     Config, Failure, InvocationCompletion, ManagedObservedJob, ManagedSuccessorEffect,
@@ -358,6 +359,7 @@ struct Trial<'a> {
     mapping: Option<&'a Arc<HistoryMappingOwner>>,
     closing_mapping: Option<&'a Arc<HistoryMappingOwner>>,
     withdraw_before_receiving: bool,
+    reissue_before_receiving: Option<&'a Arc<HistoryClock>>,
     closing_read: ClosingRead,
     late: Option<LateAction>,
     duplicate: bool,
@@ -374,11 +376,33 @@ impl<'a> Trial<'a> {
             mapping,
             closing_mapping: None,
             withdraw_before_receiving: false,
+            reissue_before_receiving: None,
             closing_read: ClosingRead::Ordinary,
             late: None,
             duplicate: false,
             expected,
         }
+    }
+
+    /// Change only the original issuer after successful join, before receiving.
+    /// # Errors
+    /// Refuse a missing original chart or unavailable replacement.
+    /// # Panics
+    /// A withdrawn original must be distinguishable from a valid successor.
+    fn before_receiving(&self, fixture: &Fixture) -> Result<(), Failure> {
+        if let Some(chart) = self.reissue_before_receiving {
+            let supplier: &Arc<HistoryMappingOwner> = self.mapping.ok_or(Failure::Control)?;
+            supplier
+                .replace(Some(fixture.mapping_on(chart)?))
+                .map_err(|_| Failure::Control)?;
+            assert!(supplier.lease().is_some());
+        } else if self.withdraw_before_receiving {
+            self.mapping
+                .ok_or(Failure::Control)?
+                .replace(None)
+                .map_err(|_| Failure::Control)?;
+        }
+        Ok(())
     }
 }
 
@@ -528,23 +552,19 @@ fn run_trial_with_worker(
     Ok((snapshot, report, times))
 }
 
-/// Bind the source attempt and its controlled original and closing mappings.
+/// Bind the source attempt. Only late Stop, policy or power controls require the new observer.
 /// # Errors
 /// Preserve the original source binding, declaration and unavailable lease failures.
 /// # Panics
 /// Fail if the closing callback runs twice or its requested event is refused.
 fn bind_trial_mapping(
-    receiving: ManagedReceivingContext,
+    mut receiving: ManagedReceivingContext,
     fixture: &Fixture,
     trial: &Trial<'_>,
     power: &Arc<PowerTarget>,
     stop: &crate::nts_ke_experiment::StopHandle,
     visits: &Arc<AtomicUsize>,
-    attempt: &mut SourceAttempt<'_>,
 ) -> Result<ManagedReceivingContext, Failure> {
-    let mut receiving: ManagedReceivingContext = receiving
-        .bind_history(attempt)
-        .map_err(|_| Failure::Control)?;
     let closing_owner: Option<Arc<HistoryMappingOwner>> = if let Some(action) = trial.late {
         let observed: Arc<AtomicUsize> = Arc::clone(visits);
         let power: Arc<PowerTarget> = Arc::clone(power);
@@ -569,7 +589,7 @@ fn bind_trial_mapping(
     } else {
         None
     };
-    if let Some(mapping) = closing_owner.as_ref().or(trial.mapping) {
+    if let Some(mapping) = closing_owner.as_ref() {
         receiving = receiving.with_history_mapping(mapping.lease().ok_or(Failure::Control)?);
     }
     if let Some(mapping) = trial.closing_mapping {
@@ -597,7 +617,7 @@ fn check_repeated_history(
         return Err(Failure::Control);
     };
     let floor: Option<Instant> = attempt.floor();
-    original.finish_source_history(receiving, active, attempt);
+    original.finish_source_history(receiving, active, attempt, ProtectedRequests::Successor);
     let unchanged_floor: bool = attempt.floor() == floor;
     assert!(
         unchanged_floor,
@@ -682,17 +702,28 @@ fn run_worker(
         .map(|shared: ReusableTrialWorker<'_>| shared.worker)
         .or(single_worker.as_ref())
         .ok_or(Failure::Control)?;
+    let original: Option<HistoryMappingLease> = match trial.mapping {
+        Some(issuer) => Some(issuer.lease().ok_or(Failure::Control)?),
+        None => None,
+    };
     let ManagedObservedJob {
         reservation,
         active,
         stop,
         receiving,
-    }: ManagedObservedJob<'_> =
-        prepare_managed_observed(config, Some(cutoff), worker, &power, None)
-            .map_err(|_| Failure::Control)?;
+    }: ManagedObservedJob<'_> = prepare_managed_observed(
+        config,
+        Some(cutoff),
+        worker,
+        &power,
+        None,
+        original,
+        Some(attempt),
+    )
+    .map_err(|_| Failure::Control)?;
     let visits: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let receiving: ManagedReceivingContext =
-        bind_trial_mapping(receiving, fixture, trial, &power, &stop, &visits, attempt)?;
+        bind_trial_mapping(receiving, fixture, trial, &power, &stop, &visits)?;
     let provider: Arc<OnceLock<Weak<()>>> = reused.map_or_else(
         || Arc::new(OnceLock::new()),
         |shared: ReusableTrialWorker<'_>| Arc::clone(shared.provider),
@@ -719,26 +750,17 @@ fn run_worker(
                 provider.get().map(Weak::strong_count),
                 Some(provider_retained_after_join)
             );
-            let (receiving, times): (ManagedReceivingContext, OriginalTimes) = original_receiving(
-                joined.original_joined(),
-                receiving,
-                cutoff,
-                trial.closing_read,
-            )?;
-            if trial.withdraw_before_receiving {
-                trial
-                    .mapping
-                    .ok_or(Failure::Control)?
-                    .replace(None)
-                    .map_err(|_| Failure::Control)?;
-            }
+            let times: OriginalTimes =
+                original_times(joined.original_joined(), cutoff, trial.closing_read)?;
+            let receiving: ManagedReceivingContext = times.receiving(receiving);
+            trial.before_receiving(fixture)?;
             let mut result: Result<ReceivedInvocation, crate::nts_ke_experiment::RunFailed> =
                 receive_managed_joined(
                     joined,
                     Some(profile()?),
                     &receiving,
                     &active,
-                    Some(&mut *attempt),
+                    Some((&mut *attempt, ProtectedRequests::Successor)),
                     #[cfg(windows)]
                     || None,
                 );
@@ -787,9 +809,12 @@ pub(super) fn observed_terminal(
 > {
     assert_eq!(joined.datagram_work_snapshot(), Some((2, 2, 58)));
     assert!(joined.middle_receipt().is_none());
-    let (context, times): (ManagedReceivingContext, OriginalTimes) =
-        original_receiving(joined, receiving, cutoff, ClosingRead::Ordinary)?;
-    Ok((context, times.original, [times.prepare, times.close]))
+    let times: OriginalTimes = original_times(joined, cutoff, ClosingRead::Ordinary)?;
+    Ok((
+        times.receiving(receiving),
+        times.original,
+        [times.prepare, times.close],
+    ))
 }
 
 /// Model the checked original native brackets at the actual joined allocations,
@@ -798,12 +823,11 @@ pub(super) fn observed_terminal(
 /// Refuse missing or abnormal worker results and any vanished clock coordinate.
 /// # Panics
 /// Fail if the original worker did not retire normally or preparation misses its cutoff.
-fn original_receiving(
+fn original_times(
     joined: &crate::nts_ke_experiment::job::JoinedOutcome,
-    receiving: ManagedReceivingContext,
     cutoff: Instant,
     closing_read: ClosingRead,
-) -> Result<(ManagedReceivingContext, OriginalTimes), Failure> {
+) -> Result<OriginalTimes, Failure> {
     assert_eq!(joined.termination, Termination::Returned);
     assert!(joined.retired);
     let first: &Arc<ManagedProtectedHistory> = joined.first_receipt().ok_or(Failure::Control)?;
@@ -840,36 +864,39 @@ fn original_receiving(
     };
     assert!(prepare <= close);
     assert!(prepare < cutoff);
-    let base: u64 = 134_413_641_600_000_000;
-    let context: ManagedReceivingContext = receiving
-        .with_fixture_native_captures(
-            &[Arc::clone(first), Arc::clone(last)],
-            [
-                FixtureNativeCapture {
-                    qpc: 10,
-                    filetime: [base, base + 1, base + 2],
-                },
-                FixtureNativeCapture {
-                    qpc: 11,
-                    filetime: [base + 2, base + 3, base + 4],
-                },
-            ],
-            None,
-        )
-        .with_observed_pair([terminal, terminal])
-        .with_history_publication_reads([prepare, close]);
-    Ok((
-        context,
-        OriginalTimes {
-            opener: Arc::clone(first),
-            prepare,
-            original: Arc::clone(last),
-            accepted,
-            terminal,
-            close,
-            cutoff,
-        },
-    ))
+    Ok(OriginalTimes {
+        opener: Arc::clone(first),
+        prepare,
+        original: Arc::clone(last),
+        accepted,
+        terminal,
+        close,
+        cutoff,
+    })
+}
+
+impl OriginalTimes {
+    /// Attach only the original pair's native brackets and controlled processing reads.
+    fn receiving(&self, receiving: ManagedReceivingContext) -> ManagedReceivingContext {
+        let base: u64 = 134_413_641_600_000_000;
+        receiving
+            .with_fixture_native_captures(
+                &[Arc::clone(&self.opener), Arc::clone(&self.original)],
+                [
+                    FixtureNativeCapture {
+                        qpc: 10,
+                        filetime: [base, base + 1, base + 2],
+                    },
+                    FixtureNativeCapture {
+                        qpc: 11,
+                        filetime: [base + 2, base + 3, base + 4],
+                    },
+                ],
+                None,
+            )
+            .with_observed_pair([self.terminal, self.terminal])
+            .with_history_publication_reads([self.prepare, self.close])
+    }
 }
 
 /// Inspect the actual committed row with separately expected signed phase, reference
@@ -1445,5 +1472,176 @@ fn persistent_source_history_rechecks_closing_authority() -> Result<(), Failure>
     let same_chart: bool = fresh_origin == origin;
     assert!(same_chart, "fresh reissue replaced the source chart");
     assert!(fresh.admission > first.admission);
+    Ok(())
+}
+
+/// Cross a series request with a genuinely retired, measured two-reply job.
+/// The public report must refuse the selection before any numerical replacement.
+/// # Errors
+/// Preserve local timing, publication owner, actual peer and retirement failures.
+/// # Panics
+/// Require the original work, cleanup, processing floor and previously committed row.
+fn refuse_crossed_successor(
+    fixture: &Fixture,
+    issuer: &Arc<HistoryMappingOwner>,
+    saved: &Snapshot,
+) -> Result<(), Failure> {
+    use std::cell::Cell;
+    use std::num::NonZeroU32;
+
+    use crate::nts_ke_experiment::job::{SubmissionReservation, SubmitError};
+    use crate::{ManagedProtectedSeriesReport, SourceProtectedProbeFailure};
+
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    fixture.wait_for_floor()?;
+    let cutoff: Instant = Instant::now().checked_add(WAIT).ok_or(Failure::Deadline)?;
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let closed: Cell<bool> = Cell::new(false);
+    let mut terminal: Option<Instant> = None;
+    let installed: &LoopbackSource = &fixture.installed;
+    let rejected: SourceProtectedProbeFailure =
+        std::thread::scope(|scope| -> Result<SourceProtectedProbeFailure, Failure> {
+            let peer: PairPeerJoin<'_> =
+                spawn_pair_loopback_peer(scope, &fixture.socket, LoopbackSuccessor::ApplyOrdinary)?;
+            let outcome: Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> =
+                installed.authority.invoke_series_for_test(
+                    (
+                        &installed.expected,
+                        Some(issuer.lease().ok_or(Failure::Control)?),
+                    ),
+                    cutoff,
+                    &SLOT,
+                    |_: Arc<PowerTarget>| {
+                        Ok(|| {
+                            assert!(!closed.replace(true));
+                            Err(NonZeroU32::MIN)
+                        })
+                    },
+                    |reservation: SubmissionReservation,
+                     selected: ProtectedRequests|
+                     -> Result<SubmittedJob, SubmitError> {
+                        assert!(matches!(selected, ProtectedRequests::History));
+                        submit_pair_loopback(
+                            reservation,
+                            &ADMISSION,
+                            Arc::clone(&provider),
+                            cutoff,
+                            fixture.remote,
+                            Hooks::none(),
+                        )
+                    },
+                    |receiving: ManagedReceivingContext, joined: &ReceivingOutcome| {
+                        let original: &crate::nts_ke_experiment::job::JoinedOutcome =
+                            joined.original_joined();
+                        let Ok(times) = original_times(original, cutoff, ClosingRead::Ordinary)
+                        else {
+                            return receiving;
+                        };
+                        // Real readiness can consume extra attempts on either leg.
+                        assert!(matches!(
+                            original.datagram_work_snapshot(),
+                            Some((2, 2, 0..=58))
+                        ));
+                        let Some(Ok(InvocationCompletion::ManagedSuccessor(last))) =
+                            original.operation.as_ref()
+                        else {
+                            return receiving;
+                        };
+                        assert_eq!(
+                            last.remaining_association_work,
+                            Some((30, 30, 131_072 - 156 - 140))
+                        );
+                        assert!(original.middle_receipt().is_none());
+                        terminal = Some(times.terminal);
+                        times.receiving(receiving)
+                    },
+                );
+            let _: [super::LoopbackPeerLeg<Instant>; 2] =
+                peer.join().map_err(|_| Failure::Control)??;
+            outcome.err().ok_or(Failure::Control)
+        })?;
+    assert_eq!(rejected.labels(), ("currentness", "control"));
+    assert!(rejected.retained_first().is_none() && rejected.retained_middle().is_none());
+    assert_eq!(rejected.power_unregistration_error(), Some(NonZeroU32::MIN));
+    assert!(closed.get() && !rejected.power_stop_failed());
+    assert_eq!(provider.get().map(Weak::strong_count), Some(0));
+    assert_eq!(SLOT.observer().poll_until(cutoff), Observation::Taken);
+    let owner: MutexGuard<'_, SourceHistory> = installed
+        .authority
+        .history_slot(&installed.expected)
+        .map_err(Failure::SourcePolicy)?;
+    assert!(owner.latest_attempt(&installed.expected, label(2)?));
+    let retained: Snapshot = Snapshot::inspect(owner.committed().ok_or(Failure::Control)?)?;
+    assert!(
+        &retained == saved,
+        "a refused request plan replaced the committed Core row"
+    );
+    assert_eq!(owner.floor(), Some(terminal.ok_or(Failure::Control)?));
+    Ok(())
+}
+
+/// Use a single source and worker across an absent lease and a complete
+/// replacement while the original joined receipt awaits its owner.
+/// # Errors
+/// Preserve acquisition, mapping, worker retirement and Core history failures.
+/// # Panics
+/// A later valid revision must never rescue this job or renew its freshness.
+#[test]
+fn persistent_source_history_uses_only_the_prepared_revision() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let fixture: Fixture = Fixture::new()?;
+    let worker: ManagedWorker = ManagedWorker::new(&SLOT);
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let shared: ReusableTrialWorker<'_> = ReusableTrialWorker {
+        worker: &worker,
+        provider: &provider,
+    };
+    let clock: Arc<HistoryClock> = history_clock()?;
+    let issuer: Arc<HistoryMappingOwner> = Arc::new(HistoryMappingOwner::new(
+        label(INITIAL_REVISION)?,
+        fixture.mapping_on(&clock)?,
+    ));
+    let acquire = |trial: &Trial<'_>| -> Result<TrialReadback, Failure> {
+        run_trial_with_worker(&fixture, &SLOT, &ADMISSION, Some(shared), trial)
+    };
+    let healthy: Trial<'_> = Trial::new(Some(&issuer), ProtectedReceiptAdmission::HistoryCommitted);
+    let (saved, report, times): TrialReadback = acquire(&healthy)?;
+    let saved: Snapshot = saved.ok_or(Failure::Control)?;
+    let origin: Instant = assert_commit(&fixture, &saved, &report, &times, 1, INITIAL_REVISION)?;
+    let ManagedProtectedTerminal::Ordinary(first) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    refuse_crossed_successor(&fixture, &issuer, &saved)?;
+    let missing: Trial<'_> = Trial::new(None, ProtectedReceiptAdmission::MappingUnavailable);
+    let replaced: Trial<'_> = Trial {
+        reissue_before_receiving: Some(&clock),
+        ..Trial::new(Some(&issuer), ProtectedReceiptAdmission::MappingWithdrawn)
+    };
+    for refusal in [missing, replaced] {
+        let (unchanged, declined, _): TrialReadback = acquire(&refusal)?;
+        assert!(unchanged.as_ref() == Some(&saved));
+        let ManagedProtectedTerminal::Ordinary(last) = declined.terminal() else {
+            return Err(Failure::Control);
+        };
+        assert!(!first.same_ke_association(last));
+    }
+    let (fresh, renewed, final_times): TrialReadback = acquire(&healthy)?;
+    let fresh: Snapshot = fresh.ok_or(Failure::Control)?;
+    let next: Instant = assert_commit(
+        &fixture,
+        &fresh,
+        &renewed,
+        &final_times,
+        5,
+        INITIAL_REVISION + 1,
+    )?;
+    let same_origin: bool = next == origin;
+    assert!(same_origin, "reissue moved the source origin");
+    assert!(fresh.admission > saved.admission);
+    assert!(fresh.context.association_generation() > saved.context.association_generation());
+    drop(worker);
+    assert_eq!(provider.get().map(Weak::strong_count), Some(0));
     Ok(())
 }

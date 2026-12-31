@@ -734,11 +734,12 @@ impl SourceAttempt<'_> {
 
     /// Bind this exclusive attempt to its one actual original prepared job.
     /// # Errors
-    /// Refuse a different definition or repeated original binding.
+    /// Refuse foreign or repeated binding, or a job started before this source’s last read.
     pub(in crate::nts_ke_experiment::receiving) fn bind_original(
         &mut self,
         expected: &SourceConfigurationSnapshot,
         association: &Arc<()>,
+        origin: Instant,
     ) -> Result<(), ProtectedReceiptAdmission> {
         if !self.expected.same_configuration(expected) {
             return Err(ProtectedReceiptAdmission::ForeignReceipt);
@@ -746,6 +747,7 @@ impl SourceAttempt<'_> {
         if self.association.is_some() {
             return Err(ProtectedReceiptAdmission::HistoryDuplicate);
         }
+        self.check_chronology(origin)?;
         self.association = Some(Arc::clone(association));
         Ok(())
     }
@@ -796,15 +798,22 @@ impl SourceAttempt<'_> {
         self.owner.floor()
     }
 
+    /// Compare an original acquisition or processing instant on this slot's chart.
+    /// An abandoned preparation spends its identity without advancing the read floor.
+    /// # Errors
+    /// Refuse an instant before the chart origin or greatest processing observation.
+    fn check_chronology(&self, actual: Instant) -> Result<(), ProtectedReceiptAdmission> {
+        if actual < self.owner.greatest.unwrap_or(self.owner.origin) {
+            return Err(ProtectedReceiptAdmission::Deadline);
+        }
+        Ok(())
+    }
+
     /// Record a new actual processing observation, including on refused paths.
     /// # Errors
     /// Refuse a time before the chart origin or previous greatest read, preserving the floor.
     pub(crate) fn observe(&mut self, actual: Instant) -> Result<(), ProtectedReceiptAdmission> {
-        if actual < self.owner.origin
-            || self.owner.greatest.is_some_and(|old: Instant| actual < old)
-        {
-            return Err(ProtectedReceiptAdmission::Deadline);
-        }
+        self.check_chronology(actual)?;
         self.owner.greatest = Some(actual);
         Ok(())
     }

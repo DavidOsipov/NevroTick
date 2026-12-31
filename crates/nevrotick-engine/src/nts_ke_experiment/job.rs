@@ -122,15 +122,19 @@ impl PreparedInvocation {
         Ok(self)
     }
 
-    /// Capture the exact collector context for the original managed preparation.
-    /// Other modes issue no joined managed receiving context.
-    pub(super) fn managed_receiving(&self) -> Option<super::receiving::ManagedReceivingContext> {
+    /// Move the original optional lease directly to this job's collector.
+    /// Other modes drop it. Neither the transport nor its Control owns the lease.
+    pub(super) fn managed_receiving(
+        &self,
+        mapping: Option<super::receiving::HistoryMappingLease>,
+    ) -> Option<super::receiving::ManagedReceivingContext> {
         let super::ExchangeMode::ManagedProtected(source) = &self.config.mode else {
             return None;
         };
         Some(super::receiving::ManagedReceivingContext::from_prepared(
             source.definition(),
             &self.control,
+            mapping,
         ))
     }
 
@@ -1003,6 +1007,22 @@ pub(super) struct SubmissionReservation {
 }
 
 impl SubmissionReservation {
+    /// Check elapsed time after registration and any opening clock read.
+    /// A timely Stop still belongs to the worker's joined startup outcome.
+    /// # Errors
+    /// Refuse missing custody or an expired original handshake window.
+    pub(super) fn check_submission_time(&self) -> Result<(), Failed> {
+        let prepared: &PreparedInvocation = self
+            .prepared
+            .as_ref()
+            .ok_or(Failed::from(Failure::Control))?;
+        prepared
+            .control
+            .remaining_time(IoPhase::Handshake, Instant::now())
+            .map(|_| ())
+            .map_err(Failed::from)
+    }
+
     /// Check the original input before registering its observer and return the
     /// same worker slot and Stop endpoint. No lock remains held for registration.
     /// # Errors

@@ -57303,7 +57303,7 @@ The clean service projection excludes existing local caches. The
 **Remaining scope.** The controls cover a caller-supplied clock,
 precision and lifetime in a deterministic Core transaction, with a
 controlled Engine replay. They do not decide whether a producer may
-supply them. The ordinary [receiving path](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs#L529)
+supply them. The ordinary [receiving path](../crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs#L514)
 retains `MappingUnavailable`. No new evidence for W11-W01 or OPEN-4.
 S2.1/S2.2 and W11-W05 still need an original clock revision bound to
 the actual service identities. Observe the original channel failing
@@ -71798,7 +71798,7 @@ now retains each comparison reading when it occurs. A refusal can leave
 no estimate, but a fresh request on the original worker still inherits
 the latest reading and the first deadline.
 
-The [same-observer test](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs#L3497)
+The [same-observer test](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs#L3498)
 first reached an unexpected third loan on the old path. Both original
 job times were lower and both new leases covered the boundary. One
 nanosecond before the refused projection, admission now stops at six
@@ -71828,14 +71828,14 @@ coverage, critical-file mutation and release checks remain open.
 ### C506 Check chronology before a missing mapping — 30 December 2026
 
 **P2 · S2.1/S2.2 and S1.2–S1.4 · C489 checks.**
-The [catalogue clock](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3291)
+The [catalogue clock](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3402)
 now compares each reading with the greatest time already seen across all
 joined jobs. A missing first mapping previously let selection return a stale
 policy result before checking the last source. The stored decision now
 reports Core chronology on regression. A later historical query still uses
 its own time.
 
-In the [worker trial](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs#L3557),
+In the [worker trial](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs#L3558),
 job six supplies the last processing read. One nanosecond earlier, the
 controlled caller gets no offer. Six jobs and one correction complete.
 At equality the caller can request fresh measurements under the same
@@ -71985,13 +71985,13 @@ and command admission. Keep C464 isolated.
 
 ### C512 Distinguish missing mappings after an earlier fit — 31 December 2026
 
-**P2 · S2.1/S2.2 · C449/C460 · C489 checks.** The [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3371)
+**P2 · S2.1/S2.2 · C449/C460 · C489 checks.** The [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3080)
 can report `MappingUnavailable` when all original series lack a mapping
 even if every position has an earlier fit. A newer attempt still cancels
 the old receipts. All current attempts must match their source and read
 floor before power, policy and the closing deadline are checked.
 
-The [joined worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L16829)
+The [joined worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L17426)
 first publishes four measured series. Five complete unmapped requests
 then challenge chronology, replacement without a later read, policy
 contention and closing exactly at or one tick before the deadline. Each
@@ -72118,3 +72118,545 @@ the original command files. All five private units retired in
 Require independent observation of each original guest role and its helpers
 through actual exit after reply loss. Guest timing, changed C493 capacity and
 fresh admission are due before native use. Keep C464 isolated.
+
+### C518 Age of the observations behind operator agreement — 31 December 2026
+
+**P2 · S2.1/S2.2 with S1.2–S1.4 · OD-23 · REQ-8/10 · CHECK-6/7/8/14.**
+Each [joined decision](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L1271) now reports
+the age of the oldest measurement supporting agreement. Engine takes the
+latest receipt for each representative selected by Core, then measures
+from the earliest of those receipts to the guarded close. A sibling, an
+expired position or a dissenter cannot set this age. The original inputs
+and checked absences still determine the earliest expiry. A refused close
+publishes no decision. A comparison without a guaranteed common tick
+reports no age.
+
+The [worker control](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L16808) checks
+the original worker receipts across gaps and serial replacement.
+When the older of two remaining original operators dissents, the
+younger supporter sets the age. After full renewal the first replacement
+sets it. Earlier decisions keep their own result. Intervals that touch
+only after outward rounding yield no age.
+With a guaranteed common tick, a close one nanosecond after projection
+reports one nanosecond.
+
+**§5 planning, Rust contracts, data flow, integration, triage and independent
+review.** The source reviewer requested the rounded-contact check and
+verified its addition and the close refactor. Two format checks stopped
+before Rust execution. The first broad run passed 893 and failed strict
+Clippy on three long functions. The observation now owns construction.
+Serial renewal and joined membership share the worker receipt check.
+
+On `9a8d71a2` plus captured diff `76577d2e85cf…`,
+format, seven exact controls, **893 ordinary GNU KE cases**, strict KE Clippy
+and **616** reader checks passed. Independent readback matched discovery to
+execution across ten Rust binaries and seven reader groups. Ten files changed
+only 16 digests. All 204 direct pins matched. The first local reconciler
+looked for the new run name in the previous packet. The corrected lookup
+matches the previous roster. Initial and final reads admitted product
+`78876545ee5d…` and service `13790a43055f…`.
+
+Private `c518-receipts.oqayfum6` index `961f5bb06dfa…` retains
+commands, first failures, inputs and cleanup. The five retired units used
+607 s with 2,400 requested. The last unit ran the serial Rust roster
+alongside the seven reader groups with four CPUs and 4 GiB in total.
+
+The age describes the original laboratory decision. A live consumer must
+recheck the original agreement, custody and expiry before use.
+C489 optimized execution, C488/C493 Windows admission, coverage, mutation,
+physical mapping and Broker withdrawal remain open.
+
+### C520 Check original helper retirement before publication — 31 December 2026
+
+**P2 · C461/C488/C513/C515 · CHECK-6/19/24/27.** The C515 host published the first
+permit in WSL while the inspection helper was still alive. The revised
+offline controller withheld it on the same exit 91 and identical reply.
+It binds each enrolled role and helper to one call, keeps the original
+inspection deadline and checks both exits before clearing the request.
+A missing observer or a copied enrolment stops before dispatch.
+
+**§5 Sandbox, lifecycle, recovery and timing.** The held-helper case
+retained Owner, First and the stage with zero permits. A lost Second reply
+kept one permit, the stage and both unresolved roles after the client
+exited. Both pairs were still live at fixture teardown. With confirmed
+exits, the independent Owner read the one marker for 35.017 s. The host
+withheld the next reading and reached Count. All 58 enrolled peers were
+reaped. Five serial units retired in 161.6 s with 275 of 390 s
+requested. No Windows command or guest ran.
+
+**Custody.** Independent design and fresh receipt review reconciled the
+reply and reader histories. Private `c520-custody.tx075pac` index
+`40e94d5726e6…` pins host `afa987317c16…` and map
+`634b585a966c…` on `9a8d71a2` plus C518/C519. Use that map.
+The simulated ledger inherits the C488 profile. Local process handles cover
+two enrolled peers per modeled role. Healthy inspection exits precede the
+transport. Require original guest membership, independent retirement through
+loss, deadline and cleanup review, fresh capacity and C465 before Windows.
+Keep C464 isolated. Native discovery and production admission remain open.
+
+### C521 Bind the original mapping before reserving the worker — 31 December 2026
+
+**P2 · S2.1/S2.2 · C250 · CHECK-6/7/8/9/14/21/24/25/27.**
+[Engine preparation](../crates/nevrotick-engine/src/nts_ke_experiment/mod.rs#L1358) moves the optional original
+mapping lease to the joined collector before reserving the worker. The
+worker gets neither the lease nor the right to publish. Core admission
+still checks the same issuer and revision under the original gates.
+The [lease issuer](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/mapping.rs#L971)
+is test-only. [Windows callers](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs#L2828) supply no lease.
+
+The [loopback worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs#L1591) uses one source, slot
+and provider. The authenticated terminal reply committed one Core row.
+The next job lacked a lease. After the third join and before receiving,
+the same issuer replaced the mapping on the same clock. Both refusals kept the entire original row,
+contributor time and admission instant. A fresh fourth association committed under
+the new revision. Refusals still spend their invocation identities.
+
+**§5 plan, custody, Rust contracts, integration and independent review.**
+With late fixture injection disabled, the old path returned
+`MappingUnavailable` instead of the expected commit. Six neighbors passed.
+Two format stops reached no Rust cases. The seven exact controls passed
+on the focused and integrated candidate. Of five units, all retired in
+429.2 s of summed unit time with 1,605 of 2,000 s requested.
+Independent design, custody and receipt readers checked the source and
+traced the actual run identities.
+
+On `9a8d71a2` with C518–C520 and diff `4a81bda7a65b…`,
+**894 ordinary GNU KE cases**, format, strict KE Clippy and **616** checks
+in seven affected reader groups passed. The roster retains 893 earlier
+cases and adds the original-revision case. Ten binding files cover
+883 product inputs and 1,041 service inputs. Private `c521-admission.l8_zozqb`
+index `a47b72a93dc8…` retains controls, diff, raw reports and retirement.
+
+**Next.** Require a qualified mapping issuer and witnessed original Broker
+withdrawal under [§7](../docs/plans/development-plan.md#current-v1-continuation)
+for a real protected sample. C489 optimized, C488/C493 native, 90/95,
+production trust and release remain open. No clock effect.
+
+### C522 Supporting measurements at correction handoff — 31 December 2026
+
+**P2 · S2.1/S2.2 · OD-23 · REQ-8/10 · CHECK-6/7/8/14.**
+The Engine [comparison](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L1279) can now report
+`oldest_supporter_age_at_handoff()`. Core retains the original receipt
+times. Engine finds the oldest supporting operator’s last packet and ages
+it on the original chart at the second guarded reading. Reversal, expiry
+or withdrawal withholds this age and preserves the historical close.
+The controlled correction path exercises the readback. Ordinary builds
+leave proposals unissued.
+
+**§5 Rust, contract, timing, integration and review.** Substituting close
+age in the [renewed pass](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs#L574) lost exactly 32,000,001 ns in
+two sequences. The driver expected one failure. Both reached the same
+assertion and five neighbors passed. The first repair stopped at E0425
+before any Rust execution. Moving the [boundary check](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle/handoff.rs#L191)
+to the caller that owns the scripted chart end restored all seven cases.
+The final tick admitted the age. One tick later it was absent.
+Lost replies check presence and a lower bound only.
+
+**Evidence.** On `9a8d71a2` plus C518–C521, overlay `080aee499ca1…`,
+**894 ordinary GNU KE cases**, format, strict KE Clippy
+and **616 selected reader controls** passed. Private `c522-handoff.t9nc6ti3` index
+`ceb9108300fc…` retains the commands and both stops.
+Independent source and raw receipt reviews covered
+the repaired inputs. Four serial units retired in 384.8 s summed,
+requesting 1,470 of 1,800 s.
+
+**Next.** Production still requires the [§7](../docs/plans/development-plan.md#current-v1-continuation)
+mapping and original Broker withdrawal witnesses. C489, C488/C493,
+90/95, installed authority and release stay open.
+
+### C523 Source-owned authenticated triplet admission — 31 December 2026
+
+**P2 · S2.1/S2.2 · S1.2 · CHECK-6/7/8/9/14/21/24/25/27.**
+The [managed series caller](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs#L2910) carries the original lease into
+the collector before worker reservation. The source slot stays locked through
+submission, join, Core publication and observer retirement. The Windows adapter still needs a
+qualified issuer.
+
+The [three jobs](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L13584) used one installed source with scripted
+authenticated replies. Attempt 1 committed three Core rows at revision 23.
+During observer registration on attempt 2 the same issuer renewed identical
+evidence on the same chart. Engine refused all three originals with
+`MappingWithdrawn`. The report supplied no new history. The old rows,
+admission and contributor deadlines survived. Attempt 3 committed revision
+24. Each took a distinct attempt identity.
+
+**§5 planning, Rust contracts, worker lifetime and independent review.** The
+first caller stopped before execution at E0624. Through the test adapter the
+old path returned `MappingUnavailable` for a valid triplet. Six neighbors
+passed. Forwarding the lease passed all seven. Strict Clippy then rejected
+three `expect()` calls and the expanded epoch check. The repair requires
+complete originals, supplies controlled readings and checks the two
+generations separately. The repaired caller checks mapping refusal.
+The refusal does not establish the middle packet’s age.
+
+**Development checks.** On `9a8d71a2` plus C518–C522, overlay `e3b364d3f7de…`,
+the repaired seven passed before discovery. **894 ordinary GNU KE cases**,
+format, strict KE Clippy and **616 selected reader checks** passed. Five
+serial units used 673.6 s in aggregate and retired. They requested all
+1,800 s.
+Private `c523-series.7a0pp10v` index `bfa0f9bd250f…` retains the commands, raw cases,
+first failures and independent source and receipt dispositions.
+
+**Next.** Require a qualified physical chart and witnessed original
+Broker withdrawal before production admission. C489, C488/C493, 90/95,
+native timing, installed authority and release stay open.
+
+### C524 Keep the original protected job deadline through observer registration — 31 December 2026
+
+**P2 · S2.1/S2.2 · S1.2 · CHECK-6/7/8/9/11/14/21/24/25/27.**
+The [managed submitter](../crates/nevrotick-engine/src/nts_ke_experiment/mod.rs#L1606) checks the prepared job’s
+original handshake deadline after registration and any opening clock
+read. Expiry at that check returns the deadline and skips submission.
+Single, series, pair and catalogue calls share that edge. The worker
+still checks Stop, policy and time. A timely resume retains its joined
+cancellation.
+
+**§5 planning, Rust contracts, lifecycle and recovery.** The
+[source-owned series control](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L13363) spent its
+250 ms cutoff inside registration. The first run reached the submission
+adapter and returned
+`worker-submission/control`. Six neighbors passed. The repaired caller
+returned `currentness/deadline` with zero submissions. Observer close ran
+once with the history slot held and retained its independent failure.
+The original Core rows and freshness survived. The next controlled job
+used the released worker slot and joined. Refusal still spends the attempt identity.
+
+**Host integration.** On `9a8d71a2` plus C518–C523, overlay `c8adf1d7a816…`,
+all seven focused checks passed before integration. The same candidate
+passed format, strict KE Clippy, **894 ordinary GNU KE cases** and **616
+reader checks**. Three owned units requested 1,065 s and retired after
+342.9 s combined. Private `c524-deadline.qpgulxtm` index `1b9784512e1e…`
+retains red, repair, raw results and independent reviews.
+
+**Next.** Registration delay was exercised on the series path in WSL.
+Check opening reads and observer lifetime on the admitted native candidate.
+Keep C489, C488/C493, physical qualification, original Broker withdrawal,
+90/95, service authority and release open.
+
+### C525 Preserve the source request plan through Core publication — 31 December 2026
+
+**P2 · S2.1/S2.2 · S1.2 · CHECK-6/7/8/9/11/14/21/24/25/27.**
+A three-reply request could return a control refusal after a two-reply
+worker replaced the saved Core row. The [joined receiver](../crates/nevrotick-engine/src/nts_ke_experiment/datagram.rs#L1166)
+now checks the original caller’s selection against the work and receipt
+order before publishing a measurement or recording a checked absence.
+It retains the processing high-water mark and spends the attempt.
+The report checks the selection again after observer cleanup.
+
+**§5 planning, Rust contracts, source custody and independent review.**
+The [loopback case](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs#L1481) crossed the selection at the test
+submitter under a controlled mapping. The real worker completed both
+sends. Attempt two preserved the saved Core row and contributor timing
+through the refusal and a separate observer close error. After missing
+and withdrawn mapping refusals, attempt five committed on the same source.
+Native dispatch selects the intended plan. Reverse crossing and checked
+absence received source review only in this case.
+
+**Host integration.** The first probe stopped at a scripted readiness
+expectation. With the observed 57 credits the original product reached
+the row replacement assertion. Six neighbors passed. Review found that
+real socket readiness can vary. The final probe checks both sends, the
+bounded readiness balance and the exact association charges.
+
+On `9a8d71a2` plus C518–C524, overlay `675935d237fe…`, seven focused
+checks passed before broad discovery. **894 ordinary GNU KE cases**,
+format, strict KE Clippy and **616 reader checks** passed on those bytes.
+All five owned units retired after 693.8 s combined, requesting 1,800 s.
+Private `c525-plan.wl4kqban` index `4b95094b4bf2…` retains both failures,
+the original and corrected runs and the review findings.
+
+**Next.** Carry the source’s original authority to the Core write. Production
+requires the [§7](../docs/plans/development-plan.md#current-v1-continuation)
+physical reference and witnessed original Broker withdrawal. Keep C489,
+C488/C493, native observation, 90/95, installed authority and release open.
+
+### C526 Apply the selected source history before worker dispatch — 31 December 2026
+
+**P2 · S2.1/S2.2 · S1.2 · CHECK-6/7/8/9/11/14/21/24/25/27.**
+The Engine now [binds the original start](../crates/nevrotick-engine/src/nts_ke_experiment/mod.rs#L1401) to the selected
+source’s [processing history](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs#L805) before reserving the worker.
+The previous job’s closing read can precede the selected source’s last
+read. Engine refuses a start before either limit. The refusal spends the
+attempt identity and preserves the source’s previous processing time.
+
+**§5 Rust contracts, integration, failure triage and independent review.**
+The [loopback pair](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L4694) gave the second source a prior read 1 ns
+after the first source’s guarded close. Previously the Engine tried
+to submit twice. The submitter counted the second call and refused it.
+Now only the first job reaches submission. At equality both jobs finish.
+The retained floor, empty Core slot, invocation charge and independent
+observer close agree. The test controls the origin on WSL.
+
+**Host integration.** The first fixture failed to compile at a private
+constructor. After correction the old Engine failed the chronology case
+alone. A first repair passed seven focused cases and the broad roster,
+then strict Clippy refused two long helpers and a redundant result.
+The final host candidate on `9a8d71a2` plus C518–C525, overlay `0010e41fdce1…`,
+passed the same seven before discovery, **894 ordinary GNU KE cases**,
+format, strict Clippy and **616 reader checks**. All five units retired
+after 641.7 s combined with 1,800 s requested.
+Private `c526-origin.f_yhft_r` index `ab1fe9c95776…` retains failures, repairs,
+raw commands and independent readback.
+
+**Next.** Keep the [§7](../docs/plans/development-plan.md#current-v1-continuation)
+physical reference and original Broker withdrawal prerequisites for live
+Core admission. C489 optimized, C488/C493 native, 90/95, installed authority,
+package and release remain open.
+
+### C527 Bind each catalogue source’s original mapping before dispatch — 31 December 2026
+
+**P2 · S2.1/S2.2 with S1.2/S1.4 · C521/C523 checks.** Each authorized
+[catalogue job](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L2507) now gives its receiving owner the original
+mapping before worker reservation. The worker receives the transport job.
+Renewals select again. The [Windows caller](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L2895) supplies `None`.
+
+**§5 Rust contracts, integration and independent review.** When the controlled
+producer returned the mapping and the collector still passed `None`, six of
+eight checks failed. Two saw missing Core evidence at the first position.
+After the handoff, [healthy positions](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L16287) committed all three
+originals. Withdrawal before publication preserved that position’s earlier
+[rows and age](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L22130). Withdrawal at comparison kept the rows and
+refused agreement. The retention case ran in the broader suite.
+
+**Host evidence.** On `9a8d71a2` with C518–C526 and diff `f91b85482a96…`,
+eight focused cases passed before **894 ordinary GNU KE cases**, format,
+strict Clippy and **616 reader checks**. The first unit stopped at format.
+All four retired after 395.2 s combined with 1,258 of 1,510 s requested.
+Private `c527-catalogue.jhrvz2gm` index `b1f09b963cba…` binds both stops,
+raw results and review. Independent review traced the binding.
+[C528](#c528-original-mapping-for-each-member-of-a-protected-pair--31-december-2026) closes C527-T1 for the renewal lease type.
+These results cover the recorded bytes.
+
+**Next at C527.** Follow the second source into Core in C528.
+Live admission needs [§7](../docs/plans/development-plan.md#current-v1-continuation)
+timing and original Broker withdrawal. C489 optimized, C488/C493 native,
+90/95, installed authority, package and release remain open.
+
+### C528 Original mapping for each member of a protected pair — 31 December 2026
+
+**P2 · S2.1/S2.2 · S1.2/S1.4 · C527 checks.**
+Each [pair member](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs#L2312) now carries its own original mapping to the
+receiver before worker reservation. The second authorization follows the
+first join. Removing the configuration fallback keeps the mapping out of
+worker custody. The [renewal binding](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/delay/renewal.rs#L140) closes C527-T1.
+
+**Integration.** The [joined loopback case](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L4694) exercises seven scenarios
+under one test name. With two eligible controlled sources, each [Core slot](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L4979)
+contains one row from its own terminal allocation, at revisions 1 and 23.
+Neither opener contributes a row. Withdraw the second revision after Core
+preparation and the second terminal reports `MappingWithdrawn`. Its attempt
+is spent and its slot stays empty. The first row survives. The C526
+contended and one-nanosecond controls still apply.
+
+**§5 Rust, contracts, failure triage and independent review.** A missing
+type import stopped compilation. With the second mapping deliberately
+omitted, the first history was populated and the second closing hook was
+unreached. Eleven neighbors passed. The first complete host run then stopped
+at strict Clippy on a 101-line helper. Moving publication readback into
+the retirement check kept both controls.
+
+On `9a8d71a2` plus C518–C527, diff `c1f0413d6a2d…`, **12 focused**
+passed before discovery and ran again within **894 ordinary GNU KE cases**.
+Format, strict KE Clippy and **616 reader checks** passed. Source and
+receipt reviewers reconciled the repair. All five units retired after
+708.1 s combined with 1,695 of 1,700 s requested. Private
+`c528-pair.628l77ca` index `082b8fd74d56…` binds the original stops
+and the fresh checks in the final unit.
+
+**Next.** Check capture order across the two members. Controlled brackets cover
+each job separately. The [Windows entry](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs#L2804) has no qualified issuer.
+Live Core admission still requires [§7](../docs/plans/development-plan.md#current-v1-continuation)
+physical timing and original Broker withdrawal. Keep C489 optimized,
+C488/C493 native, 90/95, package and release gates open.
+
+### C529 Check capture order before the second Core publication — 31 December 2026
+
+**P2 · S2.1/S2.2 · S1.2/S1.4 · C528 checks.** The guarded receiver now
+compares the first member’s last receive with the second member’s first send
+[before Core preparation](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs#L203).
+A contradiction used to surface only after the second source published.
+The first history keeps its original disposition. Capture order supplies no mapping.
+
+**§5 Rust contracts, integration and independent review.** The [joined test](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L4739)
+first observed a committed second row across a one-tick counter reversal.
+After the repair, touching endpoints admit both rows. A counter or raw wall
+reversal alone refuses row two. Missing and internally reversed predecessor
+evidence refuse as well. Readback checks each admission, terminal witness,
+history floor, work debit and retirement. With an advancing boundary, a
+closing withdrawal still refuses publication. The eleven cases share one name.
+
+**Host checkpoint open.** On `9a8d71a2` plus C518–C528, diff
+`ca33fc2f43e3…` passed 12 focused cases, 894 ordinary GNU KE cases
+and 616 reader controls before strict Clippy refused a 102-line test helper.
+The shorter fixture on `82d4826a627e…` passed format and the same 12 twice.
+The last controller then required C528’s digest for a different selection.
+The broad run, readers and strict lint on that revision remain due.
+Five units retired in 572.7 s with 1,830 of 1,900 s requested.
+Private `c529-order.s_nlsj4w` index `0ced68a902bc…` binds the stops, raw readback
+and independent reviews. Preserve that limit and check selection identity
+before the next catalogue build.
+
+**Next.** Follow a complete triplet across catalogue positions into Core.
+Keep C529’s paired controls through that integration. The [Windows caller](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs#L2813)
+still lacks a qualified supplier. Keep the C528 native and release gates.
+
+### C530 Check catalogue capture order at Core handoff — 31 December 2026
+
+**P2 · S2.1/S2.2 · S1.2–S1.4 · C529 checks.** With four sources, a counter
+one tick early used to let the second source commit. The [receiver](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs#L205)
+now compares the opening capture with the previous job’s final receive
+before Core can prepare a row or accept a checked absence. Each [joined
+triplet](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs#L2289) carries the checked span or the earlier refusal through
+that acquisition. Withdrawing a mapping costs that source its row. Its valid
+capture still constrains the next source. A new acquisition starts afresh.
+
+**Core readback.** The [controlled loopback case](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L22630) ran 32
+triplets over eight passes under one name. Touching endpoints allowed four
+publications. Reversing the counter or raw wall clock at job two
+blocked that job and the remaining jobs. Each refused source kept its terminal allocation, three original
+rows, ages and fit. Missing peer stamps preserved the packet outcomes.
+A [reversal between passes](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L22558) left the first result readable.
+The refused pass could supply no new comparison. The test also checked
+charges, attempt identities and worker retirement.
+
+**GNU host gate open.** §5 Rust contracts, planning, security, independent
+review, triage and integration. On `9a8d71a2` plus C518–C530, overlay
+`ca7bbe6efc90…` passed format, two runs of the exact 12
+selected tests, **894 of 894** ordinary KE cases across ten harnesses and
+**616** reader checks. One bounded worker
+recorded all 12 results and checked their source identities again before
+discovering the full roster. Strict Clippy then
+refused two long test functions and one missing panic contract.
+
+**C530-L1.** Moved the [missing-stamp script](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L15671) to the send-time
+fixture for the second submission. Bound the ordered clock case directly
+and documented the counter assertion. Independent source review traced both
+changes. Static counts fell from 105/102 to 98/100. Rustfmt and source bindings
+passed on product `bc43f9c9bbc3…`. The three production files
+match the tested bytes. The fixture and binding changes need a fresh run.
+
+**Evidence.** Keep the import and setup stops, the first unexpected Core
+commit, the two-job gap stop, the compiler’s qualification errors and a
+pre-dispatch serialization refusal. Six units retired in 580.4 s,
+1,990 s requested. C529 and C530 spent all eleven units and requested
+3,820 s. Independent reviews checked product flow, fixtures and raw results.
+Private `c530-handoff.z39a01xk` index `6df57b0478be…` binds the attempts,
+candidate overlays and reviews. Two historical fuzz pins remain held.
+
+**Next.** Admit the changed host inputs under a fresh bound. Check strict
+lint and the selected handoffs, then the complete ordinary roster and
+affected readers. The [native caller](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L2895) still supplies
+no qualified mapping. Require full-span physical evidence and original
+Broker withdrawal before production admission. Keep C528 holds.
+
+### C531 Catalogue handoff on the lint-repaired inputs — 31 December 2026
+
+**Entry.** §5 P2 C530 scope and unchanged Rust, security and phase skills.
+Resume with plan-code-change, qa-context-checkpoint, triage, preflight,
+test planning, orchestrator, regression selection, static checks, contracts,
+integration, positive, negative, edge, flow, lifecycle and independent review.
+C530-L1 changed two test inputs and their analysis bindings. Check formatting
+and strict Clippy first. At the joined Core consumer require touching triplets
+to commit and a one-tick reversal to preserve earlier history and freshness.
+Freeze the 12 handoffs before the 894-case GNU roster and seven reader groups.
+One 590 s unit, four CPUs, 4 GiB, first stop ends admission. C529–C530 consumed
+11 units and requested 3,820 s. I own the run and retirement. A read-only
+worker traces the next independent acquisition prerequisite. Keep C528 holds.
+
+**Run.** On 9a8d71a2 plus C518–C530, diff c8c55d16aa7c…, product bc43f9c9bbc3…,
+all 1,041 host inputs matched the repair. GNU format and strict KE Clippy
+passed. Both focused runs passed all 12 named handoffs. All 894 ordinary
+cases passed across ten harnesses and all 616 affected reader cases passed.
+The catalogue refusal retained prior Core rows, ages and the comparison
+floor. These controlled checks supersede C530-L1 for the repaired inputs.
+Fresh reviewer c531_readback independently matched the live bytes, outcomes
+and retirement. The single unit used 275.228 s. C529–C531 requested
+4,410 s across 12 units, with 1,428.421 s observed. Private `c531-repair.ys9g3l4d` index
+c70971fd19cb… binds the raw commands and C530 failures. Keep C528 gates.
+
+### C532 Check the job clock readings before Core handoff — 31 December 2026
+
+**Plan.** P2, S2.1/S2.2 with S1.2–S1.4, C531 checks. §5 same P2 and GNU
+controls plus planning, chronology threat review, Rust contracts, capture
+custody and independent refusal checks. The pair compares adjacent clock
+reads after joined publication. The catalogue carries only the packet span.
+Keep the checked enclosing observations with their original join. Check
+the previous closing edge against the actual next opening before either
+Core preparation or a checked absence. Preserve packet-only diagnostics,
+earlier errors, work and all existing authority checks.
+
+Use the controlled pair and catalogue to distinguish two internally valid
+jobs with ordered packets. Touching counter endpoints and equal wall
+readings allow both histories. Overlap or reversing raw wall time by one tick
+must leave earlier history and freshness intact. Challenge the next clean
+member and renewal too. One Linux coordinator, three fresh read-only roles.
+At most five units, three focused (285 s each) and two integrated (590 s
+each), 2,035 s requested within 3,600 s, including causal repairs only.
+Fail fast on unchanged inputs. No Windows dispatch or mapping authority.
+
+**Product.** The checked extent retains both job readings accepted by the
+receiver. [The handoff](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs#L285) checks the earlier close and next
+opening after packet ordering. It runs before Core preparation or a checked
+absence. A refusal survives the remainder of the acquisition. Original
+packet diagnostics remain separately readable. Native mapping is still
+unavailable. A missing-lease diagnostic grants no row, vote or absence.
+
+**Joined controls.** With packet counters increasing from 11 to 18, the
+[healthy pair](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L4628) closes on [13,15] and opens on [15,17].
+Both sources commit once. Moving only the opening counter to 14 or raw
+wall time back one tick used to admit row two. The counter fault reached
+publication in the pair and at catalogue renewal on the old code. It now
+refuses before the second closing hook. Earlier history and freshness
+survive the refusal. Across renewal, the first comparison stays readable
+and the new comparison is stale. The [missing stamp](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L22650)
+keeps its receipt dispositions when the independent gap check refuses.
+
+**Checkpoint.** GNU strict Clippy, format, 12 focused cases, all 894 ordinary
+KE cases and 616 reader cases passed on `b2a18485b058…`. The first controlled run
+retains two unexpected commits. Independent planning, source, oracle and
+raw readers reconciled the handoff. The first MSVC wrapper stopped after
+the boundary control on an unbound result list. Restoring the two omitted
+initializers exposed E0061 in the Windows test caller. All five units
+retired after 432.844 s with 2,035 s charged. Private `c532-clock.42du_n95` index
+`203e6a45bf3a…` binds both failures and the chronology witness. C528 gates remain.
+
+### C533 Use one owner for the Windows history test clock — 31 December 2026
+
+**P2 · S2.1/S2.2 · C532 checks.** The mapped series fixture now leaves
+the Windows reader choice to its wrapper. The private
+[series dispatcher](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs#L2908) takes the original source, optional mapping and
+absolute cutoff together, as the joined worker does. The Windows caller
+supplies the real reader and no mapping. The fixture supplies its own readings.
+
+**Controlled Core readback.** In `history_worker_exposes_joined_series`,
+[the caller](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L13730) committed three rows at revision 23. The same issuer
+renewed identical evidence during registration of the next request. All three originals
+reported `MappingWithdrawn`. The report supplied no new evidence and
+Core retained the prior rows and admission time. A fresh invocation
+committed revision 24. The [unmapped receiver](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs#L456) still withholds
+publication. The Windows catalogue uses its own unmapped entry.
+
+**§5 C532 skills, compiler diagnosis, triage and regression selection.**
+C532’s Windows-only extra argument stopped test compilation with E0061.
+Strict Clippy then refused eight arguments in the Windows test dispatcher.
+Both logs survive. The corrected candidate passed format, MSVC
+target checks and strict Clippy with tests, library rustdoc and GNU strict
+Clippy. The 12 selected controls passed twice. All 894 ordinary KE cases
+matched discovery across ten harnesses. Seven groups matched all
+616 reader identities. The 204 direct bindings matched.
+
+Two units used 388.621 s. Both retired. C532 and C533 used 821.465 s
+over seven units with 2,910 s requested. The last unit ran MSVC before GNU within 590 s. Three fresh readers examined the fixture, final
+callers and raw results. Private `c533-series.rkv60_m3` index `00a7a727eef9…`
+binds `9a8d71a2` plus overlay `61faf0053cd5…`,
+product `e88a25dad482…` and 1,041 service inputs before task closeout.
+The MSVC target received static checks on WSL. Native execution is due.
+Keep C520 guest custody, C489 optimized, physical calibration, original
+Broker withdrawal, 90/95, installed authority and release open.
+
+**Publication handoff.** §5 pre-commit and checkpoint skills. Reconcile
+C518–C533 with the [C519 verification repairs](codeql-cloud-handoff.md#c519-reconcile-query-receipts-and-replay-identities--31-december-2026)
+and the ten candidate bindings. Compare all service inputs to C533 and
+the two evidence consumers to C519. Check the full index copy, skill pack,
+replay controls, links and secrets before signed publication. The next
+native step requires C520 retirement review and fresh guest admission.

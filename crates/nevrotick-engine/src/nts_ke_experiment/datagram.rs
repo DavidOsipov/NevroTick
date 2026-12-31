@@ -1054,6 +1054,9 @@ mod reached {
         /// Original outer capture extent, or the refusal of its guarded join.
         #[cfg(any(windows, all(test, target_os = "linux")))]
         native_capture_span: Option<Result<NativeCaptureExtent, ProtectedNativePairRefusal>>,
+        /// Original ordered series on its chart, independent of history authority.
+        #[cfg(any(windows, all(test, target_os = "linux")))]
+        catalogue_capture: Result<NativeCaptureExtent, ProtectedReceiptAdmission>,
     }
 
     impl ReceivedManagedSuccessor {
@@ -1134,6 +1137,18 @@ mod reached {
                 }
                 _ => None,
             };
+            #[cfg(any(windows, all(test, target_os = "linux")))]
+            let catalogue_capture: Result<
+                NativeCaptureExtent,
+                ProtectedReceiptAdmission,
+            > = match (receiving.as_ref(), &earlier, &result) {
+                (
+                    Some(guard),
+                    [Some(first), Some(middle)],
+                    Ok(ManagedSuccessorEffect::Ordinary(last)),
+                ) if work.is_history() => guard.catalogue_capture([first, middle, last]),
+                _ => Err(ProtectedReceiptAdmission::ForeignReceipt),
+            };
             Self {
                 earlier,
                 terminal: ManagedSuccessorTerminal {
@@ -1150,6 +1165,8 @@ mod reached {
                 clock_reads,
                 #[cfg(any(windows, all(test, target_os = "linux")))]
                 native_capture_span,
+                #[cfg(any(windows, all(test, target_os = "linux")))]
+                catalogue_capture,
             }
         }
 
@@ -1161,17 +1178,25 @@ mod reached {
         /// Finish the terminal sample of the normal plan or all three originals
         /// of the explicitly selected history plan. Never promote a partial series.
         /// Preserve spent original work and each previously refused receipt.
+        /// Check the caller's plan against the joined allocation before publication.
+        /// The report owner independently retains the original mode refusal.
         pub(in super::super) fn finish_source_history(
             &mut self,
             context: &ManagedReceivingContext,
             power: &ActivePower<'_>,
             history: &mut SourceAttempt<'_>,
+            requested: super::super::job::ProtectedRequests,
         ) {
             use super::super::ManagedSuccessorEffect;
 
             let chronology: Result<(), ProtectedReceiptAdmission> = self
                 .greatest_receiving_read
                 .map_or(Ok(()), |read: Instant| history.observe(read));
+            // A rejected report still spends the actual processing read. Neither a
+            // numerical row nor a checked absence may precede selection refusal.
+            if !self.matches_requests(requested) {
+                return;
+            }
             if let Ok(ManagedSuccessorEffect::Ordinary(original)) = &mut self.terminal.result {
                 match chronology {
                     Ok(()) if self.work.is_history() => {
@@ -1209,6 +1234,16 @@ mod reached {
             &self,
         ) -> Option<Result<NativeCaptureExtent, ProtectedNativePairRefusal>> {
             self.native_capture_span
+        }
+
+        /// Copy only the original order evidence for a subsequent series.
+        /// # Errors
+        /// Preserve an incomplete acquisition or an earlier chart refusal.
+        #[cfg(any(windows, all(test, target_os = "linux")))]
+        pub(in super::super) const fn catalogue_capture(
+            &self,
+        ) -> Result<NativeCaptureExtent, ProtectedReceiptAdmission> {
+            self.catalogue_capture
         }
 
         /// Return the exact optional pair without querying the process again.

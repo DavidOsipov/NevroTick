@@ -97,13 +97,13 @@ class _Evidence:
         return self.records["SHA256SUMS"][1]
 
 
-def _compare_inventory(listing: str, xml: bytes, listed: int, selected: int, skipped: int) -> None:
+def _compare_inventory(listing: str, root: ET.Element, listed: int, selected: int, skipped: int) -> None:
     """After the sealed checks reject duplicates and invalid outcomes, reconcile every identity."""
     record: dict = json.loads(next(line for line in listing.splitlines() if line.startswith("{")))
     suites: dict[str, dict] = record["rust-suites"]
     names: set[tuple[str, str]] = {(owner, name) for owner in suites for name in suites[owner]["testcases"]}
     actual: set[tuple[str, str]] = {
-        (suite.attrib["name"], case.attrib["name"]) for suite in ET.fromstring(xml) for case in suite
+        (suite.attrib["name"], case.attrib["name"]) for suite in root for case in suite
     }
     if type(record["test-count"]) is not int or listed != selected + skipped or names != actual:
         raise ValueError("JUnit inventory differs from discovery")
@@ -268,7 +268,7 @@ def main() -> None:
             check_staged()
             return text
 
-        def execute(group: str, command: list[str]) -> bytes:
+        def execute(group: str, command: list[str]) -> tuple[bytes, str]:
             """Capture once through the helper and bind raw outputs even on a child failure."""
             launch: Callable[[], dict] = prepare(row, command)
             result: dict | None = None
@@ -296,7 +296,7 @@ def main() -> None:
                 xml = helper["run_with_junit"](verify, row, work, output / group, invoke)
             if result is None or xml is None:
                 raise ValueError("Incomplete nextest capture")
-            return xml
+            return xml, result["output"]
 
         verify.boundary_control(setup)
         if os.path.lexists(work / "target"):
@@ -311,12 +311,16 @@ def main() -> None:
             discovery: list[str] = verify.nextest_discovery_command(command)
             listing: str = setup("discovery:" + package, discovery, group + "-discovery")
             listed: int = reader["discovery"](listing)
-            xml: bytes = execute(group, command)
+            xml, output_text = execute(group, command)
             check_staged()
             skipped: int = reader["observe"](xml)
-            _compare_inventory(listing, xml, listed, len(cases), skipped)
+            report: ET.Element = ET.fromstring(xml)
+            _compare_inventory(listing, report, listed, len(cases), skipped)
+            uid: str = helper["junit_run_id"](report.get("uuid"), output_text)
+            if any(prior["uuid"] == uid for prior in observations.values()):
+                raise ValueError("Reused JUnit run identity")
             observations[group] = dict(
-                command=command, listed=listed, selected=len(cases), passed=cases,
+                uuid=uid, command=command, listed=listed, selected=len(cases), passed=cases,
                 filtered_in_junit=skipped, junit_sha256=sha256(xml).hexdigest(),
                 original_junit_sha256=record["original_junit_sha256"], original_junit_available=False,
             )

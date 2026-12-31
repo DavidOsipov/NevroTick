@@ -3,9 +3,24 @@
 from collections.abc import Callable
 import json
 from pathlib import Path
+import re
 from types import ModuleType
+from uuid import UUID
 
 MAX_XML = 4 * 1024 * 1024
+
+
+def junit_run_id(uid: str | None, output: str) -> str:
+    """Require one canonical nextest identity shared by the supervisor and the report."""
+    try:
+        canonical = str(UUID(uid or ""))
+    except ValueError as error:
+        raise ValueError("Invalid JUnit run UUID") from error
+    headers = [line.strip() for line in output.splitlines() if "Nextest run ID" in line]
+    if (uid != canonical or len(headers) != 1
+            or not re.fullmatch(rf"Nextest run ID {canonical}(?: with nextest profile: \S+)?", headers[0])):
+        raise ValueError("Wrong JUnit run")
+    return canonical
 
 
 def _save_xml(report: Path, attempt: Path) -> bytes:

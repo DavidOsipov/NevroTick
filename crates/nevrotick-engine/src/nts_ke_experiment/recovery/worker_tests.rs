@@ -33,7 +33,7 @@ use super::{
     Instant, Ordering, ProcessAdmission, ProviderScope, Receiver, ScriptProducer, StopDisposition,
     StopHandle, SyncSender, Weak, failed, runtime, sync_channel,
 };
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 use crate::clock_capture::JobClockBracket;
 use crate::nts_ke_experiment::association::ledger::AppliedProtectedControl;
 #[cfg(any(windows, target_os = "linux"))]
@@ -49,7 +49,7 @@ use crate::nts_ke_experiment::job::{
 };
 #[cfg(any(windows, target_os = "linux"))]
 use crate::nts_ke_experiment::managed_preview::{
-    ManagedPowerObservation, ManagedProtectedPairReport,
+    ManagedPowerObservation, ManagedProtectedPairReport, PairMember,
 };
 #[cfg(any(windows, target_os = "linux"))]
 use crate::nts_ke_experiment::power_target::{PowerEvent, PowerTarget};
@@ -57,7 +57,9 @@ use crate::nts_ke_experiment::process::ProcessClaim;
 #[cfg(any(windows, target_os = "linux"))]
 use crate::nts_ke_experiment::profile::CertificateTimeProvenance;
 #[cfg(any(windows, target_os = "linux"))]
-use crate::nts_ke_experiment::receiving::{ManagedReceivingContext, PairReceivingClock};
+use crate::nts_ke_experiment::receiving::{
+    HistoryMappingLease, HistoryMappingOwner, ManagedReceivingContext, PairReceivingClock,
+};
 #[cfg(windows)]
 use crate::nts_ke_experiment::{
     ClockAdjustmentRead, ManagedAdjustmentRead, ManagedClockEdge, ManagedClockRead,
@@ -2564,7 +2566,7 @@ fn prepare_loopback_invocation(
         target.clone(),
     );
     let (job, stop): (PreparedInvocation, StopHandle) = prepare_managed_loopback(config)?;
-    let receiving: ManagedReceivingContext = job.managed_receiving().ok_or(Failure::Control)?;
+    let receiving: ManagedReceivingContext = job.managed_receiving(None).ok_or(Failure::Control)?;
     Ok(PreparedLoopbackInvocation {
         source,
         alias,
@@ -4259,7 +4261,7 @@ fn observe_managed_pair(
                 .checked_add(WAIT.checked_mul(2).ok_or(Failure::Deadline)?)
                 .ok_or(Failure::Deadline)?;
             let pair: ManagedProtectedPairReport = run_managed_pair_for_test(
-                config,
+                PairMember::unmapped(config),
                 |terminal: &crate::ManagedProtectedReceipt| {
                     pair_first_taken(slot, cutoff, submissions.get(), &first_lifetime, &provider);
                     // The first member has released its history guard before second authorization.
@@ -4273,6 +4275,7 @@ fn observe_managed_pair(
                     assert!(target.prepare().is_ok());
                     after_first_take(&target).map_err(pair_preparation_refusal)?;
                     pair_declared_config(&authority, &second.expected, declarations[1])
+                        .map(PairMember::unmapped)
                         .map_err(pair_preparation_refusal)
                 },
                 cutoff,
@@ -4371,7 +4374,7 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
             let peer: PairPeerJoin<'_> =
                 spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyOrdinary)?;
             let report: ManagedProtectedPairReport = run_managed_pair_for_test(
-                config,
+                PairMember::unmapped(config),
                 |_| {
                     assert_eq!(SLOT.observer().poll_until(cutoff), Observation::Taken);
                     let target: &Arc<PowerTarget> = observer
@@ -4380,7 +4383,9 @@ fn managed_pair_delivered_suspend_between_jobs_refuses_second_submission() -> Re
                     target
                         .deliver(PowerEvent::Suspending)
                         .map_err(preparation_refusal)?;
-                    pair_loopback_config(&authority, &second.expected).map_err(preparation_refusal)
+                    pair_loopback_config(&authority, &second.expected)
+                        .map(PairMember::unmapped)
+                        .map_err(preparation_refusal)
                 },
                 cutoff,
                 (&SLOT, None),
@@ -4492,7 +4497,7 @@ fn managed_pair_refuses_contended_first_history() -> Result<(), Failure> {
     let cutoff: Instant = Instant::now().checked_add(WAIT).ok_or(Failure::Deadline)?;
     let outcome: Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> =
         run_managed_pair_for_test(
-            config,
+            PairMember::unmapped(config),
             |_: &crate::ManagedProtectedReceipt| {
                 calls.set(calls.get() + 1);
                 Err(pair_preparation_refusal(Failure::Control))
@@ -4544,6 +4549,246 @@ enum PairHistorySecond {
     BeforeFloor,
     /// The second origin equals the later history read.
     AtFloor,
+    /// The job meets its predecessor's bound but starts before its own source allows.
+    BeforeOwnRead,
+    /// Both histories allow the start exactly at the second source's later bound.
+    AtOwnRead,
+    /// Each distinct member supplies its own current mapping.
+    BothCurrent,
+    /// Only the second issuer withdraws between Core preparation and publication.
+    WithdrawSecond,
+    /// Only the second opening QPC precedes the last first-job capture.
+    EarlierCounter,
+    /// Only the second opening FILETIME precedes the last first-job capture.
+    EarlierWall,
+    /// The checked opening job bracket touches the original closing edge.
+    TouchingJobs,
+    /// Only the outer QPC brackets overlap, with ordered exchange spans.
+    OverlappingJobs,
+    /// Only the opening job wall read is a tick behind the preceding close.
+    ReversedJobs,
+    /// Checked job reads followed by packet-only controlled evidence.
+    MissingJobEdges,
+    /// The first job's own reversed QPC leaves no checked predecessor extent.
+    UnorderedFirst,
+    /// No checked opening capture accompanies the prior terminal.
+    MissingFirst,
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+impl PairHistorySecond {
+    /// Only jobs at the later of the two independently chosen readings may run.
+    const fn admits_second(self) -> bool {
+        matches!(self, Self::AtFloor | Self::AtOwnRead) || self.maps_both()
+    }
+
+    /// Distinguish missing authority from a live mapping challenged by capture order.
+    const fn maps_both(self) -> bool {
+        matches!(
+            self,
+            Self::BothCurrent
+                | Self::WithdrawSecond
+                | Self::EarlierCounter
+                | Self::EarlierWall
+                | Self::TouchingJobs
+                | Self::OverlappingJobs
+                | Self::ReversedJobs
+                | Self::MissingJobEdges
+                | Self::UnorderedFirst
+                | Self::MissingFirst
+        )
+    }
+
+    /// Expected original first disposition, regardless of the later job.
+    const fn first_admission(self) -> ProtectedReceiptAdmission {
+        match self {
+            Self::UnorderedFirst => ProtectedReceiptAdmission::Deadline,
+            Self::MissingFirst => ProtectedReceiptAdmission::ForeignReceipt,
+            _ if self.maps_both() => ProtectedReceiptAdmission::HistoryCommitted,
+            _ => ProtectedReceiptAdmission::MappingUncertainty,
+        }
+    }
+}
+
+/// Bind controlled packet-only coordinates to the original allocations.
+#[cfg(any(windows, target_os = "linux"))]
+fn pair_history_captures<const START: i64, const END: i64, const TICKS: u64>(
+    receiving: ManagedReceivingContext,
+    outcome: &ReceivingOutcome,
+) -> ManagedReceivingContext {
+    attach_pair_captures(receiving, outcome, [START, END], TICKS, None)
+}
+
+/// Keep the packets identical while changing just one outer job coordinate.
+/// A closing [13, 15] followed by [15, 17] is valid. Starting at 14 crosses
+/// the actual closing edge even though the packet QPC values are 11 and 18.
+/// # Panics
+/// The scripted brackets must be ordered within each read.
+#[cfg(any(windows, target_os = "linux"))]
+fn pair_job_edges<const OPEN: i64, const WALL: u64>(
+    receiving: ManagedReceivingContext,
+    outcome: &ReceivingOutcome,
+) -> ManagedReceivingContext {
+    let base: u64 = 134_413_641_600_000_000;
+    let bracket = |qpc: [i64; 2], tick: u64| {
+        JobClockBracket::fixture(std::num::NonZeroU64::MIN, qpc, base + tick)
+    };
+    let (points, ticks, bounds): ([i64; 2], u64, [JobClockBracket; 2]) = if OPEN == 7 {
+        ([10, 11], 0, [bracket([7, 9], 0), bracket([13, 15], 6)])
+    } else {
+        (
+            [18, 19],
+            8,
+            [bracket([OPEN, 17], WALL), bracket([20, 22], 13)],
+        )
+    };
+    attach_pair_captures(receiving, outcome, points, ticks, Some(bounds))
+}
+
+/// Bind both exchanges to their actual allocations and optional job reads.
+/// Return the original receiver unchanged on incomplete collection.
+/// # Panics
+/// The small controlled wall offsets must fit the fixture era.
+#[cfg(any(windows, target_os = "linux"))]
+fn attach_pair_captures(
+    receiving: ManagedReceivingContext,
+    outcome: &ReceivingOutcome,
+    [start, end]: [i64; 2],
+    ticks: u64,
+    bounds: Option<[JobClockBracket; 2]>,
+) -> ManagedReceivingContext {
+    use crate::nts_ke_experiment::ManagedSuccessorEffect;
+    use crate::nts_ke_experiment::receiving::FixtureNativeCapture;
+
+    let joined: &JoinedOutcome = outcome.original_joined();
+    let (Some(first), Some(Ok(InvocationCompletion::ManagedSuccessor(terminal)))) =
+        (joined.first_receipt(), joined.operation.as_ref())
+    else {
+        return receiving;
+    };
+    let Ok(ManagedSuccessorEffect::Ordinary(last)) = &terminal.result else {
+        return receiving;
+    };
+    let base: u64 = 134_413_641_600_000_000 + ticks;
+    receiving.with_fixture_native_captures(
+        &[Arc::clone(first), Arc::clone(last)],
+        [
+            FixtureNativeCapture {
+                qpc: start,
+                filetime: [base, base + 1, base + 2],
+            },
+            FixtureNativeCapture {
+                qpc: end,
+                filetime: [base + 2, base + 3, base + 4],
+            },
+        ],
+        bounds,
+    )
+}
+
+/// Transfer one immutable revision without changing the worker payload.
+/// # Errors
+/// Missing original authority is a controlled setup failure.
+#[cfg(any(windows, target_os = "linux"))]
+fn mapped_pair_member(
+    config: Config,
+    issuer: &Arc<HistoryMappingOwner>,
+) -> Result<PairMember, Failure> {
+    let original: HistoryMappingLease = issuer.lease().ok_or(Failure::Control)?;
+    Ok(PairMember {
+        config,
+        mapping: Some(original),
+        capture: pair_history_captures::<10, 11, 0>,
+    })
+}
+
+/// Start independent member issuers. The invalidated neighbor reaches the
+/// same Core preparation and changes only the second issuer at closing.
+/// # Errors
+/// Preserve the checked profile, source setup and lease failures.
+/// # Panics
+/// Fail on duplicate closing, failed withdrawal or a missing initial lease.
+#[cfg(any(windows, target_os = "linux"))]
+fn pair_originals(
+    authority: &crate::SourcePolicyAuthority,
+    [first, second]: [&PairLoopbackPeer; 2],
+    valid: std::ops::Range<Instant>,
+    case: PairHistorySecond,
+    prepared: &Arc<AtomicUsize>,
+) -> Result<(PairMember, Arc<HistoryMappingOwner>), Failure> {
+    use crate::nts_ke_experiment::receiving::HistoryMapping;
+    use std::num::NonZeroU64;
+
+    let uncertainty: Duration = if case.maps_both() {
+        Duration::ZERO
+    } else {
+        Duration::from_nanos(2)
+    };
+    let first_mapping: HistoryMapping = persistent_source::controlled_mapping(
+        &first.expected,
+        valid.clone(),
+        uncertainty,
+        false,
+        WAIT,
+        WAIT,
+    )?;
+    let issuer: Arc<HistoryMappingOwner> =
+        Arc::new(HistoryMappingOwner::new(NonZeroU64::MIN, first_mapping));
+    let config: Config = pair_loopback_config(authority, &first.expected)?;
+    let initial: PairMember = if case.maps_both() {
+        let mut member: PairMember = mapped_pair_member(config, &issuer)?;
+        if case == PairHistorySecond::UnorderedFirst {
+            member.capture = pair_history_captures::<10, 9, 0>;
+        } else if matches!(
+            case,
+            PairHistorySecond::TouchingJobs
+                | PairHistorySecond::OverlappingJobs
+                | PairHistorySecond::ReversedJobs
+                | PairHistorySecond::MissingJobEdges
+        ) {
+            member.capture = pair_job_edges::<7, 0>;
+        } else if case == PairHistorySecond::MissingFirst {
+            member.capture = |receiving: ManagedReceivingContext, outcome: &ReceivingOutcome| {
+                let Some(first) = outcome.original_joined().first_receipt() else {
+                    return receiving;
+                };
+                let base: u64 = 134_413_641_600_000_000;
+                receiving.with_fixture_native_captures(
+                    &[Arc::clone(first)],
+                    [crate::nts_ke_experiment::receiving::FixtureNativeCapture {
+                        qpc: 10,
+                        filetime: [base, base + 1, base + 2],
+                    }],
+                    None,
+                )
+            };
+        }
+        member
+    } else {
+        PairMember {
+            config,
+            mapping: Some(issuer.lease().ok_or(Failure::Control)?),
+            capture: crate::nts_ke_experiment::unmodified_receiving,
+        }
+    };
+    let second_mapping: HistoryMapping = persistent_source::controlled_mapping(
+        &second.expected,
+        valid,
+        Duration::ZERO,
+        false,
+        WAIT,
+        WAIT,
+    )?;
+    let visits: Arc<AtomicUsize> = Arc::clone(prepared);
+    let owner: HistoryMappingOwner =
+        HistoryMappingOwner::new(NonZeroU64::new(23).ok_or(Failure::Control)?, second_mapping)
+            .with_before_publish(move |issuer: &HistoryMappingOwner| {
+                assert_eq!(visits.fetch_add(1, Ordering::SeqCst), 0);
+                if case == PairHistorySecond::WithdrawSecond {
+                    assert!(issuer.replace(None).is_ok());
+                }
+            });
+    Ok((initial, Arc::new(owner)))
 }
 
 /// Exercise the actual pair handoff, including the catalogue's second lock refusal.
@@ -4552,13 +4797,27 @@ enum PairHistorySecond {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn managed_pair_rechecks_original_history_floor_and_second_custody() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
-    static ADMISSIONS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
-    for ((slot, admission), case) in SLOTS.iter().zip(&ADMISSIONS).zip([
+    const CASES: [PairHistorySecond; 15] = [
         PairHistorySecond::Contended,
         PairHistorySecond::BeforeFloor,
         PairHistorySecond::AtFloor,
-    ]) {
+        PairHistorySecond::AtOwnRead,
+        PairHistorySecond::BeforeOwnRead,
+        PairHistorySecond::BothCurrent,
+        PairHistorySecond::WithdrawSecond,
+        PairHistorySecond::TouchingJobs,
+        PairHistorySecond::OverlappingJobs,
+        PairHistorySecond::ReversedJobs,
+        PairHistorySecond::MissingJobEdges,
+        PairHistorySecond::EarlierCounter,
+        PairHistorySecond::EarlierWall,
+        PairHistorySecond::UnorderedFirst,
+        PairHistorySecond::MissingFirst,
+    ];
+    static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
+    static ADMISSIONS: [ProcessAdmission; CASES.len()] =
+        [const { ProcessAdmission::new() }; CASES.len()];
+    for ((slot, admission), case) in SLOTS.iter().zip(&ADMISSIONS).zip(CASES) {
         assert_pair_history_second(slot, admission, case)?;
     }
     Ok(())
@@ -4583,6 +4842,10 @@ struct PairHistoryRun<'a> {
     first_lifetime: Weak<()>,
     /// The first member's independently scripted joined reads.
     clock: Arc<PairReceivingClock>,
+    /// The issuer for the separately authorized second acquisition.
+    issuer: Arc<HistoryMappingOwner>,
+    /// Count actual second-member entries to the closing guard following Core preparation.
+    prepared: Arc<AtomicUsize>,
     /// Original power subscription witness.
     observer: std::cell::OnceCell<Weak<PowerTarget>>,
     /// Original provider witness.
@@ -4599,14 +4862,15 @@ struct PairHistoryRun<'a> {
 
 #[cfg(any(windows, target_os = "linux"))]
 impl PairHistoryRun<'_> {
-    /// Inspect the first completed member and choose the second origin.
+    /// Inspect the first joined terminal, then choose the next origin and
+    /// acquire only the second job's evidence after its own authorization.
     /// # Errors
     /// Preserve missing chronology, source or preparation evidence.
     fn second_config(
         &self,
         terminal: &crate::ManagedProtectedReceipt,
         case: PairHistorySecond,
-    ) -> Result<Config, SourceProtectedProbeFailure> {
+    ) -> Result<PairMember, SourceProtectedProbeFailure> {
         pair_first_taken(
             self.slot,
             self.cutoff,
@@ -4620,8 +4884,30 @@ impl PairHistoryRun<'_> {
             terminal,
             &self.clock,
             self.completed_at.get(),
+            case.first_admission(),
         )
         .map_err(pair_preparation_refusal)?;
+        let later: Instant = if matches!(
+            case,
+            PairHistorySecond::BeforeOwnRead | PairHistorySecond::AtOwnRead
+        ) {
+            let prior: Instant = floor
+                .checked_add(Duration::from_nanos(1))
+                .ok_or_else(|| pair_preparation_refusal(Failure::Deadline))?;
+            let mut owner: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> =
+                self.authority
+                    .history_slot(&self.second.expected)
+                    .map_err(|error| pair_preparation_refusal(Failure::SourcePolicy(error)))?;
+            let mut earlier: crate::nts_ke_experiment::receiving::SourceAttempt<'_> = owner
+                .begin(&self.second.expected)
+                .map_err(|error| pair_preparation_refusal(Failure::SourcePolicy(error)))?;
+            earlier
+                .observe(prior)
+                .map_err(|_| pair_preparation_refusal(Failure::Control))?;
+            prior
+        } else {
+            floor
+        };
         self.retained_floor.set(Some(floor));
         let mut config: Config = pair_loopback_config(self.authority, &self.second.expected)
             .map_err(pair_preparation_refusal)?;
@@ -4629,10 +4915,29 @@ impl PairHistoryRun<'_> {
             floor
                 .checked_sub(Duration::from_nanos(1))
                 .ok_or_else(|| pair_preparation_refusal(Failure::Deadline))?
+        } else if case == PairHistorySecond::AtOwnRead {
+            later
         } else {
             floor
         });
-        Ok(config)
+        if !case.maps_both() {
+            return Ok(PairMember::unmapped(config));
+        }
+        // The first job normally closes at QPC 11 and wall tick 4.
+        // Keep the second job internally ordered even when the gap reverses.
+        let mut member: PairMember =
+            mapped_pair_member(config, &self.issuer).map_err(pair_preparation_refusal)?;
+        member.capture = match case {
+            PairHistorySecond::TouchingJobs => pair_job_edges::<15, 6>,
+            PairHistorySecond::OverlappingJobs => pair_job_edges::<14, 6>,
+            PairHistorySecond::ReversedJobs => pair_job_edges::<15, 5>,
+            PairHistorySecond::MissingJobEdges => pair_history_captures::<18, 19, 8>,
+            PairHistorySecond::EarlierCounter => pair_history_captures::<10, 12, 4>,
+            PairHistorySecond::EarlierWall => pair_history_captures::<11, 12, 3>,
+            PairHistorySecond::BothCurrent => pair_history_captures::<11, 12, 4>,
+            _ => pair_history_captures::<12, 13, 5>,
+        };
+        Ok(member)
     }
 
     /// Submit one actual member and separately observe first-worker completion.
@@ -4672,7 +4977,7 @@ impl PairHistoryRun<'_> {
     /// Preserve the actual controlled source, worker or peer refusal.
     fn run(
         &self,
-        config: Config,
+        original: PairMember,
         case: PairHistorySecond,
     ) -> Result<ManagedProtectedPairReport, Failure> {
         use crate::nts_ke_experiment::managed_preview::run_managed_pair_for_test;
@@ -4680,7 +4985,7 @@ impl PairHistoryRun<'_> {
         let presentation_reads: Cell<usize> = Cell::new(0);
         #[cfg(windows)]
         let clock_script: PairClockScript = pair_clock_script(PairClockCase::Native(None))?;
-        let admitted: bool = case == PairHistorySecond::AtFloor;
+        let admitted: bool = case.admits_second();
         std::thread::scope(|scope: &std::thread::Scope<'_, '_>| {
             let first_peer: PairPeerJoin<'_> = spawn_pair_loopback_peer(
                 scope,
@@ -4697,7 +5002,7 @@ impl PairHistoryRun<'_> {
                 })
                 .transpose()?;
             let pair: ManagedProtectedPairReport = run_managed_pair_for_test(
-                config,
+                original,
                 |terminal: &crate::ManagedProtectedReceipt| self.second_config(terminal, case),
                 self.cutoff,
                 (self.slot, Some(self.authority)),
@@ -4752,6 +5057,11 @@ impl PairHistoryRun<'_> {
     ) -> Result<(), Failure> {
         let outcome: Result<&ManagedProtectedReport, &SourceProtectedProbeFailure> =
             pair.second().ok_or(Failure::Control)?;
+        assert_eq!(
+            self.submissions.get(),
+            1 + usize::from(peer.is_some()),
+            "the second source history must authorize its original start before submission"
+        );
         if let Some(peer) = peer {
             let observations: [LoopbackPeerLeg<Instant>; 2] =
                 peer.join().map_err(|_| Failure::Control)??;
@@ -4760,8 +5070,20 @@ impl PairHistoryRun<'_> {
             let receipt: &crate::ManagedProtectedReceipt =
                 report.first().ok_or(Failure::Control)?;
             let floor: Instant = self.retained_floor.get().ok_or(Failure::Control)?;
-            assert_eq!(receipt.component_authentication_bracket(), Some([floor; 2]));
-            assert_pair_history_readback(self.authority, &self.second.expected, pair)?;
+            let origin: Instant = if case == PairHistorySecond::AtOwnRead {
+                floor
+                    .checked_add(Duration::from_nanos(1))
+                    .ok_or(Failure::Deadline)?
+            } else {
+                floor
+            };
+            assert_eq!(
+                receipt.component_authentication_bracket(),
+                Some([origin; 2])
+            );
+            if !case.maps_both() {
+                assert_pair_history_readback(self.authority, &self.second.expected, pair)?;
+            }
         } else {
             let refused: &SourceProtectedProbeFailure = outcome.err().ok_or(Failure::Control)?;
             if case == PairHistorySecond::Contended {
@@ -4778,6 +5100,105 @@ impl PairHistoryRun<'_> {
         Ok(())
     }
 
+    /// Observe committed rows again after the second decision and original close.
+    /// # Errors
+    /// Preserve unavailable source slots, receipts and terminal references.
+    /// # Panics
+    /// Refuse a substituted member, lease, early withdrawal or partial Core append.
+    fn assert_publications(
+        &self,
+        pair: &ManagedProtectedPairReport,
+        case: PairHistorySecond,
+    ) -> Result<(), Failure> {
+        use crate::ManagedProtectedTerminal::Ordinary;
+        use crate::nts_ke_experiment::SourceHistory;
+        use crate::nts_ke_experiment::datagram::ManagedProtectedHistory;
+
+        use crate::ProtectedNativePairRefusal::{CaptureOrder, FiletimeReversed};
+        use ProtectedReceiptAdmission::{
+            Deadline, ForeignReceipt, HistoryCommitted, MappingWithdrawn, NativeFiletimeReversed,
+        };
+
+        let successor: &ManagedProtectedReport =
+            pair.second().and_then(Result::ok).ok_or(Failure::Control)?;
+        let (order, second, closings): (
+            Option<Result<(), crate::ProtectedNativePairRefusal>>,
+            ProtectedReceiptAdmission,
+            usize,
+        ) = match case {
+            PairHistorySecond::BothCurrent | PairHistorySecond::TouchingJobs => {
+                (Some(Ok(())), HistoryCommitted, 1)
+            }
+            PairHistorySecond::OverlappingJobs => (Some(Ok(())), Deadline, 0),
+            PairHistorySecond::ReversedJobs => (Some(Ok(())), NativeFiletimeReversed, 0),
+            PairHistorySecond::WithdrawSecond => (Some(Ok(())), MappingWithdrawn, 1),
+            PairHistorySecond::EarlierCounter | PairHistorySecond::UnorderedFirst => {
+                (Some(Err(CaptureOrder)), Deadline, 0)
+            }
+            PairHistorySecond::EarlierWall => {
+                (Some(Err(FiletimeReversed)), NativeFiletimeReversed, 0)
+            }
+            PairHistorySecond::MissingFirst => (None, ForeignReceipt, 0),
+            PairHistorySecond::MissingJobEdges => (Some(Ok(())), ForeignReceipt, 0),
+            _ => return Err(Failure::Control),
+        };
+        assert_eq!(successor.native_capture_pair(), Some(Ok(())));
+        let initial: Option<Result<(), crate::ProtectedNativePairRefusal>> = match case {
+            PairHistorySecond::UnorderedFirst => Some(Err(CaptureOrder)),
+            PairHistorySecond::MissingFirst => None,
+            _ => Some(Ok(())),
+        };
+        assert_eq!(pair.first().native_capture_pair(), initial);
+        assert_eq!(pair.native_capture_order(), order);
+        for (peer, report, revision, expected) in [
+            (self.first, pair.first(), 1_u64, case.first_admission()),
+            (self.second, successor, 23_u64, second),
+        ] {
+            let opener: &crate::ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+            let Ordinary(terminal) = report.terminal() else {
+                return Err(Failure::Control);
+            };
+            assert_eq!(
+                opener.admission(),
+                ProtectedReceiptAdmission::MappingUnavailable
+            );
+            assert_eq!(terminal.admission(), expected);
+            let owner: std::sync::MutexGuard<'_, SourceHistory> = self
+                .authority
+                .history_slot(&peer.expected)
+                .map_err(Failure::SourcePolicy)?;
+            assert_eq!(owner.next_invocation(), std::num::NonZeroU64::new(2));
+            let floor: Instant = owner.floor().ok_or(Failure::Control)?;
+            assert!(terminal.committed_at() <= floor && floor < self.cutoff);
+            if expected != HistoryCommitted {
+                assert!(owner.committed().is_none());
+                assert!(owner.terminal_witness().is_none());
+                continue;
+            }
+            let source: &time_core::FixtureConditionedSource =
+                owner.committed().ok_or(Failure::Control)?;
+            let witness: Weak<ManagedProtectedHistory> =
+                owner.terminal_witness().ok_or(Failure::Control)?;
+            assert!(std::ptr::eq(
+                witness.as_ptr(),
+                terminal.original_worker_history()
+            ));
+            let context: time_core::DeclaredObservationContext = source.history().context();
+            assert_eq!(context.logical_source(), owner.logical_source());
+            assert_eq!(
+                context.configuration_generation(),
+                peer.expected.generation()
+            );
+            assert_eq!(context.mapping_generation().get(), revision);
+            assert_eq!(context.association_generation().get(), 1);
+            assert_eq!(source.history().sample_count(), 1);
+            assert_eq!(source.history().original_rows().len(), 1);
+            assert!(source.history().report().is_none());
+        }
+        assert_eq!(self.prepared.load(Ordering::SeqCst), closings);
+        Ok(())
+    }
+
     /// Inspect actual submission counts, worker retirement and unchanged first history.
     /// # Errors
     /// Preserve an unavailable original history or peer readback.
@@ -4786,22 +5207,28 @@ impl PairHistoryRun<'_> {
     fn assert_retired(
         &self,
         pair: &ManagedProtectedPairReport,
-        admitted: bool,
+        case: PairHistorySecond,
     ) -> Result<(), Failure> {
         assert_eq!(
             (self.submissions.get(), self.closes.get()),
-            (1 + usize::from(admitted), 1)
+            (1 + usize::from(case.admits_second()), 1)
         );
         assert_eq!(self.observer.get().map(Weak::strong_count), Some(0));
         assert_eq!(self.provider.get().map(Weak::strong_count), Some(0));
         assert_eq!(pair.power_unregistration_error(), Some(NonZeroU32::MIN));
         assert!(matches!(self.admission.claim(), Err(Failure::ProcessUsed)));
+        if case.maps_both() {
+            self.assert_publications(pair, case)?;
+        }
         let first_owner: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = self
             .authority
             .history_slot(&self.first.expected)
             .map_err(Failure::SourcePolicy)?;
         assert_eq!(first_owner.floor(), self.retained_floor.get());
-        assert!(first_owner.committed().is_none());
+        assert_eq!(
+            first_owner.committed().is_some(),
+            case.first_admission() == ProtectedReceiptAdmission::HistoryCommitted
+        );
         assert_loopback_custody(
             self.slot,
             &self.second.socket,
@@ -4823,39 +5250,42 @@ fn assert_pair_history_second(
     admission: &'static ProcessAdmission,
     case: PairHistorySecond,
 ) -> Result<(), Failure> {
-    use crate::nts_ke_experiment::receiving::{HistoryMapping, HistoryMappingOwner, SourceHistory};
+    use crate::nts_ke_experiment::receiving::SourceHistory;
     use std::cell::OnceCell;
     use std::num::NonZeroU64;
     use std::sync::MutexGuard;
 
     let mut authority: crate::SourcePolicyAuthority = pair_loopback_authority()?;
-    let [mut first, second]: [PairLoopbackPeer; 2] =
+    let [mut first, mut second]: [PairLoopbackPeer; 2] =
         pair_loopback_peers(&mut authority, PairConfigurations::Distinct)?;
     first.expected = authority
         .replace_source_scale(&first.expected, SourceScale::UnsmearedUtc)
         .map_err(Failure::SourcePolicy)?;
+    if case.maps_both() {
+        second.expected = authority
+            .replace_source_scale(&second.expected, SourceScale::UnsmearedUtc)
+            .map_err(Failure::SourcePolicy)?;
+    }
     let start: Instant = Instant::now();
     let cutoff: Instant = start
         .checked_add(WAIT.checked_mul(2).ok_or(Failure::Deadline)?)
         .ok_or(Failure::Deadline)?;
-    let mapping: HistoryMapping = persistent_source::controlled_mapping(
-        &first.expected,
+    let prepared: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let (mut original, issuer): (PairMember, Arc<HistoryMappingOwner>) = pair_originals(
+        &authority,
+        [&first, &second],
         start..cutoff,
-        Duration::from_nanos(2),
-        false,
-        WAIT,
-        WAIT,
+        case,
+        &prepared,
     )?;
-    let mapping: Arc<HistoryMappingOwner> =
-        Arc::new(HistoryMappingOwner::new(NonZeroU64::MIN, mapping));
     let clock: Arc<PairReceivingClock> = Arc::new(PairReceivingClock {
         offsets_ns: [0, 0],
         expires_after_ns: None,
         reads: [const { OnceLock::new() }; 2],
     });
-    let mut config: Config = pair_loopback_config(&authority, &first.expected)?;
-    config.fixture_pair_clock = Some(Arc::clone(&clock));
-    config.fixture_pair_mapping = Some(mapping.lease().ok_or(Failure::Control)?);
+    if !case.maps_both() {
+        original.config.fixture_pair_clock = Some(Arc::clone(&clock));
+    }
     let run: PairHistoryRun<'_> = PairHistoryRun {
         authority: &authority,
         first: &first,
@@ -4863,8 +5293,10 @@ fn assert_pair_history_second(
         slot,
         admission,
         cutoff,
-        first_lifetime: Arc::downgrade(&config.lifetime),
+        first_lifetime: Arc::downgrade(&original.config.lifetime),
         clock,
+        issuer,
+        prepared,
         observer: OnceCell::new(),
         provider: Arc::new(OnceLock::new()),
         submissions: Cell::new(0),
@@ -4886,9 +5318,9 @@ fn assert_pair_history_second(
     } else {
         None
     };
-    let admitted: bool = case == PairHistorySecond::AtFloor;
-    let pair: ManagedProtectedPairReport = run.run(config, case)?;
-    run.assert_retired(&pair, admitted)?;
+    let admitted: bool = case.admits_second();
+    let pair: ManagedProtectedPairReport = run.run(original, case)?;
+    run.assert_retired(&pair, case)?;
     if !admitted {
         let held: MutexGuard<'_, SourceHistory> = match second_owner.take() {
             Some(held) => held,
@@ -4896,7 +5328,20 @@ fn assert_pair_history_second(
                 .history_slot(&second.expected)
                 .map_err(Failure::SourcePolicy)?,
         };
-        assert_eq!(held.floor(), initial_second_floor);
+        let (floor, next): (Option<Instant>, u64) = match case {
+            PairHistorySecond::Contended => (initial_second_floor, 2),
+            PairHistorySecond::BeforeFloor => (None, 2),
+            PairHistorySecond::BeforeOwnRead => (
+                run.retained_floor
+                    .get()
+                    .and_then(|at: Instant| at.checked_add(Duration::from_nanos(1))),
+                3,
+            ),
+            // The admitted members have already had their effects checked.
+            _ => return Err(Failure::Control),
+        };
+        assert_eq!(held.next_invocation(), NonZeroU64::new(next));
+        assert_eq!(held.floor(), floor);
         assert!(held.committed().is_none());
     }
     Ok(())
@@ -4914,23 +5359,26 @@ fn pair_later_history_read(
     terminal: &crate::ManagedProtectedReceipt,
     clock: &PairReceivingClock,
     completed_at: Option<Instant>,
+    expected_admission: ProtectedReceiptAdmission,
 ) -> Result<Instant, Failure> {
-    assert_eq!(
-        terminal.admission(),
-        ProtectedReceiptAdmission::MappingUncertainty
-    );
     let commit: Instant = terminal.committed_at();
-    assert_eq!(
-        clock.reads.each_ref().map(OnceLock::get),
-        [Some(&commit); 2]
-    );
+    assert_eq!(terminal.admission(), expected_admission);
+    if expected_admission == ProtectedReceiptAdmission::MappingUncertainty {
+        assert_eq!(
+            clock.reads.each_ref().map(OnceLock::get),
+            [Some(&commit); 2]
+        );
+    }
     let completed: Instant = completed_at.ok_or(Failure::Control)?;
     let history: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = authority
         .history_slot(expected)
         .map_err(Failure::SourcePolicy)?;
     let floor: Instant = history.floor().ok_or(Failure::Control)?;
     assert!(commit < completed && completed <= floor);
-    assert!(history.committed().is_none());
+    assert_eq!(
+        history.committed().is_some(),
+        expected_admission == ProtectedReceiptAdmission::HistoryCommitted
+    );
     Ok(floor)
 }
 
@@ -5348,7 +5796,7 @@ fn assert_pair_replacement_revision(
         let mut replacement: Option<SourceConfigurationSnapshot> = None;
         let mut origin: Option<Instant> = None;
         let pair: ManagedProtectedPairReport = run_managed_pair_for_test(
-            config,
+            PairMember::unmapped(config),
             |terminal: &crate::ManagedProtectedReceipt| {
                 pair_first_taken(slot, cutoff, submissions.get(), &first_lifetime, &provider);
                 let mut config: Config = pair_replacement_config(
@@ -5362,7 +5810,7 @@ fn assert_pair_replacement_revision(
                     .map_err(pair_preparation_refusal)?;
                 config.fixture_origin = origin;
                 config.fixture_pair_clock = Some(Arc::clone(&second_clock));
-                Ok(config)
+                Ok(PairMember::unmapped(config))
             },
             cutoff,
             (slot, None),
@@ -5690,7 +6138,7 @@ fn managed_pair_terminal_deny_suppresses_second_authorization() -> Result<(), Fa
         let peer: PairPeerJoin<'_> =
             spawn_pair_loopback_peer(scope, &first.socket, LoopbackSuccessor::ApplyDeny)?;
         let report: ManagedProtectedPairReport = run_managed_pair_for_test(
-            config,
+            PairMember::unmapped(config),
             |_| {
                 second_preparations.set(second_preparations.get() + 1);
                 Err(SourceProtectedProbeFailure::from_run_failure(
@@ -5829,7 +6277,7 @@ fn managed_pair_joined_stop_refusal_suppresses_second_job() -> Result<(), Failur
     let closes: Cell<usize> = Cell::new(0);
     let producer_entries: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let report: ManagedProtectedPairReport = run_managed_pair_for_test(
-        config,
+        PairMember::unmapped(config),
         |_| {
             second_preparations.set(second_preparations.get() + 1);
             Err(SourceProtectedProbeFailure::from_run_failure(
@@ -5919,7 +6367,7 @@ fn managed_pair_abnormal_join_omits_closing_process_observation() -> Result<(), 
 
     let result: Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> =
         run_managed_pair_for_test(
-            config,
+            PairMember::unmapped(config),
             |_| {
                 second_preparations.set(second_preparations.get() + 1);
                 Err(SourceProtectedProbeFailure::from_run_failure(
@@ -5998,10 +6446,11 @@ fn managed_pair_keeps_first_join_when_second_retirement_panics() -> Result<(), F
             spawn_pair_loopback_peer(scope, &second.socket, LoopbackSuccessor::ApplyOrdinary)?;
         let pair: ManagedProtectedPairReport =
             crate::nts_ke_experiment::managed_preview::run_managed_pair_for_test(
-                config,
+                PairMember::unmapped(config),
                 |_| {
                     pair_first_taken(&SLOT, cutoff, submissions.get(), &first_lifetime, &provider);
                     pair_loopback_config(&authority, &second.expected)
+                        .map(PairMember::unmapped)
                         .map_err(pair_preparation_refusal)
                 },
                 cutoff,
@@ -7133,7 +7582,7 @@ fn assert_joined_nak_receive_stop(
     let (job, stop): (PreparedInvocation, StopHandle) = prepare_managed_loopback(config)?;
     let cutoff: Instant = job.original_times().2;
     let watchdog: Instant = cutoff.checked_add(WAIT).ok_or(Failure::Deadline)?;
-    let receiving: ManagedReceivingContext = job.managed_receiving().ok_or(Failure::Control)?;
+    let receiving: ManagedReceivingContext = job.managed_receiving(None).ok_or(Failure::Control)?;
     let work: Arc<OnceLock<Arc<ProtectedDatagramWork>>> = Arc::new(OnceLock::new());
     let worker_work: Arc<OnceLock<Arc<ProtectedDatagramWork>>> = Arc::clone(&work);
     let joined: ReceivingOutcome = std::thread::scope(|scope| {
@@ -9295,6 +9744,7 @@ mod history_worker {
 
     use zeroize::Zeroizing;
 
+    use super::JobClockBracket;
     use super::{
         Gate, ReceiptTiming, assert_joined_quality, assert_loopback_policy, assert_peer_quality,
         assert_peer_timestamps, component_provider, loopback_quality_assumptions, numerics_tests,
@@ -11660,7 +12110,7 @@ mod history_worker {
             stop,
             receiving,
         }: ManagedObservedJob<'_> =
-            prepare_managed_observed(config, Some(cutoff), &owner, &power, None)
+            prepare_managed_observed(config, Some(cutoff), &owner, &power, None, None, None)
                 .map_err(|_| Failure::Control)?;
         let context: ManagedReceivingContext = if case == Case::Outer {
             receiving
@@ -12272,6 +12722,7 @@ mod history_worker {
         originals: Originals,
         close: Instant,
         invocation: u64,
+        revision: u64,
         case: Case,
     }
 
@@ -12298,11 +12749,9 @@ mod history_worker {
             origin.checked_add(Duration::from_nanos(at.nanoseconds())),
             Some(epoch.close)
         );
-        assert_eq!(
-            core.history().context().association_generation().get(),
-            epoch.invocation
-        );
-        assert_eq!(core.history().context().mapping_generation().get(), 23);
+        let context: time_core::DeclaredObservationContext = core.history().context();
+        assert_eq!(context.association_generation().get(), epoch.invocation);
+        assert_eq!(context.mapping_generation().get(), epoch.revision);
         assert_eq!(
             terms.half_delay_seconds().to_bits(),
             stamps[2].half_delay_seconds().to_bits()
@@ -12746,7 +13195,8 @@ mod history_worker {
         original: &SourceConfigurationSnapshot,
         attempt: &mut crate::nts_ke_experiment::SourceAttempt<'_>,
     ) -> Result<(Originals, Instant), Failure> {
-        use crate::nts_ke_experiment::receive_managed_joined;
+        use crate::nts_ke_experiment::{power_target::PowerEvent, receive_managed_joined};
+
         let start: Instant = Instant::now();
         let peer: SocketAddr = SocketAddr::new(config.peer.ip(), 123);
         let cutoff: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
@@ -12759,9 +13209,16 @@ mod history_worker {
             active,
             stop,
             receiving,
-        }: ManagedObservedJob<'_> =
-            prepare_managed_observed(config, Some(cutoff), &worker, &power, None)
-                .map_err(|_| Failure::Control)?;
+        }: ManagedObservedJob<'_> = prepare_managed_observed(
+            config,
+            Some(cutoff),
+            &worker,
+            &power,
+            None,
+            None,
+            Some(attempt),
+        )
+        .map_err(|_| Failure::Control)?;
         let interrupt: StopHandle = stop.clone();
         let resume: Arc<PowerTarget> = Arc::clone(&power);
         let policy: SourceHandle = source.clone();
@@ -12772,13 +13229,7 @@ mod history_worker {
                 SeriesTrial::Stop => {
                     assert_eq!(interrupt.request_stop(), Ok(StopDisposition::Latched));
                 }
-                SeriesTrial::Resume => assert!(
-                    resume
-                        .deliver(
-                            crate::nts_ke_experiment::power_target::PowerEvent::AutomaticResume
-                        )
-                        .is_ok()
-                ),
+                SeriesTrial::Resume => assert!(resume.deliver(PowerEvent::AutomaticResume).is_ok()),
                 SeriesTrial::Restrict => assert_eq!(
                     super::persistent_source::restrict_at_publication(&policy, peer),
                     Ok(())
@@ -12788,9 +13239,7 @@ mod history_worker {
         };
         let receiving: ManagedReceivingContext = series_mapping(
             trial,
-            receiving
-                .bind_history(attempt)
-                .map_err(|_| Failure::Control)?,
+            receiving,
             original,
             clock,
             start..cutoff,
@@ -12817,7 +13266,7 @@ mod history_worker {
             None,
             &receiving,
             &active,
-            Some(attempt),
+            Some((attempt, requests)),
             #[cfg(windows)]
             || None,
         );
@@ -12965,7 +13414,7 @@ mod history_worker {
             (crossed || matches!(case, Case::Read | Case::Unwind)).then_some(NonZeroU32::MIN);
         let outcome: Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> = authority
             .invoke_series_for_test(
-                original,
+                (original, None),
                 cutoff,
                 slot,
                 |_: Arc<PowerTarget>| {
@@ -13009,6 +13458,7 @@ mod history_worker {
                         Hooks::none(),
                     )
                 },
+                crate::nts_ke_experiment::unmodified_receiving,
             );
         assert_eq!(
             slot.observer().poll_until(cutoff),
@@ -13053,11 +13503,11 @@ mod history_worker {
         check_caller_report(case, original, &report, &witness)
     }
 
-    /// Challenge the real source owner with contended and expired requests.
+    /// Challenge the real source owner before and across registration.
     /// # Errors
     /// Preserve unexpected slot acquisition or acceptance.
     /// # Panics
-    /// Require each specific refusal before registration or submission.
+    /// Require each refusal at its own edge and retain the independent close status.
     fn caller_refusals(
         authority: &SourcePolicyAuthority,
         original: &SourceConfigurationSnapshot,
@@ -13067,7 +13517,7 @@ mod history_worker {
         let refuse = |cutoff: Instant| -> Result<SourceProtectedProbeFailure, Failure> {
             authority
                 .invoke_series_for_test(
-                    original,
+                    (original, None),
                     cutoff,
                     slot,
                     |_: Arc<PowerTarget>| {
@@ -13080,6 +13530,7 @@ mod history_worker {
                         calls.set(calls.get() + 1);
                         Err(SubmitError::Control)
                     },
+                    crate::nts_ke_experiment::unmodified_receiving,
                 )
                 .err()
                 .ok_or(Failure::Control)
@@ -13100,6 +13551,248 @@ mod history_worker {
             ("currentness", "deadline")
         );
         assert_eq!(calls.get(), 0);
+
+        // Spend the original time inside a successful registration. A submission
+        // error is deliberately distinct from the caller's elapsed deadline.
+        let cutoff: Instant = Instant::now()
+            .checked_add(Duration::from_millis(250))
+            .ok_or(Failure::Deadline)?;
+        let closed: Cell<bool> = Cell::new(false);
+        let refusal: SourceProtectedProbeFailure = authority
+            .invoke_series_for_test(
+                (original, None),
+                cutoff,
+                slot,
+                |_: Arc<PowerTarget>| {
+                    super::persistent_source::await_processing_floor(cutoff).map_err(|_| ())?;
+                    assert!(Instant::now() >= cutoff);
+                    Ok(|| {
+                        assert!(!closed.replace(true));
+                        assert!(matches!(
+                            authority.history_slot(original),
+                            Err(SourcePolicyError::Contended)
+                        ));
+                        Err(NonZeroU32::MIN)
+                    })
+                },
+                |_: SubmissionReservation, _: ProtectedRequests| {
+                    calls.set(calls.get() + 1);
+                    Err(SubmitError::Control)
+                },
+                crate::nts_ke_experiment::unmodified_receiving,
+            )
+            .err()
+            .ok_or(Failure::Control)?;
+        assert_eq!(refusal.labels(), ("currentness", "deadline"));
+        assert_eq!(refusal.primary_labels(), Some(("currentness", "deadline")));
+        assert_eq!(refusal.power_unregistration_error(), Some(NonZeroU32::MIN));
+        assert!(closed.get() && !refusal.power_stop_failed());
+        assert!(refusal.retained_first().is_none());
+        assert_eq!(calls.get(), 0);
+        assert_eq!(
+            slot.observer().poll_until(Instant::now() + super::WAIT),
+            super::Observation::Unused
+        );
+        Ok(())
+    }
+
+    /// Bind one preselected revision before registration. Supply only packet
+    /// and clock observations at the existing laboratory adapter boundaries.
+    /// # Errors
+    /// Preserve catalogue, collector and numerical setup failures.
+    /// # Panics
+    /// Require authorization before callbacks, job selection, join and teardown.
+    fn mapped_caller(
+        authority: &SourcePolicyAuthority,
+        original: &SourceConfigurationSnapshot,
+        lease: HistoryMappingLease,
+        cutoff: Instant,
+        (slot, admission): (&'static WorkerSlot, &'static ProcessAdmission),
+        register: impl FnOnce(),
+    ) -> Result<(ManagedProtectedSeriesReport, Originals, Instant), Failure> {
+        let source: SourceHandle = authority.source(0).map_err(Failure::SourcePolicy)?;
+        let peer: SocketAddr = SocketAddr::from(([127, 0, 0, 1], 123));
+        let witness: Arc<Witness> = Arc::new(Witness::default());
+        let seen: Arc<Witness> = Arc::clone(&witness);
+        let (case, fixed_utc): (Case, Option<SystemTime>) = series_vector(SeriesTrial::Healthy)?;
+        let closed: Cell<bool> = Cell::new(false);
+        let mut samples: Option<(Originals, Instant)> = None;
+        let check_custody = || -> () {
+            assert!(matches!(
+                authority.history_slot(original),
+                Err(SourcePolicyError::Contended)
+            ));
+        };
+        let report: ManagedProtectedSeriesReport = authority
+            .invoke_series_for_test(
+                (original, Some(lease)),
+                cutoff,
+                slot,
+                |_: Arc<PowerTarget>| {
+                    check_custody();
+                    register();
+                    Ok(|| -> Result<(), NonZeroU32> {
+                        check_custody();
+                        assert!(!closed.replace(true));
+                        Ok(())
+                    })
+                },
+                |reservation: SubmissionReservation, selection: ProtectedRequests| {
+                    assert!(matches!(selection, ProtectedRequests::History));
+                    reservation.submit_selected_fixture(
+                        selection,
+                        admission,
+                        component_provider,
+                        move |config: &Config,
+                              provider: &ProviderScope<'_>,
+                              control: Control,
+                              writer: FirstReceiptWriter<'_>|
+                              -> Operation {
+                            assert_eq!(control.expiry, cutoff);
+                            let mut transport: Transport =
+                                Transport::scripted(case, source, None, peer, seen, fixed_utc);
+                            drive_successor_fixture(
+                                config,
+                                provider,
+                                control,
+                                &mut transport,
+                                writer,
+                            )
+                        },
+                        Hooks::none(),
+                    )
+                },
+                |collector: ManagedReceivingContext,
+                 outcome: &ReceivingOutcome|
+                 -> ManagedReceivingContext {
+                    let Ok(receipts) = originals(case, outcome.original_joined(), &witness) else {
+                        return collector;
+                    };
+                    assert_packets(&receipts, original);
+                    let [Some(first), Some(middle), Some(last)] = &receipts else {
+                        return collector;
+                    };
+                    let observed: ManagedReceivingContext =
+                        series_captures(collector, [first, middle, last], false);
+                    let close: Instant = Instant::now();
+                    samples = Some((receipts, close));
+                    observed
+                        .with_history_reads([close; 3])
+                        .with_history_publication_reads([close; 2])
+                },
+            )
+            .map_err(|_| Failure::Control)?;
+        assert!(closed.get());
+        assert_eq!(
+            slot.observer().poll_until(cutoff),
+            super::Observation::Taken
+        );
+        assert_eq!(report.power_unregistration_error(), None);
+        let (receipts, close): (Originals, Instant) = samples.ok_or(Failure::Control)?;
+        Ok((report, receipts, close))
+    }
+
+    /// Compare the caller's three admissions with all three original allocations.
+    /// # Errors
+    /// Refuse a different completion or a lost authenticated reply.
+    /// # Panics
+    /// No replaced chart may grant even the opener a new admission.
+    fn verify_mapped_report(
+        report: &ManagedProtectedSeriesReport,
+        originals: &Originals,
+        expected: ProtectedReceiptAdmission,
+    ) -> Result<(), Failure> {
+        let ManagedProtectedTerminal::Ordinary(last) = report.terminal() else {
+            return Err(Failure::Control);
+        };
+        let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
+        let middle: &ManagedProtectedReceipt = report.middle().ok_or(Failure::Control)?;
+        for (packet, original) in [first, middle, last].into_iter().zip(originals) {
+            assert!(std::ptr::eq(
+                packet.original_worker_history(),
+                original.as_deref().ok_or(Failure::Control)?
+            ));
+            assert_eq!(packet.admission(), expected);
+        }
+        assert_eq!(
+            report.evidence().is_some(),
+            expected == ProtectedReceiptAdmission::HistoryCommitted
+        );
+        Ok(())
+    }
+
+    /// Exercise the real history caller through a same-chart reissue between
+    /// observer registration and the first worker operation on the second job.
+    /// # Errors
+    /// Preserve caller, mapping or original epoch readback failure.
+    /// # Panics
+    /// Reject a later revision, historical fallback or reused identity.
+    pub(super) fn caller_reissue() -> Result<(), Failure> {
+        use crate::nts_ke_experiment::SourceHistory;
+        static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+        static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+        let mut authority: SourcePolicyAuthority = catalogue(1)?;
+        let original: SourceConfigurationSnapshot = add_position(&mut authority, 0, 1)?;
+        let clock: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+        let start: Instant = Instant::now();
+        let end: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
+        let mapping = || -> Result<HistoryMapping, Failure> {
+            series_evidence(
+                SeriesTrial::Healthy,
+                &original,
+                &clock,
+                start..end,
+                FIRST_TRANSMIT,
+            )
+        };
+        let revision: NonZeroU64 = NonZeroU64::new(23).ok_or(Failure::Control)?;
+        let issuer: Arc<HistoryMappingOwner> =
+            Arc::new(HistoryMappingOwner::new(revision, mapping()?));
+        let mut saved: Option<ExpectedEpoch> = None;
+        for (index, (slot, admission)) in SLOTS.iter().zip(&CLAIMS).enumerate() {
+            let lease: HistoryMappingLease = issuer.lease().ok_or(Failure::Control)?;
+            let replacement: Option<HistoryMapping> = (index == 1).then(mapping).transpose()?;
+            let (report, originals, close): (ManagedProtectedSeriesReport, Originals, Instant) =
+                mapped_caller(&authority, &original, lease, end, (slot, admission), || {
+                    if let Some(next) = replacement {
+                        assert_eq!(issuer.replace(Some(next)), Ok(()));
+                    }
+                })?;
+            let invocation: u64 = u64::try_from(index + 1).map_err(|_| Failure::Control)?;
+            let owner: std::sync::MutexGuard<'_, SourceHistory> = authority
+                .history_slot(&original)
+                .map_err(Failure::SourcePolicy)?;
+            assert!(owner.latest_attempt(
+                &original,
+                NonZeroU64::new(invocation).ok_or(Failure::Control)?
+            ));
+            let live: bool = index != 1;
+            let expected: ProtectedReceiptAdmission = if live {
+                ProtectedReceiptAdmission::HistoryCommitted
+            } else {
+                ProtectedReceiptAdmission::MappingWithdrawn
+            };
+            verify_mapped_report(&report, &originals, expected)?;
+            assert_eq!(report.supplied_history(&owner), live);
+            if live {
+                saved = Some(ExpectedEpoch {
+                    originals,
+                    close,
+                    invocation,
+                    revision: if index == 0 { 23 } else { 24 },
+                    case: Case::Advertised,
+                });
+            }
+            let (origin, _): (Instant, &Arc<HistoryClock>) =
+                owner.reference_clock().ok_or(Failure::Control)?;
+            check_epoch(
+                saved.as_ref().ok_or(Failure::Control)?,
+                origin,
+                owner.committed().ok_or(Failure::Control)?,
+            )?;
+            drop(owner);
+            super::persistent_source::await_processing_floor(close)?;
+        }
         Ok(())
     }
 
@@ -13144,6 +13837,7 @@ mod history_worker {
             originals,
             close,
             invocation: 1,
+            revision: 23,
             case: Case::Advertised,
         };
         let core: &time_core::FixtureConditionedSource =
@@ -13160,6 +13854,11 @@ mod history_worker {
         drop(owner);
         super::persistent_source::await_processing_floor(close)?;
         caller_refusals(&authority, &original, &SLOTS[0])?;
+        let saved: MutexGuard<'_, SourceHistory> = authority
+            .history_slot(&original)
+            .map_err(Failure::SourcePolicy)?;
+        check_epoch(&epoch, origin, saved.committed().ok_or(Failure::Control)?)?;
+        drop(saved);
         for (((case, submitted), slot), admission) in CASES.into_iter().zip(&SLOTS).zip(&CLAIMS) {
             caller_job(&authority, &original, case, submitted, slot, admission)?;
             let saved: MutexGuard<'_, SourceHistory> = authority
@@ -13753,9 +14452,13 @@ mod history_worker {
 
     /// Supply only the native inputs absent on portable workers. Never construct
     /// a replacement receipt or synthesize an admission result.
+    /// # Panics
+    /// Dispatch counts start at one and cover at most three bounded passes.
     fn pass_captures(
         receiving: ManagedReceivingContext,
         joined: &ReceivingOutcome,
+        submitted: usize,
+        edge: PassBoundary,
     ) -> ManagedReceivingContext {
         let original: &JoinedOutcome = joined.original_joined();
         let (Some(first), Some(middle), Some(Ok(InvocationCompletion::ManagedSuccessor(terminal)))) = (
@@ -13768,7 +14471,67 @@ mod history_worker {
         let Ok(ManagedSuccessorEffect::Ordinary(last)) = &terminal.result else {
             return receiving;
         };
-        series_captures(receiving, [first, middle, last], false)
+        if submitted == 1 && edge == PassBoundary::MissingFirst {
+            return receiving;
+        }
+        // Leave space around the packets only for the job-edge probes.
+        // Other cases still touch at the packet edges, even across passes.
+        assert!((1..=48).contains(&submitted));
+        let Ok(offset) = u8::try_from(submitted - 1) else {
+            return receiving;
+        };
+        let outer: bool = matches!(
+            edge,
+            PassBoundary::JobOverlap(_)
+                | PassBoundary::JobEarlierWall
+                | PassBoundary::JobOverlapOnGap
+        );
+        let counter: i64 = 10 + i64::from(offset) * if outer { 8 } else { 2 };
+        let wall: u64 = 100 + u64::from(offset) * if outer { 8 } else { 6 };
+        let mut captures: [FixtureNativeCapture; 3] = [0, 1, 2].map(|reply: u8| {
+            let start: u64 = wall + 2 * u64::from(reply);
+            FixtureNativeCapture {
+                qpc: counter + i64::from(reply),
+                filetime: [start, start + 1, start + 2],
+            }
+        });
+        match (submitted, edge) {
+            (_, PassBoundary::EarlierCounter(at)) if submitted == at => captures[0].qpc -= 1,
+            (2, PassBoundary::CounterOnGap) => captures[0].qpc -= 1,
+            (2, PassBoundary::EarlierWall) => captures[0].filetime[0] -= 1,
+            (1, PassBoundary::ReversedMiddle) => captures[1].qpc = counter - 1,
+            _ => {}
+        }
+        receiving.with_fixture_native_captures(
+            &[Arc::clone(first), Arc::clone(middle), Arc::clone(last)],
+            captures,
+            outer.then(|| pass_brackets(counter, wall, submitted, edge)),
+        )
+    }
+
+    /// Keep the opening and closing reads outside the packet span. Adjacent
+    /// jobs normally meet at the last and first tick of the two brackets.
+    /// # Panics
+    /// The small fixture coordinates must admit the scripted bracket widths.
+    fn pass_brackets(
+        counter: i64,
+        wall: u64,
+        submitted: usize,
+        edge: PassBoundary,
+    ) -> [JobClockBracket; 2] {
+        let start: i64 = counter - 4;
+        let overlap: bool = edge == PassBoundary::JobOverlap(submitted)
+            || (edge == PassBoundary::JobOverlapOnGap && submitted == 2);
+        let opening: i64 = start - i64::from(overlap);
+        let earlier: bool = edge == PassBoundary::JobEarlierWall && submitted == 2;
+        [
+            JobClockBracket::fixture(
+                NonZeroU64::MIN,
+                [opening, start + 1],
+                wall - 1 - u64::from(earlier),
+            ),
+            JobClockBracket::fixture(NonZeroU64::MIN, [counter + 3, counter + 4], wall + 7),
+        ]
     }
 
     /// Include the earlier terminal T3 only for the scripted backward pulse.
@@ -14223,6 +14986,31 @@ mod history_worker {
         }
     }
 
+    /// Change only native observations on the original acquisition chart.
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    enum PassBoundary {
+        /// Successive members have equal touching endpoints.
+        Ordered,
+        /// Regress only the selected member's opening counter by one tick.
+        EarlierCounter(usize),
+        /// Supply a real absent peer stamp at the broken boundary.
+        CounterOnGap,
+        /// Regress only the second position's opening raw wall by one unit.
+        EarlierWall,
+        /// Reverse only the enclosing QPC boundary of the chosen job.
+        JobOverlap(usize),
+        /// Reverse only the enclosing wall boundary of the second job.
+        JobEarlierWall,
+        /// Keep the missing response stamp and contradict only the outer counter.
+        JobOverlapOnGap,
+        /// Invalidate only the first job's lease, after numerical preparation.
+        WithdrawFirst,
+        /// Supply no native observations for the first member.
+        MissingFirst,
+        /// The middle of the first series predates its own opener.
+        ReversedMiddle,
+    }
+
     /// Independent observations and scripted inputs shared by the pass callbacks.
     struct PassProbe<'a> {
         /// Original suppliers observed independently of the published rows.
@@ -14233,6 +15021,8 @@ mod history_worker {
         positions: &'a [SourceConfigurationSnapshot],
         /// Controlled acquisition outcome.
         trial: PassTrial,
+        /// One optional native observation fault across all passes.
+        boundary: PassBoundary,
         /// Single change under test at the closing decision.
         decision: PassDecision,
         /// Enable the optional model only for the additional ordered trials.
@@ -14310,6 +15100,7 @@ mod history_worker {
                 positions,
                 trial,
                 decision,
+                boundary: PassBoundary::Ordered,
                 frequency: false,
                 shared_issuers: false,
                 expected_clock: forecast::ExpectedClock::Original,
@@ -14853,7 +15644,7 @@ mod history_worker {
             (sent, index): (usize, usize),
             trial: Option<ReturnTrial>,
             config: &mut Config,
-        ) {
+        ) -> Option<HistoryMappingLease> {
             let count: usize = self.positions.len();
             assert!(index < count);
             let successor: bool = sent >= count;
@@ -14875,7 +15666,7 @@ mod history_worker {
                 );
                 assert_eq!(witness.get().map(Weak::strong_count), Some(1));
             }
-            config.fixture_pair_mapping = leases[sent].take();
+            let mapping: Option<HistoryMappingLease> = leases[sent].take();
             if confirming && index == 0 {
                 assert!(
                     self.issuers
@@ -14925,6 +15716,7 @@ mod history_worker {
             } else if index == 1 {
                 self.prepare_second(config);
             }
+            mapping
         }
 
         /// Isolate the decision's later floor from the last individual job.
@@ -14982,11 +15774,19 @@ mod history_worker {
             }
         }
 
-        /// Select controlled wall readings without changing any transport
-        /// clock in the original acquisition unless a full script requests it.
+        /// Select only the scripted timing input for this submission. A
+        /// missing stamp uses the sealed reply and the ordinary send clock.
         /// # Panics
-        /// A script must cover the declared population and this submission.
-        fn wall_input(&self, submitted: usize) -> Option<PassReplies> {
+        /// A wall script must cover the declared population and this submission.
+        fn timing_input(&self, submitted: usize) -> Option<PassReplies> {
+            if submitted == 1
+                && matches!(
+                    self.boundary,
+                    PassBoundary::CounterOnGap | PassBoundary::JobOverlapOnGap
+                )
+            {
+                return Some(PassReplies::Missing(MissingStamp::Receive));
+            }
             let count: usize = self.positions.len();
             if submitted >= count
                 && let PassDecision::PollGrowth { terminal, .. } = self.decision
@@ -15097,8 +15897,8 @@ mod history_worker {
                 && let Some(at) = poll::terminal_send(self, total < count)?
             {
                 PassReplies::TerminalSend(at)
-            } else if let Some(wall) = self.wall_input(submitted) {
-                wall
+            } else if let Some(script) = self.timing_input(submitted) {
+                script
             } else if change_peer {
                 PassReplies::ChangedPeer
             } else if index == 2 && repeat == Some(ReturnTrial::Refresh(RefreshTrial::ThirdWitness))
@@ -15275,9 +16075,11 @@ mod history_worker {
                         (sent.get(), index),
                         repeat,
                         config,
-                    );
+                    )
                 },
-                capture: pass_captures,
+                capture: &|context, outcome| {
+                    pass_captures(context, outcome, sent.get(), self.boundary)
+                },
                 read: Some(&mut watch),
                 before_close: Some(before_close),
                 after_reference,
@@ -15945,8 +16747,8 @@ mod history_worker {
                     Err(SubmitError::Control)
                 },
                 &mut CatalogueInputs {
-                    prepare: &mut |_: usize, _: &mut Config| {},
-                    capture: pass_captures,
+                    prepare: &mut |_: usize, _: &mut Config| None,
+                    capture: &crate::nts_ke_experiment::unmodified_receiving,
                     read: None,
                     before_close: None,
                     after_reference: None,
@@ -16006,8 +16808,11 @@ mod history_worker {
                         Err(SubmitError::Control)
                     },
                     &mut CatalogueInputs {
-                        prepare: &mut |index: usize, _: &mut Config| assert_eq!(index, 0),
-                        capture: pass_captures,
+                        prepare: &mut |index: usize, _: &mut Config| {
+                            assert_eq!(index, 0);
+                            None
+                        },
+                        capture: &crate::nts_ke_experiment::unmodified_receiving,
                         read: None,
                         before_close: None,
                         after_reference: None,
@@ -16227,6 +17032,46 @@ mod history_worker {
             assert!(series.configuration().same_configuration(&positions[index]));
             assert_eq!(role, expected[index], "catalogue position {index}");
         }
+        // Jobs finish in catalogue order. Use the trial's declared roles,
+        // independently of the compact lists returned by selection.
+        let oldest: Option<usize> =
+            expected
+                .iter()
+                .position(|role: &time_core::FixturePositionRole| {
+                    *role == time_core::FixturePositionRole::OuterSupporter
+                });
+        let value: crate::ProtectedOperatorObservation = pass
+            .operator_decision()
+            .and_then(Result::ok)
+            .ok_or(Failure::Control)?;
+        check_supporter_age(&value, oldest.map(|index: usize| &pass.series()[index]))
+    }
+
+    /// Compare the joined decision with a worker receipt on the host clock.
+    /// The caller selects the oldest voter independently of Core's membership.
+    /// # Errors
+    /// Preserve an incomplete series or a closing read before its receipt.
+    /// # Panics
+    /// Reject a changed age or an age reported without agreement.
+    fn check_supporter_age(
+        decision: &crate::ProtectedOperatorObservation,
+        oldest: Option<&ManagedProtectedSeriesReport>,
+    ) -> Result<(), Failure> {
+        let Some(member) = oldest else {
+            assert!(decision.oldest_supporter_age_at_close().is_none());
+            return Ok(());
+        };
+        let ManagedProtectedTerminal::Ordinary(last) = member.terminal() else {
+            return Err(Failure::Control);
+        };
+        let elapsed: Duration = decision
+            .checked_at()
+            .checked_duration_since(last.received_at())
+            .ok_or(Failure::Deadline)?;
+        let age: time_domain::MonotonicDurationNs = decision
+            .oldest_supporter_age_at_close()
+            .ok_or(Failure::Control)?;
+        assert_eq!(u128::from(age.nanoseconds()), elapsed.as_nanos());
         Ok(())
     }
 
@@ -19137,6 +19982,28 @@ mod history_worker {
         Ok(())
     }
 
+    /// Resolve the oldest vote from the known serial job order. At positions
+    /// three and four the older dissenter must yield to the last supporter.
+    /// # Errors
+    /// Retain an absent pass or receipt, or an out-of-range replacement count.
+    /// # Panics
+    /// Require the original receipt age and its absence after loss of quorum.
+    fn check_renewal_age(
+        decision: &crate::ProtectedOperatorObservation,
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        replaced: usize,
+        working: u8,
+    ) -> Result<(), Failure> {
+        let oldest: Option<&ManagedProtectedSeriesReport> = match replaced {
+            _ if working == 4 => None,
+            0..=2 => Some(&pair.first().series()[replaced]),
+            3 | 4 => Some(&pair.first().series()[4]),
+            5 => Some(&pair.second().ok_or(Failure::Control)?.series()[0]),
+            _ => return Err(Failure::Control),
+        };
+        check_supporter_age(decision, oldest)
+    }
+
     /// Inspect the public accepted prefix and the exact refusal without
     /// treating a conditional range as permission to select a principal.
     /// # Errors
@@ -19214,6 +20081,7 @@ mod history_worker {
                     Witnessed
                 }
             );
+            check_renewal_age(&decision, pair, replaced, working)?;
             if case == SupportRenewal::GapLastValid && replaced == 1 {
                 assert_coordinate(
                     decision.earliest_input_cutoff(),
@@ -21630,6 +22498,317 @@ mod history_worker {
         );
     }
 
+    /// Charge every triplet on the same worker and examine the retained Core
+    /// rows separately from the current comparison, even after an earlier fit.
+    /// # Errors
+    /// Preserve authority, acquisition, report or retained-state lookup errors.
+    /// # Panics
+    /// A broken chart cannot seed a new baseline later on this invocation.
+    fn check_pass_boundary(
+        authority: &SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+        common: &Arc<HistoryClock>,
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+        edge: PassBoundary,
+    ) -> Result<(), Failure> {
+        use crate::{ManagedProtectedCatalogueReport, ProtectedHistoryError};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let before: Vec<PassEpoch> = pass_epochs(authority, positions)?;
+        let start: Instant = Instant::now();
+        let cutoff: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
+        let trial: PassTrial = PassTrial::Complete;
+        let visits: Arc<[AtomicUsize; 4]> = Arc::new([const { AtomicUsize::new(0) }; 4]);
+        let counts: Arc<[AtomicUsize; 4]> = Arc::clone(&visits);
+        let leases: Vec<Option<HistoryMappingLease>> = pass_leases_with(
+            positions,
+            common,
+            start..cutoff,
+            trial,
+            23,
+            move |index: usize, original: &HistoryMappingOwner| {
+                counts[index].fetch_add(1, Ordering::SeqCst);
+                if index == 0 && edge == PassBoundary::WithdrawFirst {
+                    assert!(original.replace(None).is_ok());
+                }
+            },
+        )?;
+        let issuers: Vec<Arc<HistoryMappingOwner>> = leases
+            .iter()
+            .flatten()
+            .map(HistoryMappingLease::original_issuer)
+            .collect();
+        let mut probe: PassProbe<'_> = PassProbe::new(
+            authority,
+            positions,
+            &issuers,
+            trial,
+            PassDecision::Compare(3),
+            cutoff,
+        );
+        probe.boundary = edge;
+        let (passes, sent): (crate::ManagedProtectedCataloguePairReport, usize) = probe.run(
+            owners,
+            None,
+            leases,
+            None,
+            &mut |_| Instant::now(),
+            &mut |_, _| (),
+        )?;
+        let report: ManagedProtectedCatalogueReport = passes.into_single();
+        assert_eq!(
+            (sent, report.series().len()),
+            (4, 4),
+            "population for {edge:?}"
+        );
+        assert!(report.interruption().is_none());
+        assert!(report.power_unregistration_error().is_none());
+        check_boundary_jobs(authority, &report, edge)?;
+        let published: usize = match edge {
+            PassBoundary::WithdrawFirst => positions.len(),
+            PassBoundary::MissingFirst | PassBoundary::ReversedMiddle => 0,
+            _ => 1,
+        };
+        for (index, count) in visits.iter().enumerate() {
+            assert_eq!(count.load(Ordering::SeqCst), usize::from(index < published));
+        }
+        let current: Vec<PassEpoch> = pass_epochs(authority, positions)?;
+        if edge == PassBoundary::WithdrawFirst {
+            check_same_epoch(&before[0], &current[0]);
+            check_epoch_prefix(&before[1..], &current[1..], positions.len() - 1);
+        } else {
+            check_epoch_prefix(&before, &current, published);
+        }
+        let stale: ProtectedHistoryError = ProtectedHistoryError::Policy(SourcePolicyError::Stale);
+        assert_eq!(
+            report.operator_decision(),
+            Some(Err(stale)),
+            "whole comparison on {edge:?}"
+        );
+        let horizon: time_domain::MonotonicDurationNs =
+            time_domain::MonotonicNs::new(2_000_000_000)
+                .duration_since(time_domain::MonotonicNs::new(0))
+                .map_err(|_| Failure::Deadline)?;
+        let quorum: time_core::ConfiguredQuorum =
+            time_core::ConfiguredQuorum::new(3).map_err(|_| Failure::Control)?;
+        assert_eq!(
+            report.compare_operators_at(authority, Instant::now(), horizon, quorum),
+            Err(stale)
+        );
+        Ok(())
+    }
+
+    /// Each original still accounts for its authenticated work. A checked
+    /// absence has its own result and preserves the per-packet decisions.
+    /// # Errors
+    /// Preserve a missing receipt, history slot or counter.
+    /// # Panics
+    /// Reject a fresh publication or skipped work after a broken link.
+    fn check_boundary_jobs(
+        authority: &SourcePolicyAuthority,
+        report: &crate::ManagedProtectedCatalogueReport,
+        edge: PassBoundary,
+    ) -> Result<(), Failure> {
+        use ProtectedReceiptAdmission::{
+            Deadline, ForeignReceipt, HistoryCommitted, NativeFiletimeReversed,
+        };
+        for (index, member) in report.series().iter().enumerate() {
+            assert_eq!(
+                member.driver_work(),
+                Case::NewestAdvertised.work().0,
+                "driver work {index} on {edge:?}"
+            );
+            assert_eq!(
+                member.remaining_association_work(),
+                Case::NewestAdvertised.work().1
+            );
+            let ManagedProtectedTerminal::Ordinary(last) = member.terminal() else {
+                return Err(Failure::Control);
+            };
+            let first: &ManagedProtectedReceipt = member.first().ok_or(Failure::Control)?;
+            let middle: &ManagedProtectedReceipt = member.middle().ok_or(Failure::Control)?;
+            let expected: ProtectedReceiptAdmission = match (index, edge) {
+                (_, PassBoundary::MissingFirst) => ForeignReceipt,
+                (0, PassBoundary::WithdrawFirst) => ProtectedReceiptAdmission::MappingWithdrawn,
+                (
+                    0,
+                    PassBoundary::EarlierCounter(2)
+                    | PassBoundary::EarlierWall
+                    | PassBoundary::CounterOnGap
+                    | PassBoundary::JobOverlap(2)
+                    | PassBoundary::JobEarlierWall
+                    | PassBoundary::JobOverlapOnGap,
+                )
+                | (_, PassBoundary::WithdrawFirst) => HistoryCommitted,
+                (_, PassBoundary::EarlierWall | PassBoundary::JobEarlierWall) => {
+                    NativeFiletimeReversed
+                }
+                _ => Deadline,
+            };
+            if index == 1
+                && matches!(
+                    edge,
+                    PassBoundary::CounterOnGap | PassBoundary::JobOverlapOnGap
+                )
+            {
+                assert_eq!(member.unmeasured_admission(), Some(Err(Deadline)));
+                MissingStamp::Receive.check_admissions([first, middle, last]);
+            } else {
+                for receipt in [first, middle, last] {
+                    assert_eq!(receipt.admission(), expected, "job {index} on {edge:?}");
+                }
+            }
+            assert_eq!(member.evidence().is_some(), expected == HistoryCommitted);
+            let slot: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> =
+                authority
+                    .history_slot(member.configuration())
+                    .map_err(Failure::SourcePolicy)?;
+            assert!(slot.floor().is_some_and(|at: Instant| {
+                at >= last
+                    .original_worker_history()
+                    .history()
+                    .receipt()
+                    .accepted_at()
+            }));
+        }
+        Ok(())
+    }
+
+    /// Cross only the initial handoff into an expressly requested second pass.
+    /// The equal healthy boundaries inside both passes cannot repair that step.
+    /// # Errors
+    /// Preserve setup, report, mapping and selection failures.
+    /// # Panics
+    /// Refuse an uncharged job or replacement of any first-pass evidence.
+    fn check_pass_tail(
+        authority: &SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+        common: &Arc<HistoryClock>,
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+        edge: PassBoundary,
+    ) -> Result<(), Failure> {
+        let start: Instant = Instant::now();
+        let cutoff: Instant = start.checked_add(super::WAIT).ok_or(Failure::Deadline)?;
+        let mut leases: Vec<Option<HistoryMappingLease>> =
+            pass_leases(positions, common, start..cutoff, PassTrial::Complete)?;
+        let issuers: Vec<Arc<HistoryMappingOwner>> = leases
+            .iter()
+            .flatten()
+            .map(HistoryMappingLease::original_issuer)
+            .collect();
+        leases.extend(pass_leases(
+            positions,
+            common,
+            start..cutoff,
+            PassTrial::Complete,
+        )?);
+        let mut probe: PassProbe<'_> = PassProbe::new(
+            authority,
+            positions,
+            &issuers,
+            PassTrial::Complete,
+            PassDecision::CollectionOnly,
+            cutoff,
+        );
+        probe.boundary = edge;
+        let (both, sent): (crate::ManagedProtectedCataloguePairReport, usize) = probe.run(
+            owners,
+            Some(ReturnTrial::CommittedCollection),
+            leases,
+            None,
+            &mut |_| Instant::now(),
+            &mut |_, _| (),
+        )?;
+        let initial: &crate::ManagedProtectedCatalogueReport = both.first();
+        let successor: &crate::ManagedProtectedCatalogueReport =
+            both.second().ok_or(Failure::Control)?;
+        assert_eq!(sent, 8);
+        check_pass_jobs(initial, positions, PassTrial::Complete, 4, None, None)?;
+        check_fresh_jobs(initial, successor)?;
+        assert_eq!(successor.series().len(), 4);
+        check_boundary_jobs(authority, successor, probe.boundary)?;
+        let horizon: time_domain::MonotonicDurationNs =
+            time_domain::MonotonicNs::new(2_000_000_000)
+                .duration_since(time_domain::MonotonicNs::new(0))
+                .map_err(|_| Failure::Deadline)?;
+        let minimum: time_core::ConfiguredQuorum =
+            time_core::ConfiguredQuorum::new(3).map_err(|_| Failure::Control)?;
+        let at: Instant = Instant::now();
+        assert!(
+            initial
+                .compare_operators_at(authority, at, horizon, minimum)
+                .is_ok()
+        );
+        assert_eq!(
+            successor.compare_operators_at(authority, at, horizon, minimum),
+            Err(crate::ProtectedHistoryError::Policy(
+                SourcePolicyError::Stale
+            ))
+        );
+        Ok(())
+    }
+
+    /// Isolate the two readings and the old epoch on a warmed population.
+    /// # Errors
+    /// Preserve the original portable setup or acquisition error.
+    /// # Panics
+    /// Require every charged job to spend its own invocation, including refusals.
+    pub(super) fn pass_boundaries() -> Result<(), Failure> {
+        const COUNT: usize = 11;
+        static SLOTS: [WorkerSlot; COUNT] = [const { WorkerSlot::new() }; COUNT];
+        static CLAIMS: [ProcessAdmission; COUNT] = [const { ProcessAdmission::new() }; COUNT];
+        let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+            operator_catalogue([44, 22, 33, 44])?;
+        let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+        for (index, edge) in [PassBoundary::EarlierCounter(5), PassBoundary::JobOverlap(5)]
+            .into_iter()
+            .enumerate()
+        {
+            check_pass_tail(
+                &authority,
+                &positions,
+                &common,
+                (&SLOTS[index], &CLAIMS[index]),
+                edge,
+            )?;
+        }
+        for (index, edge) in [
+            PassBoundary::EarlierCounter(2),
+            PassBoundary::EarlierWall,
+            PassBoundary::CounterOnGap,
+            PassBoundary::JobEarlierWall,
+            PassBoundary::JobOverlap(2),
+            PassBoundary::JobOverlapOnGap,
+            PassBoundary::WithdrawFirst,
+            PassBoundary::MissingFirst,
+            PassBoundary::ReversedMiddle,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            super::persistent_source::await_processing_floor(
+                Instant::now()
+                    .checked_add(Duration::from_millis(5))
+                    .ok_or(Failure::Deadline)?,
+            )?;
+            check_pass_boundary(
+                &authority,
+                &positions,
+                &common,
+                (&SLOTS[index + 2], &CLAIMS[index + 2]),
+                edge,
+            )?;
+            for position in &positions {
+                let next: Option<NonZeroU64> = authority
+                    .history_slot(position)
+                    .map_err(Failure::SourcePolicy)?
+                    .next_invocation();
+                assert_eq!(next.map(NonZeroU64::get), u64::try_from(index + 6).ok());
+            }
+        }
+        Ok(())
+    }
+
     /// Exercise an ordered fit, one dissenter, and each refusal on the same catalogue.
     /// # Errors
     /// Preserve setup, worker and history inspection failures.
@@ -21927,6 +23106,7 @@ mod history_worker {
                 chart_origin = Some(origin);
                 previous = Some(ExpectedEpoch {
                     originals: receipts,
+                    revision: 23,
                     case: if trial == Equal {
                         Case::NewestAdvertised
                     } else {
@@ -22030,8 +23210,15 @@ fn history_worker_distinguishes_rounded_contact() -> Result<(), Box<dyn std::err
             }
             let agreement: FixtureConditionedAgreement<'_, '_> =
                 compare_conditioned(&views, at, quorum)?;
-            let summary: ProtectedHistoryComparison =
-                ProtectedHistoryComparison::from_agreement(&agreement);
+            // Every terminal receipt is at projection. A later close must
+            // age them exactly once, even at the one-tick contact boundary.
+            let close: MonotonicNs = MonotonicNs::new(3_000_000_001);
+            let (summary, age): (ProtectedHistoryComparison, Option<MonotonicDurationNs>) =
+                crate::ProtectedOperatorObservation::compare_at_close(&agreement, close)?;
+            assert_eq!(
+                age.map(MonotonicDurationNs::nanoseconds),
+                (grouped && expected == Witnessed).then_some(1)
+            );
             assert_eq!(summary.by_declared_operator(), grouped);
             assert_eq!(
                 summary.outer(),
@@ -22170,7 +23357,8 @@ fn history_worker_refuses_late_group_losses() -> Result<(), Failure> {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn history_worker_collects_catalogue_pass() -> Result<(), Failure> {
-    history_worker::catalogue_pass()
+    history_worker::catalogue_pass()?;
+    history_worker::pass_boundaries()
 }
 
 /// Compare complete protected histories, including contention, expiry and disagreement.
@@ -22188,7 +23376,8 @@ fn history_worker_compares_catalogue_series() -> Result<(), Failure> {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn history_worker_exposes_joined_series() -> Result<(), Failure> {
-    history_worker::caller_series()
+    history_worker::caller_series()?;
+    history_worker::caller_reissue()
 }
 
 /// Publish a full original series or retain the prior catalogue epoch atomically.

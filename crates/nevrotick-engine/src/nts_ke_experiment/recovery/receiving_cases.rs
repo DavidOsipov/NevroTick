@@ -443,9 +443,16 @@ fn receive_originals_with_replies(
         active,
         stop,
         receiving,
-    }: ManagedObservedJob<'_> =
-        prepare_managed_observed(config, Some(cutoff), worker, power, evidence.pair())
-            .map_err(|_| Failure::Control)?;
+    }: ManagedObservedJob<'_> = prepare_managed_observed(
+        config,
+        Some(cutoff),
+        worker,
+        power,
+        evidence.pair(),
+        None,
+        None,
+    )
+    .map_err(|_| Failure::Control)?;
     let observed: bool = foreign_context.is_none();
     let receiving: ManagedReceivingContext =
         evidence.prepare_context(foreign_context.unwrap_or(receiving), receiving_at);
@@ -455,14 +462,8 @@ fn receive_originals_with_replies(
         let peer_job: PairPeerJoin<'_> =
             spawn_receiving_peer(scope, &peer.socket, replies, sends_nak)?;
         let submit = || {
-            submit_pair_loopback(
-                reservation,
-                admission,
-                Arc::new(OnceLock::<Weak<()>>::new()),
-                cutoff,
-                peer.remote,
-                hooks,
-            )
+            let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+            submit_pair_loopback(reservation, admission, provider, cutoff, peer.remote, hooks)
         };
         let mut originals: Option<OriginalJoinedFacts> = None;
         let result: Result<ReceivedInvocation, RunFailed> = (|| {
@@ -2439,7 +2440,9 @@ fn prepare_foreign_context(
         Some(cutoff),
     )
     .map_err(|_| Failure::Control)?;
-    Ok(Some(foreign.managed_receiving().ok_or(Failure::Control)?))
+    Ok(Some(
+        foreign.managed_receiving(None).ok_or(Failure::Control)?,
+    ))
 }
 
 /// Withdraw the last revision after transport commit and challenge sticky exhaustion.

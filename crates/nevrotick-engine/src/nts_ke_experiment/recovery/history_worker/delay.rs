@@ -479,13 +479,18 @@ impl Path {
             active,
             stop,
             receiving,
-        }: ManagedObservedJob<'_> =
-            prepare_managed_observed(config, Some(cutoff), &self.worker, &power, None)
-                .map_err(|_| Failure::Control)?;
-        let receiving: ManagedReceivingContext = receiving
-            .bind_history(attempt)
-            .map_err(|_| Failure::Control)?
-            .with_history_mapping(self.issuer.lease().ok_or(Failure::Control)?);
+        }: ManagedObservedJob<'_> = prepare_managed_observed(
+            config,
+            Some(cutoff),
+            &self.worker,
+            &power,
+            None,
+            None,
+            Some(attempt),
+        )
+        .map_err(|_| Failure::Control)?;
+        let receiving: ManagedReceivingContext =
+            receiving.with_history_mapping(self.issuer.lease().ok_or(Failure::Control)?);
         let witness: Arc<Witness> = Arc::new(Witness::default());
         let observed: Arc<Witness> = Arc::clone(&witness);
         let wall: SystemTime = UNIX_EPOCH
@@ -541,7 +546,7 @@ impl Path {
                 None,
                 &receiving,
                 &active,
-                Some(attempt),
+                Some((attempt, requests)),
                 #[cfg(windows)]
                 || None,
             ),

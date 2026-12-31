@@ -12,10 +12,10 @@ use time_core::{FixtureConditionedError, FixtureOperatorFaultBudget, FixturePosi
 
 use super::super::super::Observation;
 use super::super::{
-    Case, Config, Failure, HistoryClock, HistoryMappingOwner, ManagedWorker, PassCalculation,
-    PassDecision, PassEpoch, PassReplies, PassTrial, PowerTarget, ProcessAdmission,
-    ProtectedRequests, SourceConfigurationSnapshot, SourcePolicyAuthority, SourcePolicyError,
-    SubmissionReservation, SubmitError, SubmittedJob, WorkerSlot, assert_quorum,
+    Case, Config, Failure, HistoryClock, HistoryMappingLease, HistoryMappingOwner, ManagedWorker,
+    PassBoundary, PassCalculation, PassDecision, PassEpoch, PassReplies, PassTrial, PowerTarget,
+    ProcessAdmission, ProtectedRequests, SourceConfigurationSnapshot, SourcePolicyAuthority,
+    SourcePolicyError, SubmissionReservation, SubmitError, SubmittedJob, WorkerSlot, assert_quorum,
     check_epoch_prefix, check_fresh_jobs, check_operator_members, operator_catalogue,
     pass_captures, pass_epochs, submit_pass_member,
 };
@@ -135,12 +135,15 @@ impl Session {
                     )
                 },
                 &mut CatalogueInputs {
-                    prepare: &mut |index: usize, config: &mut Config| {
+                    prepare: &mut |index: usize, _: &mut Config| {
                         assert_eq!(index, sent.get() % GROUPS);
-                        config.fixture_pair_mapping = self.issuers[index].lease();
-                        assert!(config.fixture_pair_mapping.is_some());
+                        let original: Option<HistoryMappingLease> = self.issuers[index].lease();
+                        assert!(original.is_some());
+                        original
                     },
-                    capture: pass_captures,
+                    capture: &|context, outcome| {
+                        pass_captures(context, outcome, sent.get(), PassBoundary::Ordered)
+                    },
                     read: Some(&mut |edge: CatalogueRead| -> Instant {
                         if edges.is_empty() {
                             assert_eq!(sent.get(), GROUPS);

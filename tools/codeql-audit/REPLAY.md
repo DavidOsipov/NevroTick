@@ -55,6 +55,11 @@ its inputs, it reads the records and manifest again before publishing
 `(cd "$run_dir/evidence" && sha256sum -c SHA256SUMS)`. A failed attempt can
 have a partial manifest or no manifest. A manifest alone grants no pass.
 
+The driver matches the JUnit root UUID to the single nextest run ID in
+that command’s captured output. Each selection needs a distinct run.
+A mismatch stops before the next discovery and leaves both originals for
+inspection. The receipt records the verified UUID for each group.
+
 Discovery and JUnit must agree on every case, including skipped neighbors.
 The three selections cover 8, 10 and 12 distinct cases, 30 in total. Keep
 new results separate from the originals and review private data before any

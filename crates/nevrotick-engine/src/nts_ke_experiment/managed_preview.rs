@@ -1681,6 +1681,9 @@ pub struct ManagedProtectedSeriesReport {
     configuration: SourceConfigurationSnapshot,
     /// Each original nonterminal commit in request order.
     earlier: [Option<ManagedProtectedReceipt>; 2],
+    /// The checked capture extent or inherited refusal for this chart only.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    catalogue_capture: Result<NativeCaptureExtent, ProtectedReceiptAdmission>,
     /// Preserve the greatest actual guarded observation across worker retirement.
     greatest_receiving_read: Option<Instant>,
     /// The final ordinary reply, applied restriction or packet refusal.
@@ -1723,6 +1726,9 @@ impl ManagedProtectedSeriesReport {
         let (received, cleanup): (Box<ReceivedManagedSuccessor>, PowerObserverCleanup) =
             joined_selection(observed, job::ProtectedRequests::History)?;
         let greatest_receiving_read: Option<Instant> = received.greatest_receiving_read();
+        #[cfg(any(windows, all(test, target_os = "linux")))]
+        let catalogue_capture: Result<NativeCaptureExtent, ProtectedReceiptAdmission> =
+            received.catalogue_capture();
         let (earlier, terminal, work): (
             [Option<ReceivedOrdinaryReceipt>; 2],
             super::ManagedSuccessorTerminal<ReceivedOrdinaryReceipt>,
@@ -1751,6 +1757,8 @@ impl ManagedProtectedSeriesReport {
         Ok(Self {
             configuration,
             greatest_receiving_read,
+            #[cfg(any(windows, all(test, target_os = "linux")))]
+            catalogue_capture,
             earlier: earlier.map(|receipt: Option<ReceivedOrdinaryReceipt>| {
                 receipt.map(ManagedProtectedReceipt::from_joined)
             }),
@@ -2156,35 +2164,29 @@ impl fmt::Debug for ManagedProtectedPairReport {
 }
 
 /// Receive one submitted job and detach its power lease while the caller
-/// retains the shared observer. Selection is checked by the report owner.
-/// # Errors
-/// Preserve the actual submission, collection or receiving refusal and Stop status.
+/// retains the shared observer. Core admission and report projection each
+/// require the original request selection.
+/// Retain the actual submission, collection or receiving refusal and Stop status
+/// in the observed job.
 fn run_member(
     job: super::ManagedObservedJob<'_>,
     submit: impl FnOnce(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
-    mut history: Option<&mut SourceAttempt<'_>>,
+    history: Option<(&mut SourceAttempt<'_>, job::ProtectedRequests)>,
     #[cfg(windows)] read_clock: &mut Option<&mut super::ManagedClockReader<'_>>,
     #[cfg(test)] capture: impl FnOnce(
         super::receiving::ManagedReceivingContext,
         &job::ReceivingOutcome,
     ) -> super::receiving::ManagedReceivingContext,
-) -> Result<ObservedInvocation, SourceProtectedProbeFailure> {
+) -> ObservedInvocation {
     let super::ManagedObservedJob {
         reservation,
         active,
         stop,
         receiving,
     } = job;
-    let receiving: super::receiving::ManagedReceivingContext = match history.as_deref_mut() {
-        Some(attempt) => receiving.bind_history(attempt).map_err(|_| {
-            SourceProtectedProbeFailure::from_run_failure(RunFailed::Preparation(Failed::from(
-                Failure::Control,
-            )))
-        })?,
-        None => receiving,
-    };
     let result: Result<ReceivedInvocation, RunFailed> = super::receive_managed_submission(
-        || submit(reservation),
+        reservation,
+        submit,
         #[cfg(not(test))]
         &receiving,
         #[cfg(test)]
@@ -2196,9 +2198,7 @@ fn run_member(
         #[cfg(test)]
         capture,
     );
-    Ok(super::finish_observing(result, &stop, Some(active), || {
-        Ok(())
-    }))
+    super::finish_observing(result, &stop, Some(active), || Ok(()))
 }
 
 /// Keep the existing two-receipt job selection and its own projection.
@@ -2208,17 +2208,18 @@ fn run_pair_member(
     job: super::ManagedObservedJob<'_>,
     submit: &mut impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
     history: Option<&mut SourceAttempt<'_>>,
+    #[cfg(test)] capture: PairCapture,
     #[cfg(windows)] read_clock: &mut Option<&mut super::ManagedClockReader<'_>>,
 ) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
     ManagedProtectedReport::from_successor(Ok(run_member(
         job,
         submit,
-        history,
+        history.map(|attempt: &mut SourceAttempt<'_>| (attempt, job::ProtectedRequests::Successor)),
         #[cfg(windows)]
         read_clock,
         #[cfg(test)]
-        super::unmodified_receiving,
-    )?))
+        capture,
+    )))
 }
 
 /// Borrow only a genuine preceding result for the following job.
@@ -2273,6 +2274,22 @@ impl<'a> PairPreparation<'a> {
         }
     }
 
+    /// Carry the original pair or catalogue boundary to the next member.
+    /// Only the first job on a chart has no predecessor. Missing observations
+    /// and earlier contradictions remain refusals across a pass handoff.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    pub(super) fn preceding_capture(
+        &self,
+    ) -> Option<Result<NativeCaptureExtent, ProtectedReceiptAdmission>> {
+        Some(match self.preceding.as_ref()? {
+            Preceding::Pair(report) => match report.native_capture_span {
+                Some(extent) => extent.map_err(super::receiving::capture_refusal),
+                None => Err(ProtectedReceiptAdmission::ForeignReceipt),
+            },
+            Preceding::Series(report) => report.catalogue_capture,
+        })
+    }
+
     /// Release the original chart for binding before reservation or activation.
     /// # Errors
     /// Refuse a foreign or incomplete prior job and any preparation preceding
@@ -2304,6 +2321,37 @@ impl<'a> PairPreparation<'a> {
             }
         }
         Ok(self.chart)
+    }
+}
+
+/// Only a controlled joined receiver may supply modeled native capture observations.
+#[cfg(test)]
+type PairCapture = fn(
+    super::receiving::ManagedReceivingContext,
+    &job::ReceivingOutcome,
+) -> super::receiving::ManagedReceivingContext;
+
+/// One authorized job and its own original receiving evidence. Move only
+/// the transport configuration to the worker. Absence grants no Core input.
+pub(super) struct PairMember {
+    /// Configuration obtained from this member's particular authorization.
+    pub(super) config: super::Config,
+    /// Single-use receiving input for this original job alone.
+    pub(super) mapping: Option<super::receiving::HistoryMappingLease>,
+    /// Bind controlled captures to the actual joined allocations.
+    #[cfg(test)]
+    pub(super) capture: PairCapture,
+}
+
+impl PairMember {
+    /// Prepare transport without numerical authority. Native issuance is held.
+    pub(super) fn unmapped(config: super::Config) -> Self {
+        Self {
+            config,
+            mapping: None,
+            #[cfg(test)]
+            capture: super::unmodified_receiving,
+        }
     }
 }
 
@@ -2366,8 +2414,8 @@ impl PairHistory<'_> {
 /// Preserve first preparation, registration, submission and collection refusals.
 /// Retain terminal operation history and independent observer close status.
 fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
-    first: super::Config,
-    second: impl FnOnce(&ManagedProtectedReceipt) -> Result<super::Config, SourceProtectedProbeFailure>,
+    first: PairMember,
+    second: impl FnOnce(&ManagedProtectedReceipt) -> Result<PairMember, SourceProtectedProbeFailure>,
     cutoff: Instant,
     owners: (&'static job::WorkerSlot, PairHistory<'_>),
     subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
@@ -2386,14 +2434,16 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
         ),
         Option<Instant>,
     ) = history.with_attempt(
-        first,
-        |config: super::Config, attempt: Option<&mut SourceAttempt<'_>>| {
+        first.config,
+        |config: super::Config, mut attempt: Option<&mut SourceAttempt<'_>>| {
             let first_job: super::ManagedObservedJob<'_> = super::prepare_managed_observed(
                 config,
                 Some(cutoff),
                 &worker,
                 &target,
                 Some(PairPreparation::first(&chart)),
+                first.mapping,
+                attempt.as_deref_mut(),
             )
             .map_err(SourceProtectedProbeFailure::from_observer_start)?;
             let close: Close = subscribe(Arc::clone(&target))
@@ -2403,6 +2453,8 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
                     first_job,
                     &mut submit,
                     attempt,
+                    #[cfg(test)]
+                    first.capture,
                     #[cfg(windows)]
                     &mut read_clock,
                 );
@@ -2415,11 +2467,11 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
             let second: Option<Result<ManagedProtectedReport, SourceProtectedProbeFailure>> = first
                 .ordinary_receipts()
                 .map(|[_, terminal]: [&ManagedProtectedReceipt; 2]| {
-                    let config: super::Config = second(terminal)?;
+                    let next: PairMember = second(terminal)?;
                     let (report, _): (ManagedProtectedReport, Option<Instant>) = history
                         .with_attempt(
-                            config,
-                            |config: super::Config, attempt: Option<&mut SourceAttempt<'_>>| {
+                            next.config,
+                            |config: super::Config, mut attempt: Option<&mut SourceAttempt<'_>>| {
                                 let job: super::ManagedObservedJob<'_> =
                                     super::prepare_managed_observed(
                                         config,
@@ -2431,6 +2483,8 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
                                             &first,
                                             history_floor,
                                         )),
+                                        next.mapping,
+                                        attempt.as_deref_mut(),
                                     )
                                     .map_err(SourceProtectedProbeFailure::from_observer_start)?;
                                 let idle: ManagedPowerObservation = job.active.preceding_idle();
@@ -2438,6 +2492,8 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
                                     job,
                                     &mut submit,
                                     attempt,
+                                    #[cfg(test)]
+                                    next.capture,
                                     #[cfg(windows)]
                                     &mut read_clock,
                                 )?;
@@ -2469,8 +2525,8 @@ fn run_managed_pair_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
 /// Preserve the original preparation, worker and observer outcomes.
 #[cfg(test)]
 pub(super) fn run_managed_pair_for_test<Close: FnOnce() -> Result<(), NonZeroU32>>(
-    first: super::Config,
-    second: impl FnOnce(&ManagedProtectedReceipt) -> Result<super::Config, SourceProtectedProbeFailure>,
+    first: PairMember,
+    second: impl FnOnce(&ManagedProtectedReceipt) -> Result<PairMember, SourceProtectedProbeFailure>,
     cutoff: Instant,
     owners: (&'static job::WorkerSlot, Option<&SourcePolicyAuthority>),
     subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
@@ -2710,7 +2766,8 @@ impl SourcePolicyAuthority {
     /// # Errors
     /// Preserve the original failure stages of [`Self::invoke_nts_protected`].
     /// An already elapsed cutoff refuses preparation before observer registration.
-    /// A later deadline refusal preserves the actual joined operation outcome.
+    /// Expiry during registration or the opening read refuses submission.
+    /// After submission the original joined outcome governs.
     pub fn invoke_nts_protected_before(
         &self,
         expected: &SourceConfigurationSnapshot,
@@ -2730,18 +2787,20 @@ impl SourcePolicyAuthority {
     ///
     /// # Errors
     /// Preserve source, preparation, observer, submission and abnormal join
-    /// failures. A normal join retains packet refusals and earlier receipts.
+    /// failures. Expiry during registration or the opening read refuses submission.
+    /// A normal join retains packet refusals and earlier receipts.
     pub fn invoke_nts_protected_series_before(
         &self,
         expected: &SourceConfigurationSnapshot,
         cutoff: Instant,
     ) -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> {
         self.invoke_series_with(
-            expected,
-            cutoff,
+            (expected, None, cutoff),
             &super::PROCESS_WORKER,
             super::subscribe_managed_power,
             job::SubmissionReservation::try_submit_managed,
+            #[cfg(test)]
+            super::unmodified_receiving,
             Some(&mut super::read_managed_clock),
         )
     }
@@ -2765,8 +2824,8 @@ impl SourcePolicyAuthority {
         cutoff: Instant,
     ) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
         run_managed_pair_with(
-            self.protected_config(first)?,
-            |_| self.protected_config(second),
+            PairMember::unmapped(self.protected_config(first)?),
+            |_: &ManagedProtectedReceipt| self.protected_config(second).map(PairMember::unmapped),
             cutoff,
             (&super::PROCESS_WORKER, PairHistory::Source(self)),
             super::subscribe_managed_power,
@@ -2789,12 +2848,13 @@ impl SourcePolicyAuthority {
                 expected,
                 |config: super::Config, attempt: &mut SourceAttempt<'_>| {
                     ManagedProtectedReport::from_successor(super::run_managed_observed(
-                        config,
-                        owner_cutoff,
-                        attempt,
+                        (config, None, owner_cutoff),
+                        (attempt, job::ProtectedRequests::Successor),
                         &super::PROCESS_WORKER,
                         super::subscribe_managed_power,
                         job::SubmissionReservation::try_submit_successor,
+                        #[cfg(test)]
+                        super::unmodified_receiving,
                         Some(&mut super::read_managed_clock),
                     ))
                 },
@@ -2811,7 +2871,10 @@ impl SourcePolicyAuthority {
     #[cfg(test)]
     pub(super) fn invoke_series_for_test<Close: FnOnce() -> Result<(), NonZeroU32>>(
         &self,
-        expected: &SourceConfigurationSnapshot,
+        (expected, mapping): (
+            &SourceConfigurationSnapshot,
+            Option<super::receiving::HistoryMappingLease>,
+        ),
         cutoff: Instant,
         slot: &'static job::WorkerSlot,
         subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
@@ -2819,13 +2882,17 @@ impl SourcePolicyAuthority {
             job::SubmissionReservation,
             job::ProtectedRequests,
         ) -> Result<job::SubmittedJob, job::SubmitError>,
+        captures: impl FnOnce(
+            super::receiving::ManagedReceivingContext,
+            &job::ReceivingOutcome,
+        ) -> super::receiving::ManagedReceivingContext,
     ) -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> {
         self.invoke_series_with(
-            expected,
-            cutoff,
+            (expected, mapping, cutoff),
             slot,
             subscribe,
             submit,
+            captures,
             #[cfg(windows)]
             None,
         )
@@ -2833,18 +2900,28 @@ impl SourcePolicyAuthority {
 
     /// Choose history before submission. Only the native adapters vary in
     /// controlled tests. They cannot supply the definition or edit the cutoff.
+    /// Carry the original optional mapping with the authorized series.
+    /// Publication rechecks its issuer and revision. Native observation has
+    /// no qualified supplier yet and preserves the authenticated originals.
     /// # Errors
     /// Preserve source and job refusals and reject any non-series report.
     fn invoke_series_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
         &self,
-        expected: &SourceConfigurationSnapshot,
-        cutoff: Instant,
+        (expected, mapping, cutoff): (
+            &SourceConfigurationSnapshot,
+            Option<super::receiving::HistoryMappingLease>,
+            Instant,
+        ),
         slot: &'static job::WorkerSlot,
         subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
         submit: impl FnOnce(
             job::SubmissionReservation,
             job::ProtectedRequests,
         ) -> Result<job::SubmittedJob, job::SubmitError>,
+        #[cfg(test)] captures: impl FnOnce(
+            super::receiving::ManagedReceivingContext,
+            &job::ReceivingOutcome,
+        ) -> super::receiving::ManagedReceivingContext,
         #[cfg(windows)] read_clock: Option<&mut super::ManagedClockReader<'_>>,
     ) -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> {
         self.with_protected_attempt(
@@ -2852,14 +2929,15 @@ impl SourcePolicyAuthority {
             |config: super::Config, attempt: &mut SourceAttempt<'_>| {
                 let observed: Result<ObservedInvocation, ObserverStartError> =
                     super::run_managed_observed(
-                        config,
-                        Some(cutoff),
-                        attempt,
+                        (config, mapping, Some(cutoff)),
+                        (attempt, job::ProtectedRequests::History),
                         slot,
                         subscribe,
                         |reservation: job::SubmissionReservation| {
                             submit(reservation, job::ProtectedRequests::History)
                         },
+                        #[cfg(test)]
+                        captures,
                         #[cfg(windows)]
                         read_clock,
                     );

@@ -29,7 +29,9 @@ use super::{
     SourceProtectedProbeFailure, job, run_member,
 };
 use crate::nts_ke_experiment::receiving::history::{HistoryClockClosing, HistoryMappingGuard};
-use crate::nts_ke_experiment::receiving::{HistoryClock, ProtectedReceiptAdmission};
+use crate::nts_ke_experiment::receiving::{
+    HistoryClock, HistoryMappingLease, ProtectedReceiptAdmission,
+};
 use crate::nts_ke_experiment::{self as ke, CatalogueBinding, power_target::PowerTarget};
 use crate::source_policy::{
     CatalogueOriginals, HistorySelection, PolicyGuard, ProtectedReceiptPolicy,
@@ -197,11 +199,11 @@ impl<'a> CatalogueCustodians<'a> {
         floor: Instant,
         timing: &mut CatalogueTiming,
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
-    ) -> Option<(Instant, ProtectedCorrectionObservation)> {
+    ) -> Option<GuardedHandoff> {
         #[cfg(test)]
         inputs.observe(CatalogueRead::Released);
         let held: LockedCatalogue<'_, _, _> = self.hold(HistoryClock::for_handoff).ok()?;
-        let sample: (Instant, ProtectedCorrectionObservation) = report.handoff_reading(
+        let sample: GuardedHandoff = report.handoff_reading(
             self.first,
             agreement,
             &held.clock.feedback,
@@ -213,7 +215,7 @@ impl<'a> CatalogueCustodians<'a> {
         #[cfg(all(test, any(windows, target_os = "linux")))]
         if let Some(movement) = held.clock.movement()
             && matches!(
-                sample.1,
+                sample.correction,
                 ProtectedCorrectionObservation::Acknowledged {
                     movement_age: Some(_),
                     ..
@@ -222,7 +224,7 @@ impl<'a> CatalogueCustodians<'a> {
         {
             // Only this guarded reader records the handoff. No other
             // setter can run while the original catalogue is held.
-            movement.handoff.set(sample.0).ok()?;
+            movement.handoff.set(sample.sampled).ok()?;
         }
         Some(sample)
     }
@@ -875,6 +877,18 @@ impl fmt::Debug for ProtectedCorrectionObservation {
     }
 }
 
+/// One accepted read under reacquired custody. The host instant sets the
+/// successor floor. Only the original chart coordinate ages Core receipts.
+#[derive(Clone, Copy, Eq, PartialEq)]
+struct GuardedHandoff {
+    /// Actual host sample after the accounting read.
+    sampled: Instant,
+    /// Same sample on the original, still covered chart.
+    at: MonotonicNs,
+    /// Readback of the original operation at this coordinate.
+    correction: ProtectedCorrectionObservation,
+}
+
 /// One declared-operator comparison sealed before retiring the pass observer.
 /// These readings are historical. This grants no live authority, independent
 /// clock reference, provider independence or permission to correct.
@@ -891,6 +905,8 @@ pub struct ProtectedOperatorObservation {
     closing: MonotonicNs,
     /// First inclusive input cutoff across all projected positions, including nonvoters.
     input_cutoff: MonotonicNs,
+    /// Oldest last receipt among the declared supporters, aged once at close.
+    oldest_supporter_age: Option<MonotonicDurationNs>,
     /// Geometry of the original projection, including complete disagreement.
     comparison: ProtectedHistoryComparison,
     /// Original catalogue order, including positions already expired at projection.
@@ -908,7 +924,7 @@ pub struct ProtectedOperatorObservation {
     /// A missing publish sample never erases the consumed operation.
     correction: Option<ProtectedCorrectionObservation>,
     /// Keep the actual handoff reading as the next preparation floor.
-    handoff: Option<(Instant, ProtectedCorrectionObservation)>,
+    handoff: Option<GuardedHandoff>,
     /// Optional, conditional oscillator history checked at this same close.
     frequency: Option<FixtureConditionedFrequency>,
     /// The newly admitted reference, independent of oscillator learning.
@@ -932,6 +948,78 @@ fn prior_difference<'a>(
 }
 
 impl ProtectedOperatorObservation {
+    /// Seal the original geometry and times together under the catalogue
+    /// guards. The caller attaches reference effects only after this succeeds.
+    /// # Errors
+    /// Preserve the original evidence or chronology refusal before settlement.
+    fn at_close(
+        agreement: &FixtureConditionedAgreement<'_, '_>,
+        (projected, projection): (Instant, MonotonicNs),
+        (checked, closing): (Instant, MonotonicNs),
+        input_cutoff: MonotonicNs,
+        roles: [FixturePositionRole; MAX_POSITIONS],
+        population: usize,
+        calculation: OperatorCalculation,
+    ) -> Result<Self, ProtectedHistoryError> {
+        let (comparison, oldest_supporter_age): (
+            ProtectedHistoryComparison,
+            Option<MonotonicDurationNs>,
+        ) = Self::compare_at_close(agreement, closing)?;
+        Ok(Self {
+            projected,
+            checked,
+            projection,
+            closing,
+            input_cutoff,
+            oldest_supporter_age,
+            comparison,
+            roles,
+            population,
+            calculation,
+            settled: None,
+            delivery: Ok(None),
+            correction: None,
+            handoff: None,
+            frequency: None,
+            emission: None,
+        })
+    }
+
+    /// Keep the geometry and receipt times tied to a single Core agreement.
+    /// Each supporter contributes its latest receive in the original time domain.
+    /// # Errors
+    /// Refuse missing evidence or reversed time before closing the reference.
+    pub(in crate::nts_ke_experiment) fn compare_at_close(
+        agreement: &FixtureConditionedAgreement<'_, '_>,
+        closing: MonotonicNs,
+    ) -> Result<(ProtectedHistoryComparison, Option<MonotonicDurationNs>), ProtectedHistoryError>
+    {
+        let comparison: ProtectedHistoryComparison =
+            ProtectedHistoryComparison::from_agreement(agreement);
+        if ProtectedAgreementKind::from_comparison(&comparison) != ProtectedAgreementKind::Witnessed
+        {
+            return Ok((comparison, None));
+        }
+        let invalid: ProtectedHistoryError =
+            ProtectedHistoryError::Core(FixtureConditionedError::Invariant);
+        let mut oldest: Option<MonotonicNs> = None;
+        // Core's compact roles correspond to the projected views. The full
+        // catalogue also contains gaps and already expired positions.
+        for (view, role) in agreement.views().iter().zip(agreement.membership().roles()) {
+            if *role == FixturePositionRole::OuterSupporter {
+                let received: MonotonicNs =
+                    view.contributors().last().ok_or(invalid)?.received_at();
+                oldest = Some(oldest.map_or(received, |prior: MonotonicNs| prior.min(received)));
+            }
+        }
+        let age: MonotonicDurationNs = closing.duration_since(oldest.ok_or(invalid)?).map_err(
+            |_: time_domain::DomainError| {
+                ProtectedHistoryError::Core(FixtureConditionedError::Chronology)
+            },
+        )?;
+        Ok((comparison, Some(age)))
+    }
+
     /// Inspect the operation observed on this close only. Absence includes
     /// no issue and refused publication, never proof of no movement. Ages
     /// were frozen under the original gates and do not certify current time.
@@ -947,7 +1035,7 @@ impl ProtectedOperatorObservation {
     #[must_use]
     pub const fn correction_at_handoff(&self) -> Option<ProtectedCorrectionObservation> {
         match self.handoff {
-            Some((_, observation)) => Some(observation),
+            Some(reading) => Some(reading.correction),
             None => None,
         }
     }
@@ -1010,7 +1098,7 @@ impl ProtectedOperatorObservation {
         floor: Instant,
         timing: &mut CatalogueTiming,
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
-    ) -> Option<(Instant, ProtectedCorrectionObservation)> {
+    ) -> Option<GuardedHandoff> {
         use ProtectedCorrectionObservation::{Acknowledged, Outstanding};
         let delivery: Option<time_core::FixtureRateReceipt> = match self.correction? {
             Acknowledged {
@@ -1033,12 +1121,13 @@ impl ProtectedOperatorObservation {
         if sampled < floor {
             return None;
         }
-        let observation: ProtectedCorrectionObservation = self.accounting(
-            feedback,
-            delivery,
-            self.delivery_time(first, agreement, sampled)?,
-        )?;
-        Some((sampled, observation))
+        let at: MonotonicNs = self.delivery_time(first, agreement, sampled)?;
+        let correction: ProtectedCorrectionObservation = self.accounting(feedback, delivery, at)?;
+        Some(GuardedHandoff {
+            sampled,
+            at,
+            correction,
+        })
     }
 
     /// Bind only an ordered effective end and acknowledgement to the fresh
@@ -1172,6 +1261,28 @@ impl ProtectedOperatorObservation {
     /// replacements. Principal selection and averaging do not change it.
     pub const fn agreement_kind(&self) -> ProtectedAgreementKind {
         ProtectedAgreementKind::from_comparison(&self.comparison)
+    }
+
+    /// Age at guarded close of the least recent supporting operator's latest
+    /// measurement. Only a common inward tick yields an age. Projection,
+    /// fitting and subsequent reads cannot renew these historical receipts.
+    /// All input cutoffs still apply independently.
+    #[must_use]
+    pub const fn oldest_supporter_age_at_close(&self) -> Option<MonotonicDurationNs> {
+        self.oldest_supporter_age
+    }
+
+    /// Age of the same supporting receipts at the guarded correction handoff.
+    /// A missing witness or refused handoff has no age here. This historical
+    /// reading cannot renew evidence or authorize the next operation.
+    #[must_use]
+    pub fn oldest_supporter_age_at_handoff(&self) -> Option<MonotonicDurationNs> {
+        let at: MonotonicNs = self.handoff?.at;
+        let age: MonotonicDurationNs = self.oldest_supporter_age?;
+        // Recover the original receipt on the same chart. Subtracting host
+        // instants separately can round differently across clock conversions.
+        let received: u64 = self.closing.nanoseconds().checked_sub(age.nanoseconds())?;
+        at.duration_since(MonotonicNs::new(received)).ok()
     }
 
     /// Common evaluation instant of the reported geometry.
@@ -2188,14 +2299,16 @@ impl CatalogueContinuation<'_> {
         };
         let Some(Ok(ProtectedOperatorObservation {
             handoff:
-                Some((
-                    through,
-                    ProtectedCorrectionObservation::Acknowledged {
-                        movement_age: Some(_),
-                        receipt,
-                        ..
-                    },
-                )),
+                Some(GuardedHandoff {
+                    sampled: through,
+                    correction:
+                        ProtectedCorrectionObservation::Acknowledged {
+                            movement_age: Some(_),
+                            receipt,
+                            ..
+                        },
+                    ..
+                }),
             ..
         })) = reports
             .second
@@ -2213,34 +2326,42 @@ impl CatalogueContinuation<'_> {
     }
 }
 
-/// Only tests may attach controlled mapping leases before preparation and
-/// model native captures on the original retired receipts before transfer.
-#[cfg(test)]
+/// Select the original evidence once per authorized job, including renewals.
+/// The Windows laboratory has no qualified issuer. Only the controlled caller
+/// can script observations or supply evidence today.
 pub(in crate::nts_ke_experiment) struct CatalogueInputs<'a> {
-    /// Supply the mapping at the source boundary, before reserving the worker.
-    pub(in crate::nts_ke_experiment) prepare: &'a mut dyn FnMut(usize, &mut ke::Config),
+    /// Return this position's original lease to the collector before reservation.
+    /// Only the controlled caller may script job timing on the authorized config.
+    pub(in crate::nts_ke_experiment) prepare:
+        &'a mut dyn FnMut(usize, &mut ke::Config) -> Option<HistoryMappingLease>,
     /// Bind native observations to the original joined allocations.
-    pub(in crate::nts_ke_experiment) capture: fn(
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) capture: &'a dyn Fn(
         ke::receiving::ManagedReceivingContext,
         &job::ReceivingOutcome,
-    ) -> ke::receiving::ManagedReceivingContext,
+    )
+        -> ke::receiving::ManagedReceivingContext,
     /// A bounded script may replace the guarded readings in tests.
+    #[cfg(test)]
     pub(in crate::nts_ke_experiment) read: Option<&'a mut dyn FnMut(CatalogueRead) -> Instant>,
     /// Observe staging before a test changes authority.
+    #[cfg(test)]
     pub(in crate::nts_ke_experiment) before_close: Option<&'a mut StagingObserver<'a>>,
     /// Observe a committed score transition while the actual guards are held.
+    #[cfg(test)]
     pub(in crate::nts_ke_experiment) after_reference: Option<&'a ReferenceObserver<'a>>,
     /// Change only this retained nonvoter's receipt order after the first pass.
+    #[cfg(test)]
     pub(in crate::nts_ke_experiment) transpose_absence: Option<usize>,
     /// At most two more pairs on the same registration and deadline.
     /// Initial capacity alone never authorizes a further request.
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(in crate::nts_ke_experiment) continuation: Option<[CatalogueContinuation<'a>; 2]>,
 }
 
-#[cfg(test)]
 impl CatalogueInputs<'_> {
     /// Sample once at the actual edge, with a scripted input only on request.
+    #[cfg(test)]
     fn observe(&mut self, edge: CatalogueRead) -> Instant {
         match &mut self.read {
             Some(read) => read(edge),
@@ -2248,10 +2369,14 @@ impl CatalogueInputs<'_> {
         }
     }
 
-    /// Apply the controlled preparation once, before reserving this position.
-    fn configure(&mut self, index: usize, mut config: ke::Config) -> ke::Config {
-        (self.prepare)(index, &mut config);
-        config
+    /// Select this member's original lease independently of the worker inputs.
+    fn configure(
+        &mut self,
+        index: usize,
+        mut config: ke::Config,
+    ) -> (ke::Config, Option<HistoryMappingLease>) {
+        let mapping: Option<HistoryMappingLease> = (self.prepare)(index, &mut config);
+        (config, mapping)
     }
 }
 
@@ -2274,21 +2399,31 @@ impl<'pass> PairPreparation<'pass> {
     }
 }
 
-/// Activate the next reservation only under the shared observer and chart.
+/// Move this position's original revision to the receiver before reserving
+/// the worker. Absence permits collection only. Never borrow an earlier pass's
+/// binding or request a newer revision on the way to Core.
 /// # Errors
 /// Preserve an idle power failure and drop the dormant reservation before
 /// returning. No worker runs and no spent source identity is restored.
 fn prepare_position<'target>(
-    config: ke::Config,
+    (config, mapping): (ke::Config, Option<HistoryMappingLease>),
     cutoff: Instant,
     worker: &job::ManagedWorker,
     target: &'target PowerTarget,
     member: PairPreparation<'_>,
+    attempt: &mut SourceAttempt<'_>,
     interruption: &mut Option<ManagedPowerObservation>,
 ) -> Result<ke::ManagedObservedJob<'target>, SourceProtectedProbeFailure> {
-    let job: ke::ManagedObservedJob<'_> =
-        ke::prepare_managed_observed(config, Some(cutoff), worker, target, Some(member))
-            .map_err(SourceProtectedProbeFailure::from_observer_start)?;
+    let job: ke::ManagedObservedJob<'_> = ke::prepare_managed_observed(
+        config,
+        Some(cutoff),
+        worker,
+        target,
+        Some(member),
+        mapping,
+        Some(attempt),
+    )
+    .map_err(SourceProtectedProbeFailure::from_observer_start)?;
     let idle: ManagedPowerObservation = job.active.preceding_idle();
     if idle != ManagedPowerObservation::NoEventObserved {
         *interruption = Some(idle);
@@ -2344,7 +2479,7 @@ where
             job::ProtectedRequests,
         ) -> Result<job::SubmittedJob, job::SubmitError>,
         #[cfg(windows)] read_clock: &mut Option<&mut ke::ManagedClockReader<'_>>,
-        #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
+        inputs: &mut CatalogueInputs<'_>,
     ) -> Result<(), SourceProtectedProbeFailure> {
         let mut scores: ReferenceSequence<'_> = ReferenceSequence {
             current: None,
@@ -2369,15 +2504,15 @@ where
                         self.authority.with_protected_attempt(
                             source,
                             |config: ke::Config, attempt: &mut SourceAttempt<'_>| {
-                                #[cfg(test)]
-                                let config: ke::Config =
-                                    inputs.configure(report.series.len(), config);
+                                let original: (ke::Config, Option<HistoryMappingLease>) =
+                                    inputs.configure(position, config);
                                 let job: ke::ManagedObservedJob<'_> = prepare_position(
-                                    config,
+                                    original,
                                     self.timing.cutoff,
                                     self.worker,
                                     &self.target,
                                     member,
+                                    attempt,
                                     &mut report.idle_interruption,
                                 )?;
                                 if let Some(previous) = handoff {
@@ -2395,12 +2530,12 @@ where
                                     |reservation: job::SubmissionReservation| {
                                         submit(reservation, job::ProtectedRequests::History)
                                     },
-                                    Some(attempt),
+                                    Some((attempt, job::ProtectedRequests::History)),
                                     #[cfg(windows)]
                                     read_clock,
                                     #[cfg(test)]
                                     inputs.capture,
-                                )?;
+                                );
                                 self.timing.floor = self.timing.floor.max(attempt.floor());
                                 // Preflight and collect bind the two slice lengths.
                                 ManagedProtectedSeriesReport::take_member(
@@ -2756,14 +2891,20 @@ impl SourcePolicyAuthority {
             ke::subscribe_managed_power,
             job::SubmissionReservation::try_submit_managed,
             Some(&mut ke::read_managed_clock),
-            #[cfg(test)]
             &mut CatalogueInputs {
-                prepare: &mut |_: usize, _: &mut ke::Config| {},
-                capture: ke::unmodified_receiving,
+                // No native measurement authority until the issuer is qualified.
+                prepare: &mut |_: usize, _: &mut ke::Config| None,
+                #[cfg(test)]
+                capture: &ke::unmodified_receiving,
+                #[cfg(test)]
                 read: None,
+                #[cfg(test)]
                 before_close: None,
+                #[cfg(test)]
                 after_reference: None,
+                #[cfg(test)]
                 transpose_absence: None,
+                #[cfg(test)]
                 continuation: None,
             },
         )
@@ -2825,7 +2966,7 @@ impl SourcePolicyAuthority {
             job::ProtectedRequests,
         ) -> Result<job::SubmittedJob, job::SubmitError>,
         #[cfg(windows)] mut read_clock: Option<&mut ke::ManagedClockReader<'_>>,
-        #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
+        inputs: &mut CatalogueInputs<'_>,
     ) -> Result<ManagedProtectedCataloguePairReport, SourceProtectedProbeFailure>
     where
         Owner: std::borrow::Borrow<job::ManagedWorker>,
@@ -2885,7 +3026,6 @@ impl SourcePolicyAuthority {
             &mut submit,
             #[cfg(windows)]
             &mut read_clock,
-            #[cfg(test)]
             inputs,
         )?;
         #[cfg(all(test, any(windows, target_os = "linux")))]
@@ -3096,23 +3236,16 @@ impl SourcePolicyAuthority {
                 let closing: MonotonicNs = first
                     .comparison_time(checked)
                     .map_err(ProtectedHistoryError::Core)?;
-                let mut report: ProtectedOperatorObservation = ProtectedOperatorObservation {
-                    projected,
-                    checked,
-                    projection,
-                    closing,
-                    input_cutoff,
-                    comparison: ProtectedHistoryComparison::from_agreement(agreement),
-                    roles,
-                    population: members.len(),
-                    calculation,
-                    settled: None,
-                    delivery: Ok(None),
-                    correction: None,
-                    handoff: None,
-                    frequency: None,
-                    emission: None,
-                };
+                let mut report: ProtectedOperatorObservation =
+                    ProtectedOperatorObservation::at_close(
+                        agreement,
+                        (projected, projection),
+                        (checked, closing),
+                        input_cutoff,
+                        roles,
+                        members.len(),
+                        calculation,
+                    )?;
                 let feedback: FixtureTerminalFeedback = ReferenceStep::close(
                     step,
                     staged,

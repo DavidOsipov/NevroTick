@@ -117,12 +117,13 @@ impl ProtectedNativeCaptureSpan {
     }
 
     /// Keep the checked span's exact end coordinates for the joined comparison.
-    pub(crate) fn ordered_extent(&self) -> NativeCaptureExtent {
+    pub(crate) fn ordered_extent(&self, job: Option<[JobClockBracket; 2]>) -> NativeCaptureExtent {
         let [pre_send, _, receive_return]: [ClockCoordinates; 3] = self.captures;
         NativeCaptureExtent {
             frequency: self.frequency_hz(),
             qpc: self.qpc_bounds(),
             filetime: [pre_send.filetime_100ns(), receive_return.filetime_100ns()],
+            job,
         }
     }
 
@@ -180,7 +181,6 @@ impl JobClockBracket {
     /// Touching QPC endpoints and equal raw `FILETIME` readings are valid.
     /// # Errors
     /// Refuse a changed QPC frequency, unordered QPC brackets, or decreasing `FILETIME`.
-    #[cfg(windows)]
     pub(crate) fn check_successor(self, successor: Self) -> Result<(), ProtectedNativePairRefusal> {
         let [_, first_end]: [i64; 2] = self.qpc;
         let [next_begin, _]: [i64; 2] = successor.qpc;
@@ -219,6 +219,9 @@ pub(crate) struct NativeCaptureExtent {
     qpc: [i64; 2],
     /// Raw wall readings at the first and last original capture.
     filetime: [u64; 2],
+    /// Original enclosing reads checked at receiving. Only the controlled
+    /// packet model omits them when exercising a source handoff.
+    job: Option<[JobClockBracket; 2]>,
 }
 
 #[cfg(all(
@@ -258,6 +261,12 @@ impl NativeCaptureExtent {
         Ok(())
     }
 
+    /// Use only the original, enclosing clock reads for a history handoff.
+    /// Packet ordering and the two jobs' individual containment are separate.
+    pub(crate) const fn job_brackets(self) -> Option<[JobClockBracket; 2]> {
+        self.job
+    }
+
     /// Compare original checked spans without arithmetic or new clock reads.
     /// # Errors
     /// Refuse a changed frequency, reversed QPC boundaries, or decreasing `FILETIME`.
@@ -287,16 +296,24 @@ impl NativeCaptureExtent {
             frequency: self.frequency,
             qpc: [begin, end],
             filetime: [begin_wall, end_wall],
+            // The collector binds every original to the same job. Never
+            // replace its boundaries with packet-facing coordinates.
+            job: self.job,
         })
     }
 
     /// Supply one deliberate zero-width QPC span to controlled receiving tests.
     #[cfg(all(test, any(windows, target_os = "linux")))]
-    pub(crate) const fn fixture(qpc: i64, filetime: [u64; 2]) -> Self {
+    pub(crate) const fn fixture(
+        qpc: i64,
+        filetime: [u64; 2],
+        job: Option<[JobClockBracket; 2]>,
+    ) -> Self {
         Self {
             frequency: NonZeroU64::MIN,
             qpc: [qpc; 2],
             filetime,
+            job,
         }
     }
 }
@@ -526,6 +543,7 @@ mod tests {
         ];
         for (qpc, expected) in cases {
             let span: NativeCaptureExtent = NativeCaptureExtent {
+                job: None,
                 frequency: common,
                 qpc,
                 filetime: [0; 2],
@@ -565,6 +583,7 @@ mod tests {
         ];
         for (qpc, filetime, expected) in cases {
             let span: NativeCaptureExtent = NativeCaptureExtent {
+                job: None,
                 frequency,
                 qpc,
                 filetime,
@@ -585,6 +604,7 @@ mod tests {
         let common: NonZeroU64 = NonZeroU64::MAX;
         let other: NonZeroU64 = NonZeroU64::MIN;
         let span: NativeCaptureExtent = NativeCaptureExtent {
+            job: None,
             frequency: common,
             qpc: [-8, 14],
             filetime: [0; 2],

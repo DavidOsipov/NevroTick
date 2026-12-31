@@ -188,6 +188,22 @@ fn boundary(
         delivery,
         at,
     )?;
+    let age: Option<time_domain::MonotonicDurationNs> = report.oldest_supporter_age_at_handoff();
+    if handoff > end {
+        assert!(age.is_none());
+    } else {
+        let since_close: Duration = handoff
+            .checked_duration_since(report.checked_at())
+            .ok_or(Failure::Deadline)?;
+        let original: u64 = report
+            .oldest_supporter_age_at_close()
+            .ok_or(Failure::Control)?
+            .nanoseconds();
+        assert_eq!(
+            age.map(|value: time_domain::MonotonicDurationNs| u128::from(value.nanoseconds())),
+            Some(u128::from(original) + since_close.as_nanos())
+        );
+    }
     let (ordinal, observed_at, prediction): (
         std::num::NonZeroU64,
         MonotonicNs,

@@ -113,8 +113,13 @@ Use the existing private attempt directory and these inputs.
   both queries and runner. Hash the original expectation bytes with SHA-256.
 - Save `query.result.json`, `info.result.json` and `decode.result.json` with
   native `exit_code` and `custody_pending`, plus the final `run-result.json`
-  with `custody_pending`. Preserve failures. Keep the complete original
-  `info.json` and `decode.json` together with the BQRS in that attempt.
+  with `custody_pending`. Preserve failures.
+- On successful query completion, hash the original `query.bqrs` before
+  inspection or decoding. Record its lowercase SHA-256 as `bqrs_sha256`
+  in `query.result.json`. Keep this receipt, the nonempty private file,
+  `info.json` and `decode.json` together under one owner through dispatch.
+  Verify the retained bytes against that receipt. A digest computed only
+  at dispatch cannot establish which bytes the query produced.
 - Recompute the same input map from live inputs at dispatch. Check the
   owner's current retirement status, including prior unresolved commands.
   Pass the unstarted operation as a callback. Only the callback may create
@@ -317,7 +322,9 @@ nonzero leaves the original bytes and exit after cleanup. Check success, a stale
 report with no replacement and a retry that would overwrite a prior attempt.
 
 If evidence was lost, retain the surviving receipt and name the gap.
-Give a replay its own run identity and compare inputs and executed cases.
+Compare the report UUID to the single nextest run ID in that command's
+original output with `junit_run_id` before crediting cases. Require distinct
+identities across replay executions. Compare inputs and executed cases.
 Count repeated cases once for distinct coverage. A later XML file or an
 earlier digest cannot recover the missing original.
 

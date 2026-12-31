@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[4] / "scripts")]
-from nextest_evidence import MAX_XML
+from nextest_evidence import MAX_XML, junit_run_id
 import verify
 
 START, END = "<!-- nextest:start -->", "<!-- nextest:end -->"
@@ -77,9 +77,8 @@ def junit(path, roster, output):
         raw = stream.read(MAX_XML + 1)
     require(len(raw) <= MAX_XML and b"<!DOCTYPE" not in raw, "Unexpected JUnit data")
     root = ET.fromstring(raw)
-    uid = root.attrib["uuid"]
-    require(root.tag == "testsuites" and root.get("name") == "nevrotick"
-            and re.findall(r"Nextest run ID (\S+)", output) == [uid], "Wrong JUnit run")
+    require(root.tag == "testsuites" and root.get("name") == "nevrotick", "Wrong JUnit root")
+    uid = junit_run_id(root.get("uuid"), output)
     seen, owners = set(), set()
     for suite in root:
         owner = suite.attrib["name"]

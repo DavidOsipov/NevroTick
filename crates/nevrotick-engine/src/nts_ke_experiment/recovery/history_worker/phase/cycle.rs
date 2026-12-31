@@ -559,6 +559,31 @@ fn move_once(
             .checked_add(Duration::from_nanos(32_000_001)),
         Some(at)
     );
+    // Both operators have renewed in this pass. The first one's final
+    // packet arrived before the next operator, projection and movement.
+    let pass: &super::ManagedProtectedCatalogueReport =
+        first_read.second().ok_or(Failure::Control)?;
+    let [older, newer] = pass.series() else {
+        return Err(Failure::Control);
+    };
+    let (ManagedProtectedTerminal::Ordinary(early), ManagedProtectedTerminal::Ordinary(late)) =
+        (older.terminal(), newer.terminal())
+    else {
+        return Err(Failure::Control);
+    };
+    assert!(early.received_at() < late.received_at());
+    assert!(last.oldest_supporter_age_at_handoff().is_none());
+    assert_eq!(
+        reported.oldest_supporter_age_at_close(),
+        last.oldest_supporter_age_at_close()
+    );
+    let elapsed: Duration = at
+        .checked_duration_since(early.received_at())
+        .ok_or(Failure::Deadline)?;
+    let support: MonotonicDurationNs = reported
+        .oldest_supporter_age_at_handoff()
+        .ok_or(Failure::Control)?;
+    assert_eq!(u128::from(support.nanoseconds()), elapsed.as_nanos());
     super::super::super::persistent_source::await_processing_floor(at)?;
     assert!(Instant::now() >= at);
     Ok(at)
@@ -683,6 +708,8 @@ fn verify_handoff(
     use super::super::Readback;
     use crate::ProtectedCorrectionObservation::{Acknowledged, Outstanding};
     let current: Option<crate::ProtectedCorrectionObservation> = report.correction_at_handoff();
+    let age: Option<MonotonicDurationNs> = report.oldest_supporter_age_at_handoff();
+    assert_eq!(age.is_some(), current.is_some());
     let Some(original) = report.correction() else {
         assert_eq!(current, None);
         return Ok(());
@@ -693,8 +720,13 @@ fn verify_handoff(
     ) {
         assert!(matches!(original, Acknowledged { .. }));
         assert_eq!(current, None, "late refusal {sample:?}");
+        assert!(report.oldest_supporter_age_at_close().is_some());
         return Ok(());
     }
+    let at_close: MonotonicDurationNs = report
+        .oldest_supporter_age_at_close()
+        .ok_or(Failure::Control)?;
+    assert!(age.is_some_and(|value: MonotonicDurationNs| value >= at_close));
     let Acknowledged {
         ordinal,
         receipt_age,
@@ -1237,12 +1269,12 @@ mod acquisition {
 
     use super::super::super::super::persistent_source::await_processing_floor;
     use super::super::super::{
-        Case, Config, ManagedPowerObservation, ManagedWorker, MissingStamp, PassEpoch, PassReplies,
-        PassTrial, PassWorker, PowerTarget, ProcessAdmission, ProtectedRequests, Readback,
-        ReturnTrial, SeriesTrial, SubmissionReservation, SubmitError, SubmittedJob, WorkerSlot,
-        assert_quorum, check_epoch_prefix, check_same_epoch, check_series_evidence,
-        correction_sample, pass_captures, pass_epochs, pass_leases_with, series_vector,
-        submit_pass_member,
+        Case, Config, ManagedPowerObservation, ManagedWorker, MissingStamp, PassBoundary::Ordered,
+        PassEpoch, PassReplies, PassTrial, PassWorker, PowerTarget, ProcessAdmission,
+        ProtectedRequests, Readback, ReturnTrial, SeriesTrial, SubmissionReservation, SubmitError,
+        SubmittedJob, WorkerSlot, assert_quorum, check_epoch_prefix, check_same_epoch,
+        check_series_evidence, correction_sample, pass_captures, pass_epochs, pass_leases_with,
+        series_vector, submit_pass_member,
     };
     use super::super::{INITIAL, RESTRICTED};
     use super::{
@@ -2240,10 +2272,10 @@ mod acquisition {
             gap: Gap,
             index: usize,
             config: &mut Config,
-        ) {
+        ) -> Option<HistoryMappingLease> {
             let count: usize = self.sent.get();
             let current: &PassProbe<'_> = fresh.map_or(probe, |next: &Replacement<'_>| &next.probe);
-            current.prepare_position(
+            let mapping: Option<HistoryMappingLease> = current.prepare_position(
                 (self.slot, &self.witness),
                 jobs,
                 (count - self.start.get(), index),
@@ -2261,6 +2293,7 @@ mod acquisition {
                 };
                 assert!(config.fixture_origin.is_some());
             }
+            mapping
         }
 
         /// A missing-stamp trial requests a second invocation only after
@@ -2583,12 +2616,12 @@ mod acquisition {
                     if measured.get().is_some() { last } else { gap },
                     index,
                     config,
-                );
+                )
             },
             read: Some(&mut |edge: CatalogueRead| -> Instant {
                 dispatch.sample(probe, original.1, active(), gap, edge)
             }),
-            capture: pass_captures,
+            capture: &|guard, job| pass_captures(guard, job, dispatch.sent.get(), Ordered),
             before_close: Some(&mut |estimate: Option<
                 &time_core::FixtureConditionedCombination,
             >,
@@ -3743,8 +3776,11 @@ mod acquisition {
                     )
                 },
                 &mut CatalogueInputs {
-                    prepare: &mut |index: usize, _: &mut Config| assert_eq!(index, 0),
-                    capture: pass_captures,
+                    prepare: &mut |index: usize, _: &mut Config| {
+                        assert_eq!(index, 0);
+                        None
+                    },
+                    capture: &crate::nts_ke_experiment::unmodified_receiving,
                     read: None,
                     before_close: None,
                     after_reference: None,

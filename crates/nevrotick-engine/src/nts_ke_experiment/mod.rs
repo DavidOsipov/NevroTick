@@ -181,9 +181,6 @@ struct Config {
     /// Optional bounded processing clock for the first paired job.
     #[cfg(test)]
     fixture_pair_clock: Option<Arc<receiving::PairReceivingClock>>,
-    /// Retain a controlled original history mapping with the pair's receiving owner.
-    #[cfg(test)]
-    fixture_pair_mapping: Option<receiving::HistoryMappingLease>,
     /// Checked arithmetic declaration for the controlled collector alone.
     #[cfg(test)]
     fixture_measurement: Option<crate::ExperimentalProfile>,
@@ -298,8 +295,6 @@ impl Config {
             #[cfg(test)]
             fixture_pair_clock: None,
             #[cfg(test)]
-            fixture_pair_mapping: None,
-            #[cfg(test)]
             fixture_measurement: None,
         })
     }
@@ -332,8 +327,6 @@ impl Config {
             fixture_origin: None,
             #[cfg(test)]
             fixture_pair_clock: None,
-            #[cfg(test)]
-            fixture_pair_mapping: None,
             #[cfg(test)]
             fixture_measurement: None,
         }
@@ -546,17 +539,7 @@ impl ControlGuard<'_, '_> {
             Phase::Committed => return Err(Failure::Control),
             Phase::Open | Phase::Published => {}
         }
-        if now < self.control.origin {
-            return Err(Failure::Deadline);
-        }
-        let deadline = match phase {
-            IoPhase::Handshake => self.control.handshake_deadline,
-            IoPhase::Exchange => self.control.expiry,
-        };
-        deadline
-            .checked_duration_since(now)
-            .filter(|value| !value.is_zero())
-            .ok_or(Failure::Deadline)
+        self.control.remaining_time(phase, now)
     }
 
     /// Require current published authority from this same guarded transaction.
@@ -831,6 +814,23 @@ impl<'a> DatagramAuthorityGuard<'a> {
 }
 
 impl Control {
+    /// Measure only the original phase window. This grants no effect authority.
+    /// # Errors
+    /// Refuse a pre-origin reading or a reached or elapsed deadline.
+    fn remaining_time(&self, phase: IoPhase, now: Instant) -> Result<Duration, Failure> {
+        if now < self.origin {
+            return Err(Failure::Deadline);
+        }
+        let deadline = match phase {
+            IoPhase::Handshake => self.handshake_deadline,
+            IoPhase::Exchange => self.expiry,
+        };
+        deadline
+            .checked_duration_since(now)
+            .filter(|value| !value.is_zero())
+            .ok_or(Failure::Deadline)
+    }
+
     /// Establish both finite deadlines once; arithmetic failure creates no job.
     ///
     /// # Errors
@@ -1349,6 +1349,9 @@ struct ManagedObservedJob<'target> {
 }
 
 /// Use the observer's epoch across original Control preparation and reservation.
+/// Transfer one pre-acquisition revision to the collector before reserving the
+/// worker. Absence permits authenticated collection but cannot update Core.
+/// Bind any source attempt to this job's original start before reserving a slot.
 /// # Errors
 /// Preserve caller, deadline, slot, source and power binding refusals before spawn.
 #[cfg(any(windows, test))]
@@ -1358,6 +1361,8 @@ fn prepare_managed_observed<'target>(
     worker: &job::ManagedWorker,
     target: &'target power_target::PowerTarget,
     pair: Option<managed_preview::PairPreparation<'_>>,
+    mapping: Option<receiving::HistoryMappingLease>,
+    history: Option<&mut SourceAttempt<'_>>,
 ) -> Result<ManagedObservedJob<'target>, ObserverStartError> {
     let power_refusal =
         |failure: Failed| ObserverStartError::Preparation(RunFailed::Preparation(failure));
@@ -1370,18 +1375,21 @@ fn prepare_managed_observed<'target>(
         config.fixture_pair_clock.as_ref().map(Arc::clone);
     // Keep the declaration with this invocation's collector, outside worker custody.
     #[cfg(test)]
-    let (config, declaration, mapping): (
-        Config,
-        Option<crate::ExperimentalProfile>,
-        Option<receiving::HistoryMappingLease>,
-    ) = {
+    let (config, declaration): (Config, Option<crate::ExperimentalProfile>) = {
         let mut config: Config = config;
         let declaration: Option<crate::ExperimentalProfile> = config.fixture_measurement.take();
-        let mapping: Option<receiving::HistoryMappingLease> = config.fixture_pair_mapping.take();
-        (config, declaration, mapping)
+        (config, declaration)
     };
     let prepared: job::PreparedInvocation =
         prepare_synchronous(config, cutoff).map_err(ObserverStartError::Preparation)?;
+    // Keep only the preceding checked boundary in the collector. Chart
+    // validation below must succeed before either owner can reserve work.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    let preceding: Option<
+        Result<crate::clock_capture::NativeCaptureExtent, receiving::ProtectedReceiptAdmission>,
+    > = pair
+        .as_ref()
+        .and_then(managed_preview::PairPreparation::preceding_capture);
     let prepared: job::PreparedInvocation = match pair {
         Some(member) => prepared
             .bind_pair_chart(member)
@@ -1390,15 +1398,20 @@ fn prepare_managed_observed<'target>(
         None => prepared,
     };
     let receiving: receiving::ManagedReceivingContext = prepared
-        .managed_receiving()
+        .managed_receiving(mapping)
         .ok_or_else(|| power_refusal(Failed::from(Failure::Control)))?;
     #[cfg(test)]
     let receiving: receiving::ManagedReceivingContext = receiving
         .with_pair_clock(pair_clock)
         .with_fixture_measurement(declaration);
-    #[cfg(test)]
-    let receiving: receiving::ManagedReceivingContext = match mapping {
-        Some(lease) => receiving.with_history_mapping(lease),
+    let receiving: receiving::ManagedReceivingContext = match history {
+        Some(attempt) => receiving
+            .bind_history(
+                attempt,
+                #[cfg(any(windows, all(test, target_os = "linux")))]
+                preceding,
+            )
+            .map_err(|_| power_refusal(Failed::from(Failure::Control)))?,
         None => receiving,
     };
     let reservation: job::SubmissionReservation =
@@ -1598,15 +1611,17 @@ fn unmodified_receiving(
 /// Callers retain the original power owner across this operation. An alternate
 /// backend can omit the reads. The observations grant no mapping or continuity.
 /// # Errors
-/// Preserve outer submission, collection and abnormal-join refusals without a closing read.
+/// Preserve elapsed preparation, submission, collection and abnormal-join
+/// refusals without a closing read or a fabricated receiving outcome.
 /// A normally joined successor retains both reads alongside its own terminal outcome.
 #[cfg(any(windows, test))]
 fn receive_managed_submission(
-    submit: impl FnOnce() -> Result<job::SubmittedJob, job::SubmitError>,
+    reservation: job::SubmissionReservation,
+    submit: impl FnOnce(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
     #[cfg(not(test))] receiving: &receiving::ManagedReceivingContext,
     #[cfg(test)] receiving: receiving::ManagedReceivingContext,
     power: &power_target::ActivePower<'_>,
-    history: Option<&mut SourceAttempt<'_>>,
+    history: Option<(&mut SourceAttempt<'_>, job::ProtectedRequests)>,
     #[cfg(windows)] read_clock: &mut Option<&mut ManagedClockReader<'_>>,
     #[cfg(test)] capture: impl FnOnce(
         receiving::ManagedReceivingContext,
@@ -1623,7 +1638,10 @@ fn receive_managed_submission(
     let declaration: Option<crate::ExperimentalProfile> = None;
     #[cfg(test)]
     let declaration: Option<crate::ExperimentalProfile> = receiving.fixture_measurement();
-    let joined: job::ReceivingOutcome = submit()
+    reservation
+        .check_submission_time()
+        .map_err(RunFailed::Preparation)?;
+    let joined: job::ReceivingOutcome = submit(reservation)
         .map_err(RunFailed::Submission)?
         .receive()
         .map_err(RunFailed::Collection)?;
@@ -1642,6 +1660,7 @@ fn receive_managed_submission(
 
 /// Consume a normally retired acquisition, retaining the same original power
 /// owner until the optional persistent source history decision has finished.
+/// Carry the authorized plan independently of the work recorded by the worker.
 /// # Errors
 /// Preserve the original abnormal join or operation refusal.
 #[cfg(any(windows, test))]
@@ -1650,7 +1669,7 @@ fn receive_managed_joined(
     declaration: Option<crate::ExperimentalProfile>,
     receiving: &receiving::ManagedReceivingContext,
     power: &power_target::ActivePower<'_>,
-    history: Option<&mut SourceAttempt<'_>>,
+    history: Option<(&mut SourceAttempt<'_>, job::ProtectedRequests)>,
     #[cfg(windows)] closing_reads: impl FnOnce() -> Option<[ManagedClockRead; 2]>,
 ) -> Result<datagram::ReceivedInvocation, RunFailed> {
     let declaration: Option<crate::ExperimentalProfile> =
@@ -1665,10 +1684,10 @@ fn receive_managed_joined(
         #[cfg(windows)]
         closing_reads,
     )?;
-    if let (Some(attempt), datagram::ReceivedInvocation::ManagedSuccessor(original)) =
+    if let (Some((attempt, requested)), datagram::ReceivedInvocation::ManagedSuccessor(original)) =
         (history, &mut received)
     {
-        original.finish_source_history(receiving, power, attempt);
+        original.finish_source_history(receiving, power, attempt, requested);
     }
     Ok(received)
 }
@@ -1679,12 +1698,19 @@ fn receive_managed_joined(
 /// Preserve the same checked preparation and registration refusals as the probe.
 #[cfg(any(windows, test))]
 fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
-    config: Config,
-    owner_cutoff: Option<Instant>,
-    history: &mut SourceAttempt<'_>,
+    (config, mapping, owner_cutoff): (
+        Config,
+        Option<receiving::HistoryMappingLease>,
+        Option<Instant>,
+    ),
+    (history, requested): (&mut SourceAttempt<'_>, job::ProtectedRequests),
     slot: &'static job::WorkerSlot,
     subscribe: impl FnOnce(Arc<power_target::PowerTarget>) -> Result<Close, ()>,
     submit: impl FnOnce(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
+    #[cfg(test)] captures: impl FnOnce(
+        receiving::ManagedReceivingContext,
+        &job::ReceivingOutcome,
+    ) -> receiving::ManagedReceivingContext,
     #[cfg(windows)] mut read_clock: Option<&mut ManagedClockReader<'_>>,
 ) -> Result<ObservedInvocation, ObserverStartError> {
     let worker: job::ManagedWorker = job::ManagedWorker::new(slot);
@@ -1694,15 +1720,20 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
         active,
         stop,
         receiving,
-    } = prepare_managed_observed(config, owner_cutoff, &worker, &target, None)?;
-    let receiving: receiving::ManagedReceivingContext =
-        receiving.bind_history(history).map_err(|_| {
-            ObserverStartError::Preparation(RunFailed::Preparation(Failure::Control.into()))
-        })?;
+    } = prepare_managed_observed(
+        config,
+        owner_cutoff,
+        &worker,
+        &target,
+        None,
+        mapping,
+        Some(history),
+    )?;
     let close: Close =
         subscribe(Arc::clone(&target)).map_err(|()| ObserverStartError::Registration)?;
     let result: Result<datagram::ReceivedInvocation, RunFailed> = receive_managed_submission(
-        || {
+        reservation,
+        |reservation: job::SubmissionReservation| {
             let submitted: Result<job::SubmittedJob, job::SubmitError> = submit(reservation);
             // This facade owns one job. The slot retains provider custody until actual join.
             drop(worker);
@@ -1713,11 +1744,11 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
         #[cfg(test)]
         receiving,
         &active,
-        Some(history),
+        Some((history, requested)),
         #[cfg(windows)]
         &mut read_clock,
         #[cfg(test)]
-        unmodified_receiving,
+        captures,
     );
     Ok(finish_observing(result, &stop, Some(active), close))
 }

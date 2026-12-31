@@ -4,6 +4,7 @@ from collections.abc import Callable
 import hashlib
 import json
 from pathlib import Path
+import stat
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -58,6 +59,19 @@ def _compare(expected: dict, info: dict, decoded: dict) -> None:
                          f"{len(actual - wanted)} unexpected")
 
 
+def _verify_bqrs(path: Path, expected: str | None) -> None:
+    """Check the producer's receipt while the caller exclusively owns the attempt."""
+    if not expected:
+        raise ValueError("Missing query output digest")
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size == 0:
+        raise ValueError("Expected a nonempty private query.bqrs")
+    with path.open("rb") as stream:
+        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+    if actual != expected:
+        raise ValueError("Inventory BQRS differs from the query receipt")
+
+
 def run_after_inventory(attempt: Path, expectations: Path, *,
                         current_inputs: Callable[[], dict],
                         custody_pending: Callable[[], bool],
@@ -65,6 +79,7 @@ def run_after_inventory(attempt: Path, expectations: Path, *,
     """Read a completed attempt in owned scratch. The caller owns commands and logs."""
     if custody_pending() is not False:
         raise ValueError("Previous command retirement unconfirmed")
+    bqrs_sha256: str | None = None
     for name in ("query", "info", "decode", "run"):
         summary = name == "run"
         result = _read(attempt / ("run-result.json" if summary else f"{name}.result.json"))
@@ -74,6 +89,8 @@ def run_after_inventory(attempt: Path, expectations: Path, *,
                 or any(result.get(key) is not None for key in
                        ("failure", "exception", "command_failure", "retirement_failure"))):
             raise ValueError(f"Incomplete inventory step: {name}")
+        if name == "query":
+            bqrs_sha256 = result.get("bqrs_sha256")
     frozen = _read(attempt / "inputs.json")
     raw = expectations.read_bytes()
     if (not all(type(frozen[k]) is str and frozen[k] for k in ("source", "database", "queries"))
@@ -83,4 +100,5 @@ def run_after_inventory(attempt: Path, expectations: Path, *,
     _compare(expected, _read(attempt / "info.json"), _read(attempt / "decode.json"))
     if current_inputs() != frozen or custody_pending() is not False:
         raise ValueError("Inventory inputs changed or command retirement unconfirmed")
+    _verify_bqrs(attempt / "query.bqrs", bqrs_sha256)
     return launch()

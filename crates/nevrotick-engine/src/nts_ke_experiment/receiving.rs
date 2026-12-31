@@ -27,12 +27,10 @@ use crate::{SourcePolicyError, SourceScale};
 
 pub(super) mod history;
 pub(super) use history::mapping::HistoryClock;
-#[cfg(not(test))]
-use history::mapping::HistoryMappingLease;
+pub(super) use history::mapping::HistoryMappingLease;
 #[cfg(test)]
 pub(super) use history::mapping::{
-    HistoryDeclaration, HistoryMapping, HistoryMappingLease, HistoryMappingOwner, MappingBounds,
-    ReceiptCalendar,
+    HistoryDeclaration, HistoryMapping, HistoryMappingOwner, MappingBounds, ReceiptCalendar,
 };
 pub(crate) use history::{CatalogueBinding, SourceAttempt, SourceHistory};
 
@@ -90,7 +88,7 @@ pub enum ProtectedReceiptAdmission {
     /// The packet span contradicted the original job's QPC or raw wall readings.
     #[cfg(any(windows, all(test, target_os = "linux")))]
     NativeJobCaptures(ProtectedNativeJobCaptureRefusal),
-    /// A later original capture in this receipt has a lower Windows `FILETIME`.
+    /// A later packet or job observation has a lower Windows `FILETIME`.
     #[cfg(any(windows, test))]
     NativeFiletimeReversed,
     /// The original source definition established no time scale.
@@ -157,6 +155,8 @@ enum ReceivingDecision {
     CheckedSpan {
         /// Original checked captures for paired comparison.
         span: ProtectedNativeCaptureSpan,
+        /// Checked outer readings from the same joined job as this packet.
+        job: Option<[JobClockBracket; 2]>,
         /// Ordinary UTC admission while qualified mapping is unavailable.
         admission: ProtectedReceiptAdmission,
     },
@@ -303,6 +303,21 @@ pub(super) struct OrdinaryReportFacts {
     pub(super) checked_span: Option<ProtectedNativeCaptureSpan>,
 }
 
+/// Keep the same receiving disposition for incompatible captures within or between jobs.
+#[cfg(any(windows, all(test, target_os = "linux")))]
+pub(super) const fn capture_refusal(
+    refusal: crate::ProtectedNativePairRefusal,
+) -> ProtectedReceiptAdmission {
+    use crate::ProtectedNativePairRefusal;
+    match refusal {
+        ProtectedNativePairRefusal::FrequencyChanged => ProtectedReceiptAdmission::MappingValidity,
+        ProtectedNativePairRefusal::CaptureOrder => ProtectedReceiptAdmission::Deadline,
+        ProtectedNativePairRefusal::FiletimeReversed => {
+            ProtectedReceiptAdmission::NativeFiletimeReversed
+        }
+    }
+}
+
 impl ReceivedOrdinaryReceipt {
     /// Record a refusal before any usable processing read or capture span.
     fn with_admission(
@@ -346,7 +361,7 @@ impl ReceivedOrdinaryReceipt {
     pub(super) fn native_capture(&self) -> Option<NativeCaptureExtent> {
         match &self.decision {
             #[cfg(windows)]
-            ReceivingDecision::CheckedSpan { span, .. } => Some(span.ordered_extent()),
+            ReceivingDecision::CheckedSpan { span, job, .. } => Some(span.ordered_extent(*job)),
             #[cfg(all(test, any(windows, target_os = "linux")))]
             ReceivingDecision::FixtureSpan { span, .. } => Some(*span),
             ReceivingDecision::Complete(_) => None,
@@ -466,10 +481,14 @@ pub(super) struct ManagedReceivingContext {
     scope: Arc<StopScope>,
     /// Full-job exclusive cutoff, already clamped to the owner's original cutoff.
     deadline: Instant,
-    /// Original supplier bound before acquisition. No production supplier exists yet.
+    /// Original revision transferred before reservation. Native issuance remains held.
     history_mapping: Option<HistoryMappingLease>,
-    /// Greatest actual receiving observation on the persistent source's chart.
-    history_floor: Option<Instant>,
+    /// Original predecessor in an explicit two-job history. A failed
+    /// observation is distinct from a job with no predecessor.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    preceding_capture: Option<Result<NativeCaptureExtent, ProtectedReceiptAdmission>>,
+    /// Original job origin, checked against persistent processing at binding.
+    origin: Instant,
     /// Independently scripted prepare and closing reads for this component only.
     #[cfg(test)]
     history_publication_reads: Option<[Instant; 2]>,
@@ -666,7 +685,11 @@ impl GuardedReceiving<'_> {
             self.clock_check,
             history.history().native_captures(),
         ) {
-            Ok(span) => ReceivingDecision::CheckedSpan { span, admission },
+            Ok((span, job)) => ReceivingDecision::CheckedSpan {
+                span,
+                job,
+                admission,
+            },
             Err(refusal) => ReceivingDecision::Complete(refusal),
         };
         #[cfg(not(windows))]
@@ -722,11 +745,7 @@ impl GuardedReceiving<'_> {
                 (None, None) => (Instant::now(), deadline),
                 (Some(_), Some(_)) => return Err(ProtectedReceiptAdmission::ControlUnavailable),
             };
-        if self
-            .last_read
-            .or(self.context.history_floor)
-            .is_some_and(|previous: Instant| now < previous)
-        {
+        if now < self.last_read.unwrap_or(self.context.origin) {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
         self.last_read = Some(now);
@@ -748,14 +767,20 @@ struct ReceivingGuards<'a> {
 
 impl ManagedReceivingContext {
     /// Retain original receiving authority while the checked job is still owned.
-    pub(super) fn from_prepared(definition: &ConfiguredKePreview, control: &Control) -> Self {
+    pub(super) fn from_prepared(
+        definition: &ConfiguredKePreview,
+        control: &Control,
+        history_mapping: Option<HistoryMappingLease>,
+    ) -> Self {
         Self {
             definition: definition.receiving_definition(),
             association: Arc::clone(&control.first_receipt_identity),
             scope: Arc::clone(&control.stop_scope),
             deadline: control.expiry,
-            history_mapping: None,
-            history_floor: None,
+            history_mapping,
+            #[cfg(any(windows, all(test, target_os = "linux")))]
+            preceding_capture: None,
+            origin: control.origin,
             #[cfg(test)]
             history_publication_reads: None,
             #[cfg(test)]
@@ -776,16 +801,23 @@ impl ManagedReceivingContext {
     }
 
     /// Bind the persistent source's exclusive attempt to this exact prepared job
-    /// and retain its original chronology before submission.
+    /// before reservation. The job starts no earlier than the source's latest
+    /// processing read, so this same origin bounds its first receiving read.
     /// # Errors
-    /// Refuse a foreign definition or already-bound attempt.
+    /// Refuse a foreign definition, repeated binding or regressed origin.
     pub(super) fn bind_history(
-        mut self,
+        self,
         attempt: &mut SourceAttempt<'_>,
+        #[cfg(any(windows, all(test, target_os = "linux")))] preceding_capture: Option<
+            Result<NativeCaptureExtent, ProtectedReceiptAdmission>,
+        >,
     ) -> Result<Self, ProtectedReceiptAdmission> {
-        attempt.bind_original(self.definition.snapshot(), &self.association)?;
-        self.history_floor = attempt.floor();
-        Ok(self)
+        attempt.bind_original(self.definition.snapshot(), &self.association, self.origin)?;
+        Ok(Self {
+            #[cfg(any(windows, all(test, target_os = "linux")))]
+            preceding_capture,
+            ..self
+        })
     }
 
     /// Retain the mapping's original measurement declaration for historical
@@ -796,9 +828,12 @@ impl ManagedReceivingContext {
             .map(HistoryMappingLease::profile)
     }
 
-    /// Bind the controlled original mapping before worker submission.
+    /// Add a controlled lease only to an unbound component fixture.
+    /// # Panics
+    /// A late test hook must never replace the revision taken at preparation.
     #[cfg(test)]
     pub(super) fn with_history_mapping(mut self, lease: HistoryMappingLease) -> Self {
+        assert!(self.history_mapping.is_none());
         self.history_mapping = Some(lease);
         self
     }
@@ -1053,7 +1088,8 @@ fn check_fixture_native_inputs(
         return ReceivingDecision::Complete(refusal);
     }
     let [first, _, last]: [u64; 3] = capture.filetime;
-    let span: NativeCaptureExtent = NativeCaptureExtent::fixture(capture.qpc, [first, last]);
+    let span: NativeCaptureExtent =
+        NativeCaptureExtent::fixture(capture.qpc, [first, last], fixture.job_brackets);
     if let Some([opening, closing]) = fixture.job_brackets
         && let Err(refusal) = span.check_job_brackets(opening, closing)
     {
@@ -1071,7 +1107,7 @@ fn check_fixture_native_inputs(
 fn check_windows_mapping_inputs(
     clock_check: JobClockCheck,
     captures: [Option<ProtectedNativeClockObservation>; 3],
-) -> Result<ProtectedNativeCaptureSpan, ProtectedReceiptAdmission> {
+) -> Result<(ProtectedNativeCaptureSpan, Option<[JobClockBracket; 2]>), ProtectedReceiptAdmission> {
     let job_brackets: Option<[JobClockBracket; 2]> = match clock_check {
         JobClockCheck::Observed(result) => {
             Some(result.map_err(ProtectedReceiptAdmission::ClockObservations)?)
@@ -1087,11 +1123,11 @@ fn check_windows_mapping_inputs(
             .map(ClockCoordinates::filetime_100ns),
     )?;
     if let Some([opening, closing]) = job_brackets {
-        span.ordered_extent()
+        span.ordered_extent(job_brackets)
             .check_job_brackets(opening, closing)
             .map_err(ProtectedReceiptAdmission::NativeJobCaptures)?;
     }
-    Ok(span)
+    Ok((span, job_brackets))
 }
 
 /// Compare the original Windows wall coordinates within one receipt. Equal

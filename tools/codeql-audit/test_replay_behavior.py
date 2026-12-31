@@ -36,6 +36,12 @@ SECOND: str = "initial-lifecycle"
 THIRD: str = "continuation-policy-cadence"
 PACKAGE: str = "nevrotick-engine"
 NEIGHBOR: str = "other::filtered_neighbor"
+ID_FAULTS: tuple[str, ...] = ("wrong-id", "no-id", "no-uuid", "two-ids", "invalid-id", "reused-id", "quoted-id")
+RUN_IDS: dict[str, str] = {
+    FIRST: "27071a51-72ca-4451-9da6-4af3145b8550",
+    SECOND: "2b4a1577-1869-4619-ad80-e748627932dd",
+    THIRD: "9919fbbb-5769-4f9f-8e48-54e674de8b62",
+}
 FAILED: bytes = b'<testsuites><failure/></testsuites>\r\n'
 PARTIAL: bytes = b"<testsuites"
 
@@ -50,6 +56,7 @@ class ReplayTests(unittest.TestCase):
         self.output: Path = Path(base.name) / "new"
         self.issued: dict[str, bytes] = {}
         self.discovered: list[str] = []
+        self.results: dict[str, bytes] = {}
 
     def invoke(self, command: list[str], **options: object) -> dict:
         """Emit exact discovery and report bytes in the sandbox's temporary work directory."""
@@ -82,12 +89,27 @@ class ReplayTests(unittest.TestCase):
 
         self.assertIn("run", command)
         self.assertFalse(self.report.exists())
-        result["output"] = "output from " + group
+        uid: str = RUN_IDS[group]
+        if fault == "reused-id":
+            uid = RUN_IDS[FIRST]
+        if fault == "invalid-id":
+            uid = "invalid"
+        marker: str = f" Nextest run ID {uid} with nextest profile: default\n"
+        if fault == "quoted-id":
+            marker = "warning: previous" + marker
+        elif fault == "no-id":
+            marker = ""
+        elif fault == "two-ids":
+            marker += f" Nextest run ID {RUN_IDS[FIRST]}\n"
+        result["output"] = marker + "output from " + group
+        self.results[group] = json.dumps(result, indent=2).encode()
         skipped: int = int(fault != "missing-filtered")
         totals: dict[str, str] = dict(
             tests=str(len(cases) + skipped), failures="0", errors="0", skipped=str(skipped),
         )
         root: ET.Element = ET.Element("testsuites", name="nevrotick", **totals)
+        if fault != "no-uuid":
+            root.set("uuid", RUN_IDS[FIRST] if fault == "wrong-id" else uid)
         suite: ET.Element = ET.SubElement(root, "testsuite", name=PACKAGE, **totals)
         for case in cases:
             ET.SubElement(suite, "testcase", name=case, classname=PACKAGE)
@@ -212,7 +234,10 @@ class ReplayTests(unittest.TestCase):
             self.assertEqual(receipt["groups"][group]["filtered_in_junit"], 1)
             self.assertEqual((self.output / group / "junit.xml").read_bytes(), xml)
             result: dict = json.loads((self.output / group / "result.json").read_bytes())
-            self.assertEqual((result["exit_code"], result["output"]), (0, "output from " + group))
+            self.assertEqual(result["exit_code"], 0)
+            self.assertEqual(result["output"], f" Nextest run ID {RUN_IDS[group]} with nextest profile: default\n"
+                             f"output from {group}")
+            self.assertEqual(receipt["groups"][group]["uuid"], RUN_IDS[group])
             self.assertEqual(receipt["groups"][group]["passed"], GROUPS[group]["cases"])
             self.assertEqual(receipt["groups"][group]["junit_sha256"], sha256(xml).hexdigest())
 
@@ -222,11 +247,12 @@ class ReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(error, reason) as caught:
             self.run_cli(fault)
         self.assertEqual(list(self.issued), [FIRST, SECOND])
+        self.assertEqual(self.discovered, [FIRST, SECOND])
         self.assertFalse(self.report.exists())
         self.assertFalse((self.output / "replay-receipt.json").exists())
         self.assertEqual((self.output / FIRST / "junit.xml").read_bytes(), self.issued[FIRST])
         retained: Path = self.output / SECOND / "junit.xml"
-        if fault in ("postcheck", "missing-filtered", "wrong-filtered"):
+        if fault in ID_FAULTS or fault in ("postcheck", "missing-filtered", "wrong-filtered"):
             xml = self.issued[SECOND]
         self.assertEqual(retained.read_bytes() if retained.exists() else None, xml)
         result: Path = self.output / SECOND / "result.json"
@@ -235,10 +261,23 @@ class ReplayTests(unittest.TestCase):
         else:
             raw: dict = json.loads(result.read_bytes())
             self.assertEqual(raw["exit_code"], code)
-            self.assertEqual(raw["output"], "output from " + SECOND)
+            self.assertTrue(raw["output"].endswith("output from " + SECOND))
+            if fault in ID_FAULTS:
+                self.assertEqual(result.read_bytes(), self.results[SECOND])
         if fault != "collision":
             self.check_manifest()
         return caught.exception
+
+    def test_execution_identity_before_next_selection(self) -> None:
+        """Keep both originals and stop after a contradictory or ambiguous second run."""
+        for fault in ID_FAULTS:
+            with self.subTest(fault=fault):
+                self.output = self.output.with_name(fault)
+                self.discovered.clear()
+                self.issued.clear()
+                self.results.clear()
+                self.rejection(fault, ValueError, "JUnit run", None)
+                self.assertFalse((self.output / THIRD).exists())
 
     def test_nonzero(self) -> None:
         """Capture original failed XML and child status before checking the exit."""
