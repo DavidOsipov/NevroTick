@@ -71768,3 +71768,353 @@ The readings came from fixed Linux writers. Windows dispatch still
 requires the original guest commands, independently confirmed role
 and helper exits, matching effects and cleanup. Keep ordinary-user
 Engine discovery, timing and production admission open.
+
+### C488 Windows permit admission — 30 December 2026
+
+**P2 · C461 prerequisite held.** Independent command review found a
+schedule where the second decision could outlive the guest request. It
+also required positive retirement evidence after transport loss. The
+inert draft stayed offline. The Windows host had 5,017 MiB available and
+6,079,004,672 bytes of spare commit, below the 6,144 MiB and 7 GiB entry
+floors. Sandbox inventory was empty. Zero new guest or Engine cases ran.
+On changed capacity, bound both decisions by the original observation,
+review the loss and cleanup paths and meet the C465 checks before one
+inert attempt. Keep the original C464 inputs separate from C489.
+
+**C493 capacity recheck.** After C492 released its temporary build
+files, a single host reading found 6,442 MiB available. Spare commit
+was 6,533,820,416 bytes, still 982,372,352 bytes below the floor.
+An initial WSL check stopped before dispatch on a mismatched shell pin.
+The read used the original C488 Windows PowerShell image and sampler.
+Private index `33d2c703…` retains the sample. Zero guest or Engine cases
+ran. Re-enter only on changed headroom and retain the timing and cleanup
+requirements above.
+
+### C489 Retain the comparison time after refusal — 30 December 2026
+
+**P2 · S2.1/S2.2 · CHECK-6/7/8/9/11/14/19/21/24/25/26/27.**
+The [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs)
+now retains each comparison reading when it occurs. A refusal can leave
+no estimate, but a fresh request on the original worker still inherits
+the latest reading and the first deadline.
+
+The [same-observer test](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs#L3497)
+first reached an unexpected third loan on the old path. Both original
+job times were lower and both new leases covered the boundary. One
+nanosecond before the refused projection, admission now stops at six
+submissions and one request. Only the attempted reservation advances.
+At equality and later, ten submissions complete under two requests.
+The test also checks the first refusal, original observer and retirement.
+
+**§5 execution and independent review.** On `595ac2ef` plus the two-file
+patch `447d3e82…`, the 883-file product map changed from `8a29c24e…`
+to `b2cdbdc8…`. The service input map `4e60ab98…` binds 1,040 files.
+All 204 policy pins matched. GNU KE ordinary execution matched all 893
+listed identities and 103 doctests. The three trials above share one
+test name. Format and strict lint passed after correcting the branch
+order and extracting the timing owner. Independent review traced the
+preparation guard and reconciled the nine commands. Six affected reader
+groups passed 559 distinct tests, including three additional observer
+cases since C461. Private C489 index `d418a546…` binds 407 files including
+the first failures, commands, rosters and retirement receipts.
+
+The first full run stopped at the disk reserve. [C491](README.md#verification-follow-up)
+recovered capacity. Optimized discovery later stopped when the compiler
+was killed (signal 9, Cargo 101), before any optimized test ran.
+Retain that failure for the prescribed Engine profile. The 3,800-second
+request allowance is spent. Windows execution, production authority,
+coverage, critical-file mutation and release checks remain open.
+
+### C506 Check chronology before a missing mapping — 30 December 2026
+
+**P2 · S2.1/S2.2 and S1.2–S1.4 · C489 checks.**
+The [catalogue clock](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3291)
+now compares each reading with the greatest time already seen across all
+joined jobs. A missing first mapping previously let selection return a stale
+policy result before checking the last source. The stored decision now
+reports Core chronology on regression. A later historical query still uses
+its own time.
+
+In the [worker trial](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/phase/cycle.rs#L3557),
+job six supplies the last processing read. One nanosecond earlier, the
+controlled caller gets no offer. Six jobs and one correction complete.
+At equality the caller can request fresh measurements under the same
+observer and deadline. Ten jobs and two corrections complete.
+
+**§5 Rust contracts, timing boundaries and integration.** Before the fix,
+the worker returned stale in isolation and was the sole failure among 52.
+Clippy stopped the first repair on two overlong test functions. Extracting
+the loan check and sharing the stopped-pass assertions kept both refusal
+controls. Independent review traced the caller and reconciled the logs.
+The 883-file product digest is `2c08c907…`. Ten reader files now bind
+that candidate. All 204 direct pins matched.
+
+Format, strict Clippy and the three handoff controls passed. The ordinary
+GNU KE run matched the earlier 893 names at discovery. **814 reported OK**,
+including all 52 worker cases. The runner timed out with
+`managed_series_retains_one_deny_across_final_policy_release` last printed.
+That run lacked 79 outcomes and the doctests. Private C506 inputs
+`fa1c5968…` bind the service overlay of 1,041 files. The log record
+`195bf11a…` retains the timeout. The launch window closed after three jobs.
+[C508](#c508-complete-the-ordinary-engine-roster--30-december-2026) follows up on
+the policy wait and affected readers with the same inputs.
+C489’s optimized stop and the Windows, physical timing and release holds stand.
+
+### C508 Complete the ordinary Engine roster — 30 December 2026
+
+**P2 · C506 inputs · §5 checkpoint, failure triage and integration.**
+In isolation, the [serial retry](../crates/nevrotick-engine/tests/private/source_policy.rs#L5286)
+passed in 0.01 s. The [last policy case](../crates/nevrotick-engine/tests/private/source_policy.rs#L543)
+passed in 1.01 s. Free access and release applied one correlated DENY.
+Stop, invalidation and the original cutoff refused it. None sent a follow-up.
+Including compilation, those commands took 31.39 and 29.50 s.
+
+The [runner](../scripts/check-environment.py#L104) uses the earlier of the
+command limit and the shared deadline. C506 allowed 255 s across phases.
+Its last two log writes were 130.61 s apart. The cutoff leaves the duration
+of the final case unknown. With the same 295 s command limit and a separate
+650 s job, ordinary execution took 149.17 s. All **893** discovered cases
+passed, including the missing 79. Both isolated cases repeat in that count.
+All **103** doctests passed (80 compile-fail, one compile-only, 22 runnable).
+The separate Roughtime binary selected zero under KE.
+
+Two reader launches stopped before discovery on packet paths. With both
+packet roots explicit, the C507-aware check matched all 1,041 inputs,
+ten readers and 204 pins before and after the suites. All **559** distinct
+controls in six groups matched the prior rosters. One fresh reviewer traced
+policy ownership. Another reconciled Engine commands, names, timing and
+cleanup. The coordinator checked the readers.
+
+The first scratch check refused a shortened unit name.
+Exact ownership and retirement checks then released the private copies.
+Private C506/C508 index `e114dafc…` binds both packets on `595ac2ef` plus
+the overlay. Seven units requested 2,362 of 2,400 seconds and used
+835.89 seconds on their outer monotonic clocks. All retired.
+
+Keep C489’s compiler failure until optimized discovery can fit the admitted
+limits. C488 and C493 still govern the inert Windows trial. Native timing,
+production admission, 90% security line coverage, 95% mutation per critical
+file and release stay open.
+
+### C509 Observe RATE across two policy releases — 31 December 2026
+
+**P2 · S2.1 · CHECK-6/8/9/17/21/27.** The [serial driver case](../crates/nevrotick-engine/tests/private/source_policy.rs)
+now carries a correlated RATE across two policy releases. Each of the
+source and endpoint records advances once, from one second to two.
+The earliest send is two seconds after final policy acquisition. The earlier
+processing reading would permit a retry one or two nanoseconds too soon.
+
+At one modeled nanosecond early the next request uses no send attempt
+and the peer sees no traffic. At equality it receives one datagram from the
+new socket and both records advance once. Reversal, stop and cutoff each
+charge one rejection and preserve both records. The prior DENY recovery
+remains in the same case.
+
+**§5 Rust contracts, protocol input, integration and independent review.**
+The first Cargo format check stopped on wrapping before discovery.
+After formatting, the four exact GNU KE controls passed. On the same
+candidate, format, strict Clippy and all **893** ordinary cases passed.
+Discovery, execution and C508’s names agree. The four controls repeat
+in that count. Seven reader groups passed **616** distinct controls.
+Ten analysis files bind the 883 product inputs. All 204 direct pins
+and 1,041 service inputs matched around the reader run. The first readback compared the formatting failure to the final input map.
+Its original fixture and derived script now reconcile separately. Independent source and roster reviews
+traced the final guard and matched test identities, log bytes and pins.
+
+Private C509 index `b3c9ffe51dbc…` on `7f288056` plus the working overlay
+retains the original logs, commands and readback. Four units retired
+within 1,575 requested seconds of 1,600. Product `dbbae770c539…`.
+This is a controlled UDP observation with modeled clocks. C488/C493 still
+require Windows admission. C489’s optimized run, native timing, production
+trust and security coverage, per-file mutation and release stay open.
+
+### C510 Bound both permit decisions by the original observation — 31 December 2026
+
+**P2 · C461/C488.** At 21.625 s the first safety reading began.
+The guest can observe the empty marker before publication completes.
+Deferring the host record until 35.875 s cannot extend the second request.
+The archived monitor and saved-command reader accepted a modeled decision
+at 58.81 s, after the guest could have finished refusing the request.
+The 32 s neighbor also passed.
+
+**§5 host contract, lifecycle and fault recovery.** The revised monitor
+sets 35 s from Owner dispatch for the first decision. It uses the start
+of the first safety reading for the second. Keep the earlier polling and
+reading deadlines. Check liveness and expiry through each decision log.
+
+Retain the missing frozen inputs and the driver’s coincident readings,
+premature delay, missing last samples and cross-case callback. The first
+repaired healthy replay mixed relative and absolute time. The next attempt
+encountered an existing case directory. C511 uses one clock origin and
+isolated cases. Independent review established the pre-marker ordering and
+identified the missing bounded poll check in the saved-command reader.
+
+### C511 Match both decisions to the original monitoring interval — 31 December 2026
+
+**P2 · C461/C488 · §5 integration and independent review.** The held host
+monitor records the scheduled time before requesting either inspection.
+The saved-command reader checks the original interval and its predecessor.
+The first response, fresh safety sample and missing second authorization
+reach the same monitor, grant guard and receipt reader in WSL. The roles,
+clock, transport and file effect are modeled.
+
+| Observation | Host result |
+| --- | --- |
+| Second decision at 56.6240234375 s | Timely refusal after one marker. Restoring the current reading at the guard alone returns ordinal two. |
+| At 56.625 s, immediately later or at 58.81 s | Stopped before decision two. |
+| Timely decision with logging completed at equality | Refused credit. |
+| Earlier decision with only its reported end extended from 45.65 to 45.70 s | Refused the changed interval on saved-command readback. |
+| Late first marker | One visible marker with uncertain issuance. |
+
+Independent review reconciled 21 schedules, 1,513 receipt digests and
+20 separate empty markers. Five schedules completed. Six stopped live and
+ten failed readback. The additional disk-only comparison first treated
+ordinal ten as earlier than two. Restoring request order passed the healthy
+comparison. The altered file changed length and stopped at custody.
+The extra comparison adds no deadline evidence.
+
+Private C510/C511 packet `c510-time.wk_n6rf_`. Use
+`records/interval-map.json` for held host `518dbc883225…`
+and `records/bound-correlated.json` for the joined run. Outer readback
+`2cd45604070d…` also covers the earlier failures. The copied
+`candidate.sha` identifies C488. Offline entry refuses dispatch.
+
+Re-entry requires reviewed guest role and helper retirement after transport
+loss, actual exit and cleanup records, clock agreement, fresh capacity
+and command admission. Keep C464 isolated.
+
+### C512 Distinguish missing mappings after an earlier fit — 31 December 2026
+
+**P2 · S2.1/S2.2 · C449/C460 · C489 checks.** The [catalogue](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3371)
+can report `MappingUnavailable` when all original series lack a mapping
+even if every position has an earlier fit. A newer attempt still cancels
+the old receipts. All current attempts must match their source and read
+floor before power, policy and the closing deadline are checked.
+
+The [joined worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L16829)
+first publishes four measured series. Five complete unmapped requests
+then challenge chronology, replacement without a later read, policy
+contention and closing exactly at or one tick before the deadline. Each
+preserves the original terminal allocations, contributor ages and fits.
+The current report carries no votes or estimate. Historical comparison
+using that report also fails. Fresh measurements restore agreement.
+
+**§5 Rust contracts, failure triage, lifecycle and integration.**
+Import order stopped the first format check. After reordering,
+`history_worker_closes_operator_pass` alone failed among four. The
+retained fit caused stale to mask policy contention. With the same test
+bytes all four passed in focus and at integration. Format, strict KE
+Clippy and all **893** ordinary GNU KE cases passed. Discovery and execution
+matched by binary and case. All **616** controls in seven affected reader
+groups passed. Ten files bind the 883 product inputs. All 204 direct pins
+and 1,041 service inputs reconciled. Preview expected 17 digest changes.
+Comparing the actual fields identified 16. The focus and integrated
+patches differ only by the task note. Independent reviews traced invocation
+custody and reconciled raw logs, identities and command retirement.
+
+Private `c512-fit.glfng619` index `c74ad93f02fc…` binds `7f288056`
+plus overlay, product `aaf469e78776…` and service map `d2191765ede0…`.
+The five units retired in 557 s with 2,035 requested of 2,600.
+The earlier fit uses controlled inputs. The production lease starts absent.
+C489 optimized, C488 native, physical timing, original Broker withdrawal,
+90/95, production admission and release remain open.
+
+### C513 Keep custody across a lost guest reply — 31 December 2026
+
+**P2 · C461/C488/C511 · CHECK-6/19/24/27.** The local client returned
+zero with an empty Setup reply. The C511 offline controller refused the
+case but cleared the request and removed its transfer directory after
+simulated guest disposal. A valid return followed by the same downstream
+interruption allowed removal.
+
+**§5 Sandbox custody, lifecycle and fault recovery.** The [CLI returns
+guest status separately](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-cli#exec).
+Offline controller `460f1456dd82…` retains each dispatched guest label
+until its expected typed exit or the exact session-start refusal. The
+owner still attempts to retire the owned guest on failure. A lost command
+keeps its files and records unresolved custody even after a modeled stop.
+
+Twenty-five WSL histories used the original host caller, pipes, parser,
+local directory and cleanup. Seven controls reached the next edge and
+released local data after interruption. Eighteen faults kept the affected
+command outstanding, including the final retirement request. The driver
+supplied local returns, inventories and observer conditions. Independent
+readback confirmed the refusal and found that the modeled parent removed
+itself after a probe failure. This leaves nested unwind open.
+
+Private `c513-retirement.apqp_asm` index `67e6264c2965…` binds the held
+C511 original, the offline patch and all records. Two launches stopped at
+driver file admission. One original control reproduced the missing reply
+loss after a healthy neighbor. A truncated response exposed a driver
+expecting only the base exception type. A separate timing replay stopped
+at its first poll because the adapter supplied the end of the slot.
+The six jobs exhausted the launch budget at 168 requested seconds,
+37 histories entered. The local model used zero Windows commands.
+
+Require independent observation of each original process and its helpers,
+even after reply loss. Do not infer retirement from viewer exit or a
+later role census. Preserve C488 cleanup, time, identity and capacity checks.
+The copied historical manifest retains the older host identity. Keep the
+offline controller out of dispatch. Native discovery and admission stay open.
+
+### C514 Follow RATE across changes of source and endpoint — 31 December 2026
+
+**S2.1 · OD-02 §6.5 · C509.** On loopback the [managed sender](../crates/nevrotick-engine/tests/private/source_policy.rs#L5345)
+waited for the two-second RATE floor when only the peer or only the
+source was shared. In each history the other pair could send a second
+later, while the shared record still owed another second. One modeled
+nanosecond early, the slot never entered the send API. At equality the
+peer received one matching datagram and both records paid their own
+interval. This extends the fixture on C512 production code.
+
+**§5 C509 skills, failure triage, integration and independent review.**
+The first run passed three of four. The new endpoint case accidentally
+reused the original source. Explicit source handles and the send-entry
+observation passed the same four controls in focus and in the full run.
+Independent source review traced both paths including WouldBlock. Reader
+preflight stopped on a C509 parent assertion before dispatch. The packet
+retains the driver and a coordinator note. Binding C512 and the exact
+recipe admitted seven reader groups with **616** distinct passes.
+Formatting, strict Clippy and all **893** ordinary GNU KE tests passed. Discovery and execution
+matched the prior roster. Independent readback checked the ten bindings,
+204 direct pins, both rosters and all four retired units. They took
+469 s with 1,665 requested of 1,850.
+
+Private `c514-rate.d0uvp64j` index `1804a89f0508…` binds
+`7f288056` plus overlay, product `1a7a97a1b428…` and service
+map `bd619c602354…`. C489 optimized, C488/C513 Windows custody,
+coverage, mutation and production admission remain open.
+
+### C515 Retain the owner when a nested inspection fails — 31 December 2026
+
+**P2 · C461/C488/C511/C513 · CHECK-6/19/24/27.** The WSL controller
+ran its original Owner loop through both nested inspections. On healthy
+replies it issued one marker, refused the second and reached Count. Local
+clients used real pipes, elapsed time and exit status. Guest replies,
+staging, capacity and Sandbox operations used local fixtures.
+
+| Inspection failure | Marker one | Pending at modeled stop |
+| --- | --- | --- |
+| First exited zero with an empty reply | Absent | First and Owner |
+| Second exited zero with an empty reply | Retained | Second and Owner |
+| First held both pipes beyond five seconds | Absent | First and Owner |
+
+All three kept the stage and stopped issuing markers. The controller
+killed and reaped the original local Owner and closed both pipes before
+requesting stop. Timeout retired First too. Independent readback traced
+the original PID and pipe pair in the healthy and missing First cases.
+The coordinator reconciled all four. The healthy case stopped deliberately
+after Count. Its 31 s sleeper cannot establish the guest’s required wait
+over 35 s after consuming marker one.
+
+**§5 plan-code-change, Sandbox, lifecycle, integration, fault recovery
+and independent review.** Private `c515-nested.r2h38md_` index
+`b69743663450…` retains C513 host `460f1456dd82…`,
+twelve pinned inputs and dispatch logs. Readback initially treated mixed
+text and JSON as one object. Reconciliation used the last JSON row and
+the original command files. All five private units retired in
+105 s with 204 requested of 220.
+
+Require independent observation of each original guest role and its helpers
+through actual exit after reply loss. Guest timing, changed C493 capacity and
+fresh admission are due before native use. Keep C464 isolated.

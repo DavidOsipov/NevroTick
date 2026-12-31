@@ -1712,6 +1712,12 @@ evidence that influenced the successor's scores.
 
 [C461](../../tasks/engine-transport-pilot.md#c461-keep-one-windows-power-observer-for-the-fresh-request--29-december-2026)
 cross-links the Windows observer for the fresh request.
+[C506](../../tasks/engine-transport-pilot.md#c506-check-chronology-before-a-missing-mapping--30-december-2026)
+checks the last joined processing time before a mapping refusal.
+[C508](../../tasks/engine-transport-pilot.md#c508-complete-the-ordinary-engine-roster--30-december-2026)
+completes ordinary GNU KE execution on those inputs. The optimized profile stays open.
+[C512](../../tasks/engine-transport-pilot.md#c512-distinguish-missing-mappings-after-an-earlier-fit--31-december-2026)
+retains earlier fits when a current request lacks every mapping.
 [C463–C465](../../tasks/engine-transport-pilot.md#c465-preflight-the-ordinary-user-observer--30-december-2026) demonstrated an ordinary user with an
 inert process and checked the isolated Engine controller separately.
 
@@ -1731,8 +1737,13 @@ checks the saved grant and the reader assigned to each query in WSL.
 checks saved replies against the writer’s bytes.
 [C485](../../tasks/engine-transport-pilot.md#c485-refuse-a-plausible-reply-when-its-original-command-fails--30-december-2026)
 refuses a failed local command despite matching output. Require each original
-guest exit and cleanup before Windows dispatch.
-Demonstrate one fresh permit
+guest exit and cleanup before Windows dispatch. [C488](../../tasks/engine-transport-pilot.md#c488-windows-permit-admission--30-december-2026)
+requires fresh capacity and reviewed cleanup.
+[C511](../../tasks/engine-transport-pilot.md#c511-match-both-decisions-to-the-original-monitoring-interval--31-december-2026)
+refuses late host decisions offline. Native timing review remains due.
+[C513](../../tasks/engine-transport-pilot.md#c513-keep-custody-across-a-lost-guest-reply--31-december-2026)
+keeps unconfirmed guest requests open after a local client exit.
+On re-entry demonstrate one fresh permit
 over the read-only mapping and refusal on monitoring loss with an inert
 guest actor. Require reviewed role, lifetime and cleanup evidence.
 Keep the exact C464 inputs. Re-admit the revised controller, a new actor,
@@ -1786,6 +1797,10 @@ also settles a lost reply when the outcome survived. A reservation alone
 blocks the sequence. [C487](../../tasks/development-backlog.md#c487-settle-a-lost-reply-before-releasing-the-journal-lock--30-december-2026)
 settles a confirmed outcome under the original lock. A withdrawn revision
 keeps historical movement in Core and prevents a new command.
+[C496 and C507](../../tasks/development-backlog.md#c496-and-c507-settle-the-final-three-seconds-after-recovery--30-december-2026)
+return a fourth simulated rate result to the issuing Core owner. Exact
+funding can finish the correction. Revocation preserves the charge and
+an unfunded proposal stays pending.
 The [C342](../../tasks/development-backlog.md#c342-re-enter-the-complete-current-journal-mutation-campaign--23-december-2026)
 campaign remains incomplete. Require reliable sampling during compilation,
 sufficient capacity and fresh admission before a new campaign.
@@ -1855,7 +1870,12 @@ reads an independent signed sample.
 binds its exact file inventory.
 [C469–C470](../../tasks/development-backlog.md#c469-and-c470-carry-a-delegated-target-through-an-offline-handoff--30-december-2026)
 consume a live reference example’s signed output and preserve the delegated
-directory through cold transfer. Require the intended publisher and exact
+directory through cold transfer.
+[C492](../../tasks/development-backlog.md#c492-inspect-a-delegated-file-before-transfer--30-december-2026)
+checks the delegated description before requesting the file.
+[C494](../../tasks/development-backlog.md#c494-bind-transfer-to-the-previewed-file--30-december-2026)
+requires the same name, length and digest on the new reader before transfer.
+Require the intended publisher and exact
 MSIX layout, both role graphs and their admission before linkage.
 Maintenance time, protected history and native effects keep their own
 entry conditions.

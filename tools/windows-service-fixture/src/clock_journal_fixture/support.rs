@@ -23,9 +23,12 @@ const MAX_EFFECTS: usize = 8;
 /// Exact independent trace width: operation identity and signed 100 ns amount.
 const EFFECT_BYTES: usize = 16;
 /// Tag, identity, two observed time pairs and two signed rate bit patterns.
-/// Neither one nor two entries can be mistaken for a whole step trace.
+/// None of the three supported row counts can be mistaken for a step trace.
 const RATE_BYTES: usize = 57;
-/// Each test case owns at most this many effect-observer bytes.
+/// Allow the three movements on a recovered residual while keeping the
+/// existing eight-row step limit. The two formats never share a trace.
+const RATE_TRACE_BYTES: usize = 3 * RATE_BYTES;
+/// Maximum bytes for a trace of simulated steps.
 const TRACE_BYTES: usize = MAX_EFFECTS * EFFECT_BYTES;
 /// Collision-resistant within one process; create-new rejects external collisions.
 static NEXT_LAB: AtomicU64 = AtomicU64::new(1);
@@ -237,10 +240,12 @@ impl SimulatedBackend {
         let Ok(length) = usize::try_from(metadata.len()) else {
             return EffectResult::NoEffect;
         };
-        if !matches!(row.len(), EFFECT_BYTES | RATE_BYTES)
-            || !length.is_multiple_of(row.len())
-            || length > TRACE_BYTES - row.len()
-        {
+        let capacity: usize = match row.len() {
+            EFFECT_BYTES => TRACE_BYTES,
+            RATE_BYTES => RATE_TRACE_BYTES,
+            _ => return EffectResult::NoEffect,
+        };
+        if !length.is_multiple_of(row.len()) || length > capacity - row.len() {
             return EffectResult::NoEffect;
         }
         if self.trace.write_all(row).is_err() || self.trace.sync_all().is_err() {
@@ -333,7 +338,7 @@ pub(super) fn check_rate_history(
         .len()
         .checked_mul(RATE_BYTES)
         .ok_or(TestError::Trace)?;
-    if size > TRACE_BYTES {
+    if size > RATE_TRACE_BYTES {
         return Err(TestError::Trace);
     }
     let mut file: File = File::open(path).map_err(|_| TestError::Io)?;

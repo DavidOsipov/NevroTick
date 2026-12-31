@@ -48637,3 +48637,68 @@ retired groups over 1,197.868 monotonic seconds with 39 backward wall
 samples. [C372](#c372-check-cpu-attribution-on-the-current-wsl-host--27-december-2026)
 and the four unresolved outcomes and 31 survivors from C340 remain open.
 No new campaign or transferred score.
+
+### C516 Compare the UI symbol receipt with the archived image — 31 December 2026
+
+**W11-W10 · P6 · MD-P4 · CHECK-18/20/23/24/26/27.** The [archive reader](../tools/windows-service-fixture/msix/check_artwork_package.py#L291)
+now checks any supplied UI symbol receipt against the archived executable.
+The PDB leaf, GUID and typed age must agree with CodeView. The digest
+must have SHA-256 syntax. Staging owns the private PDB and its byte check.
+Historical reports can omit the claim.
+
+**§5 plan-code-change, threat model, metadata, deployment, contract evolution,
+package artifacts, regression and independent review.** The original healthy CLI case passed. Re-pinning
+only the report exposed eight accepted conflicts in each entry profile.
+All sixteen now refuse with an empty stdout and intact package and pins.
+Restoring the claim restores the healthy output. Independent source review
+matched both inputs and traced export, staging and readback. The receipt
+does not authorize opening a path.
+
+On WSL, isolated Python 3.12 `-I -X dev -Werror -B -m unittest discover`
+passed **170 distinct cases** across archive (25), PE (40), portable PRI
+join (17), staging (50) and package reader (38). The initial PE fixture
+hit the file cap. Raising only that unit’s inner limit to 67,133,440 bytes
+admitted all 40. The first package selector split the module into letters
+and stopped before discovery. Passing a single name recovered the suite.
+All ten units retired after 249.7 s in total,
+with 1,155 requested of 1,500.
+
+Private `c516-codeview.coafbd1z` index `417292a2789f…`
+binds 296 files, `7f288056` plus overlay `6b5ef9ac6c5f…`
+and service map `4c9a53861d4c…`. Both reader files changed
+that map. Re-admit the current exports before pairing. Retain C246’s
+MakePRI prerequisites, native, signing, lifecycle and release gates.
+
+### C517 Carry the metadata generation through guarded MSIX readback — 31 December 2026
+
+**P6 · W11-W10 · MD-P4 · C516 checks.** The [shared reader](../tools/windows-service-fixture/msix/prepare_artwork_payload.py#L111)
+compares the UI resource generation with MSIX assembly and any generation
+supplied for Observe. Older reports can omit all three or give only the
+Observe RC digest. Staging also checks the selected ordinary handoff.
+Archive readback checks the pinned report’s internal agreement. Its inputs
+exclude the original private generation tree.
+
+**§5 metadata, deployment, contract and integration controls.** Both
+original focused cases passed. With RC hashes and images fixed, staging
+published four crossed or null Observe claims across both profiles.
+The other 18 cases already refused with different diagnostics. Archive
+readback accepted **22 of 22** changed receipts. After repair, both
+consumers refused all 22, left the files intact and accepted the restored
+pair. The stage check allows each earlier generation diagnostic and requires
+empty stdout and no new payload. Its ordinary handoff inspector uses a fixture.
+
+Fresh plan and source reviews traced the [producer](../scripts/verify.py#L4223)
+and both readers. C517-R1 kept receipts with an RC-only sibling. C517-R2
+records the historical paired controls on the original reader. The new
+paired cases declare all three digests. Calendar-only and RC-only cases
+still pass separately.
+
+WSL Python 3.12 under the C516 limits passed all **92** distinct cases
+across staging, archive and portable PRI integration. The original and
+final rosters match. All eight units retired in 240.4 s,
+1,040 requested of 1,060. Private `c517-generation.3pb9x0a5`
+index `ecda291258a1…` binds the first outcomes, invocations,
+reviews and readback on `7f288056` plus overlay `fba169798949…`.
+Re-admit the matching service and UI exports on current inputs. Service
+map `de28a8666bea…` changes three records since C516.
+Keep the native PRI, installed lifecycle, signing and release gates.

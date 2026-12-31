@@ -16820,6 +16820,90 @@ mod history_worker {
         Ok(())
     }
 
+    /// A measured pass, a fully unmapped successor and fresh measurements
+    /// share the same slots. Retained rows must never vote for the successor.
+    /// # Errors
+    /// Preserve collection, comparison setup and history inspection failures.
+    /// # Panics
+    /// Check current refusal, terminal identity, original ages and recovery.
+    fn unmapped_after_fit() -> Result<(), Failure> {
+        use crate::ProtectedAgreementKind::{AvailabilityUnknown, Witnessed};
+        use crate::nts_ke_experiment::managed_preview::CatalogueComparison;
+        use crate::{ManagedProtectedCatalogueReport, ProtectedHistoryError};
+        use PassDecision::{AtCutoff, BeforeCutoff, BeforeFloor, BusyPolicy, Superseded};
+        use ProtectedHistoryError::{Core, Deadline, MappingUnavailable, Policy};
+        use time_core::FixtureConditionedError::Chronology;
+        const CASES: [(PassDecision, ProtectedHistoryError); 5] = [
+            (BeforeFloor, Core(Chronology)),
+            (Superseded, Policy(SourcePolicyError::Stale)),
+            (BusyPolicy, Policy(SourcePolicyError::Contended)),
+            (AtCutoff, Deadline),
+            (BeforeCutoff, MappingUnavailable),
+        ];
+        const COUNT: usize = CASES.len() + 2;
+        static SLOTS: [WorkerSlot; COUNT] = [const { WorkerSlot::new() }; COUNT];
+        static CLAIMS: [ProcessAdmission; COUNT] = [const { ProcessAdmission::new() }; COUNT];
+        let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+            operator_catalogue([44, 22, 33, 44])?;
+        let common: Arc<HistoryClock> = super::persistent_source::history_clock()?;
+        let collect = |index: usize,
+                       trial: PassTrial,
+                       decision: PassDecision|
+         -> Result<ManagedProtectedCatalogueReport, Failure> {
+            super::persistent_source::await_processing_floor(
+                Instant::now()
+                    .checked_add(Duration::from_millis(5))
+                    .ok_or(Failure::Deadline)?,
+            )?;
+            collect_with_decision(
+                &authority,
+                &positions,
+                &common,
+                trial,
+                (&SLOTS[index], &CLAIMS[index]),
+                decision,
+            )
+        };
+        let measured: ManagedProtectedCatalogueReport =
+            collect(0, PassTrial::Complete, PassDecision::Compare(3))?;
+        assert_quorum(&measured, Some((3, Witnessed)));
+        assert!(matches!(measured.operator_decision(), Some(Ok(_))));
+        let original: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+        for (index, (decision, expected)) in CASES.into_iter().enumerate() {
+            let report: ManagedProtectedCatalogueReport =
+                collect(index + 1, PassTrial::Unmapped, decision)?;
+            assert_eq!(
+                report.operator_decision(),
+                Some(Err(expected)),
+                "{decision:?}"
+            );
+            assert_quorum(&report, Some((3, AvailabilityUnknown)));
+            let request: CatalogueComparison = decision
+                .request(PassTrial::Unmapped)?
+                .ok_or(Failure::Control)?;
+            assert_eq!(
+                report.compare_operators_at(
+                    &authority,
+                    Instant::now(),
+                    request.horizon,
+                    request.quorum
+                ),
+                Err(Policy(SourcePolicyError::Stale))
+            );
+            check_epoch_prefix(&original, &pass_epochs(&authority, &positions)?, 0);
+        }
+        let fresh: ManagedProtectedCatalogueReport =
+            collect(COUNT - 1, PassTrial::Complete, PassDecision::Compare(3))?;
+        assert_quorum(&fresh, Some((3, Witnessed)));
+        assert!(matches!(fresh.operator_decision(), Some(Ok(_))));
+        check_epoch_prefix(
+            &original,
+            &pass_epochs(&authority, &positions)?,
+            positions.len(),
+        );
+        Ok(())
+    }
+
     /// Qualify the unmapped decision under the original worker's three-group
     /// request. Use a late restriction on the last sibling and a successor
     /// without a new floor on the first. Neither may be ignored.
@@ -16888,6 +16972,7 @@ mod history_worker {
         static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
         check_lab_pair()?;
         unmapped_decisions()?;
+        unmapped_after_fit()?;
         for (index, count, required, depth) in [(0, 2_u8, 2, 2), (1, 16, 9, 15)] {
             let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
                 if count == 2 {

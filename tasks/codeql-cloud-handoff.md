@@ -1428,6 +1428,23 @@ native, coverage/mutation, hosted and release gates and execution holds remain
 with their owners. Evidence preservation changes no product priority or backlog
 routing.
 
+For future attempts use the [current behavioral replay](../tools/codeql-audit/REPLAY.md).
+It writes each new command result and available JUnit report outside staging
+before checking the command status or parsing the XML. Keep the original
+failure log alongside each attempt. The archived command and its checksums
+remain historical.
+
+**C490 · 30 December 2026 · replay evidence only.** The live driver
+retained the command result and fresh XML on nonzero exit and malformed
+XML. Interruptions preserve available partial bytes. Independent review
+led to checks of every skipped identity and of the saved bytes before
+cleanup and publication. Fourteen driver tests covered one healthy run
+and 19 controlled failures. Nine helper tests passed. Readback of the
+unchanged 163-entry archive reconciled 356 discovered tests per group
+and 8, 10 and 12 selections. Private handoffs `7891d31e…` and `24271bb3…`
+retain the first failures and the reviewed controls. No new Engine or
+query execution is claimed here.
+
 Preserving the exact JSON receipts produced fifteen generic-secret findings:
 five public source SHA-256 assignments repeated in three snapshot records.
 Each preimage was independently recomputed from `64339813`. The secret policy
@@ -1617,7 +1634,7 @@ Use these corrections when continuing the two reports. Preserve the originals.
 | E906-REF | The [selected test](../crates/nevrotick-engine/tests/private/relative.rs) exercised seven successful differences. | The separate reversed-reading and run-identity tests were filtered. |
 | E906-QUAL | The [precedence test](../crates/nevrotick-engine/src/quality/tests.rs) rereads the original input age after acceptance. | Check the returned age directly. |
 | Occupied publication | The [worker test](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs) retains the first Engine publication. | The [slot check](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/fixture/guarded_core.rs) precedes the second draft's third row. This leaves replacement of a committed Core history open. |
-| Contention | The [serial case](../crates/nevrotick-engine/tests/private/source_policy.rs) uses DENY across two releases. The [address round](../crates/nevrotick-engine/tests/private/address_round.rs) checks RATE under separate free, release and cutoff schedules. | RATE under two releases needs its own observation. |
+| Contention | The [serial case](../crates/nevrotick-engine/tests/private/source_policy.rs) uses DENY across two releases. The [address round](../crates/nevrotick-engine/tests/private/address_round.rs) checks RATE under separate free, release and cutoff schedules. | [C509](engine-transport-pilot.md#c509-observe-rate-across-two-policy-releases--31-december-2026) observes RATE after two releases on the later working tree, including the next send at equality. |
 
 For the [report check](../.agents/skills/testing/references/codeql-data-flow.md#check-reported-test-observations),
 use `candidate/` as source and the extracted bundle root as evidence. The

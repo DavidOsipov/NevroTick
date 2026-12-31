@@ -126,7 +126,38 @@ def with_observe_version_commands(report: dict[str, object]) -> dict[str, object
         {"lane": "observe-versioninfo-readback", "exit_code": 0, "failure": None, "command": reader,
          "sandbox_command": ["/fixture/runner", "--", *reader]},
     ])
+    # Both resource compiles used the ArtworkLab fixture's generation.
+    paired["msix_assembly_inputs"] = {"generation_receipt_sha256": "7" * 64}
+    for role in ("ui", "observe"):
+        version: object = paired[role + "_versioninfo"]
+        if type(version) is not dict:
+            raise AssertionError("missing version inputs")
+        version["generation_sha256"] = "7" * 64
     return paired
+
+
+def crossed_generations(paired: dict[str, object]) -> tuple[tuple[str, dict[str, object]], ...]:
+    """Keep each compiled resource and its checked RC fixed while changing the claimed generation."""
+    variants: list[tuple[str, dict[str, object]]] = []
+    for role, key in (("ui_versioninfo", "generation_sha256"),
+                      ("observe_versioninfo", "generation_sha256"),
+                      ("msix_assembly_inputs", "generation_receipt_sha256")):
+        record: object = paired[role]
+        if type(record) is not dict or record[key] != "7" * 64:
+            raise AssertionError("expected one shared metadata generation")
+        variants.append((role, {**paired, role: {**record, key: "8" * 64}}))
+        variants.append((role + "-null", {**paired, role: {**record, key: None}}))
+        if role != "observe_versioninfo":
+            omitted = record.copy()
+            del omitted[key]
+            variants.append((role + "-missing", {**paired, role: omitted}))
+    for name, value in (("uppercase", "A" * 64), ("short", "7" * 63), ("boolean", True)):
+        malformed: dict = deepcopy(paired)
+        malformed["msix_assembly_inputs"]["generation_receipt_sha256"] = value
+        malformed["ui_versioninfo"]["generation_sha256"] = value
+        malformed["observe_versioninfo"]["generation_sha256"] = value
+        variants.append((name, malformed))
+    return tuple(variants)
 
 
 def changed_paired_readbacks(report: dict[str, object]) -> tuple[tuple[str, str, dict[str, object]], ...]:
@@ -1142,6 +1173,14 @@ class CombinedArtworkPayloadTests(ArtworkPayloadInputs):
             fact: str
             role: str
             altered: dict[str, object]
+            for fact, altered in crossed_generations(paired):
+                with self.subTest(profile=profile, generation=fact):
+                    before_generation: set[Path] = set(self.root.iterdir())
+                    outcome: tuple[int, str, str] = stage_with(altered, fact)
+                    self.assertEqual(outcome[:2], (1, ""), outcome[2])
+                    self.assertIn("generation", outcome[2])
+                    self.assertFalse(self.output.exists())
+                    self.assertEqual(set(self.root.iterdir()), before_generation)
             for fact, role, altered in changed_paired_readbacks(paired):
                 with self.subTest(profile=profile, fact=fact):
                     before: set[Path] = set(self.root.iterdir())

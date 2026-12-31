@@ -162,7 +162,7 @@ impl<'a> CatalogueCustodians<'a> {
         report: &mut ProtectedOperatorObservation,
         (prior, feedback): (Option<PriorDifference<'_>>, FixtureTerminalFeedback),
         agreement: &FixtureConditionedAgreement<'_, '_>,
-        cutoff: Instant,
+        timing: &mut CatalogueTiming,
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
     ) {
         if let Some(committed) =
@@ -171,7 +171,7 @@ impl<'a> CatalogueCustodians<'a> {
                 self.first,
                 agreement,
                 committed,
-                cutoff,
+                timing,
                 #[cfg(test)]
                 inputs,
             )
@@ -181,7 +181,7 @@ impl<'a> CatalogueCustodians<'a> {
                 report,
                 agreement,
                 floor,
-                cutoff,
+                timing,
                 #[cfg(test)]
                 inputs,
             );
@@ -195,7 +195,7 @@ impl<'a> CatalogueCustodians<'a> {
         report: &ProtectedOperatorObservation,
         agreement: &FixtureConditionedAgreement<'_, '_>,
         floor: Instant,
-        cutoff: Instant,
+        timing: &mut CatalogueTiming,
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
     ) -> Option<(Instant, ProtectedCorrectionObservation)> {
         #[cfg(test)]
@@ -206,7 +206,7 @@ impl<'a> CatalogueCustodians<'a> {
             agreement,
             &held.clock.feedback,
             floor,
-            cutoff,
+            timing,
             #[cfg(test)]
             inputs,
         )?;
@@ -961,17 +961,17 @@ impl ProtectedOperatorObservation {
         first: &ke::SourceHistory,
         agreement: &FixtureConditionedAgreement<'_, '_>,
         feedback: &FixtureTerminalFeedback,
-        cutoff: Instant,
+        timing: &mut CatalogueTiming,
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
     ) -> Option<Instant> {
         let delivery: Option<time_core::FixtureRateReceipt> =
             std::mem::replace(&mut self.delivery, Ok(None)).ok()?;
-        let sampled: Instant = catalogue_sample(
-            cutoff,
-            #[cfg(test)]
-            (inputs, CatalogueRead::Accounting),
-        )
-        .ok()?;
+        let sampled: Instant = timing
+            .sample(
+                #[cfg(test)]
+                (inputs, CatalogueRead::Accounting),
+            )
+            .ok()?;
         let at: MonotonicNs = self.delivery_time(first, agreement, sampled)?;
         self.correction = self.accounting(feedback, delivery, at);
         self.correction
@@ -1008,7 +1008,7 @@ impl ProtectedOperatorObservation {
         agreement: &FixtureConditionedAgreement<'_, '_>,
         feedback: &FixtureTerminalFeedback,
         floor: Instant,
-        cutoff: Instant,
+        timing: &mut CatalogueTiming,
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
     ) -> Option<(Instant, ProtectedCorrectionObservation)> {
         use ProtectedCorrectionObservation::{Acknowledged, Outstanding};
@@ -1024,12 +1024,12 @@ impl ProtectedOperatorObservation {
             }
             Outstanding => None,
         };
-        let sampled: Instant = catalogue_sample(
-            cutoff,
-            #[cfg(test)]
-            (inputs, CatalogueRead::Handoff),
-        )
-        .ok()?;
+        let sampled: Instant = timing
+            .sample(
+                #[cfg(test)]
+                (inputs, CatalogueRead::Handoff),
+            )
+            .ok()?;
         if sampled < floor {
             return None;
         }
@@ -1865,13 +1865,12 @@ impl ManagedProtectedCatalogueReport {
     /// Evaluate after the last job, a collection failure, or each successful
     /// refresh. Drop every per-job guard before locking the whole catalogue.
     /// Stop at the first refusal. Only a successful intermediate close permits
-    /// another replacement, using its closing time as a new lower bound.
+    /// another replacement. The acquisition retains readings even on refusal.
     #[must_use]
     fn check_population(
         &mut self,
         complete: bool,
         previous: Option<&Self>,
-        floor: &mut Option<Instant>,
         evaluate: impl FnOnce(
             CatalogueOriginals<'_>,
         ) -> Result<ProtectedOperatorObservation, ProtectedHistoryError>,
@@ -1890,16 +1889,12 @@ impl ManagedProtectedCatalogueReport {
         };
         let result: Result<ProtectedOperatorObservation, ProtectedHistoryError> =
             members.and_then(evaluate);
-        if let Ok(observation) = result {
-            let through: Instant = match observation.handoff {
-                Some((sampled, _)) => sampled,
-                None => observation.checked_at(),
-            };
-            *floor = (*floor).max(Some(through));
-            if !terminal && let Some(intermediate) = &mut self.intermediate {
-                intermediate.push(observation);
-                return true;
-            }
+        if !terminal
+            && let Some(intermediate) = &mut self.intermediate
+            && let Ok(observation) = result
+        {
+            intermediate.push(observation);
+            return true;
         }
         self.decision = Some(result);
         false
@@ -2312,8 +2307,8 @@ struct CatalogueAcquisition<'a, Subscribe, Close> {
     authority: &'a SourcePolicyAuthority,
     /// The entire preflight roster in configuration order.
     expected: &'a [SourceConfigurationSnapshot],
-    /// Exclusive limit shared by every position and reading.
-    cutoff: Instant,
+    /// Shared time bounds through the final renewal.
+    timing: CatalogueTiming,
     /// The one preselected comparison and numerical policy.
     request: Option<CatalogueComparison>,
     /// Admitted workload within each chart.
@@ -2328,8 +2323,6 @@ struct CatalogueAcquisition<'a, Subscribe, Close> {
     register: Option<Subscribe>,
     /// The captured close operation runs once after the provider leaves.
     unregister: Option<Close>,
-    /// Greatest observation across jobs, decisions and guarded handoffs.
-    history_floor: Option<Instant>,
 }
 
 impl<Subscribe, Close> CatalogueAcquisition<'_, Subscribe, Close>
@@ -2370,7 +2363,7 @@ where
                     let handoff: Option<&ManagedProtectedCatalogueReport> =
                         if position == 0 { previous.or(preceding) } else { None };
                     let member: PairPreparation<'_> = PairPreparation::catalogue(
-                        &self.chart, &report.series, handoff, self.history_floor,
+                        &self.chart, &report.series, handoff, self.timing.floor,
                     );
                     let outcome: Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> =
                         self.authority.with_protected_attempt(
@@ -2381,7 +2374,7 @@ where
                                     inputs.configure(report.series.len(), config);
                                 let job: ke::ManagedObservedJob<'_> = prepare_position(
                                     config,
-                                    self.cutoff,
+                                    self.timing.cutoff,
                                     self.worker,
                                     &self.target,
                                     member,
@@ -2408,7 +2401,7 @@ where
                                     #[cfg(test)]
                                     inputs.capture,
                                 )?;
-                                self.history_floor = self.history_floor.max(attempt.floor());
+                                self.timing.floor = self.timing.floor.max(attempt.floor());
                                 // Preflight and collect bind the two slice lengths.
                                 ManagedProtectedSeriesReport::take_member(
                                     observed, attempt,
@@ -2423,14 +2416,13 @@ where
                         if !report.check_population(
                             complete,
                             previous,
-                            &mut self.history_floor,
                             |members: CatalogueOriginals<'_>| -> Result<ProtectedOperatorObservation, ProtectedHistoryError> {
                                 let step: Option<ReferenceStep<'_, '_>> =
                                     self.passes.step(comparison, &mut scores, original,previous,position, supported_through);
                                 self.authority.observe_catalogue(
                                     members,
                                     &self.target,
-                                    self.cutoff,
+                                    &mut self.timing,
                                     (comparison, step),
                                     mappings,
                                     #[cfg(test)]
@@ -2876,7 +2868,7 @@ impl SourcePolicyAuthority {
         let mut run: CatalogueAcquisition<'_, Subscribe, Close> = CatalogueAcquisition {
             authority: self,
             expected,
-            cutoff,
+            timing: CatalogueTiming::new(cutoff),
             request,
             passes,
             chart,
@@ -2884,7 +2876,6 @@ impl SourcePolicyAuthority {
             target: Arc::new(PowerTarget::new()),
             register: Some(subscribe),
             unregister: None,
-            history_floor: None,
         };
         let original: OnceCell<(Instant, Arc<HistoryClock>)> = OnceCell::new();
         run.collect(
@@ -2985,13 +2976,12 @@ impl SourcePolicyAuthority {
     fn open_catalogue<'pass>(
         &self,
         target: &PowerTarget,
-        cutoff: Instant,
+        timing: &mut CatalogueTiming,
         (request, step): (&CatalogueComparison, Option<&ReferenceStep<'_, '_>>),
         (members, mappings): (CatalogueOriginals<'pass>, &'pass [Option<CatalogueBinding>]),
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
     ) -> Result<(Instant, HistorySelection<'pass>), ProtectedHistoryError> {
-        let projected: Instant = catalogue_sample(
-            cutoff,
+        let projected: Instant = timing.sample(
             #[cfg(test)]
             (inputs, CatalogueRead::Projection),
         )?;
@@ -3019,8 +3009,7 @@ impl SourcePolicyAuthority {
             member.check_unmapped(slot, projected)?;
         }
         let _gates: (_, PolicyGuard<'_>) = catalogue_gates(self, target, members)?;
-        let checked: Instant = catalogue_sample(
-            cutoff,
+        let checked: Instant = timing.sample(
             #[cfg(test)]
             (inputs, CatalogueRead::Closing),
         )?;
@@ -3042,14 +3031,14 @@ impl SourcePolicyAuthority {
         &self,
         members: CatalogueOriginals<'_>,
         target: &PowerTarget,
-        cutoff: Instant,
+        timing: &mut CatalogueTiming,
         (request, mut step): (&CatalogueComparison, Option<ReferenceStep<'_, '_>>),
         mappings: &[Option<CatalogueBinding>],
         #[cfg(test)] inputs: &mut CatalogueInputs<'_>,
     ) -> Result<ProtectedOperatorObservation, ProtectedHistoryError> {
         let (projected, selection): (Instant, HistorySelection<'_>) = self.open_catalogue(
             target,
-            cutoff,
+            timing,
             (request, step.as_ref()),
             (members, mappings),
             #[cfg(test)]
@@ -3100,8 +3089,7 @@ impl SourcePolicyAuthority {
                 };
                 let mut custody: LockedCatalogue<'_, _, HistoryClockClosing<'_>> =
                     lenders.hold(HistoryClock::closing)?;
-                let checked: Instant = catalogue_sample(
-                    cutoff,
+                let checked: Instant = timing.sample(
                     #[cfg(test)]
                     (inputs, CatalogueRead::Closing),
                 )?;
@@ -3140,7 +3128,7 @@ impl SourcePolicyAuthority {
                     &mut report,
                     (prior, feedback),
                     agreement,
-                    cutoff,
+                    timing,
                     #[cfg(test)]
                     inputs,
                 );
@@ -3278,21 +3266,49 @@ fn catalogue_roles(
     Ok(roles)
 }
 
-/// Take one reading on the pass clock at the actual observation edge.
-/// # Errors
-/// The original deadline is exclusive for projection, close and readback.
-fn catalogue_sample(
+/// One timeline across joined jobs and catalogue decisions.
+struct CatalogueTiming {
+    /// Exclusive deadline of the original acquisition.
     cutoff: Instant,
-    #[cfg(test)] (inputs, edge): (&mut CatalogueInputs<'_>, CatalogueRead),
-) -> Result<Instant, ProtectedHistoryError> {
-    #[cfg(not(test))]
-    let sampled: Instant = Instant::now();
-    #[cfg(test)]
-    let sampled: Instant = inputs.observe(edge);
-    if sampled >= cutoff {
-        return Err(ProtectedHistoryError::Deadline);
+    /// Greatest observation, including a comparison that produced no report.
+    floor: Option<Instant>,
+}
+
+impl CatalogueTiming {
+    /// Start once before the first reservation on the original chart.
+    const fn new(cutoff: Instant) -> Self {
+        Self {
+            cutoff,
+            floor: None,
+        }
     }
-    Ok(sampled)
+
+    /// Retain each reading before a later check can refuse the comparison.
+    /// A fresh request replaces measurements but shares the original chart.
+    /// A regression preserves the greatest reading and refuses this decision.
+    /// # Errors
+    /// Reaching the deadline also prevents any subsequent preparation.
+    fn sample(
+        &mut self,
+        #[cfg(test)] (inputs, edge): (&mut CatalogueInputs<'_>, CatalogueRead),
+    ) -> Result<Instant, ProtectedHistoryError> {
+        #[cfg(not(test))]
+        let sampled: Instant = Instant::now();
+        #[cfg(test)]
+        let sampled: Instant = inputs.observe(edge);
+        // A missing mapping can end selection before we reach the last
+        // history slot. Even that refusal must follow every joined job.
+        if self.floor.is_some_and(|last: Instant| sampled < last) {
+            return Err(ProtectedHistoryError::Core(
+                FixtureConditionedError::Chronology,
+            ));
+        }
+        self.floor = Some(sampled);
+        if sampled >= self.cutoff {
+            return Err(ProtectedHistoryError::Deadline);
+        }
+        Ok(sampled)
+    }
 }
 
 /// Bound each projected position and checked absence by all three inputs.
@@ -3359,8 +3375,9 @@ impl ManagedProtectedSeriesReport {
     ) -> Result<(), ProtectedHistoryError> {
         let stale: ProtectedHistoryError = ProtectedHistoryError::Policy(SourcePolicyError::Stale);
         let floor: Instant = self.greatest_receiving_read.ok_or(stale)?;
-        if slot.committed().is_some()
-            || !slot.latest_attempt(&self.configuration, self.unmapped.ok_or(stale)?)
+        // An older fit survives an unmapped pass. Only a newer attempt
+        // supersedes these receipts, even if it observed no later time.
+        if !slot.latest_attempt(&self.configuration, self.unmapped.ok_or(stale)?)
             || slot.floor() != Some(floor)
         {
             return Err(stale);

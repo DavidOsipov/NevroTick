@@ -4514,6 +4514,55 @@ fn assert_modeled_send_custody(
     Ok(())
 }
 
+/// Exercise the last managed guard on a fresh request, observing the peer and both debits.
+/// # Errors
+/// Preserve capture range, readiness, loopback and retained policy failures.
+/// # Panics
+/// Fail on early traffic, an extra capture, or a missing or duplicate due datagram.
+async fn check_floor_send(
+    fixture: &mut IoFixture,
+    at: Instant,
+    due: bool,
+    retained: [RecordFacts; 2],
+) -> Check<()> {
+    let (before, after) = modeled_sender_captures(at)?;
+    assert!(after.mono_after < fixture.deadline);
+    let (captures, count) = observations::SendReads::fixed(before, after);
+    assert_eq!(count.reads(), 0);
+    fixture.slots[0].socket.writable().await?;
+    let control = fixture.control.borrow();
+    let effect = attempt_managed_send_observing(&mut fixture.slots[0], fixture.deadline, captures);
+    drop(control);
+    assert!(matches!(effect, ManagedEffect::Handled));
+    let mut bytes = [0_u8; RECEIVE_BYTES];
+    assert_eq!(fixture.slots[0].send_api_invoked, due);
+    if due {
+        assert_eq!(count.reads(), 2);
+        assert!(fixture.slots[0].sent());
+        assert_eq!(fixture.slots[0].send_attempts, 1);
+        let (length, source) = tokio::time::timeout(
+            Duration::from_secs(2),
+            fixture.peers[0].recv_from(&mut bytes),
+        )
+        .await??;
+        assert_eq!(length, PACKET_BYTES);
+        assert_eq!(source, fixture.slots[0].local);
+        assert_eq!(&bytes[..length], &fixture.slots[0].packet);
+        assert_modeled_send_custody(fixture, before, after, retained)?;
+    } else {
+        assert_eq!(count.reads(), 1);
+        assert!(matches!(fixture.slots[0].phase, Phase::Sending));
+        assert!(!fixture.slots[0].sent());
+        assert_eq!(fixture.slots[0].send_attempts, 0);
+        assert!(!fixture.slots[0].policy.wants_writable());
+        assert_eq!(facts(&fixture.binding)?, retained);
+    }
+    assert!(
+        matches!(fixture.peers[0].try_recv_from(&mut bytes), Err(error) if error.kind() == io::ErrorKind::WouldBlock)
+    );
+    Ok(())
+}
+
 /// Actual concrete send at modeled floor equality/after spends exactly one effect.
 /// # Errors
 /// Preserve runtime/UDP/readiness, real debit, checked modeled clocks and timeout errors.
@@ -4524,40 +4573,14 @@ fn assert_modeled_send_custody(
 fn modeled_send_floor_neighbors_keep_one_datagram_debit_and_coherent_captures() -> Check<()> {
     runtime()?.block_on(async {
         for boundary in 0..3 {
-            let mut fixture = io_fixture_with_intervals(Duration::from_secs(1), Duration::from_secs(4))?;
+            let mut fixture =
+                io_fixture_with_intervals(Duration::from_secs(1), Duration::from_secs(4))?;
             let request = Arc::new(());
             let _reserved = fixture_send(&fixture.binding, &request, Instant::now())?;
             let retained = facts(&fixture.binding)?;
             let floor = retained[0].1.ok_or("actual modeled-send floor absent")?;
             let (at, due) = modeled_floor_neighbors(floor)?[boundary];
-            let (before, after) = modeled_sender_captures(at)?;
-            assert!(after.mono_after < fixture.deadline);
-            let (captures, count) = observations::SendReads::fixed(before, after);
-            assert_eq!(count.reads(), 0);
-            fixture.slots[0].socket.writable().await?;
-            let control = fixture.control.borrow();
-            let effect = attempt_managed_send_observing(&mut fixture.slots[0], fixture.deadline, captures);
-            drop(control);
-            assert!(matches!(effect, ManagedEffect::Handled));
-            let mut bytes = [0_u8; RECEIVE_BYTES];
-            if due {
-                assert_eq!(count.reads(), 2);
-                assert!(fixture.slots[0].sent());
-                assert_eq!(fixture.slots[0].send_attempts, 1);
-                let (length, source) = tokio::time::timeout(Duration::from_secs(2), fixture.peers[0].recv_from(&mut bytes)).await??;
-                assert_eq!(length, PACKET_BYTES);
-                assert_eq!(source, fixture.slots[0].local);
-                assert_eq!(&bytes[..length], &fixture.slots[0].packet);
-                assert_modeled_send_custody(&mut fixture, before, after, retained)?;
-            } else {
-                assert_eq!(count.reads(), 1);
-                assert!(matches!(fixture.slots[0].phase, Phase::Sending));
-                assert!(!fixture.slots[0].sent());
-                assert_eq!(fixture.slots[0].send_attempts, 0);
-                assert!(!fixture.slots[0].policy.wants_writable());
-                assert_eq!(facts(&fixture.binding)?, retained);
-            }
-            assert!(matches!(fixture.peers[0].try_recv_from(&mut bytes), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
+            check_floor_send(&mut fixture, at, due, retained).await?;
         }
         Ok(())
     })
@@ -5097,30 +5120,31 @@ enum SerialRetry {
     Stop,
 }
 
-/// Select a complete correlated DENY on the pending socket, leaving charging to the driver.
+/// Select a complete correlated control on the pending socket, leaving charging to the driver.
 /// The enclosing case bounds both real loopback operations.
 /// # Errors
 /// Preserve native send and receive failures.
 /// # Panics
 /// Refuse a partial datagram or unexpected peer before modeling any clock.
-async fn select_serial_deny(
+async fn select_serial_control(
     fixture: &IoFixture,
     packet: &[u8; RECEIVE_BYTES],
+    code: u32,
 ) -> Check<([u8; RECEIVE_BYTES], crate::NativeReadOutcome, SoftwareClock)> {
-    let mut deny: [u8; PACKET_BYTES] = [0; PACKET_BYTES];
-    deny[0] = 0x24;
-    deny[12..16].copy_from_slice(&DENY.to_be_bytes());
-    deny[24..32].copy_from_slice(&packet[40..48]);
+    let mut reply: [u8; PACKET_BYTES] = [0; PACKET_BYTES];
+    reply[0] = 0x24;
+    reply[12..16].copy_from_slice(&code.to_be_bytes());
+    reply[24..32].copy_from_slice(&packet[40..48]);
     let mut bytes: [u8; RECEIVE_BYTES] = [0; RECEIVE_BYTES];
     let slot: &LiveSlot = &fixture.slots[0];
     assert_eq!(
-        fixture.peers[0].send_to(&deny, slot.local).await?,
+        fixture.peers[0].send_to(&reply, slot.local).await?,
         PACKET_BYTES
     );
     let (length, source): (usize, SocketAddr) = slot.socket.recv_from(&mut bytes).await?;
     let read: SoftwareClock = SoftwareClock::capture();
     assert_eq!((length, source), (PACKET_BYTES, slot.peer));
-    assert!(bytes[..length] == deny);
+    assert!(bytes[..length] == reply);
     let selected: crate::NativeReadOutcome =
         crate::classify_read_result(NativeDatagramPlatform::current(), Ok((length, source)));
     Ok((bytes, selected, read))
@@ -5138,22 +5162,23 @@ enum SerialContention {
 /// Make the actual driver encounter the selected releases. Poll while holding
 /// a real policy transaction, then release it before any await.
 /// # Errors
-/// Preserve lock, frame, socket, clock-range and owner observation failures.
+/// Return the scripted custody time or preserve lock, frame, socket and clock failures.
 /// # Panics
 /// Fail on a missing wait, wrong attempt count or wrong final Control state.
-async fn contend_serial_deny(
+async fn contend_serial_control(
     fixture: &mut IoFixture,
     packet: &[u8; RECEIVE_BYTES],
+    code: u32,
     contention: SerialContention,
     case: SerialRetry,
-) -> Check<()> {
+) -> Check<Instant> {
     use std::{
         future::Future,
         task::{Context, Waker},
     };
 
     let (bytes, selected, read): ([u8; RECEIVE_BYTES], crate::NativeReadOutcome, SoftwareClock) =
-        select_serial_deny(fixture, packet).await?;
+        select_serial_control(fixture, packet, code).await?;
     let at = |ns: u64| -> Result<Instant, &'static str> {
         read.mono_after
             .checked_add(Duration::from_nanos(ns))
@@ -5170,11 +5195,12 @@ async fn contend_serial_deny(
         SerialContention::Initial => (1, [at(3)?, last, last]),
         SerialContention::Repeated => (2, [at(1)?, at(3)?, last]),
     };
-    assert!(at(5)? < fixture.deadline);
+    let custody: Instant = at(5)?;
+    assert!(custody < fixture.deadline);
     fixture.slots[0].test_serial_reads = Some(observations::SerialReads {
         entry: read.mono_after,
         control,
-        policy: at(5)?,
+        policy: custody,
         count: Arc::clone(&count),
     });
     let stop: bool = case == SerialRetry::Stop;
@@ -5212,7 +5238,17 @@ async fn contend_serial_deny(
     assert_eq!((state.stop, state.epoch), (stop, 0));
     assert_eq!(count.load(Ordering::Relaxed), releases + usize::from(!stop));
     fixture.slots[0].test_serial_reads = None;
-    Ok(())
+    Ok(custody)
+}
+
+/// Independently predict the reply disposition, including a still-pending reversal.
+fn serial_disposition(case: SerialRetry) -> Option<Status> {
+    match case {
+        SerialRetry::Reversed => None,
+        SerialRetry::Deadline => Some(Status::Timeout),
+        SerialRetry::Stop => Some(Status::Stopped),
+        SerialRetry::Equal | SerialRetry::Later => Some(Status::Control),
+    }
 }
 
 /// Compare refusal, expiry, withdrawal and healthy publication on the original request.
@@ -5224,15 +5260,10 @@ async fn serial_retry_case(contention: SerialContention, case: SerialRetry) -> C
     let mut fixture: IoFixture = io_fixture()?;
     let packet: [u8; RECEIVE_BYTES] = query(&mut fixture).await?;
     let before: [RecordFacts; 2] = facts(&fixture.binding)?;
-    contend_serial_deny(&mut fixture, &packet, contention, case).await?;
+    contend_serial_control(&mut fixture, &packet, DENY, contention, case).await?;
     let slot: &LiveSlot = &fixture.slots[0];
     assert_eq!(slot.send_attempts, 1);
-    let expected: Option<Status> = match case {
-        SerialRetry::Reversed => None,
-        SerialRetry::Deadline => Some(Status::Timeout),
-        SerialRetry::Stop => Some(Status::Stopped),
-        SerialRetry::Equal | SerialRetry::Later => Some(Status::Control),
-    };
+    let expected: Option<Status> = serial_disposition(case);
     assert_eq!(
         slot.terminal().map(TerminalOutcome::status),
         expected,
@@ -5249,7 +5280,7 @@ async fn serial_retry_case(contention: SerialContention, case: SerialRetry) -> C
             [u8; RECEIVE_BYTES],
             crate::NativeReadOutcome,
             SoftwareClock,
-        ) = select_serial_deny(&fixture, &packet).await?;
+        ) = select_serial_control(&fixture, &packet, DENY).await?;
         let current: Control = crate::series::test_drive_serial_read(
             &mut fixture.slots[0],
             &mut fixture.control,
@@ -5277,7 +5308,141 @@ async fn serial_retry_case(contention: SerialContention, case: SerialRetry) -> C
     Ok(())
 }
 
-/// Both driver transfers must carry +3 ns across a real policy wait.
+/// Keep the original binding but give the next query a distinct socket, identity and token.
+/// # Errors
+/// Propagate registration, clock range, policy refresh and actual send failures.
+/// # Panics
+/// Reject a send one nanosecond early or a missing debit or datagram at equality.
+async fn check_rate_successor(
+    fixture: &mut IoFixture,
+    floor: Instant,
+    retained: [RecordFacts; 2],
+    nonce: u8,
+) -> Check<()> {
+    let context = Arc::clone(&fixture.slots[0].run_context);
+    let mut packet = [0_u8; PACKET_BYTES];
+    packet[0] = 0x23;
+    packet[40..48].fill(nonce);
+    let mut slot = crate::prepare_slot(fixture.peers[0].local_addr()?, packet)?;
+    slot.source_policy = SourceMode::Managed(fixture.binding.clone());
+    fixture.slots[0] = LiveSlot::from_prepared(slot, context)?;
+    let [(early, _), _, _] = modeled_floor_neighbors(floor)?;
+    check_floor_send(fixture, early, false, retained).await?;
+    let (read, count) = observations::InstantRead::fixed(floor);
+    let slot = &mut fixture.slots[0];
+    slot.policy.refresh_observing(&slot.identity, read)?;
+    assert_eq!(count.reads(), 1);
+    assert!(slot.policy.wants_writable());
+    check_floor_send(fixture, floor, true, retained).await
+}
+
+/// Reuse exactly one restricted record, then send through the other clean record.
+/// The new record owes one second even when the shared debit lasts two.
+/// # Errors
+/// Preserve real binding, bounded peer observation and checked time failures.
+/// # Panics
+/// Reject reuse of the wrong floor, changed neighbor, or copied backoff.
+async fn check_rate_alias(
+    fixture: &mut IoFixture,
+    direct_send: Instant,
+    same_endpoint: bool,
+) -> Check<()> {
+    let original: SourceBinding = fixture.binding.clone();
+    let paid: [RecordFacts; 2] = facts(&original)?;
+    let neighbor = fixture.authority.source(1)?;
+    let healthy: SourceBinding = neighbor.bind(fixture.peers[1].local_addr()?)?;
+    let untouched: [RecordFacts; 2] = facts(&healthy)?;
+    assert!(untouched.iter().all(|row: &RecordFacts| row.1.is_none()));
+    let (shared, independent): (usize, usize) = if same_endpoint { (1, 0) } else { (0, 1) };
+    fixture.binding = if same_endpoint {
+        neighbor.bind(fixture.peers[0].local_addr()?)?
+    } else {
+        fixture.peers.swap(0, 1);
+        original.source.bind(fixture.peers[0].local_addr()?)?
+    };
+    let due: Instant = direct_send
+        .checked_add(Duration::from_secs(2))
+        .ok_or("shared RATE floor overflow")?;
+    let mut split = untouched;
+    split[shared] = paid[shared];
+    assert_eq!(split[shared].1, Some(due));
+    assert_eq!(facts(&fixture.binding)?, split);
+    check_rate_successor(fixture, due, split, 4).await?;
+
+    let charged: [RecordFacts; 2] = facts(&fixture.binding)?;
+    let mut expected = paid;
+    expected[shared] = charged[shared];
+    assert_eq!(facts(&original)?, expected);
+    let next: Instant = due
+        .checked_add(Duration::from_secs(1))
+        .ok_or("independent RATE floor overflow")?;
+    assert_eq!(charged[independent].1, Some(next));
+    assert_eq!(charged[shared].1, next.checked_add(Duration::from_secs(1)));
+    let mut neighbor = untouched;
+    neighbor[independent] = charged[independent];
+    if same_endpoint {
+        fixture.peers.swap(0, 1);
+    }
+    fixture.binding = healthy;
+    assert_eq!(facts(&fixture.binding)?, neighbor);
+    check_rate_successor(fixture, next, neighbor, 5).await?;
+    assert_eq!(facts(&original)?, expected);
+    Ok(())
+}
+
+/// A single RATE after two releases must debit each record from final policy custody.
+/// # Errors
+/// Preserve runtime, bounded datagram, clock, driver and policy observation failures.
+/// # Panics
+/// Reject partial or repeated backoff, fabricated measurements and effects on refusal.
+async fn serial_rate_case(case: SerialRetry) -> Check<()> {
+    let mut fixture: IoFixture =
+        io_fixture_with_intervals(Duration::from_secs(1), Duration::from_secs(4))?;
+    let packet: [u8; RECEIVE_BYTES] = query(&mut fixture).await?;
+    let before: [RecordFacts; 2] = facts(&fixture.binding)?;
+    let custody = contend_serial_control(
+        &mut fixture,
+        &packet,
+        RATE,
+        SerialContention::Repeated,
+        case,
+    )
+    .await?;
+    let slot = &fixture.slots[0];
+    let expected = serial_disposition(case);
+    assert_eq!(
+        slot.terminal().map(TerminalOutcome::status),
+        expected,
+        "{case:?}"
+    );
+    assert_eq!(slot.send_attempts, 1);
+    if expected != Some(Status::Control) {
+        assert_eq!((slot.received, slot.rejected), (1, 1));
+        assert_eq!(facts(&fixture.binding)?, before);
+        return Ok(());
+    }
+    assert!(matches!(
+        slot.terminal(),
+        Some(TerminalOutcome::Control { code: RATE })
+    ));
+    assert!(slot.terminal().and_then(TerminalOutcome::facts).is_none());
+    assert_eq!((slot.received, slot.rejected), (1, 0));
+
+    let doubled = Duration::from_secs(2);
+    let floor = custody.checked_add(doubled).ok_or("RATE floor overflow")?;
+    let mut retained = before;
+    for record in &mut retained {
+        assert_eq!(record.0, Duration::from_secs(1));
+        record.0 = doubled;
+        record.1 = Some(floor);
+        record.3 = record.3.checked_add(1).ok_or("RATE revision overflow")?;
+    }
+    assert_eq!(facts(&fixture.binding)?, retained);
+    check_rate_successor(&mut fixture, floor, retained, 3).await?;
+    check_rate_alias(&mut fixture, floor, case == SerialRetry::Equal).await
+}
+
+/// Carry +3 ns through both transfers and enforce RATE on direct and shared paths.
 /// # Errors
 /// Preserve runtime, bounded loopback, policy and driver failures.
 /// # Panics
@@ -5308,6 +5473,7 @@ fn managed_serial_retry_transfers_latest_control_across_two_releases() -> Check<
                 serial_retry_case(SerialContention::Repeated, case),
             )
             .await??;
+            tokio::time::timeout(Duration::from_secs(2), serial_rate_case(case)).await??;
         }
         Ok(())
     })

@@ -436,6 +436,7 @@ fn exercise(
         } else {
             2_812_500
         },
+        3,
         |lab: &Lab, pending: Pending<'_, '_>| -> Result<(), TestError> {
             let mut seen: Vec<Edge> = Vec::with_capacity(5);
             let mut observe = |edge: Edge| {

@@ -25,9 +25,10 @@
 //! selected production limits.
 //!
 //! The admitted future parent run must select this module with one test thread.
-//! The effect trace is at most 128 bytes; a cut marker is at most 11 bytes and
-//! the healthy reply marker is 10 bytes. A case owns one journal, one trace and
-//! at most one of those markers: at most 8,843 logical file bytes. The malformed
+//! A trace holds eight 16-byte steps or three 57-byte rates. A cut marker
+//! uses at most 11 bytes and the healthy reply uses 10. With one journal,
+//! one trace and at most one marker, the conservative per-case bound is
+//! 8,886 logical file bytes (8,704 + 171 + 11). The malformed
 //! extent neighbor deliberately grows its otherwise empty journal to 8,705
 //! bytes. Filesystem allocation units and metadata are outside this byte count.
 

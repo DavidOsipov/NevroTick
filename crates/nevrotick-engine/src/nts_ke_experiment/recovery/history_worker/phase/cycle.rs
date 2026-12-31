@@ -1269,14 +1269,21 @@ mod acquisition {
     /// Smallest unit for the preparation boundary.
     const TICK: Duration = Duration::from_nanos(1);
 
-    /// Caller decision or injected event after the missing timestamp has
-    /// been observed, while the original watch is still installed.
+    /// Trial at the missing timestamp, while the original watch is installed.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     enum Request {
+        /// Compare at the last joined processing read and ask for fresh work.
+        AtProcessing,
+        /// Compare one tick earlier. The caller must never receive the offer.
+        BeforeProcessing,
         /// The caller observes the gap without requesting another pass.
         Decline,
         /// Reacquire all measurements on the already issued clock.
         Measure,
+        /// Start one tick before the projection that refused the first pass.
+        BeforeProjection,
+        /// Start at that same reading, without waiting for another tick.
+        AtProjection,
         /// The original observer is still suspended when preparation starts.
         Suspend,
         /// A resume alone invalidates the idle interval.
@@ -1324,6 +1331,14 @@ mod acquisition {
     }
 
     impl Gap {
+        /// Only a completed, requested third pass can lend its Core owner.
+        const fn permits_feedback(self) -> bool {
+            matches!(
+                self,
+                Gap::Watched(Request::Measure | Request::AtProjection | Request::AtProcessing)
+            )
+        }
+
         /// Reverse the handoff alone, keeping the recorded delivery.
         const fn accounting(self, elapsed: Duration) -> Readback {
             match self {
@@ -1656,7 +1671,7 @@ mod acquisition {
             check_charges(renewal, reports, index, after)?;
         }
         if matches!(gap, Gap::MissingStamp { .. } | Gap::Watched(_)) {
-            return check_gap(renewal, reports, rows);
+            return check_gap(renewal, reports, rows, gap);
         }
         check_epoch_prefix(&renewal.before, rows, if accepted { 2 } else { 0 });
         if matches!(gap, Gap::Detached | Gap::EarlyMapping) {
@@ -1987,6 +2002,8 @@ mod acquisition {
         sent: Cell<usize>,
         /// Actual reading supplied to the first handoff, even on refusal.
         first_handoff: OnceCell<Instant>,
+        /// Actual common reading returned on the first post-movement pass.
+        gap_projection: OnceCell<Instant>,
         /// Independent handoff after the second response, even on reversal.
         second_handoff: OnceCell<Instant>,
         /// Observer closure after this invocation retires its worker loan or owner.
@@ -2010,6 +2027,7 @@ mod acquisition {
                 start: Cell::new(0),
                 sent: Cell::new(0),
                 first_handoff: OnceCell::new(),
+                gap_projection: OnceCell::new(),
                 second_handoff: OnceCell::new(),
                 closed: OnceCell::new(),
                 watch,
@@ -2078,6 +2096,7 @@ mod acquisition {
             };
             assert_eq!(Arc::strong_count(target), owners);
             match trial {
+                Request::BeforeProcessing => return Err(Failure::Control),
                 Request::Decline => return Ok(false),
                 Request::Suspend => target.deliver(PowerEvent::Suspending)?,
                 Request::Resume => target.deliver(PowerEvent::AutomaticResume)?,
@@ -2085,15 +2104,44 @@ mod acquisition {
                     target.deliver(PowerEvent::Suspending)?;
                     target.deliver(PowerEvent::AutomaticResume)?;
                 }
-                Request::Measure | Request::Withdraw => {}
+                Request::Measure
+                | Request::AtProcessing
+                | Request::BeforeProjection
+                | Request::AtProjection
+                | Request::Withdraw => {}
             }
-            let (measured, leases): (Replacement<'a>, Vec<Option<HistoryMappingLease>>) =
+            let projection: Instant = *self.gap_projection.get().ok_or(Failure::Control)?;
+            let earliest: Option<Instant> = match trial {
+                Request::BeforeProjection | Request::AtProjection => {
+                    let lower: Instant = projection.checked_sub(TICK).ok_or(Failure::Deadline)?;
+                    // Either origin would pass the preceding job's own guard.
+                    for source in gap.probe.positions {
+                        let floor: Instant = gap
+                            .probe
+                            .authority
+                            .history_slot(source)
+                            .map_err(Failure::SourcePolicy)?
+                            .floor()
+                            .ok_or(Failure::Control)?;
+                        assert!(floor < lower);
+                    }
+                    Some(lower)
+                }
+                _ => None,
+            };
+            let (mut measured, leases): (Replacement<'a>, Vec<Option<HistoryMappingLease>>) =
                 return_inputs(
                     gap,
                     self.wall.as_ref().ok_or(Failure::Control)?,
                     reports.first(),
                     issuers,
+                    earliest,
                 )?;
+            // Both leases cover both neighbors. Move only the first job's
+            // preparation, so mapping validity cannot explain the refusal.
+            if trial == Request::AtProjection {
+                measured.at = projection;
+            }
             measured
                 .probe
                 .observer
@@ -2126,6 +2174,7 @@ mod acquisition {
             probe: &PassProbe<'_>,
             later: &[Arc<HistoryMappingOwner>],
             fresh: Option<&Replacement<'_>>,
+            gap: Gap,
             edge: CatalogueRead,
         ) -> Instant {
             self.between(probe.cutoff);
@@ -2140,6 +2189,30 @@ mod acquisition {
             } else {
                 read(probe, later, sent, edge)
             };
+            if sent == 6 && edge == CatalogueRead::Projection {
+                // Keep the missing first stamp and the healthy second fit.
+                // Only the ordering of the projection against job six varies.
+                let projected: Instant = match gap {
+                    Gap::Watched(Request::AtProcessing | Request::BeforeProcessing) => {
+                        let joined: Option<Instant> = probe
+                            .authority
+                            .history_slot(&probe.positions[1])
+                            .ok()
+                            .and_then(|slot| slot.floor());
+                        let sample: Option<Instant> =
+                            if gap == Gap::Watched(Request::BeforeProcessing) {
+                                joined.and_then(|floor: Instant| floor.checked_sub(TICK))
+                            } else {
+                                joined
+                            };
+                        assert!(sample.is_some() && joined <= Some(at));
+                        sample.unwrap_or(at)
+                    }
+                    _ => at,
+                };
+                assert_eq!(self.gap_projection.set(projected), Ok(()));
+                return projected;
+            }
             if edge == CatalogueRead::Handoff {
                 assert!(
                     sent == self.start.get() + 4 && matches!(sent, 4 | 8 | 10),
@@ -2513,7 +2586,7 @@ mod acquisition {
                 );
             },
             read: Some(&mut |edge: CatalogueRead| -> Instant {
-                dispatch.sample(probe, original.1, active(), edge)
+                dispatch.sample(probe, original.1, active(), gap, edge)
             }),
             capture: pass_captures,
             before_close: Some(&mut |estimate: Option<
@@ -2534,7 +2607,7 @@ mod acquisition {
              -> () {
                 if let Some(turn) = loan {
                     assert!(
-                        measured.get().is_none() || gap == Gap::Watched(Request::Measure),
+                        measured.get().is_none() || gap.permits_feedback(),
                         "unexpected third loan"
                     );
                     let result: Check =
@@ -2567,7 +2640,11 @@ mod acquisition {
         };
         let (pair, retained): CompletedDispatch =
             dispatch.submit(probe, &mut inputs, worker, gap)?;
-        assert_eq!(requested.get(), matches!(gap, Gap::Watched(_)));
+        assert_eq!(
+            requested.get(),
+            matches!(gap, Gap::Watched(trial) if trial != Request::BeforeProcessing),
+            "request after {gap:?}"
+        );
         assert_eq!(withdrawn.get(), gap == Gap::Watched(Request::Withdraw));
         check_attempts(probe, dispatch, [gap, last], operations.get())?;
         Ok((pair, retained))
@@ -2708,10 +2785,13 @@ mod acquisition {
         // reservation. The next invocation identifier does account for it.
         let (submitted, issued, counts): (usize, usize, [u64; 2]) = match (gap, last) {
             (Gap::Watched(request), _) => match request {
-                Request::Measure => (10, 2, [6, 6]),
+                Request::Measure | Request::AtProjection | Request::AtProcessing => (10, 2, [6, 6]),
                 Request::Withdraw => (8, 1, [5, 5]),
-                Request::Decline => (6, 1, [4, 4]),
-                Request::Suspend | Request::Resume | Request::PowerCycle => (6, 1, [5, 4]),
+                Request::Decline | Request::BeforeProcessing => (6, 1, [4, 4]),
+                Request::BeforeProjection
+                | Request::Suspend
+                | Request::Resume
+                | Request::PowerCycle => (6, 1, [5, 4]),
             },
             (Gap::AtHandoff, Gap::AtHandoff) => (12, 2, [7, 7]),
             (Gap::AtHandoff, Gap::Detached | Gap::EarlyMapping) => (10, 2, [6, 6]),
@@ -2987,6 +3067,7 @@ mod acquisition {
     }
 
     /// A retained report can never borrow another pass's fresh slots.
+    /// A new query has its own instant, independent of the original refusal.
     /// # Errors
     /// Propagate loss of the original request.
     /// # Panics
@@ -2994,6 +3075,7 @@ mod acquisition {
     fn check_gap_report(
         probe: &PassProbe<'_>,
         pass: &ManagedProtectedCatalogueReport,
+        gap: Gap,
     ) -> Result<(), Failure> {
         use crate::nts_ke_experiment::managed_preview::CatalogueComparison;
         use crate::{ProtectedAgreementKind, ProtectedHistoryError};
@@ -3001,7 +3083,12 @@ mod acquisition {
         let stale: ProtectedHistoryError = ProtectedHistoryError::Policy(SourcePolicyError::Stale);
         let at: Instant = Instant::now();
         assert_quorum(pass, Some((2, ProtectedAgreementKind::AvailabilityUnknown)));
-        assert_eq!(pass.operator_decision(), Some(Err(stale)));
+        let refused: ProtectedHistoryError = if gap == Gap::Watched(Request::BeforeProcessing) {
+            ProtectedHistoryError::Core(time_core::FixtureConditionedError::Chronology)
+        } else {
+            stale
+        };
+        assert_eq!(pass.operator_decision(), Some(Err(refused)));
         assert_eq!(
             pass.compare_at(probe.authority, at, request.horizon, request.quorum)
                 .err(),
@@ -3025,6 +3112,7 @@ mod acquisition {
         renewal: &Replacement<'_>,
         reports: &ManagedProtectedCataloguePairReport,
         rows: &[PassEpoch],
+        gap: Gap,
     ) -> Result<(), Failure> {
         use super::ManagedProtectedTerminal;
         use crate::nts_ke_experiment::managed_preview::CatalogueComparison;
@@ -3054,7 +3142,7 @@ mod acquisition {
             &rows[1].terminal
         ));
         check_series_evidence(&pass.series()[1], &rows[1])?;
-        check_gap_report(probe, pass)?;
+        check_gap_report(probe, pass, gap)?;
         let request: CatalogueComparison = probe.comparison()?.ok_or(Failure::Control)?;
         assert_eq!(
             probe
@@ -3209,11 +3297,12 @@ mod acquisition {
         wall: &SettledWall,
         refused: &ManagedProtectedCatalogueReport,
         issuers: &'a OnceCell<Vec<Arc<HistoryMappingOwner>>>,
+        lease_start: Option<Instant>,
     ) -> Result<(Replacement<'a>, Vec<Option<HistoryMappingLease>>), Failure> {
         let old: &PassProbe<'_> = &gap.probe;
         let paid: [SourcePolicySnapshot; 2] = charges(old.authority)?;
         let before: Vec<PassEpoch> = pass_epochs(old.authority, old.positions)?;
-        let at: Instant = Instant::now();
+        let at: Instant = lease_start.unwrap_or_else(Instant::now);
         let jobs: Vec<Option<HistoryMappingLease>> = fresh_jobs(gap, &paid, at)?;
         issuers
             .set(originals(&jobs[..2]))
@@ -3322,7 +3411,7 @@ mod acquisition {
         let old: &PassProbe<'_> = &gap.probe;
         let issuers: OnceCell<Vec<Arc<HistoryMappingOwner>>> = OnceCell::new();
         let (fresh, jobs): (Replacement<'_>, Vec<Option<HistoryMappingLease>>) =
-            return_inputs(gap, wall, refused, &issuers)?;
+            return_inputs(gap, wall, refused, &issuers, None)?;
         let witness: Arc<OnceLock<Weak<()>>> = Arc::clone(&worker.witness);
         assert_eq!(witness.get().map(Weak::strong_count), Some(1));
         let reports: ManagedProtectedCataloguePairReport =
@@ -3332,7 +3421,13 @@ mod acquisition {
             old.observer.get().ok_or(Failure::Control)?,
             fresh.probe.observer.get().ok_or(Failure::Control)?
         ));
-        check_gap_report(old, refused)?;
+        check_gap_report(
+            old,
+            refused,
+            Gap::MissingStamp {
+                withdraw_return: withdraw,
+            },
+        )?;
         check_return(original, &fresh, &reports, withdraw)
     }
 
@@ -3360,11 +3455,17 @@ mod acquisition {
             dispatch.watch.expected_error()
         );
         assert!(refused.second().is_none());
-        check_gap_report(old, refused.first())?;
-        if trial == Request::Decline {
-            assert!(
-                result.is_none() && measured.is_none() && dispatch.second_handoff.get().is_none()
-            );
+        if matches!(trial, Request::BeforeProcessing | Request::Decline) {
+            if trial == Request::BeforeProcessing {
+                let denied: &Outcome = result.ok_or(Failure::Control)?;
+                assert_eq!(
+                    denied.as_ref().err(),
+                    Some(&ProtectedReceiptAdmission::MappingUnavailable)
+                );
+            } else {
+                assert!(result.is_none());
+            }
+            assert!(measured.is_none() && dispatch.second_handoff.get().is_none());
             inspect(
                 gap,
                 refused,
@@ -3374,6 +3475,7 @@ mod acquisition {
             )?;
             return check_successor(&gap.issued, old.positions);
         }
+        check_gap_report(old, refused.first(), Gap::Watched(trial))?;
         let fresh: &Replacement<'_> = measured.ok_or(Failure::Control)?;
         let reports: &ManagedProtectedCataloguePairReport = result
             .and_then(|outcome: &Outcome| outcome.as_ref().ok())
@@ -3389,15 +3491,21 @@ mod acquisition {
             dispatch.watch.expected_error()
         );
         match trial {
-            Request::Measure | Request::Withdraw => {
-                if trial == Request::Measure {
-                    check_second(dispatch, fresh, reports, Gap::Stationary)?;
-                } else {
+            Request::Measure
+            | Request::AtProjection
+            | Request::AtProcessing
+            | Request::Withdraw => {
+                if trial == Request::Withdraw {
                     assert!(dispatch.second_handoff.get().is_none());
+                } else {
+                    check_second(dispatch, fresh, reports, Gap::Stationary)?;
                 }
                 check_return(original, fresh, reports, trial == Request::Withdraw)
             }
-            Request::Suspend | Request::Resume | Request::PowerCycle => {
+            Request::BeforeProjection
+            | Request::Suspend
+            | Request::Resume
+            | Request::PowerCycle => {
                 assert!(dispatch.second_handoff.get().is_none());
                 // The request asked for comparison. An interrupted empty pass
                 // retains its explicit refusal separately from the worker error.
@@ -3411,7 +3519,16 @@ mod acquisition {
                     reports.first(),
                     Some((2, crate::ProtectedAgreementKind::AvailabilityUnknown)),
                 );
-                let event: Gap = if trial == Request::Suspend {
+                let event: Gap = if trial == Request::BeforeProjection {
+                    assert!(
+                        old.observer
+                            .get()
+                            .ok_or(Failure::Control)?
+                            .lock_after_pass()
+                            .is_ok()
+                    );
+                    Gap::BeforeHandoff
+                } else if trial == Request::Suspend {
                     // Suspended preparation leaves the delivery pending. Resume
                     // instead reaches activation and returns its idle marker.
                     let target: &Arc<PowerTarget> = old.observer.get().ok_or(Failure::Control)?;
@@ -3426,24 +3543,36 @@ mod acquisition {
                 inspect(fresh, reports, None, event, dispatch.watch.expected_error())?;
                 check_successor(&fresh.issued, old.positions)
             }
-            Request::Decline => Err(Failure::Control),
+            Request::Decline | Request::BeforeProcessing => Err(Failure::Control),
         }
     }
 
     /// # Errors
     /// Preserve setup, preparation and settlement failures.
     /// # Panics
-    /// Only a fresh request may issue 42 on the original watch.
+    /// Only a fresh request at or after the refused projection may issue
+    /// 42 on the original watch. Each trial owns an independent worker.
     #[test]
     fn history_worker_accepts_a_fresh_request_on_the_original_watch() -> Result<(), Failure> {
-        static SLOT: WorkerSlot = WorkerSlot::new();
-        static CLAIM: ProcessAdmission = ProcessAdmission::new();
-        exercise(
-            (&SLOT, &CLAIM),
-            Watch::Scripted(None),
-            Some(SettledWall::default()),
-            [Gap::Watched(Request::Measure), Gap::Stationary],
-        )
+        const CASES: [Request; 5] = [
+            Request::Measure,
+            Request::AtProjection,
+            Request::BeforeProjection,
+            Request::AtProcessing,
+            Request::BeforeProcessing,
+        ];
+        static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
+        static CLAIMS: [ProcessAdmission; CASES.len()] =
+            [const { ProcessAdmission::new() }; CASES.len()];
+        for ((slot, claim), trial) in SLOTS.iter().zip(&CLAIMS).zip(CASES) {
+            exercise(
+                (slot, claim),
+                Watch::Scripted(None),
+                Some(SettledWall::default()),
+                [Gap::Watched(trial), Gap::Stationary],
+            )?;
+        }
+        Ok(())
     }
 
     /// # Errors

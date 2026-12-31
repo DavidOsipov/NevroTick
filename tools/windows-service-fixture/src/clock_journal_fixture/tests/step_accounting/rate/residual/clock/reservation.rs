@@ -6,20 +6,23 @@ use super::super::{
     ActiveAwakeNs, AttemptCount, BASELINE, BackendPlan, ClockChange, ClockOperation, Execution,
     FILE_BYTES, FenceReason, FixtureAffineChart, FixtureChartFrames, FixturePhaseBaseline,
     FixturePhaseError, FixturePhaseNow, FixturePhasePlanOwner, FixturePhaseResidualPermission,
-    FixturePhaseSettlement, FixtureRateCursorStatus, FixtureRateDeliveryError,
-    FixtureRateSettlement, FixtureRateSettlementCursor, Journal, JournalOwner, KnownOutcome, Lab,
-    LabFile, LockedFileBytes, MonotonicNs, NoEffectReason, OperationError, OperationId, POSITIVE,
-    Pending, RateDelivery, RateInterval, SECOND, SimulatedBackend, TestError, WriteFault,
-    assert_status, check_rate_history, checked, current_guard, funded_successor, installation,
-    issued_request, label, monitored, observed, replay_terminal, require_unchanged, second_actual,
-    verify_unresolved, with_second,
+    FixturePhaseRetirement, FixturePhaseSettlement, FixtureRateCursorStatus,
+    FixtureRateDeliveryError, FixtureRateSettlement, FixtureRateSettlementCursor, Journal,
+    JournalOwner, KnownOutcome, Lab, LabFile, LockedFileBytes, MonotonicNs, NoEffectReason,
+    OperationError, OperationId, POSITIVE, Pending, RateDelivery, RateInterval, SECOND,
+    SimulatedBackend, TestError, WriteFault, assert_status, check_rate_history, checked,
+    current_guard, funded_successor, installation, issued_request, label, monitored, observed,
+    replay_terminal, require_unchanged, second_actual, verify_unresolved, with_second,
 };
 use super::{
     BrokerClockChanges, ClockRevision, CurrentAuthority, Edge, FixturePhaseRetirementReason,
     Notice, ReadFailure, StopNotification, Watched, blocked,
 };
 
-use time_core::{FixturePhaseProposal, FixtureRateClock};
+use time_core::{FixturePhaseProposal, FixtureRateClock, FixtureRateClockContext};
+
+mod remainder;
+use remainder::Fourth;
 
 /// Both four-second requests cost 4 × 13/512 s each. Operation one
 /// reserved 8 × 9/512 s, including its undelivered portion.
@@ -40,6 +43,8 @@ enum Third {
     Missing,
     /// Both records reached the journal before the writer lost the reply.
     LostReply,
+    /// Recover the lost reply, then submit the remaining debt on another writer.
+    Continue(Fourth),
     /// Confirm the lost reply under the issuing lock, then signal before settlement.
     Readback(Notice),
     /// Refuse live synchronization. Signal only after a fresh reader recovers feedback.
@@ -47,10 +52,36 @@ enum Third {
 }
 
 impl Third {
+    /// Arm the lab only for the storage failure selected at the third issue.
+    const fn outcome_fault(self) -> WriteFault {
+        match self {
+            Self::Missing => WriteFault::AbsentOutcome,
+            Self::LostReply | Self::Continue(_) | Self::Readback(_) => WriteFault::UncertainOutcome,
+            Self::FailedBarrier(_) => WriteFault::UncertainOutcomeReadbackSyncRefused,
+            Self::Short | Self::Confirmed => WriteFault::None,
+        }
+    }
+
+    /// Send the selected late notice after receipt binding and before Core settlement.
+    /// The remaining cases carry the issuing revision with no intervening notice.
+    /// # Panics
+    /// Panic if the actual revision and the injected notice disagree.
+    fn recheck(self, signal: &impl Fn(Notice) -> bool) -> bool {
+        match self {
+            Self::Readback(late) | Self::FailedBarrier(late) => {
+                let current: bool = signal(late);
+                assert_eq!(current, matches!(late, Notice::Unrelated));
+                current
+            }
+            _ => true,
+        }
+    }
+
     /// Construct the journal limit before the first command. No charge is reset.
     const fn allowance(self) -> u64 {
         match self {
             Self::Short => FULL - 1,
+            Self::Continue(case) => case.allowance(),
             _ => FULL,
         }
     }
@@ -197,6 +228,7 @@ fn spend(
     tail: Third,
     signal: &impl Fn(Notice) -> bool,
 ) -> Result<(), TestError> {
+    let context: FixtureRateClockContext = next.context;
     let third: ClockOperation = next.request;
     let actual: RateInterval = second_actual(POSITIVE)?;
     let booked: KnownOutcome = KnownOutcome::Rate(checked(RateDelivery::new(third, actual))?);
@@ -215,12 +247,7 @@ fn spend(
         first: true,
         observe: &mut observe,
     };
-    let cut: WriteFault = match tail {
-        Third::Missing => WriteFault::AbsentOutcome,
-        Third::LostReply | Third::Readback(_) => WriteFault::UncertainOutcome,
-        Third::FailedBarrier(_) => WriteFault::UncertainOutcomeReadbackSyncRefused,
-        Third::Short | Third::Confirmed => WriteFault::None,
-    };
+    let cut: WriteFault = tail.outcome_fault();
     let file: LabFile = LabFile::recover(&lab.journal())?.with_fault(cut);
     let locked: LockedFileBytes = file.observe_bytes();
     let before: [u8; FILE_BYTES] = checked(locked.read())?;
@@ -231,7 +258,11 @@ fn spend(
     let outcome: Result<Execution, OperationError> = live.execute(third);
     let saved: [u8; FILE_BYTES] = checked(locked.read())?;
     match tail {
-        Third::LostReply | Third::Missing | Third::Readback(_) | Third::FailedBarrier(_) => {
+        Third::LostReply
+        | Third::Continue(_)
+        | Third::Missing
+        | Third::Readback(_)
+        | Third::FailedBarrier(_) => {
             assert_eq!(outcome, Err(OperationError::OutcomeUncertain));
             assert_eq!(live.status().fence(), Some(FenceReason::OutcomeUncertain));
             assert_status(live.status(), FULL, 3, 6);
@@ -260,7 +291,7 @@ fn spend(
     }
     require_unchanged(&locked, &saved)?;
     let recipient: Option<Pending<'_, '_>> = if matches!(tail, Third::Readback(_)) {
-        settle_third(lab, &live, next, second, prior, tail, signal)?;
+        assert!(settle_third(lab, &live, next, second, prior, tail, signal)?.is_none());
         require_unchanged(&locked, &saved)?;
         None
     } else {
@@ -268,7 +299,7 @@ fn spend(
     };
     drop(live);
     verify_attempt(&edges, calls.get(), funded);
-    replay_third(
+    let continuation: Option<FixturePhaseRetirement<'_>> = replay_third(
         lab,
         [first, second, third],
         prior,
@@ -277,6 +308,18 @@ fn spend(
         &saved,
         signal,
     )?;
+    if let Third::Continue(case) = tail {
+        assert!(original.admits());
+        return remainder::run(
+            lab,
+            original,
+            context,
+            continuation.ok_or(TestError::Recovery)?,
+            case,
+            signal,
+        );
+    }
+    assert!(continuation.is_none());
     assert_eq!(
         original.admits(),
         !matches!(
@@ -312,19 +355,20 @@ fn verify_attempt(edges: &[Edge], calls: u8, funded: bool) {
 
 /// Recover the same bytes twice. Keep the second lock and the independent
 /// backend counter through readback and settlement by the issuing owner.
+/// Return the sole requested continuation only after validating the snapshot.
 /// # Errors
 /// Propagate missing history, invalid terms, reopen or feedback errors.
 /// # Panics
 /// Panic on a changed byte, repeated attempt, wrong fence or invented outcome.
-fn replay_third(
+fn replay_third<'p>(
     lab: &Lab,
     [first, second, third]: [ClockOperation; 3],
     prior: FixtureRateSettlement,
-    recipient: Option<Pending<'_, '_>>,
+    recipient: Option<Pending<'p, '_>>,
     tail: Third,
     saved: &[u8; FILE_BYTES],
     signal: &impl Fn(Notice) -> bool,
-) -> Result<(), TestError> {
+) -> Result<Option<FixturePhaseRetirement<'p>>, TestError> {
     let initial: RateInterval = observed(
         ActiveAwakeNs::new(5 * SECOND),
         MonotonicNs::new(9 * SECOND),
@@ -334,7 +378,7 @@ fn replay_third(
     let actual: RateInterval = second_actual(POSITIVE)?;
     let booked: KnownOutcome = KnownOutcome::Rate(checked(RateDelivery::new(third, actual))?);
     // The trace is an independent oracle. It must not decide which feedback Core receives.
-    let reopen = |receiver: Option<Pending<'_, '_>>| -> Result<(), TestError> {
+    let reopen = |receiver: Option<Pending<'p, '_>>| -> Result<Option<FixturePhaseRetirement<'p>>, TestError> {
         let file: LabFile = LabFile::recover(&lab.journal())?;
         let snapshot: LockedFileBytes = file.observe_bytes();
         let (mut reopened, repeats): (Journal, AttemptCount) =
@@ -380,7 +424,7 @@ fn replay_third(
                 assert_eq!(reopened.execute(fourth), Err(OperationError::Fenced(fence)));
                 assert_status(reopened.status(), FULL, 3, 5);
             }
-            Third::LostReply | Third::Confirmed | Third::Readback(_) | Third::FailedBarrier(_) => {
+            Third::LostReply | Third::Continue(_) | Third::Confirmed | Third::Readback(_) | Third::FailedBarrier(_) => {
                 assert_eq!(reopened.status().fence(), None);
                 assert_eq!(reopened.execute(third), Ok(Execution::Replayed(booked)));
                 assert_status(reopened.status(), FULL, 3, 6);
@@ -391,9 +435,11 @@ fn replay_third(
                 assert_status(reopened.status(), POSITIVE.total_charge, 2, 4);
             }
         }
-        if let Some(pending) = receiver {
-            settle_third(lab, &reopened, pending, second, prior, tail, signal)?;
-        }
+        let closed: Option<FixturePhaseRetirement<'p>> = if let Some(pending) = receiver {
+            settle_third(lab, &reopened, pending, second, prior, tail, signal)?
+        } else {
+            None
+        };
         let prefix: (OperationId, RateInterval) = (first.id(), initial);
         if funded {
             check_rate_history(&lab.trace(), &[prefix, (third.id(), actual)])?;
@@ -401,27 +447,29 @@ fn replay_third(
             check_rate_history(&lab.trace(), &[prefix])?;
         }
         assert_eq!(repeats.get(), 0);
-        require_unchanged(&snapshot, saved)
+        require_unchanged(&snapshot, saved)?;
+        Ok(closed)
     };
-    reopen(None)?;
+    assert!(reopen(None)?.is_none());
     reopen(recipient)
 }
 
-/// Settle the fresh operation on the issuing owner. The earlier no-effect
+/// Settle the fresh operation on the issuing owner. Transfer the confirmed
+/// debt only for a funded successor journey. The earlier no-effect
 /// receipt matches the terms and guard but belongs to a spent ordinal.
 /// # Errors
 /// Propagate binding, readback, settlement or chart construction failures.
 /// # Panics
 /// Panic on a substituted receipt, unexpected debt or a renewed horizon.
-fn settle_third<B: CurrentAuthority>(
+fn settle_third<'p, B: CurrentAuthority>(
     lab: &Lab,
     journal: &JournalOwner<LabFile, B>,
-    next: Pending<'_, '_>,
+    next: Pending<'p, '_>,
     second: ClockOperation,
     prior: FixtureRateSettlement,
     tail: Third,
     signal: &impl Fn(Notice) -> bool,
-) -> Result<(), TestError> {
+) -> Result<Option<FixturePhaseRetirement<'p>>, TestError> {
     let now: FixturePhaseNow = FixturePhaseNow::new(
         next.context,
         ActiveAwakeNs::new(6 * SECOND),
@@ -482,12 +530,13 @@ fn settle_third<B: CurrentAuthority>(
             pending.feedback_after(lab, journal, Some(second)),
             Err(TestError::Recovery)
         ));
-        return Ok(());
+        return Ok(None);
     }
     let (event, baseline): (FixtureRateSettlement, Option<FixturePhaseBaseline>) =
         pending.feedback_after(lab, journal, Some(second))?;
     if matches!(tail, Third::Missing) {
-        return fence_third(pending, event, baseline, now);
+        fence_third(pending, event, baseline, now)?;
+        return Ok(None);
     }
     assert!(matches!(event, FixtureRateSettlement::Cancelled(_)));
     let early: FixturePhaseNow = FixturePhaseNow::new(
@@ -511,15 +560,15 @@ fn settle_third<B: CurrentAuthority>(
     assert!(owner.proposal().is_some());
     // Readback has produced a bound receipt. Check the original revision again
     // just before settlement, even if the recorder has already moved.
-    let admitted: bool = match tail {
-        Third::Readback(late) | Third::FailedBarrier(late) => {
-            let current: bool = signal(late);
-            assert_eq!(current, matches!(late, Notice::Unrelated));
-            current
-        }
-        _ => true,
-    };
-    finish_receipt(owner, event, baseline, now, admitted)
+    let admitted: bool = tail.recheck(signal);
+    let mut closed: FixturePhaseRetirement<'p> =
+        finish_receipt(owner, event, baseline, now, admitted)?;
+    if let Third::Continue(_) = tail {
+        assert!(admitted);
+        return Ok(Some(closed));
+    }
+    verify_continuation(&mut closed, now, admitted, baseline)?;
+    Ok(None)
 }
 
 /// Record delivered movement after a late revision check. A retired revision
@@ -527,23 +576,37 @@ fn settle_third<B: CurrentAuthority>(
 /// # Errors
 /// Return a lost delivery, invalid replacement or missing baseline.
 /// # Panics
-/// Panic on accounting drift or the wrong decision about successor authority.
-fn finish_receipt(
-    mut issuer: FixturePhasePlanOwner<'_, '_>,
+/// Panic on a missing terminal rate or an invalid continuation.
+fn finish_receipt<'p>(
+    mut issuer: FixturePhasePlanOwner<'p, '_>,
     event: FixtureRateSettlement,
     baseline: Option<FixturePhaseBaseline>,
     now: FixturePhaseNow,
     admitted: bool,
-) -> Result<(), TestError> {
+) -> Result<FixturePhaseRetirement<'p>, TestError> {
     if !admitted {
         issuer.retire(FixturePhaseRetirementReason::Generation);
     }
-    let FixturePhaseSettlement::Known(mut closed): FixturePhaseSettlement<'_, '_> =
+    let FixturePhaseSettlement::Known(closed): FixturePhaseSettlement<'_, '_> =
         issuer.settle(event, baseline, now)
     else {
         return Err(TestError::Execution);
     };
     verify_settlement(&closed, now)?;
+    Ok(closed)
+}
+
+/// Exercise the original resume controls on the settled chart.
+/// # Errors
+/// Propagate setup, transfer or history errors.
+/// # Panics
+/// Panic on invented debt, lost veto or premature issuance.
+fn verify_continuation(
+    closed: &mut FixturePhaseRetirement<'_>,
+    now: FixturePhaseNow,
+    admitted: bool,
+    baseline: Option<FixturePhaseBaseline>,
+) -> Result<(), TestError> {
     let allow: FixturePhaseResidualPermission = FixturePhaseResidualPermission::Allow;
     if admitted {
         let resumed: FixturePhasePlanOwner<'_, '_> = checked(closed.resume(now, allow))?;
@@ -559,7 +622,7 @@ fn finish_receipt(
             closed.resume_fresh(now, baseline.ok_or(TestError::Execution)?),
             Err(e) if e == refusal
         ));
-        verify_settlement(&closed, now)?;
+        verify_settlement(closed, now)?;
     }
     Ok(())
 }
@@ -604,7 +667,7 @@ fn fence_third(
 /// # Panics
 /// Panic on changed source identity, invented movement, cursor or deadline.
 fn verify_settlement(
-    closed: &super::super::FixturePhaseRetirement<'_>,
+    closed: &FixturePhaseRetirement<'_>,
     now: FixturePhaseNow,
 ) -> Result<(), TestError> {
     let chart: &FixtureAffineChart = checked(closed.replacement())?;
@@ -734,6 +797,11 @@ fn recover(fault: WriteFault, notice: Notice, tail: Third) -> Result<(), TestErr
     with_second(
         POSITIVE,
         tail.allowance(),
+        if matches!(tail, Third::Continue(_)) {
+            4
+        } else {
+            3
+        },
         |lab: &Lab, pending: Pending<'_, '_>| -> Result<(), TestError> {
             let mut edges: Vec<Edge> = Vec::with_capacity(1);
             let mut observe = |edge: Edge| -> () {

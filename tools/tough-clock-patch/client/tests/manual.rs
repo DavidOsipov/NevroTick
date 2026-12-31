@@ -8,13 +8,14 @@ use std::error::Error as StdError;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
 use tempfile::TempDir;
 use tokio::runtime::{Builder, Runtime};
 use tough::error::Error;
 use tough::schema::{self, RoleType, Root, Signed, Targets};
 use tough::{
-    FilesystemTransport, IntoVec, Prefix, Repository, RepositoryLoader, TargetName,
-    TransportErrorKind,
+    FilesystemTransport, IntoVec, Prefix, Repository, RepositoryLoader, TargetName, Transport,
+    TransportError, TransportErrorKind, TransportStream,
 };
 use url::Url;
 
@@ -76,6 +77,18 @@ fn mirror(directory: &Path) -> Check {
 /// Fresh store and independent test-owned root for each consumer. The caller
 /// supplies a fixture instant. Never derive it from untrusted metadata.
 fn open(runtime: &Runtime, directory: &Path, state: &Path, now: Timestamp) -> Check<Repository> {
+    observe(runtime, directory, state, now, FilesystemTransport)
+}
+
+/// Keep trust, loader, data checks and time fixed when observing first reads.
+/// The transport may be cloned. The loader owns it until the consumer retires.
+fn observe(
+    runtime: &Runtime,
+    directory: &Path,
+    state: &Path,
+    now: Timestamp,
+    transport: impl Transport + 'static,
+) -> Check<Repository> {
     fs::create_dir(state)?;
     let trust: &[u8] = include_bytes!("../manual/1.root.json");
     let metadata: Url = Url::from_directory_path(directory).map_err(|()| "metadata URL")?;
@@ -84,7 +97,7 @@ fn open(runtime: &Runtime, directory: &Path, state: &Path, now: Timestamp) -> Ch
         RepositoryLoader::new(&trust, metadata, targets)
             .verification_time(now)
             .datastore(state)
-            .transport(FilesystemTransport)
+            .transport(transport)
             .load(),
     )?;
     assert_eq!(repo.root().signed.version.get(), 2);
@@ -453,6 +466,276 @@ fn unprefixed_neighbor_and_digest_profile_are_distinct() -> Check {
     inventory(out, &[leaf, "data1.txt"])?;
     drop(repo);
     drop(runtime);
+    work.close()?;
+    Ok(())
+}
+
+/// Record dispatch before delegating, including every clone and failed open.
+/// Only a fixed, finite local mirror participates. Poisoned traces fail the test.
+#[derive(Clone, Debug, Default)]
+struct Requests(Arc<Mutex<Vec<Url>>>);
+
+#[tough::async_trait]
+impl Transport for Requests {
+    /// Preserve the file transport's exact stream and error. Never consume it here.
+    async fn fetch(&self, url: Url) -> Result<TransportStream, TransportError> {
+        self.0.lock().expect("request trace").push(url.clone());
+        FilesystemTransport.fetch(url).await
+    }
+}
+
+impl Requests {
+    /// Exclude only public role requests and the known next-root probe.
+    /// Every other operation, including a failed attempt or alias, must be named.
+    fn deliveries(&self, origin: &Path, expected: &[Url]) -> Check {
+        let base: Url = Url::from_directory_path(origin).map_err(|()| "fixture directory")?;
+        let mut roles: Vec<Url> = Vec::new();
+        for file in CURRENT.into_iter().chain(["3.root.json"]) {
+            roles.push(base.join(file)?);
+        }
+        let requests: MutexGuard<'_, Vec<Url>> = self.0.lock().map_err(|_| "request trace")?;
+        assert!(requests.contains(&base.join("timestamp.json")?));
+        let bodies: Vec<Url> = requests
+            .iter()
+            .filter(|url| !roles.contains(url))
+            .cloned()
+            .collect();
+        assert_eq!(bodies, expected);
+        Ok(())
+    }
+}
+
+/// Signed file facts copied while inspecting the entry, before any body read.
+/// This comparison can veto a transfer. It cannot authorize installation.
+#[derive(Clone, Eq, PartialEq)]
+struct Preview {
+    /// Exact signed key, including its original spelling.
+    name: TargetName,
+    /// Signed byte count for the complete file.
+    length: u64,
+    /// Signed SHA-256 bytes, independent of the digest-prefixed URL.
+    sha256: [u8; 32],
+}
+
+impl Preview {
+    /// Copy only the delegated file facts. No target stream survives or starts here.
+    /// # Errors
+    /// Refuse a missing selection or a digest outside the SHA-256 profile.
+    fn inspect(repo: &Repository) -> Check<Self> {
+        let name: TargetName = TargetName::new(NAME)?;
+        let file: &schema::Target = repo.targets().signed.find_target(&name, false)?;
+        let sha256: [u8; 32] = file.hashes.sha256[..].try_into()?;
+        Ok(Self {
+            name,
+            length: file.length,
+            sha256,
+        })
+    }
+
+    /// Start a cold reader at its own fixture instant. Changed facts mean
+    /// no transfer, even when both the mirror and the new metadata are valid.
+    /// # Errors
+    /// Preserve lookup, transport and terminal digest errors. Return bytes
+    /// only after the complete verified stream also matches the exact length.
+    fn download(
+        self,
+        runtime: &Runtime,
+        origin: &Path,
+        state: &Path,
+        now: Timestamp,
+        requests: Requests,
+    ) -> Check<Option<Vec<u8>>> {
+        let current: Repository = observe(runtime, origin, state, now, requests)?;
+        let selected: Self = Self::inspect(&current)?;
+        if self != selected {
+            return Ok(None);
+        }
+        let stream = runtime
+            .block_on(current.read_target(&selected.name))?
+            .ok_or("missing confirmed target")?;
+        let bytes: Vec<u8> = runtime.block_on(stream.into_vec())?;
+        if u64::try_from(bytes.len())? != selected.length {
+            return Err("incomplete confirmed target".into());
+        }
+        Ok(Some(bytes))
+    }
+}
+
+/// Preview a live delegated file, then leave it undownloaded on a healthy mirror.
+/// When transfer is requested, start a separate workflow with its own admitted
+/// instant. The original verification instant belongs only to the preview workflow.
+#[test]
+fn preview_defers_target_access_until_a_fresh_check() -> Check {
+    let runtime: Runtime = runtime()?;
+    let work: TempDir = TempDir::new()?;
+    let origin: PathBuf = work.path().join("origin");
+    mirror(&origin)?;
+    let expiry: Timestamp = EXPIRY.parse()?;
+    let before: Timestamp = expiry.checked_sub(jiff::SignedDuration::from_nanos(1))?;
+    let started: Timestamp = before.checked_sub(jiff::SignedDuration::from_nanos(1))?;
+    let path: PathBuf = origin.join(format!("targets/manual_repo/{DIGEST}.basic_repo.py"));
+    let address: Url = Url::from_file_path(&path).map_err(|()| "published target")?;
+
+    // Check and leave. No staging and no transfer, even one whose result is discarded.
+    let preview: Requests = Requests::default();
+    let worker: Repository = observe(
+        &runtime,
+        &origin,
+        &work.path().join("check"),
+        started,
+        preview.clone(),
+    )?;
+    let selection: Preview = Preview::inspect(&worker)?;
+    let digest: schema::decoded::Decoded<schema::decoded::Hex> = DIGEST.parse()?;
+    assert_eq!(selection.name.raw(), NAME);
+    assert_eq!(selection.length, 14_629);
+    assert_eq!(&selection.sha256[..], &digest[..]);
+    drop(worker);
+    preview.deliveries(&origin, &[])?;
+
+    // The bytes are still present when a new attempt reaches exact equality.
+    let late: Requests = Requests::default();
+    let failure: Error = *selection
+        .clone()
+        .download(
+            &runtime,
+            &origin,
+            &work.path().join("late"),
+            expiry,
+            late.clone(),
+        )
+        .expect_err("expired timestamp")
+        .downcast::<Error>()?;
+    assert!(matches!(
+        failure,
+        Error::ExpiredMetadata {
+            role: RoleType::Timestamp,
+            ..
+        }
+    ));
+    late.deliveries(&origin, &[])?;
+
+    // Independently take the successful branch one nanosecond before expiry.
+    let ready: Requests = Requests::default();
+    let delivered: Vec<u8> = selection
+        .clone()
+        .download(
+            &runtime,
+            &origin,
+            &work.path().join("ready"),
+            before,
+            ready.clone(),
+        )?
+        .ok_or("unchanged preview refused")?;
+    assert_eq!(delivered.as_slice(), TARGET);
+    ready.deliveries(&origin, std::slice::from_ref(&address))?;
+
+    // An exact signed description is necessary for transfer. It cannot vouch
+    // for the mirror's last byte until the verified stream completes.
+    let tampered: Requests = Requests::default();
+    let mut edited: Vec<u8> = TARGET.to_vec();
+    assert_eq!(edited.pop(), Some(b'\n'));
+    edited.push(b'!');
+    fs::write(&path, edited)?;
+    let mismatch: Error = *selection
+        .download(
+            &runtime,
+            &origin,
+            &work.path().join("edited"),
+            before,
+            tampered.clone(),
+        )
+        .expect_err("body changed after admission")
+        .downcast::<Error>()?;
+    changed(&mismatch, &address)?;
+    drop(runtime);
+    // Reconcile after retirement to include traffic from every late clone.
+    preview.deliveries(&origin, &[])?;
+    late.deliveries(&origin, &[])?;
+    ready.deliveries(&origin, std::slice::from_ref(&address))?;
+    tampered.deliveries(&origin, std::slice::from_ref(&address))?;
+    work.close()?;
+    Ok(())
+}
+
+/// Vary the earlier selection, never the currently signed mirror. The original
+/// and the next attempt must use distinct metadata and capture lifetimes.
+#[test]
+fn changed_file_requires_another_preview_before_dispatch() -> Check {
+    let runtime: Runtime = runtime()?;
+    let work: TempDir = TempDir::new()?;
+    let origin: PathBuf = work.path().join("origin");
+    mirror(&origin)?;
+    let expiry: Timestamp = EXPIRY.parse()?;
+    let fresh: Timestamp = expiry.checked_sub(jiff::SignedDuration::from_nanos(1))?;
+    let earlier: Timestamp = fresh.checked_sub(jiff::SignedDuration::from_nanos(1))?;
+    let preview: Requests = Requests::default();
+    let source: Repository = observe(
+        &runtime,
+        &origin,
+        &work.path().join("preview"),
+        earlier,
+        preview.clone(),
+    )?;
+    let original: Preview = Preview::inspect(&source)?;
+    drop(source);
+    preview.deliveries(&origin, &[])?;
+
+    // The same spelling with the same size and only the last digest byte different
+    // is a different selection, even with a perfectly healthy file available.
+    let mut different: [u8; 32] = original.sha256;
+    different[31] ^= 1;
+    let alias: TargetName = TargetName::new("manual_repo/./basic_repo.py")?;
+    assert_ne!(alias.raw(), original.name.raw());
+    assert_eq!(alias.resolved(), original.name.resolved());
+    let wrong: [(&str, Preview); 4] = [
+        (
+            "hash",
+            Preview {
+                sha256: different,
+                ..original.clone()
+            },
+        ),
+        (
+            "alias",
+            Preview {
+                name: alias,
+                ..original.clone()
+            },
+        ),
+        (
+            "short",
+            Preview {
+                length: 14_628,
+                ..original.clone()
+            },
+        ),
+        (
+            "long",
+            Preview {
+                length: 14_630,
+                ..original
+            },
+        ),
+    ];
+    let records: [Requests; 4] =
+        std::array::from_fn(|_: usize| -> Requests { Requests::default() });
+    for ((kind, prior), requests) in wrong.into_iter().zip(&records) {
+        let delivered: Option<Vec<u8>> = prior.download(
+            &runtime,
+            &origin,
+            &work.path().join(kind),
+            fresh,
+            requests.clone(),
+        )?;
+        requests.deliveries(&origin, &[])?;
+        assert!(delivered.is_none(), "stale selection: {kind}");
+    }
+    drop(runtime);
+    preview.deliveries(&origin, &[])?;
+    for requests in records {
+        requests.deliveries(&origin, &[])?;
+    }
     work.close()?;
     Ok(())
 }

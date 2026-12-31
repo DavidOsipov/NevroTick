@@ -1,7 +1,7 @@
 {
   "baseline_wall_seconds": 300,
   "campaigns_admitted": false,
-  "candidate_sha256": "8a29c24eb9e6c80bfab6539a37b92fb832e6c17809c7f49ef157caff5342c7a4",
+  "candidate_sha256": "1a7a97a1b428b6163cff238cd418468212f40012a6491c1eeee1c43eb4c54f6a",
   "contracts_admitted": true,
   "contracts_wall_seconds": 300,
   "coverage_minimum_line_percent": 90,
@@ -90,7 +90,7 @@
     "scripts/core-selection-accounting.py": "b98e6c40b70cdf0c4965d1b7f9cd10b32606c4a965765429f8784ce3e5b6712c",
     "scripts/core-selection-contracts.py": "9ad09971c5fe86cfbc0e89b0a3cb9222768ebad8828da17bdeafe0e855663882",
     "scripts/core-test-layout.py": "9ea00668f912d64cb7985f39e12d44e566271e23b4970c1775835da48d2bb4f5",
-    "scripts/portable-analysis.py": "b93e65b75dc9a690e910c98b7b8f9d791a41b1ab265f0a3f793d074b39128861",
+    "scripts/portable-analysis.py": "0fb68e67ee462bd9e0488038104611ea6ca6cd93cf2936f6667b1d87a5baafd8",
     "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
     "scripts/slint_dependency_profile.py": "f6bb9b56de1e0632916d4033ec9518a4cb2c4aed315e2b5ac3522e0b4227f915",
     "scripts/slint_linux_sdk.py": "fb093b629e52be3cc771dc7f5d59eec9f7e74e625c000cb553004fb995760a91",

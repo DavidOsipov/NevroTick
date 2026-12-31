@@ -246,36 +246,57 @@ impl Pending<'_, '_> {
             check_rate_trace(&lab.trace(), self.request.id(), actual)?;
             (31, 37)
         };
-        let (a0, a1): (u64, u64) = actual.active().endpoints_ns();
-        let (m0, m1): (u64, u64) = actual.monotonic().endpoints_ns();
-        let chart: &FixtureAffineChart = self.core.chart();
-        let frames: FixtureChartFrames = chart.frames();
-        let interval: FixtureSettledRateInterval = checked(FixtureSettledRateInterval::new(
+        rate_feedback(
+            self.core.chart(),
             context,
             ordinal,
-            checked(FixtureRateSpan::new(
-                (ActiveAwakeNs::new(a0), ActiveAwakeNs::new(a1)),
-                (MonotonicNs::new(m0), MonotonicNs::new(m1)),
-            ))?,
-            actual.aggregate(),
-            checked(FixtureChartFrames::new(
-                frames.target_frame(),
-                frames.target_generation(),
-                label(target)?,
-                label(generation)?,
-            ))?,
-            chart.domain(),
-        ))?;
-        let event: FixtureRateSettlement = if report.completed() {
-            FixtureRateSettlement::Completed(interval)
-        } else {
-            FixtureRateSettlement::Cancelled(interval)
-        };
-        Ok((
-            event,
-            Some(checked(FixturePhaseBaseline::new(actual.baseline()))?),
-        ))
+            actual,
+            report.completed(),
+            (target, generation),
+        )
     }
+}
+
+/// Project one identity-checked journal delivery into the issuing Core chart.
+/// Its observed interval supplies movement. The caller checks the lab trace separately.
+/// # Errors
+/// Reject unsupported spans, frame labels, rate or observed baseline.
+fn rate_feedback(
+    chart: &FixtureAffineChart,
+    context: FixtureRateClockContext,
+    ordinal: NonZeroU64,
+    actual: RateInterval,
+    completed: bool,
+    (target, generation): (u64, u64),
+) -> Result<(FixtureRateSettlement, Option<FixturePhaseBaseline>), TestError> {
+    let (a0, a1): (u64, u64) = actual.active().endpoints_ns();
+    let (m0, m1): (u64, u64) = actual.monotonic().endpoints_ns();
+    let frames: FixtureChartFrames = chart.frames();
+    let interval: FixtureSettledRateInterval = checked(FixtureSettledRateInterval::new(
+        context,
+        ordinal,
+        checked(FixtureRateSpan::new(
+            (ActiveAwakeNs::new(a0), ActiveAwakeNs::new(a1)),
+            (MonotonicNs::new(m0), MonotonicNs::new(m1)),
+        ))?,
+        actual.aggregate(),
+        checked(FixtureChartFrames::new(
+            frames.target_frame(),
+            frames.target_generation(),
+            label(target)?,
+            label(generation)?,
+        ))?,
+        chart.domain(),
+    ))?;
+    let event: FixtureRateSettlement = if completed {
+        FixtureRateSettlement::Completed(interval)
+    } else {
+        FixtureRateSettlement::Cancelled(interval)
+    };
+    Ok((
+        event,
+        Some(checked(FixturePhaseBaseline::new(actual.baseline()))?),
+    ))
 }
 
 /// Independently authored expectations. Elapsed end is the same for both

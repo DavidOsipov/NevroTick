@@ -286,6 +286,19 @@ def guarded_startup_inventory(
         declarations: dict[str, str | int] = pe_image_declarations(image, Path(UI), subsystem="gui", imports=True)
     except ValueError as error:
         raise reader.Refused(f"archived UI failed static PE hardening readback: {error}") from error
+    # The private PDB stays outside the archive. Check any declared identity
+    # against the PE itself, without opening a path supplied by the receipt.
+    if "symbols" in artifact:
+        symbols: object = artifact["symbols"]
+        pdb_leaf: str = str(declarations["codeview_path"]).replace("\\", "/").rsplit("/", 1)[-1]
+        reader.require(
+            type(symbols) is dict and reader.is_sha256(symbols.get("sha256"))
+            and type(symbols.get("path")) is str
+            and symbols["path"].replace("\\", "/").rsplit("/", 1)[-1] == pdb_leaf
+            and _equal(symbols.get("guid"), declarations["codeview_guid"])
+            and _equal(symbols.get("age"), declarations["codeview_age"]),
+            "guarded UI symbol receipt differs from the archived PE",
+        )
     reader.require(all(type(entry.get(key)) is type(value) and entry[key] == value
                        for key, value in observed_ui.items()),
                    f"guarded UI startup facts differ from the archived {checked_inputs}")

@@ -97,9 +97,10 @@ METRICS_EXPORT_HELPER = "scripts/run-service-analysis.py"
 # explicitly permitted correction under the original limits and live Broker
 # clock revision. Same-owner confirmation, retry and failed barriers must
 # preserve the charge. A proven unattempted reservation needs its own live
-# owner. A replacement request must pay in full under the original limits.
+# owner. Even a reissue after recovering a third reply needs fresh authority
+# and the full gross charge under the original limits.
 SOURCE_TEST_ROSTERS = {
-    "fixture-test": "d6aae18f7f7f98a83b912cdda02f4ea36f79ec85181661da0435739604e6792b",
+    "fixture-test": "2838d05f36eb9f4804a8eb7febc0b02d78a7e88615d9257fb7e25a30fce9d7b3",
     "platform-test": "535ef1d2ede6e0d6ccb68c927db6cbe645ebd6488f644e1e8f2b8da47a8dcfa0",
     "platform-doc": "bdfc7a1395a1518479d5c02ecd61e096b3d4c4673edc94f9b2a7088c3fac4678",
     "fixture-doc": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

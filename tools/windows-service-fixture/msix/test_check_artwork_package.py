@@ -18,7 +18,7 @@ from prepare_payload import SDK_SHA256
 from test_check_package import block_map, make_zip, with_zip64_end_records
 from test_prepare_artwork_payload import (
     ArtworkPayloadInputs, GUARDED_ROLE_SOURCES, GUI_CHECKERS, changed_paired_readbacks,
-    changed_ui_version_reports, ui_metadata_success, ui_version_lanes, ui_version_tools,
+    changed_ui_version_reports, crossed_generations, ui_metadata_success, ui_version_lanes, ui_version_tools,
     with_observe_version_commands,
 )
 from test_prepare_payload import write_guarded_role_export
@@ -636,6 +636,48 @@ class CombinedPackageTests(unittest.TestCase):
         )
         self.assert_recovery_dependency_target_profile(write_receipt(ui_report), default_receipt)
 
+    def assert_ui_symbol_receipt(
+        self,
+        report: dict[str, object],
+        write_receipt: Callable[[dict[str, object]], tuple[str, ...]],
+        pack_inputs: tuple[str, ...],
+    ) -> None:
+        """Re-pin the private receipt while keeping every package member unchanged."""
+        # The synthetic UI image declares this PDB leaf and GUID, with age one.
+        symbol: dict[str, object] = {
+            "path": "original/" + UI.replace("-", "_").removesuffix(".exe") + ".pdb",
+            "sha256": "b" * 64, "guid": "12345678-9abc-def0-1234-56789abcdef0", "age": 1,
+        }
+        claimed: dict = deepcopy(report)
+        claimed["artifact"]["symbols"] = symbol
+        admitted: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(claimed), pack_inputs=pack_inputs,
+        )
+        self.assertEqual(admitted.returncode, 0, admitted.stderr)
+        self.assertEqual(admitted.stderr, b"")
+        package: bytes = self.package.read_bytes()
+        pins: bytes = self.pins.read_bytes()
+        for value in (
+            {**symbol, "age": 2}, {**symbol, "age": True}, {**symbol, "age": 1.0},
+            {**symbol, "guid": "12345678-9abc-def0-1234-56789abcdef1"},
+            {**symbol, "path": "original/" + UI.removesuffix(".exe") + ".pdb"},
+            {**symbol, "sha256": "b" * 63}, {}, None,
+        ):
+            with self.subTest(entry_object="object_artifact" in claimed["ui_preentry"], symbols=value):
+                claimed["artifact"]["symbols"] = value
+                result: subprocess.CompletedProcess[bytes] = self.run_reader(
+                    guarded=write_receipt(claimed), pack_inputs=pack_inputs,
+                )
+                self.assert_refusal(result, b"guarded UI symbol receipt differs from the archived PE")
+                self.assertNotIn(b"original/", result.stderr)
+                self.assertEqual(self.package.read_bytes(), package)
+                self.assertEqual(self.pins.read_bytes(), pins)
+        claimed["artifact"]["symbols"] = symbol
+        restored: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(claimed), pack_inputs=pack_inputs,
+        )
+        self.assertEqual((restored.returncode, restored.stdout, restored.stderr), (0, admitted.stdout, b""))
+
     def assert_guarded_version_evidence(
         self,
         report: dict[str, object],
@@ -649,6 +691,7 @@ class CombinedPackageTests(unittest.TestCase):
         entry: object = report["ui_preentry"]
         if type(entry) is not dict:
             self.fail("guarded UI fixture is missing its entry evidence")
+        self.assert_ui_symbol_receipt(report, write_receipt, pack_inputs)
         for fact, changed in changed_ui_version_reports(report):
             with self.subTest(version=fact, entry_object="object_artifact" in entry):
                 result: subprocess.CompletedProcess[bytes] = self.run_reader(
@@ -680,6 +723,14 @@ class CombinedPackageTests(unittest.TestCase):
         pins: bytes = self.pins.read_bytes()
         fact: str
         altered: dict[str, object]
+        for fact, altered in crossed_generations(paired):
+            with self.subTest(profile=report["dependency_profile"], generation=fact):
+                rejected: subprocess.CompletedProcess[bytes] = self.run_reader(
+                    guarded=write_receipt(altered), pack_inputs=pack_inputs,
+                )
+                self.assert_refusal(rejected, b"guarded UI build input evidence refused")
+                self.assertEqual(self.package.read_bytes(), package)
+                self.assertEqual(self.pins.read_bytes(), pins)
         for fact, _, altered in changed_paired_readbacks(paired):
             with self.subTest(profile=report["dependency_profile"], fact=fact):
                 result: subprocess.CompletedProcess[bytes] = self.run_reader(

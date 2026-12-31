@@ -103,6 +103,19 @@ def ui_build_inputs(report: dict[str, Any]) -> UiBuildInputs:
     rc_sha256: dict[str, str] = {"ui": verify.version_source_sha256(report, "ui")}
     if "observe_versioninfo" in report:
         rc_sha256["observe"] = verify.version_source_sha256(report, "observe")
+    # The compiler takes both roles from one generated tree. RC hashes
+    # alone can stay identical when other metadata inputs change.
+    assembly: object = report.get("msix_assembly_inputs", {})
+    if type(assembly) is not dict:
+        raise ValueError("Windows MSIX assembly inputs must be an object.")
+    generation: object = assembly.get("generation_receipt_sha256")
+    ui: dict[str, object] = report["ui_versioninfo"]
+    observe: dict[str, object] = report.get("observe_versioninfo", {})
+    # Historical reports can omit the generation entirely or carry an RC-only sibling.
+    if ("generation_receipt_sha256" in assembly or "generation_sha256" in ui or "generation_sha256" in observe):
+        if (not is_sha256(generation) or ui.get("generation_sha256") != generation
+                or observe.get("generation_sha256", generation) != generation):
+            raise ValueError("Windows metadata generation differs.")
     return UiBuildInputs(profile, cast(dict[str, str], source), rc_sha256)
 
 

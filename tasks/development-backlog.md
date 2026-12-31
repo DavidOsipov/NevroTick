@@ -6611,10 +6611,17 @@ root on failed cold rotation. Original C469 orchestration source was
 superseded. Its eight direct records and exact probe bytes remain.
 C470 retains the final controller and 16 direct records. The last host
 run sampled a six-second backward wall step. Only the monotonic budget
-and fixed workflow test instants apply. All 12 Rust units retired. After review the
-requested-time limit rose from 1,750 to 1,900 s before the last run.
-The total request was 1,839 s including stops. We removed the owned build
-trees. Private readback packet `8152aa6e…`.
+and fixed workflow test instants apply. All 12 Rust units retired.
+
+The first 11 units requested 1,673 of 1,750 seconds. After the absence
+control passed, review required explicit bindings in the issuer and
+consumer and public API documentation. That changed the assembled bytes.
+The coordinator raised the limit to 1,900 seconds before one final cold
+run of the revised 223 inputs. Its 166-second request exceeded the
+remaining 77 seconds. It repeated the graph, test, lint and documentation
+checks with the original resource floors. The 12 requests totalled
+1,839 seconds including stops. We removed the owned build trees.
+Private readback packet `8152aa6e…`.
 
 This reference example establishes one running producer and parser pair.
 The proposed production publisher, exact MSIX target policy, approved
@@ -6630,9 +6637,15 @@ can now supply Core with a historical result from the original journal
 owner. The recorder delivers one active second. The fixture then
 withdraws the Broker revision before acknowledging the result.
 
-If storage proves that no bytes were appended, the owner can retry
-just that record once. If only the acknowledgement was lost, the owner
-must confirm the stored record. A failed sync consumes the owner’s
+If storage proves that no bytes were appended, the live owner can retry
+the saved result. [Each call](../crates/windows-platform/src/clock_journal.rs#L1465)
+attempts at most one append. Another proven zero-write permits another
+call under the same lock. The [journal test](../crates/windows-platform/tests/clock_journal.rs#L3092)
+calls the retry method twice. The first retry also writes nothing.
+The second persists the result under the original reservation, with
+one clock movement and one charge in total.
+If only the acknowledgement was lost, the owner must confirm the
+stored record. A failed sync consumes the owner’s
 one confirmation attempt. Even with a complete movement trace, the live
 owner withholds feedback and refuses a funded third request.
 
@@ -6809,3 +6822,107 @@ profile and accepted the original again. Graph `a4fcf737…`, checkpoint
 `70a9600b…`, reader `9b0ab72a…`. Recheck changed inputs at the next
 admission. Installed durability, live clock authority, coverage and
 mutation remain open.
+
+### C492 Inspect a delegated file before transfer — 30 December 2026
+
+P6 / W11-W10, ST-W07, OD-05 §§7.10–14. The
+[isolated caller](../tools/tough-clock-patch/client/tests/manual.rs#L568)
+reads the signed length and SHA-256 while the file is available. Its
+transport counts attempts before open, including through clones. At two
+nanoseconds before timestamp expiry, checking and leaving requested no
+target. A separate cold check at equality refused on timestamp expiry
+with zero target requests. A third reader one nanosecond before expiry
+checked the same description, requested the exact delegated leaf once
+on explicit read and compared all 14,629 bytes. All three traces still
+matched after runtime shutdown. The example script is inert test data.
+
+**§5 Rust contracts, trust boundary and integration.** The
+[replay](../tools/tough-clock-patch/README.md#verify-a-delegated-file-in-a-subdirectory)
+changes only the caller in C470’s 223 inputs. On `595ac2ef` the two-file
+diff hashes to `dd6aaf9a…`. The input JSON hashes to `1d15ba64…`.
+GNU execution matched 17 client, two publisher and five delegated test
+identities. Both format checks, GNU docs, GNU and MSVC test checks and
+strict Clippy passed. Both normal/build graphs matched C470. On the
+earlier formatted caller, injecting one eager read failed the zero-request
+assertion at the exact target URL, with four healthy neighbors. The final
+caller also separates the two live instants and checks after shutdown.
+
+Independent plan and source reviews traced dispatch, delegated lookup,
+expiry and receipts. Four units retired after 660 of 1,010 requested
+seconds. Private index `73961b1d…` retains the 42 command records, inputs
+and controlled failure. Tool admission and vendor checks used workspace
+helpers outside the caller inventory. The next consumer needs the exact
+MSIX offer and intent under [§19.8.1](../docs/windows-time-architecture.md#1981-scope-and-one-update-intent).
+Publisher and role admission, maintenance UTC, protected history, Windows
+execution, installation and release stay open.
+
+### C494 Bind transfer to the previewed file — 30 December 2026
+
+P6 · W11-W10, ST-W07, OD-05 §§7.10–14. A [new reader](../tools/tough-clock-patch/client/tests/manual.rs#L540)
+now checks the preview against the description it has just verified.
+With the target available, an [earlier selection](../tools/tough-clock-patch/client/tests/manual.rs#L664)
+differing in the last digest byte, raw spelling with the same resolved
+path, or length by one byte in either direction yielded zero file requests.
+These controls change the earlier in-memory choice against one signed
+sample. At timestamp expiry the cold load failed. One nanosecond before
+expiry the matching choice fetched the exact leaf once and returned all
+14,629 bytes. Changing the last byte on disk reached stream verification
+and delivered no result.
+
+**§5 Rust contracts and integration.** The [replay](../tools/tough-clock-patch/README.md#verify-a-delegated-file-in-a-subdirectory)
+changes only the C492 caller in 223 inputs (JSON `e57306ff…`). Both healthy
+GNU runs matched 17 client, two publisher and six delegated identities.
+Between them a disposable comparison omitting the digest requested the
+file. The new test caught that request with five passing neighbors.
+Both formatting checks and GNU documentation passed. GNU and Windows MSVC
+test builds and strict Clippy passed on the original graphs. The initial format guard stopped
+on an added trailing comma before compilation. Readback accounted for
+that exact punctuation.
+
+Independent plan and source reviewers checked lookup, transfer order
+and receipts. Four units retired after requesting 652 of 835 seconds.
+Private C494 index `6969dcd2…` retains 42 command records including the
+control. Require the intended publisher and exact MSIX offer, fresh intent
+and independent maintenance checks before product use. C347/C348 graph,
+protected history, trusted time, native delivery and release gates stay open.
+
+### C496 and C507 Settle the final three seconds after recovery — 30 December 2026
+
+**S1.4/S3.3/S4.1 · ER-C01 · CHECK-6/7/10/11/12/14/15/19/24/25/27.**
+After [C487](#c487-settle-a-lost-reply-before-releasing-the-journal-lock--30-december-2026),
+the issuing Core owner still owes 9/128 s. [Request four](../tools/windows-service-fixture/src/clock_journal_fixture/tests/step_accounting/rate/residual/clock/reservation/remainder.rs)
+uses its last three active seconds. The journal has already charged
+3,437,500 ticks, including the unattempted second request. The new gross
+cost rounds up to 761,719 ticks. C496 checks admission, execution and replay.
+C507 feeds the reopened result back to the same pending Core owner.
+
+| Initial condition | Durable journal | Core after feedback |
+| --- | --- | --- |
+| One 100 ns tick short | Charge refusal before admission. All bytes and the six records match. | Request four stays pending. Reissue fails. |
+| Fully funded, Broker revision withdrawn after reservation | The locked file shows the reservation before withdrawal. A refusal consumes the full charge with zero recorder calls. | Ordinal five, unchanged chart and debt. Reissue and duplicate feedback fail. |
+| Exactly 4,199,219 ticks, revision live | One fourth movement. Reopening adds no movement or charge. | At 9 s active and 14 s monotonic the chart records 72/512 s and the debt reaches zero. The original active deadline prevents renewal. |
+
+The journal rejects a shorter deadline under the same booked identity.
+Core rejects the earlier third receipt and preserves the fourth proposal.
+The test reads simulated journal outcomes. Its separate trace checks recorded
+movement and supplies no settlement data.
+
+**§5 Rust contracts, recovery, security and integration.** C497 stopped at
+archive custody. Restored WSL capacity admitted the existing C496 repair.
+The first checkpoint stopped at four Clippy errors before test execution.
+The repaired run passed. Independent review prompted the command comparison,
+locked reservation check and corrected 171-byte trace bound. A fresh review
+traced the receipt and timing checks to the consuming Core owner.
+
+On `595ac2ef` with the working overlay, both C496 (`0a06c7d1…`) and C507
+(`197eabd8…`) ran six graph and twelve checkpoint commands. Each GNU profile
+passed 119 platform and 284 fixture cases. Platform docs passed 39 cases.
+The reader passed 220 controls, rejected omission and same-count replacement
+in both profiles and accepted the original again. Independent readback
+reconciled the profiles and nested workers. C507 graph `183c2c85…`,
+checkpoint `1a0232fa…`, private joint index `22f28a5d…` bind the original
+commands, failures and rosters. [C506](engine-transport-pilot.md#c506-check-chronology-before-a-missing-mapping--30-december-2026)
+changed service inputs after this run. Re-admit that graph at the next use.
+
+Require fresh admission on changed inputs. C342, current security coverage,
+installed recovery, native timing, authority and clock effects remain open.

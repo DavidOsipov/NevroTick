@@ -387,6 +387,24 @@ the sample. The public test root and explicit historical instants grant
 no product trust. Its timestamp expires at `2026-12-30T21:35:04Z`. A new
 execution produces different keys, times and signatures.
 
+**Preview and transfer.** The [offline caller](client/tests/manual.rs#L511)
+takes the exact delegated name, signed length and SHA-256 from the preview.
+A cold reader checks the metadata at its own fixed instant. At timestamp
+expiry it refuses. One nanosecond earlier, matching facts allow one request
+for the digest-prefixed file. Only complete verified bytes reach the caller.
+Editing the last byte on disk fails at the end of the stream.
+
+[Selection controls](client/tests/manual.rs#L664)
+vary the earlier choice against the same signed sample. A different digest,
+an alias for the same path or a length off by one in either direction
+requires a new preview. The transport counts requests across clones before
+opening files. Checking and leaving, stale selections and expiry each
+produce zero target requests with the file still available.
+
+The inert file stands in for traffic. A product offer still needs the
+MSIX identity and release policy, fresh consent and independent maintenance
+checks under the [manual update contract](../../docs/windows-time-architecture.md#1981-scope-and-one-update-intent).
+
 **Replay.** Use a clean isolated C375 consumer after the
 [212-file inventory check](#reproduce-the-c375-input-digest). Leave the
 manifests outside the candidate. The abbreviated commands below require
@@ -415,6 +433,13 @@ assert pins.keys() & delta.keys() == {"upstream/tough/src/cache.rs", "upstream/t
 pins.update(delta)
 wire: bytes = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
 assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "0b13bfd004415c50d184bc16fed0bb87467a4eb5ac9dcb06fe867576569ba0ca"
+# Apply each caller change to the inventory. Keep the full C470 check above.
+pins["tests/manual.rs"] = "ca7d19f79d638b5ffbdc01bdcc651208985ab3151574ce0af4825612f676c6a4"
+wire = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
+assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "1d15ba64f21883740583592571e54903d8c7b33e5df223d55fc048c3b8c9aa0f"
+pins["tests/manual.rs"] = "f471718772a0ed4864afab655ae54ceb243cb7404dccb5e66b25eaf83845c77c"
+wire = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
+assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "e57306ff7f881e98627b100f3ed39bbc82b044456c2e5f42d7db8c560020f047"
 files: dict[str, str] = {}
 for index, path in enumerate(Path(".").rglob("*")):
     assert index < 540 and not path.is_symlink() and (path.is_dir() or path.is_file())
@@ -430,8 +455,12 @@ Repeat the other client and publisher checks on the same tree. The
 [delta](client/c470-delta.sha256) replaces two source identities and adds
 eleven inputs. The new patch hashes to
 `c312083e733e60f215a3a5238ddf552b0eee17536dccdcec5e4f66734197d098`.
-The SHA-256 of the full 223-row inventory in C375's two-space format is
+The original C470 inventory of 223 files in C375's two-space format hashes to
 `7d70bc4008d653bdf1577079afa1f83e4e6d9da36655756c0efaf13547c7db10`.
+The C492 preview changed that inventory to
+`b86631fb2911bf79cea9aad0062570e7dc612890647fda9cf1b45ca60c6daae2`.
+The C494 caller gives
+`264d4a7a5cc6e048b73b753d4744c20277f213db06ccc4fa01c1857f6a7d1e5b`.
 Five blank context markers omit the space for repository whitespace
 checks. Keep upstream MIT and NOTICE. NevroTick's additions to this
 consumer fork are GPL-2.0-only. Its offline graph and the publisher

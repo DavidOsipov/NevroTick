@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Settle two signed corrections against one durable allowance. Only the
+//! Settle signed corrections against one durable allowance. Only the
 //! original chart owner must survive journal reopens. The catalogue
 //! path has separate, terminal authority and is never resumed here.
 
@@ -146,10 +146,9 @@ fn first_delivery<'p>(
     lab: &Lab,
     mut first: Pending<'p, '_>,
     example: Example,
-    cap: u64,
+    limits: JournalLimits,
     now: FixturePhaseNow,
 ) -> Result<FixturePhaseRetirement<'p>, TestError> {
-    let limits: JournalLimits = checked(JournalLimits::new(1_406_250, cap, 3))?;
     let actual: RateInterval =
         observed(now.active(), now.monotonic(), example.first_rate, BASELINE)?;
     let journal: Journal = lose_reply(
@@ -203,8 +202,10 @@ fn first_delivery<'p>(
 fn with_second(
     example: Example,
     cap: u64,
+    slots: u32,
     action: impl for<'p, 'c> FnOnce(&Lab, Pending<'p, 'c>) -> Result<(), TestError>,
 ) -> Result<(), TestError> {
+    let limits: JournalLimits = checked(JournalLimits::new(1_406_250, cap, slots))?;
     with_rate(
         example.sign,
         |lab: &Lab, first: Pending<'_, '_>| -> Result<(), TestError> {
@@ -216,7 +217,7 @@ fn with_second(
                 MonotonicNs::new(9 * SECOND),
             );
             let mut retired: FixturePhaseRetirement<'_> =
-                first_delivery(lab, first, example, cap, now)?;
+                first_delivery(lab, first, example, limits, now)?;
             let old: FixtureRateSettlement = *retired.event();
             assert!(matches!(
                 retired.resume(now, FixturePhaseResidualPermission::Deny),
@@ -424,6 +425,7 @@ fn two_partial_rates_recover_with_one_exact_gross_budget() -> Result<(), TestErr
             with_second(
                 example,
                 cap,
+                3,
                 |lab: &Lab, pending: Pending<'_, '_>| -> Result<(), TestError> {
                     let actual: RateInterval = second_actual(example)?;
                     let file: LabFile =
@@ -498,6 +500,7 @@ fn guard_loss_before_and_after_reserving_the_residual() -> Result<(), TestError>
         with_second(
             NEGATIVE,
             NEGATIVE.total_charge,
+            3,
             |lab: &Lab, pending: Pending<'_, '_>| -> Result<(), TestError> {
                 let file: LabFile = LabFile::recover(&lab.journal())?;
                 let locked: LockedFileBytes = file.observe_bytes();
@@ -667,6 +670,7 @@ fn missing_residual_outcome_preserves_the_first_delivery_and_fences_both_owners(
         with_second(
             POSITIVE,
             2_812_500,
+            3,
             |lab: &Lab, pending: Pending<'_, '_>| -> Result<(), TestError> {
                 let actual: RateInterval = second_actual(POSITIVE)?;
                 let file: LabFile = LabFile::recover(&lab.journal())?.with_fault(fault);

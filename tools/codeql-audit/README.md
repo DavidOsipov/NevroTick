@@ -67,6 +67,11 @@ exact raw/decoded results, and explicitly labeled behavioral replay evidence.
 Its own manifest and read-only verifier do not rebind the older bundle above
 or promote the exploratory queries into CI gates.
 
+For a new run of those 30 selections, use the [current replay guide](REPLAY.md).
+Its driver keeps the command result and each fresh report before checking
+the exit code or parsing XML. The command in the sealed README records the
+historical procedure.
+
 The [c4babfb0 compact receipt](engine-c4babfb0/README.md) records the later
 43-test investigation and confirmed ENGINE-QL-01 pointer-classifier limitation.
 It preserves selected raw artifacts and the complete owner-delivered export's
